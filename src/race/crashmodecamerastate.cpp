@@ -1,5 +1,5 @@
 // CB3PlayerCameraStateCrashMode: the state of a player's camera while the crash camera (CB3CrashCameraDirector, crashcamera.cpp)
-// shows a crash. Also StartAftermathCamera for split screen.
+// shows a crash. Also StartAftermathCamera, which starts the flight over the wrecks at the end of a crash event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,10 +56,10 @@ void StartAftermathCamera()
 extern CB3World g_world;                  // 0x0060EA00
 #include "game/locks.h"
 #include "camera/cameratuning.h"
-#include "audio/musicstream.h"  // g_memoryManager.mode
+#include "audio/musicstream.h"
 #include "core/vec4.h"
 #include <string.h>
-extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
+extern bool          g_afterClipLoaded; // 0x0047A130 the flight over the wrecks is loaded (Data\After.kfs, PrepareCameraBuffer)
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
 // CB3PlayerCameraStateCrashMode (vtable 0x003A9510). CVehicle::StartCrashing (vehicle/playercarphysics.cpp) sends the event that
@@ -135,9 +135,10 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
         return;
     }
 }
-#include "game/b3game.h"        // g_gameRunning (0x4A4B90)
-#include "game/input.h"         // g_timeStep (0x4AE1FC)
-#include "camera/cameratuning.h"    // AcquireSlot 0x160690
-#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
-#include "cg1/viewcamera.h"         // CViewCamera::m_target
+// Nothing above uses the headers below.
+#include "game/b3game.h"
+#include "game/input.h"
+#include "camera/cameratuning.h"
+#include "camera/players.h"
+#include "cg1/viewcamera.h"
 extern bool g_afterClipLoaded;

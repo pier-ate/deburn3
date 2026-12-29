@@ -56,8 +56,8 @@ const float krStartCountdown = 30.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
 
-// The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
-// crash does not count as Continue.
+// Marks the accept button of player 1's pad as not held when the result is sent, probably meant to keep a press during the crash from
+// counting as Continue. It changes nothing: the button has no auto-repeat, and a new press needs it to be up first (CPadRepeat, game/input.h).
 static __forceinline void ClearOnlinePadShort()
 {
     g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
@@ -119,8 +119,8 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
 // FUNCTION: 0x0002b690
 // The mode's state machine (per frame; this class keeps its state at +0x68). Up to the run as in CB3OnlineCompCrashLogic::Update
 // (onlinecompcrash.cpp). Then the player sees the recording of his crash (g_snapshot) and the results. The first Continue passes
-// round the recording of the player with the best score and plays that one; the second, on the console that owns the game,
-// orders the next round, or leaves for the menus when all rounds are played.
+// round the recording of the player with the best score and plays that one; the second leaves for the menus when all
+// rounds are played, and before that, on the console that owns the game, orders the next round.
 void CB3OnlineTurnBasedCrashLogic::Update()
 {
     // Must stay one local for two things: the number of rounds played, and the score at the end of the run.
@@ -496,8 +496,8 @@ void CB3OnlineTurnBasedCrashLogic::LeaveLobby()
 }
 
 // FUNCTION: 0x0002bee0 ?AllowRestartButton@CB3OnlineTurnBasedCrashLogic@@
-// Slot 52: the online game is up (connected, or a local session) and either the host or the game
-// owner, and all rounds are played, the next one is being ordered or a replay runs.
+// Slot 52: true on the console of the host or the game's owner while it is in an online game or an online event runs, when
+// all rounds are played, the next one is being ordered or started, or a replay runs.
 bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {

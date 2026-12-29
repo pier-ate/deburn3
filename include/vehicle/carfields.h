@@ -166,7 +166,7 @@ struct CRigidBodyFields : public CBefore
     CContactList *m_contacts;       // +0x200 the world's triangles near the body
     CMatrix      *m_matrix;         // +0x204 (row 3 = position)
     CHull        *m_hull;           // +0x208
-    char          m_hullReady;      // +0x20C
+    char          m_hullReady;      // +0x20C 0 = no hull yet, 1 = the hull is a box (loose parts, props), 2 = the car's own hull
     unsigned char m_debugSlot;      // +0x20D
     bool          m_atRest;            // +0x20E
     char          m_20F;            // +0x20F only cleared
@@ -310,10 +310,11 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     float         m_1428;           // +0x1428 written, never read
     float         m_slideTime;      // +0x142C
     float         m_lastSlideBlend; // +0x1430
-    float         m_1434;           // +0x1434
+    float         m_1434;           // +0x1434 set and negated, never read for anything else
     float         m_fullSteerTime;  // +0x1438
     float         m_airTime;        // +0x143C
-    float         m_slideBlend;     // +0x1440 0 = the wheels grip, 1 = the car drifts
+    float         m_slideBlend;     // +0x1440 in a powerslide: the share of the fixed drift push in each wheel's sideways force; the
+                                    //         rest is the tyre's own. m_driftSlideMax otherwise
     bool          m_boosting;       // +0x1444
     char          m_wasInAir;       // +0x1445 m_inAir of the step before
     bool          m_boostStart;           // +0x1446
@@ -331,7 +332,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     float         m_boost;          // +0x1530 also the time since the crash
     float         m_crashResistance;    // +0x1534 scales the impact that counts as a crash
     float         m_trafficInvulnerableTime;       // +0x1538 world time at which m_trafficInvulnerable was set
-    char          m_steerAwaySide;  // +0x153C
+    char          m_steerAwaySide;  // +0x153C 1 = steers to the right
     char          m_noSteerDrag;           // +0x153D
     char          m_behindPlayer;   // +0x153E
     char          m_trafficInvulnerable;           // +0x153F

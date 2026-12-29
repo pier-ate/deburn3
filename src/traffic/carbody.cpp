@@ -1,5 +1,7 @@
-// The physics body every car has: first set-up, clearing it, binding it to a car model and its damage state, and the
-// loose parts of a crashed car (their inertia, their contacts and their swing). Also two matrix helpers.
+// The physics body every car has, a racer's as well as a crashed traffic car: first set-up (ConstructVehiclePhysics), clearing it
+// (PrepareVehiclePhysics) and binding it to a car model and its damage state (BindModel). Then the parts that hang on their hinges
+// after a hit (a door, the bonnet): their inertia, their contact with the world and their swing; UpdateHingedPart in
+// wreckparts.cpp is their step. Also the contact of a box with triangles, and two matrix helpers.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,12 +39,13 @@
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krTrailerMaxAngle  = 15.0f;
 const float krTrailerAngleStep = 8.0f;
-const float krTrailerUp        = 1.0f;
+const float krTrailerUp        = 1.0f;                                  // read by CWheelRec::Reset, as the plain number 1
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants377(float r) { return r * krTrailerMaxAngle + r * krTrailerAngleStep; }
 
 // FUNCTION: 0x00121bc0
+// The matrix of something at `pos` with the up axis `up` that looks along `fwd` as far as that allows.
 CMatrix MakeMatrix(const CVec4 &up, const CVec4 &pos, const CVec4 &fwd)
 {
     CONV_STACK_ASM(up);
@@ -53,9 +56,15 @@ CMatrix MakeMatrix(const CVec4 &up, const CVec4 &pos, const CVec4 &fwd)
 
 // The cross product must be a macro here: MakeBasis is compiled with inline_depth(0), so that CVec4::Normalise
 // (0x11640) stays a call.
-#define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
+#define CROSS(r, a, b)                              \
+    { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);   \
+      __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);   \
+      __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);     \
+      __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);     \
+      (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
 #pragma inline_depth(0)
+// A rotation with row 0 = a, which must have length 1; row 1 is b made square to a, and row 2 their cross product.
 // Every caller must call it through MakeBasisCall (core/basis.h).
 // FUNCTION: 0x00121c00
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
@@ -71,6 +80,8 @@ CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
 #pragma inline_depth()
 
 // FUNCTION: 0x00122090
+// Adds the turn that an impulse at `point` gives the part about its hinge's place. An impulse, in spite of the name: it goes into
+// m_angImpulse, not m_torque.
 void CInertiaView::AddTorqueAt(const CVec4 &point, const CVec4 &impulse)
 {
     CVec4 r = Vec4Sub(point, Matrix()->row[3]);
@@ -180,7 +191,8 @@ static inline void Mat3SetIdentity(CMat3 &m)
 }
 
 // FUNCTION: 0x00121d70
-// Resets one part record (0xC0 bytes at car+0xCE0): the world tensor from the identity, the mass 260.
+// Resets the body of one hinged part (CVehicle::m_partBodies): no motion, the hinge shut, the mass 260. m_world gets m_local turned
+// by the identity, so the same numbers.
 int __stdcall ResetPartRecord(CInertiaView *rec)
 {
     CONV_STACK(rec);
@@ -210,7 +222,7 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
 }
 
 // FUNCTION: 0x00121f80
-// The part's inverse inertia from its box (largest corner at +0, smallest at +0x10) and mass (+0xB4).
+// The part's inverse inertia from its box (the largest corner, then the smallest) and mass, about the part's origin.
 void SetPartInertia(CInertiaView *rec, const float *box)
 {
     float hx = MaxF(box[0], 0.0f - box[4]);
@@ -226,9 +238,9 @@ void SetPartInertia(CInertiaView *rec, const float *box)
 }
 
 // FUNCTION: 0x001220f0
-// The contact impulse of a part body: j = -(1 + e)(n.v) / (1/mass +
-// n.((I^-1 (r x n)) x r)), r = point - the part position, I^-1 the world tensor rows +0x30, mass +0xB4;
-// out = n * |j|. The part-body twin of ContactImpulse (src/vehicle/rigidbody.cpp).
+// The contact impulse of a hinged part, the twin of ContactImpulse (src/vehicle/rigidbody.cpp): j = -(1 + e)(n.v) / (1/mass +
+// n.((I^-1 (r x n)) x r)), with n the normal, v the velocity at the point, e the restitution, r = point - the part's position and
+// I^-1 = m_world. Returns j, negative when the two move apart; *out = n * |j|.
 float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVec4 *point, const CVec4 *v, float e,
                                    CVec4 *out)
 {
@@ -252,7 +264,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 
 // FUNCTION: 0x00122500
 // First-time set-up of a car's physics body (at boot, from ResetVehicleBank / ResetNetState): the shared
-// contact list at +0x200, the body reset, six default wheels and the suspension defaults.
+// contact list, the body reset, six default wheels and the suspension defaults.
 // ONLY-MATCHING: the three BLOCK_BORDERs, the three volatile reads and the order of the stores must stay.
 void ConstructVehiclePhysics(CVehicle *car)
 {
@@ -356,8 +368,8 @@ static __forceinline void BindPartFx(SCarDamage *dmg, SCarDefinition *def)
 }
 
 // FUNCTION: 0x00122830 ?BindModel@CVehicle@@
-// Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
-// part effects, the inertia box and the hull.
+// Binds the car to its definition (SCarDefinition, with the model) and its damage state (SCarDamage): the wheels, the hinged parts,
+// the damage solver, the box and the hull. The car starts whole and untouched. Always returns true.
 bool CVehicle::BindModel(const void *defp, const void *damagep)
 {
     SCarDefinition *def = (SCarDefinition *)defp;
@@ -375,7 +387,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
         int *wp = (int *)&m_wheels[0].m_scaleX;
         do {
             CMatrix *src = &dmg->wheelMatrix[i];
-            ((CWheelRec *)(wp - 28))->Reset();
+            ((CWheelRec *)(wp - 28))->Reset();  // the wheel's start is 28 ints before its m_scaleX
             m_wheelMounts[i] = src;
             wp[0] = *(int *)&src->row[0].x;
             wp[-1] = *(int *)&src->row[1].y;    // m_scaleY
@@ -465,7 +477,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
 #include "vehicle/playercar.h"
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
-// ---- The contact of a broken part (parts in state 2 swing and are knocked off). ----
+// ---- The contact of a hinged part (PART_DETACHED: it swings, and can be knocked off). ----
 #include "cg1/intersection.h"
 #include "vehicle/crashprops.h"
 #include "render/water.h"
@@ -475,8 +487,6 @@ float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/ne
 #include "vehicle/collisionhull.h"     // Vec4Min / Vec4Max (minps/maxps asm)
 extern CVec4F g_boxClipMin;           // 0x0040A5E0 .data (1000, 1000, 1000, 0)
 extern CVec4F g_boxClipMax;           // 0x0040A5F0 .data (-1000, -1000, -1000, 0)
-static inline void MvpSet4(CVec4 &v, const float *f) { v.x = f[0]; v.y = f[1]; v.z = f[2]; v.w = f[3]; }
-
 
 // ClipTriangleAabb 0x1B0C00 (src/cg1/math/intersection.cpp) as the game expands it in BoxContactTriangles: clips a triangle
 // to a box, by its x, z and y slabs. Must be a helper with `tmp` inside.
@@ -496,10 +506,11 @@ static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, co
 }
 
 // FUNCTION: 0x00107950 ?BoxContactTriangles@@
-// Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
-// (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
-// centroid (in world space through m) to the point sum, and its corners 1..n-1 to the lowest and highest corner (box
-// space; both may be 0); surf is the last kept triangle's surface. Out: the mean point, the normalised normal sum and the
+// A box (boxp: a CAabb; m its matrix, invp the inverse) against a list of the world's triangles (listp: a CContactStore). Each
+// triangle is taken into the box's space and clipped to the box; what is left of it adds the triangle's normal to the normal sum,
+// its centroid (in the world) to the point sum, and its corners to the lowest and highest corner (in the box's space; both
+// pointers may be 0). The first corner of each polygon is left out of these two, probably a mistake of the original. surf is the
+// surface of the last triangle that touches. Out: the mean point, the normalised normal sum and the
 // push-out along it: how far the box must move along it until the mean point is outside (at least 0.005). Returns whether it
 // touches; also false when the normals cancel out.
 bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
@@ -564,6 +575,8 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     *point = sumP;
     CVec4 dir;
     dir = TransformDirection(*(const CMatrix *)invp, sumN);
+    // Along each axis: how far the point is from the face it must leave through (d), and how fast the push moves it there (a).
+    // The smallest d / a is the push-out; compared by cross products, so that nothing is divided by 0.
     CVec4 &lp = c;
     lp = TransformPoint(*(const CMatrix *)invp, sumP);
     float dx, ax, dy, ay, dz, az;
@@ -591,28 +604,18 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
 }
 
 
-#include "cg1/intersection.h"
-#include "vehicle/crashprops.h"
-#include "render/water.h"
-#include "vehicle/playercar.h"
-#include <math.h>
-float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)
-// The crash-part tuning values read by CollideHingedPartWithWorld / UpdateHingedPart, next to g_crashWheelLever (0x3EBF84). Must not be const.
-extern float g_crashPartBounce;         // 0x003EBF6C (.data, 0.7)
-extern float g_crashPartDrag;           // 0x003EBF70 (.data, 3.0)
-extern float g_crashPartVelDamp;        // 0x003EBF74 (.data, 40.0)
-extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
-extern float g_crashPartSwing;          // 0x003EBF7C (.data, 0.05)
-extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
+// Two of the tuning values at the end of the file. Must not be const.
+extern float g_crashPartSwing;          // 0x003EBF7C
+extern float g_crashPartKnockOff;       // 0x003EBF80
 
 // FUNCTION: 0x00126d40 ?CollideHingedPartWithWorld@CVehicle@@QAEXH@Z
-// A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
-// the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
-// limit (model +0xAFC) by 5% of it per step. Contact: the part's contact impulse (e = 0.1) at the car-local point
-// adds torque to the part; the hinge angle (how far it may open, in degrees) closes, not past zero, by the angle the push-out
-// turns the part, taken as a direction at right angles to its hinge (hinge along x: z, along y: -z, along z: x; model
-// +0xADC). The push-out along the hinge itself is dropped. An impulse
-// above 300 sets the part load (damage +0xF90) to 1000, so 0x123000 knocks the part off (DetachPart).
+// A part of the car that hangs on its hinge against the triangles near the car: the part's box, in the part's world matrix.
+// m_hingeAngle is how far the part may open, in degrees (UpdateHingedPart keeps it within that).
+// - No contact: it goes towards the part's limit by 5% of it per step.
+// - Contact: the part gets the angular impulse of the contact (restitution 0.1), and m_hingeAngle closes, not past zero, by the
+//   angle that the push-out turns the part, taken as a direction at right angles to its hinge (EHingeAxis). The push-out along
+//   the hinge itself is dropped. An impulse above 300 sets the part's wear to 1000, so that CrashStep (0x123000) knocks the part
+//   off (DetachPart).
 void CVehicle::CollideHingedPartWithWorld(int part)
 {
     static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC (must be a static of the function)
@@ -679,9 +682,9 @@ extern const CVec4F kPartAxisZ;  // 0x0040AE00 (0,0,1,0)
 
 // The fields must be read through `rec` at each use, not through references.
 // FUNCTION: 0x00122270 PartIntegrate
-// Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
-// inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
-// the world inertia is rebuilt as R^T * local * R (the axes are the rows of R); torque and impulse are cleared.
+// Turns a hinged part for one step (rec: a CInertiaView): the torque and the impulses change the angular momentum, that times
+// the inverse inertia is the spin, and the part's matrix turns by spin * dt and is made orthonormal again. Then m_world is worked
+// out anew as R^T * m_local * R (the axes are the rows of R), and the torque and the impulse are cleared.
 void __stdcall PartIntegrate(char *rec, float dt)
 {
 #define BODY ((CInertiaView *)rec)
@@ -738,13 +741,14 @@ void LinkOnly_Pin126520(void (__stdcall **f)(CVehicle *, int, float))
 
 // ==== data this file owns, in the original's order ====
 #include "core/vec4init.h"
-float g_crashPartBounce = 0.7f;                          // 0x003EBF6C
-float g_crashPartDrag = 3.0f;                            // 0x003EBF70
-float g_crashPartVelDamp = 40.0f;                        // 0x003EBF74
-float g_crashPartSpinKeep = 0.98f;                       // 0x003EBF78
-float g_crashPartSwing = 0.05f;                          // 0x003EBF7C
-float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80
-float g_crashWheelLever = 0.1f;                          // 0x003EBF84
-signed char g_crashSettleFrames = 5;                     // 0x003EBF88
+float g_crashPartBounce = 0.7f;                          // 0x003EBF6C hinged parts: spin kept, the other way, at the end of the hinge's way
+float g_crashPartDrag = 3.0f;                            // 0x003EBF70 ... air drag
+float g_crashPartVelDamp = 40.0f;                        // 0x003EBF74 ... how hard a change of the car's velocity swings them
+float g_crashPartSpinKeep = 0.98f;                       // 0x003EBF78 ... spin kept in each step
+float g_crashPartSwing = 0.05f;                          // 0x003EBF7C ... share of the limit by which they open further in each step
+float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80 ... the impulse that knocks them off
+float g_crashWheelLever = 0.1f;                          // 0x003EBF84 UpdateCrashSteering: height above the wheel's contact point at which its
+                                                         //            sideways force acts, and above the car's origin for the one along it
+signed char g_crashSettleFrames = 5;                     // 0x003EBF88 CrashStep: steps that a wreck must be still before it comes to rest
 CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);         // 0x004A3830 (must be built with zeros, not left empty)
 // ==== end of data ====

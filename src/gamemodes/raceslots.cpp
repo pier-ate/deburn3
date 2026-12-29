@@ -136,10 +136,11 @@ bool CModeRaceSlots::Prepare()
 // FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
 // The per-frame state machine of a race: single race, burning lap and split-screen race (and the end of the eliminator's
 // Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. Before the start: once the world is
-// ready the menus go to the event's info screen, but a mode with a countdown (CanRestart) closes it at once and gives the racers
-// their start time of 4.5 seconds; the race runs when that has passed. All six modes that use this class have a countdown, so
-// the arms for !CanRestart never run. In the race: when every local racer has finished, it is over and the menus go to "event
-// finished", else a player's START button pauses the game.
+// ready the event's info screen opens. A mode with a rolling start (CanRestart) does not wait for it: the menus go on to the game
+// at once, the screen stays for three seconds over the moving cars (CB3ChallengeInfoPage::Update), and the race runs when the
+// start time of 4.5 seconds has passed. All six modes that use this class are of that kind, so the arms for !CanRestart never
+// run. In the race: when every local racer has finished, it is over and the menus go to "event finished", else a player's START
+// button pauses the game.
 void CModeRaceSlots::Update()
 {
     CModeSlots *self = (CModeSlots *)this;
@@ -231,7 +232,7 @@ void CModeRaceSlots::Update()
         break;
     }
     case RACEMODE_START:
-        // The world is ready: the event's info screen, or straight on to the countdown.
+        // The world is ready: the event's info screen, and with it the rolling start; the race runs when that is over.
         g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         {
             bool worldReady = self->m_worldPrepared;

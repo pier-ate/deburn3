@@ -19,7 +19,7 @@ struct CBreakerState
     float          m_shares[2][0x42];        // +0x228
     int            m_cashBonuses[2][5];     // +0x438 per player, up to 5 (9: none)
     int            m_pad460[2];                // +0x460
-    int            m_recentCars[8];         // +0x468 ring of the last eight hits
+    int            m_recentCars[8];         // +0x468 ring of the last eight wrecks the camera has come to
     float          m_recentTimes[8];        // +0x488
     unsigned char  m_recentHead;            // +0x4A8
     bool           m_multiplierPickups[2][3];   // +0x4A9 per player, by EMultiplierPickup

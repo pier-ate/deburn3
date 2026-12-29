@@ -33,15 +33,15 @@ struct CVehicle : public CCarEntity
     float         m_lastExplosionTime;              // +0x3A74 g_worldTime of the last explosion this player's wreck set off, -1 = none
     float         m_aftertouchRoll;         // +0x3A78 how far aftertouch has rolled the wreck since a crash ramp, degrees, at most 17
     int           m_3A7C;                   // +0x3A7C written, never read
-    char          m_savedSimState[0x1040];           // +0x3A80 sub-object passed to 0x118E60 (a CCarSimState)
+    char          m_savedSimState[0x1040];  // +0x3A80 the damage state from before the crash (a CCarSimState)
     char          m_4AC0;                   // +0x4AC0 written, never read
     char          m_boostStartJolt;         // +0x4AC1 the pad has shaken for this boost start
-    char          m_mayCrash;               // +0x4AC2 the player may crash the car on purpose
-    char          m_aftertouchAllowed;                   // +0x4AC3
-    char          m_autoBoost;                   // +0x4AC4 boosts without the button
+    char          m_mayCrash;               // +0x4AC2 the player may crash the car on purpose; never set
+    char          m_aftertouchAllowed;      // +0x4AC3 always set
+    char          m_autoBoost;              // +0x4AC4 boosts without the button
     char          m_aftertouched;           // +0x4AC5 the player has steered the wreck in this crash
-    char          m_crashbreakerReady;      // +0x4AC6
-    char          m_slowMotion;             // +0x4AC7
+    char          m_crashbreakerReady;      // +0x4AC6 the B button blows the wreck up
+    char          m_slowMotion;             // +0x4AC7 the game runs slowly for this player's crash
     char          m_4AC8;                   // +0x4AC8 written, never read
     char          pad4AC9[3];
     int           m_startStream;            // +0x4ACC m_streamIndex at the start
@@ -67,8 +67,8 @@ struct CVehicle : public CCarEntity
     // 0x0011F800 (this=EAX): damps the car's roll in the air (its spin about the forward axis) by m_inAirCorkscrewDamping.
     void DampAirRoll();
 
-    // 0x00119C00 (this=ECX; virtual): leaves the crashed state: puts back the damage that the car had before the crash and the speed of
-    // the game and its music.
+    // 0x00119C00 (this=ECX; virtual): leaves the crashed state: puts back the damage that the car had before the crash, the speed of
+    // the game and the pitch of the sounds.
     void StopCrashingPlayer();
     // 0x00119C90 (this=EAX): allows the Crashbreaker (+0x4AC6) and shows the award for it, with a sound.
     void ActivateCrashBreaker();

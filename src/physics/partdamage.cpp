@@ -2823,7 +2823,7 @@ extern CVec4F g_dentScaleB;           // 0x0040AF50
 // FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUSCarDamage@@HPAUSCarPartFx@@PAUCCarView@@PAUSCarDefinition@@_KHHPBUCVec4@@5M_N@Z
 // One hit on a car dents its body. pos and dir are in the world, block is the damage solver of the car (SCarDamage::fx),
 // trafficType that of a traffic car (1 or 12 for others), slotType the ESlotType of this car. hitKind is 0 for a hit with
-// another car, 1 against the track or by a blast, 3 in the car viewer.
+// another car, 1 against the track or by a blast, 2 for a hard landing on a wheel, 3 in the car viewer.
 // - a weak hit (below 1500) that points almost straight up counts only with its sideways part;
 // - the weight class (3 for the types 6..10, else by the model's size along z, with a few cars fixed by id) sets how much
 //   of the strength counts;

@@ -43,7 +43,7 @@ struct CB3ChildBody
     CB3ChildBody *m_closestTo;      // +0x44 the entry of the car it will come closest to
     float         m_sinceContact;             // +0x48 seconds since it was added or touched another car (probably)
     int           m_contactStamp;   // +0x4C SFxContactRec::m_stamp of its last contact
-    float         m_closeness;      // +0x50 how close it will come to m_closestTo, 1 = they touch
+    float         m_closeness;      // +0x50 how close it will come to m_closestTo: 0 = not near, 1 = centre on centre
     float         m_passTime;       // +0x54 and when
     float         m_pathAlong;      // +0x58 where it is along the flow camera's path,
     float         m_pathDist;       // +0x5C and how far from it
@@ -51,7 +51,7 @@ struct CB3ChildBody
     int           m_index;          // +0x64 in CB3CrashAnalyser::m_entries
     bool          m_touched;        // +0x68 it touched another car
     bool          m_dead;           // +0x69 the car is gone, and the entry free
-    bool          m_awarded;        // +0x6A
+    bool          m_awarded;        // +0x6A counted in the crash score by the flight over the wrecks (FlowScanEntries)
     char          pad6B[0x70 - 0x6B];
 };
 
@@ -89,7 +89,7 @@ struct CB3CrashAnalyser : CSphereTree
 };
 
 struct CB3CrashCameraDirector;
-// A shot: a camera pose and lens to be tried, built on the stack by UpdateReplay. The same object as CCamRig (camera/camerarig.h).
+// A shot: a camera pose and lens to be tried, built on the stack of the functions that look for one. The same object as CCamRig (camera/camerarig.h).
 struct __declspec(align(16)) CB3ClusterRig
 {
     CMatrix       m_look;           // +0x00 the frame of the car, row 3 its place
@@ -106,7 +106,7 @@ struct __declspec(align(16)) CB3ClusterRig
     float         m_aimAngle;       // +0xC0 the same, degrees
     int           m_stream;         // +0xC4 index of the world stream and of the crash record
     int           m_aim;            // +0xC8 what the camera looks at (2 = chases the car)
-    int           m_mode;           // +0xCC how the camera moves with the car
+    int           m_mode;           // +0xCC how the camera moves with the car, ERigMove; 4 (GetRigImpact) has no case: it stands still
     bool          m_onCrossLine;      // +0xD0 the height comes from the road's cross line instead of the ground
     char          padD1[0xE0 - 0xD1];
 
@@ -133,9 +133,7 @@ struct SClusterCamera
 typedef char CheckSize_SClusterCamera[sizeof(SClusterCamera) == 0x1F0 && sizeof(CB3ClusterRig) == 0xE0 ? 1 : -1];
 typedef char CheckSize_CB3CrashAnalyser[sizeof(CB3CrashAnalyser) == 0x1050 && sizeof(CB3ChildBody) == 0x70 ? 1 : -1];
 
-// Films a crash, one per player: it picks the car that is worth looking at from m_record, tries shots of it from several sides,
-// takes the best, and cuts to another one when its time is over or the car is no longer interesting.
-enum ECrashShot                         // m_shotState: what the crash camera shows
+enum ECrashShot                         // CB3CrashCameraDirector::m_shotState: what the crash camera shows
 {
     CRASHSHOT_FIRST        = 1,         // crash events (UpdateCrashMode): the first shot, behind the player's car
     CRASHSHOT_CRASHBREAKER = 2,         // the player's wreck, when its crashbreaker is ready or has gone off
@@ -145,9 +143,11 @@ enum ECrashShot                         // m_shotState: what the crash camera sh
     CRASHSHOT_FOLLOWING    = 6          // it moves with the car
 };
 
+// Films a crash, one per player. In a crash event it goes from car to car while the crash goes on (UpdateCrashMode); after a crash in
+// another event it stays with the player's car and looks for the side that shows most (UpdateCrash).
 struct CB3CrashCameraDirector
 {
-    unsigned     m_randA;          // +0x00
+    unsigned     m_randA;         // +0x00
     unsigned     m_randB;          // +0x04
     CB3CrashAnalyser *m_record;          // +0x08
     CB3PlayerCameraManager *m_flow;            // +0x0C
@@ -160,7 +160,7 @@ struct CB3CrashCameraDirector
     int          m_flowIndex;              // +0x28 the player's number: of the flow, the record and the world stream
     int          m_shotState;              // +0x2C ECrashShot
     bool         m_insideVehicle;              // +0x30 the camera was inside a vehicle once; it then stays further away
-    bool         m_replay;              // +0x31 the replay of a crash event
+    bool         m_replay;              // +0x31 no replay: the still view behind the tally of a crash event (UpdateReplay)
     bool         m_raised;          // +0x32 the camera has been raised because the car is at a blocked road node (UpdateCrash)
     bool         m_active;              // +0x33
 
@@ -174,10 +174,10 @@ struct CB3CrashCameraDirector
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
     float ShotWeight(bool a, CB3ClusterRig *snap, bool b);
     void UpdateCrashMode(float dt);     // 0x1659A0 (this=ESI, ret 4)
-    // 0x1655A0 (this=EDI, rig and owner on the stack, ret 8): starts the camera rig in the next shot mode.
+    // 0x1655A0 (this=EDI, rig and owner on the stack, ret 8): puts the rig at the next of four places beside a car that is about to hit another.
     void GetRigImpact(struct CCamRig *rig, struct CRigOwner *owner);
     void UpdateCrash(float dt);     // 0x165FA0 (this=EDI, ret 4)
-    // 0x1662A0 (this=EAX, p on the stack, ret 4): re-frame test.
+    // 0x1662A0 (this=EAX, p on the stack, ret 4): looks for a better shot of the same car and goes to it; false if it stays.
     bool FindInterpRig(void *p);
     // 0x1666A0 (this=EAX, five stack args, ret 0x14): picks height, distance and field of view by the size of
     // the crash and forwards to GetBestFitRigRotate (returns its 0/1/2 in EAX; 0x1662A0 reads it).
@@ -188,7 +188,7 @@ struct CB3CrashCameraDirector
 };
 
 bool IsCameraInVehicle(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
-void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (crashcamera.cpp; velocity a at c, velocity b at d)
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (flowrecord.cpp; velocity a at c, velocity b at d)
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 #define g_crashedTraffic IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 the wrecks of traffic cars

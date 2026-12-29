@@ -1,6 +1,7 @@
-// A 0x190-byte block of the car record (+0x300 of the object copied by 0x118E60): scalars interleaved with
-// CVec4 members, copied member by member (0x00119A10). The members are named by offset only; it is probably the
-// part-effects object SCarPartFx of physics/cardamage.h.
+// The damage state of a car as a player's car saves it before a crash and puts it back afterwards (vehicle/localplayercar.cpp):
+// CCarSimState is SCarDamage of physics/cardamage.h, and CCarStateBlock, the 0x190 bytes at its +0x300, is the damage solver
+// SCarPartFx. Look there for what the members are. These two only exist for their assignment operators, which copy member by
+// member, with the members in the sizes that the game's copy uses; so most are named by offset.
 #ifndef VEHICLE_CARSTATE_H
 #define VEHICLE_CARSTATE_H
 
@@ -55,10 +56,8 @@ struct CCarSimSlot
     }
 };
 
-// The 0x1040-byte simulation state a car points to at +0xCC4 (CVehicle::m_damage); 0x118E30 saves it into
-// the car at +0x3A80 before a step and 0x119C00 restores it. The layout comes from the game's copy (0x118E60),
-// so the members are named by offset only. The same block as SCarDamage in physics/cardamage.h; CCarPartState
-// (entitytable.h) and CPartState (crashprops.h) are partial views of it.
+// What CVehicle::m_damage points to. StartCrashingPlayer (0x118E30) saves it in CVehicle::m_savedSimState, StopCrashingPlayer
+// (0x119C00) restores it. CCarPartState (entitytable.h) is a partial view of the same block.
 struct __declspec(align(16)) CCarSimState
 {
     CMatrix        m000[12];                    // +0x000
@@ -76,7 +75,7 @@ struct __declspec(align(16)) CCarSimState
     CVec4          vFF0;                        // +0xFF0
     CVec4          explosion;                       // +0x1000 where (x, y, z) and when the car exploded
     int            i1010;                       // +0x1010
-    char           c1014[16];                   // +0x1014 mode, flags, dirty, ...
+    char           c1014[16];                   // +0x1014 SCarDamage::level to payloadDropped, all one byte each
     int            i1024, gear, engineRpm;         // +0x1024
     char           c1030[4];                    // +0x1030
 

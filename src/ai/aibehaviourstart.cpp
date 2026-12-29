@@ -1,4 +1,5 @@
-// CAIBehaviour: the start of an AI driver's attack behaviour (the rest is in aibehaviour.cpp). Names are placeholders.
+// CAIBehaviour: the start of an AI driver's attack behaviour, when the race is prepared (CAIPlanner::Prepare). The rest is in
+// aibehaviour.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

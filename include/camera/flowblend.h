@@ -16,6 +16,8 @@ enum ECameraShake                       // CFlowBlend::m_mode: which waves it ad
 enum { SHAKECLOCK_GAME = 0, SHAKECLOCK_REAL = 1 };      // CFlowBlend::m_clockKind: with or without the slow motion
 
 // What the camera manager calls: Begin starts a shake, and Update adds it to the pose after the current camera has worked it out.
+// To the manager it is one more sub-state (CFlowState, race/playerflow.h): Begin and Release are Enter and Leave there. What Begin
+// gets is not a time but the address of the pose; it does not use it.
 class CFlowBlend
 {
 public:
@@ -25,7 +27,7 @@ public:
     virtual void Release(float) {}          // slot 3 (0x249B0)
     virtual void Update(struct CFlowPoseObj *obj, float dt) = 0;    // slot 4
 
-    bool       m_04;                    // +0x04 no reader found
+    bool       m_04;                    // +0x04 CFlowState::m_posed; no reader found
     CB3PlayerCameraManager *m_owner;    // +0x08
     float      m_time;                    // +0x0C
     float      m_duration;                  // +0x10 how long it lasts, seconds

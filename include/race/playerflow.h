@@ -138,16 +138,16 @@ extern float g_camFollowGain;       // 0x3F7204 (1.0)
 extern float g_camFollowDamp;       // 0x3F7208 (15.0)
 
 // The first argument of g_playerFlows[..].Notify: what the camera of a player is to do. Most of them ask for one of the
-// CAMSTATE_ states; the state that is current decides (src/race/*camerastate.cpp). Not named: 0x18, which nothing sends (the free
-// camera circles round its car), and 0x19, with which the tally after a crash starts the crash camera again
-// (frontend/screens/resulttally.cpp; crashmodecamerastate.cpp).
+// CAMSTATE_ states; the state that is current decides (src/race/*camerastate.cpp). Not named: 1 to 4, which score.cpp sends for a
+// slam or shunt and no state answers; 5 and 0x18, which nothing sends (with 0x18 the free camera circles round its car); and 0x19, with
+// which the tally after a crash starts the crash camera again (frontend/screens/resulttally.cpp; crashmodecamerastate.cpp).
 enum ECameraEvent
 {
     CAMEVENT_BOOST           = 0,       // the player starts to boost: a shake
     CAMEVENT_CRASHBREAKER    = 6,       // the player's own explosion: a shake
     CAMEVENT_SHOW_TAKEDOWN   = 9,       // circle round the car just taken down
     CAMEVENT_END_TAKEDOWN    = 0xA,     // and back to the player's car
-    CAMEVENT_SHOW_SIGNATURE  = 0xB,     // the same for a signature takedown, with two pictures
+    CAMEVENT_SHOW_SIGNATURE  = 0xB,     // a signature takedown: two pictures of the car, from behind and from the side
     CAMEVENT_AFTERMATH       = 0xC,     // the end of a crash event: the flight over the wrecks
     CAMEVENT_LEAVE_DEBUG     = 0xD,     // back from the free camera
     CAMEVENT_WORLD_READY     = 0x17,    // leave the inactive state
@@ -155,7 +155,7 @@ enum ECameraEvent
     CAMEVENT_LOOK_BACK       = 8,       // sent again every frame while the button is held
     CAMEVENT_INACTIVE        = 0xE,
     CAMEVENT_INTRO           = 0xF,     // before the start
-    CAMEVENT_ROLLING_START   = 0x10,    // the countdown
+    CAMEVENT_ROLLING_START   = 0x10,    // the 4.5 seconds before an offline race: three cameras round the moving car
     CAMEVENT_IN_GAME         = 0x11,
     CAMEVENT_OUTRO           = 0x12,    // the player has finished
     CAMEVENT_CRASH_RECORD    = 0x13,    // the player's crash has its record (SCrashRecord, the second argument); no state answers it

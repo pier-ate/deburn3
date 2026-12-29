@@ -104,7 +104,7 @@ void DampPitch(CCarView *trailer, CCarView *truck)
 }
 
 // Copies the definition of a traffic car (which model, colour, lights and where it is) to the record of its wreck, when it
-// crashes (InitCrashRecord 0x120BA0). It has nothing to do with the recording of a race, g_snapshot.
+// crashes (InitCrashRecord 0x120BA0, vehicle/entitytable.cpp). The tilt of the body is copied too, but the caller then sets it to none.
 // FUNCTION: 0x00120ec0
 void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst)
 {

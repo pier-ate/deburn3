@@ -29,11 +29,12 @@ struct CRacerAI
     bool  disabled;                     // 0x4D8C
 };
 
-// CRaceProgress::state.
+// CRaceProgress::state. The first two names are the wrong way round: _GRID is the rolling start of the offline modes (CanRestart)
+// and _ROLLING the standing start of all others, with the digits of a countdown (ScoreUpdate, score/score.cpp).
 enum ERaceState
 {
-    RACESTATE_GRID     = 0,             // waiting for the start
-    RACESTATE_ROLLING  = 1,             // rolling start
+    RACESTATE_GRID     = 0,             // before a rolling start: the car goes at 50 mph, the computer drives the players' too
+    RACESTATE_ROLLING  = 1,             // before a standing start: the car waits on the grid, a boost start is possible
     RACESTATE_RACING   = 2,
     RACESTATE_FINISHED = 3,             // the race is over for this racer
 };
@@ -159,10 +160,10 @@ struct CRaceProgress : public CB3FinishedScore
     float     takedownTimes[6];         // 0x4D8 (racer+0x15A8) when we made that racer crash, -1 for not (paid out a little later)
     bool      takedownAftertouch[6];    // 0x4F0 (racer+0x15C0) by aftertouch
     bool      takedownPsycheOut[6];     // 0x4F6 (racer+0x15C6) by tailgating
-    unsigned char m4FC;                 // 0x4FC (racer+0x15CC) bit 15 of the wall's surface when its car crashed into one
+    unsigned char m4FC;                 // 0x4FC (racer+0x15CC) bit 15 of the wall's surface when its car crashed into one: 1 = a takedown here can be a signature one
     char      pad4FD[3];
     float     takedownTime;             // 0x500 last takedown paid, -1 for none
-    bool      m504;                     // 0x504 (racer+0x15D4)
+    bool      m504;                     // 0x504 (racer+0x15D4) cleared, no reader known, like the next
     bool      m505;                     // 0x505
     bool      takenDown;                // 0x506 (racer+0x15D6) this crash is a rival's takedown,
     bool      wasTakenDown;             // 0x507 (racer+0x15D7) the same, but kept by a reset
@@ -191,9 +192,9 @@ struct CRaceProgress : public CB3FinishedScore
     bool      isGrinding;               // 0x5E4 (racer+0x16B4) set by each contact, cleared once a frame
     bool      takedownDenied;           // 0x5E5 the awards ScoreWindowAwards has to pay
     bool      youWereLucky;             // 0x5E6
-    bool      m5E7;                     // 0x5E7
+    bool      m5E7;                     // 0x5E7 cleared, no reader known
     float     nonFatalHitTime;          // 0x5E8
-    CRacer   *contactRacer;             // 0x5EC (racer+0x16BC) the racer that hit this one last,
+    CRacer   *contactRacer;             // 0x5EC (racer+0x16BC) the other racer of the last hit (a slam or trading paint, given or taken; grinding: taken only),
     float     contactTime;              // 0x5F0 (racer+0x16C0) and when, -1 for never
     float     carHealth;                    // 0x5F4 (racer+0x16C4) the state of the car, 1 whole, 0 wrecked (not its boost)
     int       livesLeft;                // 0x5F8 (racer+0x16C8) cars left to wreck, -1 where they are not counted
@@ -219,7 +220,7 @@ struct CRaceProgress : public CB3FinishedScore
     bool      visible;                  // 0x828 (racer+0x18F8) the car is drawn
     bool      m829;                     // 0x829 (racer+0x18F9) set, no reader known
     bool      crashing;                 // 0x82A (racer+0x18FA)
-    bool      stoppedCrashing;          // 0x82B (racer+0x18FB)
+    bool      stoppedCrashing;          // 0x82B (racer+0x18FB) its car has just been put on the road (set-up, or the end of a crash): for one frame
     bool      inOncoming;               // 0x82C (racer+0x18FC) in the oncoming lanes
     bool      hornOn;                   // 0x82D (racer+0x18FD) it sounds the horn; traffic in front of it moves over
     bool      keepBlur;                 // 0x82E (racer+0x18FE) draw the car with the blur flag set (DrawModel)
@@ -405,7 +406,7 @@ enum { kMaxRacers = 6 };
 struct CAIDriverSlot
 {
     char pad0000[0x23F8];
-    int  difficultyType;                // +0x23F8 0..2; Road Rage sets 2 when a player is back from a crash
+    int  difficultyType;                // +0x23F8 CB3AIDriver::m_difficultyType, 0..2
     char pad23FC[0x2470 - 0x23FC];
 
     // The part that a driver shares with a racer (everything before the end of this object).

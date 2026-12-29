@@ -42,9 +42,8 @@
 #include "audio/sound3d.h"
 #include <math.h>
 
-// A CRoadSegView is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road
-// (CAILaneLink).
-// A road segment (CRoadSeg), of which only the list of its nodes is read.
+// The same object as CRoadSeg and CRoadSegView, a road segment. Here only its table of edge points is read (CAILaneLink, two
+// point numbers for each node).
 struct CRoadSegNodes
 {
     char             pad00[4];
@@ -97,6 +96,8 @@ bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out);
 // How far along the road `ctx` is between node `idx` and the next, 0..1. A and B are the edges of the road at the first node, C
 // and D at the second: the result is the t of the point A + s*u + t*v + s*t*g (u = B-A, v = C-A, g = A-B-C+D), found with a
 // quadratic equation. Where the road narrows to a point at a node it is a triangle, and a ratio of cross products does.
+// Where it widens from a point (A == B) the result runs the wrong way, 1 at the first node and 0 at the second: probably a mistake
+// of the original.
 // All arms must use the same four locals a, b, c, d (their meaning differs per arm) and RoadCrossAdd for the sum.
 float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
@@ -222,7 +223,7 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x00173e40
-// Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
+// Which of the four edges of the lane's stretch from `node` to the next the position `pos` is on the outer side of
 // (further out than `thr` metres; a negative one also counts a strip inside the edge), as EOutside flags. Caller 0x170b30.
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {

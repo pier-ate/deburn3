@@ -101,8 +101,8 @@ bool CB3OfflineRoadRageLogic::Prepare()
 }
 
 // FUNCTION: 0x00025050 ?Update@CB3OfflineRoadRageLogic@@UAEXXZ
-// Slot 2, once per frame; the two-player mode (vtable 0x3A9B18) uses it too. At the start the track loads and the screen with the
-// event's goals is up (OnIntroFinished closes it). The event itself: the music of a race, the damage of the cars, the rivals
+// Slot 2, once per frame; the two-player mode (vtable 0x3A9B18) uses it too. At the start the track loads, then comes the rolling
+// start as in CModeRaceSlots::Update. The event itself: the music of a race, the damage of the cars, the rivals
 // (UpdatePlayingState) and the pause button, until every player at this console is out. Every state ends with
 // the update of the racers' scores, and on a point-to-point track with taking out the rivals that come near its end.
 void CB3OfflineRoadRageLogic::Update()
@@ -197,7 +197,7 @@ void CB3OfflineRoadRageLogic::Update()
         break;
     }
     case RACEMODE_START:
-        // The world is ready: the event's info screen, or straight on to the countdown.
+        // The world is ready: the event's info screen, and with it the rolling start; the event runs when that is over.
         g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         {
             bool worldReady = m_worldPrepared;
@@ -306,8 +306,8 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
 
 // FUNCTION: 0x00025850 ?OnPreCrashReset@CB3OfflineRoadRageLogic@@UAEXPAUCCarEntity@@@Z
 // Slot 19 (shared by 0x3A9B18): a crash is over, before the car goes back on the road. It takes the damage of a crash; a player
-// whose car is then wrecked is out. All rivals get harder after the crash of a player who has made a takedown while their boost
-// bar was locked.
+// whose car is then wrecked is out. After the crash of a player who has made a takedown while their boost bar was locked all rivals
+// are set to keep control when they are hit (difficultyType 2), but in a road rage they have that from the start (0x172870).
 void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
@@ -346,7 +346,8 @@ int CB3OfflineRoadRageLogic::GetTitleType()
 }
 
 // FUNCTION: 0x00025970 ?OnRaceCarCollision@CB3OfflineRoadRageLogic@@UAE_NHPAUCCarEntity@@0M@Z
-// Slot 25: `attacker` has hit `victim` in the way `kind`; the victim takes the damage for it, and hard hits also knock a part off.
+// Slot 25: `attacker` has hit `victim` in the way `kind`; the victim takes the damage for it, which is
+// nothing for all but the two hard hits (krCrashCost, gamemode.cpp); those also knock a part off.
 bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool ok = CModeRaceSlots::OnRaceCarCollision(kind, attacker, victim, strength);

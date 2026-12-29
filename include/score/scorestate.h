@@ -79,7 +79,7 @@ struct CB3FinishedScore
     const int   *takedownTargets;       // +0x80 three takedown counts, 0 for none
     int          crashDamage;           // +0x84 dollars, -1 before the crash
     int          carsCrashed;           // +0x88 -1 before the crash
-    int          crashMultiplier;       // +0x8C 1, 2, 4 or -2 (= half)
+    int          crashMultiplier;       // +0x8C 1, 2, 4 or -2 (= half); 0 while it is not known
     int          cashBonus;             // +0x90
     unsigned char crashPickups;         // +0x94 1 = half, 2 = double, 4 = four times, 8 = score stealer
     bool         scoreStolen;           // +0x95
@@ -204,6 +204,7 @@ enum EAward
     AWARD_BOOST_NUDGE           = 0x41,
     AWARD_NUDGED                = 0x42, // the same for the car that was hit
     AWARD_BOOST_NUDGED          = 0x43,
+    // 0x44 trading paint (g_comboEventMsg)
     // 0x45 to 0x64 slams (g_slamMsgOwn, g_slamMsgVictim), 0x65 to 0x70 combos (g_comboRepeatMsg, g_comboRepeatMsgSlam)
     // of each kind of slam the player's own four; the next four are the same for the car that was hit
     AWARD_SLAM                  = 0x45,
@@ -292,7 +293,7 @@ enum
 struct CScoreCombo
 {
     int     m_slamKind;                 // +0x00 CarsMeeting's answer for the last slam: 0 slam, 1 shunt, 2 sideswipe, 3 T-bone
-    bool    m_slamWeakVictim;           // +0x04 the victim was slow, crashing or just back
+    bool    m_slamWeakVictim;           // +0x04 the victim was slower than 70 mph or not 3 s back from a crash
     bool    m_slamBoosting;             // +0x05 the attacker was boosting
     bool    m_revenge;                  // +0x06 the last takedown: revenge
     bool    m_psycheOut;                // +0x07 Psyche Out
@@ -330,7 +331,7 @@ struct CScoreCombo
     int     m_nextAward;                // +0x140 award to post when m_nextAwardTimer runs out
     float   m_nextAwardTimer;           // +0x144 seconds, -1 for none
     CRacer *m_racer;                    // +0x148
-    int     m_unusedAward;                      // +0x14C 0xC4, never read here
+    int     m_unusedAward;                      // +0x14C AWARD_RACEBREAKER_AVAILABLE, in a road rage AWARD_RAGEBREAKER_AVAILABLE; no reader found
     int     m_variant;                  // +0x150 cycles the variant messages of an event (0..1000)
 
     int  CurrentEvent() const;          // 0x19A030 (this=EAX): the last victim (a CRacer *) while a combo runs, else 0

@@ -110,7 +110,7 @@ bool CB3AICar::Prepare()
     m_planner.m_oncomingTimeLeft = 0.0f;
     m_planner.m_1f2 = true;
     m_planner.m_oncomingAllowed = false;
-    m_planner.m_driftCornerSpeed = 170.0f;
+    m_planner.m_driftCornerSpeed = 170.0f;      // a radius in metres: corners tighter than this are drifted
 done:
     return true;
 }
@@ -149,6 +149,7 @@ void CB3AICar::Update()
     UpdateAICheckpoint();
     if (r->progress.framesOffRoad > 200) {
         ResetCarInSlice(r->progress.lastGoodSlice - 8, 0, r);
+        // Converts mph to m/s, though the value is in m/s: 4.5 instead of 10 (probably a mistake of the original).
         ((CVehicle *)m_car)->SetForwardSpeed(g_aiTuning.m_minSpeedMps * 0.44704f);
         r->progress.framesOffRoad = 0;
         r->progress.framesBelowRoad = 0;
@@ -254,6 +255,7 @@ static __forceinline bool AiIsZero(const CVec4 &d)
 // Slot 9 of the driver/model vtables (called through the vtable only): the simple movement of a car without real physics.
 // Aims the model matrix along the road (the previous direction turned towards the wanted one by at most the tuning angle),
 // moves the car on, keeps it inside the lane edges, writes the matrix to the car and steps its speed towards the wanted one.
+// The turn (degrees) and the change of speed are limits per frame, not scaled by the frame time.
 // Must stay: roadNode read a second time for `p`, seg->m_track read again in the edge arms, one Rotation call per arm.
 void CPlannedCar::UpdateOutOfRange()
 {
@@ -483,8 +485,9 @@ extern void StopImmediately(CPlayerCar *car);       // 0x10A960 (src/vehicle/rig
 
 // FUNCTION: 0x001714f0 ?ResetCarInSlice@@YAXHPAXPAUCRacer@@@Z
 // Puts the AI driver at the road slice `value` (wrapped round the number of splits, or clamped on a point-to-point
-// track): re-bases the road node by the change in position, clears the car's force accumulators and the steering
+// track): takes the node of that slice in the leftmost lane, clears the car's force accumulators and the steering
 // state, replans, and re-places the car on the road. `carField` is the matrix to apply first, when given.
+// The two tests `node > m_count` let node == m_count through, one past the last: probably a mistake of the original.
 void ResetCarInSlice(int value, void *carField, CRacer *driver)
 {
     if (carField)

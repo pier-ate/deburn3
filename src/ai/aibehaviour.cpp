@@ -1,5 +1,5 @@
 // CAIBehaviour: how an AI driver attacks. It picks a racer, steers out and slams into it, or blocks it, then cools down;
-// also the headlight flashing. Many names are placeholders.
+// also how it sounds its horn. The start is in aibehaviourstart.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -72,7 +72,8 @@ static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
         b->m_endTime = -1.0f;
     ClearAttack(b, owner);
 }
-// How long to wait between two attacks.
+// How long to wait between two attacks: up to 2 s, and the more aggressive the driver, the longer (probably a mistake of the
+// original: nothing reads the tuning's shortest wait, m_minTimeWaitBetweenAttacksSeconds).
 static __forceinline float WaitTime(CAIBehaviour *b)
 {
     return b->m_owner->progress.aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
@@ -92,8 +93,8 @@ static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
     b->m_state = ATTACKSTATE_STEER_OUT;
     return false;
 }
-// The state machine: runs the attack (EAttackState). `expired` = the state's time is over. Returns true if the attack is
-// running whatever the local racers did.
+// The state machine: runs the attack (EAttackState). `expired` = the state's time is over. Returns true if the car may crash into
+// things now whatever the players did (m_mayHitThings): while it blocks, and when it starts on another AI driver's car.
 static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
 {
     float dur;
@@ -160,7 +161,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     case ATTACKSTATE_STEER_OUT:
         b->m_matchSpeed = b->m_canMatchSpeed;
         if (expired) {
-            g_slotCars[b->m_target->progress.slot].car->m_noSteerDrag = 0;
+            g_slotCars[b->m_target->progress.slot].car->m_noSteerDrag = 0;     // no effect: nothing ever sets it
         slam:
             dur = g_aiTuning.m_slamTimeSeconds;
             b->m_state = ATTACKSTATE_SLAM;
@@ -265,7 +266,8 @@ static __forceinline void SetMayHitThings(CAIBehaviour *b, bool running)
 
 // FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ
 // The behaviour's per-frame update, called by the planner's update (0x17607E): runs the attack/block state machine
-// (UpdateState) on the owner racer and sets m_mayHitThings (task running) / m_hit.
+// (UpdateState) on the owner racer and decides whether its car may crash into walls and traffic (m_mayHitThings). Does nothing
+// for a player who still races, nor on the start grid. A target that crashes ends the attack.
 void CAIBehaviour::Update()
 {
     if ((m_owner->progress.kind == RACERKIND_PLAYER && m_owner->progress.state != RACESTATE_FINISHED) ||
@@ -275,7 +277,7 @@ void CAIBehaviour::Update()
         return;
     }
     UpdateHornSignal();
-    bool flag = false;
+    bool flag = false;                  // is the state's time over? Used again below for "may crash"
     if (m_endTime != -1.0f && m_endTime <= g_worldTime)
         flag = true;
     if (m_target && m_target->progress.crashing) {
@@ -290,7 +292,7 @@ void CAIBehaviour::Update()
         SetMayHitThings(this, true);
         return;
     }
-    // Running while the owner touched a local racer's car not long ago.
+    // Else it may crash only for 3 s after it touched a player's car (g_aiTuning).
     flag = false;
     if (g_raceState.numLocal > 0) {
         CRacer *r = g_raceState.racerPool;
@@ -307,7 +309,8 @@ void CAIBehaviour::Update()
 // FUNCTION: 0x00169bd0
 // Picks the racer a new AI attack will target: the only local racer, else the one with the smallest gap to the owner that is not
 // crashing, else (none within 50) the one that its car is compared with (m_comparedPlayer). He must be within the attack distance window
-// and fast enough (neither is asked in road rage) and not driven by the AI. Returns false if there is none.
+// and fast enough (neither is asked in road rage) and not driven by the AI. Returns false if there is none, or if the owner is
+// not aggressive enough.
 bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
 {
     CRacer *owner = behaviour->m_owner;
@@ -359,9 +362,8 @@ static __forceinline float Check169D70Dot(const CVec4 &a, const CVec4 &b) { retu
 #pragma inline_depth()
 
 // FUNCTION: 0x00169d70
-// Is the target fast enough, not much faster than the owner, close ahead or behind and at most 10 m to the side, and the owner driving
-// along the lane?
-// (m_linedUp, UpdateGaps)
+// Is the target fast enough (60 mph), not much faster than the owner, close (less than 5 m ahead or half a car's length behind, at
+// most 10 m to the side), and the owner driving along the lane? (m_linedUp, UpdateGaps)
 bool IsLinedUp(CAIBehaviour *b)
 {
     if (!b->m_target)
@@ -397,7 +399,8 @@ bool IsLinedUp(CAIBehaviour *b)
 
 // FUNCTION: 0x00169e80
 // The slam's steering: once it has hit (m_hit) it steers away again; while the target is still on the same side and lined up
-// it aims just ahead of it; otherwise it waits or cools down.
+// it aims just ahead of it; otherwise it waits or cools down. The first never happens to an AI driver, probably a mistake of the
+// original: 0x1989A0 (score.cpp) sets m_hit only when the racer that slammed is a player.
 void AIBehaviour_Steer(CAIBehaviour *b)
 {
     CRacer *o = b->m_owner;
@@ -645,9 +648,10 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
 }
 
 // FUNCTION: 0x0016a620
-// May the owner match the target's speed to stay beside it ("sticky speed")? Close in lap distance, at a similar speed,
-// the target fast enough, not too near sideways and (in a race) not boosting. Not within 3 s of being slammed, nor after the
-// catching up is over. (m_canMatchSpeed, UpdateGaps)
+// May the owner match the target's speed to stay beside it ("sticky speed")? Close in lap distance (3 m, up to 10 for the most
+// aggressive driver, 40 in road rage), at a similar speed when it begins (in a race), the target fast enough, not too near
+// sideways and (in a race) not boosting. Not within 3 s of being slammed, nor after the catching up is over. (m_canMatchSpeed,
+// UpdateGaps)
 bool CanMatchSpeed(CAIBehaviour *behaviour)
 {
     if (!behaviour->m_target)

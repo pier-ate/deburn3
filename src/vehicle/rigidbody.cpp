@@ -1,4 +1,4 @@
-// The rigid body every car and loose part is built on: the integration step, the inertia tensor, the impulse of a
+// The rigid body every car, prop and loose part is built on: the integration step, the inertia tensor, the impulse of a
 // collision and the box against box test. Also the loose parts a car throws off (virtual function table 0x3B1108).
 #include "core/consts/barrier.h"
 
@@ -102,9 +102,8 @@ extern inline float __stdcall ContactImpulse(CB3CollidingBody *car, const CVec4 
 #include "vehicle/contactstore.h"       // g_contactStore 0x005A3AA0
 
 // FUNCTION: 0x001068a0
-// Initialises a loose-part object: links it to the shared contact list, resets its transform to identity,
-// zeroes its state and points its box hull at the tables inside the object. The two blocks at +0x270 and +0x290 must
-// be cleared with memset.
+// Sets up a free loose-part object of the entity bank: links it to the shared contact list, resets its transform to identity,
+// zeroes its state and points its box hull at the arrays inside the object. The two emitters must be cleared with memset.
 void ConstructBodyPart(CLooseBodyPart *slot)
 {
     slot->m_driverKind = DRIVERKIND_NONE;
@@ -155,8 +154,8 @@ static __forceinline void InitBoxHull(CLooseBodyPart *o)
 }
 
 // FUNCTION: 0x001069c0
-// Binds a free loose-part object to a part of a car (kind: ELoosePartKind; a wheel is a sphere, the others are boxes):
-// sets up its owner, collision shape and extents, then computes its inertia (SetRealisticMomentsOfInertia).
+// Binds a free loose-part object to a part of a car (kind: ELoosePartKind; a wheel collides as a sphere, the others as boxes):
+// sets up its owner, collision shape, size and mass (260 for any part), then its inertia (SetRealisticMomentsOfInertia).
 bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBodyPart *obj)
 {
     CLooseBodyPart *bound = obj;
@@ -271,8 +270,13 @@ void CB3CollidingBody::ResetTarget()
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
 // FUNCTION: 0x00106f20
-// Initialises a detached car part: places it using the owner car's transform, gives it a
-// velocity inherited from the owner (plus a random kick for a piece of load), and sets up its box hull.
+// A part has just come off (`this` is really its CLooseBodyPart): it joins the crash its car is in, is placed in the world with
+// the car's matrix, gets the car's velocity at its place (plus a random kick for a piece of load) and a spin. Any part but a wheel
+// takes 2.5 times the sum of its share of the car's spin, by mass, and that of its own swinging; the box of a LOOSEPART_BODY is
+// moved to its middle.
+// Two probable mistakes of the original. A wheel is meant to roll on, but gets a torque where the momentum belongs: in one step
+// that makes speed / 60 rad/s, next to nothing. And for a piece of load m_partIndex counts the pieces, not the hinged parts, so it
+// takes the swing of a part that has nothing to do with it (or, from the seventh piece on, whatever lies behind m_partBodies).
 void CCarView::StartLoosePart()
 {
     CLooseBodyPart *part = (CLooseBodyPart *) this;
@@ -471,6 +475,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
 }
 
 // FUNCTION: 0x00107940
+// Slot 3 (StopCrashing) of a loose part: Reset, and its next step does nothing.
 void CB3CollidingBody::SetFlagAndReset()
 {
     ((CLooseBodyPart *)this)->m_skipNextStep = true;
@@ -735,8 +740,9 @@ static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const 
 // The address of a returned temporary.
 #define AddrOf(e) (&(const CVec4 &)(e))
 // FUNCTION: 0x00108ef0
-// The box against box test (0x1084E0) for two bodies: first box B's matrix (m * a, B in C's space) is worked out, and
-// the contact point and normal are turned back to the world with p4.
+// The box against box test (BoxVsBox) for two bodies: box b placed by m, box c by p4, whose inverse is a. First box b's matrix
+// in the space of c is worked out (m * a); the contact point and normal are turned back to the world with p4. s1 gets the
+// overlap.
 bool BodiesTouch(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     // With inline_depth(1) a CMatrix assignment would become a call, so the rows are copied as __m128.
@@ -935,7 +941,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     dtv.z = dt;
     if (b->m_touchingCar)
         b->m_atRest = 0;
-    // Gravity: a wreck and a prop hang from the point at m_comHeight, so that it turns them too.
+    // Gravity: on a wreck and a prop it acts at the point m_comHeight above the origin, so that it turns them too.
     CVec4 s;
     s.x = kUnity;
     s.y = b->m_mass;
@@ -1003,6 +1009,8 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     b->m_angVelocity = Vec4Add(CVec4(_mm_add_ps(px, py)), CVec4(pz));
     float len2 = b->m_angVelocity.Dot(b->m_angVelocity);
     if (len2 > 10000.0f) {
+        // Meant as a limit of 100 rad/s, but the vector is divided by its length twice: what is left is 100 / length, less than
+        // 1 rad/s, so for this step the body all but stops turning. A mistake of the original.
         b->m_angVelocity.Normalise();
         float k = (kUnity / Sqrt(len2)) * 100.0f;
         b->m_angVelocity *= k;
@@ -1043,9 +1051,9 @@ __forceinline void CVehicle::IntegrateStep(float dt)
 
 // FUNCTION: 0x00109560 ?Integrate@CVehicleBaseView@@UAEXM@Z
 // One integration step of the rigid body: gravity and the accumulated forces become impulses, the impulses change
-// the velocity and the spin; the velocity (its upward part limited to 120 m/s) and the angular velocity (at most 100 rad/s) move
-// the position and rotate the matrix rows, the world inverse inertia is rebuilt, and the inverse matrix, the speed and the
-// direction are set again.
+// the velocity and the spin; the velocity (its upward part limited to 120 m/s) and the angular velocity (above 100 rad/s it is
+// cut down, see there) move the position and rotate the matrix rows, the world inverse inertia is rebuilt, and the inverse
+// matrix, the speed and the direction are set again.
 // Virtual slot 0 of the rigid-body base (vehiclesim.h CVehicleBaseView); the work is in IntegrateStep above.
 void CVehicleBaseView::Integrate(float dt)
 {

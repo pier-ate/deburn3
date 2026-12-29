@@ -1,5 +1,6 @@
-// Crashes in play: how a crash starts and ends, what gives way when cars touch, and the "air ram" that pushes crashed cars
-// (the "CAD Properties" of cad.cfg). src/vehicle/crashprops.cpp, 0x10C3B0-0x10EDF0.
+// The crash director: the records of the crashes in play, how a crash starts, goes on and ends, which hits set a car on fire or blow
+// it up, and the strengths of the "air ram" that pushes crashed cars (the "CAD Properties" of cad.cfg; the push itself is
+// FireAirRamWithDirection in src/traffic/wreckparts.cpp). src/vehicle/crashprops.cpp, 0x10C3B0-0x10EDF0.
 #ifndef VEHICLE_CRASHPROPS_H
 #define VEHICLE_CRASHPROPS_H
 
@@ -74,7 +75,7 @@ struct SCrashRecord
     int   otherType;                    // +0x1C the other's TRAFFICTYPE_; TRAFFICTYPE_CAR for a racer's car
     float time;                         // +0x20 seconds of the crash that are left, -1 = no crash
     float addedTime;                    // +0x24 seconds that were added to it so far (at most 2)
-    float holdTime;                     // +0x28 seconds for which the crash may not end yet
+    float holdTime;                     // +0x28 seconds for which the crash still gets time added, within the limit of addedTime
     float f2c;                          // +0x2C 0.25; no reader found
     int   spun;                         // +0x30 1 = it had the extra kick along or round its up axis (UpdateCrashingRaceCar)
     int   rolled;                       // +0x34 1 = it had the extra roll
@@ -82,14 +83,15 @@ struct SCrashRecord
 };
 typedef char CheckSize_SCrashRecord[sizeof(SCrashRecord) == 0x3C ? 1 : -1];
 
-// The mark of a crashed traffic car (12 bytes, in the order of g_crashedTraffic). vehicle/entitycontacts.h's CSlotPair is the same.
+// The mark of a crashed traffic car (12 bytes, in the order of g_crashedTraffic). vehicle/entitycontacts.h's CSlotPair is the
+// same record, seen from `target` on.
 struct SCrashedTrafficMark
 {
     float slideTime;                           // +0x00 how long all its wheels have been on the ground
     CPoolCar *target;                       // +0x04 the car it steers into, a racer's, 0 = none
     bool  rolled;                           // +0x08 it had its roll; also set at the start for half of the cars, by chance
     bool  thrown;                           // +0x09 it was thrown into a spin
-    bool  bA;                           // +0x0A
+    bool  bA;                           // +0x0A true from the start, false once it has a target; no reader found
     char  padB;
 };
 
@@ -100,7 +102,7 @@ struct CB3CrashActionDirector
     CRandom       m_rng;                // +0x000
     int           m_debugEffect;        // +0x008 the crash that DebugCrashEffect forces, 0 = none; nothing sets another value
     bool          m_startValue0C;       // +0x00C 0 at the start of the game; no reader known
-    bool          m_crashStreamHeld;                 // +0x00D
+    bool          m_crashStreamHeld;    // +0x00D a local player's crash is about to end: no crash gets more time, and its sound is held
     bool          m_0e;                 // +0x00E no reader found
     char          pad00F[0x110 - 0x0F];
     SCrashRecord  slots[6];             // +0x110
@@ -124,7 +126,7 @@ void StopRaceCarCrashing(int index, CB3CrashActionDirector *director);
 
 // Three floats, copied as whole numbers.
 struct CPartVec3 { int x, y, z; };
-// 0x10E610 (target=ECX, car=EDX): blows the car up; `target` is only where it was then.
+// 0x10E610 (target=ECX, car=EDX): blows the car up; `target` is the place that is noted as that of the explosion.
 void IgniteVehicle(const CPartVec3 *target, CVehicle *car);
 
 // 0x10E580 (index=EAX, car=ECX, director=ESI): starts the crash of a traffic car that racer `index` caused.

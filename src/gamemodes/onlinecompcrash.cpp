@@ -46,8 +46,8 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 #include "frontend/menustates.h"
 
-// The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
-// crash does not count as Continue.
+// Marks the accept button of player 1's pad as not held when the result is sent, probably meant to keep a press during the crash from
+// counting as Continue. It changes nothing: the button has no auto-repeat, and a new press needs it to be up first (CPadRepeat, game/input.h).
 static __forceinline void ClearOnlinePadShort()
 {
     g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
@@ -320,8 +320,8 @@ void CB3OnlineCompCrashLogic::LeaveLobby()
 }
 
 // FUNCTION: 0x00028310
-// True when this console may start the next round or a new game: it is online, the host or the game's owner, and either all
-// rounds are played or the next one is being ordered.
+// True when this console may start the next round or a new game: it is in an online game, the host or the game's owner, and either all
+// rounds are played, or it is at the results as the owner, or the next round is being ordered or started.
 bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {

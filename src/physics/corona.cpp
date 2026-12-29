@@ -2412,9 +2412,11 @@ static __forceinline bool StreakAddSegment(CStreak *streak, const CVec4 &pos, co
 }
 
 // FUNCTION: 0x00184be0 ?DoRamSmoke@CVehicle@@QAEXPAUCB3EffectsManager@@USFxPoints@@@Z
-// What a wreck does after a ram, a kick or an explosion threw it (damage->ramKick holds the place and the time): 0.025 s later
-// one burst of fire under that place (pending 4), then for 2 s, or 0.75 s if it is not a local player's, smoke from the whole
-// floor of its box while it moves, less and less (pending 2; all in the second ring, which only a crashing player sees).
+// What a wreck does after a ram, a kick or an explosion threw it (damage->ramKick[3] holds the time): 0.025 s later one burst of
+// fire under the middle of the car (pending 4; the code takes the rest of ramKick for the place of the kick in the car, but
+// FireAirRamWithDirection always stores 0, 1, 0 there when it asks for fire), then for 2 s, or 0.75 s if it is not a local
+// player's, smoke from the whole floor of its box while it moves, less and less (pending 2; all in the second ring, which only a
+// crashing player sees).
 void CVehicle::DoRamSmoke(CB3EffectsManager *fxArg, SFxPoints pts)
 {
     CVehicle *car = this;

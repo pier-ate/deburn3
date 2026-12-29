@@ -1,5 +1,5 @@
 // The money for the three medals of a crash event (0x18C280), and a network player's car CB3NetworkCar (0x18C2C0-0x18C3D0): reset,
-// steps, and getting an engine sound.
+// update, release, and getting an engine sound. Its other functions are in vehiclemodel.cpp, its physics in networkcarphysics.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -81,7 +81,8 @@ void CEventMarkers::GetMedalLimits(int *bronze, int *silver, int *gold) const
 }
 
 // FUNCTION: 0x0018c2c0
-// Resets the car: no state from the network yet, controls released, placed at the origin.
+// Resets what the network sends about the car (CPlayerInput, a second view of this object): no state has arrived, the received
+// controls are released and the received place is the origin. Then loads the car like any racer's.
 bool CB3NetworkCar::Prepare()
 {
     CPlayerInput *v = (CPlayerInput *)this;

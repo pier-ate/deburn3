@@ -57,7 +57,7 @@
 #include "core/conv.h"
 #include <string.h>
 
-// The file's own constants, in the game's order.
+// The file's own constants, in the game's order. In seconds: STakedownShow::Update says what happens at 2.5, 2.8 and 4.8.
 const float krShowTargetTime  = 2.5f;
 const float krEarlyEndTime    = 2.8f;
 const float krAiDriveTime     = 2.8f;

@@ -352,8 +352,8 @@ float CAIPlanner::DistanceToCarSeg()
 }
 
 // FUNCTION: 0x001787d0
-// Sets m_driftCorner: heading for the apex or the end of a corner slow enough to drift
-// through, and the car faster than the drift threshold. Each test must keep its own `= false`.
+// Sets m_driftCorner: heading for the apex or the end of a corner tight enough to drift through (its radius, m_cornerSpeed, is
+// under m_driftCornerSpeed, 170 m), and the car faster than the drift threshold. Each test must keep its own `= false`.
 void CAIPlanner::UpdateDriftFlag()
 {
     if (m_cornerKind != CORNER_REAL) {
@@ -1208,8 +1208,8 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int stage, unsigned shor
 // FUNCTION: 0x00176af0
 // Moves the planner's target point on.
 // - No corner known (also after passing one): looks for the next one on this lane, then on the lanes beside it
-//   (side 0, then side 1), and heads for its start, apex or end, whichever lies ahead. If there is none it makes one up from
-//   here to the end of the track, with no limit on the speed.
+//   (side 0, then side 1), and heads for its start, apex or end, whichever lies ahead. If there is none it makes a straight one
+//   up from here to the end of the track.
 // - Heading for the apex: takes its point.
 // - Heading for the end: if the next corner starts at most 12 nodes after this one's end, goes over to it at once; if
 //   not, takes the end's point.
@@ -1251,7 +1251,8 @@ void CAIPlanner::CalculateNextTargetPosition()
             } while (!FindNextCorner());
             goto stepped;
         noStep:
-            // No corner anywhere: from this node to the end of the track, "apex" half way, at 5000 (as good as no limit).
+            // No corner anywhere: from this node to the end of the track, "apex" half way, with a radius of 5000 m (straight).
+            // The planner stays on the last lane that the walk on side 1 reached.
             m_cornerSide = CORNERSIDE_NONE;
             m_cornerStartNode = m_node;
             m_cornerEndNode = m_seg->m_track->m_count - 1;
@@ -1390,14 +1391,16 @@ bool CAIPlanner::FindNextCorner()
 }
 
 // A corner of the track: an entry of the corner table (g_trackDataTables[2], 12 bytes, sorted by m_seg; count g_trackDataTables[6]).
+// m_speed is really the corner's radius in metres: in the tracks' files it is what the road's own points give (47 for a bend of
+// about 40 m, some 30000 on a straight). The driver takes the number as it is for the speed there, in m/s (UpdateRoadSpeed).
 struct SCornerEntry
 {
     unsigned short m_startNode;                 // +0x00
     unsigned short m_apexNode;              // +0x02
     unsigned short m_endNode;                 // +0x04
-    unsigned short m_speed;                 // +0x06 (a float for the caller)
+    unsigned short m_speed;                 // +0x06 radius, metres (a float for the caller)
     unsigned char  m_seg;               // +0x08
-    unsigned char  m_09;                // +0x09 255 - m_speed / 20; never used
+    unsigned char  m_09;                // +0x09 about 255 - m_speed / 20; never used
     unsigned char  m_flags;             // +0x0A CORNERFLAG_
     unsigned char  m_pad0b;
 };
@@ -1434,8 +1437,8 @@ static __forceinline unsigned short CornerStepNode(const CRoadSeg *seg, unsigned
 // Finds the next corner of a lane in the corner table. It is the nearest one whose apex is ahead of `node`; its start and end
 // are moved outwards by a number of nodes that grows with the car's speed (other values when the corner is one to drift).
 // Without one, a corner whose end is still ahead is taken as it is. False when there is neither.
-// The results are the planner's corner fields of those names; *unusedSpeed and *angle only get 0: the angle always goes into
-// self->m_cornerAngle, from self's own start and end.
+// The results are the planner's corner fields of those names (*speed is the corner's radius, SCornerEntry); *unusedSpeed and
+// *angle only get 0: the angle always goes into self->m_cornerAngle, from self's own start and end. Nothing reads it.
 bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *startNode,
                                 short *apexNode, short *endNode, float *speed, float *unusedSpeed, float *angle, int *side,
                                 int *kind, char *takeDrifting, char *wideApex)
@@ -1738,8 +1741,8 @@ bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 
 // FUNCTION: 0x00174960
 // Keeps a car's place on the road (the segment *hp and the node *idxp in it) up to date for its position ctx: searches the whole
-// road when there is none yet, then walks on from there. *out, if wanted, is how far it is between the node and the next.
-// False when ctx is the zero vector or no road is loaded.
+// road when it has no segment yet, then walks on from there. *out, if wanted, is how far it is between the node and the next.
+// False when ctx is the zero vector or no road is loaded. The test `idx == -1` is never true: the node is unsigned, so 0xFFFF.
 bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx)
 {
     CONV_STACK(hp);
@@ -1919,8 +1922,9 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
 }
 
 // FUNCTION: 0x00176150 ?UpdateRoadSpeed@CAIPlanner@@QAEXXZ
-// Sets the speed for the road ahead (m_roadSpeed): the corner's (2 % more when it is taken drifting), and until the car is in
-// the corner some more for each metre to its start; without a corner the driver's own target speed. Never more than that.
+// Sets the speed for the road ahead (m_roadSpeed, m/s): as many m/s as the corner's radius has metres (2 % more when it is taken
+// drifting), and until the car is in the corner some more for each metre to its start; without a corner the driver's own target
+// speed. Never more than that.
 void CAIPlanner::UpdateRoadSpeed()
 {
     if (m_cornerKind == CORNER_REAL && m_cornerSpeed > 0.0f) {
@@ -2297,10 +2301,11 @@ float CAISplineBlock::Direction(CVec4 *out)
 }
 
 // FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z
-// Evaluates the spline (a cubic B-spline) through the six nodes `nodes`, each point lying lanes[i] of the way across the lane,
-// at the car's share of the way from its node to the next. Out, each only if wanted: the direction where the car is, one node
-// further on and two nodes further on, and the point one node further on.
-// Near the end of an open track the directions ahead are copied from the one before.
+// Evaluates the spline (a cubic B-spline, which passes near its points, not through them) of the six nodes `nodes`, each point
+// lying lanes[i] of the way across the lane, at the car's share of the way from its node to the next. Out, each only if wanted: the
+// direction where the car is, one node further on and two nodes further on, and the point one node further on.
+// At the last three nodes of an open track the directions ahead would be copied from the one before; that never happens, because
+// GetSplineIndices keeps nodes[1] at least five from the end.
 void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
                             CVec4 *dirHere, CVec4 *dirNext, CVec4 *dirAfter, CVec4 *pointNext)
 {
@@ -2388,8 +2393,9 @@ static __forceinline void NormaliseOutOfLine(CVec4 &d)
 
 // FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z
 // The point for the start or the end of a corner, near the edge `side` of the road (ERoadEdge). Goes from `node` lane by
-// lane to that side while the driver may use the next 8 nodes, and reports the lane and node reached. The point itself is
-// the edge of the planner's own lane, moved inwards by up to the car's width: the faster the corner, the further.
+// lane to that side while the driver may use the next 8 nodes, and reports the lane and node reached. It looks one lane ahead, so
+// it stops one short of the outermost lane that may be used (probably the original's mistake). The point itself is
+// the edge of the planner's own lane, moved inwards by up to the car's width: the wider the corner, the further.
 void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode)
 {
     CONV_STACK_THIS();
@@ -2437,7 +2443,7 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
         ptA = EDGES[rnode].m_a;
     }
 #undef EDGES
-    // A speed divided by what the game itself calls a corner radius.
+    // m_cornerSpeed is the corner's radius (SCornerEntry), as the tuning value's own name says.
     float share = ClampF(m_cornerSpeed / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
 #define ROAD_POINTS ((const CVec4 *)g_trackDataTables[4])
     CVec4 inwards;

@@ -19,7 +19,6 @@ struct CRandomGen
 // One local player's view slot at 0x004CFAD0 (stride 0x24; the second at 0x004CFAF4): the pad
 // (g_racePad / g_racePad2 in app/racetask.h), a nine-character name and the player index.
 struct CPad;
-// A player on this console, as above.
 struct CViewSlot
 {
     CPad  *m_pad;                       // +0x00
@@ -27,8 +26,8 @@ struct CViewSlot
     char   m_pad16[2];
     char   m_localPlayer;               // +0x18 (g_raceLocalPlayer)
     char   m_pad19[3];
-    float  m_startTime;                 // +0x1C
-    bool   m_reset;                     // +0x20 (0x004CFAF0)
+    float  m_startTime;                 // +0x1C g_audioTime when the player last pressed a button (CB3Game::Update, slot0Time)
+    bool   m_reset;                     // +0x20 (0x004CFAF0) slot0Active: set when a race with this player starts
     char   m_pad21[3];
 
     void SetName(const UTF16 *name);    // 0x00015530 (this=EAX, name=ECX)
@@ -47,11 +46,10 @@ extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
 // The flag at 0x0060EA28 is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h).
 
-// 0x00015900: vtable stores of one CB3PlayerCameraManager (this=ECX); 0x00015790 CB3Game's constructor body.
 struct CB3Game;
-void ConstructPlayerFlow(char *p);
-// 0x00015900 as a member (this=ECX like the original); raw storage of one CB3PlayerCameraManager.
+void ConstructPlayerFlow(char *p);         // no such function any more: the next line's Construct is it
+// 0x00015900 (this=ECX): constructs one player's CB3PlayerCameraManager with its cameras and states, in raw storage.
 struct CPlayerFlowStorage { CPlayerFlowStorage *Construct(); };
-CB3Game *ConstructGame(CB3Game *self);     // this=ESI
+CB3Game *ConstructGame(CB3Game *self);     // 0x00015790 (this=ESI): the constructor of g_game
 
 #endif

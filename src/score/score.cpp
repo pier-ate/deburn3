@@ -73,8 +73,10 @@ __declspec(selectany) void *volatile g_linkEscapeSlotCars[] = { g_slotCars };
 extern CScoreCombo *ScoreComboReset(CScoreCombo *combo);   // 0x1991F0 (returns `combo`)
 extern int g_tailgatePoints[];                              // 0x3F74C0
 
-// The next six and NetFlagSet_A / _B below set one bit for a slot in every connected player's record, in m_eventFlagsA (_A)
-// and m_eventFlagsB (_B). They must reach the byte through these two functions.
+// Contacts between a racer of this console and one of another, for the other consoles: they go out with the car messages
+// (net/networkplayer.cpp). The next six and NetFlagSet_A / _B below set one bit in every connected player's record: 1 a takedown,
+// 2 a slam, 4 a shunt, 8 trading paint, 0x10 grinding. _A (m_eventFlagsA): the racer in `slot`, of another console, did it to
+// ours; _B (m_eventFlagsB): ours did it to the racer in `slot`. They must reach the byte through these two functions.
 static inline unsigned char &EventFlagsA(CNetPlayer *player, int slot) { return player->m_eventFlagsA[slot]; }
 static inline unsigned char &EventFlagsB(CNetPlayer *player, int slot) { return player->m_eventFlagsB[slot]; }
 
@@ -289,7 +291,8 @@ bool CRaceProgress::CheckIfNeedRevenge(CRaceProgress *other)
 }
 
 // FUNCTION: 0x00197720
-// This racer grinds against `other`: remembers it, and for `other` who hit it last and when.
+// This racer grinds against `other`: remembers it, and for `other` who hit it last and when. Called when another console reports it;
+// ConfirmGrinding does the same here.
 void CRaceProgress::LinkRacer(CRacer *other)
 {
     CRacer *me = racer;
@@ -365,7 +368,7 @@ bool CSnapshotBuffer::Prepare()
 }
 
 // FUNCTION: 0x00190330
-// A slam for the other consoles: bit 4 for a shunt, 2 for a slam, in every connected player's record (+0x4D8D).
+// The same for a slam (bit 2) or a shunt (4).
 void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool shunt)
 {
     for (int i = 0; i < session->m_numPlayers; i++)
@@ -378,7 +381,7 @@ void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool shunt)
 }
 
 // FUNCTION: 0x00190380
-// Same for the +0x4D93 table.
+// The same for one that ours gave.
 void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool shunt)
 {
     for (int i = 0; i < session->m_numPlayers; i++)
@@ -513,7 +516,8 @@ void UnregisterScoreTuning()
 }
 
 // FUNCTION: 0x00192d20
-// Records a new value and, if it reached a higher threshold than the current level, moves up.
+// Records a new value and, if it reached a higher threshold than the current level, moves up. The level never falls here: the
+// tracker is closed when the thing it measures is over.
 CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v)
 {
     CThresholdTracker &self = *t;
@@ -536,6 +540,7 @@ CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v)
     return t;
 }
 
+// The two racers' cars touch in this frame: DetectNonSlamTakedowns times the contact.
 // FUNCTION: 0x001979e0
 void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 {
@@ -546,7 +551,8 @@ void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 }
 
 // FUNCTION: 0x00197680 RegisterNetworkSlam
-// A slam that another console reports (net callers at 0x102A86..): the two racers' cars go to SlamImpl.
+// A slam that another console reports (DealWithShuntsAndSlams, net/networkplayer.cpp): `other` is the attacker's score, `racer` the
+// victim. Their cars go to SlamImpl.
 void __stdcall RegisterNetworkSlam(bool shunt, CRacer *racer, CRaceProgress *other, float strength)
 {
     CONV_STACK(strength);
@@ -563,7 +569,7 @@ void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgre
 }
 
 // FUNCTION: 0x00194550
-// The gate that ends the lap.
+// The gate that ends the lap: if the racer went through it in this frame, notes the time and ends the lap.
 void CheckLapGate(CRaceProgress *s)
 {
     if (s->lapGate && CrossedGate(s->lapGate, &s->Movement())) {
@@ -574,7 +580,7 @@ void CheckLapGate(CRaceProgress *s)
 }
 
 // FUNCTION: 0x001945a0
-// The next gate of the lap.
+// The next gate of the lap: if the racer went through it in this frame, notes the time and goes on to the one after it.
 void CheckNextGate(CRaceProgress *s)
 {
     if (s->gates) {
@@ -591,8 +597,9 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
 void FxBeginResult(const CRaceResult *result, SFxObj *fx);                          // 0x17ABB0 (crashrecorder.cpp)
 
 // FUNCTION: 0x00197750
-// The racer's car starts to crash: remembers what caused it, credits the rivals and counts the crash. The boost ends, the lap
-// is no longer perfect, and the award on the screen goes.
+// The racer's car starts to crash: remembers what caused it, notes a takedown for the rivals who had a part in it (paid later, by
+// CalculateScoreForTakedowns) and counts the crash. The boost ends, the lap is neither perfect nor a burnout lap any more, and an
+// award that is not shown yet is dropped.
 void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress)
 {
     if (progress->boostBar.m_boosting && !progress->boostBar.m_locked)
@@ -846,7 +853,8 @@ void FillCrashScore(CRaceProgress *p);      // 0x198390
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 
 // FUNCTION: 0x00197180
-// Awards the points for each position gained since the last update (only with computer drivers or a second player here).
+// Awards the points for each place that is better than the best one so far (awardedRank), so each place pays once in a race. Only
+// with computer drivers or a second player here.
 void __stdcall ScorePositionAwards(CRaceProgress *p)
 {
     while (p->awardedRank > p->rank) {
@@ -910,7 +918,8 @@ void HandleCrashReset(CRaceProgress *p)
 
 // FUNCTION: 0x00195ce0
 // Pays out the two "Denied" awards ("You Were Lucky" g_youWereLuckyPoints, "Takedown Denied" g_takedownDeniedPoints) while the crash wait
-// time (g_maxCrashWaitTime) since the other racer's hit is still running.
+// time (g_maxCrashWaitTime) since the other racer's hit is still running. The rival gets the message TAKEDOWN DENIED, but the points of
+// both go to this racer, who escaped.
 void ScoreWindowAwards(CRaceProgress *p)
 {
     if (!p->takedownDenied)
@@ -1133,7 +1142,8 @@ void HandleBoostStart(CRaceProgress *p)
 
 // FUNCTION: 0x00198e60
 // Registers a takedown of `victim` by `p`'s racer: counts it, moves the medal up by the event's levels, credits the award and
-// settles the revenge. Returns false if the victim was already taken down.
+// settles the revenge. If the victim no longer crashes, `tracker` stays 0 and Credit runs with a null `this`, which it allows.
+// Returns false if the victim was already taken down.
 bool ScoreTakedown(CRacer *victim, CRaceProgress *p)
 {
     CAwardTracker *tracker = 0;
@@ -1185,6 +1195,7 @@ bool ScoreTakedown(CRacer *victim, CRaceProgress *p)
     return false;
 }
 
+// An empty score for the racer in slot `id`: both the running one and the copy for the end of the race.
 // FUNCTION: 0x00192d70 ?Prepare@CB3FinishedScore@@
 bool CB3FinishedScore::Prepare(short id)
 {
@@ -1228,7 +1239,8 @@ bool CB3FinishedScore::Prepare(short id)
 }
 
 // FUNCTION: 0x00199080
-// Per-frame upkeep of a combo: expires the shown award, the combo and the times for a double takedown, spree and revenge.
+// Per-frame upkeep of a combo: drops a plain award that was not shown within a quarter of a second, ends the combo 8 s after its
+// last contact and the times for a double takedown, spree and revenge, and counts down to the award that waits.
 void ScoreComboUpdate(CScoreCombo *c)
 {
     CRacer *racer = c->m_racer;
@@ -1266,7 +1278,7 @@ void ScoreComboUpdate(CScoreCombo *c)
 }
 
 // FUNCTION: 0x001991B0
-// The wait for the next award is over, so (unless a higher award is showing) post it.
+// The wait for the next award is over: post it, or, while an award above AWARD_TAKEDOWN is there, try again in the next frame.
 void ScoreComboExpire(CScoreCombo *c)
 {
     if (c->m_award <= AWARD_TAKEDOWN) {
@@ -1287,9 +1299,9 @@ extern float g_carClearWaitTime;                  // 0x003F7400 (1.0)
 extern float g_grindBoostRate;                  // 0x003F75CC (15.0)
 extern int   g_grindPoints[];                   // 0x003F74D8
 // 0x0019A050
-void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);
+void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event);
 
-// The racer that touched `q`'s racer within the last second (null if none).
+// The other racer of `q`'s last hit, if that is less than a second old, else 0.
 static __forceinline CRacer *RecentContact(CRaceProgress *q)
 {
     CRacer *r;
@@ -1390,8 +1402,8 @@ void UpdateGrinding(CRaceProgress *p)
 }
 
 // FUNCTION: 0x00197be0 ConfirmSlam
-// Two cars hit each other: registers the slam unless one of the racers was just hit by the other,
-// and flags it for the network.
+// Car a slams car b: registers the slam unless the last hit between the two (a slam, trading paint or grinding) is less than a
+// second old, and flags it for the other consoles.
 bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength)
 {
     CRacer *racerB = b->m_racer;
@@ -1569,10 +1581,10 @@ static __forceinline int SoloMultiplierKind(unsigned char a)
 }
 
 // BreakerScale expanded (single-racer path).
-static __forceinline int ScaleInline(int a, int mode, int b)
+static __forceinline int ScaleInline(int cash, int multiplier, int damage)
 {
-    int r = a + b;
-    switch (mode) {
+    int r = cash + damage;
+    switch (multiplier) {                       // CB3FinishedScore::crashMultiplier: -2 is a half
     case 4:
         r = (int)((float)r * 4.0f);
         break;
@@ -1869,7 +1881,7 @@ extern int   g_boostingHitPoints;               // 0x003F7444 (15)
 
 // FUNCTION: 0x001987a0
 // Pays out Trading Paint between the cars a and b: award and boost for `a`'s racer, boost for `b`'s too unless a ran into the
-// back of b (that is a NUDGE for a alone); an AI racer that trades paint with a human flashes its lights. `flag` is
+// back of b (that is a NUDGE for a alone); an AI racer that trades paint with a human may sound its horn. `flag` is
 // never read; it and `m` must stay one-member structs passed by value.
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
 {
@@ -1926,7 +1938,7 @@ extern float g_tailgateMaxDistance;        // 0x003F75B4 (15.0) tailgating: maxi
 extern float g_tailgateConeAngle;        // 0x003F75BC (15.0) tailgating: maximum angle off the car ahead (deg)
 extern float g_tailgateBoostRate;        // 0x003F75C0 (15.0) tailgating: boost per second
 extern float g_tailgateMinTime;        // 0x003F75C4 (0.5) tailgating: time behind before boost is paid (s)
-extern const unsigned g_flashPatterns[16];             // 0x003A2638
+extern const unsigned g_flashPatterns[16];             // 0x003A2638 of the horn, not of lights (CAIBehaviour::StartHornSignal)
 extern int   g_nextFlashPattern;                        // 0x004A1E24
 
 // A per-racer value tracker closes its sample: the value becomes the previous one.
@@ -1942,9 +1954,10 @@ static __forceinline void ScoreTrackerClose(CThresholdTracker *t)
 
 // FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@
 // The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
-// the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater of a player flashes its
-// lights (the inlined CAIBehaviour::StartHornSignal), any other car ahead is marked as tailgated. Losing or changing the car ahead (more than
-// 0.3 s after the last frame behind the old one) pays the tailgate award (0x199460) and restarts the tracker. The forms `!(limit >= x)` must stay.
+// the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add). A car ahead that is not a player's is marked as tailgated: if it
+// crashes, that is a Psyche Out (UpdateTakeDownStats). An AI driver behind a player sounds its horn (CAIBehaviour::StartHornSignal
+// written out, without its chance). Losing or changing the car ahead (more than 0.3 s after the last frame behind the old one) pays
+// the tailgate award (0x199460) and restarts the tracker. The forms `!(limit >= x)` must stay.
 void DetectAndScoreTailgating(CRaceProgress *p)
 {
     int best = -1;
@@ -2093,7 +2106,7 @@ bool CB3Score::Prepare(int slot)
     lastLapBurnout = false;
     lapLeadTime = -1.0f;
     numGatesPassed = 0;
-    state = notRestartable;             // RACESTATE_GRID or RACESTATE_ROLLING
+    state = notRestartable;             // RACESTATE_GRID (which means the rolling start) or RACESTATE_ROLLING (the standing one)
     MoveFrom().v = _mm_setzero_ps();
     MoveTo().v = _mm_setzero_ps();
     ClearLapTable(gateTimes);
@@ -2115,7 +2128,7 @@ bool CB3Score::Prepare(int slot)
         sp[2] = racer->progress.slice;
         sp[1] = *(int *)&racer->progress.sliceFrac;
         sp[0] = sp[2];
-        sp[3] = (sp[2] < g_raceState.numSplits / 2 + 1) - 1;
+        sp[3] = (sp[2] < g_raceState.numSplits / 2 + 1) - 1;        // in the second half of the course: before the start line, -1
     }
     InitScoreEvt(this, air, g_airMinima, 0, 4);
     airPaid = false;
@@ -2655,8 +2668,8 @@ static __forceinline bool CarHitWithin(const CRaceProgress *prog, int off, float
 }
 
 // FUNCTION: 0x00194a80 DetectNonSlamTakedowns
-// Rubbing against another racer. Per racer i: while the cars touch and neither slammed the other in the last
-// second, the contact timer runs; UpdateTakeDownStats below reads it when a racer crashes.
+// Rubbing against another racer. Per racer i: while the cars touch and neither slammed the other or traded paint with it in the last
+// second, the contact timer runs; UpdateTakeDownStats below reads it when a racer crashes (hence the name of this function).
 // Past 0.3 s it counts as rubbing i: the tracker's time grows, its level steps up the table,
 // boost 15/s goes into the bar. The first frame without contact pays the level's points and resets the tracker.
 void DetectNonSlamTakedowns(CRaceProgress *p)
@@ -2747,7 +2760,7 @@ void DetectNonSlamTakedowns(CRaceProgress *p)
     p->rubbing.level = -1;
 }
 
-// Record the nearest distance to the wreck of slot idx (-1 = none).
+// Record the nearest distance to a wreck of the crash of racer idx (-1 = none).
 static __forceinline bool NoteWreckDistance(CRaceProgress *p, int idx, float d)
 {
     float &r = p->crashEscapeDistance[idx];
@@ -2811,9 +2824,10 @@ bool __stdcall DetectCrashNearMiss(CRaceProgress *p, int idx, const CMatrix *wre
 inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Length(); }
 
 // FUNCTION: 0x00195490 DetectAndScoreCrashEscape
-// Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
-// one we were near and have left for 1 s is a crash escape: it is counted, pays boost 120 (inlined Add) and the award
-// (ScoreCrashEscapeAward 0x199AB0).
+// Above 70 mph: rivals that crash (not by our takedown) and crashed traffic near us are tested with DetectCrashNearMiss. The arrays
+// have one entry per racer's crash: a wrecked traffic car counts to the racer that crashed it (m_racerIndex), which may be us.
+// One we were near and have left for 1 s is a crash escape: it is counted, pays boost 120 (inlined Add) and the award
+// (ScoreCrashEscapeAward 0x199AB0); the next of the same entry not before 3 s. Below 70 mph all is forgotten.
 void DetectAndScoreCrashEscape(CRaceProgress *p)
 {
     CRacer *own = p->racer;
@@ -2851,7 +2865,7 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
         float d = CrashLengthOf(Vec4Sub(racer->Position(), own->Position()));
         if (3.0f > d && dy > 1.0f && 15.0f > dy) {
             p->crashEscapeHeight[idx] = dy;
-            p->crashEscapeKind[idx] = 0xC;
+            p->crashEscapeKind[idx] = 0xC;                      // a racer's car, not a traffic type
         }
     }
     for (int k = 0; k < g_nearTrafficLists.counts[slot]; k++) {
@@ -2940,8 +2954,9 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 
 // FUNCTION: 0x001935f0 ?ScoreUpdate@@
-// The score of one racer, once a frame. The start: on the grid (countdown), rolling start, racing,
-// with the start time against the world clock. While the racer drives, all the detectors above run; while it
+// The score of one racer, once a frame. First its state: before a rolling start (RACESTATE_GRID: the name is wrong) the car
+// already goes at 50 mph, before a standing start (RACESTATE_ROLLING, wrong too) it waits; when the world clock passes the start
+// time, the race runs. While the racer drives, all the detectors above run; while it
 // is crashed their trackers are cleared instead. Then the way driven, facing backwards,
 // laps gained or lost over the start line, the boost bar and the award for speed over 120 mph while boosting.
 void ScoreUpdate(CRaceProgress *progress)
@@ -2960,13 +2975,13 @@ void ScoreUpdate(CRaceProgress *progress)
             canRetire = false;
     }
     switch (p->state) {
-    case RACESTATE_GRID: {                              // the countdown
+    case RACESTATE_GRID: {                              // before a rolling start (offline races and road rage)
         bool roadRage = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE;
         float now = g_worldTime;
         if ((roadRage && p->isPursuer && p->startTime >= 0.0f && 3.0f >= p->startTime - now)
             || ((!roadRage || !p->isPursuer) && p->startTime >= 0.0f)) {
-            // As soon as there is a start time (for the pursuers of the online Road Rage three seconds before it) the car
-            // rolls at 50 mph; until GO the computer drives a player's car.
+            // As soon as there is a start time (for the pursuers of the online Road Rage three seconds before it, but the
+            // online modes never come here) the car rolls at 50 mph; until GO the computer drives a player's car.
             if (p->racer->progress.driveStage == DRIVESTAGE_GRID) {
                 CCarEntity *car = SLOT_CAR(p->racer->progress.slot);
                 ((CVehicle *)car)->SetForwardSpeed(kr50MilesPerHour);
@@ -3010,7 +3025,7 @@ void ScoreUpdate(CRaceProgress *progress)
         }
         break;
     }
-    case RACESTATE_ROLLING:
+    case RACESTATE_ROLLING:                             // before a standing start: online and in crash events
         if (p->startTime >= 0.0f && g_worldTime > p->startTime) {
             if (p->racer->progress.driveStage == DRIVESTAGE_GRID)
                 p->racer->progress.driveStage = DRIVESTAGE_RACING;
@@ -3218,7 +3233,7 @@ static __forceinline void LapAward(CRaceProgress *p, float boost, const int *poi
 
 // FUNCTION: 0x00194600 ?ScoreLapEvent@@
 // Called by CheckLapGate when the racer crosses the lap gate: records the lap time and the best lap, the
-// lap's medal, the two lap awards, advances the lap; at the last lap retires the racer (FINISH_FINISHED, or FINISH_LOST on
+// lap's medal, the two lap awards, advances the lap; at the last lap ends the racer's race (FINISH_FINISHED, or FINISH_LOST on
 // a point-to-point course if it had retired; the eliminator, a remote racer and a crash still running are left alone), otherwise
 // the leader of an offline race that is not Road Rage gets message AWARD_LAP_LEADER. Clears the gate counter.
 void __stdcall ScoreLapEvent(CRaceProgress *p)
@@ -3311,13 +3326,14 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
 extern float g_slamBoost;        // 0x003F73EC (.data, 360): added to the slam counters' totals
 extern int   g_slamPoints[4];           // 0x003F7448 (.data, 20 x4): combo points by meeting kind (CarsMeeting)
 extern int   g_superSlamPoints[4];       // 0x003F7458 (.data, 30 x4): the same for a "weak" victim
-// g_boostingHitPoints 0x3F7444 (added while the attacker boosts) and the AI headlight-flash
-// patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
+// g_boostingHitPoints 0x3F7444 (added while the attacker boosts) and the horn patterns
+// g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
 
 static inline CRacer *SlotRacer(CSlotCar *c) { return ((CCarEntity *)c)->m_racer; }
 
-// The camera's reaction (1 / 2 = slammed / was slammed by a shunt, 4 / 3 = the same with the side of the hit) and the
-// sound cue of one human player's racer. The player's camera must be asked for in each arm, without a shared local.
+// The message to the player's camera (1 / 2 = shunted / was shunted, 4 / 3 = slammed / was slammed, with the side of the hit; no
+// camera state answers these four) and the sound of the hit, for one car if a player here drives it. The player's camera must be
+// asked for in each arm, without a shared local.
 static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide, const CVec4 &pos, CSlotCar *mine,
                                        CSlotCar *other, bool shunt)
 {
@@ -3333,13 +3349,13 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
 }
 
 // FUNCTION: 0x001989a0 SlamImpl
-// A slam by `other` (the attacker) on `mine` (the victim): each human player
-// gets the camera's reaction and the sound cue (0x140480 for a shunt, else 0x140610 with the hit side). The attacker's
-// combo gets a slam with points by how the cars met (more if the victim was weak: just hit, slow or crashing),
-// its slam counters and boost (the bar's unit over its segment count, scaled by the bar and the mode,
-// capped at the bar's size) grow; the victim's boost shrinks by the same unit. Each records the other and the time
-// (read by the takedown detectors). An AI victim of a human gets angrier and may
-// start a headlight flash (the pattern from g_flashPatterns). `strength` (0 to 1) scales the anger.
+// A slam by `other` (the attacker) on `mine` (the victim): each player here who is in it hears it
+// (0x140480 for a shunt, else 0x140610). The attacker's
+// combo gets a slam with points by how the cars met (more if the victim was weak: less than 3 s back from a crash, or below 70 mph),
+// its slam counters and boost grow: by the size of the smallest bar over the level + 1, scaled by the bar and the mode and
+// capped at the bar's size. The victim loses the same unit times its multiplier. Each records the other and the time
+// (read by the takedown detectors). An AI victim of a human gets angrier and nine times in ten
+// sounds its horn. `strength` (0 to 1; 0 for a slam that another console reports) scales the anger.
 // Must stay: SlotRacer() asked for again at each use, and the order of the reads and stores.
 bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
 {
@@ -3350,7 +3366,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
     CRaceProgress *pM = &SlotRacer(mine)->progress;
     SlamAnnounce(other, 1, 4, pos, mine, other, shunt);
     SlamAnnounce(mine, 2, 3, pos, mine, other, shunt);
-    float pts = g_slamBoost;
+    float slamBoost = g_slamBoost;              // only for the two totals below; the boost paid is `fill`
     bool weak = false;
     if (SlotRacer(mine)->progress.stoppedCrashing || pM->resetTime + 3.0f > pM->time
         || 70.0f > ((CCarEntity *)mine)->m_speed * kMpsToMph)
@@ -3368,7 +3384,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
     ScoreComboStep(combo, COMBOSTEP_SLAM, rMine, points, -1);
     // the three values must be read before the first store
     int given = rO->progress.slams;
-    float total = rO->progress.slamBoost + pts;
+    float total = rO->progress.slamBoost + slamBoost;
     float when = rO->progress.time;
     rO->progress.slams = given + 1;
     rO->progress.slamBoost = total;
@@ -3397,7 +3413,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
     // ONLY-MATCHING: the victim's race time (pM->time) read through the tally pointer, before the stores
     float raceTime = *(float *)((char *)tally + ((int)offsetof(CRaceProgress, time) - (int)offsetof(CRaceProgress, slamsTaken)));
     tally->count = slammed + 1;
-    tally->total = pts + tally->total;
+    tally->total = slamBoost + tally->total;
     tally->when = raceTime;
     tally->lastWasShunt = shunt;
     if (!pM->boostBar.m_full && !pM->boostBar.m_infinite) {
@@ -3421,7 +3437,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
             rM->progress.aggression = rM->progress.maxAggression;
         if (!rM->progress.Behaviour().m_hornSignal && !(rM->progress.Behaviour().m_hornTime > 0.0f)) {
             if (!(0.1f > g_aiRandom.Float())) {
-                unsigned line = g_flashPatterns[g_nextFlashPattern];   // the victim flashes its headlights
+                unsigned line = g_flashPatterns[g_nextFlashPattern];   // the victim sounds its horn
                 g_nextFlashPattern = (g_nextFlashPattern + 1) & 0xF;
                 float r = g_aiRandom.Float();
                 rM->progress.Behaviour().m_hornStep = 0.05f;
@@ -3437,15 +3453,15 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
     return true;
 }
 
-// The combo tables ScoreComboStep (0x19A050) reads (messages and points; indexed from Min(count, 2) + kind * 2,
-// kind 2..4, so the bases sit before the first used entry).
-extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AF0 (repeat combo messages 0x65..0x68)
-extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AFC (the same after a slam: 0x69..0x70)
-extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
-extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
-extern const unsigned char g_comboEventMsg[];       // 0x003A4B04 (event + kind * 3; 0x40 = NUDGE!)
-extern const unsigned char g_slamMsgOwn[];          // 0x003A4B18 (slam kind * 4 + weak + bonus * 2)
-extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's message for the same slam)
+// The tables that ScoreComboStep (0x19A050) reads: explained in combo.cpp, which holds the messages; the points are at the end of
+// this file.
+extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AEC
+extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AF8
+extern int g_comboRepeatPoints[];                   // 0x003F75DC
+extern int g_comboRepeatPointsSlam[];               // 0x003F7604
+extern const unsigned char g_comboEventMsg[];       // 0x003A4B04
+extern const unsigned char g_slamMsgOwn[];          // 0x003A4B14
+extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28
 
 extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a rival that counts for a takedown
 
@@ -3535,13 +3551,13 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *p, CRaceResult *record)
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
-extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
+extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown
 extern float g_doubleTakedownWindow;    // 0x003F7410 (1.0) s between takedowns for a double takedown
 extern float g_takedownSpreeWindow;    // 0x003F7414 (30.0) s for a takedown spree
 extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
-extern const unsigned char g_slamMessages[5];   // 0x003A4B38
+extern const unsigned char g_slamMessages[5];   // 0x003A4B38 of aftertouch takedowns
 
-// A signature-takedown zone: a track section range where a takedown into a wall gets its own message (67 entries).
+// The signature takedowns: places and traffic cars. Both are explained in combo.cpp, which holds the tables.
 struct STakedownZone
 {
     CgsID         track;                // +0x00 the track id (compared with g_raceState.trackIdLo/Hi)
@@ -3551,11 +3567,10 @@ struct STakedownZone
     unsigned char pad[5];
 };
 extern const STakedownZone g_takedownZones[67];  // 0x003A4BC0
-// A signature takedown on a traffic model in a region (8 entries).
 struct STakedownCar
 {
     int region;                         // +0x00 GetTrackRegion
-    int variant;                        // +0x04 the driver's +0x171, < 0 = any
+    int variant;                        // +0x04 the load it must carry, < 0 = any
     CgsID model;                        // +0x08 the traffic model's id
     int msg;                            // +0x10
     int pad;

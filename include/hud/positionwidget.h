@@ -24,8 +24,8 @@ public:
     wchar_t        m_posText[2];        // 0x40 L"N"
     wchar_t        m_totalText[3];      // 0x44 L"/M"
     char           pad4A[2];
-    float          m_flashTime;         // 0x4C seconds left of the current flash
-    bool           m_flashWhenLast;         // 0x50 flash while the player is last (not in the lead)
+    float          m_flashTime;         // 0x4C counts down from 1 s again and again; the flash is the second half
+    bool           m_flashWhenLast;         // 0x50 flash, with a tick, while the player is last (eliminator)
     bool           m_byTakedowns;           // 0x51 show the place by takedowns (progress+4, takedownRank) instead of the rank
     bool           m_compact;           // 0x52
 };

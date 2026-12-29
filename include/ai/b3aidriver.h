@@ -14,19 +14,23 @@ struct CB3AIDriver
     char    m_pad000[0x7A0];
     CRacer *m_racer;                    // +0x7A0 the car this driver steers
     char    m_pad7A4[0x7B0 - 0x7A4];
-    CVec4   m_wantedDir;                      // +0x7B0 (Prepare clears it)
+    CVec4   m_wantedDir;                      // +0x7B0 the direction to steer in, a copy of the planner's m_steerDir
     float   m_earliestTimes[8][8];      // +0x7C0 [checkpoint][lap] seconds from the checkpoint before (GenerateProfile)
     float   m_latestTimes[8][8];        // +0x8C0 the same for the slowest wanted
     float   m_steerAngle, m_desiredSpeed, m_steerDist, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC (m_steerDist in seconds)
-    float   m_aggression, m_difficultyShare, m_catchupEndLap, m_startAggression, m_aggressionGain, m_maxAggression;                 // +0x9E0..0x9F4
-    int     m_difficultyType;                      // +0x9F8
+    // +0x9E0..0x9F4. Every slam by a player adds m_aggressionGain times its strength to m_aggression, up to m_maxAggression
+    // (0x1989A0, score.cpp). m_catchupEndLap is no lap but the share of the race, 0..1, after which the catching up ends.
+    // m_difficultyShare is never read.
+    float   m_aggression, m_difficultyShare, m_catchupEndLap, m_startAggression, m_aggressionGain, m_maxAggression;
+    int     m_difficultyType;           // +0x9F8 what a hit by a player does to its steering (aicarphysics.cpp): 0 = full lock the wrong
+                                        // way after half the time, 1 = frozen, 2 = it keeps control
     float   m_latestTime;               // +0x9FC race time at which it should pass the checkpoint at the latest
     float   m_earliestTime;             // +0xA00 and at the earliest
     float   m_timeError;                // +0xA04 how far outside the two it was: < 0 late, > 0 early
     float   m_targetSpeed;              // +0xA08 the speed it aims for (UpdateTargetSpeed)
-    float   m_catchupAllowedTime;                      // +0xA0C
+    float   m_catchupAllowedTime;       // +0xA0C race time from which it may catch up again: 5 s after it was taken down (0x198F75)
     unsigned char m_checkpoint;         // +0xA10 CRaceProgress::nextCheckpoint as last seen, 0xFF = none
-    unsigned char m_difficulty;         // +0xA11 CalcDifficultyIndex result
+    unsigned char m_difficulty;         // +0xA11 CalcDifficultyIndex result; never read
     bool    m_goodStart, m_driftRight, m_driftLeft, m_driftHeld, m_a16;   // +0xA12..0xA16; m_a16 is written, never read
     bool    m_wantsBoost;                      // +0xA17
     bool    m_boostGranted;                      // +0xA18

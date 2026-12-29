@@ -91,7 +91,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     float          m_roadWidth;               // +0x444
     float          m_carFromLeft;               // +0x448
     float          m_carFromRight;               // +0x44C
-    float          m_riskFade;               // +0x450 how much the entries are faded out: 1 - nearness (set by 0x105BD0)
+    float          m_riskFade;               // +0x450 how much the entries are faded out: 1 - nearness, 0 without full physics (0x105BD0)
     CRacer        *m_racer;             // +0x454
 
     bool Prepare(CRacer *racer);                        // 0x16D200 (this=ECX, racer=EAX)

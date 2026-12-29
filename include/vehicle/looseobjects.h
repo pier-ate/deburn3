@@ -61,7 +61,8 @@ struct CCarObject;                      // vehicle/entitytable.h
 // Returns true.
 bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CLooseBodyPart *obj);
 
-// A contact list like CContactStore (vehicle/contactstore.h) with room for 8 triangles.
+// A contact list like CContactStore (vehicle/contactstore.h) with room for 12 triangles of 64 bytes (CMatrix); m_tris says the
+// same 0x300 bytes in another way.
 struct CPropContacts
 {
     int   m_count;                       // +0x00 number of contacts (-1 = not gathered)
@@ -79,7 +80,7 @@ struct CCrashObj : public CB3CollidingBody
     unsigned     *m_prop;               // +0x220 its record in SLoosePropTable (vehicle/entitycontacts.h), an SCrashProp; 0 = the object is free
     float         m_endTime;            // +0x224 world time at which it may be taken for another prop, -1 = none; the earliest is taken first
     char          pad228[0x230 - 0x228];
-    CPropContacts m_contactBuffer;      // +0x230 the triangles near it; m_contacts points here
+    CPropContacts m_contactBuffer;      // +0x230 the triangles near it; m_contacts points here at first (see CollidePropWithWorld)
     CVec4         m_anchor;             // +0x560 where they were gathered, w = the radius
     CBoxHull      m_hullStorage;        // +0x570 its own hull; m_hull points here
 

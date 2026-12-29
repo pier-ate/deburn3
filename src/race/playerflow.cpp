@@ -495,6 +495,7 @@ struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
 // cursor into the keys of the replay clip and, while g_gameRunning (0x4A4B90) is set, advances the two clocks.
+// Such a key sets g_cameraPausedByKey (its `mode` 1) or clears it (2), but nothing reads that flag.
 void CB3PlayerCameraManager::Tick(float dt)
 {
     if (!m_live)

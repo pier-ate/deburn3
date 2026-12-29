@@ -1,4 +1,5 @@
-// The virtual function tables of the cars in the entity manager (0x3B1108-0x3B1204, 0x3B1240; constructed by 0x1A99F0, src/world/b3world.cpp).
+// The virtual function tables of the cars, loose parts and props in the entity manager (0x3B1108, 0x3B1120, 0x3B1138, 0x3B1160, 0x3B1188,
+// 0x3B11EC, 0x3B1240; the objects are constructed by 0x1A99F0, src/world/b3world.cpp).
 // The classes that hold these functions (CB3CollidingBody, CVehicle, CPlayerCar, CCarView: views of one object each) have no table
 // of their own, because their 16-aligned members would pad the table pointer to 16 bytes, so the tables are written out
 // by hand with the game's function in every slot.
@@ -30,7 +31,7 @@ struct CNetworkCarSlots
 {
     void Update(int arg);                           // 0x0010F370 (this=ECX, ret 4; slot 0 of 0x3B1138): each frame, takes over a state that has arrived, then the physics
     bool SetInput(CPlayerInput *in);                // 0x0010EDF0 (this=ECX, ret 4; slot 6)
-    void SetUpCollisionBools();                              // 0x0010F770 (this=ECX; slot 7): no collisions while it is out of the race or not simulated here
+    void SetUpCollisionBools();                     // 0x0010F770 (this=ECX; slot 7): no collisions while it is out of the race or not simulated here
     void Controls();                                // 0x0010F670 (this=ECX; slot 9)
 };
 
@@ -40,8 +41,8 @@ struct SPropCarTable { CarSlot slot[6]; };
 // The same six with names, for a car; the second one takes a plain function as its update (a crashed traffic car, a player's own car).
 struct SCarTable { CarSlot update, release, arm, reset; const void *contacts; CarSlot outsideStream; };
 struct SPoolCarTable { const void *update; CarSlot release, arm, reset; const void *contacts; CarSlot outsideStream; };
-// ... 6 (`setInput`) tied to its racer, 7 (`setUpCollisionBools`) which collisions it takes part in (m_collisionOff; an AI
-// car has none), 8 the crashed car explodes (DoCrashBreaker), 9 controls
+// ... 6 (`setInput`) tied to its racer, 7 (`setUpCollisionBools`) which collisions it takes part in (m_collisionOff; for an
+// AI car the slot does nothing), 8 the crashed car explodes (DoCrashBreaker), 9 controls
 struct SRaceCarTable { SCarTable base; CarSlot setInput, setUpCollisionBools, crashBreaker, controls; };
 // The same for the car of a player on this console.
 struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, setUpCollisionBools, crashBreaker, controls; };

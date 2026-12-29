@@ -139,7 +139,7 @@ CVec4 CCrashProp::GetDirection() const
 }
 
 // FUNCTION: 0x0010c550
-// Must be `extern inline`.
+// Whether a slot (by its first byte, CEntitySlot::type) is that of a racer's car. Must be `extern inline`.
 extern inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 {
     return *kind == SLOTTYPE_PLAYER_CAR || *kind == SLOTTYPE_AI_CAR || *kind == SLOTTYPE_NETWORK_CAR;
@@ -337,9 +337,11 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x00164830 (src/ra
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0010d1c0
-// Per-frame update of the crash director (0x64ACE8): counts down every racer's crash time, adds a second (at most
-// twice, and not in the crash modes) while the car still moves or holdTime has not run out, and ends the crash at zero
-// (0x114D10). Then updates the mark of every crashed traffic car.
+// Per-frame update of the crash director (0x64ACE8): counts down every racer's crash time, adds a second in its last half
+// second (at most twice, and not in the crash modes) while the car still moves or holdTime has not run out, and ends the
+// crash at zero (ClearCrashingBodies). holdTime is set to 0.75 s while two cars of a local player's crash are about to meet
+// at speed (FlowFastestEntry). Once a player's crash gets no more time, no crash does until the next one begins
+// (m_crashStreamHeld). Then updates the mark of every crashed traffic car.
 void __stdcall UpdateCrashDirector(CB3CrashActionDirector *table, float dt)
 {
     CB3CrashActionDirector *tbl = table;
@@ -429,10 +431,11 @@ static __forceinline CVec4 FlowPredict(const CPoolCar *c, float t)
     return r;
 }
 // FUNCTION: 0x0010d490
-// One step of a traffic car near a crash. A car with a target (mark->target) steers by its angle to where the target will be
-// in a second, a little at random, and keeps up its speed; once it is within 15 m or has turned away too far it steers the
-// other way, lets go of the target and is thrown into a spin (or the other half of its rig is). Any other car that slides
-// sideways for over half a second is rolled over, once.
+// One step of a crashed traffic car. A car with a target (mark->target) steers by its angle to where the target will be in a
+// second, a little at random, and keeps up its speed; once that place is less than 15 m ahead (or behind it) or more than 75
+// degrees to a side, it lets go of the target and is thrown into a spin (or the other half of its rig is; a rig does not mind
+// the angle). Any other car that has had all wheels on the ground for over half a second and slides sideways is rolled over,
+// once.
 void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
@@ -453,7 +456,7 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
         float newSteer;
         float maxSteer = g_flowTune[3];         // must be a local
         CONV_EXPOSE(a);                         // ONLY-MATCHING: `a` must be read again for each test
-        if (dist < 15.0f) {
+        if (dist < 15.0f) {                     // its last step with this target: it steers the other way
             if (a > 0.0f && car->m_steerAngle < maxSteer)
                 newSteer = car->m_steerAngle + g_flowTune[1];
             else if (a < 0.0f && 0.0f - maxSteer < car->m_steerAngle)
@@ -578,6 +581,8 @@ void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int
 // The crashes that can be forced for a test (m_debugEffect): 1 to 5 kick the car with one of the "Air Ram"
 // values, 6 gives it a ramp of collision planes. Returns false for any other number: then the crash is chosen as usual.
 // `flags` = the side that was hit, RAM_LEFT or RAM_RIGHT; `otherBox` and `m` are the box and the matrix of the other car.
+// The ramp stands where the other car is: its half width and its length are the width of that car (q), and it begins half a
+// width ahead of the car's middle (p.z is the box's x, not its z; perhaps a mistake of the original).
 bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, CB3CrashActionDirector *obj, CCarView *car, CMatrix *m)
 {
     CONV_STACK(obj);
@@ -782,7 +787,7 @@ void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotCo
             }
         }
         if (rec->fast && (unsigned)rng->Next() % 5 == 0) {
-            // The other car as a ramp, as in DebugCrashEffect: q its width, height and width again, p the middle of its front.
+            // The other car as a ramp, as in DebugCrashEffect.
             CVec4 q;
             float dx = boxB[0].x - boxB[1].x;
             float dy = boxB[0].y - boxB[1].y;
@@ -905,8 +910,9 @@ void StopRaceCarCrashing(int index, CB3CrashActionDirector *records)
     ClearCrashingBodies(&g_carMgr, index);
 }
 
-// A traffic car starts to crash because of racer `index`, whose own crash then lasts at least another second. By chance
-// half of the traffic cars may roll over later (UpdateCrashingTraffic).
+// A traffic car starts to crash because of racer `index`, whose own crash may then be made longer for another second (holdTime, see
+// UpdateCrashDirector: not in the crash modes, and by two seconds in all). By chance half of the traffic cars may roll over later
+// (UpdateCrashingTraffic).
 // FUNCTION: 0x0010e580
 void StartTrafficCrashing(CB3CrashActionDirector *table, CPoolCar *car, int index)
 {
@@ -996,8 +1002,9 @@ enum
 
 // FUNCTION: 0x0010e690
 // A hit between two crashed cars: the harder the hit and the more a car is worn, the more likely it begins to smoke or burn
-// (pointMask). In a hit with a big traffic vehicle (`traffic`), one kind of it (id 0x77042838671E0800) may blow up; the chance
-// is higher for a harder hit, near its middle and from the side (0x10EC10). Otherwise the other car (`other`) may blow up
+// (0xF0 in pointMask: all its fire points). In a hit of a racer with a big traffic vehicle (`traffic`), one kind of it (id
+// 0x77042838671E0800, HEVYCAR29) may blow up (ExplodeVehicle); the chance is higher for a harder hit, near its middle and from
+// the side. Otherwise the car that hit the big vehicle (`other`: a racer's or an ordinary traffic car) may blow up
 // (IgniteVehicle), the likelier the more it is worn.
 // The factors behind a hit's strength are 1 / (greatest - least): from 5000 to 30000 (4e-05), 20000 to 60000, 2400 to 20000 and
 // 10000 to 60000.

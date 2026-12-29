@@ -55,7 +55,7 @@ inline float CB3AIAvoidanceMap::GetFreeSpace(int i) const
 }
 
 // FUNCTION: 0x0016c390 ?GetCoverValue@CB3AIAvoidanceMap@@
-// The distance (up to 500 m) to what is in channel i.
+// The distance (up to 500 m) to what is in channel i. For cars it is half as much again as given to AIAddSweptBox.
 inline float CB3AIAvoidanceMap::GetCoverValue(int i) const
 {
     int n = m_coverDist[i];
@@ -123,8 +123,8 @@ static __forceinline bool IsTurning(CRacer *racer)
 
 // FUNCTION: 0x0016c4b0
 // Picks the point the AI aims at from the map. With less than 4 s free in the channels the car takes up itself, it looks for
-// the nearest gap on each side and takes the one with less risk, except where the corner it is taking asks for one side
-// (m_cornerSide); m_side says which. On a clear road it heads for the best channel.
+// the nearest gap on each side and takes the one with less risk, except that in a corner it takes the one on the corner's inside
+// (m_cornerSide is the outside); m_side says which. On a clear road it heads for the best channel.
 // m_target is the point, m_targetDir the direction to it, m_timeToTarget the seconds to it at the present speed, and
 // m_targetSpeed the speed to ask for: lower with something less than 10, 20 or 30 m ahead or with 0.9 of its own width blocked.
 void CB3AIAvoidance::GenerateTarget()
@@ -149,7 +149,8 @@ void CB3AIAvoidance::GenerateTarget()
     }
     int leftAim, rightAim;              // the channels in the middle of the two gaps
     if (4.0f > minFree) {
-        // Something is close. The nearest gap towards the higher channels: go on until the gap is as wide as the car and ends.
+        // Something is close. The nearest gap towards the higher channels: go on until a car there would be clear of
+        // where this one is now, and then to the end of the gap.
         int leftEnd = m_carLowChannel;
         float leftNeed = minFree - krFreeSpaceMargin;      // the free time that still counts as a gap
         float prev = minFree;
@@ -280,7 +281,7 @@ void CB3AIAvoidance::GenerateTarget()
         float ahead = MaxF(5.0f, (minDist / g_aiTuning.m_avoidSteeringFactor) * 2.0f);
         CVec4 pos = CarPosition(m_owner->progress.car);
         m_target += Vec4Add(m_owner->progress.Planner().m_spline.m_lastDir * ahead, pos);
-        // Slow down for what is right in front (the middle half of the car's width).
+        // Slow down for what is right in front (the middle half of the car's width). Racers always count: m_48c is always 20.
         minDist = k500;                 // must be the same variable again
         int quarter = (m_carHighChannel - m_carLowChannel) / 4;
         int midEnd = m_carHighChannel - quarter;
@@ -665,9 +666,11 @@ static __forceinline void SweepRightVec(CRoadSeg *s, unsigned short node, CVec4 
 
 // FUNCTION: 0x0016d420
 // Adds the box swept by a car to the map: the car drives from startPos to endPos, its forward row being startAt and endAt there, and `box` is
-// its two corners (largest, then smallest coordinates). `dist` metres and `time` seconds are how far off it is. Finds the road node that holds startPos (walking the lanes from the racer's node), works out how far across the
-// road the two ends lie, and lowers the free time and the distance of every channel between them where this car is nearer than
-// what is there. `ahead`: how many metres along the road it is ahead of the racer; the search for the node starts there.
+// its two corners (largest, then smallest coordinates). `dist` metres and `time` seconds are how far off it is. Finds the road node
+// that holds startPos (walking the lanes from the racer's node), works out how far across the road the two ends lie, and lowers the
+// free time and the distance of every channel between them where this car is nearer than what is there. The distance is entered as
+// 1.5 times `dist`; both fade towards "nothing there" as the racer gets far from the players (m_riskFade). `ahead`: how many metres
+// along the road it is ahead of the racer; the search for the node starts there.
 void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float ahead, float dist, float time,
                              CVec4 *startPos, CVec4 *endPos, CVec4 *startAt, CVec4 *endAt, const CVec4 *box)
 {
@@ -898,10 +901,11 @@ static __forceinline CVec4 FlowCarPosition(const CAIFlowCar *c)
 }
 
 // FUNCTION: 0x0016e5e0
-// Adds one car (racecar or traffic) to the racer's avoidance map as a box swept along the closing direction:
+// Adds one car (racecar or traffic) to the racer's avoidance map as a box:
 // rel = our velocity - its velocity (normalised; the racer's forward row when tiny), dir/dist = from the racer
 // to the car. A crashing racecar adds the box from where it is to where it will be in dtBetweenEndVehicle; any
-// other car adds it at its position, with the time and the distance the racer needs to reach it.
+// other car adds it at its position, with the time and the distance the racer needs to reach it: for traffic twice that time, for
+// a racecar the time and distance plus the tuning's "aggression" variation. Within 12 m the time is 0.
 void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, bool racecar, int kind, const CVec4 *box)
 {
     CONV_STACK(m); CONV_STACK_ASM(v); CONV_STACK(crashing); CONV_EXPOSE(racecar); CONV_STACK(kind); CONV_STACK(box);
@@ -1143,7 +1147,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 
 // FUNCTION: 0x0016f400
 // Marks the channels that the lane `seg` takes up beside the racer: its two edges between the road point `node` and
-// the next are interpolated by how far along the racer is (sliceFrac), each turned into a signed
+// the next are interpolated by how far along its own node the racer is (sliceFrac), each turned into a signed
 // channel by its distance across the map; every channel from one edge to the other whose stored free time is above
 // `time` gets `time` (a byte: 255 is 8 s) and the kind, and any whose stored distance is above `dist` gets `dist`.
 void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char kind, float time, float dist)
@@ -1179,10 +1183,10 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
 }
 
 // FUNCTION: 0x0016f6c0
-// Marks the road's no-go zones in the map: for each of the next ten road points (the first with the hard
-// offsets, the rest with the soft ones plus a growing future extra) the blocked nodes of its lane and of the lanes beside
-// it are added as spans. Then, unless it steers straight at a target (m_aimAtTarget), the lanes beside its own node that it
-// may use only with permission.
+// Marks the road's no-go zones in the map: for its own node and the next nine (its own with the tuning's "hard" time, 0 s, and
+// distance, the rest with the "soft" ones plus an extra that grows with i) the blocked nodes of its lane and of the lanes beside
+// it are added as spans. Of the lanes beside it, a blocked one at the edge of the road counts only at the racer's own node.
+// Then, unless it steers straight at a target (m_aimAtTarget), the lanes at its own node that it may use only with permission.
 void CB3AIAvoidanceMap::CheckNoGoZones()
 {
     CONV_STACK_THIS();
@@ -1297,8 +1301,8 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
 }
 
 // FUNCTION: 0x0016fb50
-// The risk at a position on any lane: `pos` is turned into a fraction across that lane (divided by the width of the road
-// there, `here`), scaled to the width of the road at the racer and looked up in the map (GetChannelRisk).
+// The risk at a position on any lane (`seg` is the node there): `pos` is turned into a fraction across
+// the whole road there (`here` is its width), scaled to the width of the road at the racer and looked up in the map (GetChannelRisk).
 // Returns the channel's kind (EObstacle); OBSTACLE_NONE with all three risks at 0 when there is no map or the lane has no width.
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
                                           float *average, float *crowded, float *largest)
@@ -1334,7 +1338,8 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, co
 // Risk summary of one channel (risk = 8 - free space): *average over the car's width (the m_carChannels channels from
 // `channel` towards the car; one that only needs permission counts as 0), *crowded = the sum over the channels with less than 2 s
 // free between `channel` and the car's edge, *largest = the largest risk inside the width.
-// For *crowded the game looks up the kind at [way + channel] but the free space at [way]: probably a mistake in the original.
+// For *crowded the game looks up the kind at [way + channel] but the free space at [way]: probably a mistake in the original. On the
+// left half (channel >= 0x80) that reads past the kinds, into m_freeSpace.
 void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *average, float *crowded, float *largest)
 {
     const float secondsPerStep = 8.0f / 255.0f;
@@ -1424,8 +1429,9 @@ void CB3AIAvoidanceMap::CalculateCarCoverage()
 // FUNCTION: 0x00170260
 // Places the racer in the map: m_edgeLeft/m_edgeRight are the two edges of the road at the racer's position (the road
 // points of its node and the next, interpolated by how far along it is), m_acrossDir the flat direction from
-// edge 1 to edge 0 (the map's width axis, from the road's direction if the edges coincide), m_roadWidth the road
-// width, m_carPos the car's position, and m_carFromRight / m_carFromLeft its signed offsets from the two edges.
+// edge 1 to edge 0 (the map's width axis; if the edges coincide it is made from the road's direction, but points the other way, to
+// the right: probably a mistake of the original), m_roadWidth the road width, m_carPos the car's
+// position, and m_carFromRight / m_carFromLeft its signed offsets from the two edges.
 // Must stay as they are: the road segment read again through m_racer inside the first tests, one node index `n`, no local for
 // the point table.
 void CB3AIAvoidanceMap::CalculateCarPositionInMap()

@@ -1,5 +1,7 @@
 // The camera that goes over from one camera to another (vtable 0x3AA0C4): it asks both for their pose and blends the two over
-// a given time. CFlowTimer (at CB3PlayerCameraManager+0x920) is that camera seen from its owner.
+// a given time. CFlowTimer (at CB3PlayerCameraManager+0x920) is that camera seen from its owner. Its callers ask
+// for the curves LINEAR and VERY_SMOOTH, and in a rolling start (race/rollingstartcamerastate.cpp) SMOOTH; the spring curve, with
+// its cameras before and after, is never used.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -117,8 +117,9 @@ void CB3BehaviourFlyAround::Init(int player, int startStill)
 }
 
 // FUNCTION: 0x0015c070
-// Switches the camera on: it keeps the car's matrix, finds the pad to read (m_padIndex) and begins by circling round the car, or
-// with m_startStill set, standing still.
+// Switches the camera on: it keeps the car's matrix, chooses the pad to read and begins by circling round the car, or
+// with m_startStill set, standing still. The pad is the second one, or the first if the player drives with the second: so
+// somebody else steers the camera.
 bool CB3BehaviourFlyAround::Begin(CCamOut *out)
 {
     __declspec(align(16)) CMatrix frame;    // ONLY-MATCHING: unused, gives the game's aligned stack

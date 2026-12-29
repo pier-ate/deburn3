@@ -196,7 +196,7 @@ void CAICarSlots::Update(int arg)
     car->UpdateDetailLevel();
     car->UpdatePlayerPlace();
     if (!s->m_fullPhysics) {
-        car->m_collisionOff |= 0x1b;
+        car->m_collisionOff |= 0x1b;    // with ClearContactState's 4: no collisions at all (the bits: vehicle/carfields.h)
         int unused;
         ClearContactState(unused, car);
     }
@@ -337,6 +337,8 @@ static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
 // The car does not race (it waits on the start line, or has been stopped). In the last quarter of the countdown a car with a
 // good start gets full throttle and the launch boost; until then the cars in odd slots rev their engines now and then, in one
 // of five random patterns.
+// The pause between two revs has no effect, probably a mistake of the original: g_slotValue is counted down and at once set anew,
+// and nothing waits for `hold` (m_holdTime) either, so the next rev starts as soon as the last has ended.
 // Case 3 must use its own store order (StartSlotEaseOnFirst).
 void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
 {
@@ -395,9 +397,9 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
 }
 
 // FUNCTION: 0x00105150
-// Steering and throttle/brake for a car that follows its racer's target speed: the steering is the
-// driver's angle scaled by the AI's max lock, the pedals follow the speed difference with a ramp timer at +0x1574.
-// Speeds are in m/s: 8.9408 is 20 mph, 13.4112 is 30 mph.
+// Steering and throttle/brake for a car before a rolling start (RACESTATE_GRID), from the speed its driver wants: the steering is the driver's angle
+// as a share of the AI's lock, the pedals follow the speed difference, and a change of the throttle takes two seconds
+// (m_pedalRampEnd). Speeds are in m/s: 8.9408 is 20 mph, 13.4112 is 30 mph.
 void CPlayerCar::FollowSpeed()
 {
     CVehicle *s = (CVehicle *)this;
@@ -471,42 +473,42 @@ static __forceinline CRacer *MetWithin(const CRaceProgress *p, float window)
 // in first gear. The wheels are turned so that the nose comes round to the direction of the road.
 static __forceinline void BackOutOfTrouble(CPlayerCar *self, CVehicle *c)
 {
-        c->m_reverseTime -= g_frameTime;
-        if (c->m_reverseTime <= 0.0f) {
-            c->m_reverseTime = 0.0f;
-            if (kTenth > c->m_speed) {
-                c->m_reverseTime = -1.0f;
-                c->m_gearbox.m_gear = 1;
-                c->m_gearbox.m_shifting = 1;
-                c->m_gearbox.m_shiftTime = 0.35f;
-                c->m_pedal = 0.0f;
-                c->m_throttle = 0.0f;
-                c->m_brake = 0.0f;
-                return;
-            }
-            self->Brake(1.0f);
-            c->m_brakingHard = true;
+    c->m_reverseTime -= g_frameTime;
+    if (c->m_reverseTime <= 0.0f) {
+        c->m_reverseTime = 0.0f;
+        if (kTenth > c->m_speed) {
+            c->m_reverseTime = -1.0f;
+            c->m_gearbox.m_gear = 1;
+            c->m_gearbox.m_shifting = 1;
+            c->m_gearbox.m_shiftTime = 0.35f;
+            c->m_pedal = 0.0f;
+            c->m_throttle = 0.0f;
+            c->m_brake = 0.0f;
             return;
         }
-        c->m_pedal = 0.0f;
-        c->m_throttle = 0.0f;
-        c->m_brake = 1.0f;
-        float roadToLeft = ClampedDotR(*(CVec4 *)self->m_matrix, c->m_racer->progress.RoadDirection());
-        if (-0.1f > roadToLeft)
-            c->m_steer = -1.0f;
-        else
-            c->m_steer = roadToLeft > kTenth ? 1.0f : 0.0f;
+        self->Brake(1.0f);
+        c->m_brakingHard = true;
         return;
+    }
+    c->m_pedal = 0.0f;
+    c->m_throttle = 0.0f;
+    c->m_brake = 1.0f;                  // in reverse gear the brake pedal drives and the throttle brakes (see Brake)
+    float roadToLeft = ClampedDotR(*(CVec4 *)self->m_matrix, c->m_racer->progress.RoadDirection());
+    if (-0.1f > roadToLeft)
+        c->m_steer = -1.0f;
+    else
+        c->m_steer = roadToLeft > kTenth ? 1.0f : 0.0f;
+    return;
 }
 
 // The pedal settings must be written out in each case, `ramp` must be set in an else, the two "last met" tests must keep
 // their two spellings, and the five redundant parentheses (`revving`, the 5 mph test, `ramp`, the krDriftOverSpeed test,
 // the 13.4112f test) must stay: they decide the operand order of other sums.
 // FUNCTION: 0x00105340
-// Steering and throttle/brake for the AI-driven car (called from Controls when the racer's driveStage is 1): a
-// reverse/recover countdown (m_reverseTime, +0x157C), a standstill detector (m_stuckTime, +0x1578), the steering from the
-// driver's angle (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp
-// timer at +0x1574. 2.2369363 turns m/s into mph, 9.549296 rad/s into rpm.
+// Steering and throttle/brake for the AI-driven car in the race (DRIVESTAGE_RACING): backing out when it is stuck (m_reverseTime,
+// m_stuckTime), the steering from the driver's angle (with another lock in a drift) and the pedals from the difference to the
+// speed the driver wants, where a change of the throttle takes two seconds (m_pedalRampEnd). 2.2369363 turns m/s into mph,
+// 9.549296 rad/s into rpm.
 void CPlayerCar::GetRacingDrivingControls()
 {
     static float g_hitSteerHoldFraction = 0.5f;       // 0x0041A4AC
@@ -687,8 +689,8 @@ ramp:
 }
 
 // FUNCTION: 0x00105aa0
-// Sets the car to the speed its driver asks for, along the way it moves (or points, if it stands), with the engine speed
-// and gear that go with it. Only on a flat surface.
+// Sets the car to the speed its driver asks for, along the way it moves (or points, if it stands; not along the road, in spite of
+// the name), with the engine speed and gear that go with it. Only on a surface that slopes by less than 30 degrees.
 void CPlayerCar::SetSpeedAlongRoad()
 {
     if (!IsTouchingLevelSurface((CCarView *)this, true, 30.0f))
@@ -713,11 +715,11 @@ void CPlayerCar::SetSpeedAlongRoad()
 // squared range within which a car has full physics.
 struct CNearResult
 {
-    float nearShare;            // 0 at the end of the range, rising to 1 at half of it: 1 - a is the driver's m_riskFade (ai/aiavoidance.h)
-    float resistShare;            // 0 at 0.4 of the range, rising to 1 at 0.1 of it: how well the car resists a crash
-    bool  fullPhysics;            // in the range: full physics
-    bool  mayHit;            // in the inner half: may hit other cars
-    bool  mayCrash;            // within 0.4: may crash
+    float nearShare;        // 0 at the end of the range, rising to 1 at half of it; 1 - nearShare is the driver's m_riskFade (ai/aiavoidance.h)
+    float resistShare;      // 0 at 0.4 of the range, rising to 1 at 0.1 of it: how well the car resists a crash
+    bool  fullPhysics;      // in the range: full physics
+    bool  mayHit;           // in the inner half: may hit other cars
+    bool  mayCrash;         // within 0.4: may crash
 };
 void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
@@ -819,9 +821,8 @@ static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x003
 
 // FUNCTION: 0x00105fc0
 // Grades the squared distance to the nearest local racer against a squared range (140 m when already simulated in full,
-// else 125 m), by the parts of kNearBands: out->x when inside it (full physics), out->a rises from 0 at its end to 1 at half
-// of it, out->y inside that half (may hit cars), out->b rises from 0 at 0.4 to 1 at 0.1 (how well it resists a crash), out->z
-// inside 0.4 (may crash).
+// else 125 m), by the parts of kNearBands: see CNearResult. `band` is the band that the distance lies in. The range is chosen by
+// whether the car is ahead of the player or behind, but the two pairs of ranges are the same.
 void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
 {
     CONV_STACK(car);

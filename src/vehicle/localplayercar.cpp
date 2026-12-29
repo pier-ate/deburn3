@@ -1,6 +1,6 @@
-// The local player's car (virtual function table 0x3B1160): reading the pad, the pad's rumble, aftertouch steering and the
-// replay's recorded controls, the car's explosion in a crash, saving and restoring the damage state. Also the suspension
-// step of every car, and packing a rotation into 32 bits.
+// The local player's car (virtual function table g_vtLocalCar): reading the pad, the pad's rumble, slow motion and aftertouch
+// steering in a crash, the Crashbreaker, saving and restoring the damage state. Also packing a rotation into 32 bits, for the
+// camera that the recording of a crash needs.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -18,7 +18,7 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
 
-const float krCrashSlowMoTime  = 2.0f;
+const float krCrashSlowMoTime  = 2.0f;                  // seconds after a crash in which A slows the game down in the crash modes
 const float krLargeMotorShare = 0.9f;
 
 #include "core/consts/fifty.h"
@@ -53,22 +53,25 @@ const float krLargeMotorShare = 0.9f;
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krFullShare      = 1.0f;
-const float krAftertouchTime       = 5.0f;
+const float krAftertouchTime       = 5.0f;              // seconds after a crash in which aftertouch works
 const float krMinSpeed       = 1.0f;
-const float krMaxAftertouch  = 0.4f;
+const float krMaxAftertouch  = 0.4f;                    // degrees by which it turns the velocity in each step, at first
 const float krTravelShare    = 0.75f;
-const float krSteerDeadAngle = 8.0f;
-const float krAftertouchMaxRoll  = 17.0f;
-const float krAftertouchRollStep   = 1.2f;
+const float krSteerDeadAngle = 8.0f;                    // degrees off the wanted direction from which it works
+const float krAftertouchMaxRoll  = 17.0f;               // degrees
+const float krAftertouchRollStep   = 1.2f;              // degrees in each step
 const float krSteerGain      = -0.5f;
-const float krPushShareLow   = 0.15f;
-const float krPushShareHigh  = 0.25f;
+const float krPushShareLow   = 0.15f;                   // m/s in each step towards the wanted direction, after a Crashbreaker
+const float krPushShareHigh  = 0.25f;                   // the same in a two-player crash event
 const float krFullAmount     = 1.0f;
-const float krSoftAmount     = 0.75f;
+const float krSoftAmount     = 0.75f;                   // strength of the Crashbreaker's kicks; 1 in a two-player crash event
 const float krFullLevel      = 1.0f;
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
-inline float UnplacedConstants373(float r) { return r * krFullShare + r * krMinSpeed + r * krSteerGain + r * krFullAmount + r * krFullLevel; }
+inline float UnplacedConstants373(float r)
+{
+    return r * krFullShare + r * krMinSpeed + r * krTravelShare + r * krSteerGain + r * krFullAmount + r * krFullLevel;
+}
 #include "hud/racestate.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
@@ -89,7 +92,7 @@ inline float UnplacedConstants373(float r) { return r * krFullShare + r * krMinS
 struct SPlayerTail
 {
     char pad000[0x4D99];
-    bool m_eventUsedCrashBreaker;                // +0x4D99 no shunt: our player set off his crashbreaker (m_eventUsedCrashBreaker in netsession_min.h)
+    bool m_eventUsedCrashBreaker;       // +0x4D99 the event to send: our player set off his crashbreaker (as in netsession_min.h)
     char pad4D9A[0x4DA0 - 0x4D9A];
     int  m_eventSendsLeft;              // +0x4DA0 messages that still carry the event
 };
@@ -133,8 +136,8 @@ static __forceinline void CopyXYZ(float *d, const CVec4 *s)
 }
 // The bodies of CPad::ButtonB 0x21080 / ButtonX 0x210E0 (src/app/padbuttons.cpp), expanded in 0x118410; 0x117F90 calls
 // the functions.
-static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
-static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
+static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(kPadB); if (v > 1.0f) v = 1.0f; return v; }
+static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(kPadX); if (v > 1.0f) v = 1.0f; return v; }
 
 // d += v over x, y, z only (w keeps its value). 0x118410's push must call it once in each arm.
 static __forceinline void AddXYZ(CVec4 &d, const CVec4 &v)
@@ -175,8 +178,8 @@ struct CMvpCarSlots
     virtual void DoCrashBreaker(int arg); virtual void GetDrivingControls();
 };
 
-// The rumble at the end of 0x117870: the tuning variables of Input/rumble.cfg (input/rumbletuning.cpp). Two more sets of
-// jolt values, at 0x41A4D4..0x41A4E8 and 0x7547C4/0x7547C8, are registered elsewhere.
+// The rumble at the end of PlayerCarUpdate: the tuning variables of Input/rumble.cfg (input/rumbletuning.cpp). The jolts of an
+// explosion have values of their own, in that function.
 extern int   g_rumbleKerbKerbJoltType0Samll1Large;                      // 0x004A1CA0
 extern float g_rumbleKerbKerbJoltTimeS;                                 // 0x003C8440
 extern int   g_rumbleBoostBoostJoltType0Samll1Large;                    // 0x003C8414
@@ -185,7 +188,7 @@ extern float g_rumbleBoostBoostJoltTimeS;                               // 0x003
 extern float g_rumbleBoostBoostFadeTimeS;                               // 0x003C8420
 extern float g_rumbleBoostStartBoostStartAcceleratorRumble00To10;       // 0x003C8424
 extern float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10;    // 0x003C8428
-// The walls near a player's car, collected again and again as it moves; the whole class is in world/entitymgr.cpp.
+// The wall behind a player's car that stops him from going back round the track; the whole class is in world/entitymgr.cpp.
 struct CB3WrongWayWall { void GatherWalls(int player); };              // 0x001AB820
 
 // CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/input/menuinput.cpp)
@@ -224,6 +227,8 @@ static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float a
             in->largeAmount[player] = 0.999999f;
     }
 }
+// As a large jolt this would have its time as its amount too, a mistake of the original that makes no difference: the type is 0,
+// and a small jolt has only a time.
 static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
 {
     switch (g_rumbleKerbKerbJoltType0Samll1Large) {
@@ -246,394 +251,11 @@ static __forceinline void RumbleHold(CInput *in, char player, float level)
 CRandom g_playerCarRandom;                                  // 0x00478A40
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
-#include "physics/partfx.h"         // AddHit
-#include "render/water.h"           // InvertRigid 0x40AE0
-// The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4). `x` must be a reference here.
-static inline float SinSeries(float x2, const float &x)
-{
-    return (((((x2 * 1.589691e-10f - 2.505076e-08f) * x2 + 2.7557314e-06f) * x2 - 0.0001984127f) * x2
-             + 0.008333334f) * x2 - 0.16666667f) * (x2 * x) + x;
-}
-static inline float WheelSinPoly(float x)
-{
-    return SinSeries(x * x, x);
-}
-// The angle must be read from a vector member for the square, not from a plain float (also in 0x1792F0 and 0x117520).
-static inline float SteerSin(float angle)
-{
-    CVec4 v;
-    v.z = angle;
-    return SinSeries(v.GetZ() * v.GetZ(), angle);
-}
-#include "core/vec4init.h"
-extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
-extern CVec4F g_dentScaleB;           // 0x0040AF50
-// ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
-// statements. Despite its name it applies one hit to the car's parts.
-static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, SCarPartFx *D, CVehicle *car, SCarDefinition *def,
-                                              unsigned __int64 id, int slotType, int hitKind, const CVec4 *at, const CVec4 *dir,
-                                              float strength, bool atOnce)
-{
-    D->damage = damage;
-    if (!damage)
-        return;
-    D->def = def;
-    if (!def)
-        return;
-    D->model = D->def->model;
-    if (!D->model)
-        return;
-    if (0.0f >= strength)
-        return;
-    if (D->fragile && hitKind == 2)
-        return;
-    CVec4 d;
-    d.v = dir->v;
-    d.Normalise();
-    if (strength < 1500.0f && d.y > 0.9f) {
-        d *= strength;
-        d.y = 0.0f;
-        strength = d.Length();
-        if (IsNearZero(strength))
-            return;
-        d.Normalise();
-    }
-    float length = def->model->boxMax.z - def->model->boxMin.z;
-    if (trafficType >= 6 && trafficType <= 10) {
-        D->weightClass = 3;
-    } else {
-        if (length > 5.5f)
-            D->weightClass = 1;
-        else
-            D->weightClass = 0;
-        if (id == 0x7704283867D5A000ui64 || id == 0x7704283867FCB000ui64 || id == 0x770428386823C000ui64
-            || id == 0x7704283866EE2E00ui64 || id == 0x790798FBA1422A00ui64)
-            D->weightClass = 1;
-        else if (id == 0x77042838671E0800ui64)
-            D->weightClass = 2;
-    }
-    D->ownSlotType = slotType;
-    D->hitKind = hitKind;
-    D->hitStrength = strength;
-    D->car = car;
-    D->carId = id;
-    D->m_188 = 0;
-    // case 1 and default do the same, but both must stay
-    switch (D->weightClass) {
-    case HIT_WEIGHT_LONG:
-        D->hitStrength *= 0.00015625f;
-        break;
-    case HIT_WEIGHT_2:
-        D->hitStrength *= 0.00020833334f;
-        break;
-    case HIT_WEIGHT_CAR:
-        D->hitStrength *= 0.0003125f;
-        break;
-    default:
-        D->hitStrength *= 0.00015625f;
-        break;
-    }
-    if (D->fragile)
-        D->hitStrength *= 1.5f;
-    const CMatrix *om = (const CMatrix *)D->def;
-    CMatrix inv;
-    inv.row[0].v = om->row[0].v;
-    inv.row[1].v = om->row[1].v;
-    inv.row[2].v = om->row[2].v;
-    inv.row[3].v = om->row[3].v;
-    InvertRigid(&inv);
-    D->hitPos = TransformPoint(inv, *at);
-    *(CVec4 *)D->hitDir = TransformDirection(inv, d);
-    for (int i = 0; i < D->def->model->numParts; i++)
-        D->wearBefore[i] = D->damage->partWear[i];
-    if (D->hitStrength > 5.0f)
-        D->WearByHit(D->hitStrength);
-    CVec4 *hd = (CVec4 *)D->hitDir;
-    if (D->IsRoofHit()) {
-        D->hitStrength = D->damageScale * D->hitStrength;
-    } else {
-        float mag17c = D->hitStrength;
-        hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (D->fragile)       // must stay an if/else, not one *= with a choice
-            *hd *= g_dentScaleB;
-        else
-            *hd *= g_dentScaleA;
-        if (1.52587890625e-05f > D->hitStrength)      // 1/65536 (0x384208)
-            return;
-        if (IsNearZero(*hd))
-            return;
-        hd->Normalise();
-        if (D->model->canDeform) {
-            D->NearestParts(&D->hitPos, &D->nearestPartA, &D->nearestPartB, &D->nearestDist);
-            D->ClearOpposedHit(D->nearestPartA);
-            D->ClearOpposedHit(D->nearestPartB);
-        }
-    }
-    if (D->damageScale <= 1.0f)
-        D->damageScale = 3.0f;
-    D->hitStrength *= 0.0125f;
-    D->hitStrength = ClampF(D->hitStrength, 0.0f, 1.0f);
-    D->fullHitStrength = D->hitStrength;
-    if (!atOnce) {
-        float lim = g_frameTime * 20.0f;
-        if (D->hitStrength > lim) {
-            AddHit(D->hitDir, D, &D->hitPos, D->hitStrength - lim);
-            D->hitStrength = lim;
-        }
-    }
-    D->WorkInHit();
-}
-// The suspension of all wheels for one step. A wheel on the ground pushes the car up with its spring and damper; one
-// that has bottomed out gives an impulse, which can damage a crashed car's parts, and a wreck's tyres brake it. Then the
-// wheel models are placed: steered, spun and scaled.
-__forceinline void CVehicle::SuspensionStep(float dt)
-{
-// The wheel must be indexed again at every use.
-#define WHEEL (m_wheels[w])
-#define y0 (WHEEL.m_lastRideHeight)
-#define y1 (WHEEL.m_rideHeight)
-#define pos (WHEEL.m_pos)
-    int w;                              // must be one counter for all three wheel loops
-    int hits = 0;
-    CVec4 sumPush;
-    sumPush.x = 0.0f;
-    sumPush.y = 0.0f;
-    sumPush.z = 0.0f;
-    int numPushes = 0;
-    CVec4 zAxis;                        // the axis about which a bent wheel is tilted
-    zAxis.x = 0.0f;
-    zAxis.y = 0.0f;
-    zAxis.z = 1.0f;
-    CVec4 imp[6];                       // one per wheel, up to six (see CollideWheels)
-    CVec4 lp;                           // the wheel's place on the car: its mount at the present ride height
-    CMatrix t;                          // the wheel model's scale (last loop)
-    if (m_numWheels <= 0)
-        return;
-    const CVec4 *up = (m_matrix ? m_matrix : 0)->row + 1;   // ONLY-MATCHING: the test decides nothing
-    for (w = 0; w < m_numWheels; w++) {
-        CVec4 &nrm = WHEEL.m_contactNormal;
-        WHEEL.m_bump = 0;
-        WHEEL.m_landed = 0;
-        if (m_damage->wheelState[w] == 3)
-            continue;
-        float rest = WHEEL.m_restHeight;
-        float k, travel, damp;
-        if (w < 2) {
-            k = m_stiffnessFront;
-            travel = m_travelFront;
-            damp = m_dampingFront;
-        } else {
-            travel = m_travelRear;
-            k = m_stiffnessRear;
-            damp = m_dampingRear;
-        }
-        if (WHEEL.m_onGround) {
-            // The wheel cannot go up further than to a quarter of the travel: what is missing pushes the car out of the
-            // ground instead, and the wheel lands with an impulse.
-            int bottomedOut = 0;
-            WHEEL.m_bump = 0;
-            if (y1 - y0 > 0.12f)
-                WHEEL.m_bump = 1;
-            float hang = rest - y1;     // how far the wheel is below its highest place
-            if (travel * 0.25f > hang) {
-                float missing = travel * 0.25f - hang;
-                hang = travel * 0.25f;
-                y1 = rest - travel * 0.25f;
-                if (m_speed > 1.0f || !m_crashed)
-                    bottomedOut = 1;
-                if (missing > 0.001f) {
-                    lp = nrm * missing; // must use lp, not a local of its own
-                    sumPush = Vec4Add(sumPush, lp);
-                    numPushes++;
-                }
-            } else if (m_crashed && hang > travel * krTravelShare) {
-                hang = travel * krTravelShare;
-            }
-            // The force of the spring and its damper, along the ground's normal.
-            float x = hang - travel;
-            float dy = y1 - y0;
-            float vel;
-            if (g_graphicsManager.m_pal50)
-                vel = dy / (dt * 1.2f);
-            else
-                vel = dy / dt;
-            y0 = y1;
-            float ycur = y0;
-            {
-                lp.v = m_wheelMounts[w]->row[3].v;
-                lp.y = ycur;
-                pos = TransformPoint(*m_matrix, lp);
-            }
-            float F = (0.0f - x * k) + vel * damp;
-            CVec4 f = nrm * F;
-            if (m_crashed) {
-                // A wreck's spring gets weaker the further the wheel hangs down, from half of the way to its lowest place on
-                // (0.75 * travel), where nothing is left.
-                float t = hang / (travel * krTravelShare);
-                if (t > 0.5f)
-                    f *= (1.0f - t) * 2.0f;
-            }
-            m_force = Vec4Add(m_force, f);
-            CVec4 tq;
-            ((CCarEntity *)this)->TorqueAt(tq, pos, f);
-            m_torque = Vec4Add(m_torque, tq);
-            WHEEL.m_landed = 0;
-            if (bottomedOut) {
-                CVec4 v;
-                v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
-                // The impulse is along the car's up axis, not the wheel's contact normal.
-                float j = ContactImpulse((CB3CollidingBody *)this, up, &pos, &v, 0.0f, &imp[w]);
-                if (j > 0.0f) {
-                    WHEEL.m_landed = 1;
-                    hits++;
-                    // A crashed car's hard landing on a front wheel damages the parts.
-                    if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
-                        CgsID id = m_racer->progress.CarId();
-                        ImpactVehicleDeformInl(m_damage, 0, &m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, 2, &pos, &nrm, j * 0.5f, false);
-                    }
-                }
-            }
-            // The tyre friction of a crashed car that no longer steers (UpdateCrashSteering): at each wheel on the ground a
-            // force against its direction of travel, 0.75 * mass * number of wheels, up to twice that when the car slides
-            // sideways, and half for a car that is no racer's until its body is dented.
-            char driver = m_driverKind;
-            bool isRacer = driver == DRIVERKIND_LOCAL || driver == DRIVERKIND_AI || driver == DRIVERKIND_NETWORK;
-            if (m_crashed && !m_crashSteering) {
-                WHEEL.m_skidState = WHEEL_WRECKED;
-                if (m_speed > 0.1f) {
-                    CVec4 *cp = &WHEEL.m_contactPoint;
-                    CVec4 dirv;
-                    dirv.v = ((CPlayerCar *)this)->VelocityAt(cp).v;
-                    dirv.Normalise();
-                    float lat = dirv.Dot(m_matrix->row[0]);
-                    // must be computed in double, with float literals
-                    float s = (float)((fabs(lat) + 1.0f) * m_mass * (int)m_numWheels * -0.75f);
-                    dirv *= s;
-                    if (!isRacer && !m_damage->deformed)
-                        dirv *= 0.5f;
-                    ((CCarEntity *)this)->ApplyForce(dirv, *cp);
-                }
-            }
-        } else {
-            // In the air: the wheel hangs at its lowest place.
-            float maxd = travel * krTravelShare;
-            y0 = rest - maxd;
-            float fr = ClampF(1.0f - travel / (rest - y0), 0.0f, 1.0f);
-            float lo = travel * 0.25f;
-            y0 = y0 - fr * k * dt * dt * dt;
-            float d = rest - y0;
-            if (lo > d)
-                y0 = rest - lo;
-            else if (d > travel * krTravelShare)
-                y0 = rest - travel * krTravelShare;     // must be written out again
-            lp.v = m_wheelMounts[w]->row[3].v;
-            lp.y = y0;
-            pos = TransformPoint(*m_matrix, lp);
-        }
-    }
-    if (numPushes > 0)
-        m_pushOut = Vec4Add(m_pushOut, sumPush * (1.0f / (float)numPushes));
-    // The landing impulses, shared among the wheels that landed. They replace the upward part of the impulses so far.
-    if (hits > 0) {
-        CVec4 upr;
-        upr.v = m_matrix->row[1].v;
-        float d = m_impulse.Dot(upr);
-        upr *= d;
-        m_impulse -= upr;
-        for (w = 0; w < 4; w++) {
-            CVec4 &force = imp[w];          // must come before wheel
-            CWheelRec *wheel = &m_wheels[w];
-            if (wheel->m_landed) {
-                force *= 1.0f / (float)hits;
-                ((CCarEntity *)this)->ApplyImpulse(force, wheel->m_pos);
-            }
-        }
-    }
-    // Each wheel's spin angle, and its model's matrix from the steering angle (front wheels), the spin and the model's scale.
-    float s = SteerSin(m_steerAngle * -0.017453292f);
-    float cs = Sqrt(MaxF(0.0f, 1.0f - s * s));
-    for (w = 0; w < m_numWheels; w++) {
-        if (m_damage->wheelState[w] == 3)
-            continue;
-        char st = m_driverKind;
-        bool driven = st == DRIVERKIND_LOCAL || st == DRIVERKIND_AI || st == DRIVERKIND_NETWORK;
-        if (m_crashed || !driven) {
-            WHEEL.m_spinRate *= 0.99f;
-            if (WHEEL.m_onGround)
-                WHEEL.m_spinRate *= 0.8f;
-        }
-        WHEEL.m_spinAngle += dt * WHEEL.m_spinRate;
-        float a = WHEEL.m_spinAngle;
-        if (a > 628.31854f)
-            WHEEL.m_spinAngle = a - 628.31854f;
-        else if (-628.31854f > a)
-            WHEEL.m_spinAngle = a + 628.31854f;
-        float r = WHEEL.m_spinAngle;
-        r = r - (float)(int)(r * 0.15915494f) * 6.2831855f;
-        if (r > 3.1415927f)
-            r -= 6.2831855f;
-        float sa = WheelSinPoly(r);
-        float ca = MaxF(0.0f, 1.0f - sa * sa);
-        ca = Sqrt(ca);
-        if (fabs(r) > 1.5707964f)
-            ca *= -1.0f;
-        float sy = s, cy = 1.0f;
-        if (w < 2)
-            cy = cs;
-        else
-            sy = 0.0f;
-        CMatrix *wm = m_wheelMounts[w];
-        CVec4 sc;
-        if (w & 1) {                    // odd wheels are mirrored; each arm must set the whole vector
-            sc.x = WHEEL.m_scaleX;
-            sc.y = WHEEL.m_scaleY;
-            sc.z = 0.0f - WHEEL.m_scaleY;
-        } else {
-            sc.x = WHEEL.m_scaleX;
-            sc.y = WHEEL.m_scaleY;
-            sc.z = WHEEL.m_scaleY;
-        }
-        CVec4 *r0 = &wm->row[0];        // must go through row pointers
-        CVec4 *r1 = &wm->row[1];
-        CVec4 *r2 = &wm->row[2];
-        r0->x = cy;
-        r0->y = 0.0f;
-        r0->z = sy;
-        r1->x = 0.0f - sy * sa;
-        r1->y = ca;
-        r1->z = cy * sa;
-        r2->x = 0.0f - sy * ca;
-        r2->y = 0.0f - sa;
-        r2->z = cy * ca;
-        *(int *)&wm->row[3].y = *(int *)&WHEEL.m_lastRideHeight;    // copied as an integer
-        // A bent wheel is tilted by 20 degrees.
-        if (m_damage->wheelState[w] == 2) {
-            CMatrix rot;
-            rot = CMatrix::Rotation(zAxis, 20.0f);
-            *wm = rot * *wm;
-        }
-        t.row[0].v = g_vecX.v;
-        t.row[1].v = g_vecY.v;
-        t.row[2].v = g_vecZ.v;
-        t.row[3].v = g_vecOrigin.v;
-        t.row[0].x = sc.x;
-        t.row[1].y = sc.y;
-        t.row[2].z = sc.z;
-        CMatrix scaled = t * *wm;
-        *wm = scaled;
-        *(int *)&m_damage->wheelSpinRate[w] = *(int *)&WHEEL.m_spinRate;
-    }
-#undef WHEEL
-#undef y0
-#undef y1
-#undef pos
-}
-
-struct CRaceProgress;
+#include "physics/partfx.h"
+#include "render/water.h"
 #include "gamemodes/carparts.h"
 #include "vehicle/crashprops.h"
 #include "audio/trackaudio.h"
-#include "vehicle/crashprops.h"
 
 // FUNCTION: 0x00117240 PackQuat
 // Packs a unit quaternion into 32 bits (UnpackQuat is the inverse): bits 0..9 |w| * 1023, bits 10..13 the signs of
@@ -734,6 +356,8 @@ void RegisterLocalPlayerUsedCrashBreaker(CNetSession *session)
 }
 
 // FUNCTION: 0x00117730
+// Sets a local player's car up, once at boot. The first half is what every racer's car gets (entitytable.cpp has the same lines for
+// the AI's), so it is an AI car for a moment.
 void CVehicle::ResetNetState()
 {
     ConstructVehiclePhysics(this);
@@ -765,7 +389,7 @@ bool CVehicle::InitRacerSlot(void *racer)
     PrepareWrongWayWall(m_wallQuads);
     m_3A70 = 1.0f;
     if (m_playerRacer)
-        m_streamIndex = (void *)m_playerRacer != g_racers;
+        m_streamIndex = (void *)m_playerRacer != g_racers;      // the first racer has streamer 0, the second player 1
     m_3A70 = 1.0f;
     m_buttons = 0;
     m_lastExplosionTime = -1.0f;
@@ -783,11 +407,12 @@ bool CVehicle::InitRacerSlot(void *racer)
 }
 
 // FUNCTION: 0x00117870 PlayerCarUpdate
-// Slot 0: the player car's per-frame update: the wall gather 0x1AB820, the AI's or the player's driving step, slot 7,
-// then the pad rumble: the kerb jolt (a wheel's height jumped, m_bump, above 20 mph), the boost jolt / boost-start hold, and
-// two more jolts when the car explodes (DAMAGEFX_EXPLOSION). `arg` holds the bits of the frame time.
-// (The boost jolt passes the variable named "time" as the amount and the one named "amount" as the time, as the
-// original does. The odd and even wheels' kerb jolts, and &g_game.input at each call, must be written out.)
+// Slot 0: the player car's per-frame update: the wall behind the player, the AI's or the player's driving step and slot 7
+// (NoHitsWhenRetired). Then the pad's rumble: the kerb jolt (a wheel's height jumped, m_bump, above 20 mph), before the start of a
+// race the hum of the spinning wheels and the jolt of a boost start, and two jolts when the car explodes (DAMAGEFX_EXPLOSION).
+// `arg` holds the bits of the frame time.
+// The jolt of a boost start has the variables named "time" and "amount" the wrong way round, as the original does: 0.6 of the
+// motor for 0.8 seconds. The odd and even wheels' kerb jolts, and &g_game.input at each call, must be written out.
 void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
 {
     CVehicle *c = (CVehicle *)car;
@@ -841,15 +466,16 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
             }
         }
     }
-    // The two jolts of an explosion. Must be statics of this function, in this order.
-    static int   g_rumbleExplosionJoltType = 1;            // 0x0041A4E8 jolt type
-    static float g_rumbleExplosionJoltTime = 1.0f;         // 0x0041A4E4 time
-    static float g_rumbleExplosionJoltAmount = 1.0f;         // 0x0041A4E0 amount
-    static float g_rumbleExplosionJoltFade = 0.3f;         // 0x0041A4DC fade
-    static int   g_rumbleExplosionJolt2Type = 0;            // 0x007547C8 jolt type
-    static float g_rumbleExplosionJolt2Time = 0.3f;         // 0x0041A4D8 time
-    static float g_rumbleExplosionJolt2Amount = 3.0f;         // 0x0041A4D4 amount
-    static float g_rumbleExplosionJolt2Fade = 0.0f;         // 0x007547C4 fade
+    // The two jolts of an explosion, a large one and a small one (type 0: only the time counts). Must be statics of this function,
+    // in this order.
+    static int   g_rumbleExplosionJoltType = 1;             // 0x0041A4E8
+    static float g_rumbleExplosionJoltTime = 1.0f;          // 0x0041A4E4
+    static float g_rumbleExplosionJoltAmount = 1.0f;        // 0x0041A4E0
+    static float g_rumbleExplosionJoltFade = 0.3f;          // 0x0041A4DC
+    static int   g_rumbleExplosionJolt2Type = 0;            // 0x007547C8
+    static float g_rumbleExplosionJolt2Time = 0.3f;         // 0x0041A4D8
+    static float g_rumbleExplosionJolt2Amount = 3.0f;       // 0x0041A4D4
+    static float g_rumbleExplosionJolt2Fade = 0.0f;         // 0x007547C4
     if (c->m_damage->pending & DAMAGEFX_EXPLOSION) {
         switch (g_rumbleExplosionJoltType) {
         case 0:
@@ -871,11 +497,11 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
 }
 
 // FUNCTION: 0x00117f90
-// Slot 9: reads the player's pad while the player drives: pedals, steering and buttons; starts the boost; lets the
-// player crash the car on purpose where that is allowed (m_mayCrash, +0x4AC2), with a button for each corner of the car, of
-// which the last never works: buttons 2 and 0x10 are both the X button; packs the controls into the racer's three bytes for
-// the network; and sets how hard a hit the car takes before it counts as a crash (less right after a slam and in a locked
-// boost). An AI-driven car takes the AI's controls instead.
+// Slot 9: reads the player's pad while the player drives: pedals, steering and buttons; starts the boost; packs the controls into
+// the racer's three bytes for the network; and sets how hard a hit the car takes before it counts as a crash (less right after a
+// slam and in a locked boost). An AI-driven car takes the AI's controls instead.
+// It would also let the player crash the car on purpose, with a button for each corner of the car, but nothing sets m_mayCrash:
+// probably left over from development. The last of the four could not work: CARBUTTON_SHIFT_DOWN and _DOWN_2 are both the X button.
 void CVehicle::GetDrivingControls()
 {
     CRacer *r = m_playerRacer;
@@ -976,7 +602,8 @@ void CVehicle::GetDrivingControls()
     if (gear < 0)
         gearBits = 7;
     packed[2] = (packed[2] & 0xF8) | gearBits;
-    // How hard a hit the car takes: 0.3 for a second after a slam where the mode has that rule, 0.25 in a locked boost.
+    // How hard a hit the car takes: 0.3 for a second after a slam where the mode has that rule, 0.25 in a locked boost,
+    // 0.5 in the modes that are about crashing, else 1.
     CB3StageLogic *mode = g_session->mode;
     float resistance;
     // The progress pointer must be set inside the condition and used for both the times and ResetWithin.
@@ -997,10 +624,11 @@ void CVehicle::GetDrivingControls()
 }
 
 // FUNCTION: 0x00118410
-// The per-frame control update of a crashed player car: pad -> CCarControls (or the recorded packet of a replay), slow
-// motion with its music, the explosion when it is allowed, then aftertouch: the wreck's velocity is turned towards the direction
-// the player holds (as seen by the camera), less with every second since the crash (m_boost holds that time now) and only when
-// it is more than 8 degrees off; and after a crash ramp (m_usedRamp) the car rolls with it, up to 17 degrees.
+// The per-frame control update of a crashed player car: pad -> CCarControls (or the recorded packet of a replay), slow motion
+// ("impact time") with the sounds at a lower pitch, the Crashbreaker (the B button, once it is ready), then aftertouch: the wreck's
+// velocity is turned towards the direction the player holds (as seen by the camera), less with every second since the crash
+// (m_boost holds that time now) and only when it is more than 8 degrees off; and after a crash ramp (m_usedRamp) the car rolls
+// with it, up to 17 degrees.
 void __stdcall GetCrashingDrivingControls(CVehicle *car)
 {
     CVec4 up;
@@ -1010,9 +638,10 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     up.y = 1.0f;
     up.z = 0.0f;
     bool crashMode = g_game.IsCrashMode();
-    char hold = false;                // must be a char
+    char slowMotion = false;            // must be a char
     bool twoPlayerCrash = g_session && g_session == &g_special;
-    // In the crash modes the game runs slowly while A is held in the first two seconds, and for 0.9 s after an explosion.
+    // In the crash modes the game runs slowly while A is held in the first two seconds (or without it, by a setting), and for
+    // 0.9 s after an explosion. m_buttons still has the buttons of the frame before.
     bool crashSlowMo;
     if (crashMode) {
         if (car->m_boost < krCrashSlowMoTime) {      // must stay nested ifs
@@ -1038,11 +667,11 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     CPad *pad = *racer->progress.pads;
     if (racer->progress.aiControlled)
         return;
-    float accel = pad->Value(23);
+    float accel = pad->Value(kPadRightTrigger);
     if (accel > 1.0f)
         accel = 1.0f;
     car->m_pedal = accel;
-    float brake = pad->Value(22);
+    float brake = pad->Value(kPadLeftTrigger);
     if (brake > 1.0f)
         brake = 1.0f;
     car->m_brake = brake;
@@ -1090,21 +719,22 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         car->Controls().Unpack(&pkt);
         g_snapshot.packetsRead++;
     }
-    bool music = false;
+    // Slow motion needs the clock for this player alone: not on a split screen, and online only where crashes are played in turns.
+    bool ownClock = false;
     if (!g_onlineStage) {
-        music = true;
+        ownClock = true;
     } else if (g_session->mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS) {
-        music = true;
+        ownClock = true;
     }
-    if (music && g_raceState.numLocal == 1) {
-        // Slow the music down while the player holds the slow motion (`hold`), and set it back afterwards.
+    if (ownClock && g_raceState.numLocal == 1) {
         if (crashMode)
-            hold = crashSlowMo;
+            slowMotion = crashSlowMo;
         else if (car->m_buttons & CARBUTTON_BOOST)
-            hold = true;
+            slowMotion = true;
         else
-            hold = false;
-        if (hold) {
+            slowMotion = false;
+        // A third of the normal speed in a crash event, a quarter after the explosion, a fifth in a race.
+        if (slowMotion) {
             if (crashMode) {
                 if (car->m_lastExplosionTime < 0.0f)
                     g_raceClockNewRate = 3;
@@ -1124,7 +754,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     if (car->m_crashbreakerReady && crashMode && (car->m_buttons & CARBUTTON_SHIFT_UP)) {
         ((CMvpCarSlots *)car)->DoCrashBreaker(0);
         car->m_lastExplosionTime = g_worldTime;
-        g_breakerState.AddAward(car->m_playerRacer->progress.slot, 1);
+        g_breakerState.AddAward(car->m_playerRacer->progress.slot, 1);      // the smallest cash bonus (PICKUP_CASH_1)
         car->m_crashbreakerReady = 0;
     }
     // Aftertouch works in slow motion, and without it where the mode says so.
@@ -1132,7 +762,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     if (!twoPlayerCrash && !(g_session && g_session->mode && g_session->mode->DoAfterTouchNotSlowMo())) {
         if (!car->m_aftertouchAllowed)
             return;
-        aftertouchOn = hold;
+        aftertouchOn = slowMotion;
     } else {
         aftertouchOn = car->m_aftertouchAllowed;
     }
@@ -1211,8 +841,8 @@ void CVehicle::StartCrashingPlayer(int crasher, int crashInfo)
 }
 
 // FUNCTION: 0x00118e60 ??4CCarSimState@@QAEAAU0@ABU0@@Z
-// The member-wise copy of the 0x1040-byte simulation state (0x118E30 saves it, 0x119C00 restores it). Must be written
-// out field by field, not as memcpy.
+// The member-wise copy of a car's damage state (StartCrashingPlayer saves it, StopCrashingPlayer restores it). What the members are
+// is told in physics/cardamage.h: SCarDamage is the same block. Must be written out field by field, not as memcpy.
 CCarSimState &CCarSimState::operator=(const CCarSimState &o)
 {
     m000[0] = o.m000[0]; m000[1] = o.m000[1]; m000[2] = o.m000[2]; m000[3] = o.m000[3]; m000[4] = o.m000[4]; m000[5] = o.m000[5];
@@ -1264,6 +894,7 @@ CCarSimState &CCarSimState::operator=(const CCarSimState &o)
 }
 
 // FUNCTION: 0x00119a10 ??4CCarStateBlock@@QAEAAU0@ABU0@@Z
+// The same for the damage solver inside it (SCarPartFx).
 CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 {
     i00 = o.i00;
@@ -1321,8 +952,9 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 }
 
 // FUNCTION: 0x00119c00
-// Slot 3: the car drives on after a crash: undoes the crash state (0x11FE90), puts the game's speed and the music back
-// to normal and restores the damage saved by 0x118E30. Parts in PART_FLYING go to PART_GONE.
+// Slot 3: the car drives on after a crash, once the racer allows it (m8EE): undoes the crash state (StopCrashing), puts the game's
+// speed and the pitch of the sounds back to normal and restores the damage that the car had before the crash. A part that was still
+// flying then (PART_FLYING) is gone by now (PART_GONE).
 void CVehicle::StopCrashingPlayer()
 {
     if (m_playerRacer->progress.m8EE) {
@@ -1343,13 +975,13 @@ void CVehicle::StopCrashingPlayer()
 
 // Max is called out of line here.
 #pragma inline_depth(0)
-// The player may use the Crashbreaker from now on: shows the award 0xCF for it and plays a sound.
+// The player may use the Crashbreaker from now on: shows the message for it (AWARD_CRASHBREAKER) and plays a sound.
 // FUNCTION: 0x00119c90
 void CVehicle::ActivateCrashBreaker()
 {
     CScoreCombo *combo = &m_racer->progress.combo;
     m_crashbreakerReady = 1;
-    if (!g_game.IsCrashMode() && combo->m_award > 0xCF) {
+    if (!g_game.IsCrashMode() && combo->m_award > AWARD_CRASHBREAKER) {
         if (g_session->mode->GetScoreModeFlags())
             combo->m_awardValue = Max(0, combo->m_awardValue);
     } else {
@@ -1372,8 +1004,10 @@ extern const SLocalCarTable g_vtLocalCar = {                                    
 
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
 // Slot 8: the Crashbreaker: the player blows the wreck up. Kicks the car straight up and then from below at its front or rear and
-// at one of its sides, by chance, so that it turns over; tells the player's camera manager (event 6) and the other players (RegisterLocalPlayerUsedCrashBreaker),
-// runs the CCarView part (0x120800) and, outside the crash modes, posts award 0 to the racer's score combo.
+// at one of its sides, by chance, so that it turns over; tells the player's camera manager and the other consoles
+// (RegisterLocalPlayerUsedCrashBreaker), and blows the car up as any car (CCarView::DoCrashBreaker, where `arg` is explained; with
+// `arg` set it is a pickup's doing and does not count as the player's own). Outside the crash modes it posts AWARD_NONE to the
+// racer's score combo, when no message is up.
 void CVehicle::DoCrashBreaker(int arg)
 {
     float amount = g_session && g_session == &g_special ? 1.0f : krSoftAmount;
@@ -1419,7 +1053,7 @@ void CVehicle::DoCrashBreaker(int arg)
             } else {
                 combo->m_forced = true;
                 g_session->mode->GetScoreModeFlags();
-                combo->m_award = 0;
+                combo->m_award = AWARD_NONE;
                 combo->m_awardValue = Max(0, combo->m_awardValue);
                 *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;   // copied as an integer
                 combo->m_showAward = true;

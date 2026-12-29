@@ -286,9 +286,9 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
 
 // The prop types, counts, records and matrices read here are fields of g_crashPropTable 0x737674 (world/entitymgr.h).
 // FUNCTION: 0x00110420 ResetEntityTable
-// Resets the whole entity table of the world: sets up the monitor numbers of the physics, clears the car records and the slot pools, binds every racer's
-// car to a slot and gives each prop at the roadside one (type 5): in the
-// crash modes the props of the 19 sections from just behind the player on, in Road Rage none, else those of all sections.
+// Resets the whole entity table of the world: clears the car records and the pools, gives every racer's car its slot, and a
+// slot to each prop at the roadside (SLOTTYPE_PROP): in the crash modes only to the props of 19 track sections, from the
+// one behind the player on; in Road Rage to none; else to those of all sections.
 bool ResetEntityTable(CVehicleBank *bank)
 {
     EntityTableAlign16();
@@ -654,8 +654,8 @@ void UnlinkSlot(CEntityTable *table, int index)
 }
 
 // FUNCTION: 0x00111340 AddBodyPart
-// Makes a part that came off `car` a loose object with an entity slot of type 7. When all 64 objects are taken, the one that
-// has been loose longest is taken over: the car it came from counts that part as gone (state 4). Returns the object, or 0.
+// Makes a part that came off `car` a loose object with an entity slot (SLOTTYPE_PART). When all 64 objects are taken, the one
+// that has been loose longest is taken over: the car it came from counts that part as gone. Returns the object, or 0.
 CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
 {
     CVehicleBank *m = (CVehicleBank *) mgr;
@@ -675,7 +675,8 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
             }
         }
         obj = &m->m_bodyParts[idx];
-        // Kind and part must be read through the array, the car through obj.
+        // Kind and part must be read through the array, the car through obj. 4 is PART_GONE of gamemodes/carparts.h; with that
+        // header included 0x112E70 no longer matches.
         switch (m->m_bodyParts[idx].m_partKind) {
         case LOOSEPART_WHEEL :
             obj->m_ownerCar->m_damage->wheelState[m->m_bodyParts[idx].m_partIndex] = 4;
@@ -737,7 +738,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
 }
 
 // FUNCTION: 0x00111620 ?AddTrafficCar@CEntityTable@@QAEXPAUCCrashCar@@@Z
-// Gives a driving traffic car a slot (type 3). The car is not crashed, despite the name of its class here.
+// Gives a driving traffic car a slot (SLOTTYPE_TRAFFIC). The car is not crashed, despite the name of its class here.
 void CEntityTable::AddTrafficCar(CCrashCar *car)
 {
     CEntitySlot *s = &slots[Count()];
@@ -746,7 +747,7 @@ void CEntityTable::AddTrafficCar(CCrashCar *car)
     s->type = SLOTTYPE_TRAFFIC;
     s->box = (const CVec4 *)(car->m_body + 0xE80);
     s->dirty = 0;
-    ((char *)s)[2] = 0;
+    ((char *)s)[2] = 0;                 // s->index; also where it is written so below
     car->m_slot = s;
     UpdateSlotBounds(s);
     LinkSlot(this, Count());
@@ -896,8 +897,9 @@ void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// Notes in the record of crashed traffic car idx which car crashed it, unless it is a trailer. g_crashedTraffic is the entity
-// table's own list of those cars (m_crashed).
+// Makes crashed traffic car idx, unless it is a trailer, steer into the car `racer` (UpdateCrashingTraffic, crashprops.cpp).
+// Its record is SCrashedTrafficMark of vehicle/crashprops.h, seen from `target` on: m_racer = target, m_5 = thrown (its spin at
+// the end is still to come), m_6 = bA, which nothing reads. g_crashedTraffic is the entity table's own list (m_crashed).
 static __forceinline void MarkSlotPair(int idx, CRacer *racer)
 {
     // ONLY-MATCHING: volatile keeps the car load behind the m_6 store. In the original both arrays are members of
@@ -913,8 +915,8 @@ static __forceinline void MarkSlotPair(int idx, CRacer *racer)
 
 // FUNCTION: 0x00111750
 // The car `racer` crashes the driving traffic car `other` without touching it (both are cars, not racers): when the collide
-// table allows it `other` becomes a crashed car (0x114910), and with `zero` set its record also names the car that did
-// it. Returns the crashed car, or 0. MarkSlotPair must be written out in both arms.
+// table allows it `other` becomes a crashed car (CrashTrafficBody), which with `zero` set also steers into the car `racer`.
+// Returns the crashed car, or 0. MarkSlotPair must be written out in both arms.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -989,7 +991,7 @@ static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
 }
 // 0x0010A490: the impulse response; returns the strength and writes the force to apply to the first car.
 float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
-extern int g_netClockTick;              // 0x004A1D9C
+extern int g_netClockTick;              // 0x004A1D9C no clock, despite the name: the restitution, a float of 0, passed as its bits
 
 // FUNCTION: 0x001135e0 LooseObjectTrafficResponse
 // Despite the name: a loose prop or loose car part (slot a) against a driving traffic car (slot b). If their hulls touch,
@@ -1075,8 +1077,8 @@ static __forceinline bool SlotIsRacer(const CEntitySlot *s)
 // operator* is called out of line in the game.
 #pragma inline_depth(1)
 // FUNCTION: 0x00113890
-// A car or loose object (slot a) near a roadside prop (slot b, type 5): when their boxes meet, a racer gets it scored, the
-// prop is knocked loose (0x114730) and the two then collide as bodies (0x113960).
+// A car or loose object (slot a) near a roadside prop (slot b): when their boxes meet, a racer gets it scored, the prop is
+// knocked loose (DynamisePropBody) and the two then collide as bodies (BodyBodyResponse).
 void __stdcall CarPropResponse(void *world, CSlotContact *pair)
 {
     CONV_STACK(pair);
@@ -1099,7 +1101,7 @@ void __stdcall CarPropResponse(void *world, CSlotContact *pair)
 
 // Tuning floats 0x112E70 reads (.data, image values: 0.1, 75, 20, 100, 2000, 0.1).
 extern float g_carTrafficLift;          // 0x003EBE40 height of the bounce impulse point above the car
-extern float g_carTrafficCrashMph;      // 0x003EBE44 impact (mph) x car+0x1534 above which a hit is a crash
+extern float g_carTrafficCrashMph;      // 0x003EBE44 impact (mph) above which a hit is a crash, times the car's m_crashResistance
 extern float g_carTrafficCrashMphRep;   // 0x003EBE48 the same in crash mode
 extern float g_carTrafficImpulseScale;  // 0x003EBE6C
 extern float g_carTrafficImpulseCap;    // 0x003EBE70
@@ -1124,14 +1126,15 @@ static __forceinline float BoxFront(const CEntitySlot *slot)
 }
 
 // FUNCTION: 0x00112e70 ?VehicleTrafficResponse@@
-// A racer's car (slot a, kinds 0/1/2/4) against a traffic car (slot b, kind 3). Contacts from the hull pair as for
-// LooseObjectTrafficResponse; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
-// A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
-// (SegmentSegmentDistance); if they overlap the contact normal is that separation, and a hit slower than
-// m_crashResistance x 75 mph (20 in crash mode) is a bounce: the car is pushed out, gets a capped impulse and the mode is
-// told (OnNonFatalCollision). Otherwise the crash path: start the car's crash (StartCrashOfRaceCar 0x10DCA0 for a racer,
-// StartTrafficCrashing 0x10E580 for another car), give the traffic car a physics body (CrashTrafficBody 0x114910) and
-// run the response of a crashed pair (BodyBodyResponse 0x113960).
+// A racer's car or a crashed traffic car (slot a) against a driving traffic car (slot b). Whether the hulls touch is found as in
+// LooseObjectTrafficResponse; a crash is allowed when they do, when g_collideTable says so, and when the traffic car is not the
+// scripted one (TRAFFICFLAG_SCRIPTED).
+// A car that is not crashed yet is first tested in 2D, seen from above: the segment along its length against the traffic
+// car's (SegmentSegmentDistance). If they are too near, a hit slower than 75 mph (20 in crash mode) times the car's
+// m_crashResistance is a bounce: the car is pushed out, gets a capped push and the mode is told (OnNonFatalCollision).
+// Any other hit is a crash: the car's own begins (StartCrashOfRaceCar for a racer, StartTrafficCrashing for a crashed traffic
+// car, whose record it renews), the traffic car becomes a crashed one with a physics body (CrashTrafficBody), and the two
+// collide as bodies (BodyBodyResponse).
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
 {
     CB3StageLogic *mode = g_session->mode;
@@ -1276,11 +1279,11 @@ extern float g_carCarSwipeMphBase;      // 0x003EBE5C 30
 extern float g_carCarRearMphBase;       // 0x003EBE60 20
 extern float g_carCarSwipeMphRange;     // 0x003EBE64 20
 extern float g_carCarRearMphRange;      // 0x003EBE68 50
-extern float g_carCarLightFraction;     // 0x003EBE80 0.3: strengths up to this are the light kinds (3/4)
+extern float g_carCarLightFraction;     // 0x003EBE80 0.3: strengths up to this are the light kinds (RACECONTACT_LIGHT_..)
 extern const float g_k3B1B68;           // 0x003B1B68 17.8816f (40 mph in m/s)
 #define kFortyMph g_k3B1B68
 
-// Where `p` lies along each car's length, 0 (rear, +0x1E8) to 1 (front, +0x1D8).
+// Where `p` lies along each car's length, 0 (rear) to 1 (front).
 // Both cars must be worked out together, step by step, in this order.
 static __forceinline void CarLengthParams(const CVehicle *carA, const CVehicle *carB, const CVec4 &p, float &tA, float &tB)
 {
@@ -1352,13 +1355,13 @@ static __forceinline void RearShunt(CB3StageLogic *mode, CSlotContact *pair, CVe
 }
 
 // FUNCTION: 0x001121f0 ?RaceCarRaceCarResponse@@YGXPAUCSlotContact@@@Z
-// Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
-// the ground plane by mass; the two-body impulse (ContactImpulse2 0x10F8D0) and a push that grows with the other car's
-// steering (m_steer, +0x1408) are applied. Above 150 mph closing speed the collide table may start a crash of either car
-// (StartCrashOfRaceCar 0x10DCA0; the second car gets the reversed contact). Then the contact is classified for the mode
-// (OnRaceCarCollision; 1 is a plain bump): nose on tail is
-// a rear shunt (4 light / 6 hard, the hard one with a sound cue), otherwise a side swipe (3 light / 5 hard)
-// when fast enough for the heading difference; the attacker is the car behind unless the other is 40 mph faster.
+// Two racers' cars that touch, neither of them crashed. When their hulls meet (SetupPair) the cars are pushed apart along the
+// ground by their mass, then get the impulse between two bodies (ContactImpulse2) and a push that grows with the other car's
+// steering (m_steer). The push is added twice: to m_force itself, and again by ApplyForceCapped, which also turns the car.
+// Above 150 mph closing speed either car crashes, as the collide table allows (StartCrashOfRaceCar; the second car gets the
+// reversed contact); a slower contact is told to the mode as RACECONTACT_TOUCHING. Then, for the takedowns, the mode is told of an
+// attack (OnRaceCarCollision): nose on tail is a shunt (the hard one with a sound), anything else a slam from the side if it is
+// fast enough for the angle between the cars. The attacker of a slam is the car behind, unless the other is 40 mph faster.
 void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
 {
     CVehicle *carA = (CVehicle *)pair->a->obj;
@@ -1428,7 +1431,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
         ((CCarEntity *)carB)->ApplyForceCapped(push, pair->point);
     }
     pair->depth = (carB->m_mass + carA->m_mass) * mph * g_carTrafficDepthScale * 0.5f;
-    // A crash of both, or a plain bump.
+    // A crash, or a plain bump. When both crash, car B crashes in the slot of car A: it belongs to A's crash.
     if (mph > g_carCarCrashMph) {
         int slot;
         if (g_collideTable[pair->a->Category()][pair->b->Category()]) {
@@ -1507,22 +1510,12 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
         CarContactTell(mode, pair, carB, carA, false, strength, side, light, 1);
 }
 
-#include "vehicle/collisionhull.h"
-#include "audio/sfxplayer.h"
-#include "app/appstate.h"                // g_app.debug.b13 (0x4A52B3, set at boot by 0x116080): the box-box test for two type-1 cars
+#include "app/appstate.h"                // g_app.debug.b13 (0x4A52B3, set at boot by 0x116080): test boxes, not hulls, where m_hullReady is 1
 #include "vehicle/debugdisplay.h"
 extern float g_crashPairRestitution;    // 0x004A1D98 (0.0): e of the crashed-pair impulse
 extern float g_crashPairCrashDepth;     // 0x003EBE50 5000: impulse above which a racer hitting a wreck crashes too
 extern float g_crashPairCrashDepthRacer; // 0x003EBE54 2500: the same for a rival on a local player's wreck
 extern float g_crashPairTakedownGap;    // 0x003EBE7C 1.5 s since the last takedown/slam of that pair
-
-// A prop knocked loose (type 6; vtable slot 2: a wreck hit it, so it joins that racer's crash).
-struct CCrashPairType6
-{
-    virtual void s0();
-    virtual void s1();
-    virtual void HitByWreck(int racerSlot, int zero);  // slot 2
-};
 
 // 0x113960 and 0x111CD0 must call Normalise (0x11640), the negation (0x11570), operator= (0x116A0), operator-=,
 // operator*=(float), IsNearZero and CanCollide (0x10FC30) instead of expanding them; these wrappers see to that (plain
@@ -1540,7 +1533,8 @@ static __forceinline void SlotAssign(CVec4 &d, const CVec4 &s)
 }
 #pragma inline_depth()
 
-// The kind test of CrashKindIsLow (0x10C550: kinds 0, 1 and 2), as 0x113960 expands it. Must take a pointer.
+// CrashKindIsLow (0x10C550: whether a slot, by its first byte, is that of a racer's car), as 0x113960 expands it. Must take a
+// pointer.
 static inline bool SlotKindIsLow(const unsigned char *kind)
 {
     return *kind == SLOTTYPE_PLAYER_CAR || *kind == SLOTTYPE_AI_CAR || *kind == SLOTTYPE_NETWORK_CAR;
@@ -1548,13 +1542,12 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 
 // FUNCTION: 0x00113960 ?BodyBodyResponse@@
 // Two bodies that touch, of which at least one is crashed or loose. The contact comes from the box test
-// BodiesTouch (0x108EF0) when m_hullReady (+0x20C) is 1 on both and g_app.debug.b13 is set, else from the hull pair
-// (SetupPair). The bodies are pushed apart by mass (one of collide kind 2 and a racer still driving do not
-// move; a truck and its trailer move together), the normal is bent towards the closing velocity, and the two-body
-// impulse (ContactImpulse2 0x10F8D0) is applied as a force. A racer still driving that gets more than 5000 (a rival
-// on a local player's wreck: 2500) is crashed too (StartCrashOfRaceCar 0x10DCA0), unless the collide table or a flagged
-// traffic car forbids it, or it hits the wreck of a racer it took down less than 1.5 s ago. Loose props are told when a
-// wreck hits them.
+// BodiesTouch when m_hullReady is 1 on both and g_app.debug.b13 is set, else from the hulls (SetupPair). The bodies are pushed
+// apart by mass (one of collide kind 2 and a racer still driving do not move; a truck and its trailer move together), the
+// normal is bent towards the closing velocity, and the impulse between the two (ContactImpulse2) is applied. A racer still
+// driving that gets more than 5000 (a rival on a local player's wreck: 2500) crashes too, in the crash of the racer whose
+// wreck it is, unless the collide table or the scripted traffic car forbids it, or it hits the wreck of a racer it took down
+// less than 1.5 s ago. A loose prop that a wreck hits joins that racer's crash.
 void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
 {
     static float g_crashPairNormalBlend = -0.9f;    // 0x0041A4C0: the normal is bent towards the closing velocity by this
@@ -1714,14 +1707,14 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
             CrashStartCall(&g_crashActionDirector, (CSlotCar *)pair->a->obj, OBJ(sb)->m_racerIndex, pair, (const CRaceResult *)infoPtr);
     }
     if (pair->a->type == SLOTTYPE_LOOSE_PROP) {
-        CCrashPairType6 *wa = (CCrashPairType6 *)pair->a->obj;
+        CBodySlots *wa = (CBodySlots *)pair->a->obj;
         if (!((CVehicle *)wa)->m_crashed && OBJ(pair->b)->m_crashed)
-            wa->HitByWreck(OBJ(pair->b)->m_racerIndex, 0);
+            wa->StartCrashing(OBJ(pair->b)->m_racerIndex, 0);
     }
     if (pair->b->type == SLOTTYPE_LOOSE_PROP) {
-        CCrashPairType6 *wb = (CCrashPairType6 *)pair->b->obj;
+        CBodySlots *wb = (CBodySlots *)pair->b->obj;
         if (!((CVehicle *)wb)->m_crashed && OBJ(pair->a)->m_crashed)
-            wb->HitByWreck(OBJ(pair->a)->m_racerIndex, 0);
+            wb->StartCrashing(OBJ(pair->a)->m_racerIndex, 0);
     }
 }
 
@@ -1798,9 +1791,10 @@ bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
 }
 
 // FUNCTION: 0x00114730
-// Turns a roadside prop into a loose object that physics moves: the slot becomes type 6 and gets the first free one of 16
-// objects, else the one that was going to disappear first (its slot becomes type 8 and is removed). The loose prop also gets
-// a copy of the prop's record in the table of loose props, and the record at the roadside is marked as gone (state 2).
+// Turns a roadside prop into a loose object that physics moves: the slot becomes SLOTTYPE_LOOSE_PROP and gets the first free one
+// of 16 objects, else the one that was going to disappear first (whose slot becomes SLOTTYPE_NOTHING and is removed). The loose
+// prop also gets a copy of the prop's record (SCrashProp, world/entitymgr.h) in the table of loose props. The last byte of a
+// record is its state: 2 = knocked loose for the one at the roadside, 1 for the copy.
 bool DynamisePropBody(void *world, CEntitySlot *slot)
 {
 #define CRASH_OBJS (((CVehicleBank *)world)->m_looseProps)
@@ -1963,8 +1957,8 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
 static __forceinline void SlotReleaseCar(CB3TrafficVehicle *old) { g_trafficSystem.ReleaseCar(old, true); }
 
 // FUNCTION: 0x00114910 ?CrashTrafficBody@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z
-// Turns the traffic car of slot `other` into a crashed one: a free pool car becomes its copy (0x120BA0) and takes the
-// slot (type 4), started as part of racer `racerSlot`'s crash (0x10E580); in the crash modes the crashbreaker's counting is
+// Turns the traffic car of slot `other` into a crashed one: a free pool car becomes its copy (InitCrashRecord) and takes the
+// slot, as part of racer `racerSlot`'s crash (StartTrafficCrashing); in the crash modes the crashbreaker's counting is
 // told, with `counted`. With `withTrailer` its trailer is crashed too, with `withTruck` the truck that tows it, and the two
 // copies are coupled. Then the traffic car leaves its route and is given back to the traffic system.
 void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int counted, int withTruck, int withTrailer)
@@ -2268,10 +2262,11 @@ static __forceinline float BlastForceOf(CgsID id)
 }
 
 // FUNCTION: 0x00115130 DoCrashBreakerBlast
-// The shock wave of a crashbreaker, or with `wide` of a traffic vehicle that explodes (0x10EC10); each traffic car makes one
-// only once. Driving traffic in range crashes; crashed traffic, loose props and loose parts are thrown away, the harder the
-// nearer; the car itself goes to its last damage state, from this place and time on. The four nearest cars driven by a local
-// player (m_driverKind 1) should follow it, but m_crashed only holds crashed traffic (kind 4), so nearCount stays 0.
+// The shock wave of a crashbreaker, or with `wide` of a traffic vehicle that explodes (CPoolCar::ExplodeVehicle). A traffic
+// car makes one only once, as far as the four places of m_blastIds go. Driving traffic in range crashes and steers into the
+// car; crashed traffic, loose props and loose parts are thrown away, the harder the nearer; the car itself blows up
+// (IgniteVehicle). The four nearest cars of local players should burn too, but m_crashed only holds crashed traffic
+// (DRIVERKIND_TRAFFIC), so nearCount stays 0.
 // Every local here must stay as it is (also `dist` in the traffic loop): any edit above the two pool loops can change their
 // code.
 void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, bool narrow)
@@ -2462,7 +2457,6 @@ static __forceinline void SwapSlots(CSlotContact *c)
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float strength, bool atOnce);
-#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 
 // 0x111CD0 must call these two functions through wrappers.
 static __forceinline void CallReleasePayloads(CCarView *car, bool hit, SCarDamage *dmg, char *player)
@@ -2478,8 +2472,8 @@ static __forceinline void CrashedPairCall(void *world, CSlotContact *pair)
 #pragma inline_depth(1)
 // FUNCTION: 0x00111CD0 CollideAndRespond
 // Two entity slots whose boxes overlap: runs the handler for their types, with the slots swapped where it wants them the
-// other way round. If they really touch and both are crashed cars, both are damaged (0x12FA40), and in a crash battle
-// (`shareDamage`) the added damage is shared out between the players.
+// other way round. If they really touch and both are crashed cars, both are damaged (ImpactVehicleDeform), and in a crash
+// battle (`shareDamage`) the added damage is shared out between the players.
 // The slots, their types and the cars must be read again at every use, not kept in locals.
 void CSlotContact::CollideAndRespond(void *world)
 {
@@ -2585,25 +2579,16 @@ void CSlotContact::CollideAndRespond(void *world)
 
 // ---- 0x110AF0: the entity table's per-frame update ---------------------------------------------------------
 // Called by CB3World's update (0x1AA85A) with g_world+0x3C910.
-// Works out every slot's bounding box, sorts the ends of the boxes along x and goes along them to find the pairs of
-// slots that overlap (at most 0x100), runs the bodies' pre-step (vtable +0x10), then the contact handlers, the lists of
-// crashed cars near each racer, the crash director, the update of every car, loose prop and loose part (vtable slot 0),
-// and the damage of racers' wrecks that lie against a wall.
+// Works out the bounding box of every slot but the standing props', sorts the ends of the boxes along x and goes along them to
+// find the pairs of slots that overlap (at most 256), lets each body collide with the world (CollideWithWorld), then runs the
+// contact handlers, the lists of crashed cars near each racer, the crash director, the update of every car, loose prop and
+// loose part (Update), and the damage of racers' wrecks that lie against a wall.
 #include <stdlib.h>
-#include "core/maths.h"
-struct SCarDamage;
-struct CCarView;
-struct SCarDefinition;
-void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
-                                CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
-                                float strength, bool atOnce);     // 0x12FA40
-bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);     // 0x114610
-void UpdateSlotBounds(CEntitySlot *slot);                                  // 0x114270
 
 #define BANK ((CVehicleBank *)bank)
 #define BANK_SLOTS (((CEntityTable *)bank)->slots)
 
-// The slot type of a racer's car, from who drives it (CRaceProgress::kind). It has nothing to do with debris.
+// The slot type of a racer's car, from who drives it (CRaceProgress::kind).
 static __forceinline int RacerSlotType(int racerKind)
 {
     switch (racerKind) {
@@ -2714,11 +2699,12 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
     }
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CVehicle *car = (CVehicle *)BANK_SLOTS[i].obj;
-        if (car->m_touching && car->m_contactKind == 1 && car->m_crashed) {
+        if (car->m_touching && car->m_contactKind == 1 && car->m_crashed) {     // 1 = a wall
             CRacer *racer = car->m_racer;
             float strength = car->m_hitStrength;
             int kind = RacerSlotType(racer->progress.kind);
             SCarDamage *damage = car->m_damage;
+            // 0xC: not a traffic car. 1: hit by the track (SCarPartFx::hitKind).
             ImpactVehicleDeform(damage, 0xC, &damage->fx, (CCarView *)car, car->m_def,
                              RACER_CAR_ID(racer), kind, 1,
                              &car->m_contactPoint, &car->m_contactNormal, strength, 0);

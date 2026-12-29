@@ -1,7 +1,6 @@
 // Letterbox widget (vtable 0x3AB374), src/hud/letterbox.cpp. One static instance at
-// 0x3FF2C8. Two black bars slide in from the top and bottom of the view (the cinematic bars shown
-// during a takedown or a crash), each with a thin glowing edge line, and the name of a signature
-// takedown stands above the bottom bar.
+// 0x3FF2C8. Two bars, black in a crash and textured in a takedown, slide in from the top and bottom of the view, each with a
+// thin glowing edge line, and the name of a signature takedown stands above the bottom bar.
 #ifndef HUD_LETTERBOXWIDGET_H
 #define HUD_LETTERBOXWIDGET_H
 

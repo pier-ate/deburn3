@@ -86,7 +86,8 @@ static inline void CopyName(unsigned short *dst, const unsigned short *src, int 
 }
 
 // FUNCTION: 0x00018300 ?Save@CSaveGame@@
-// Fill a slot from the live game, then checksum and sign it.
+// Fill a slot from the live game, then checksum and sign it. With `resetAll` the profiles of all three slots are emptied first (only
+// `slot` is written to the disk) and the career progress is copied, which it is not without; with `resetProfile` the slot gets a new profile instead of the live one.
 void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int resetProfile)
 {
     CONV_STACK_THIS();
@@ -152,7 +153,8 @@ static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
 struct SStampView { unsigned value; };
 
 // FUNCTION: 0x00018510 ?Validate@CSaveGame@@
-// 2: the slot is damaged; 1: it differs from what was loaded; 0: unchanged.
+// Whether the slot is damaged, differs from what was loaded, or is unchanged (ESlotCheck). The loop runs once, so it compares with
+// the time stamp of slot 0 whichever slot was asked for: for the others the answer "differs" is not to be trusted. Nobody uses it.
 int CSaveGame::Validate(int slot)
 {
     SSaveSlot *s = &m_slots[slot];
@@ -277,7 +279,7 @@ void __stdcall LoadGame(int slot, int *loaded)
 {
     MergeRecords((SRecords *)&g_saveGame.m_slots[slot].progress, (const SRecords *)&g_progress);
     g_saveGame.Load(slot);
-    g_viewModeA = g_options.chaseView1 ? 2 : 5;
+    g_viewModeA = g_options.chaseView1 ? 2 : 5;         // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
     g_viewModeB = g_options.chaseView2 ? 2 : 5;
     g_screenOffsetX = g_options.screenX * 0.0075f;
     g_graphicsManager.m_screenOffset.y = g_options.screenY * -0.0075f;

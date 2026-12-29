@@ -10,7 +10,7 @@ extern CVec4F g_camAxisX;               // 0x00414AD0 (1, 0, 0, 0)
 extern float g_camFollowFov;             // 0x003F7214 (90.0)
 extern float g_camFramesPerSec;         // 0x003F720C (60.0) Update: damping steps per second
 extern float g_camFollowFovHigh;         // 0x003F7210 (110.0) Update: fov at full boost (m_boostRamp 1)
-extern float g_camFollowPull;            // 0x003F7218 (2.3) Update: metres the camera stands behind the car's middle, probably; how far it moves forward when the fov grows
+extern float g_camFollowPull;            // 0x003F7218 (2.3) Update: the camera moves forward by this times (1 - 1 / tan(half the fov)): 0 m at 90, 0.7 m at 110 degrees
 extern float g_camFollowSpeedMax;        // 0x003F721C (50.0) Update: speed (mph) below which the shot is placed
 
 // The camera of normal driving. Where it sits comes from the tuning of the car (CCarCameraTuning, camera/cameratuning.h), of which it
@@ -34,7 +34,7 @@ public:
     int            m_slot;      // +0x20 racer slot
     bool           m_turnYaw;        // +0x24
     char           m_pad25;
-    bool           m_flip;      // +0x26 looks backwards
+    bool           m_flip;      // +0x26 looks backwards: set for the second of a player's two (sub-state 3, playerflow.cpp)
 };
 
 #endif

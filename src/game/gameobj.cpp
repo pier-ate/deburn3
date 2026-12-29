@@ -266,7 +266,7 @@ int CB3OnlineSingleRaceLogic::GetTitleType() { return EVENTTITLE_ONLINE_RACE; }
 int CB3OnlineRoadRageRaceLogic::GetTitleType() { return EVENTTITLE_ONLINE_ROAD_RAGE; }
 
 // FUNCTION: 0x000156b0 ?GetCheckpointMarkerFlags@CB3OfflineBurningLapLogic@@UAEHXZ
-int CB3OfflineBurningLapLogic::GetCheckpointMarkerFlags() { return 18; }
+int CB3OfflineBurningLapLogic::GetCheckpointMarkerFlags() { return 18; }    // 0x12, bits of vehicle/eventmarkers.cpp: the finish line in every lap
 
 // FUNCTION: 0x000156c0 ?GetTotalScore@COnlineJointCrashMode@@UAEHXZ
 int COnlineJointCrashMode::GetTotalScore() { return m_totalScore; }
@@ -448,7 +448,7 @@ extern int          g_cpuMonitors[31];      // 0x00420BE0 (ResetCpuMonitors bloc
 extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
 extern bool         g_is60Hz;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C ms per frame: 20 (50 Hz) or 16 (60 Hz)
-extern int          g_499E48;           // 0x00499E48
+extern int          g_499E48;           // 0x00499E48 only cleared, by CB3Game::Init: nothing else in the game touches it
 extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
 extern char         g_profileStorage[];       // 0x0044CB20 the storage of the current profile
 extern char         g_eaTraxMem[];      // 0x0045B9E0
@@ -874,9 +874,9 @@ bool CB3Game::LoadStep()
 }
 
 // FUNCTION: 0x000165f0
-// One frame of the game, front end and race alike: draws a random number, applies the pause requests, runs the program's state
-// (`mode`, GAMESTATE_) and finishes the picture. GAMESTATE_RUN is the normal
-// one: it runs as many simulation steps as the frame timer asks for and then draws once.
+// One frame of the game, front end and race alike: draws a random number, applies the debug requests to hold the game (g_req..; a
+// player's pause is UpdatePreSimulation's), runs the program's state (`mode`, GAMESTATE_) and finishes the picture. GAMESTATE_RUN is
+// the normal one: it runs as many simulation steps as the frame timer asks for and then draws once.
 // Must stay: the order of the cases, with `case GAMESTATE_RUN:` inside the else arm of GAMESTATE_LOAD_WORLD.
 void CB3Game::Update()
 {
@@ -1162,10 +1162,10 @@ void CB3Game::UpdatePreSimulation()
         }
     }
     if (g_gameRunning) {
-        bool saver = halfRateRequest;
-        if (halfRateOn != saver) {
-            halfRateOn = saver;
-            if (saver)
+        bool halfRate = halfRateRequest;
+        if (halfRateOn != halfRate) {
+            halfRateOn = halfRate;
+            if (halfRate)
                 RwXbSetRenderStateOOL(0x7F, 0x80000002);    // D3DRS_PRESENTATIONINTERVAL: a picture every second refresh, else every one
             else
                 RwXbSetRenderStateOOL(0x7F, 0x80000001);
@@ -1181,7 +1181,7 @@ void CB3Game::UpdatePreSimulation()
             if (!(g_musicStreamFlags & 0x10))
                 IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
             CInput *pads = &input;
-            pads->SetRumbleEnabled(true);
+            pads->SetRumbleEnabled(true);       // true stops the motors, in spite of the name
             pads->rumbleOff = true;
             pauseRequest = -1;
             resumeRequest = -1;
@@ -1313,6 +1313,7 @@ bool CB3Game::IsInSeries()
     return false;
 }
 
+// Whether the stage is the split screen's (g_special), which is so for any event of two players, not only for the Team Crush of the name.
 // FUNCTION: 0x00017390
 bool CB3Game::IsTeamCrashTwoPlayer()
 {
@@ -1360,8 +1361,8 @@ void UpdateNumberSeparators()
 #define g_opponentSlots IN_OBJECT(g_world, 0x13bdc0, CNetRacerSlot (*)[])  // 0x0074A7C0
 
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_eventMarkers)
-// 0x1AACB0: clears the world's slot lists and counts the race's cars.
-void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA);
+// 0x1AACB0 (world/b3world.cpp): fills the world's list of racers for these numbers of cars.
+void __stdcall SetWorldCarNumbers(CB3World *mgr, int numAI, int numOpponents, int numPlayers);
 
 // FindCarIndex (0x158A60) as the loops below expand it.
 static inline int FindCarIndexInline(CgsID id)
@@ -1414,12 +1415,12 @@ bool CStageBase::Prepare()
             g_gameData.m_eventSet = true;
         }
         SetWorldTrackID(&g_world, data->track);
-        float *view = g_graphicsManager.m_carLodDistances;
-        view[0] = 15.0f;
-        view[1] = 30.0f;
-        view[2] = 60.0f;
-        view[3] = 20.0f;
-        view[4] = 80.0f;
+        float *lodDistances = g_graphicsManager.m_carLodDistances;
+        lodDistances[0] = 15.0f;
+        lodDistances[1] = 30.0f;
+        lodDistances[2] = 60.0f;
+        lodDistances[3] = 20.0f;        // the two members behind the array: m_trafficLodFar, m_trafficLodNear
+        lodDistances[4] = 80.0f;
         reset = false;
     }
     if (mode)
@@ -1430,7 +1431,7 @@ bool CStageBase::Prepare()
 }
 
 // FUNCTION: 0x00017740 ?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ
-int CB3StageLogic::GetCheckpointMarkerFlags() { return 3; }
+int CB3StageLogic::GetCheckpointMarkerFlags() { return 3; }     // the start line, and the finish line in the last lap
 
 // ==== data this file owns ====
 // What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots

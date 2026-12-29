@@ -181,8 +181,9 @@ static __forceinline CVec2 LineAt(const CVec2 &anchor, const CVec2 &bar, float d
 }
 
 // FUNCTION: 0x00050f60
-// Moves the bars in from the edges of the screen (or out), with their lines and the text, which also fades. At the end of a
-// fade it sets the sprites up for the new state. m_bottomBar's position is set twice; the second counts (so in the game).
+// Moves the bars in from the edges of the screen (or out), with their lines and the text, which also fades. Before
+// they come in and after they have gone out it sets the sprites up for the new state. m_bottomBar's position is set twice; the
+// second counts (so in the game), which moves that bar twice as far as its line.
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     float one = 1.0f;

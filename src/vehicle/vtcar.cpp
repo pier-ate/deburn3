@@ -1,5 +1,6 @@
-// CB3CollidingBody, the part all cars share (0x109CE0-0x10A960): collects the road and wall triangles near the car, resets its
-// crash state, sets its matrix; also the impulse of a hit between a car and a loose body.
+// More of CB3CollidingBody, the part that all cars, loose props and loose car parts share (0x109CE0-0x10A9D0; the rest is in
+// rigidbody.cpp): collects the road and wall triangles near the body, starts and clears its crash state, sets its matrix; also
+// the impulse of a hit between such a body and a driving traffic car. "car" stands for any body here.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,7 +39,8 @@ const float krContactFriction = -0.6f;                                  // 0x109
 extern const float krRestSpin2 = krRestSpin * krRestSpin;               // 0x005A3A94 0.09 read by 0x109EA0 (vehicle/playercarphysics.cpp)
 extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005A538C 1.44e+06 read by 0x109EA0 (vehicle/playercarphysics.cpp)
 
-// The original file has these constants too, but where it reads them is not known. This function only keeps them.
+// The original file has these constants too: where it reads the first four is not known, and the last two are read from another file
+// here (0x109EA0). This function only keeps them.
 inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRearProbe + r * krContactGap + r * krContactPull + r * krRestSpeed + r * krContactFriction; }
 #include "hud/racestate.h"
 #include "core/defs.h"
@@ -59,8 +61,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "traffic/trafficcar.h"
 #include "game/b3game.h"                // g_game.crashSetup2P
 
-extern char g_contactLock;              // 0x00478A30
-#include "core/rdataconst.h"
+extern char g_contactLock;              // 0x00478A30 1 = the list being gathered is full; each gathering clears it first
 
 // One row of a 3x3 matrix from its components (the same helper as in 0x109190). Must take the row by reference.
 static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
@@ -71,7 +72,9 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 }
 
 // FUNCTION: 0x00109ce0
-// Called for each world triangle near the car: keeps it, unless its surface type is one of the four that cars pass through.
+// Called for each world triangle near the body: keeps it, unless its surface type is one of the four that wrecks and loose
+// things pass through: 0x20 the game's chevrons (the walls against driving the wrong way), 0x22 for the camera only, 0x23
+// shadow, 0x24 for driving cars only (g_surfaceNames, entitytable.cpp).
 bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     // MATCH_VOLATILE: the byte must be read once and then masked.
@@ -96,8 +99,8 @@ static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float 
 }
 
 // FUNCTION: 0x00109d20 ?CollectSurfaces@CB3CollidingBody@@
-// Collects the world triangles near the car into m_contacts. If the car is outside the loaded part of its world stream,
-// it may move to the other stream (only in split screen, and not a car that a local player drives).
+// Collects the world triangles within m_boundRadius of the body into m_contacts. If it is outside the loaded part of its world
+// stream, it may move to the other stream (only in split screen, and not a car that a local player drives).
 void CB3CollidingBody::CollectSurfaces()
 {
     m_contacts->count = 0;
@@ -165,9 +168,10 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 }
 
 // FUNCTION: 0x0010a490
-// The impulse between a body with physics and a driving traffic car at a contact, as in 0x10F8D0, but the traffic car's inverse
-// inertia is made here, from the other body's box and orientation and the traffic car's mass. Returns j and writes n * -|j| to
-// force. `stamp` holds the bits of a float, the restitution.
+// The impulse between a body with physics (a) and a driving traffic car (b) at a contact, as in ContactImpulse2 (0x10F8D0), but
+// the traffic car, which has no inertia, gets one here: from its own mass, but from the box and the matrix of the other body,
+// where its own would be expected; perhaps a mistake of the original. Returns the impulse j and writes n * -|j| to force.
+// `stamp` holds the bits of a float, the restitution.
 float __stdcall ContactImpulseBox(CB3TrafficVehicle *b, CCarEntity *a, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
 {
     float x = MaxF(a->m_boxMax.x, 0.0f - a->m_boxMin.x);
@@ -212,7 +216,8 @@ float __stdcall ContactImpulseBox(CB3TrafficVehicle *b, CCarEntity *a, const CVe
 }
 
 // FUNCTION: 0x0010a8e0
-// Adds one triangle and its surface to the car's list, which holds 96. False, and no more this frame, once it is full.
+// Adds one triangle and its surface to the car's list, which holds 96. False once it is full, and then for
+// every further triangle until the next gathering begins (g_contactLock).
 bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
 {
     if (!g_contactLock) {
@@ -252,4 +257,3 @@ void StopImmediately(CPlayerCar *car)
 }
 #include "vehicle/contactstore.h"
 CContactStore g_contactStore;                                // 0x005A3AA0
-extern char g_contactLock;

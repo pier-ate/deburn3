@@ -1,5 +1,5 @@
 // CB3CollidingBody: the moving, colliding body that every car and crashed object starts with: matrix, velocity, contact list
-// and crash state (table 0x3B1108; src/vehicle/rigidbody.cpp, 0x106630-0x10A9D0).
+// and crash state (src/vehicle/rigidbody.cpp and vtcar.cpp, 0x106630-0x10A9D0).
 #ifndef VEHICLE_VTCAR_H
 #define VEHICLE_VTCAR_H
 

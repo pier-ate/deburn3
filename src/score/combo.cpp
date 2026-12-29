@@ -1,5 +1,6 @@
-// Score combo: the award messages of a racer (takedowns, crash escapes, tailgating, scoring events, combos of slams and
-// Trading Paint) and the points that go with them. The object is the per-racer score combo at CRacer+0x11F4 (include/score/combo.h).
+// Score combo: the award messages of a racer (takedowns, crash escapes, tailgating, the stunts of a crash, rubbing, grinding, trading
+// paint, nudges and slams, and repeats of them on the same or another rival) and the points that go with them. The object is the
+// per-racer score combo at CRacer+0x11F4 (include/score/combo.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -104,7 +105,7 @@ extern float g_boostStartBoost;                      // 0x003F73F8 (50.0)
 
 extern float g_carClearWaitTime;                  // 0x003F7400 (1.0)
 extern int   g_grindPoints[];                   // 0x003F74D8
-void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);   // 0x0019A050 (below)
+void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event);   // 0x0019A050 (below)
 
 extern float g_tradeBoost;                     // 0x003F742C (3.0)
 // g_nearMissChainTime (0x003F73D0, 5.0): near miss: streak ends this long after the last one (s)
@@ -117,13 +118,16 @@ extern int   g_perfectLapPoints;         // 0x003F7468 (500)
 extern int   g_burnoutLapPoints;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
 
-// The combo tables ScoreComboStep reads: messages here, points in score.cpp. Two entries per repeat kind (see there), the
-// first for one repeat and the second for more; kinds 0 and 1 are empty.
+// The combo tables ScoreComboStep reads: messages (EAward) here, points in score.cpp. Two entries per kind of repeat
+// (CScoreCombo::m_kind), the first for one repeat and the second for more; kinds 0 and 1 are no repeats and empty. The second table
+// is for a combo that began with a slam and has only slams.
 extern const unsigned char g_comboRepeatMsg[10] = { 0, 0, 0, 0, 101, 102, 102, 102, 103, 104 }; // 0x003A4AEC
 extern const unsigned char g_comboRepeatMsgSlam[10] = { 0, 0, 0, 0, 105, 107, 109, 110, 111, 112 }; // 0x003A4AF8
-extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
-extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
+extern int g_comboRepeatPoints[];                   // 0x003F75DC
+extern int g_comboRepeatPointsSlam[];               // 0x003F7604
 #define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // level 1-2, kind 2-4: entry 0-5 behind the four empty ones
+// The message of a contact by EComboStep and level: three each of rubbing, grinding and tailgating (kind 2, ScoreTailgateAward);
+// trading paint and a nudge have one.
 extern const unsigned char g_comboEventMsg[15] = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 68, 68, 68, 64, 64, 64 }; // 0x003A4B04 (event + kind * 3, kind 0-4)
 // The message of a slam by CarsMeeting's kind (slam, shunt, sideswipe, T-bone), four each: plain, EXTREME (a weak victim), BOOST
 // (the attacker boosts), both. ScoreComboStep skips the first four of the attacker's.
@@ -152,10 +156,11 @@ extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
-extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (message from g_slamMessages)
+extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (messages in g_slamMessages)
 extern float g_doubleTakedownWindow;    // 0x003F7410 (1.0) s between takedowns for a double takedown
 extern float g_takedownSpreeWindow;    // 0x003F7414 (30.0) s for a takedown spree
 extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
+// The messages of the first to the fifth aftertouch takedown of one crash (AWARD_AFTERTOUCH_TAKEDOWN on), not of slams.
 extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
 // { message, points, variants } of the scoring events (declared in score/combo.h).
 extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
@@ -168,11 +173,12 @@ extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
 const float krZoneWhole = 1.0f;                          // 0x003A4BB8, reader not known
 inline float UnplacedConstants496b(float r) { return r * krZoneWhole; }
 
-// A signature-takedown zone: a track section range where a takedown into a wall gets its own message (67 entries).
+// A signature-takedown zone: a range of a track's sections where a takedown into a marked wall is a signature takedown (67
+// entries). Section 20 of the track before the last two is in no range: there it is a plain wall takedown.
 struct STakedownZone
 {
     CgsID         track;                // +0x00 the track id (compared with g_raceState.trackIdLo/Hi)
-    unsigned char msg;                  // +0x08
+    unsigned char msg;                  // +0x08 AWARD_SIGNATURE_FIRST + its number
     unsigned char sectionMin;           // +0x09
     unsigned char sectionMax;           // +0x0A
     unsigned char pad[5];
@@ -217,9 +223,9 @@ extern const STakedownZone g_takedownZones[67] = {       // 0x003A4BC0
 struct STakedownCar
 {
     int region;                         // +0x00 GetTrackRegion
-    int variant;                        // +0x04 the driver's +0x171, < 0 = any
-    CgsID model;                        // +0x08 the traffic model's id
-    int msg;                            // +0x10
+    int variant;                        // +0x04 the load it must carry (CB3TrafficVehicle::m_payload), < 0 = any
+    CgsID model;                        // +0x08 the traffic model's id (of a big rig that of its trailer)
+    int msg;                            // +0x10 AWARD_SIGNATURE_FIRST + its number
     int pad;
 };
 extern const STakedownCar g_takedownCars[8] = {          // 0x003A4FF0
@@ -229,8 +235,7 @@ extern const STakedownCar g_takedownCars[8] = {          // 0x003A4FF0
     { 2, -1, 0x5B55839B95F5FE00ui64, 190, 0 }, { 2, -1, 0x7704283867163800ui64, 194, 0 },
 };
 
-// CScoreCombo::Post for kind 3, expanded in place (the revenge award of Credit): keeps the highest message while it
-// shows, and pays no points in a mode that does not count them.
+// CScoreCombo::Post with mask 3 (events or takedowns count), expanded in place for the revenge award of Credit.
 static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool force)
 {
     if (g_game.IsCrashMode())
@@ -283,7 +288,7 @@ extern int g_comboRepeatPoints[10];
 extern int g_comboRepeatPointsSlam[10];
 extern int g_noMercyPoints;
 
-// Posts the tailgating award for the tracker's current step and credits its points.
+// Posts the tailgating award for the level that the tracker (a CThresholdTracker) has reached and pays its points.
 // FUNCTION: 0x00199460
 void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 {
@@ -304,8 +309,10 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (the plain one, into traffic by its type,
 // into a wall (m_hitWall), a signature zone or car from the tables, Psyche Out, or aftertouch), posts it with the
 // points, counts the kind (aftertouch, signature or standard: the TAKEDOWN BREAKDOWN rows),
-// pays the double takedown, the spree and the revenge bonus, and adds the points to the racer's totals. A sixth takedown
-// within the short time takes the next table's first entries: 300 points and the message REVENGE!. Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
+// pays the double takedown, the spree and the revenge bonus, and adds the points to the racer's totals. `this` is what made the
+// victim crash, and is 0 when it is no longer crashing (ScoreTakedown): then there is no cause to name.
+// A sixth takedown within the short time takes the next table's first entries: 300 points and the message REVENGE!.
+// Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
 void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psycheOut, unsigned char aftertouch)
 {
     float now = combo->m_racer->progress.time;
@@ -366,7 +373,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
                 }
                 if (single) {
                     CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
-                    if (driver->m_type == TRAFFICTYPE_BIG_RIG) {
+                    if (driver->m_type == TRAFFICTYPE_BIG_RIG) {        // its trailer decides, if it still has one
                         CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_slot)->obj;
                         CPoolCar *towed = car->m_towPartner;
                         if (towed)
@@ -449,8 +456,8 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00199ab0
-// Posts the crash-escape award for slot `idx`: the message and points by the
-// nearest distance, or the message of its kind if the wreck flew over the racer.
+// Pays and posts the crash-escape award for the wreck in slot `idx`: the message and the points by the nearest distance in metres;
+// if the wreck flew over the racer, the message names what flew instead (the points stay).
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 {
     CRacer *racer = combo->m_racer;
@@ -511,8 +518,8 @@ void CScoreCombo::PostBoostLocked()
 }
 
 // FUNCTION: 0x00199e10
-// Shows the message of a scoring event (cycling through its variants) and, when the mode scores
-// events, adds its points to the racer.
+// Shows the message of a scoring event, one of the stunts of a crash (CRASHNAME_, chosen in fx/crashrecorder.cpp), cycling through
+// its variants, and, when the mode scores events, adds its points to the racer.
 void CScoreCombo::ScoreEvent(int event)
 {
     if (event == SCOREEVENT_NONE)
@@ -552,7 +559,7 @@ void CScoreCombo::PostAward(int type, int value)
 }
 
 // FUNCTION: 0x0019a030
-// The last racer hit (a CRacer *) while a combo runs, else 0. Two callers (0x18F4F9, 0x18F53F).
+// The last racer hit (a CRacer *, not an event) while a combo runs, else 0. The tags over the cars ask it (vehicle/cartags.cpp).
 int CScoreCombo::CurrentEvent() const
 {
     if (m_kind > 0)
@@ -561,13 +568,15 @@ int CScoreCombo::CurrentEvent() const
 }
 
 // FUNCTION: 0x0019a050
-// One scoring event on a racer's combo (kind: 0 rubbing, 1 grinding, 3 Trading Paint, 4 a nudge from behind, 5 slam; victim
-// the other racer).
-// A repeat on the same victim more than a second after the count last changed grows the combo count (kind 2, or 3 when the
-// victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
-// both sides (the victim's only for kind 3). Otherwise the event's message: slams from the slam tables (own and victim),
-// others from the event table, where NUDGE! becomes BOOST NUDGE! while the attacker boosts and the victim has its own. Records the
-// victim and the time on both. The repeated stores and table indices must stay.
+// One contact of the combo's racer with a rival, `victim`: `kind` is an EComboStep, `value` its points, `event` the level reached
+// by rubbing or grinding (else 0; a slam's -1 is not used).
+// While a combo runs (it ends 8 s after the last contact, ScoreComboUpdate), another contact more than a second after the count
+// last changed is a repeat: m_kind 2 on the same victim, 3 when that one has hit us since, 4 on another victim. It posts the repeat's
+// message and pays its points on top of `value`, to the victim too for m_kind 3. Trading paint or a nudge with another
+// victim begins a new combo instead.
+// Without a repeat it is the message of the contact itself: slams from the slam tables (own and victim), others from the
+// event table, where NUDGE! becomes BOOST NUDGE! while the attacker boosts and the victim has its own. The victim gets the points
+// too, except for a slam or a nudge. Records the victim and the time on both. The repeated stores and table indices must stay.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
 {
     CRacer *racer = combo->m_racer;
@@ -585,7 +594,7 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
         if (kind != COMBOSTEP_SLAM)
             combo->m_slamCombo = reset;
         const float &last = combo->m_lastTime;      // ONLY-MATCHING: a reference, so that the sum below loads it first
-        int k;
+        int k;                                      // the m_kind of this contact, if it counts as a repeat
         if (combo->m_lastVictim == victim)
             k = (combo->m_hitBy == victim && combo->m_hitByTime > combo->m_stepTime) ? 3 : 2;
         else

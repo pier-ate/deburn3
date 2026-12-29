@@ -54,7 +54,8 @@ enum ERoadEdge
     ROADEDGE_NONE  = 16
 };
 
-// CAIPlanner::m_attackMode: how the driver matches another car's speed (UpdateAttack 0x16AF10, CB3AIDriver).
+// CAIPlanner::m_attackMode: how the driver matches another car's speed (UpdateAttack 0x16AF10, CB3AIDriver). Nothing ever sets
+// 1 to 3.
 enum EAttackMode
 {
     ATTACK_NONE         = 0,
@@ -98,7 +99,7 @@ struct __declspec(align(16)) CAIPlanner
     float           m_carAlong;        // +0x1E0 how far the car is along the road from m_node to the next, 0..1
     float           m_oncomingWait;              // +0x1E4 seconds until it may use the oncoming lanes again
     float           m_oncomingTimeLeft;              // +0x1E8 seconds for which it still may
-    float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
+    float           m_driftCornerSpeed; // +0x1EC a radius, 170 m: tighter corners are taken drifting (0x1787D0, 0x1772A0)
     bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520); in a real corner they always do
     bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2 no reader found
@@ -133,11 +134,11 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_295;              // +0x295 written, never read
     bool            m_forceTarget;              // +0x296 move the target point on at the next update in any case
     char            m_pad297[0x298 - 0x297];
-    float           m_cornerSpeed;      // +0x298 the speed to take the corner at
+    float           m_cornerSpeed;      // +0x298 the corner's radius in metres, taken as the speed for it in m/s (0x176150)
     float           m_unusedCornerSpeed; // +0x29C the second speed that AIFindNextCorner gives; written, never read
-    float           m_cornerAngle;      // +0x2A0 degrees between its first and its last node (0x1772A0)
+    float           m_cornerAngle;      // +0x2A0 degrees between its first and its last node (0x1772A0); never read
     short           m_unusedCornerNode; // +0x2A4 written, never read
-    short           m_cornerSearchNode;              // +0x2A6
+    short           m_cornerSearchNode;              // +0x2A6 0 or 0xFFFF
     char            m_pad2A8[0x2B0 - 0x2A8];
     CAILanePicker   m_lanes;            // +0x2B0
     char            m_pad2B1[0x720 - 0x2B1];

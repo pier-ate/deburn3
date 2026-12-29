@@ -191,7 +191,7 @@ void CB3StageLogic::OnPreCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029d30 ?OnPostCrashReset@CB3OnlineStageLogic@@UAEXPAUCCarEntity@@@Z
-// A player's car loses one level of its boost bar. A racer driven by a player also gets two timers of 4 seconds.
+// The crashed car's boost bar loses a level. For a player of this console two timers that nothing reads are set, too.
 void CB3OnlineStageLogic::OnPostCrashReset(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == RACERKIND_PLAYER) {
@@ -571,41 +571,44 @@ static __forceinline SNetSlot *FindLocalSlot()
 }
 
 // MultiplierKind and BreakerScale, inlined here.
-static __forceinline int GmMultiplierKind(unsigned char a, unsigned char b)
+// The multiplier pickup that counts, from the bits of what each of the two has driven through (1 the heartbreaker, 2 and 4 the two
+// multipliers). In a team one heartbreaker is enough, but a multiplier needs both players. 9: none.
+static __forceinline int GmMultiplierKind(unsigned char ours, unsigned char theirs)
 {
-    if (a & 1)
+    if (ours & 1)
         return PICKUP_HEARTBREAKER;
     if (g_breakerState.m_cooperative) {
-        if (b & 1)
+        if (theirs & 1)
             return PICKUP_HEARTBREAKER;
-        if ((a & 4) && (b & 4))
+        if ((ours & 4) && (theirs & 4))
             return PICKUP_MULTIPLIER_2;
-        if ((a & 2) && (b & 2))
+        if ((ours & 2) && (theirs & 2))
             return PICKUP_MULTIPLIER_1;
         return 9;
     }
-    if (a & 4)
+    if (ours & 4)
         return PICKUP_MULTIPLIER_2;
-    return (a & 2) == 2 ? PICKUP_MULTIPLIER_1 : 9;
+    return (ours & 2) == 2 ? PICKUP_MULTIPLIER_1 : 9;
 }
 
-static __forceinline int GmBreakerScale(int a, int mode, int b)
+// The crash score: damage and bonus times the multiplier, of which -2 stands for a half.
+static __forceinline int GmBreakerScale(int damage, int multiplier, int bonus)
 {
-    int r = a + b;
-    switch (mode) {
+    int score = damage + bonus;
+    switch (multiplier) {
     case 4:
-        r = (int)((float)r * 4.0f);
+        score = (int)((float)score * 4.0f);
         break;
     case 2:
-        r = (int)((float)r * 2.0f);
+        score = (int)((float)score * 2.0f);
         break;
     case -2:
-        r = (int)((float)r * 0.5f);
+        score = (int)((float)score * 0.5f);
         break;
     }
     if (g_breakerState.m_override != -1)
-        r = g_breakerState.m_override;
-    return r;
+        score = g_breakerState.m_override;
+    return score;
 }
 
 // FUNCTION: 0x0002a720 ?UpdateSendResults@@YA_NXZ
@@ -1069,9 +1072,9 @@ int __stdcall PlaceByScore(int score, int playerId)
 }
 
 // FUNCTION: 0x0002b4c0
-// The 0-based place of a player in a race: every player whose result is in, and the local one, sorted by finish time (`score`
-// is one), the shortest first; 7 if the pair (time, player) is not found.
-int __stdcall PlaceByFinishTime(float score, int playerId)
+// The 0-based place of a player in a race: every player whose result is in, and the local one, sorted by finish time, the
+// shortest first; 7 if the pair (finishTime, playerId) is not found.
+int __stdcall PlaceByFinishTime(float finishTime, int playerId)
 {
     SRankEntryF entries[8];
     int count = 0;
@@ -1092,7 +1095,7 @@ int __stdcall PlaceByFinishTime(float score, int playerId)
     count++;
     qsort(entries, count, sizeof(SRankEntryF), (int (__cdecl *)(const void *, const void *))CompareRankEntriesF);
     for (int place = 0; place < count; place++) {
-        if (entries[place].m_key == score && entries[place].m_tie == playerId)
+        if (entries[place].m_key == finishTime && entries[place].m_tie == playerId)
             return place;
     }
     return 7;

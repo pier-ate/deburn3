@@ -1,5 +1,5 @@
 // Starting an event from the front end's request: one race set-up per game mode, with its rules object, cars, track and event
-// data. Placeholder names.
+// data.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -69,8 +69,8 @@ CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 #define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashParty2PLogic IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
 
-// The race rules objects (game modes inside g_game) of the multi-car and team races, by the request's rule (m_rules[0] for the
-// first, m_rules[1] for the second); placeholder names. All of them, and the set-ups and owners, must stay places in g_game,
+// The other rules objects of offline games (game modes inside g_game), by the request's m_rules[0] for one player and m_rules[1] for
+// two. All of them, and the set-ups and owners, must stay places in g_game,
 // not globals of their own: SetupSingleEvent depends on it.
 #define g_singleRaceLogic IN_OBJECT(g_game, 0x2d9a0, CB3StageLogic *)  // 0x004D4B40
 #define g_burningLapLogic IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C
@@ -162,7 +162,7 @@ void CEventRequest::Start()
 
 // FUNCTION: 0x0005ea00 ?ApplyCars@CStageBase@@
 // Hand the chosen cars to the car slots: the request's own list for the Crash Party and online games (there the local player's car
-// is the first of the list and goes to the local player's slot), otherwise the set-up's two teams.
+// is the first of the list and goes to the local player's slot), otherwise the set-up's local players and computer drivers.
 void CStageBase::ApplyCars(CEventRequest *request)
 {
     CONV_STACK(request);
@@ -224,7 +224,7 @@ bool IsCrashEventRequested()
 }
 
 // FUNCTION: 0x0005ebe0 ?FindEvent@@YAPAUSEventEntry@@PBUSEventKey@@@Z
-// The lobby's entry for an event on a track, or 0.
+// The record of an event on a track in Data/stagehed.bin, or 0.
 SEventEntry *FindEvent(const SEventKey *key)
 {
     SEventEntry *e = g_eventList->m_entries;
@@ -235,11 +235,11 @@ SEventEntry *FindEvent(const SEventKey *key)
     return 0;
 }
 
-// The request's per-stage table (+0x118: pointers to a stage record; +0x12C is the tail of the
-// same table, indexed by series stage).
+// One type for two records, because the game reads the request's m_series (+0x118) and m_stages (+0x12C) as one table of pointers:
+// [0] is the event itself (CSeriesInfo, track/series.h), [5 + n] its stage n (CSeriesStage).
 struct SStageRec
 {
-    CgsID track;                        // +0x00 the track (CSeriesStage::track, track/series.h)
+    CgsID track;                        // +0x00 the stage's track; of the event itself its id: the class or the car that it is driven with
     CgsID event;                        // +0x08 the event (CSeriesStage::event)
     char  pad10[0x14 - 0x10];
     int   kind;                         // +0x14
@@ -247,7 +247,8 @@ struct SStageRec
     int   f30;                          // +0x30 in the first record, the event's CSeriesInfo: its type (8 = face-off)
 };
 
-// One record of an event's car list (stride 0x98): a car id and, if set, the class prefix.
+// One car of an event's record in Data/stagehed.bin, six of which stand at its start (stride 0x98): the player's, then the opponents'.
+// `car` is a class ("COMP"), 0 = any; `prefix`, if not 0, the number of the car in it, which goes behind the first four letters.
 struct SCarPick
 {
     CgsID car;                          // +0x00
@@ -309,9 +310,10 @@ static __forceinline bool IsUnlocked(CgsID id)
 }
 
 // FUNCTION: 0x0005ec40 ?PickEventCar@@
-// A random car for slot `slot`: the event's own car (a car and a class prefix make one id), else a
-// random unlocked car of the stage's class that fewer than three slots use, then any car of the
-// class, then any unlocked car, then any car outside categories 5 and 6.
+// A car for slot `slot`: the event's own one if its record names it (class and number make one id), else a
+// random unlocked car of the class that fewer than three earlier slots use, then any car of the
+// class. If that gives no id, any unlocked car, then any car, both outside the classes HSPC and HEVY. The class is the record's or, if
+// it names none, that of the event's id. A class without any car would divide by zero.
 // Must return the 64-bit id, not a struct of two words: SetupTourStage needs it.
 CgsID __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
 {
@@ -379,7 +381,7 @@ picked:
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
         int cat = g_vehicleCategory[i];
-        if (cat == 5 || cat == 6)
+        if (cat == VCLASS_HSPC || cat == VCLASS_HEVY)
             continue;
         CgsID id = CarIdAt(i);
         if (!InVehicleList(id))
@@ -396,7 +398,7 @@ picked:
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
         int cat = g_vehicleCategory[i];
-        if (cat == 5 || cat == 6)
+        if (cat == VCLASS_HSPC || cat == VCLASS_HEVY)
             continue;
         list2[n++] = CarIdAt(i);
     }
@@ -406,9 +408,10 @@ picked:
 }
 
 // FUNCTION: 0x0005f0a0
-// The set-up of a World Tour event (GAMEMODE_WORLD_TOUR) for stage `stage` of the request: the event's own cars first
-// (a car without its own car takes the first record's), random colours for the opponents. The event's kind picks the rules
-// object; a race is against one car in a face-off, else against five.
+// The set-up of a World Tour event (GAMEMODE_WORLD_TOUR) for stage `stage` of the request. The stage's kind picks the rules
+// object; a race is against one car in a face-off, else against five. The player drives the chosen car, in a crash event one that
+// PickEventCar gives; so do the opponents, for whom an event record without a class takes the player's. A colour that the record
+// leaves open is picked.
 // Must stay: the colour search compares whole ids, the car first.
 CStageBase *__stdcall SetupTourStage(CEventRequest *request, int stage)
 {
@@ -550,8 +553,8 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005f7b0
-// The split screen set-up (mode 2, rules other than the Crash Party): two local cars as team A. Rules: 0 race, 1 road rage,
-// 2 Team Crush, 3 Double Impact (both with the crash event of the request).
+// The split screen set-up (GAMEMODE_MULTIPLAYER, but not the Crash Party): two local cars, and up to four of the computer in a race
+// or a road rage; Team Crush and Double Impact have the crash event of the request.
 CStageBase *SetupSplitScreen(CEventRequest *request)
 {
     SRaceSetupData *data = &g_special.setup;

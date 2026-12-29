@@ -115,8 +115,9 @@ int CB3OfflineBurningLapLogic::GetTitleType()
 }
 
 // FUNCTION: 0x00024800 ?OnIntroFinished@CModeSlots@@UAEXXZ
-// Slot 7 (of all six modes that are not crash), called when the info screen closes: the event begins. The menus go to their state
-// for the game, the cameras show the rolling start, and the race clock runs. (All six have a countdown: the other arm never runs.)
+// Slot 7 (of all six modes that are not crash), called by their Update as soon as the world is ready: the event begins. The menus go
+// to their state for the game, the cameras show the rolling start, and the race clock runs. (All six have CanRestart: the other arm
+// never runs.)
 void CModeSlots::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);

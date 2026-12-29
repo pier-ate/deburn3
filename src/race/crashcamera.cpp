@@ -1,5 +1,5 @@
 // The camera that shows a player's crash: it picks a crashed car, tries shots around it, weighs each by the cars it can
-// see, and cuts or blends to the best (0x165140-0x166EB0). Also what it shows during a replay.
+// see, and cuts or blends to the best (0x165140-0x166EB0). Also the still view behind the tally of a crash event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -188,8 +188,9 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
 
 // FUNCTION: 0x001653a0
 // For the flight along the wrecks (camera/pathcamera.cpp): counts the live entries whose place along the path is between t0 and
-// t0 + dt. Every 0.25 s one of them that has not been counted is flagged and added to the crash score (BreakerAddWreck): one in
-// the near half of that stretch, else the one furthest from the path.
+// t0 + dt (metres, not times). At most every 0.25 s one of them that has not been counted is flagged and added to the crash score
+// (BreakerAddWreck). Which one depends on the order of the entries: each in the near half of that stretch replaces the choice so far,
+// one in the far half only if it is further from the path than those of the far half before it.
 int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 {
     int count = 0;
@@ -263,7 +264,8 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float angle, CMatrix *
 #define VIEW_ASPECT_BITS(director) (*(const int *)&(director)->m_context->m_view->m_aspect)
 
 // FUNCTION: 0x001654f0
-// The first shot of a crash: 7 m straight behind the car and 3.5 m above it, looking at a point 3 m in front of it. Must be a free function with the entry last, and must use the pointer `pc`.
+// The first shot of a crash: 7 m straight behind the car and 3.5 m above it, looking at a point 3 m in front of it. Must be a free
+// function with the entry last, and must use the pointer `pc`.
 void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3ChildBody *entry)
 {
     CONV_STACK(part);
@@ -302,7 +304,8 @@ static __forceinline void RigStart(CCamRig *rig, int mode, CRigOwner *owner, con
 
 // FUNCTION: 0x001655a0
 // A shot of a car that is about to hit another: the camera stands still beside it, in turn at one of four places. Three of them
-// lie ahead of the car by a share of the way it goes until the impact (times 1.5, held to 8..30 m), one lies 8 m behind.
+// lie ahead of the car: by the way it goes until the impact (times 1.5, held to 8..30 m) or a quarter of that; one lies 8 m behind.
+// The rig's mode 4 is none of ERigMove, so the rig is not moved; its aim is 2, RIGAIM_CHASE_FAST.
 void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
 {
     CONV_STACK(rig);
@@ -651,8 +654,9 @@ bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 }
 
 // FUNCTION: 0x00165f30
-// The replay of a crash event: on the first frame takes the most interesting car of the largest group and shows it with the crash
-// camera (sub-state 6).
+// Not a replay, in spite of the name: the view behind the tally at the end of a crash event (Start's one caller, for the event 0x19 of
+// frontend/screens/resulttally.cpp). On the first frame it takes the most interesting car of the largest group of wrecks and shows it
+// with the crash camera (CAMVIEW_CRASH), which then stands still.
 void CB3CrashCameraDirector::UpdateReplay(float dt)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING: Update (0x165940) needs it

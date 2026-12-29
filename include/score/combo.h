@@ -1,23 +1,23 @@
 // The racer's scoring combo (CScoreCombo, score/scorestate.h): posting its award messages and the table of scoring events.
-// Embedded at CRacer+0x11F4 (CRaceProgress::combo). Updated by ScoreComboStep (0x19A050) on every scoring event.
+// Embedded at CRacer+0x11F4 (CRaceProgress::combo). ScoreComboStep (0x19A050) counts the racer's contacts with rivals in it.
 #ifndef SCORE_COMBO_H
 #define SCORE_COMBO_H
 
 #include "game/racers.h"
 
-// One entry of the scoring-event table (0x003A4B40, 30 entries indexed by event; 0x1F = none).
+// One entry of the table of scoring events, the stunts of a crashing car (0x003A4B40, 30 entries indexed by event; 0x1F = none).
 struct SScoreEventInfo
 {
-    unsigned char message;              // +0 text id of the message
-    unsigned char points;               // +1
+    unsigned char message;              // +0 its award (EAward), the first of `variants`
+    unsigned char points;               // +1 Burnout Points
     unsigned char variants;             // +2 consecutive message ids cycled through (0 = one)
     unsigned char pad;
 };
 enum { SCOREEVENT_NONE = 0x1F };
 extern const SScoreEventInfo g_scoreEvents[30];     // 0x003A4B40 (combo.cpp)
 
-// The two kinds of points a scoring event pays into, and the flag that blocks awards. Kept as functions: some of their
-// callers only match with the inlined call.
+// The racer's total of Burnout Points (A), the part of it from scoring events (B), the part from fights with rivals, and the flag
+// that blocks awards. Kept as functions: some of their callers only match with the inlined call.
 inline int  &ProgressPointsA(CRaceProgress *p) { return p->points; }
 inline int  &ProgressPointsB(CRaceProgress *p) { return p->eventPoints; }
 inline int  &ProgressAttackPoints(CRaceProgress *p) { return p->attackPoints; }
@@ -28,6 +28,11 @@ inline bool RacerNoAwards(const CRacer *r) { return r->progress.crashing != 0; }
 #include "core/maths.h"
 #include "core/conv.h"
 
+// Posts award `msg` (EAward) with `value` points for the message in the middle of the screen, which takes it over and clears it
+// (hud/primarymessage.cpp). A lower award than the one that waits only leaves its value, the greater of the two is shown. In a crash
+// event only its pickups are posted. The value counts if the mode has one of the bits of `mask` (EScoreModeFlags). A crashing
+// racer gets only CRASHED, TAKEN OUT and TAKEDOWN AVENGED, which nobody else gets, unless `force` is set. This shows points but does
+// not pay them.
 inline bool CScoreCombo::Post(int msg, int value, int mask, bool force)
 {
     CONV_STACK(force);

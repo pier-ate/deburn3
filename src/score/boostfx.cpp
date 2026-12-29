@@ -1,5 +1,5 @@
-// Boost visual effects: the flame at the exhausts and the radial blur, both driven by the racer's boost bar
-// (include/score/boostbar.h; the bar itself is score/boostbar.cpp).
+// Visual effects of boost and speed: the flame at the exhausts and the radial blur of the picture. Their strengths are kept in the
+// racer's boost bar (include/score/boostbar.h; the bar itself is score/boostbar.cpp). The blur comes with speed, boosting or not.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -71,12 +71,13 @@ static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and 
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC frame time
 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
-// Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
-// flame strength and the blur blend factors (m_speedBlur, m_blurStrength, m_lateRamp, m_boostRamp, m_onsetPulse) from the boost
-// state and the car's speed (in mph).
+// Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): the
+// flame strength and the factors m_lateRamp, m_boostRamp and m_onsetPulse follow the boost, m_speedBlur and m_blurStrength the car's
+// speed (in mph; m_maxSpeedInBoost is in mph too).
 // Must stay: every step written as two statements (step, then clamp), `dt * 2.0f` written out each time.
-// The steps for m_speedBlur and m_blurStrength look odd (above the wanted value it adds and clamps down to it: a jump), and m_blurStrength's test looks
-// at m_speedBlur; both are in the original.
+// The easing of m_speedBlur is the wrong way round in the original: above the wanted value it adds and clamps down to it, below it
+// subtracts and clamps up, so it has the wanted value at once. The test of m_blurStrength looks at m_speedBlur, again as in
+// the original: while the speed blur is above the wanted value, it rises by 2 a second and falls at once.
 void CBoostBar::UpdateEffects(CRacer *racer)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
@@ -85,7 +86,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     float hi = car->m_maxSpeedInBoost * 0.3f;
     float dt = g_timeStep;
 
-    // Must be a char local, tested twice.
+    // The flash of flame of a boost start comes without the bar boosting. Must be a char local, tested twice.
     char boostHeld = car->m_damage->boostStart;
     if (boostHeld && m_flame == 0.0f) {
         m_flame = krFlameStartLevel;
@@ -146,7 +147,8 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 
 // FUNCTION: 0x00179c90 ?ComputeBoostFx@@
 // The blur for a car in motion: grows with its speed (m_speedBlur), and its centre moves sideways by how far the car's
-// heading points away from the camera's (the previous frame's direction of travel while the camera's sub-state 5 is on).
+// heading points away from the camera's. In the bumper view, whose camera turns with the car, the previous frame's direction of
+// travel is compared instead.
 void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRacer *racer, SBlurView *fx,
                               CB3PlayerCameraManager *flow)
 {
@@ -165,7 +167,7 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRa
     fx->f18 = 1.0f;
     fx->strength = amount;
 
-    if (flow->m_flags & 0x20) {
+    if (flow->m_flags & (1 << CAMVIEW_BUMPER)) {
         CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
         CMatrix m = q.ToMatrix();
         CCarEntity *car = g_playerSlots[racer->progress.slot].car;
@@ -233,8 +235,10 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 }
 
 // FUNCTION: 0x00179fd0
-// Speed blur parameters for a racer: the live values while one of the sub-states 2 to 5 of the player's camera is on,
-// boosting or not, the neutral ones otherwise. The pointer locals `scale` and `fade` must stay (store order).
+// Speed blur parameters for the view of a player: the live values while the camera shows one of the views from the car
+// (CAMVIEW_BEHIND to CAMVIEW_BUMPER, 2 to 5), boosting or not, the neutral ones otherwise. Also the settings of the bloom: the track's
+// threshold and intensity, and how much of the last frame's bloom stays, which is more at speed.
+// The pointer locals `scale` and `fade` must stay (store order).
 void SetupBoostFx(const CViewCamera *view, CRacer *racer, SBlurView *fx)
 {
     // Must stay for the whole-program link: it makes the callers (0x1A6A0, 0x1AD00, 0x20B30) align the stack.
@@ -243,7 +247,8 @@ void SetupBoostFx(const CViewCamera *view, CRacer *racer, SBlurView *fx)
     fx->bloom[1] = g_boostFxB;
     CB3PlayerCameraManager *flow;
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
-                  (flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5))) {
+                  (flow->m_flags & (1 << CAMVIEW_BEHIND)) || (flow->m_flags & (1 << 3))        // 3: a second chase camera, which no code found shows
+                      || (flow->m_flags & (1 << CAMVIEW_LOOK_BACK)) || flow->TestFlag(CAMVIEW_BUMPER))) {
         fx->bloom[2] = racer->progress.boostBar.m_blurStrength * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
         ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
     } else {

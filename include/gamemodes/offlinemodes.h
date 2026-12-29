@@ -1,6 +1,7 @@
 // The rules of the eleven offline game modes: race, burning lap, eliminator, road rage and crash, for one or two players.
 // Which class is which mode follows from the set-ups in src/game/eventrecords.cpp (0x5F0A0, 0x5F4A0, 0x5F7B0, 0x5FB20).
-// Most code is in src/gamemodes/crashmode.cpp. The base class is in gamemodes/stagelogic.h, with what "folded" means.
+// Their code is in src/gamemodes/: takedownslots, raceslots, burninglap, eliminator, roadrage, roadrage2p, crashmode, crashturnsresult and
+// bothplayers.cpp, the shortest ones in src/game/gameobj.cpp. The base class is in gamemodes/stagelogic.h, with what "folded" means.
 #ifndef GAMEMODES_OFFLINEMODES_H
 #define GAMEMODES_OFFLINEMODES_H
 
@@ -18,10 +19,10 @@ struct STakedownShow
     struct CRacer *target;              // +0x00 the racer that was taken down
     float          time;                // +0x04 seconds since the start (-1 = unset)
     int            player;              // +0x08 local player index
-    bool           armed;               // +0x0C
-    bool           targetShown;                // +0x0D
-    bool           active;              // +0x0E
-    bool           wasBoosting;                // +0x0F
+    bool           armed;               // +0x0C the camera is at the other car, so X does not look back (UpdateCameras)
+    bool           targetShown;         // +0x0D the camera has gone back to the player's own car
+    bool           active;              // +0x0E from Start to Release, 4.8 seconds or until the player crashes or finishes
+    bool           wasBoosting;         // +0x0F the player boosted at the start, so the AI does
     void Release();                     // 0x000279C0 (this=EDX)
     bool MayStart();                       // 0x00027A60 (this=EDX)
     void Start();                    // 0x00027920 (this=ESI)
@@ -41,7 +42,7 @@ struct CSlotCar;
 enum ERaceModeState
 {
     RACEMODE_NONE  = 0,
-    RACEMODE_START = 1,                 // the world loads, the info screen, the countdown
+    RACEMODE_START = 1,                 // the world loads, then the rolling start with the info screen over it
     RACEMODE_RUN   = 2,
     RACEMODE_OVER  = 3
 };
@@ -197,13 +198,13 @@ public:
     bool  m_loadingScreenLeft;                                         // +0x54
 };
 
-// Crash over a list of junctions with two controllers (g_game+0x2DC04; set up by SetupCrashParty 0x5FB20). Probably Crash Party.
+// Crash Party: crash over a list of junctions, with two controllers (g_game+0x2DC04; set up by SetupCrashParty 0x5FB20).
 class CB3Offline2PCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
     virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x27CC0
     virtual int  GetHUDType();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes/crashmode)
-    virtual bool IsTurnBased();                 // 0x00015650: g_tourSetup.cars > 1 (also 0x3A9650 slot 38; gameobj)
+    virtual bool IsTurnBased();                 // 0x00015650: more than one player in g_tourSetup (also 0x3A9650 slot 38; gameobj)
     virtual int  GetTitleType() { return 15; }                // folded into 0x15640, 0x29800
     virtual bool IsCooperative() { return true; }
     virtual bool UseCrashBattleScoring() { return true; }
@@ -287,7 +288,7 @@ public:
     char  m_pad4E[0x50 - 0x4E];
     float m_nextResetTime[6];                           // +0x50 per racer slot: not before this may a rival be put back near the player
     char  m_lockedBoostTakedown[2];                                      // +0x68 per player: made a takedown while boostBar.m_locked; at the player's
-    char  m_pad6A[0x6C - 0x6A];                         //       next crash all rivals get difficultyType 2
+    char  m_pad6A[0x6C - 0x6A];                         //       next crash all rivals get difficultyType 2, which they already have
     int   m_shownMedal[2];                              // +0x6C per player: the medal last announced (EMedal)
 };
 

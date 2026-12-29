@@ -206,10 +206,10 @@ static __forceinline void FlowAlign16()
 }
 
 // FUNCTION: 0x00164200
-// Scores how interesting an entry's car is for the camera: its speed in mph, three times that if it is about to come
-// close to another car, plus 100 for the owner's car. Outside crash events a racer counts 0,
-// except one that comes from behind within 500 m: up to 10000, and the more the further back it still is; such a one also sets
-// m_racerClose. Traffic counts 50 and loose props 12.5 (probably: kinds 4 and 7). e->m_car must be read at each use.
+// Scores how interesting an entry's car is for the camera. The owner's car: 100 and its speed in mph, three times the speed if it is
+// about to come close to another car. The speed is worked out for the others too, but then replaced: a traffic wreck counts 50, a part
+// that has come off a car 12.5, another racer 100 in a crash event and otherwise 0, except one that comes from behind within 500 m: up
+// to 10000, and the more the further back it still is; such a one also sets m_racerClose. e->m_car must be read at each use.
 float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec)
 {
     FlowAlign16();
@@ -262,7 +262,7 @@ static inline bool IsFlowFxKind(unsigned char t)
 
 // FUNCTION: 0x001643b0
 // For every active contact between two cars, resets the entries whose car is one of the
-// pair and stamps them with the contact's first dword. The two entities must be named members (e0, e1), not an array,
+// pair (it no longer is about to hit something) and notes the contact's m_stamp in them. The two entities must be named members (e0, e1), not an array,
 // and the two cases must be written out, each with its own order of stores.
 void CB3CrashAnalyser::ApplyContacts()
 {
@@ -298,7 +298,8 @@ void CB3CrashAnalyser::ApplyContacts()
 
 // FUNCTION: 0x00164480
 // Distance of the point c - d from the segment direction b - a: *outDist is the squared distance to
-// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate).
+// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate). For two cars with the velocities
+// a and b at the places c and d: how close they come (squared) and in how many seconds.
 void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d)
 {
     CVec4 dir = Vec4Sub(*b, *a);
@@ -322,7 +323,7 @@ struct __declspec(align(16)) SFlowProximity
     CVec4       vel;                // +0x00 the car's velocity (car+0xB0)
     CVec4       pos;                // +0x10 its position (matrix row 3)
     float       reachSq;            // +0x20 the entry's sphere radius, squared
-    float       closeness;          // +0x24 best 1 - dist / reach so far (0 = none)
+    float       closeness;          // +0x24 best 1 - dist / reach so far, both squared (0 = none)
     float       time;               // +0x28 when that closest approach happens
     CB3ChildBody *other;              // +0x2C the entry it comes closest to
     CB3ChildBody *entry;              // +0x30

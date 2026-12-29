@@ -62,7 +62,7 @@ struct CHudCar;
 #define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C (cartags.cpp)
 #define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90 (cartags.cpp)
 
-struct CLightBlock { unsigned int v[4]; };  // CScoreShadowView::light, copied at once
+struct CLightBlock { unsigned int v[4]; };  // CScoreShadowView::eye, copied at once
 struct CRows3 { CVec4 r[3]; };          // the rotation rows of a CMatrix
 
 // FUNCTION: 0x0019a3e0

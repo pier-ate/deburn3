@@ -1,4 +1,4 @@
-// The race result of the mode for two racers, CB3Offline2PCrashPartyLogic.
+// How a crash starts in the Crash Party with two controllers (CB3Offline2PCrashPartyLogic) and in the Team Crush, which derives from it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +24,8 @@
 #include "gamemodes/racestats.h"
 
 // FUNCTION: 0x00027cc0
-// The crashed car's racer gets the result; the other one of the first two racers has its result cleared.
+// The crash counts for both of the first two racers: for the one whose car it is with its cause, for the other one without
+// (HandleCrashStart, score/score.cpp, clears the cause, but counts the crash and starts the crash's record all the same).
 void CB3Offline2PCrashPartyLogic::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);

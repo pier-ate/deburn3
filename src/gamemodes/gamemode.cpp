@@ -75,7 +75,7 @@ void __stdcall OnRaceFinished(const void *request);                   // 0x00061
 static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;    // the number of kMenuStateEventFinished (frontend/menustates.h)
 
 // FUNCTION: 0x00023bd0
-// Called from a mode's update (0x267FF) once its end timer has run out.
+// The end of a crash event without a crash (CRASHMODE_PAUSE in crashmode.cpp): its result goes to the menus.
 void ReturnToFrontEnd()
 {
     if (!g_replayPlaying) {
@@ -93,8 +93,8 @@ bool CB3StageLogic::IsAftermathPlaying()
 }
 
 // FUNCTION: 0x00023c20
-// Damages a racer's car by the amount for `reason` (4 to 6 are per second). A crash (7, 8) leaves a last bit unless the car was
-// nearly wrecked before.
+// Damages a racer's car by the amount for `reason` (4 to 6 are per second). By the table a slam or a hard shunt costs 4% and a crash
+// 15%; light hits, grinding and touching cost nothing. A crash (7, 8) leaves a last bit unless the car was nearly wrecked before.
 void CB3StageLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
     bool nearlyEmpty = racer->progress.carHealth < kTenth;
@@ -232,14 +232,14 @@ void UpdateCarDamage()
             }
         }
         {
-            int loose = 0;
+            int whole = 0;
             for (int i = 0; i < numParts; i++) {
                 char state = CarDamage(car)->partState[i];
                 if (PART_ATTACHED == state || PART_LOOSE == state) {
-                    loose++;
+                    whole++;
                 }
             }
-            excess = loose - kept;
+            excess = whole - kept;
         }
         while (excess > 0) {
             SCarPartModel *l = CarDef(car)->model;

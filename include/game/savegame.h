@@ -38,11 +38,11 @@ struct SGameOptions
     char  screenY;                      // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
     char  pad32[0x39 - 0x32];
     signed char djOn;                   // +0x39 (0x4AE1D9) 0/1: the row "DJ" of the sound options (CB3MyBurnoutSettingsAudioPage, signed compares)
-    bool  playAtRandom;             // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
+    bool  playAtRandom;             // +0x3A (0x4AE1DA) play the songs at random, else in order (CB3MyBurnoutSettingsEATraxPage)
     bool  takedownCamera;               // +0x3B (0x4AE1DB) show the car that the player has taken down
     char  pad3C;
-    bool  chaseView1;                   // +0x3D (0x4AE1DD) picks view 2 or 5 for 0x4D075C
-    bool  chaseView2;                   // +0x3E (0x4AE1DE) picks view 2 or 5 for 0x4D13AC
+    bool  chaseView1;                   // +0x3D (0x4AE1DD) player 1's camera: behind the car, else on the bumper (g_viewModeA, CAMVIEW_BEHIND 2 or CAMVIEW_BUMPER 5)
+    bool  chaseView2;                   // +0x3E (0x4AE1DE) player 2's (g_viewModeB)
     bool  autosave;                     // +0x3F (0x4AE1DF) autosave on (the NEW PROFILE screen 0x7CF30 clears it)
 };
 typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
@@ -55,7 +55,7 @@ struct SProfileRecord
     unsigned timestamp;                 // +0x000 seconds, stamped by Stamp() (0x1BD50)
     float    playTime;                  // +0x004
     unsigned short name[9];             // +0x008
-    unsigned short playerNames[2][9];   // +0x01A two other names, set to the game's own texts for them; no reader known
+    unsigned short playerNames[2][9];   // +0x01A the two names last used for two players at this console, at first "P1" and "P2"
     char     pad03E[2];
     union
     {
@@ -147,12 +147,14 @@ public:
     unsigned  m_checksum;               // +0x00 checksum of the loaded slot
     unsigned  m_timestamp[kNumSaveSlots];       // +0x04 each slot's profile timestamp
     char      m_empty[kNumSaveSlots];   // +0x10 (char: Validate sign-extends it)
-    float     m_loadTime;               // +0x14
-    float     m_time;                   // +0x18
+    float     m_loadTime;               // +0x14 m_time when the slot was loaded: what has passed since is added to the play time
+    // +0x18 seconds since the start of the program: CB3Game::Update adds one tick (1/60 s) per picture, so it is slow whenever the game
+    // draws fewer than 60 a second, and the play time comes out too short
+    float     m_time;
     SSaveSlot m_slots[kNumSaveSlots];   // +0x1C
 };
 
-// CSaveGame::Validate: a slot against what was loaded.
+// CSaveGame::Validate: a slot against what was loaded. All callers ask only whether it is damaged.
 enum ESlotCheck
 {
     SLOTCHECK_SAME    = 0,
@@ -187,14 +189,14 @@ public:
     void StartSlot(int slot, const unsigned short *name, int resetProfile);   // 0x21CE0 (this=EDX, slot=EAX, ret 8)
     void Setup();                                               // 0x21C20 (this=EAX): lays out the three slot blocks
 
-    int        m_loadedSlot;
+    int        m_loadedSlot;            // +0x00 the slot of the profile in use: the autosave writes it
     int        m_slot;                  // +0x04 slot being written (3 = none)
     unsigned   m_bytes;                 // +0x08 what a save takes on the disk: whole clusters (Setup; Init first sets whole KB)
     SSaveBlock m_blocks[3];             // +0x0C (sizes at +0x14, +0x28, +0x3C)
     SSaveBlock m_current;               // +0x48
     SSaveBlock *m_blocksEnd;            // +0x5C behind the last block that the flow has to go through
     SSaveBlock *m_block;                // +0x60 the block it is at
-    int        m_maxSize;                    // +0x64
+    int        m_maxSize;                    // +0x64 copy of the save device's, the free bytes at most 0x7FFFFFFF (-1 = not asked yet)
     int        m_68;                    // +0x68 no reader found
     int        m_clustersNeeded;        // +0x6C disk clusters a save needs; the prompts tell how many are missing
     int        m_clustersFree;          // +0x70 free clusters of the device when Setup ran or the last prompt was built

@@ -262,7 +262,7 @@ struct SCarPartFx
     int             weightClass;              // +0x038 EHitWeight (physics/partfx.h)
     int             ownSlotType;            // +0x03C ESlotType of this car, the one that is hit; 8 on reset;
                                              //        no reader found
-    int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 3 the car viewer; 4 on reset
+    int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 2 a hard landing on a wheel, 3 the car viewer; 4 on reset
     unsigned char   wreckOnWall, hullRefitted, fragile, roofCrushed; // +0x044 flags; fragile: hits count one and a half times
     char            pad048[0x50 - 0x48];
     CVec4           part2Pos;              // +0x050 the two sides of the undamaged car, points 2 and 3
@@ -400,7 +400,7 @@ struct SCarDamage
     float          wearToBend[6];       // +0xFA8 per part: above it state 1 (0x12C860); random 0.05..0.1 (0x12FEE0)
     float          wearToHang[6];       // +0xFC0 above it state 2, the part hangs on its hinge (0x123000); random 0.085..0.17
     float          wearToTear[6];       // +0xFD8 this much from one hit tears the part off (0x12C860); random 0.14..0.2
-    float          ramKick[4];            // +0xFF0 (0x122830, 0x125100)
+    float          ramKick[4];          // +0xFF0 the last kick (0x125100): 0, 1, 0 with smoke and fire or 1, 0, 0 without; [3] g_worldTime then
     float          explosionPos[3];     // +0x1000 where the car was when it exploded (0x10E610)
     float          explosionTime;              // +0x100C and when, g_worldTime (0x10E610, 0x122830, 0x186D50 SFxFlashDmg)
     float          wear;                // +0x1010 of the whole car (0x12C530); sets `level`

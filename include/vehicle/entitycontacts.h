@@ -25,13 +25,14 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
 void UpdateSlotBounds(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
 void LinkSlot(CEntityTable *table, int index);          // 0x00111AC0 (table=EAX, index=ECX)
 
-// One record per crashed traffic car (12 bytes each, at 0x0064AF64), here with the car that crashed it.
+// One record per crashed traffic car (12 bytes each, at 0x0064AF64): SCrashedTrafficMark (vehicle/crashprops.h) of the crash
+// director, but seen from its second member on, so that the last bytes are the first member of the next record.
 struct CSlotPair
 {
-    CRacer *m_racer;                    // +0x00
-    char    pad04;
-    char    m_5;                        // +0x05
-    char    m_6;                        // +0x06
+    CRacer *m_racer;                    // +0x00 SCrashedTrafficMark::target, the car it steers into (a car, not a CRacer)
+    char    pad04;                      // +0x04 its `rolled`
+    char    m_5;                        // +0x05 its `thrown`
+    char    m_6;                        // +0x06 its `bA`; no reader found
     char    pad07[5];
 };
 #define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64

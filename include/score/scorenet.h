@@ -1,5 +1,7 @@
 // Score functions that tell the other players of an online race about a racer (score.cpp, 0x190270-0x190400). Each sets a
 // flag bit in byte [+0x4D8D or +0x4D93 + slot] of every connected player's record.
+// The bits: 1 a takedown, 2 a slam, 4 a shunt, 8 trading paint, 0x10 grinding. _A: the racer in `slot` has done it to the player
+// of this console; _B: that player has done it to the racer in `slot`.
 #ifndef SCORE_SCORENET_H
 #define SCORE_SCORENET_H
 

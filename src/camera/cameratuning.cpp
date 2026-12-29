@@ -738,7 +738,8 @@ void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look)
 
 // FUNCTION: 0x00163040
 // Hit filter of SnapToGround: keeps the height difference (range[1]) of the nearest surface that a camera can stand on and
-// that is flat enough. range[0] is the camera's height.
+// that is flat enough. range[0] is the camera's height. Taking one (false) ends the search in that leaf of the collision tree: of
+// two such surfaces in the same leaf the first one wins, not the nearest.
 bool GroundRayFilter(CShotPick *p, float *range)
 {
     unsigned short flags = p->m_surface->m_flags;
@@ -760,7 +761,7 @@ bool GroundRayFilter(CShotPick *p, float *range)
 
 // FUNCTION: 0x001630d0
 // Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the track
-// block holding it, taking the nearest hit GroundRayFilter accepts; y moves by that distance.
+// block holding it, taking the hit that GroundRayFilter chooses; y moves by that distance (not at all without a hit).
 // Must stay: FLT_MAX as kFloatMax (0x3B172C), not a literal, and the stream indexed in each call.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
 {
@@ -849,7 +850,7 @@ CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
 // looped track or, at the end, going over to the lane beside it (`lane` = the side, 0 or 1); backwards
-// (dist < 0) the same in reverse. The remainder moves *frac on.
+// (dist < 0) the same in reverse. The remainder moves *frac on. It does not check that there is a lane beside it (0xFF = none).
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
 {
     while (dist > 0.0f) {
@@ -1045,8 +1046,8 @@ static __forceinline CVec4 TanEst(const CVec4 &p1, const CVec4 &p0, float dt, co
 }
 
 // FUNCTION: 0x00163a90 ?SmoothTangents@@
-// One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
-// estimates; the new tangent of key i-1 is stored one step late. The end keys as in BuildTangents.
+// One smoothing pass: each interior tangent becomes the mean of the two one-sided Hermite estimates, that of the shorter
+// segment counting more; the new tangent of key i-1 is stored one step late. The end keys as in BuildTangents.
 void SmoothTangents(CCamPathObj *path)
 {
     CKey *k = (CKey *)path;

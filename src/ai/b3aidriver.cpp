@@ -129,7 +129,7 @@ static inline float BoostMissing(const CBoostBar *bar)
 
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets m_steerAngle from
 // the angle between the wanted direction (+0x7B0) and the car's heading.
-// - Near a player and slow (car +0x1550 set and below +0x13AC mph), or in a powerslide to one side: the heading is the
+// - Simulated in full (car +0x1550, near a player) and slow (below +0x13AC mph) or in a powerslide: the heading is the
 //   velocity (+ the forward row unless it heads for a corner's apex); the angle (radians) / m_steerTime against the yaw rate +0xD4 gives a
 //   counter-steer m_steerAngle = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_yawRateError = yawRate - angle
 //   and m_lastSteerAngle = 0.
@@ -309,7 +309,8 @@ void CB3AIDriver::Update()
 // Decides whether the AI should start a drift: the corner's outside is the left of the road (side 0, m_cornerSide) with the steering
 // angle negative (to the right), or the right with it positive, and the target point is on the matching side of the car's heading.
 // The drift starts (m_driftHeld) close enough to the corner or at a large enough angle; the second test has no Abs, so it
-// can only pass for a right drift (probably a mistake in the original).
+// can only pass for a right drift (probably a mistake in the original). With the tuning's built-in time for the first test, 0 s,
+// that one never passes, so no left drift starts at all.
 void CB3AIDriver::CheckForDrift()
 {
     CAIPlanner *planner = (CAIPlanner *)this;
@@ -741,8 +742,8 @@ float CB3AIDriver::SpeedForSteering(float speed)
 // The speed the driver aims for while matching another car's pace: the target car's speed, more or less by 1 % for each metre of
 // their gap. Sets the boost request (m_wantsBoost), the "ahead"
 // memory (m_wasTargetAhead) and the remembered target (m_matchedRacer). The planner's m_attackMode (EAttackMode)
-// says how: three of the modes take the target's speed or the road's, ATTACK_CATCH_UP is the full catch-up logic,
-// ATTACK_MATCH_SPEED clamps to +-1 of the own speed.
+// says how: ATTACK_CATCH_UP is the full catch-up logic, ATTACK_MATCH_SPEED clamps to +-1 of the own speed; the other three, which
+// take the target's speed or the road's, are never set.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
     CAIPlanner *planner = (CAIPlanner *)this;
@@ -800,6 +801,8 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                     done = true;
                 }
                 if (!done) {
+                    // Never boosts: a gap that grows past 10 m needs a target that is faster, or at most 5 m/s slower, not
+                    // 30 mph slower (probably a mistake of the original).
                     if (lapGap < 10.0f && gapInOneSecond > 10.0f) {
                         if (mySpeed - targetSpeed > 13.4112f) {
                             m_wantsBoost = true;

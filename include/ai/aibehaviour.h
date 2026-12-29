@@ -1,4 +1,4 @@
-// What an AI driver is doing to another car (following, overtaking, attacking, sounding the horn): a state machine
+// What an AI driver is doing to another car (attacking it, blocking it, sounding the horn): a state machine
 // embedded at +0x170 in the driver's planner.
 #ifndef AI_AIBEHAVIOUR_H
 #define AI_AIBEHAVIOUR_H
@@ -38,7 +38,7 @@ enum EAttackState
     ATTACKSTATE_BLOCK      = 7          // drives in front of it
 };
 
-// The behaviour: its state, its target and the pattern of the horn (the m_flash.. members).
+// The behaviour: its state, its target and the pattern of the horn (the m_horn.. members).
 struct __declspec(align(16)) CAIBehaviour
 {
     int    m_state;                     // +0x00 EAttackState
@@ -49,7 +49,8 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_matchSpeed;                        // +0x22
     bool   m_mayHitThings;                        // +0x23 (1 after Reset) the car may crash into walls and traffic: while false
                                              // 0x105BD0 switches that off (m_collisionOff bits 0x18)
-    bool   m_hit;                        // +0x24 set only on the racer of a player that was hit (src/score/score.cpp)
+    bool   m_hit;                        // +0x24 this racer has slammed another; set for a player's racer only (0x1989A0,
+                                             // src/score/score.cpp), so an AI driver never sees it
     char   m_pad25[0x28 - 0x25];
     float  m_28;                        // +0x28 (-1) no reader found
     union

@@ -64,7 +64,8 @@ const float krStartCountdown  = 3.0f;
 #include "core/conv.h"
 #include <string.h>
 
-// The file's own constants, in the game's order.
+// The file's own constants, in the game's order. The first two are the length of the slow motion after the car has thrown up a
+// traffic car, and how long after the hit it begins; the last is the pause before the menus.
 const float krShowDelay     = 0.35f;
 const float krNextStepDelay = 0.05f;
 const float krResultTime    = 3.0f;

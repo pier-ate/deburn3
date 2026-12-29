@@ -30,8 +30,8 @@ public:
     int   m_mode;                       // +0x04 GAMEMODE_ (snapshotbuffer.h's g_gameMode 0x463AF4)
     // +0x08 the kind of event: [0] a single event's, SINGLE_; [1] with several players at this console and [2] online, MULTI_
     int   m_rules[3];
-    int   m_used;                       // +0x14
-    int   m_numOpponents;               // +0x18 (race modes: second-team cars)
+    int   m_used;                       // +0x14 how many of m_cars are the local players' (the Setup.. functions); the computer's follow
+    int   m_numOpponents;               // +0x18 cars of the computer
     int   m_numPlayers;                 // +0x1C (online)
     int   m_pad20;                         // +0x20
     int   m_numCars;                    // +0x24
@@ -64,7 +64,7 @@ public:
     bool  m_twoPlayers;                 // +0x174 a second local player
     bool  m_redTeamInfiniteBoost;       // +0x175
     bool  m_languagePicked;                        // +0x176 set when a language is picked (0x463C66)
-    bool  m_leaveLobby;                        // +0x177 (online: the mode's slot 51 is called once)
+    bool  m_leaveLobby;                        // +0x177 online: SetupOnlineRace calls the mode's LeaveLobby once
 
     int  &NumPlayers() { return m_numPlayers; }
     int  &NumEvents() { return m_numEvents; }
@@ -110,12 +110,13 @@ public:
 };
 typedef char CheckOffset_CCarSlots_m_tex[(unsigned)&((CCarSlots *)0)->m_tex == 0x6BC ? 1 : -1];
 
-// The online lobby's event list (g_eventList 0x4D41D4 points at it).
+// Data/stagehed.bin (g_eventList 0x4D41D4 points at it): every event on every track, with the cars that take part.
+// Here and in SEventKey the two names are the wrong way round: the game's order is the track, then the event (CSeriesStage).
 struct SEventEntry                      // 0x3E0 bytes
 {
-    char  pad000[0x390];
-    CgsID m_event;                      // +0x390
-    CgsID m_track;                      // +0x398
+    char  pad000[0x390];                // six cars, SCarPick in eventrecords.cpp
+    CgsID m_event;                      // +0x390 the track
+    CgsID m_track;                      // +0x398 the event
     char  pad3A0[0x3E0 - 0x3A0];
 };
 // The list itself: the number of events and the events.
@@ -127,11 +128,11 @@ struct SEventList
     SEventEntry m_entries[1];           // +0x278
 };
 
-// The key FindEvent searches for: an event and a track id.
+// The key FindEvent searches for: the start of a CSeriesStage.
 struct SEventKey
 {
-    CgsID m_event;
-    CgsID m_track;
+    CgsID m_event;                      // the track
+    CgsID m_track;                      // the event
 };
 
 extern CEventRequest g_eventRequest;    // 0x00463AF0

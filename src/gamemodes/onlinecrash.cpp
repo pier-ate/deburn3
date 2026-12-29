@@ -36,8 +36,9 @@ const float krCrashTimeLimit = 30.0f;
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
 
-// The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
-// crash does not count as Continue. The same in 0x27DE0 and 0x2B690.
+// Marks the accept button of player 1's pad as not held when the result is sent, probably meant to keep a press during the crash from
+// counting as Continue. It changes nothing: the button has no auto-repeat, and a new press needs it to be up first (CPadRepeat, game/input.h).
+// The same in 0x27DE0 and 0x2B690.
 static __forceinline void ClearOnlinePadShort()
 {
     g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;

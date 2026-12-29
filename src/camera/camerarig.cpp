@@ -226,7 +226,8 @@ void CCamRig::Resume(float aspect)
 // Sets a rig up for a shot of the crash camera, by an angle round the car, a height and a distance (Start takes a place): the
 // rig is put there, and unless keepHeight is set its height then counts from the ground (from the cross line when onCrossLine is
 // set); then it is turned to its aim (Resume).
-// out: the rig, aim: ERigAim, entry: that of its car, ctl: the car's frame, aspect: the lens's aspect ratio (raw bits), idx: the
+// mode: ERigMove, pos: the car's place, angle: round the car in degrees, 180 = behind it, out: the rig, aim: ERigAim, entry: that of
+// its car, ctl: the car's frame, look: the inverse of that frame, aspect: the lens's aspect ratio (raw bits), idx: the
 // crash record.
 void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float angle, CMatrix *out, int aim, CB3ChildBody *entry,
                               float height, float distance, float fov, float aimDistance, CFlowShotCtl *ctl, CMatrix *look,

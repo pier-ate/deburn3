@@ -14,7 +14,7 @@ extern const float g_k388F08;
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 
-const float krPauseFade = 0.4f;
+const float krPauseFade = 0.4f;     // seconds that a change of the HUD's state takes (CB3HUD::SetState)
 
 #include "core/consts/smallranges.h"
 #include "core/consts/screen.h"
@@ -143,8 +143,9 @@ int g_hudMaxPools = 0;                                   // 0x004A1D40
 // FUNCTION: 0x00052ab0 ?Setup@CB3HUDManager@@QAE_NXZ
 // The ResetView loop must keep an index of its own (`j`).
 // Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
-// (setupStage == LOADSTEP_READY), resets the views, splits the screen for two players (side by side with the wide
-// bar, otherwise top / bottom), then creates the layout widgets and hides them all until a view gets another state.
+// (setupStage == LOADSTEP_READY), resets the views, splits the screen for two players (one above the other, or side
+// by side with m_splitSideBySide, which nothing sets), then creates the layout widgets and hides them all until a view gets
+// another state.
 bool CB3HUDManager::Setup()
 {
     int i;
@@ -447,7 +448,8 @@ void CB3HUDManager::Update(float dt)
 }
 
 // FUNCTION: 0x00053620
-// Brings up the widgets for driving on all views: called by the race's start (score.cpp), at most 1.4 seconds before it.
+// Brings up the widgets for driving on all views: called while the race has not started yet (score.cpp), from 1.4 seconds before
+// it, or with a standing start (RACESTATE_ROLLING) all the time.
 void __stdcall HudSetAllStates(CB3HUDManager *hud)
 {
     CONV_STACK(hud);
@@ -696,8 +698,8 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
 }
 
 // FUNCTION: 0x00053d20
-// Changes the HUD state, which decides the widgets on screen, and starts their fade. During a fade the new state waits
-// (`pending`); once the player's race is over, only HUDSTATE_RACE_OVER is accepted.
+// Changes the HUD state, which decides the widgets on screen, and starts their fade; to or from a crash the change is done in the
+// next frame, without one. During a fade the new state waits (`pending`); once the player's race is over, only HUDSTATE_RACE_OVER is accepted.
 void CB3HUD::SetState(int newState)
 {
     if (state == newState)

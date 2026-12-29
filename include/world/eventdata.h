@@ -29,7 +29,7 @@ struct CSlotCar;
 #else
 extern int g_nearRampKinds[];  // 0x007353E8
 #endif
-// 0x00125790 (src/traffic/carbody.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
+// 0x00125790 (src/traffic/wreckparts.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
 void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target);
 
 // The event's data, for the code that loads and updates it.
