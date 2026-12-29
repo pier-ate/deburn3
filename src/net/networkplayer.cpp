@@ -109,7 +109,7 @@ void HandleConnectStamp(int delivered, CNetMsgHeader *msg, CNetSession *session)
         player->m_live = true;
     }
 }
-void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
+void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (snapshotheaderhandler.cpp)
 
 // FUNCTION: 0x000ff090
 // Componentwise absolute value. Written in assembler because the intrinsic gives other code.
@@ -680,8 +680,8 @@ struct SSeqBlock
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
 // FUNCTION: 0x00100440 ?ResetForGame@CNetPlayer@@
-// Clears the player record to its idle state (called for each lobby slot and from Prepare). The loop that zeroes 0x40 words
-// must stay a loop, not a memset.
+// Clears the player's record to its idle state (called for all eight records by ResetNetworkTime, and from Prepare). The loop that
+// zeroes 0x40 words must stay a loop, not a memset.
 void CNetPlayer::ResetForGame()
 {
     m_gotHello = 0;
@@ -967,7 +967,8 @@ void CNetPlayer::CheckForNewMessages(unsigned short now)
 #undef ENTRY
 }
 
-// Receive handlers installed by RegisterMessages (src/net/snapshothandlers.cpp, sessionslots.cpp).
+// Handlers that RegisterMessages installs (src/net/joinhandlers.cpp, snapshotheaderhandler.cpp, snapshothandlers.cpp,
+// sessionslots.cpp).
 struct CNetMsgNATData;
 struct CNetMsgData;
 struct CNetMsgStartCountdown;
@@ -980,7 +981,7 @@ void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *s
 void HandleModeValueDelivered(int delivered,CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 struct CNetMsgPlayerResult;
-void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *session);       // 0xFDBA0 (snapshothandlers.cpp)
+void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *session);       // 0xFDBA0 (joinhandlers.cpp)
 
 // FUNCTION: 0x00100cd0 ?RegisterMessages@CNetPlayer@@
 // Registers the player's messages (type, the one to send, the one to receive into, size, handlers) in the original's order.
@@ -1451,7 +1452,7 @@ void CNetPlayer::ApplyBufferedUpdate(SReceivedCarMessage *e)
 }
 typedef char CheckSize_SPoseTail[sizeof(SPoseTail) == 0x30 ? 1 : -1];
 
-// 0xFF270 CMatrix::Orthonormalise (below; core/matrix.h)
+// 0xFF270 CMatrix::Orthonormalise (above; core/matrix.h)
 
 // The traffic car that an entry of m_trafficPoses moves, a CPoolCar (only the fields 0x1019B0 touches).
 struct SPoseCar
@@ -2133,7 +2134,8 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
 
 // FUNCTION: 0x00102b50
 // Forgets that the player's console was reached (m_live at +0x4B0, m_natState at +0x4F0), only while g_onlineMenus is set.
-// No direct callers.
+// It is CNetSession::m_addressHook (frontend/online/connecting.cpp), called when a message of the player has come from an address
+// other than the known one.
 void ClearPlayerLive(CNetPlayer *p)
 {
 #define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A

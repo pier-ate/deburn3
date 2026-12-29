@@ -101,8 +101,8 @@ enum ENatState                      // how far this console has come with reachi
 {
     NATSTATE_NEW        = 0,
     NATSTATE_LOOKING_UP = 1,        // asking for its address
-    NATSTATE_FOUND      = 2,        // the address is known, the first message is sent
-    NATSTATE_CONNECTED  = 3,
+    NATSTATE_FOUND      = 2,        // the address is known, the first message (NETMSGTYPE_CONNECT) is on its way
+    NATSTATE_CONNECTED  = 3,        // its receipt has come
     NATSTATE_FAILED     = 4,
     NATSTATE_NO_PLAYER  = 5         // an unused entry of the tables that the consoles send each other
 };
@@ -122,8 +122,9 @@ enum ENetPrepareStep                // CNetSession::m_phase and m_state0 between
     NETPREP_PEER_TABLE = 2          // m_state0
 };
 
-// A player in the online game (0x4DB0 bytes;eight live in the session at +0x9A60): the address, the messages to and from this
-// player and their state.
+// A player in the online game (0x4DB0 bytes; eight of them lie in the session at +0x9A60): the address, the messages to and from
+// this player and their state. The player at this console has none: his place in CNetSession::m_players is a null pointer, and what
+// the lobby knows of him is CNetSession::m_localPlayer.
 struct CNetPlayer
 {
     void        *vtable;                        // +0x00 0x003AC6E8
@@ -144,10 +145,10 @@ struct CNetPlayer
     int          m_natState;                    // +0x4F0 ENatState
     unsigned char m_gotHello;                   // +0x4F4 (set by the hello handler 0xFDB40)
     char         m_snapHeaderAcked;             // +0x4F5 the player confirmed our snapshot header
-    unsigned short m_newestStamp;                       // +0x4F6 newest stamp seen (0xFFFF = none)
+    unsigned short m_newestStamp;               // +0x4F6 stamp of the last snapshot block the player confirmed, 0xFFFF = none
     unsigned char m_snapHeaderReceived;         // +0x4F8 the player's snapshot header has come
     char         pad4f9[3];
-    int          m_snapshotOffset;                         // +0x4FC
+    int          m_snapshotOffset;              // +0x4FC where the last block of the player's snapshot went, -1 = none has come
     int          m_peerIds[8];                  // +0x500 how this console reaches the players: ids (-1 = none)
     int          m_peerStates[8];               // +0x520 and states (ENatState)
     int          m_sentPeerIds[8];              // +0x540 the two tables as last sent
@@ -155,8 +156,8 @@ struct CNetPlayer
     int          m_receivedPeerIds[8];          // +0x580 the player's own two tables, by message type 9
     int          m_receivedPeerStates[8];                   // +0x5A0
     CNetMsgHeader m_connectMsg;                 // +0x5C0 (type 6)
-    float        m_connectTime;                 // +0x5D0 its payload
-    unsigned char m_inGame;                        // +0x5D4
+    float        m_connectTime;                 // +0x5D0 when it was posted; it stands behind the message, which is sent without it
+    unsigned char m_inGame;                     // +0x5D4 the online event runs: cars are sent and received (set and cleared in onlinestage.cpp)
     char         m_loading;                     // +0x5D5 set while the world is loaded: nothing is sent or applied
     char         pad5d6[2];
     float        m_ping;                        // +0x5D8 round trip in milliseconds
@@ -175,9 +176,9 @@ struct CNetPlayer
     char         m_carMsgInData[0x230];
     CNetMsgHeader m_resultMsg;                  // +0xB78 (type 0xC) 0x48 bytes
     char         m_resultMsgData[0x38];
-    CNetMsgHeader m_helloMsg;                   // +0xBC0 (type 0xA)
-    CNetMsgHeader m_startMsg;                   // +0xBD0 (type 0xB) start of the countdown: the players and the time
-    SStartCountdown    m_peers;                       // +0xBE0 its payload
+    CNetMsgHeader m_helloMsg;                   // +0xBC0 (type 0xA) our greeting to the host: ready for the event
+    CNetMsgHeader m_startMsg;                   // +0xBD0 (type 0xB) when the event begins
+    SStartCountdown    m_peers;                 // +0xBE0 its payload (not m_peerIds, the consoles that can be reached)
     SNetTimeStampMsg m_pingMsg;                 // +0xC08 (type 0xD) our time
     SNetTimeStampMsg m_pingMsgIn;               // +0xC1C the player's time
     SNetTimeStampMsg m_pongMsg;                 // +0xC30 (type 0xE) the player's time sent back
@@ -233,7 +234,7 @@ struct CNetPlayer
     unsigned short m_lastReceiveStamp;          // +0x4D84 the network clock then, 0xFFFF = never
     char         pad4d86[2];
     int          m_lostTicks;                   // +0x4D88 ticks since the connection was lost, 0..60
-    bool         m_dropped;                     // +0x4D8C
+    bool         m_dropped;                     // +0x4D8C nothing heard of him: set at the start of a game, then after 180 ticks (UpdateReceive)
     unsigned char m_eventFlagsA[6];             // +0x4D8D per racer slot: what that racer did to one of ours,
     unsigned char m_eventFlagsB[6];             // +0x4D93 and what one of ours did to that racer (score/scorenet.h)
     unsigned char m_eventUsedCrashBreaker;               // +0x4D99 not a shunt: our player set off his crashbreaker (0x1176F0)
@@ -271,12 +272,14 @@ struct CNetPlayer
     bool SendSnapshotStep(const struct CSnapshotBuffer *snap, const void *data);   // 0x1024C0 (snap=EAX, this=ESI, data on the stack, ret 4)
 };
 
-// A player's place in the lobby (0x50 bytes; eight at session+0x30800, count at +0x30A80).
+// The result of a player at another console (0x50 bytes; eight at session+0x30800, count at +0x30A80). A record is taken when his
+// result message comes (HandlePlayerResult, 0xFDBA0), or for the results page if none came (AddMissingPlayers, 0x6B130). It has
+// nothing to do with a place in the lobby or in CNetSession::m_players.
 struct SNetSlot
 {
     int            id;              // +0x00 player id, -1 = free
     char           name[16];        // +0x04
-    // +0x14 to +0x43: the player's score as it was sent (SResultMsg, src/net/networkplayer.cpp)
+    // +0x14 to +0x43: the player's score as it was sent (SResultMsg, src/net/networkplayer.cpp); m_tag is always 1
     unsigned char  m_tag, isPursuer, retired, playerFinished;     // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C
@@ -289,8 +292,8 @@ struct SNetSlot
     int            cashBonus;            // +0x38
     unsigned char  crashPickups, scoreStolen;      // +0x3C
     char           pad3E[2];
-    int            crashTotal;            // +0x40
-    int            totalScore;            // +0x44
+    int            crashTotal;            // +0x40 of this event, -1 = no result has come
+    int            totalScore;            // +0x44 over all rounds
     int            m_48;            // +0x48 no reader found
     unsigned char  hasResult, resultShown;      // +0x4C
     char           pad4E[2];
@@ -313,11 +316,11 @@ typedef char CheckSize_CNetPlayer[sizeof(CNetPlayer) == 0x4DB0 ? 1 : -1];
 struct CNetSession
 {
     int            m_state0;                    // +0x00 step of PrepareManager: LOADSTEP_, NETPREP_PEER_TABLE
-    bool           m_active;                    // +0x04
+    bool           m_active;                    // +0x04 messages are sent and received
     bool           m_playersFinal;              // +0x05 the player list is complete (FinalisePlayerList)
     char           pad6[2];
-    CNetPlayer    *m_players[NET_MAX_PLAYERS];  // +0x08
-    int            m_numPlayers;                // +0x28
+    CNetPlayer    *m_players[NET_MAX_PLAYERS];  // +0x08 in the lobby's order; 0 = the player at this console
+    int            m_numPlayers;                // +0x28 with the one at this console
     CNetPlayer    *m_unusedPlayers[NET_MAX_PLAYERS];    // +0x2C the player objects that nobody uses
     int            m_numUnusedPlayers;          // +0x4C
     CNetPlayer    *m_previousPlayers[NET_MAX_PLAYERS];  // +0x50 the players before the list was made anew
@@ -325,20 +328,21 @@ struct CNetSession
     int            m_maxPlayers;                // +0x74 number of player objects
     int            m_localPlayerId;            // +0x78
     CNetTransport *m_transport;                 // +0x7C
-    int            m_hostPlayerId;              // +0x80
+    int            m_hostPlayerId;              // +0x80 the host during an event; in the menus it is asked from the lobby (GetHostId)
     int            m_outMsgSize;                // +0x84 size of one message buffer of m_out
     int            m_lastUpdateClock;                // +0x88 the network clock (its low 16 bits) at the last update
     unsigned char  m_gameId;                    // +0x8C stamped on every message; others are thrown away (SetGameID)
     char           pad8d[3];
-    void         (*m_addressHook)(CNetPlayer *player, DWORD address, DWORD oldAddress);     // +0x90 a player's address changed
-    void         (*m_ackHook)(int senderId, int type, int stamp);    // +0x94 a reliable message was confirmed
+    // +0x90 called when a player's message came from another address: ClearPlayerLive 0x102B50
+    void         (*m_addressHook)(CNetPlayer *player, DWORD address, DWORD oldAddress);
+    void         (*m_ackHook)(int senderId, int type, int stamp);    // +0x94 for each receipt of a reliable message; the game sets none
     char          *m_outMsgPool;                // +0x98 the message buffers of m_out
     int            m_outMsgPoolSize;            // +0x9C
     SNetOutEntry   m_out[32];                   // +0xA0 reliable messages on their way
     int            m_nextOut;                   // +0x320 where the search for a free one starts
     SNetSeen       m_seen[10];                  // +0x324 the last reliable messages that came
     int            m_nextSeen;                  // +0x39C next one to be overwritten
-    CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0, header-only messages
+    CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0 the receipts we send: ten for accepted, ten for refused messages
     CNATDataManager      m_natDataManager;                  // +0x4E0
     char           m_comms[0x91b8 - 0xfac];     // +0xFAC the start of a CNetComms (g_netComms, net/netvoice.h)
     struct VoipRefT *m_voip;                    // +0x91B8 CNetComms::m_voip
@@ -347,46 +351,50 @@ struct CNetSession
     CLobbyClient m_lobby;                       // +0x937C (0x57BCFC)
     char         m_buddies[0x9a18 - 0x937c - sizeof(CLobbyClient)];   // +0x984C a CBuddyClient, CRecentPlayers at +0x9970
     SLobbyPlayerInfo m_localPlayer;                // +0x9A18 what the lobby says about the local player
-    int          m_lobbyAddressParsed;                        // +0x9A50 (1 = address parsed)
+    int          m_lobbyAddressParsed;          // +0x9A50 1 = the players' addresses may be looked up (ParseLobbyAddress)
     bool         m_9A54;                        // +0x9A54 written, never read
-    bool         m_liveWarningShown;                        // +0x9A55
+    bool         m_liveWarningShown;            // +0x9A55 the main menu has shown its message about XBOX LIVE (shown once)
     bool         m_becameOwner;                 // +0x9A56 the local player owns the game that was entered
     char         pad9a57;
     unsigned short m_9A58;                      // +0x9A58 written, never read
     char         pad9a5a[6];
     CNetPlayer   m_playerPool[NET_MAX_PLAYERS]; // +0x9A60
-    CNetPlayer  *m_freePlayers[NET_MAX_PLAYERS];    // +0x307E0 pointers to them
-    SNetSlot     m_slots[NET_MAX_PLAYERS];      // +0x30800 (reset by 0x0FE520)
-    int          m_numSlots;                    // +0x30A80
+    CNetPlayer  *m_freePlayers[NET_MAX_PLAYERS];    // +0x307E0 pointers to all eight, in use or not (m_unusedPlayers has the free ones)
+    SNetSlot     m_slots[NET_MAX_PLAYERS];      // +0x30800 the results of the players at the other consoles
+    int          m_numSlots;                    // +0x30A80 how many have come
     int          m_phase;                       // +0x30A84 step of Prepare: LOADSTEP_, NETPREP_; messages go only with LOADSTEP_READY
     char         pad30a88[0x30d10 - 0x30a88];
-    char         m_clockPair[0x60];             // +0x30D10 a SNetMsgPair (cg1/netclock.h)
-    float        m_clockSamples[4];                    // +0x30D70 clock offset samples
-    int          m_numClockReplies;                       // +0x30D80
+    // +0x30D10 to +0x30D8F: a CNetClockSync (cg1/netclock.h), with which a client follows the host's clock; it begins like a
+    // SNetMsgPair and is also used as one.
+    char         m_clockPair[0x60];             // +0x30D10
+    float        m_clockSamples[4];             // +0x30D70 CNetClockSync::m_offset: by how much our clock was wrong the last times
+    int          m_numClockReplies;             // +0x30D80 CNetClockSync::m_replies
     char         pad30d84;
     unsigned char m_numClockSamples;                      // +0x30D85 number of samples in m_clockSamples
     char         pad30d86[0x30d90 - 0x30d86];
-    char         m_clockPairTable[8];           // +0x30D90 a CNetMsgPairTable: the owner's pairs, one per player
-    float        m_sessionClock;                       // +0x30D98 the session's clock in seconds; an event starts when it passes m_startTime (0xFDE90)
+    char         m_clockPairTable[8];           // +0x30D90 a CNetMsgPairTable: the host's pairs, one per player, with which it answers them
+    // +0x30D98 the session's clock in seconds, the same on every console once the clients have followed the host's
+    // (CNetClockSync::Update); an event starts when it passes m_startTime (0xFDE90)
+    float        m_sessionClock;
     int          m_numListed;                   // +0x30D9C players the lobby has named since the list was begun
-    int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 player ids, sorted; -1 = empty
-    int          m_lobbyHostId;                 // +0x30DC0 the host's player id in the lobby, -1 = none (g_hostPlayerId)
+    int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 all player ids, the host first, the same on every console: who is host after whom
+    int          m_lobbyHostId;                 // +0x30DC0 the host when the event was launched, -1 = none (g_hostPlayerId; UpdateLaunchGame 0xA1560)
     unsigned short m_keepAliveSentStamp;                     // +0x30DC4 clock when the last keep-alive message was sent
-    unsigned short m_hostHeardStamp;                     // +0x30DC6
-    bool         m_restartHostTimeout;                       // +0x30DC8
+    unsigned short m_hostHeardStamp;            // +0x30DC6 clock when the host was last heard; for a while it lies in the future (UpdateHostKeepAlive)
+    bool         m_restartHostTimeout;          // +0x30DC8 give the host ten seconds from now
     bool         m_connecting;                  // +0x30DC9 the link is being brought up (g_netConnecting)
     bool         m_30DCA;                       // +0x30DCA written, never read
     bool         m_quitting;                    // +0x30DCB set together with g_game.quit; written, never read
     bool         m_30DCC;                       // +0x30DCC written, never read
     char         pad30dcd[3];
-    unsigned     m_frameClockOffset;                       // +0x30DD0
-    int          m_numFramesDropped;                       // +0x30DD4
-    bool         m_countFramesDropped;                       // +0x30DD8
+    unsigned     m_frameClockOffset;            // +0x30DD0 network clock less the picture's clock when the counting began
+    int          m_numFramesDropped;            // +0x30DD4 no reader found
+    bool         m_countFramesDropped;          // +0x30DD8
     bool         m_onlineStage;                      // +0x30DD9 an online event runs, on every console (g_onlineStage; set and cleared in onlinestage.cpp)
-    bool         m_onlineMenus;                       // +0x30DDA
+    bool         m_onlineMenus;                 // +0x30DDA in the online menus (g_onlineMenus, net/sessionhost.h)
     char         pad30ddb;
-    int          m_numHello;                    // +0x30DDC players that sent their hello
-    int          m_clockBase;                   // +0x30DE0 the network clock when the game began, -1 = not yet (g_netClockBase)
+    int          m_numHello;                    // +0x30DDC players that sent their hello; when all have, the host sets the start
+    int          m_clockBase;                   // +0x30DE0 the network clock when the event began, -1 = not yet (g_netClockBase)
     float        m_startTime;                       // +0x30DE4 when the event begins, by the last accepted start message (0xFDE90)
     int          m_startOwner;                       // +0x30DE8 the player who started it
     bool         m_startReceived;                       // +0x30DEC a start message was accepted
@@ -401,13 +409,13 @@ struct CNetSession
     int          m_30E18;                       // +0x30E18 starts at 0x3C, never read
     void        *m_lookup;                       // +0x30E1C the block of the look-up that is running (SocketLookupNew), 0 = none
     int          m_lookupPlayerId;               // +0x30E20 the player it asks about, -1 = none
-    float        m_lookupTime;                   // +0x30E24 its time, for the limit of 15 seconds
+    float        m_lookupTime;                   // +0x30E24 when the last answer came; 15 s later the players found but not connected have failed
 
     void ResetMessages();
     void SortPlayerIds();
     bool IsHostAvailable(bool b);                    // 0x0FCC90 (this=ECX, b=DL)
     void SendHostKeepAlive();                          // 0x0FCBF0 (this=EAX)
-    void ResetNumFramesDropped();                          // 0x0FD400 (this=EDX)
+    void ResetNumFramesDropped();                          // 0x0FD400 (this=EDX): begins to count, from 0
     bool IsClockStable();                       // 0x0FE6F0 (this=EAX)
     SNetSlot *FindSlot(int id);                 // 0x0FE590 (this=ESI, id=EDI)
     void ResetSlots();                          // 0x0FE520 (this=EDI)
@@ -419,23 +427,23 @@ struct CNetSession
     void Construct();                          // 0x0FC420 (this=EAX; called by CB3Game::Init)
     void Update();                          // 0x0FC710 (this=ESI; called by CB3Game::UpdateCurrent)
     void ClearPendingMessages(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): forgets the messages of every player that are under way
-    void StartSendBurst();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3
+    void StartSendBurst();                          // 0x0FE5C0 (this=ECX): the next three car messages go out at once (m_sendBurst)
     void AddBufferedReliableMessage(int playerId, const unsigned char *data, int size);   // 0x1B80C0 (this=EAX, ret 0xC): puts a reliable message for the player into the next free entry of m_out, unless an identical one waits there
     void ClearBufferedMessages();                         // 0x1B81B0 (this=ECX): resets the 32 outgoing message entries
     void AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8270 (this=EBX, msg=ECX, ret 8): sends the receipt of a reliable message (NETMSGREL_ACK) from the first free one of m_sessionMsgs[0..9]
     void ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8): the same for a refused message (NETMSGREL_NACK), from [10..19]
     bool CheckForNack(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4)
     void FinalisePlayerList();                         // 0x1B86A0 (this=ESI): releases the players of the old list who are not in the new one
-    void RegisterPlayer(int id, int address, int port, int race);  // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes the player's object of the old list, or an unused one
+    void RegisterPlayer(int id, int address, int port, int race);  // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes the player's object of the old list, or an unused one; address: the text's pointer
     bool MessageIsDuplicate(CNetMsgHeader *msg);       // 0x1B8390 (this=EAX, msg=EDX): true if a reliable message was already received (duplicate filter)
     bool CheckForAck(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): true for a receipt; the message it is for is done
-    void ClearSeenMessages();                         // 0x1B8750 (this=EAX)
+    void ClearSeenMessages();                         // 0x1B8750 (this=EAX): forgets which reliable messages have come (m_seen)
     void SendMessages();                         // 0x1B7EB0 (this on the stack, ret 4)
     void ReceiveMessages();                         // 0x1B7EF0 (this on the stack, ret 4): drains the transport's receive queue (caller 0xFC8B1)
     // Called by the online front-end screens.
     void ClearAllPlayers();                         // 0x1B7CC0 (this=ESI): releases every player
-    void Release();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players
-    void ResetNATStatusData();                          // 0x0FDAC0 (this=EDI): clears the players' flags, resets the 8 message slots
+    void Release();                          // 0x0FC9F0 (this=EDI): ends the session: voice chat, look-up, players, lobby and link
+    void ResetNATStatusData();                          // 0x0FDAC0 (this=EDI): forgets how the players are reached; the search for addresses begins anew
     void ConstructManager(const int *ids, int base, int total, int stride, int count);   // 0x1B7460 (this=EDI, count=EAX, ids=ECX, 3 stack args, ret 0xC): resets the session for `count` players and the 32 entries, then 0x4E0 link Init
     void DestructManager();                         // 0x1B79C0 (this=EAX): clears the player tables; LOADSTEP_DESTROYED
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
@@ -445,7 +453,7 @@ struct CNetSession
     void SetNewHost(int id);                    // 0x0FCD60 (this=ESI, id=EAX)
     int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id
     bool PrepareSyncTime();                          // 0x0FCB90 (this=EAX; returns true): starts to match the consoles' clocks for an event
-    void ResetNetworkTime();                          // 0x0FE410 (this=EAX): clears the clock/lobby state
+    void ResetNetworkTime();                          // 0x0FE410 (this=EAX): ready for a new game: clears the clock, the start of an event, every player's record and the results
     int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none
     bool Prepare(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4)
     // 0x1B7A40 (this=EAX, addressHook=ECX, link=EDI, two stack arguments, ret 8): starts the
@@ -455,7 +463,7 @@ struct CNetSession
     void RebuildPlayerList();                          // 0x0FD6B0 (this=EAX)
     CNetSession();                              // 0x0FC3D0 (this=EBX): constructs the link's, the lobby's and the players' (vtables of the link, lobby and 8 player records)
     CNetPlayer *FindPlayer(int id);             // 0x1B7E70 (this=EDI, id=EBX): the player with `id` (null for the local id)
-    void SendExplodedTraffic(unsigned char b);          // 0x10C5B0 (this=EDI, b=DL): sets +0x4DA0 = 5 and +0x4D9C = b on every player
+    void SendExplodedTraffic(unsigned char b);          // 0x10C5B0 (this=EDI, b=DL): the next five car messages to every player name b, the traffic car we blew up
 };
 
 // 0x0045B9C0 g_pal50Hz is declared in input/options.h.

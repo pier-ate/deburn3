@@ -52,7 +52,8 @@ struct CNetMsgData : CNetMsgHeader
 };
 
 // FUNCTION: 0x000fe170
-// Copies a snapshot block into the shared buffer, once per newer offset from the sender.
+// Copies a block of the snapshot (the recording of the best crash, sent by the player who had it) into the shared buffer. Only a
+// block that lies behind the last one is taken, which also leaves out one that comes twice.
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 {
     CNetPlayer *player = FindSender(session, msg->senderId);
@@ -115,6 +116,7 @@ void HandleSnapBlockDelivered(int delivered, CNetMsgHeader *msg, CNetSession *se
 }
 
 // FUNCTION: 0x000fe2c0
+// A player tells which other consoles he can reach; the lobby reads it from his record.
 void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session)
 {
     if (msg->senderId != session->m_localPlayerId) {

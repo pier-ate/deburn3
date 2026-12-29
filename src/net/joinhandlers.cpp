@@ -1,4 +1,5 @@
-// Handlers of messages of an online game: a player's greeting, the results of a player, and the start of an event.
+// Handlers of three reliable messages of an online game: a player's greeting before the event, the start of the event, and the
+// results of a player after it (nothing about joining a game, in spite of the file's name).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -49,6 +50,8 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 #include "game/snapshotin.h"        // g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
 
 // FUNCTION: 0x000fdb40
+// A player is ready for the event (the host gets this): counted once a player. When all have said it the host names the time of
+// the start (UpdateWaitInitCountdownHost, gamemodes/onlinemode.cpp).
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
     CNetPlayer *player = FindSender(session, msg->senderId);
@@ -61,8 +64,7 @@ void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 extern int g_netClock;                  // 0x004A1D84
 
 // --- HandlePlayerResult (0xFDBA0) -------------------------------------------------------------
-// The results of a player arrive: a slot record for them, and the scores of the crash modes. Views of objects whose real
-// types are not recovered yet.
+// Views of objects whose real types are not recovered yet.
 struct SResultMsg;
 struct SResultRec;
 void PackResult(SResultMsg *m, const SResultRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/networkplayer.cpp)
@@ -77,7 +79,7 @@ struct CNetMsgPlayerResult : CNetMsgHeader
 
 #include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
 
-// The rules of the game mode that runs; in the online crash modes, whose results come here, a COnlineJointCrashMode.
+// The rules of the game mode that runs. The members of COnlineJointCrashMode are read only where the kind of the mode was tested.
 static __forceinline COnlineJointCrashMode *Mode() { return (COnlineJointCrashMode *)g_session->mode; }
 // The stage's track, as the two halves ApplyPendingProfile gets.
 static __forceinline const int *StageTrack() { return (const int *)&g_session->setup.track; }
@@ -99,8 +101,9 @@ static __forceinline void ModeMoveScore(int sub, int add)
 #define RACER() ((CRacer *)p->m_race)
 
 // FUNCTION: 0x000fdba0 HandlePlayerResult
-// The results of a player arrive (probably of one who has finished a crash event): gives the player a slot, copies the message into the
-// record of the player's racer, adds up the score with its multiplier and, in the online crash modes, tells the profile.
+// The results of a player arrive, which every console sends to every other at the end of an event (UpdateSendResults 0x2A720):
+// takes a record in the table of results, copies the message into the player's racer, adds up the score with its multiplier
+// and, in the online crash modes, tells the profile.
 // Mode() must be read anew at each use, and `n` just before m_numSlots is counted up.
 void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *session)
 {

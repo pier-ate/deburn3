@@ -443,6 +443,30 @@
     "sha256": "88ece2a17d7f27bb7ba722c0a5a21346924d23fe749c0b14c84ce144ebadfb16",
     "evidence": "Every member compared with options.cpp and its users elsewhere, and the comments completed. m_33, m_37 and m_38 stay flagged because nothing reads them; the writer of m_37 is named. Second reader (rvx): the members compared with options.cpp and SGameOptions (game/savegame.h), and the same search for references to 0x4AE1D3, 0x4AE1D7 and 0x4AE1D8. Holds."
   },
+  "include/net/ipoctets.h": {
+    "sha256": "050532d6079dfcc3bd6f8fae05c1e19076fdab45b612fb21959a2c03d9ad0fbc",
+    "evidence": "Compared with its three users named in the heading (IpToString, CNetPlayerAddr::SetAddress, CNetPlayer::SendMessages): all print the four octets with \"%d.%d.%d.%d\", the top one first. Second reader (rvz): read with ipaddress.cpp and playeraddress.cpp; the order of the numbers and the heading hold."
+  },
+  "include/net/netmsg.h": {
+    "sha256": "0a7b5cf9350744094ceafafa0f6f4e57ab817113d4adf007f6f908a79b021a4c",
+    "evidence": "Followed each message type from the place that posts it to its handler and compared the header's flags with the sending, the receipts and the repeats in cg1/online/netpeers.cpp. Corrected: a message is marked until it is sent or read, not only until it is read; START carries a time and not the beginning of a countdown; the network clock's 0xFFFF means no stamp, not a stopped clock. Second reader (rvz): compared the types with the handlers in joinhandlers.cpp and snapshothandlers.cpp and NETMSG_PENDING with its writer 0x1B6E10; holds."
+  },
+  "include/net/netvoice.h": {
+    "sha256": "09ef4d186388b55a4135ca8e2ebde6e8f1411ac82a87b2d4a31aa71f48002523",
+    "evidence": "Compared the members and the lists of modes, icons and states with voicepeers.cpp, voicemode.cpp, voiceinit.cpp and the lobby page that shows them. Second reader (rvz): the object has 0x82FC bytes, not 0x8300 (0xFAC + 0x82FC = 0x92A8, where the Xbox Live link begins), and 0xFC420 is CNetSession::Construct, not the constructor, which is 0xFC3D0. Both corrected."
+  },
+  "include/net/networkplayer.h": {
+    "sha256": "9d3c0c4e2a3a6826961fdced95b59b321938abecc7478b1fcf8034fcfc303aa9",
+    "evidence": "Compared the virtual functions with networkplayer.cpp, where the vtable 0x3AC6E8 has its bodies, and with callers in netsession.cpp, joinhandlers.cpp and afterrace.cpp; the heading's reason for a second declaration of the record is right. Second reader (rvz): the constructor 0xFC3D0 does build eight records of 0x4DB0 bytes from +0x9A60, as the heading says; holds."
+  },
+  "include/net/recentplayers.h": {
+    "sha256": "d83166f3e1bd4cae5c4483feb39f7e89359e21bf05bbe134a95cb6bb254c5144",
+    "evidence": "Compared the ten names and the count with the copy of the struct in recentplayers.cpp, with CNetSession::Prepare, which clears them, and with the lobby callback 0xFD490, which adds a name. Nothing changed. Second reader (rvz): the layout agrees with Add at 0xFEF30 in recentplayers.cpp (ten names of 16 bytes, the count at +0xA0); holds."
+  },
+  "include/net/sessionhost.h": {
+    "sha256": "8e99a66c41e4257bd15c7bb2e10b7d011ca6d8dc19c9d175e75d8badd450038f",
+    "evidence": "Compared the inline test with IsGameOwner and GetHostId and followed g_onlineMenus and g_onlineStage to the places that set them (onlinestage.cpp and the online menus). The heading's description holds; nothing changed. Second reader (rvz): the functions named with addresses exist and use it (0x28310, 0x288A0, 0x2A440, 0x1ADF0, 0x8AFF0); it has more users in the lobby screens, so the list is one of examples; holds."
+  },
   "include/physics/impactbody.h": {
     "sha256": "46cbaeb64e999122de940a8342506b5b1de591664899a131b94554f1bc61de2b",
     "evidence": "Read together with contactimpulse.cpp: the three members are all that ContactImpulse2 reads, and their offsets are those of the colliding body (matrix at +0x204 and mass at +0x1F0, as in traffic/carview.h and vehicle/carfields.h). Second reader (rvd): corrected the comment about the include: carview.h does have an include guard, and CMat3 is defined in core/mat3.h, which it brings. Names changed since (rn2): vtcar -> collidingbody, nothing else."
@@ -1446,6 +1470,74 @@
   "src/input/rumbletuning.cpp": {
     "sha256": "42ea420e4bfdafacda62940f53806d51c3878b079c44a5beb737d605eaaf96d3",
     "evidence": "The places in the code that name each of the 47 variables were listed by a search through the executable: 11 have no reader (four of Chain, four of Surface, the kerb's amount and fade, the menu test), and the file now says so. Types and units compared with the readers in menuinput.cpp. Second reader (rvx): the references to all 47 addresses counted in the executable: 11 have only the two that register and unregister them, the ones that the file names. Holds."
+  },
+  "src/net/acosdeg.cpp": {
+    "sha256": "f058950443901c49d504f419d675f5d097c007c7bd796682da27a38d5aaef747",
+    "evidence": "Read whole; the formula is 90 degrees less the arc tangent of c over the root of 1 - c*c, thus the arc cosine in degrees. The heading says rightly that this is no network code and why it stands here. Second reader (rvz): its calls in the original are 0x118BA8 and 0x12A60D, both outside the network code; holds."
+  },
+  "src/net/ipaddress.cpp": {
+    "sha256": "d1eb1d385ebb54f8f5aabaec04ba1775f5742e34714709059ff65acef53ccfc4",
+    "evidence": "Read whole; both directions put the first number into the top byte, and the callers in the session and the link pass and expect that order. Nothing changed. Second reader (rvz): read both functions again against ipoctets.h, which takes the numbers out in the same order; holds."
+  },
+  "src/net/netmsggamemodestatus.cpp": {
+    "sha256": "a31a273f7aa3d238c7fb942ca1ac00dd47794813cef2c7ab299150610205063f",
+    "evidence": "Read whole; compared the record at +0x1640 with CNetPlayer, the four posting places with the game modes, and followed the byte through its handler to SetGameModeStatusMessageArrived. Nothing changed. Second reader (rvz): listed the calls in the original: 0x27FF2, 0x280B2, 0x286D2 and 0x2B7A2, four as said; holds."
+  },
+  "src/net/netmsgvoicestate.cpp": {
+    "sha256": "b17461b396d75da091497058504d64aeaeb7d2ab4c13aae1939d1a29de626849",
+    "evidence": "Read whole; compared the record at +0xC58 with CNetPlayer and the only caller 0x9FBCA in lobbypage.cpp, which derives the state from the icon of 0x1044E0, as the comment says. Nothing changed. Second reader (rvz): the call at 0x9FBCA is the only one in the original; holds."
+  },
+  "src/net/normalisefast.cpp": {
+    "sha256": "6812b08e737ac1ed5485d45b337bfab4fd3a30abd2321feb140945c46c03cd29",
+    "evidence": "Read whole; followed the shuffles: the sum of the squares of three components, the fast inverse root, which is both used and returned. It is no network code. Second reader (rvz): the camera does not use it: all eight calls in the original stand in trafficaudio.cpp (0x146669 to 0x1470BD) and vehiclesoundset.cpp (0x149EDD). Corrected."
+  },
+  "src/net/playeraddress.cpp": {
+    "sha256": "0240f32a78a7f685c67dab36b3aa2eaf288be0e95aad8826822f2904ec55637a",
+    "evidence": "Read whole; worked through SeqDiff for stamps on both sides of the wrap and compared the address fields with CNetPlayer (+0x14, +0x24) and the callers that set them. Second reader (rvz): read the file again with the fields of CNetPlayer in netsession_min.h and the 16-bit stamps with 0xFFFF as none; the comments hold."
+  },
+  "src/net/recentplayers.cpp": {
+    "sha256": "ed556c32a9695eb5b186ce7d031d2c5c00d946b9e329c90427fa7f82eb20ae71",
+    "evidence": "Read whole, with the callers of the test for finished players and the lobby callback that adds a name. +0x16D8 of the player's racer was found to be progress.finalScore.finishReason of CRacer; the comment now says so, and that this struct is a view of the racer. Second reader (rvz): the callers 0x6A921, 0x88247 and 0xE4E46 are right; added that a player met again keeps his place in the list, as Add returns at once for a name it has."
+  },
+  "src/net/redteamcount.cpp": {
+    "sha256": "0e11be809e5217ae4d3266f3b0bd14ae9496677b0c25761f5bed31752097d265",
+    "evidence": "Read whole; CountPlayer is the callback of the lobby client's ForAllPlayers and counts the players and those with flag bit 1, which the lobby page has as PARAM_RED_TEAM. The remarks on constants without a reader stay as they are. Second reader (rvz): 'fewer than half' was not true for odd numbers: half is rounded down (0xFEECC, compared at 0xFEED1), so one red player of three gives false; corrected, with what the lobby page uses it for (0x9F2A7)."
+  },
+  "src/net/resetmessages.cpp": {
+    "sha256": "3127ad43e1deea793ae393ac81fc038ef4f3f99d508779e685ab83c6317f1463",
+    "evidence": "Read whole; compared the two slot tables with CNetPlayer::RegisterMessages, which fills them (a type may have no record for receiving, hence the test). The heading spoke of the session as well, which is in sessionreset.cpp; corrected. Second reader (rvz): read with sessionreset.cpp, which calls it for every player, and with the tables' use in networkplayer.cpp; holds."
+  },
+  "src/net/rotationmaths.cpp": {
+    "sha256": "ada6193fd2213a677e2bd04e2b1226353fe22e00a0971dd44b0e6d86915dc312",
+    "evidence": "Holds only includes of header constants. Disassembled 0x2B8520, which stores such a constant, and checked that the vector and matrix functions from 0xFF0E0 on stand in networkplayer.cpp; the heading says \"probably\", which is what the order can show. Second reader (rvz): read again; the heading claims no more than the order of the addresses shows; holds."
+  },
+  "src/net/sessionreset.cpp": {
+    "sha256": "b92f9c3cce5fbf03e78c14ff1c24f088fdd67af3e38a47e2bcf4ec3a8a65dedf",
+    "evidence": "Read whole; compared the two loops with the use of m_sessionMsgs in netpeers.cpp: ten receipts for accepted and ten for refused messages. The old comment, that the order of the stores changes at message 11, described the compiler and had the wrong number; replaced. Second reader (rvz): the comment left out that the function also empties the send buffer and stops the exchange (m_active) until LobbyPlayerCallback in netsession.cpp sets it again; added."
+  },
+  "src/net/snapshothandlers.cpp": {
+    "sha256": "870e7d084e1600b058e489f14dc534cbfb83a4ee4b15db16b0783723bab2d209",
+    "evidence": "Read whole and followed the snapshot from CNetPlayer::SendSnapshotStep through the header, the blocks and their receipts to the buffer. The two receipt handlers do not look at `delivered`, as the heading says. Added that only a block behind the last one is taken and what the NAT data is for. Second reader (rvz): the snapshot was called the host's; it comes from the player with the best crash (m_replayPlayers[0], onlinemode.cpp:747-788), who need not be the host. Corrected."
+  },
+  "src/net/snapshotheaderhandler.cpp": {
+    "sha256": "ecbaf897bd5780406a4f4a733f769a8377b373d8cbd6ef8e2655064974873acb",
+    "evidence": "Read whole; compared the handler with the sender of the header in networkplayer.cpp (SendSnapshotStep), which sends the same 0x18 words. Second reader (rvz): it was called a race's snapshot; the only call of SendSnapshotStep (0x2ADEB, UpdateSyncReplay) belongs to the Crash Party, where the recording of the best crash is passed round. Corrected in the heading and at the struct."
+  },
+  "src/net/sortplayerids.cpp": {
+    "sha256": "e0f8a1242710b21c7ea11057d7166a10351faa3361175162ef36c73fcb2d6738",
+    "evidence": "Read whole; worked through the comparison for the host, ids above and ids below him, and followed the list to NextRanked in netsession.cpp, which chooses the next host from it. The heading describes the order rightly. Second reader (rvz): read with UpdateHostKeepAlive (0xFCE80), which compares two hosts by their places in the same list (+0x30DA0); holds."
+  },
+  "src/net/voiceinit.cpp": {
+    "sha256": "47319e5a7f2bf38b89acfcfb3d3675d5d5fd091b2dbe1f89f68533e1de720ce4",
+    "evidence": "Read whole and compared with the disassembly of 0x104440 (the pad that drives the menus, or -1, and the start of the voice module). It agrees with the source and the comments; nothing changed. Second reader (rvz): looked up its caller, 0xA5553, and read the file again; holds."
+  },
+  "src/net/voicemode.cpp": {
+    "sha256": "0075f0c69b6bbc1d51fc62a88801da75fcb0d65676be94d6aa5f11aa2e9cad29",
+    "evidence": "Read whole; checked for each mode which of loudspeaker and headset is switched and that only a choice that is not automatic goes to m_voiceModeWanted, as the comment says. Nothing changed. Second reader (rvz): the option 'spkr' goes through 0x24278D to 0x242060 in the voice module, as the modes' comments suppose; holds."
+  },
+  "src/net/voicepeers.cpp": {
+    "sha256": "9c67a7af860cf62bc8638e47190cdd249aee62941dd582a20b721c3520972a29",
+    "evidence": "Read whole; compared the status bits with the voice module's constants and followed the icon to its caller at 0x9FBA5. Corrected: the caller does not send the icon, it makes a VOICESTATE_ of it and sends that. Second reader (rvz): the disassembly of 0x1044E0 tests bit 0x40 and then 0x10 of VoipLocal and gives the icons as written, and the voice module sets 0x40 at 0x241FFE and clears it at 0x24201E; the writer of 0x10 was not found, so its meaning rests on the library's constant."
   },
   "src/physics/partdebugdraw.cpp": {
     "sha256": "3a2ee6d3b58d92b7fe7f47090251bf6c65727f33dce36b3df010821c7a9128cc",

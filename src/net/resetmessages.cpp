@@ -1,4 +1,5 @@
-// Message-state reset for the online session and its players.
+// Clearing the messages of one player: those to him and those from him, of every registered type. The session's own are
+// cleared in sessionreset.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

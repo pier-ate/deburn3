@@ -1,6 +1,9 @@
 // Network message slots: small fixed-layout records, most of them in the player's record (CNetPlayer, from
-// +0x5C0 on: +0x1640 the game mode's, +0xC58 the voice state's ...). Byte 0 holds the slot flags; bit 0 means "a message
-// is pending" (set by the poster, cleared once the message is consumed).
+// +0x5C0 on: +0x1640 the game mode's, +0xC58 the voice state's ...). Such a record is filled in place and marked NETMSG_PENDING;
+// CNetSession::PostUpdate sends what is marked once a frame. A message that comes is copied into a second record of the player,
+// marked too until somebody has read it, or, if it is reliable, goes to a handler at once.
+// A message without NETMSGREL_RELIABLE is sent once and may be lost. A reliable one is copied to CNetSession::m_out and sent
+// again and again, more than ten ticks apart, until the other console's receipt comes (cg1/online/netpeers.cpp).
 #ifndef NET_NETMSG_H
 #define NET_NETMSG_H
 
@@ -30,14 +33,14 @@ enum ENetMsgType
     NETMSGTYPE_CONNECT     = 0x06,      // the first message; only its arrival counts
     NETMSGTYPE_CAR         = 0x08,      // where the player's car is
     NETMSGTYPE_PEERS       = 0x09,      // which consoles this one can reach
-    NETMSGTYPE_HELLO       = 0x0A,
-    NETMSGTYPE_START       = 0x0B,      // when the countdown starts
+    NETMSGTYPE_HELLO       = 0x0A,      // to the host before an event: this console is ready and its clock agrees with his
+    NETMSGTYPE_START       = 0x0B,      // the time at which the event begins (SStartCountdown)
     NETMSGTYPE_RESULT      = 0x0C,      // the player's result
-    NETMSGTYPE_PING        = 0x0D,
-    NETMSGTYPE_PONG        = 0x0E,
-    NETMSGTYPE_KEEP_ALIVE  = 0x0F,
-    NETMSGTYPE_NEW_HOST    = 0x10,
-    NETMSGTYPE_VOICE_STATE = 0x11,
+    NETMSGTYPE_PING        = 0x0D,      // the sender's time
+    NETMSGTYPE_PONG        = 0x0E,      // the same time sent back, which gives the round trip
+    NETMSGTYPE_KEEP_ALIVE  = 0x0F,      // the host is still there
+    NETMSGTYPE_NEW_HOST    = 0x10,      // the host is gone: names the new one
+    NETMSGTYPE_VOICE_STATE = 0x11,      // the sender's voice chat, for the lobby's table (VOICESTATE_)
     NETMSGTYPE_SNAP_HEADER = 0x12,      // the replay of the winner: its header, then its blocks (vehicle/snapshotbuffer.h)
     NETMSGTYPE_SNAP_BLOCK  = 0x13,
     NETMSGTYPE_MODE_STATUS = 0x14       // the state of the game mode (CNetMsgGameModeStatus)
@@ -52,7 +55,7 @@ struct CNetMsgHeader
     char           type;        // +0x03 NETMSGTYPE_, -1 = none
     int            senderId;         // +0x04 the sender's player id (CNetPlayer::SendMessages), -1 = none
     int            receiverId;         // +0x08 the receiver's player id, -1 = none. Both stay as they are in a receipt
-    unsigned short stamp;       // +0x0C network clock when posted (16-bit, wraps; see SeqDiff)
+    unsigned short stamp;       // +0x0C the low 16 bits of g_netClock when posted, 0xFFFF = none
     short          padE;        // +0x0E
 
     // Must keep the order of the assignments (0xFBEF4, 0xFBF89).
@@ -68,8 +71,10 @@ struct CNetMsgHeader
     }
 };
 
-// 16-bit network clock (low word; 0xFFFF = not running). Compared with SeqDiff and
-// the 0x5555/0xAAAA window tests of the receive handlers (0xFE230).
+// The network clock: counts the game's steps on this console, 50 or 60 a second (game/gameobj.cpp). The consoles' clocks have nothing
+// in common; an event counts from CNetSession::m_clockBase. Most stamps are its low 16 bits, in which 0xFFFF means "none", so a
+// clock that stands there is sent as 0. Such stamps wrap: one below 0x5555 is newer than one above 0xAAAA (SeqDiff, or
+// written out at each use).
 extern int g_netClock;          // 0x004A1D84
 
 #endif

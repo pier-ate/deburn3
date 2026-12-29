@@ -14,8 +14,8 @@
 // FUNCTION: 0x001044C0 ?HasHeadset@CNetComms@@
 HEADER_INLINE(bool CNetComms::HasHeadset())
 
-// The icon of the local player's voice chat (VOICEICON_); the caller (0x9FBA5) sends it to the others as the voice state
-// (net/netmsgvoicestate.cpp).
+// The icon of the local player's voice chat (VOICEICON_). The caller (0x9FBA5, frontend/online/lobbypage.cpp) makes a VOICESTATE_
+// of it and sends that to the others (net/netmsgvoicestate.cpp).
 // FUNCTION: 0x001044E0
 int CNetComms::GetVoiceIcon()
 {

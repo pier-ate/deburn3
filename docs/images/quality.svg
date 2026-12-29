@@ -42,8 +42,8 @@
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="818" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#3fb96b"/>
 <text x="831.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Readability review</text>
-<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">35.5%</text>
-<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">455 reviewed</text>
+<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">37.3%</text>
+<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">478 reviewed</text>
 <text x="831.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">files read in full by somebody who</text>
 <text x="831.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">recorded what they followed</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#3fb96b"/>
@@ -1163,38 +1163,38 @@
 <rect x="522" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/takedownslots.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="834" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="858" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Network play</text>
-<text x="1053.0" y="858" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">27 of 31 clear, 0 reviewed</text>
+<text x="1053.0" y="858" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">27 of 31 clear, 23 reviewed</text>
 <rect x="746" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/dirtysock_min.h: nothing found</title></rect>
-<rect x="760" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/ipoctets.h: nothing found</title></rect>
-<rect x="774" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/netmsg.h: nothing found</title></rect>
+<rect x="760" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/ipoctets.h (reviewed): nothing found</title></rect>
+<rect x="774" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/netmsg.h (reviewed): nothing found</title></rect>
 <rect x="788" y="870" width="11" height="11" rx="2" fill="#d98a3b"><title>include/net/netsession_min.h: 10 members</title></rect>
-<rect x="802" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/netvoice.h: nothing found</title></rect>
-<rect x="816" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/networkplayer.h: nothing found</title></rect>
-<rect x="830" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/recentplayers.h: nothing found</title></rect>
-<rect x="844" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/net/sessionhost.h: nothing found</title></rect>
-<rect x="858" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/acosdeg.cpp: nothing found</title></rect>
-<rect x="872" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/ipaddress.cpp: nothing found</title></rect>
+<rect x="802" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/netvoice.h (reviewed): nothing found</title></rect>
+<rect x="816" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/networkplayer.h (reviewed): nothing found</title></rect>
+<rect x="830" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/recentplayers.h (reviewed): nothing found</title></rect>
+<rect x="844" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/sessionhost.h (reviewed): nothing found</title></rect>
+<rect x="858" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/acosdeg.cpp (reviewed): nothing found</title></rect>
+<rect x="872" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/ipaddress.cpp (reviewed): nothing found</title></rect>
 <rect x="886" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/joinhandlers.cpp: nothing found</title></rect>
 <rect x="900" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/netmsgblocks.cpp: nothing found</title></rect>
 <rect x="914" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/netmsgdata.cpp: nothing found</title></rect>
-<rect x="928" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/netmsggamemodestatus.cpp: nothing found</title></rect>
-<rect x="942" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/netmsgvoicestate.cpp: nothing found</title></rect>
+<rect x="928" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/netmsggamemodestatus.cpp (reviewed): nothing found</title></rect>
+<rect x="942" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/netmsgvoicestate.cpp (reviewed): nothing found</title></rect>
 <rect x="956" y="870" width="11" height="11" rx="2" fill="#d98a3b"><title>src/net/netsession.cpp: 12 members, 2 raw offsets</title></rect>
 <rect x="970" y="870" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/net/networkplayer.cpp: 1 members, 3 short names</title></rect>
-<rect x="984" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/normalisefast.cpp: nothing found</title></rect>
-<rect x="998" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/playeraddress.cpp: nothing found</title></rect>
-<rect x="1012" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/recentplayers.cpp: nothing found</title></rect>
-<rect x="1026" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/redteamcount.cpp: nothing found</title></rect>
-<rect x="1040" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/resetmessages.cpp: nothing found</title></rect>
-<rect x="746" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/rotationmaths.cpp: nothing found</title></rect>
-<rect x="760" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/sessionreset.cpp: nothing found</title></rect>
+<rect x="984" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/normalisefast.cpp (reviewed): nothing found</title></rect>
+<rect x="998" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/playeraddress.cpp (reviewed): nothing found</title></rect>
+<rect x="1012" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/recentplayers.cpp (reviewed): nothing found</title></rect>
+<rect x="1026" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/redteamcount.cpp (reviewed): nothing found</title></rect>
+<rect x="1040" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/resetmessages.cpp (reviewed): nothing found</title></rect>
+<rect x="746" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/rotationmaths.cpp (reviewed): nothing found</title></rect>
+<rect x="760" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/sessionreset.cpp (reviewed): nothing found</title></rect>
 <rect x="774" y="884" width="11" height="11" rx="2" fill="#d98a3b"><title>src/net/sessionslots.cpp: 3 members, 16 bare numbers</title></rect>
-<rect x="788" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/snapshothandlers.cpp: nothing found</title></rect>
-<rect x="802" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/snapshotheaderhandler.cpp: nothing found</title></rect>
-<rect x="816" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/sortplayerids.cpp: nothing found</title></rect>
-<rect x="830" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/voiceinit.cpp: nothing found</title></rect>
-<rect x="844" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/voicemode.cpp: nothing found</title></rect>
-<rect x="858" y="884" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/voicepeers.cpp: nothing found</title></rect>
+<rect x="788" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/snapshothandlers.cpp (reviewed): nothing found</title></rect>
+<rect x="802" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/snapshotheaderhandler.cpp (reviewed): nothing found</title></rect>
+<rect x="816" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/sortplayerids.cpp (reviewed): nothing found</title></rect>
+<rect x="830" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/voiceinit.cpp (reviewed): nothing found</title></rect>
+<rect x="844" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/voicemode.cpp (reviewed): nothing found</title></rect>
+<rect x="858" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/voicepeers.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="844" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="868" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">AI drivers</text>
 <text x="354.3333333333333" y="868" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">12 of 23 clear, 22 reviewed</text>

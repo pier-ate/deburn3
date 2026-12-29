@@ -1,4 +1,4 @@
-// 0x104410: receive side of a variable-length net message (payload size at +0x10, data at +0x18).
+// 0x104410: receiving a block of a snapshot, a message of variable length (payload size at +0x10, data at +0x18).
 // The start-up of the voice chat, 0x104440, stands behind it in memory (voiceinit.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

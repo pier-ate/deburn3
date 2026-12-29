@@ -18,11 +18,11 @@
 #include <string.h>
 #include "net/netsession_min.h"
 
-// Per-player race state reached through CNetPlayer +0x6F0.
+// The player's racer (CRacer, vehicle/racer.h), reached through CNetPlayer::m_race. Only the one field that is read here.
 struct CNetRaceState
 {
     char pad[0x16d8];
-    int  finished;              // +0x16D8
+    int  finished;              // +0x16D8 progress.finalScore.finishReason: 0 = still under way
 };
 
 // True once every other player who is still connected has finished. Called from the race and results code
@@ -38,7 +38,8 @@ bool NetAllPlayersFinished()
     return true;
 }
 
-// The names of the last ten players met online (session +0x9970), the newest at the end.
+// The names of the last ten players met online (session +0x9970), the newest at the end. One who is met again
+// keeps his place.
 struct CRecentPlayers
 {
     enum { MAX = 10, NAME_LEN = 16 };

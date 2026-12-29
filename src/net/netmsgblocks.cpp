@@ -1,5 +1,5 @@
-// Net message carrying two 8-word blocks (+0x10 and +0x30). The receive handler 0xFE2C0 finds
-// the sending player and tail-calls Receive with the destinations player+0x580 / player+0x5A0.
+// The message NETMSGTYPE_PEERS: which players the sending console can reach (+0x10, eight ids) and how (+0x30, eight
+// states). The handler 0xFE2C0 finds the sender and lets Receive copy both lists into his record (player+0x580, +0x5A0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

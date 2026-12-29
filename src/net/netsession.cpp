@@ -1,5 +1,18 @@
 // The session of an online game (g_netSession, 0x572980): who takes part, the per-frame service of the network and the
 // voices, who becomes the host when the host is gone, and connecting to the other players.
+//
+// How the consoles play together, and where it stands:
+//   A lobby server on the internet brings the players together (cg1/online/lobbyclient.cpp) and is not needed during an event.
+//     It names the players (LobbyPlayerCallback), whose addresses are then looked up (ProcessNATData). From there on every
+//     console sends its messages straight to every other one.
+//   Each other player has a CNetPlayer with the messages to and from him (net/networkplayer.cpp). Once a frame Update takes in
+//     what has come and PostUpdate sends what waits. The sending, the receipts and the repeats are in cg1/online/netpeers.cpp.
+//   Before an event the clients set their session clock by the host's (cg1/online/netclock.cpp) and greet him; the host then
+//     names the time at which all begin (gamemodes/onlinemode.cpp, joinhandlers.cpp).
+//   During the event each console moves its own car and sends its pose twelve times a second (at 60 Hz), except in the Crash
+//     Party, where they take turns. Nobody's game is the true one: takedowns and contacts are told by the console where they
+//     happened.
+//   The host only looks after the start and the order of rounds. If he falls silent, the next in m_rankOrder takes over.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -124,7 +137,8 @@ struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
 // 0x00011000: the compiler's own helper for arrays of objects (??_H); runs the constructor over `count` elements of `stride` bytes.
 void __stdcall ConstructArray(Unk *base, int stride, int count, void (Unk::*constructor)());
 
-// One of the 24 message entries of a player record (0xC0 bytes); its constructor 0x1A9C40 only returns this.
+// Stands for one of the 24 poses of crashed traffic cars in a player record (CNetPlayer::m_trafficPoses, 0xC0 bytes each); its
+// constructor 0x1A9C40 only returns this.
 struct SNetMsgEntry
 {
     char b[0xC0];
@@ -135,7 +149,7 @@ __declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 
 // FUNCTION: 0x000fc3d0 ??0CNetSession@@QAE@XZ
 // Constructs the Xbox Live link (+0x92A8) and the lobby client (+0x937C) in front of the body, then each of the 8 player
-// records (+0x9A60, 0x4DB0 bytes) with its 24 message entries (+0x3B70). The records are not members in our header, so
+// records (+0x9A60, 0x4DB0 bytes) with its 24 traffic poses (+0x3B70). The records are not members in our header, so
 // their loop is written out. This is why the vtables 0x3AC7CC, 0x3AC6F8 and 0x3AC6E8 belong to this file.
 CNetSession::CNetSession()
 {
@@ -150,7 +164,7 @@ CNetSession::CNetSession()
 // Constructed by the start-up function 0x2B7CD0.
 CNetSession g_netSession;                                // 0x00572980
 
-extern char g_playerMsgBuffer[0x8000];               // 0x00468928 (the 8 player records' buffer; 0x1B7460)
+extern char g_playerMsgBuffer[0x8000];               // 0x00468928 (the 32 messages of m_out, 0x400 bytes each)
 extern char g_linkRecvBuffer[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
 extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
 bool IsReliableMsgType(int type);                   // 0x000FED70
@@ -245,11 +259,11 @@ bool CNetSession::Prepare(int online)
         m_sessionClock = 0.0f;
         ResetNetworkTime();
         {
-            char *slot = self + 0x9970;             // the CRecentPlayers: its count and the first letter of each name
+            char *recent = self + 0x9970;           // the CRecentPlayers: its count and the first letter of each name
             m_becameOwner = false;
-            slot[0xA0] = 0;
+            recent[0xA0] = 0;
             for (int i = 0; i < 10; i++)
-                slot[i * 0x10] = 0;
+                recent[i * 0x10] = 0;
         }
         ResetNATStatusData();
         m_countFramesDropped = false;
@@ -279,6 +293,7 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
     return -(int)NetClockSub(b, a);
 }
 
+// Set to 50 in every frame; no reader found.
 float g_netXOffset;                                       // 0x00478928
 float g_netYOffset;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
@@ -504,8 +519,8 @@ bool CNetSession::PrepareSyncTime()
 }
 
 // FUNCTION: 0x000fcbf0
-// Every 10 frames (12 at 60 Hz) tells every player that the host is still there. The frame counter is 16 bits wide, hence the
-// tests for its wrap-around.
+// Tells every player that the host is still there, when more than 10 frames (12 at 60 Hz) have passed since the last time. The
+// frame counter is 16 bits wide, hence the tests for its wrap-around.
 void CNetSession::SendHostKeepAlive()
 {
     unsigned short now = (unsigned short)g_netClock;
@@ -556,6 +571,7 @@ bool CNetSession::IsHostAvailable(bool b)
 }
 
 // FUNCTION: 0x000fcd00
+// True when nobody stands behind the host in the rank order, so that no other player can take over from him.
 bool CNetSession::IsLastRanked()
 {
     int id;
@@ -579,8 +595,8 @@ bool CNetSession::IsLastRanked()
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 
 // FUNCTION: 0x000fcd60
-// Host change: stamps the clock, re-registers the pair table (or restarts the sync) around
-// the new host id, and tells the game mode (OnGameOwnerChanged) about the old and new host.
+// Makes a player the host: he counts as heard now, the clock messages change over (who becomes the host answers the others, who
+// is not asks the new host), and the game mode is told about the old and the new host (OnGameOwnerChanged).
 void CNetSession::SetNewHost(int newHostId)
 {
     unsigned short clockStamp = (unsigned short)g_netClock;
@@ -636,7 +652,8 @@ static __forceinline bool RankedBefore(CNetSession *s, int a, int b)
     return false;
 }
 
-// The next player after `refId` in rank order that is still in the session (or the local player).
+// The next player after `refId` in rank order who is still in the session; the local player counts too, and is the answer when
+// nobody stands behind the host.
 static __forceinline int NextRanked(CNetSession *s, int refId)
 {
     int local = s->m_localPlayerId;
@@ -691,7 +708,7 @@ static __forceinline void SendNewHost(CNetPlayer *p, int newHostId, const SNetId
 // The duty passes down the rank order, so of two hosts named the one further down is the newer. Reads the hosts' keep-alive
 // messages and the messages that name a new host, passes the latter on to every player that was not told yet, and takes the host
 // further down of the two. When the host has been silent for too long, names the next player in rank order. If this console is
-// the host, it only sends its own keep-alive messages.
+// the host, it sends its own keep-alive messages instead of watching for silence; it too gives way to a host further down.
 void CNetSession::UpdateHostKeepAlive(bool b)
 {
     bool notified = false;
@@ -825,8 +842,8 @@ static __forceinline void CopyText(char *dst, const char *src)
 
 // FUNCTION: 0x000fd490
 // Lobby callback for each player in the lobby's list of the game (9 stack arguments, address-taken: passed at 0xFD6B0).
-// `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise another player (registers
-// `playerId`, fills the player's record at +0x4B8 and remembers the name in the recent list).
+// `isLocal`: the local player (fills the session's own record at +0x9A18; his place in m_players stays empty); otherwise another
+// player (registers `playerId`, fills the player's record at +0x4B8 and remembers the name in the recent list).
 // With the last player the list is complete: finds out who the host is and notes whether that is us.
 bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int vehicleIdLow, int vehicleIdHigh, unsigned flags,
                          const char *address, bool isLast, CNetSession *session)
@@ -874,6 +891,8 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
 
 
 // FUNCTION: 0x000fd660
+// Whether this console is the host: in the online menus the owner of the lobby's game, otherwise the host of the session. False
+// when there is no online game.
 bool CNetSession::IsGameOwner()
 {
     if (!m_lobby.AmIInGame() && !m_onlineStage)
@@ -924,6 +943,8 @@ bool NotifyLobbyEvent(int value, CNetSession *session)
 }
 
 // FUNCTION: 0x000fd760
+// Turns the address text of the lobby client into a number. No reader of the number was found; what counts is the flag, which
+// lets ProcessNATData begin.
 void CNetSession::ParseLobbyAddress()
 {
     char text[16];
@@ -974,12 +995,13 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 // (The message header must be filled by the inline helper, and the 15 s test must read `dt < 15.0f`.)
 // Finds the addresses of the players, once a frame and one player at a time: takes a new player, looks up the address text of
 // the lobby's list entry and waits. When the address is found the player gets it, a connect message is sent and the voice chat
-// connected; otherwise, or if no answer to the message has come after 15 s, the player has failed.
+// connected; otherwise, or if no receipt for the message has come 15 s after the last answer, the player has failed.
+// (Its body follows behind the next function.)
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 
 // FUNCTION: 0x000fdac0
-// Clears the players' flags (+0x5D4, +0x4F0), resets the 8 peer slots at +0x4E0 (0x90 bytes each) and the
-// parsed-address state, and ends the address look-up.
+// Forgets how the players are reached, so that the search for their addresses begins anew: every player is new again, the 8 peer
+// slots at +0x4E0 are empty, and the look-up that runs is ended.
 void CNetSession::ResetNATStatusData()
 {
     for (int i = 0; i < m_numPlayers; i++) {
@@ -1052,7 +1074,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
                 SocketLookupStart(sess->m_lookup, 1000, entry);
                 p->m_natState = NATSTATE_LOOKING_UP;
                 sess->m_lookupPlayerId = p->id;
-                sess->m_lookupTime = 15.0f;
+                sess->m_lookupTime = 15.0f;         // without effect: the answer sets the present time before it is read
                 return;
             }
         }

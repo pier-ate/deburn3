@@ -1,4 +1,5 @@
-// The handler of the message that carries the header of the race's snapshot, the replay of the winner.
+// The handler of the message that carries the header of the snapshot: the recording of the best crash of a Crash Party round, which
+// its player sends to the others.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -64,7 +65,7 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
     return 0;
 }
 void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
-// The message with the head of a race snapshot; the snapshot itself follows in pieces (CNetMsgData).
+// The message with the header of the snapshot; the snapshot itself follows in pieces (CNetMsgData).
 struct SMsgSnapHeader
 {
     CNetMsgHeader hdr;                          // +0x00

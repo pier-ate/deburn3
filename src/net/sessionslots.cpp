@@ -1,5 +1,5 @@
-// Helpers of the online session (CNetSession): the table of the player slots, the texts for the lobby server's error codes,
-// and the checks of the clock.
+// More of the online session (CNetSession): the game mode's messages, clearing the session for a new game, the table of the
+// players' results (SNetSlot), the loss of the lobby server, the check of the clock, and the texts for the server's error codes.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -94,8 +94,8 @@ void HandleModeValueDelivered(int delivered, CNetMsgHeader *msg, CNetSession *se
 }
 
 // FUNCTION: 0x000fe410
-// Gets the session ready for a new game: no start of an event, no clock, the times of the host's messages, every player's record
-// and the slots cleared.
+// Gets the session ready for a new game: no start of an event, no clock, the times of the host's messages, all eight players'
+// records (in use or not) and the results cleared.
 void CNetSession::ResetNetworkTime()
 {
     m_startOwner = -1;
@@ -125,7 +125,8 @@ void CNetSession::ResetNetworkTime()
 }
 
 // FUNCTION: 0x000fe4d0
-// Forgets the messages under way of every player, and the slots; `full` = also which reliable messages have already come in.
+// Forgets the car, snapshot and game mode messages of every player, and the results; `full` = also which reliable messages have
+// already come in.
 void CNetSession::ClearPendingMessages(bool full)
 {
     for (int i = 0; i < m_numPlayers; i++) {
@@ -138,7 +139,7 @@ void CNetSession::ClearPendingMessages(bool full)
 }
 
 // FUNCTION: 0x000fe520
-// Empties the table of player slots.
+// Empties the table of the players' results.
 void CNetSession::ResetSlots()
 {
     for (int i = 0; i < NET_MAX_PLAYERS; i++) {
@@ -171,6 +172,7 @@ void CNetSession::ResetSlots()
 }
 
 // FUNCTION: 0x000fe590
+// The result of the player `id`, 0 if none has come.
 SNetSlot *CNetSession::FindSlot(int id)
 {
     for (int i = 0; i < m_numSlots; i++) {
@@ -259,7 +261,7 @@ bool CNetSession::IsClockStable()
 }
 
 // FUNCTION: 0x000fe760
-// Text id for the kind of a login error.
+// Text id for the kind of a login error (CXNetLink::m_errorKind). Nothing in the Xbox version sets the kind to anything but 0.
 int LobbyLoginErrorTextId(int kind)
 {
     switch (kind) {
@@ -535,7 +537,7 @@ int LobbyErrorTextIdLow(int code)
 }
 
 // FUNCTION: 0x000fece0
-// Text id for an error of the lobby.
+// Text id for an error of the friends list (ONLINEERROR_, cg1/buddyclient.h), not of the lobby server as in ErrorTextId.
 int LobbyErrorTextId(int code)
 {
     switch (code) {

@@ -19,7 +19,8 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x000fbf50
-// Puts all messages of the players and the session into the state "nothing sent, nothing received".
+// Puts all messages of the players and the session into the state "nothing sent, nothing received", empties the send buffer and
+// stops the exchange until LobbyPlayerCallback (netsession.cpp) sets m_active again.
 // ONLY-MATCHING: messages 0 and 1 written out, a block border in message 0, and two loops (2..9 and 10..19) for the rest.
 void CNetSession::ResetMessages()
 {
@@ -46,7 +47,7 @@ void CNetSession::ResetMessages()
     m1.dest = 0xFF;
     m0.stamp = 0xFFFF;
     m1.stamp = 0xFFFF;
-    // The rest in two loops that VC unrolls: the store order changes at message 11.
+    // The rest in two loops that VC unrolls. The first ten are the receipts for accepted messages, the others for refused ones.
     for (int b = 2; b < 10; b++)
         m_sessionMsgs[b].Reset();
     for (int c = 10; c < NET_SESSION_MSGS; c++)
