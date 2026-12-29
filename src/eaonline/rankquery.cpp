@@ -31,6 +31,19 @@ typedef struct RankLeafT
     int iParams;                // +0x44
 } RankLeafT;                    // 0x48 bytes
 
+// what the next item of the "R" list is
+enum
+{
+    VIEWFIELD_GROUP_NAME = 0,
+    VIEWFIELD_GROUP_SUBS = 1,       // the number of its subgroups
+    VIEWFIELD_SUB_NAME = 2,
+    VIEWFIELD_SUB_ENTRIES = 3,      // the number of the subgroup's entries
+    VIEWFIELD_ENTRY_NAME = 4,
+    VIEWFIELD_ENTRY_VALUE = 5,      // the board's number
+    VIEWFIELD_ENTRY_PARAMS = 6,     // the number of its parameters
+    VIEWFIELD_ENTRY_PARAM = 7       // one of them; repeats
+};
+
 // FUNCTION: 0x00219B40 _RankQueryViewDone
 // the reply to RankQueryOpen's 'cate' request. "CC" / "IC" / "VC" are the numbers of groups, subgroups and entries,
 // "R" lists them depth first: name, count, then the children; an entry is name, value, count, parameters. When "R" ends too
@@ -53,11 +66,11 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     int bLast;
 
     pQuery->pRequestId = 0;
-    if (pQuery->iState != 1)
+    if (pQuery->iState != RANKSTATE_VIEW)
     {
         return;
     }
-    pQuery->iState = 0;
+    pQuery->iState = RANKSTATE_NONE;
     if (pEvent->iArg != 0)
     {
         switch (pEvent->iArg)
@@ -98,7 +111,7 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     pGroup = (RankNodeT *)pBuf;     // must be another variable than the allocation's
     pSub = pGroup + iGroups;
     pLeaf = (RankLeafT *)(pSub + iSubs);
-    iField = 0;
+    iField = VIEWFIELD_GROUP_NAME;
     pList = TagFieldFind((const char *)pEvent->pData, "R");
     for (iItem = 0;; iItem++)
     {
@@ -109,51 +122,51 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
         }
         switch (iField)
         {
-        case 0:
+        case VIEWFIELD_GROUP_NAME:
             strncpy(pGroup->aName, aItem, sizeof(pGroup->aName));
-            iField = 1;
+            iField = VIEWFIELD_GROUP_SUBS;
             break;
-        case 1:
+        case VIEWFIELD_GROUP_SUBS:
             iSubs = atoi(aItem);
             pGroup->iCount = iSubs;
             pGroup->pChild = pSub;
-            iField = 2;
+            iField = VIEWFIELD_SUB_NAME;
             break;
-        case 2:
+        case VIEWFIELD_SUB_NAME:
             strncpy(pSub->aName, aItem, sizeof(pSub->aName));
-            iField = 3;
+            iField = VIEWFIELD_SUB_ENTRIES;
             break;
-        case 3:
+        case VIEWFIELD_SUB_ENTRIES:
             iLeaves = atoi(aItem);
             pSub->iCount = iLeaves;
             pSub->pChild = pLeaf;
-            iField = 4;
+            iField = VIEWFIELD_ENTRY_NAME;
             break;
-        case 4:
+        case VIEWFIELD_ENTRY_NAME:
             strncpy(pLeaf->aName, aItem, sizeof(pLeaf->aName));
-            iField = 5;
+            iField = VIEWFIELD_ENTRY_VALUE;
             break;
-        case 5:
+        case VIEWFIELD_ENTRY_VALUE:
             pLeaf->iValue = atoi(aItem);
-            iField = 6;
+            iField = VIEWFIELD_ENTRY_PARAMS;
             break;
-        case 6:
+        case VIEWFIELD_ENTRY_PARAMS:
             pLeaf->iParams = atoi(aItem);
             iParam = 0;
             if (iParam == pLeaf->iParams)
             {
                 bLast = 1;
             }
-            iField = 7;
+            iField = VIEWFIELD_ENTRY_PARAM;
             break;
-        case 7:
+        case VIEWFIELD_ENTRY_PARAM:
             pLeaf->aParam[iParam] = atoi(aItem);
             iParam++;
             if (iParam == pLeaf->iParams)
             {
                 bLast = 1;
             }
-            iField = 7;
+            iField = VIEWFIELD_ENTRY_PARAM;
             break;
         }
         // the entry is complete: the next one, or the next subgroup, or the next group
@@ -162,14 +175,14 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
             pLeaf++;
             if (--iLeaves != 0)
             {
-                iField = 4;
+                iField = VIEWFIELD_ENTRY_NAME;
             }
             else
             {
                 pSub++;
                 if (--iSubs != 0)
                 {
-                    iField = 2;
+                    iField = VIEWFIELD_SUB_NAME;
                 }
                 else
                 {
@@ -183,7 +196,7 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
                         }
                         return;
                     }
-                    iField = 0;
+                    iField = VIEWFIELD_GROUP_NAME;
                 }
             }
         }
@@ -211,7 +224,7 @@ void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
         {
             pUser = pQuery->pUser;
             aEvent[4] = aEvent[3] = 0;
-            aEvent[2] = 0x6C697374; // 'list'
+            aEvent[2] = 'list';
             pfNotify(pQuery, aEvent, pUser);
         }
     }
@@ -243,9 +256,9 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 
     (void)pApi;
     pQuery->pRequestId = 0;
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
-        pQuery->iState = 0;
+        pQuery->iState = RANKSTATE_NONE;
         if (pEvent->iArg != 0)
         {
             switch (pEvent->iArg)
@@ -544,7 +557,7 @@ RankQueryT *RankQueryCreate(void *pApi)
     pQuery->iSlots = 4;
     pQuery->pfNotify = 0;
     pQuery->uFlags = 0;
-    pQuery->iState = 0;
+    pQuery->iState = RANKSTATE_NONE;
     pQuery->pBuf = 0;
     pQuery->iGroups = 0;
     pQuery->iGroup = 0;
@@ -583,7 +596,7 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
     }
     if (strcmp(pProduct, pQuery->aProduct) != 0)
     {
-        if (pQuery->iState == 1)
+        if (pQuery->iState == RANKSTATE_VIEW)
         {
             return -11;
         }
@@ -597,12 +610,12 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
         TagFieldSetString(aRecord, sizeof(aRecord), "VIEW", pProduct);
         pQuery->pfNotify = pfNotify;
         pQuery->pUser = pUser;
-        pQuery->iState = 1;
+        pQuery->iState = RANKSTATE_VIEW;
         iId = LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'cate', aRecord, RankQueryViewDone, pQuery);
         pQuery->pRequestId = (void *)iId;
         if (iId < 0)
         {
-            pQuery->iState = 0;
+            pQuery->iState = RANKSTATE_NONE;
             return -10;
         }
         pQuery->iStatus = -5;
@@ -619,7 +632,7 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
 
     switch (iTag)
     {
-    case 0x6C697374: // 'list'
+    case 'list':
         if (pQuery->uFlags & 2)
         {
             pSlot = &pQuery->pSlots[(unsigned int)pQuery->iBoard % pQuery->iSlots];
@@ -634,7 +647,7 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
             return pSlot->uRows >= (unsigned int)LobbyListTotal((LobbyListT *)pSlot->pList);
         }
         return -6;
-    case 0x63617465: // 'cate'
+    case 'cate':
         if (pQuery->uFlags & 1)
         {
             return 1;
@@ -696,7 +709,7 @@ int RankQuerySelectBoard(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
     pQuery->iSub = iSub;
     pQuery->iGroup = iGroup;
     pQuery->uFlags |= 2;
-    pQuery->iState &= ~2;
+    pQuery->iState &= ~RANKSTATE_ROWS;
     *(unsigned short *)&pQuery->aUnk4C[0] = (unsigned short)iValue;
     *(unsigned short *)&pQuery->aUnk4C[2] = (unsigned short)iValue;
     return 0;
@@ -756,7 +769,7 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iCount, co
         {
             aEvent[3] = 0;
             aEvent[4] = 0;
-            aEvent[2] = 0x6C697374; // 'list'
+            aEvent[2] = 'list';
             pfNotify(pQuery, aEvent, pUser);
         }
         return 0;
@@ -821,11 +834,11 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iCount, co
     RankQuerySet(pQuery, pSlot, iFirst, iCount, apNames, iNames);
     pQuery->pfNotify = pfNotify;
     pQuery->pUser = pUser;
-    pQuery->iState = 2;
+    pQuery->iState = RANKSTATE_ROWS;
     pQuery->pRequestId = (void *)LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'snap', aRecord, RankQueryListDone, pQuery);
     if ((int)pQuery->pRequestId < 0)
     {
-        pQuery->iState = 0;
+        pQuery->iState = RANKSTATE_NONE;
         return -10;
     }
     return 0;
@@ -845,7 +858,7 @@ int RankQueryGetFlags(RankQueryT *pQuery, int iRow, unsigned int *pFlags)
     {
         return -6;
     }
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
         return -6;
     }
@@ -877,7 +890,7 @@ int RankQueryCount(RankQueryT *pQuery)
     {
         return -6;
     }
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
         return -6;
     }
@@ -935,7 +948,7 @@ int RankQueryGetSize(RankQueryT *pQuery, int iArg, int iSel)
     {
         return -6;
     }
-    if (pQuery->iState == 2)
+    if (pQuery->iState == RANKSTATE_ROWS)
     {
         return -6;
     }

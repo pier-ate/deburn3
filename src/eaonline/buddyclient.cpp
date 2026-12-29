@@ -65,7 +65,7 @@ static int s_aReqTags[8] = { 'addu', 'delu', 'send', 'user', 0, 0, 0, 0 };
 #endif
 // presence names by mode
 static const char *s_apShow[6] = { "DISC", "CHAT", "AWAY", "XA", "DND", "PASS" };    // 0x3C5E38
-// the ANSW field of the answer to a friend request, by kind (0 accept, 1 reject, 2 take ours back, 3 block); nothing sends
+// the ANSW field of the answer to a friend request, by kind (BUDDYANSWER_ACCEPT to BUDDYANSWER_BLOCK); nothing sends
 // the fifth and the sixth, and the rest is zero
 static const char *s_apAnswer[10] = { "Y", "N", "", "B", "R", "z" };        // 0x3C5E50
 // names of the connection states, for a log of the debug build: nothing in the game reads them (public, or the compiler
@@ -76,8 +76,8 @@ const char *g_apBuddyStateName[9] =                                         // 0
     "idle", "connecting", "name lookup fail", "server timeout", "misc connection fail", "online", "disconnected",
     "reconnect wait", ""
 };
-// The letters of the Xbox Live actions (BuddyXboxFriendAction for friends, BuddyXboxGameAction for game invites). By answer: accept,
-// reject, take back, block, remove
+// The letters of the Xbox Live actions (BuddyXboxFriendAction for friends, BuddyXboxGameAction for game invites), by
+// answer (BUDDYANSWER_..)
 static int s_aReplyModes[5] = { 'E', 'J', 'V', 'B', 'R' };                  // 0x3C5E9C
 int g_iBuddyActionAsk = 'I';                            // 0x3C5EB0 ask to be a friend / invite to the game
 int g_iBuddyActionMute = 'M';                            // 0x3C5EB4 mute
@@ -230,7 +230,7 @@ static __inline void BuddyClientSetStateInline(BuddyClientT *pClient, int iState
     if (pClient->iState != iState)
     {
         pClient->iState = iState;
-        if (pClient->pEvent != 0 && iState != 7)
+        if (pClient->pEvent != 0 && iState != BUDDYCLIENTSTATE_RECONNECT_WAIT)
         {
             ev.iType = 'conn';
             ev.iKind = iState;
@@ -489,7 +489,7 @@ static void BuddyClientSetState(BuddyClientT *pClient, int iState)
     if (pClient->iState != iState)
     {
         pClient->iState = iState;
-        if (pClient->pEvent != 0 && iState != 7)
+        if (pClient->pEvent != 0 && iState != BUDDYCLIENTSTATE_RECONNECT_WAIT)
         {
             ev.iType = 'conn';
             ev.iKind = iState;
@@ -1209,7 +1209,7 @@ void BuddyClientXboxAccepted(struct BuddyXboxT *pX, const char *pName, int iFlag
     }
 }
 
-// FUNCTION: 0x0021E5F0 _BuddyClientDisconnect (host lookup closed, 'DISC' sent, 'conn' events for state 6 (only if it was online) and 0, records dropped, Xbox stopped)
+// FUNCTION: 0x0021E5F0 _BuddyClientDisconnect (host lookup closed, 'DISC' sent, 'conn' events for "disconnected" (only if it was online) and "idle", records dropped, Xbox stopped)
 int BuddyClientDisconnect(BuddyClientT *pClient)
 {
     BuddyEventT ev;
@@ -1221,25 +1221,25 @@ int BuddyClientDisconnect(BuddyClientT *pClient)
     }
     ProtoAriesSend(pClient->pAries, 'DISC', 0, "", -1);
     ProtoAriesDisconnect(pClient->pAries);
-    if (pClient->iState == 5)
+    if (pClient->iState == BUDDYCLIENTSTATE_ONLINE)
     {
-        pClient->iState = 6;
+        pClient->iState = BUDDYCLIENTSTATE_DISCONNECTED;
         if (pClient->pEvent != 0)
         {
             ev.iType = 'conn';
-            ev.iKind = 6;
+            ev.iKind = BUDDYCLIENTSTATE_DISCONNECTED;
             ev.iCode = 0;
             ev.pRec = 0;
             pClient->pEvent(pClient, &ev, pClient->pEventUser);
         }
     }
-    if (pClient->iState != 0)
+    if (pClient->iState != BUDDYCLIENTSTATE_IDLE)
     {
-        pClient->iState = 0;
+        pClient->iState = BUDDYCLIENTSTATE_IDLE;
         if (pClient->pEvent != 0)
         {
             ev.iType = 'conn';
-            ev.iKind = 0;
+            ev.iKind = BUDDYCLIENTSTATE_IDLE;
             ev.iCode = 0;
             ev.pRec = 0;
             pClient->pEvent(pClient, &ev, pClient->pEventUser);
@@ -1474,7 +1474,7 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
         pName++;
     }
     pClient->pPeer = (BuddyPeerT *)EaLookupCreate(pName, iTimeout * 1000);
-    BuddyClientSetStateInline(pClient, 1);
+    BuddyClientSetStateInline(pClient, BUDDYCLIENTSTATE_CONNECTING);
     if (iTimeout > 0)
     {
         pClient->iDeadline = NetTick(pClient->pAries) + iTimeout * 1000;
@@ -1506,9 +1506,9 @@ int BuddyClientReconnect(BuddyClientT *pClient, int iNow)
                                   pClient->aResource, pClient->pEvent, pClient->pEventUser);
     }
     pClient->iDeadline = NetTick(pClient->pAries) + iDelay * 1000;
-    if (pClient->iState != 7)
+    if (pClient->iState != BUDDYCLIENTSTATE_RECONNECT_WAIT)
     {
-        pClient->iState = 7;
+        pClient->iState = BUDDYCLIENTSTATE_RECONNECT_WAIT;
     }
     return 0;
 }
@@ -1669,7 +1669,7 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
             if (pClient->iXboxOn != 0)
             {
                 sprintf(aText, "BuddyApi: Doing %s Action", "Bud ");
-                BuddyXboxFriendAction(pClient->pXbox, pRec->aName, s_aReplyModes[4]);
+                BuddyXboxFriendAction(pClient->pXbox, pRec->aName, s_aReplyModes[BUDDYANSWER_REMOVE]);
             }
             TagFieldSetNumber(aRec, 0x100, "ID", -1);
             ProtoAriesSend(pClient->pAries, 'RDEL', 0, aRec, -1);
@@ -1739,7 +1739,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             if (iPoll < 0)
             {
-                BuddyClientSetState(pClient, 2);
+                BuddyClientSetState(pClient, BUDDYCLIENTSTATE_LOOKUP_FAILED);
                 if (pClient->bReconnect == 0)
                 {
                     pClient->pEvent = 0;
@@ -1752,41 +1752,41 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
     // the wait before a reconnection is over, or the attempt has taken too long
     if (pClient->iDeadline != 0 && uNow > (unsigned int)pClient->iDeadline)
     {
-        if (pClient->iState == 7)
+        if (pClient->iState == BUDDYCLIENTSTATE_RECONNECT_WAIT)
         {
             BuddyClientReconnect(pClient, 1);
         }
         else
         {
-            BuddyClientSetStateInline(pClient, 3);
+            BuddyClientSetStateInline(pClient, BUDDYCLIENTSTATE_TIMEOUT);
             if (pClient->bReconnect == 0)
             {
                 pClient->pEvent = 0;
             }
         }
     }
-    if (pClient->iState == 5)
+    if (pClient->iState == BUDDYCLIENTSTATE_ONLINE)
     {
         if (pClient->uPresDeadline != 0 && uNow >= pClient->uPresDeadline)
         {
             BuddyClientSendPresence(pClient);
         }
-        if (pClient->iState == 5)
+        if (pClient->iState == BUDDYCLIENTSTATE_ONLINE)
         {
             BuddyXboxUpdate(pClient->pXbox);
-            if (pClient->iState == 5 && pClient->aSlots[0].pReply != 0 && pClient->aSlots[0].iTimeout != 0 &&
+            if (pClient->iState == BUDDYCLIENTSTATE_ONLINE && pClient->aSlots[0].pReply != 0 && pClient->aSlots[0].iTimeout != 0 &&
                 uNow > (unsigned int)pClient->aSlots[0].iTimeout)
             {
                 int *pTimeout = &pClient->aSlots[0].iTimeout;
 
                 *pTimeout = 0;      // matching: through a pointer the store stays in front of the call's push
                 ProtoAriesDisconnect(pClient->pAries);
-                BuddyClientSetState(pClient, 3);
+                BuddyClientSetState(pClient, BUDDYCLIENTSTATE_TIMEOUT);
             }
         }
     }
     // the connection is gone: every request that still waits fails with -4
-    if (pClient->iState == 6 || pClient->iState == 3)
+    if (pClient->iState == BUDDYCLIENTSTATE_DISCONNECTED || pClient->iState == BUDDYCLIENTSTATE_TIMEOUT)
     {
         for (i = 0; i < 9; i++)
         {
@@ -1798,7 +1798,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 pClient->aSlots[i].pReply = 0;
             }
         }
-        if (pClient->iState == 3)
+        if (pClient->iState == BUDDYCLIENTSTATE_TIMEOUT)
         {
             BuddyClientReconnect(pClient, 1);
         }
@@ -1837,7 +1837,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         }
         if (ev.iKind == -1 && ev.iCode == -1)
         {
-            BuddyClientSetState(pClient, 5);
+            BuddyClientSetState(pClient, BUDDYCLIENTSTATE_ONLINE);
         }
         if (ev.iKind == 'PING')
         {
@@ -1850,8 +1850,8 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 goto next;
             }
             iOld = pClient->iState;
-            BuddyClientSetState(pClient, 6);
-            if (iOld == 5)
+            BuddyClientSetState(pClient, BUDDYCLIENTSTATE_DISCONNECTED);
+            if (iOld == BUDDYCLIENTSTATE_ONLINE)
             {
                 BuddyClientReconnect(pClient, 0);
             }
@@ -1884,7 +1884,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             TagFieldGetString(TagFieldFind(ev.pRec, "TYPE"), aType, 0x1F, "");
             if (_stricmp(aType, "DUPL") == 0)
             {
-                BuddyClientSetState(pClient, 6);
+                BuddyClientSetState(pClient, BUDDYCLIENTSTATE_DISCONNECTED);
             }
             if (pClient->pMsgCb != 0)
             {
@@ -2122,7 +2122,7 @@ next:
     return uNow;
 }
 
-// Friend requests: answers the one from this user (iKind 0 accept, 1 reject, 3 block) or takes ours to him back (2: 'RDEM'),
+// Friend requests: answers the one from this user (iKind is a BUDDYANSWER_..) or takes ours to him back ('RDEM'),
 // then sets the record's flags as if the server had agreed. -3 for another kind.
 // FUNCTION: 0x002202C0 _BuddyClientRespondBuddy
 int BuddyClientRespondBuddy(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg, int iSeconds)
@@ -2134,7 +2134,7 @@ int BuddyClientRespondBuddy(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, B
     int iId;
     int iResult;
 
-    if (iKind == 2)
+    if (iKind == BUDDYANSWER_TAKE_BACK)
     {
         iId = BuddyClientReqSet(1, iSeconds, pClient, pReply, pArg);
     }
@@ -2144,15 +2144,15 @@ int BuddyClientRespondBuddy(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, B
     }
     switch (iKind)
     {
-    case 0:
+    case BUDDYANSWER_ACCEPT:
         iPres = 1;
         break;
-    case 1:
+    case BUDDYANSWER_REJECT:
         break;
-    case 2:
+    case BUDDYANSWER_TAKE_BACK:
         iTag = 'RDEM';
         break;
-    case 3:
+    case BUDDYANSWER_BLOCK:
         break;
     default:
         return -3;
@@ -2167,23 +2167,23 @@ int BuddyClientRespondBuddy(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, B
     {
         switch (iKind)
         {
-        case 1:
-            BuddyClientClearFlags(pClient, pRec->aName, 0x40000);
+        case BUDDYANSWER_REJECT:
+            BuddyClientClearFlags(pClient, pRec->aName, BUDDY_ASKED_US);
             break;
-        case 0:
-            if ((pRec->uFlags & 0x40000) > 0)
+        case BUDDYANSWER_ACCEPT:
+            if ((pRec->uFlags & BUDDY_ASKED_US) > 0)
             {
-                pRec->uFlags = (pRec->uFlags & 0xFFF3FFFF) | 4;
+                pRec->uFlags = (pRec->uFlags & ~(BUDDY_ASKED_US | BUDDY_ASKED)) | BUDDY_FRIEND;
             }
             break;
-        case 3:
-            if ((pRec->uFlags & 0x40000) > 0)
+        case BUDDYANSWER_BLOCK:
+            if ((pRec->uFlags & BUDDY_ASKED_US) > 0)
             {
-                pRec->uFlags = (pRec->uFlags & 0xFFFBFFFF) | 0x200;
+                pRec->uFlags = (pRec->uFlags & ~BUDDY_ASKED_US) | BUDDY_MUTED;
             }
             break;
-        case 2:
-            BuddyClientClearFlags(pClient, pRec->aName, 0x80000);
+        case BUDDYANSWER_TAKE_BACK:
+            BuddyClientClearFlags(pClient, pRec->aName, BUDDY_ASKED);
             break;
         }
     }
@@ -2191,7 +2191,7 @@ int BuddyClientRespondBuddy(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, B
 }
 
 // FUNCTION: 0x00220460 _BuddyClientRespondGame
-// Game invites through Xbox Live: iAnswer 0 accept, 1 decline, 2 take ours back, 4 remove; -3 for another answer, or for 2
+// Game invites through Xbox Live: iAnswer is a BUDDYANSWER_.., but not BLOCK; -3 for another answer, or for TAKE_BACK
 // without a record. The order of the cases and the volatile read of the client must stay.
 int BuddyClientRespondGame(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
                            int iSeconds, int iUnused)
@@ -2203,19 +2203,19 @@ int BuddyClientRespondGame(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, 
 
     switch (iAnswer)
     {
-    case 1:
-    case 4:
-        uFlags = pRec->uFlags & 0xFBBD73F7;
+    case BUDDYANSWER_REJECT:
+    case BUDDYANSWER_REMOVE:
+        uFlags = pRec->uFlags & ~BUDDY_GAME_BITS;
         break;
-    case 0:
-        uFlags = pRec->uFlags | 8;
+    case BUDDYANSWER_ACCEPT:
+        uFlags = pRec->uFlags | BUDDY_GAME_ACCEPTED;
         break;
-    case 2:
+    case BUDDYANSWER_TAKE_BACK:
         if (pRec == 0)
         {
             goto done;
         }
-        uFlags = pRec->uFlags & 0xFBBD73F7;
+        uFlags = pRec->uFlags & ~BUDDY_GAME_BITS;
         break;
     default:
         return -3;

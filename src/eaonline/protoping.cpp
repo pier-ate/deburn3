@@ -71,10 +71,10 @@ static void ProtoPingRemove(ProtoPingNodeT *pPrev, ProtoPingNodeT *pNode)
 
 // FUNCTION: 0x002265E0 _ProtoPingStepUser
 // one step of the ping of a user: first the user's session from Xbox Live, then a QoS probe of that Xbox. The player's own
-// id gets 1 ms at once. States: 0 new, 1 waits for the session, 2 waits for the probe, 3 done, 4 failed
+// id gets 1 ms at once
 static void ProtoPingStepUser(ProtoPingNodeT *pNode)
 {
-    if (pNode->iState == 0)
+    if (pNode->iState == PINGSTATE_NEW)
     {
         EaXuidT xuid;
 
@@ -84,15 +84,16 @@ static void ProtoPingStepUser(ProtoPingNodeT *pNode)
 
         if (!bSame)
         {
-            pNode->iState = XOnlineGetUserSession(0, pNode->xuid, 0, &pNode->hTask, &pNode->aResult) ? 4 : 1;
+            pNode->iState = XOnlineGetUserSession(0, pNode->xuid, 0, &pNode->hTask, &pNode->aResult)
+                                ? PINGSTATE_FAILED : PINGSTATE_SESSION;
         }
         else
         {
             pNode->iPing = 1;
-            pNode->iState = 3;
+            pNode->iState = PINGSTATE_DONE;
         }
     }
-    if (pNode->iState == 1)
+    if (pNode->iState == PINGSTATE_SESSION)
     {
         if (XOnlineTaskContinue(pNode->hTask) == 0x1500F0)      // XONLINETASK_S_SUCCESS
         {
@@ -103,9 +104,10 @@ static void ProtoPingStepUser(ProtoPingNodeT *pNode)
             pOut34 = pNode->aXnAddr;
             pOut58 = pNode->aXnKid;
             pOut60 = pNode->aXnKey;
-            pNode->iState = XNetQosLookup(1, &pOut34, &pOut58, &pOut60, 0, 0, 0, 1, 0, 0, 0, &pNode->pQos) ? 4 : 2;
+            pNode->iState = XNetQosLookup(1, &pOut34, &pOut58, &pOut60, 0, 0, 0, 1, 0, 0, 0, &pNode->pQos)
+                                ? PINGSTATE_FAILED : PINGSTATE_PROBE;
         }
-        if (pNode->iState != 1)
+        if (pNode->iState != PINGSTATE_SESSION)
         {
             XOnlineTaskClose(pNode->hTask);
             pNode->hTask = 0;
@@ -117,14 +119,15 @@ static void ProtoPingStepUser(ProtoPingNodeT *pNode)
 // FUNCTION: 0x002266D0 _ProtoPingStepServer
 static void ProtoPingStepServer(ProtoPingNodeT *pNode)
 {
-    if (pNode->iState == 0)
+    if (pNode->iState == PINGSTATE_NEW)
     {
         unsigned int uServ;
         unsigned int uHost;
 
         uHost = SocketNtohl(NetConnStatus('host', 0, 0));
         uServ = NetConnStatus('serv', 0, 0);
-        pNode->iState = XNetQosLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pQos) ? 4 : 2;
+        pNode->iState = XNetQosLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pQos)
+                            ? PINGSTATE_FAILED : PINGSTATE_PROBE;
     }
 }
 
@@ -138,15 +141,15 @@ static ProtoPingNodeT *ProtoPingPoll(ProtoPingRefT *pList)
     for (pNode = pList->pFirst; pNode != 0; pNode = pNode->pNext)
     {
         if (NetConnStatus('onln', 0, 0) != 1)
-            pNode->iState = 4;
-        if (pNode->iState < 2)
+            pNode->iState = PINGSTATE_FAILED;
+        if (pNode->iState < PINGSTATE_PROBE)
         {
-            if (pNode->iType == 0)
+            if (pNode->iType == PINGTYPE_USER)
                 ProtoPingStepUser(pNode);
-            if (pNode->iType == 1)
+            if (pNode->iType == PINGTYPE_SERVER)
                 ProtoPingStepServer(pNode);
         }
-        if (pNode->iState == 2)
+        if (pNode->iState == PINGSTATE_PROBE)
         {
             if (pNode->pQos->uFlags & 1)
             {
@@ -155,10 +158,10 @@ static ProtoPingNodeT *ProtoPingPoll(ProtoPingRefT *pList)
                     pNode->iPing = 1;
                 else if (pNode->iPing == 0xFFFF)
                     pNode->iPing = 0;
-                pNode->iState = 3;
+                pNode->iState = PINGSTATE_DONE;
             }
         }
-        if (pNode->iState == 3 || pNode->iState == 4)
+        if (pNode->iState == PINGSTATE_DONE || pNode->iState == PINGSTATE_FAILED)
             return pNode;
     }
     return 0;
@@ -206,7 +209,7 @@ void ProtoPingDestroy(ProtoPingRefT *pList)
 // FUNCTION: 0x00226860 _ProtoPingRequest
 int ProtoPingRequest(ProtoPingRefT *pList, const unsigned char *pHex, const char *pUserData, int iUserDataLen)
 {
-    ProtoPingNodeT *pNode = ProtoPingAdd(pUserData, iUserDataLen, pList, 0);
+    ProtoPingNodeT *pNode = ProtoPingAdd(pUserData, iUserDataLen, pList, PINGTYPE_USER);
 
     if (pNode == 0)
         return 0;
@@ -218,7 +221,7 @@ int ProtoPingRequest(ProtoPingRefT *pList, const unsigned char *pHex, const char
 // FUNCTION: 0x002268A0 _ProtoPingRequestServer
 int ProtoPingRequestServer(ProtoPingRefT *pList, int iUnused, const char *pUserData, int iUserDataLen)
 {
-    ProtoPingNodeT *pNode = ProtoPingAdd(pUserData, iUserDataLen, pList, 1);
+    ProtoPingNodeT *pNode = ProtoPingAdd(pUserData, iUserDataLen, pList, PINGTYPE_SERVER);
 
     if (pNode == 0)
         return 0;
@@ -240,7 +243,7 @@ int ProtoPingResponse(ProtoPingRefT *pList, void *pBuf, int *pLen, ProtoPingResp
         memset(pInfo, 0, sizeof(ProtoPingResponseT));
         pInfo->iPing = pNode->iPing;
         pInfo->iId = pNode->iId;
-        pInfo->bServer = pNode->iType == 1;
+        pInfo->bServer = pNode->iType == PINGTYPE_SERVER;
         BuddyHexFormat(pInfo->aText, (const unsigned __int64 *)&pNode->xuid);
     }
     if (pLen)

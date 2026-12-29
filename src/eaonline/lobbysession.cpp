@@ -135,7 +135,7 @@ void LobbySessionDestroy(LobbySessionT *pSession)
     OnlineFree(pSession);
 }
 
-// how the step iState is going: iStatus while it is the current one, 3 when the session is in another
+// how the step iState is going: iStatus while it is the current one, LOBBYSTEP_DONE when the session is in another
 // FUNCTION: 0x0021B0D0 _LobbySessionGetResult
 int LobbySessionGetResult(LobbySessionT *pSession, int iState)
 {
@@ -143,7 +143,7 @@ int LobbySessionGetResult(LobbySessionT *pSession, int iState)
     {
         return pSession->iStatus;
     }
-    return 3;
+    return LOBBYSTEP_DONE;
 }
 
 // FUNCTION: 0x0021B0F0 _LobbySessionGetState
@@ -162,8 +162,8 @@ void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo)
     pInfo->pLastRecord = pSession->aLastRecord;
 }
 
-// called in each LobbyApiUpdate (event kind 5): tells the caller of LobbySessionSend that the step has ended (3) or failed
-// (2). A refusal (iError -1) is told once; after a disconnect (iError 0) the callback stays and is called at every event 5.
+// called in each LobbyApiUpdate (event kind 5): tells the caller of LobbySessionSend that the step has ended or
+// failed. A refusal (iError -1) is told once; after a disconnect (iError 0) the callback stays and is called at every event 5.
 // These stop when the api is 'offl', so it repeats only while no server was named ('down'), until the api's time limit.
 // iA and iB are the api and the event, both unused
 // FUNCTION: 0x0021B140 _LobbySessionPoll
@@ -181,12 +181,12 @@ void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
     }
     else
     {
-        iResult = 3;
+        iResult = LOBBYSTEP_DONE;
     }
-    if (iResult == 3 || iResult == 2)
+    if (iResult == LOBBYSTEP_DONE || iResult == LOBBYSTEP_FAILED)
     {
         pSession->pCallback(pSession, pSession->iPending, iResult, pSession->pUser);
-        if (iResult == 3 || pSession->iError == -1)
+        if (iResult == LOBBYSTEP_DONE || pSession->iError == -1)
         {
             pSession->pCallback = 0;
             pSession->iPending = -1;
@@ -195,15 +195,15 @@ void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
 }
 
 // FUNCTION: 0x0021B1A0 _LobbySessionSetState
-// the states stand on a stack: iState 0x1000 goes back one, 0 goes back to the start, else iState becomes the current one
-// (iAdvance 1: on top of the old one)
+// the states stand on a stack: LOBBYSESSION_BACK goes back one, LOBBYSESSION_NONE goes back to the start, else iState becomes
+// the current one (iAdvance 1: on top of the old one)
 void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
 {
-    if (iState >= 7 && iState != 0x1000)
+    if (iState >= LOBBYSESSION_STATES && iState != LOBBYSESSION_BACK)
     {
         return;
     }
-    if (iState == 0x1000)
+    if (iState == LOBBYSESSION_BACK)
     {
         if (pSession->iDepth > 0)
         {
@@ -211,11 +211,11 @@ void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
         }
         return;
     }
-    if (iState == 0)
+    if (iState == LOBBYSESSION_NONE)
     {
-        while (pSession->aState[pSession->iDepth] != 0)
+        while (pSession->aState[pSession->iDepth] != LOBBYSESSION_NONE)
         {
-            LobbySessionSetState(pSession, 0x1000, 1);
+            LobbySessionSetState(pSession, LOBBYSESSION_BACK, 1);
         }
         return;
     }
@@ -230,7 +230,7 @@ void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
     pSession->aState[pSession->iDepth] = iState;
 }
 
-// the answer to the request for the persona ('pers'), the last step: signed in (state 6), or an error
+// the answer to the request for the persona ('pers'), the last step: signed in, or an error
 // FUNCTION: 0x0021B220 _LobbySessionOnSendReply
 void LobbySessionOnSendReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession)
 {
@@ -249,20 +249,20 @@ void LobbySessionOnSendReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pS
         if (pSession->iDepth < 15)
         {
             pSession->iDepth++;
-            pSession->aState[pSession->iDepth] = 6;
+            pSession->aState[pSession->iDepth] = LOBBYSESSION_SIGNED_IN;
         }
-        pSession->iStatus = 0;
+        pSession->iStatus = LOBBYSTEP_WAITS;
         pSession->cAutoSignIn = 0;
         return;
     }
     pSession->cAutoSignIn = 0;
-    pSession->iStatus = 2;
+    pSession->iStatus = LOBBYSTEP_FAILED;
     pSession->iError = -1;
 }
 
 // FUNCTION: 0x0021B2A0 _LobbySessionOnReply
 // the answer to the sign-in ('auth'). When it is good, the persona is asked for at once; the refusals 'tosa', 'shar' and
-// 'dupl' lead to the states 3 (terms of service), 4 and 5
+// 'dupl' lead to states of their own
 void LobbySessionOnReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession)
 {
     char aRec[0x100];
@@ -296,25 +296,25 @@ void LobbySessionOnReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSessi
         }
         LobbySessionAddInfo(aRec, 0x100);
         pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'pers', aRec, (LobbyApiCallbackT)LobbySessionOnSendReply, pSession);
-        pSession->iStatus = 1;
+        pSession->iStatus = LOBBYSTEP_RUNNING;
         return;
     }
     if (iCode == 'tosa')
     {
         if (pSession->iDepth < 15)
         {
-            pSession->aState[pSession->iDepth] = 3;
+            pSession->aState[pSession->iDepth] = LOBBYSESSION_TERMS;
         }
-        pSession->iStatus = 0;
+        pSession->iStatus = LOBBYSTEP_WAITS;
         return;
     }
     if (iCode == 'shar')
     {
         if (pSession->iDepth < 15)
         {
-            pSession->aState[pSession->iDepth] = 4;
+            pSession->aState[pSession->iDepth] = LOBBYSESSION_SHARE;
         }
-        pSession->iStatus = 0;
+        pSession->iStatus = LOBBYSTEP_WAITS;
         return;
     }
     if (iCode == 'dupl')
@@ -322,17 +322,17 @@ void LobbySessionOnReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSessi
         if (pSession->iDepth < 15)
         {
             pSession->iDepth++;
-            pSession->aState[pSession->iDepth] = 5;
+            pSession->aState[pSession->iDepth] = LOBBYSESSION_DUPLICATE;
         }
-        pSession->iStatus = 0;
+        pSession->iStatus = LOBBYSTEP_WAITS;
         return;
     }
-    pSession->iStatus = 2;
+    pSession->iStatus = LOBBYSTEP_FAILED;
     pSession->iError = -1;
 }
 
 // FUNCTION: 0x0021B470 _LobbySessionOnMsg
-// the lobby's connection has changed: once connected, signs in with the gamertag (or waits in state 2 for the caller to
+// the lobby's connection has changed: once connected, signs in with the gamertag (or waits for the caller to
 // do it); a disconnect ends the session with an error
 void LobbySessionOnMsg(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession)
 {
@@ -357,21 +357,21 @@ void LobbySessionOnMsg(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession
             TagFieldSetString(pRecord, 0x200, "GTAG", pSession->aGtag);
             LobbySessionAddInfo(pRecord, 0x200);
             pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pRecord, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
-            pSession->iStatus = 1;
+            pSession->iStatus = LOBBYSTEP_RUNNING;
         }
         else
         {
             if (pSession->iDepth < 15)
             {
                 pSession->iDepth++;
-                pSession->aState[pSession->iDepth] = 2;
+                pSession->aState[pSession->iDepth] = LOBBYSESSION_SIGN_IN;
             }
-            pSession->iStatus = 0;
+            pSession->iStatus = LOBBYSTEP_WAITS;
         }
     }
     if (pMsg->iCmd == 'disc')
     {
-        pSession->iStatus = 2;
+        pSession->iStatus = LOBBYSTEP_FAILED;
         pSession->iError = 0;
         if (pMsg->iArg != 'down' && pMsg->iArg != 'time')
         {
@@ -380,7 +380,7 @@ void LobbySessionOnMsg(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession
     }
 }
 
-// a session in state 0. It hears of the connection and of each update through two handlers
+// a session that has done nothing yet. It hears of the connection and of each update through two handlers
 // FUNCTION: 0x0021B560 _LobbySessionCreate
 LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
 {
@@ -393,9 +393,9 @@ LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
     }
     memset(pSession, 0, sizeof(LobbySessionT));
     pSession->pApi = pApi;
-    pSession->aState[0] = 0;
+    pSession->aState[0] = LOBBYSESSION_NONE;
     pSession->iDepth = 0;
-    pSession->iStatus = 0;
+    pSession->iStatus = LOBBYSTEP_WAITS;
     pSession->iMessages = iArg;
     pSession->iMsgHandler = LobbyApiSetHandler(SESSION_API(pApi),3, (void *)LobbySessionOnMsg, pSession);
     pSession->iPollHandler = LobbyApiSetHandler(SESSION_API(pApi),5, (void *)LobbySessionPoll, pSession);
@@ -403,8 +403,8 @@ LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
 }
 
 // FUNCTION: 0x0021B5D0 _LobbySessionSend
-// carries out what the state iState, which must be the current one, waits for: 1 connect, 2 sign in, 3 answer the terms of
-// service, 4 answer the questions about mail; pCallback hears of the end. -1 in another state or when it can't connect, -2
+// carries out what the state iState, which must be the current one, waits for: connect, sign in, answer the terms of
+// service, answer the questions about mail; pCallback hears of the end. -1 in another state or when it can't connect, -2
 // while a request is open or after an error
 int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, LobbySessionCbT pCallback, void *pUser)
 {
@@ -416,11 +416,11 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
     {
         return -1;
     }
-    if (pSession->iStatus != 0)
+    if (pSession->iStatus != LOBBYSTEP_WAITS)
     {
         return -2;
     }
-    if (iState == 1)
+    if (iState == LOBBYSESSION_CONNECT)
     {
         TagFieldGetString(TagFieldFind(pParam, "NAME"), aName, 0x40, "");
         iPort = TagFieldGetNumber(TagFieldFind(pParam, "PORT"), 0);
@@ -429,39 +429,39 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
         {
             return -1;
         }
-        pSession->iStatus = 1;
+        pSession->iStatus = LOBBYSTEP_RUNNING;
     }
     else
     {
-        if (iState == 2)
+        if (iState == LOBBYSESSION_SIGN_IN)
         {
             TagFieldCopyStr(pSession->aRequest, 0x200, pParam);
             LobbySessionAddInfo(pSession->aRequest, 0x200);
             pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
-            pSession->iStatus = 1;
+            pSession->iStatus = LOBBYSTEP_RUNNING;
         }
-        else if (iState == 3)
+        else if (iState == LOBBYSESSION_TERMS)
         {
             TagFieldSetText(pSession->aRequest, 0x200, "TOS", pParam);
             if (pSession->iLastError == 'tosa')
             {
                 pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
-                pSession->iStatus = 1;
+                pSession->iStatus = LOBBYSTEP_RUNNING;
             }
             else if (pSession->iDepth < 15)
             {
-                pSession->aState[pSession->iDepth] = 4;
+                pSession->aState[pSession->iDepth] = LOBBYSESSION_SHARE;
             }
         }
-        else if (iState == 4)
+        else if (iState == LOBBYSESSION_SHARE)
         {
             TagFieldSetText(pSession->aRequest, 0x200, "SPAM", pParam);
             TagFieldSetNumber(pSession->aRequest, 0x200, "SHARE", 1);
             pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
-            pSession->iStatus = 1;
+            pSession->iStatus = LOBBYSTEP_RUNNING;
         }
     }
-    if (pSession->iStatus != 1 && pSession->aState[pSession->iDepth] == iState)
+    if (pSession->iStatus != LOBBYSTEP_RUNNING && pSession->aState[pSession->iDepth] == iState)
     {
         pSession->iPending = -1;
         return 0;
@@ -475,11 +475,17 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
 // for each state up to three states that the caller may go to, -1 = none; 0x3702F4
 static const signed char s_aTransition[7][3] =
 {
-    {1, -1, -1}, {-1, -1, -1}, {2, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {0, 0, 0}, {0, 0, 0}
+    {LOBBYSESSION_CONNECT, -1, -1},
+    {-1, -1, -1},
+    {LOBBYSESSION_SIGN_IN, -1, -1},
+    {-1, -1, -1},
+    {-1, -1, -1},
+    {LOBBYSESSION_NONE, LOBBYSESSION_NONE, LOBBYSESSION_NONE},
+    {LOBBYSESSION_NONE, LOBBYSESSION_NONE, LOBBYSESSION_NONE}
 };
 
 // FUNCTION: 0x0021B7D0 _LobbySessionTransition
-// goes to the state iEvent, if the table allows it from the current one, or with 0x1000 back one. The search must
+// goes to the state iEvent, if the table allows it from the current one, or with LOBBYSESSION_BACK back one. The search must
 // set a flag when it finds it
 void LobbySessionTransition(LobbySessionT *pSession, int iEvent)
 {
@@ -488,7 +494,7 @@ void LobbySessionTransition(LobbySessionT *pSession, int iEvent)
     int bFound;
 
     iState = pSession->aState[pSession->iDepth];
-    if (iEvent != 0x1000)
+    if (iEvent != LOBBYSESSION_BACK)
     {
         bFound = 0;
         for (i = 0; i < 3; i++)
@@ -503,7 +509,7 @@ void LobbySessionTransition(LobbySessionT *pSession, int iEvent)
         {
             return;
         }
-        if (iState == 3)
+        if (iState == LOBBYSESSION_TERMS)
         {
             LobbySessionSetState(pSession, iEvent, 0);
             return;

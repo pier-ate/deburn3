@@ -128,10 +128,10 @@ static __forceinline int BuddyEntryFreeMsg(BuddyEntryT *pEntry, int iIndex)
     return 0;
 }
 
-// 1 while logged in (iState 2)
+// 1 while logged in
 static __inline int BuddyApiOnline(BuddyApiT *pApi)
 {
-    return pApi != 0 && pApi->iState == 2;
+    return pApi != 0 && pApi->iState == BUDDYAPISTATE_ONLINE;
 }
 
 // 1 for a user that is only in the roster (somebody who sent a message, say): no friend, not asked, not muted
@@ -729,7 +729,7 @@ int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int i
     {
         return -4;
     }
-    if (pApi->iState != 2)
+    if (pApi->iState != BUDDYAPISTATE_ONLINE)
     {
         return -4;
     }
@@ -750,7 +750,7 @@ int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int i
 int BuddyApiSetPresence(BuddyApiT *pApi, int iPresence)
 {
     BuddyClientSetPresence(pApi->pClient, iPresence);
-    if (pApi->iState != 2)
+    if (pApi->iState != BUDDYAPISTATE_ONLINE)
     {
         return -4;
     }
@@ -997,7 +997,7 @@ void BuddyApiDisconnect(BuddyApiT *pApi)
 {
     BuddyClientDisconnect(pApi->pClient);
     BuddyApiReset(pApi);
-    pApi->iState = 0;
+    pApi->iState = BUDDYAPISTATE_OFFLINE;
 }
 
 // FUNCTION: 0x00211BE0 _BuddyApiDestroy
@@ -1118,7 +1118,7 @@ int BuddyApiAskFriend(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb,
 }
 
 // FUNCTION: 0x00211E70 _BuddyApiAnswerFriend
-// friend requests: answers the one from pName (iAnswer 0 accept, 1 reject, 3 block), or takes ours to pName back (2);
+// friend requests: answers the one from pName (iAnswer is a BUDDYANSWER_..), or takes ours to pName back;
 // the server's reply goes to pCb(pApi, ..., pUser)
 int BuddyApiAnswerFriend(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyApiCallbackT pCb, void *pUser)
 {
@@ -1141,18 +1141,18 @@ int BuddyApiAnswerFriend(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyA
 }
 
 // FUNCTION: 0x00211EF0 _BuddyApiRespond
-// game invites: answers the one from pName (iAnswer 0 accept, 1 decline), or takes ours to pName back (2)
+// game invites: answers the one from pName (iAnswer is a BUDDYANSWER_..), or takes ours to pName back
 int BuddyApiRespond(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyApiCallbackT pCb, void *pUser)
 {
     BuddyRecT *pRec;
     int iResult;
 
     pRec = BuddyApiFindRec(pApi, pName, pCb, pUser);
-    if (pRec == 0 && iAnswer != 2)
+    if (pRec == 0 && iAnswer != BUDDYANSWER_TAKE_BACK)
     {
         return -8;
     }
-    if (iAnswer == 2)
+    if (iAnswer == BUDDYANSWER_TAKE_BACK)
     {
         pApi->uInviteTime = 0;
         pApi->aInviteName[0] = 0;
@@ -1240,7 +1240,7 @@ int BuddyApiSendText(BuddyApiT *pApi, const char *pName, const char *pText, Budd
     {
         return -2;
     }
-    if (pApi->iState != 2)
+    if (pApi->iState != BUDDYAPISTATE_ONLINE)
     {
         return -4;
     }
@@ -1563,7 +1563,7 @@ void BuddyApiRosterEventCb(void *pClient, BuddyRecT *pRec, int iKind, int iWhat,
         pApi->uInviteTime = 0;
         if (iWhat == BUDDY_GAME_REJECTED)
         {
-            BuddyClientRespondGame(pApi->pClient, pEntry->pRec, 2, 0, 0, 0, pApi->iInviteArg);
+            BuddyClientRespondGame(pApi->pClient, pEntry->pRec, BUDDYANSWER_TAKE_BACK, 0, 0, 0, pApi->iInviteArg);
         }
     }
     if (pApi->pRosterCb != 0)
@@ -1571,7 +1571,7 @@ void BuddyApiRosterEventCb(void *pClient, BuddyRecT *pRec, int iKind, int iWhat,
         pApi->pRosterCb(pApi, pEntry, iWhat, pApi->pRosterUser);
         if (iWhat == BUDDY_GAME_TIMEOUT)
         {
-            BuddyApiRespond(pApi, pEntry->pRec->aName, 2, 0, 0);
+            BuddyApiRespond(pApi, pEntry->pRec->aName, BUDDYANSWER_TAKE_BACK, 0, 0);
         }
     }
     pApi->bRosterChanged = 1;
@@ -1608,7 +1608,7 @@ void BuddyApiFlush(BuddyApiT *pApi)
                 if (pApi->pRosterCb != 0)
                 {
                     pApi->pRosterCb(pApi, pEntry, BUDDY_GAME_TIMEOUT, pApi->pRosterUser);
-                    BuddyApiRespond(pApi, pEntry->pRec->aName, 2, 0, 0);
+                    BuddyApiRespond(pApi, pEntry->pRec->aName, BUDDYANSWER_TAKE_BACK, 0, 0);
                 }
                 pApi->bRosterChanged = 1;
                 if (pApi->pEventCb != 0)
@@ -1684,8 +1684,8 @@ void BuddyApiAddWaiting(BuddyApiT *pApi)
 }
 
 // FUNCTION: 0x00212B00 _BuddyApiConnectCb
-// connection / login progress: iState 0 the connection was lost, 1 connecting, 2 online, 3 bad login, 4 bad user, 5 network,
-// 6 other, 7 timed out. When online it opens the roster; the state callback gets every state but 1
+// connection / login progress: sets iState. When online it opens the roster; the state callback gets every state but
+// BUDDYAPISTATE_CONNECTING
 void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
 {
     char aText[0x80];
@@ -1698,27 +1698,27 @@ void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
     case 'conn':
         switch (pMsg->iArg04)
         {
-        case 0:
-        case 5:
+        case BUDDYCLIENTSTATE_IDLE:
+        case BUDDYCLIENTSTATE_ONLINE:
             break;
-        case 1:
-            pApi->iState = 1;
+        case BUDDYCLIENTSTATE_CONNECTING:
+            pApi->iState = BUDDYAPISTATE_CONNECTING;
             break;
-        case 3:
-            pApi->iState = 7;
+        case BUDDYCLIENTSTATE_TIMEOUT:
+            pApi->iState = BUDDYAPISTATE_TIMEOUT;
             break;
-        case 2:
-        case 4:
-            pApi->iState = 5;
+        case BUDDYCLIENTSTATE_LOOKUP_FAILED:
+        case BUDDYCLIENTSTATE_CONNECT_FAILED:
+            pApi->iState = BUDDYAPISTATE_NETWORK;
             break;
-        case 6:
-            if (pApi->iState == 2)
+        case BUDDYCLIENTSTATE_DISCONNECTED:
+            if (pApi->iState == BUDDYAPISTATE_ONLINE)
             {
-                pApi->iState = 0;
+                pApi->iState = BUDDYAPISTATE_OFFLINE;
             }
             break;
         default:
-            pApi->iState = 6;
+            pApi->iState = BUDDYAPISTATE_ERROR;
             break;
         }
         break;
@@ -1726,42 +1726,42 @@ void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
         switch (pMsg->iCode)
         {
         case 'auth':
-            pApi->iState = 3;
+            pApi->iState = BUDDYAPISTATE_NOT_AUTHORISED;
             break;
-        case 0:
-            if (pApi->iState == 1)
+        case BUDDYMSG_NO_ERROR:
+            if (pApi->iState == BUDDYAPISTATE_CONNECTING)
             {
-                pApi->iState = 2;
+                pApi->iState = BUDDYAPISTATE_ONLINE;
             }
             break;
         case 'netw':
-            pApi->iState = 5;
+            pApi->iState = BUDDYAPISTATE_NETWORK;
             break;
         case 'user':
-            pApi->iState = 4;
+            pApi->iState = BUDDYAPISTATE_USER_NAME;
             break;
         case 'bsod':
-            pApi->iState = 6;
+            pApi->iState = BUDDYAPISTATE_ERROR;
             break;
         // The original has one more code between 'bsod' and 'miss' with the default's action: it shapes the compare
         // tree and leaves no compare of its own, so its spelling is lost ('dupl' stands in, no effect either way).
         case 'dupl':
-            pApi->iState = 6;
+            pApi->iState = BUDDYAPISTATE_ERROR;
             break;
         case 'miss':
         case 'msrc':
-            pApi->iState = 6;
+            pApi->iState = BUDDYAPISTATE_ERROR;
             break;
         default:
-            pApi->iState = 6;
+            pApi->iState = BUDDYAPISTATE_ERROR;
             break;
         }
         break;
     }
-    if (pApi->iState != 1)
+    if (pApi->iState != BUDDYAPISTATE_CONNECTING)
     {
         BuddyApiReset(pApi);
-        if (pApi->iState == 2)
+        if (pApi->iState == BUDDYAPISTATE_ONLINE)
         {
             pApi->iLastResult = 0;
             pApi->iShow = 1;
@@ -1910,7 +1910,7 @@ int BuddyApiConnect(BuddyApiT *pApi, int iAddr, int iPort, const char *pUser, co
     {
         return -3;
     }
-    pApi->iState = 1;
+    pApi->iState = BUDDYAPISTATE_CONNECTING;
     pApi->iMsgTotal = 0;
     return BuddyClientConnect(pApi->pClient, (const char *)iAddr, iPort, pApi->iConnectTimeout, pUser, pPath,
                               (BuddyClientEventT)BuddyApiConnectCb, pApi);

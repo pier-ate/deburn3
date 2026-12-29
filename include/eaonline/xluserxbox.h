@@ -10,6 +10,36 @@ extern "C" {
 
 #include "eaonline/onlinemessage.h"
 
+// XlUserRefT::iState. The game's names for the same values are XLUSER_.. (EXlUserState, include/cg1/xnetlink.h)
+enum
+{
+    XLUSERSTATE_STARTING = 1,       // waits for the network
+    XLUSERSTATE_READING = 2,        // reads the accounts
+    XLUSERSTATE_CHOOSE = 3,         // an account must be chosen
+    XLUSERSTATE_PASS_CODE = 4,      // its pass code is wanted
+    XLUSERSTATE_SIGNED_IN = 5,
+    XLUSERSTATE_END = 6             // the first number that is no state
+};
+
+// how the state is going (XlUserRefT::iError, XlUserGetError)
+enum
+{
+    XLUSERSTATUS_OK = 0,
+    XLUSERSTATUS_MEMORY_UNITS = 1,  // the memory units are being looked at
+    XLUSERSTATUS_SIGNING_IN = 2,
+    XLUSERSTATUS_FAILED = 3,        // XlUserGetMessage says why
+    XLUSERSTATUS_OTHER_STATE = 4    // only from XlUserGetError: the state asked for isn't the current one
+};
+
+// what XlUserUpdate waits for (XlUserRefT::iPending)
+enum
+{
+    XLUSERWAIT_NOTHING = 0,
+    XLUSERWAIT_NETWORK = 1,
+    XLUSERWAIT_ACCOUNTS = 2,
+    XLUSERWAIT_SIGN_IN = 3
+};
+
 typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
 {
     char aAccounts[0x1700];      // +0x0000 the accounts found, 0x100 bytes each, at most 16 (NetConnQuery)
@@ -17,11 +47,9 @@ typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
     char aName[0x10];           // +0x1780 gamertag
     char aServer[0x10];         // +0x1790 service id
     OnlineMessageT *pMessages;       // +0x17A0 the message table
-    int iPending;               // +0x17A4 what XlUserUpdate waits for: 1 the network, 2 the accounts, 3 the sign-in, 0 nothing
-    int iState;                 // +0x17A8 1 starting, 2 reading the accounts, 3 an account must be chosen, 4 its pass code is
-                                //         wanted, 5 signed in
-    int iError;                 // +0x17AC how the state is going: 0 well, 1 = the memory units are being looked at, 2 = signing
-                                //         in, 3 = failed (XlUserGetMessage says why)
+    int iPending;               // +0x17A4 what XlUserUpdate waits for, XLUSERWAIT_..
+    int iState;                 // +0x17A8 XLUSERSTATE_..
+    int iError;                 // +0x17AC how the state is going, XLUSERSTATUS_..
     int iMessage;                 // +0x17B0 number of the message for a failure in states 1 and 2
     int iAccounts;                // +0x17B4 number of accounts
     unsigned int uTag;          // +0x17B8 the last NetConnStatus tag ('+isp', '-svc', ...)

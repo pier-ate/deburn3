@@ -632,12 +632,12 @@
     "evidence": "The example compared with its definition (g_unitXData, 0x408F10, fe3d.cpp and fe3d.h), and the two forms' uses listed (SVec4Init in 17 files, CVec4F in 72). Nothing to correct. Second reader (rvx): the uses counted again: SVec4Init in 17 files, CVec4F in 72 (71 was one too few). Holds."
   },
   "include/eaonline/buddyapi.h": {
-    "sha256": "67ccda13c190d4033d0300ca2f0a5575dc0becd8c9058902c801bac7d57c7dd6",
-    "evidence": "All fields and flags compared with buddyapi.cpp and with the bits that BuddyClientApplyFlags and BuddyClientParsePresence set. The members iUnk.. have no use in either file."
+    "sha256": "b47d09a3315d8c44de6519d0874e1da63d28635f84cc7210ed11d0ade40ee411",
+    "evidence": "All fields and flags compared with buddyapi.cpp and with the bits that BuddyClientApplyFlags and BuddyClientParsePresence set. The members iUnk.. have no use in either file. Round 8 (va2): Named the connection's states (BUDDYAPISTATE_, from what BuddyApiConnectCb makes of each client state and login answer) and BUDDYMSG_NO_ERROR. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/buddyclient.h": {
-    "sha256": "8341f55bd16b48d066de789f8980ab859d6565176c7766e06db73e9cb4bff406",
-    "evidence": "All fields compared with buddyclient.cpp. The fields of BuddyEventT had only letters: from the events that are built and read they are the kind, the packet's tag, the error, the time and the flags. Since then (ud3): these five have names now (iType, iKind, iCode, iTime, iFlags). Compared with every place in buddyclient.cpp that sets or tests them: iType gets 'conn', 'chat', 'addu' .., iKind the tag from ProtoAriesPeek or the state of a 'conn', iCode the error, iTime the TIME of a chat (line 354); the order is that of BuddyMsgT in buddyapi.h."
+    "sha256": "00c1ecc8fd2bd9361b3e813eabe8884f45bb3d080e1d9246ab4992e7ae7b9773",
+    "evidence": "All fields compared with buddyclient.cpp. The fields of BuddyEventT had only letters: from the events that are built and read they are the kind, the packet's tag, the error, the time and the flags. Since then (ud3): these five have names now (iType, iKind, iCode, iTime, iFlags). Compared with every place in buddyclient.cpp that sets or tests them: iType gets 'conn', 'chat', 'addu' .., iKind the tag from ProtoAriesPeek or the state of a 'conn', iCode the error, iTime the TIME of a chat (line 354); the order is that of BuddyMsgT in buddyapi.h. Round 8 (va2): Named the client's states (BUDDYCLIENTSTATE_, from the library's own texts g_apBuddyStateName and who sets each) and the answers (BUDDYANSWER_, from the tables s_apAnswer and s_aReplyModes and the switches that change the flags). Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/buddyxbox.h": {
     "sha256": "162ad6aa1218e6ebf265e6857e0387ed7d152fa20f9a8046c4904dadb5d4cf84",
@@ -664,8 +664,8 @@
     "evidence": "Every member compared with its writers in hashtable.cpp; the first line says that the ping cache is in the file too. Second reader (rwb): members read against hashtable.cpp once more; nothing to correct."
   },
   "include/eaonline/lobbyapi.h": {
-    "sha256": "b3ed24f441e203e4eec57afdd34c2ea00abe91bda673fb78471a69d040bde98b",
-    "evidence": "Compared the states, the kinds of events, the time limits, the ping members, the ids and the list slots of the snapshots with where lobbyapi.cpp sets and reads them. Nothing corrected. Names changed since (rn4): iPort2 -> iRedirPort, iRoom -> iRank, names of moved files, nothing else. Second reader (tb5): read whole beside lobbyapi.cpp; one comment corrected, that of LobbyApiEventT::iArg: the answer to 'news' number n carries 'new0' + n, which is no error (LobbyApiConfigCb, LobbyNewCallback)."
+    "sha256": "1b84eab908fd4b963154ce83a24617d373c54e4e5c74833caef8f3dac138228b",
+    "evidence": "Compared the states, the kinds of events, the time limits, the ping members, the ids and the list slots of the snapshots with where lobbyapi.cpp sets and reads them. Nothing corrected. Names changed since (rn4): iPort2 -> iRedirPort, iRoom -> iRank, names of moved files, nothing else. Second reader (tb5): read whole beside lobbyapi.cpp; one comment corrected, that of LobbyApiEventT::iArg: the answer to 'news' number n carries 'new0' + n, which is no error (LobbyApiConfigCb, LobbyNewCallback). Round 8 (va2): Named LOBBYEVENT_NO_ERROR. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/lobbygame.h": {
     "sha256": "b1bd049c396e6fc272b11a4136b54e933052fa8362aa545020ba8c97b0fc15ca",
@@ -676,8 +676,8 @@
     "evidence": "Fields and results compared with lobbylist.cpp and with the use in lobbyapi.cpp and buddyclient.cpp. Holds."
   },
   "include/eaonline/lobbysession.h": {
-    "sha256": "2be274f2d9a55c76aaf423e74b622a8b1100c31f9576ea0fa5e0ed0dd28b4969",
-    "evidence": "States and members compared with lobbysession.cpp and the game's lobbyclient.cpp. Corrected: state 5 is the refusal 'dupl', which the game reads as a taken name, not as signed in elsewhere. Second reader (rwb): states and members compared with their writers in lobbysession.cpp; no setter found for the members said to have none."
+    "sha256": "66a0ce3009db9de4ffd8360e02af0a423628c9fb6ea270a94eb593c5e1a16fac",
+    "evidence": "States and members compared with lobbysession.cpp and the game's lobbyclient.cpp. Corrected: state 5 is the refusal 'dupl', which the game reads as a taken name, not as signed in elsewhere. Second reader (rwb): states and members compared with their writers in lobbysession.cpp; no setter found for the members said to have none. Round 8 (va2): Named the session's states (LOBBYSESSION_, from the server's refusals 'tosa', 'shar', 'dupl' and what LobbySessionSend does in each) and how a step is going (LOBBYSTEP_). Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/lobbytracker.h": {
     "sha256": "d477e8240965a5c7b21b881e1c454b3482f64dcc95d95de5dbc06555e5730ede",
@@ -704,32 +704,32 @@
     "evidence": "Members and the key / ticket split compared with packetsecurity.cpp and ProtoAriesConnect. Second reader (rwb): the same members read against packetsecurity.cpp, the cipher state against cryptrsa.h; nothing to correct. Names changed since (rn4): BuddyLookupCreate -> HostLookupCreate, BuddyLookupT -> HostLookupT, nothing else."
   },
   "include/eaonline/protoaries.h": {
-    "sha256": "52369d3fe1bc9ef2e29d18cb7b751ebc017def81c545e188404253a24c2dbf21",
-    "evidence": "The wire format and every member compared with protoaries.cpp and with what LobbyApiUpdate reads (type = 0 or an error code; LobbyApiCreate passes 0x8000). Second reader (rwb): members and states compared with all places in protoaries.cpp that write them; no place sets state 1, as the header says."
+    "sha256": "81cdaf0a978f504be5d3a266979e7d4a3175b90bd12b4f39cab6f185858a4887",
+    "evidence": "The wire format and every member compared with protoaries.cpp and with what LobbyApiUpdate reads (type = 0 or an error code; LobbyApiCreate passes 0x8000). Second reader (rwb): members and states compared with all places in protoaries.cpp that write them; no place sets state 1, as the header says. Round 8 (va2): Named the connection's states (ARIESSTATE_, from ProtoAriesUpdate). Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/protohttp.h": {
-    "sha256": "75cb46ac98c4664d020e57403265089de7a3a32663c8c00f35fa7845318c4191",
-    "evidence": "States, modes and members compared with protohttp.cpp. Corrected what the game uses it for: all three callers (terms.cpp, accountdetails.cpp, newsandterms.cpp) load a text in mode 3. Second reader (rwc): looked for the writers of each member; corrected iSecure, which nothing ever sets, checked in the machine code of ProtoHttpRequest up to 0x219911."
+    "sha256": "77ff925b74fe934138b0c2b99bee82b1d8bf3baf23faf04ac617e5a4a025e166",
+    "evidence": "States, modes and members compared with protohttp.cpp. Corrected what the game uses it for: all three callers (terms.cpp, accountdetails.cpp, newsandterms.cpp) load a text in mode 3. Second reader (rwc): looked for the writers of each member; corrected iSecure, which nothing ever sets, checked in the machine code of ProtoHttpRequest up to 0x219911. Round 8 (va2): Named the steps of a request (HTTPSTATE_) and what it wants (HTTPMODE_), from ProtoHttpUpdate and ProtoHttpRecv. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/protoping.h": {
-    "sha256": "228f368b3da539b4a61e3879fd120e9e665d09c6a51c7ea1ce966a39beb81d78",
-    "evidence": "States and offsets compared with protoping.cpp and with XNQOS in the XDK's winsockx.h. Second reader (rwb): the XNQOSINFO flags looked up in winsockx.h and the states in protoping.cpp; they agree."
+    "sha256": "80d0821154b5f7e4f61e328454a840ad43851293b3740e03585ccc23c6ef2f19",
+    "evidence": "States and offsets compared with protoping.cpp and with XNQOS in the XDK's winsockx.h. Second reader (rwb): the XNQOSINFO flags looked up in winsockx.h and the states in protoping.cpp; they agree. Round 8 (va2): Named the states (PINGSTATE_) and the two kinds of target (PINGTYPE_), from the two step functions. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/protossl.h": {
-    "sha256": "60c6dc53f1fb145380aa4b28a3d80b998cfcf0d709191ad817a26f4cf706aa56",
-    "evidence": "Every member compared with all places in protossl.cpp that write or read it, the lookup object with BuddyLookupT in buddyclient.h. Corrected when the record's length becomes that of the payload. Second reader (rwc): followed iRdPos and iRdEnd through SslUpdate, SslRecParse and SslRecv, and added that iRdEnd first counts the four bytes of the header."
+    "sha256": "0e42583c5523c3029aba8e0b987035d8d5f6eda4acd0575399080f57cdb5425f",
+    "evidence": "Every member compared with all places in protossl.cpp that write or read it, the lookup object with BuddyLookupT in buddyclient.h. Corrected when the record's length becomes that of the payload. Second reader (rwc): followed iRdPos and iRdEnd through SslUpdate, SslRecParse and SslRecv, and added that iRdEnd first counts the four bytes of the header. Round 8 (va2): Named the states (SSLSTATE_, from the message each step of SslUpdate builds or reads, against the SSL 2 protocol) and the object identifiers (SSLOID_, from the bytes in g_aSslOid). Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/rankquery.h": {
-    "sha256": "eed8dd1a9296212c1814bed40b3de58d5755c46b6b228e07d4fcfb75c704d09c",
-    "evidence": "Every member and result code compared with rankquery.cpp and with the '+snp' rows that LobbyApiUpdate puts into the lists 6 to 9; nothing to correct. Second reader (rwc): looked for the writers of the slot's and the query's members and of each result code in rankquery.cpp; nothing to correct."
+    "sha256": "bd2594c914e83b7993a2745398bb17104cbfcb1254e1d23d53b278913fbd0dc0",
+    "evidence": "Every member and result code compared with rankquery.cpp and with the '+snp' rows that LobbyApiUpdate puts into the lists 6 to 9; nothing to correct. Second reader (rwc): looked for the writers of the slot's and the query's members and of each result code in rankquery.cpp; nothing to correct. Round 8 (va2): Named the request under way (RANKSTATE_, from the 'cate' and 'snap' requests that set it). Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/tagfield.h": {
     "sha256": "bbc60ac948265c59a5d07a936f1a2c31767be66bb38b41a22a834cac96793372",
     "evidence": "Every line compared with the function in tagfield.cpp. Corrected: SetDate never returns the -1 the comment promised. Second reader (rwb): read against tagfield.cpp once more; nothing to correct."
   },
   "include/eaonline/xluserxbox.h": {
-    "sha256": "825d7e01822420f3666231ba5ee3c03de374c6bafe5bb0c0365e0551c3b1fd85",
-    "evidence": "Every state and member compared with all places in xluserxbox.cpp that write it. Second reader (rwb): states compared with xluserxbox.cpp and with the sign-in screen (signin.cpp) that polls them; nothing to correct."
+    "sha256": "67313f2fdf677508f335dc2c27cce163b0fa10cc7e7f0c9d9adcc8c1f20380f5",
+    "evidence": "Every state and member compared with all places in xluserxbox.cpp that write it. Second reader (rwb): states compared with xluserxbox.cpp and with the sign-in screen (signin.cpp) that polls them; nothing to correct. Round 8 (va2): Named the states (XLUSERSTATE_), how they are going (XLUSERSTATUS_) and what is waited for (XLUSERWAIT_), from XlUserUpdate; the states agree with the game's XLUSER_ names. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/frontend/afterrace.h": {
     "sha256": "7f3cd90c6752722cc78e3762227a07a21cf4bae62d79f4765cbabca09c2e61e3",
@@ -2636,12 +2636,12 @@
     "evidence": "Second reader after sb6. The head left out g_appCallback, which app/appstate.cpp sets and nothing reads, and did not say that most of the structs are not used any more; both added after a search for each name in the file."
   },
   "src/eaonline/buddyapi.cpp": {
-    "sha256": "06b181bb1f004cb29049273a658b7b37eefef829351da4f82204af982ccf42a8",
-    "evidence": "Whole file read; followed a game invitation from BuddyApiInviteToGame through the client's 'ginv' change to the 600 s limit in BuddyApiFlush, and a chat message to its queue. Corrected two misleading parameter names of BuddyUtf8ToAnsi (the value 42 is the character '*', not a length); every function still matches."
+    "sha256": "03578aedf130ec2fab82320785e17ef7bd6e7a2c68e097e84d64e38fd46fcb4d",
+    "evidence": "Whole file read; followed a game invitation from BuddyApiInviteToGame through the client's 'ginv' change to the 600 s limit in BuddyApiFlush, and a chat message to its queue. Corrected two misleading parameter names of BuddyUtf8ToAnsi (the value 42 is the character '*', not a length); every function still matches. Round 8 (va2): The states, answers and the code of no error are named with the enums of buddyapi.h and buddyclient.h. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/buddyclient.cpp": {
-    "sha256": "7356885b6dc8c203fe6e0a0ffd01a00011d106da57c29258a8e1c2cf440e7a17",
-    "evidence": "Whole file read; followed the login ('AUTH'), the roster ('RGET', 'ROST', 'RNOT'), the presence and the loss of the connection through BuddyClientUpdate, and the delay of 15 to 99 seconds and the results of SocketRecv recomputed. Comments hold; raw offsets of the slots stay because the bytes need them. Names changed since (rn5): iA -> iType, iB -> iKind, iC -> iCode, iD -> iTime, nothing else."
+    "sha256": "e0bff7741b41c703d2041b9d6522092fd543b3206a48fc843e9ddeba6cafe52f",
+    "evidence": "Whole file read; followed the login ('AUTH'), the roster ('RGET', 'ROST', 'RNOT'), the presence and the loss of the connection through BuddyClientUpdate, and the delay of 15 to 99 seconds and the results of SocketRecv recomputed. Comments hold; raw offsets of the slots stay because the bytes need them. Names changed since (rn5): iA -> iType, iB -> iKind, iC -> iCode, iD -> iTime, nothing else. Round 8 (va2): The states and answers are named with the enums of buddyclient.h, the masks in the two Respond functions with the BUDDY_ flags. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/buddyxbox.cpp": {
     "sha256": "d9bfc2de5b6941597565bb41fe8f1085d416b3c8f4890fe3e52066583117d31e",
@@ -2688,20 +2688,20 @@
     "evidence": "The 14 texts compared one by one with the 14 codes of g_aLobbyErr in lobbyapi.cpp: the same order, now said in both files. Second reader (rwb): the order compared with g_aLobbyErr again; it agrees."
   },
   "src/eaonline/lobbysession.cpp": {
-    "sha256": "2582fbedc252eec8b34afdca8c2e652d347734692fdb1932326518bb9fa16d06",
-    "evidence": "The whole sign-in followed from CLobbyClient::ConnectToServer through LobbyApi to the callback, the remap rules into SocketControl. Added what Poll's first two arguments are; corrected the length of the persona names. The flagged numbers are the states listed at the top of the header. Second reader (rwb): LobbySessionPoll compared with the machine code at 0x21B140 and the event 5 of LobbyApiUpdate; corrected when its callback repeats: only while no server was named, not after every disconnect. Names changed since (rn4): BuddyXmapT -> SocketXmapT, names of moved files, nothing else."
+    "sha256": "81fe5f67a9f5dea99121e95875b8b082de1c574419bf303809d7c91022fa8bb7",
+    "evidence": "The whole sign-in followed from CLobbyClient::ConnectToServer through LobbyApi to the callback, the remap rules into SocketControl. Added what Poll's first two arguments are; corrected the length of the persona names. The flagged numbers are the states listed at the top of the header. Second reader (rwb): LobbySessionPoll compared with the machine code at 0x21B140 and the event 5 of LobbyApiUpdate; corrected when its callback repeats: only while no server was named, not after every disconnect. Names changed since (rn4): BuddyXmapT -> SocketXmapT, names of moved files, nothing else. Round 8 (va2): The states and steps are named with the enums of lobbysession.h, in the table s_aTransition too. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/lobbytracker.cpp": {
-    "sha256": "81cf5364ff5aba49ac7e4a9951e8a3b0199f46e24b1864f57b5b54a83ee269ab",
-    "evidence": "Compared with lobbytracker.h and the caller lobbyclient.cpp: the error numbers, the two requests, and the columns that overlap (row 0x21B830 of original-bugs.md). Nothing corrected. The flagged 0 is the answer 'no error'. Since then (tc1): one local of LobbyTrackerOnView was renamed, pCol -> pRow. It walks pRows, one record of names and widths for each statistic, so the new name is right; pCol in LobbyTrackerOnColumn is a column and stays."
+    "sha256": "699075b33ca6afc4af5bc1de0a5b8c5c40328bd13675353df217624d78363feb",
+    "evidence": "Compared with lobbytracker.h and the caller lobbyclient.cpp: the error numbers, the two requests, and the columns that overlap (row 0x21B830 of original-bugs.md). Nothing corrected. The flagged 0 is the answer 'no error'. Since then (tc1): one local of LobbyTrackerOnView was renamed, pCol -> pRow. It walks pRows, one record of names and widths for each statistic, so the new name is right; pCol in LobbyTrackerOnColumn is a column and stays. Round 8 (va2): Two cases of 0 are LOBBYEVENT_NO_ERROR. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/netconnidle.cpp": {
     "sha256": "806281c1b3a9c833bc85844c657824f99fcc34fe39fee87ba953413c4a36915a",
     "evidence": "The callback table and the 5 ms limit read, the 'open' and 'macx' answers compared with NetConnStatus, the machine id with LobbySessionAddInfo. Second reader (rwb): read whole beside netconnxbox.cpp; nothing to correct."
   },
   "src/eaonline/netconnxbox.cpp": {
-    "sha256": "e875c405dc4c48cdacf58f37d3cbf84072e4f5280c92cb28233437abf358bc98",
-    "evidence": "Compared the results with the names in the XDK's xonline.h, the offsets with XNADDR, XONLINE_USER and XNQOS, and 0x2153B0 with the machine code (the speeds are set to iRttMed - 1). Said at each use what aUnk07A7[0] and [1] mean. The flagged numbers are the steps that the comment of NetConnIdleProcDirty lists. Since then (tc1): these two bytes are now bMsgReported and bQosWanted. Compared with all their uses and the machine code (+0x7A7 in 0x214E80, +0x7A8 set to 1 in 0x2153B0); the first is never cleared, so '-msg' comes once, as the comment says. BuddyXmapT is now SocketXmapT and stands where the comment says, in buddyclient.cpp."
+    "sha256": "c2e939c6200d518a443f89b467f8c0977de3f1c9a4fedd5f4d50ece92acc418a",
+    "evidence": "Compared the results with the names in the XDK's xonline.h, the offsets with XNADDR, XONLINE_USER and XNQOS, and 0x2153B0 with the machine code (the speeds are set to iRttMed - 1). Said at each use what aUnk07A7[0] and [1] mean. The flagged numbers are the steps that the comment of NetConnIdleProcDirty lists. Since then (tc1): these two bytes are now bMsgReported and bQosWanted. Compared with all their uses and the machine code (+0x7A7 in 0x214E80, +0x7A8 set to 1 in 0x2153B0); the first is never cleared, so '-msg' comes once, as the comment says. BuddyXmapT is now SocketXmapT and stands where the comment says, in buddyclient.cpp. Round 8 (va2): Named the steps of the sign-in (NETCONNSTEP_, from NetConnIdleProcDirty). The numbers of XNetGetConnectStatus stay, a comment explains them. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/netthread.cpp": {
     "sha256": "98de5a9884d7ad4f14440799342e9027c32055b55c24a290ae3ca4bb630827ff",
@@ -2716,24 +2716,24 @@
     "evidence": "Compared with cryptrsa.cpp (EaArc4), cryptarc4.cpp and the callers in protoaries.cpp. Corrected: the cipher is ordinary RC4, not a copy of CryptArc4, and the comment stood above the wrong function. Second reader (rwb): EaArc4Init read, a count of -1 works the key in once, so it is ordinary RC4; made clear what the ticket is for ('?tic'). Names changed since (rn4): BuddyLookupCreate -> HostLookupCreate, BuddyLookupT -> HostLookupT, nothing else."
   },
   "src/eaonline/protoaries.cpp": {
-    "sha256": "a06cfc9fd48d06ca15b921814895d6e0b33ab27e2199c687a5d5217092b74646",
-    "evidence": "Connecting, sending and receiving followed into the packet security and up to LobbyApiUpdate. Added what BufReserve, Peek and Recv return and that BufReserve reads enciphered sizes. The flagged numbers are the states, listed above ProtoAriesUpdate and in the header, and null tests. Second reader (rwb): the enciphered sizes in BufReserve confirmed in the machine code at 0x221320, the connecting followed on into protossl.cpp and the sockets."
+    "sha256": "dd98a42c53d7e5544b91eb7abf30e3d8372af67c8fb73e36197c6672aa602e7f",
+    "evidence": "Connecting, sending and receiving followed into the packet security and up to LobbyApiUpdate. Added what BufReserve, Peek and Recv return and that BufReserve reads enciphered sizes. The flagged numbers are the states, listed above ProtoAriesUpdate and in the header, and null tests. Second reader (rwb): the enciphered sizes in BufReserve confirmed in the machine code at 0x221320, the connecting followed on into protossl.cpp and the sockets. Round 8 (va2): The states are named with ARIESSTATE_. The two lines still flagged test pointers. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/protohttp.cpp": {
-    "sha256": "42e9b3074c9ea8d88cbf8a397699dd6c4273684468a36745a9e585835277d7a6",
-    "evidence": "The load of the terms followed from StartTosDownload and CLobbyClient::ReceiveWebText through Request, Update, Status and Recv into protossl.cpp; Create also in the machine code. Corrected when Recv returns fewer bytes than asked for. The flagged numbers are the states and modes that the header lists. Second reader (rwc): compared the comments on Request, Status and Recv with the code and with the three downloads of the game; nothing to correct."
+    "sha256": "f0adad4cc78a58b46464a8c2a4b946f1a234596070da42895f36b743e62b8dda",
+    "evidence": "The load of the terms followed from StartTosDownload and CLobbyClient::ReceiveWebText through Request, Update, Status and Recv into protossl.cpp; Create also in the machine code. Corrected when Recv returns fewer bytes than asked for. The flagged numbers are the states and modes that the header lists. Second reader (rwc): compared the comments on Request, Status and Recv with the code and with the three downloads of the game; nothing to correct. Round 8 (va2): The states and modes are named with HTTPSTATE_ and HTTPMODE_. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/protoping.cpp": {
-    "sha256": "bf32ee537839fe3489ffae564203a629e57b52c2c78e234c92487f4636d6540c",
-    "evidence": "A ping followed from the cache's request to the answer, the flags compared with the XDK's XNET_XNQOSINFO values. The flagged numbers are the states that the header lists. Second reader (rwb): read whole together with the ping cache in hashtable.cpp, which calls it; nothing to correct."
+    "sha256": "1a383c2405eaa97495c278caa532e76f1437d065685abc083cea0a120a0f284f",
+    "evidence": "A ping followed from the cache's request to the answer, the flags compared with the XDK's XNET_XNQOSINFO values. The flagged numbers are the states that the header lists. Second reader (rwb): read whole together with the ping cache in hashtable.cpp, which calls it; nothing to correct. Round 8 (va2): The states and kinds are named with PINGSTATE_ and PINGTYPE_. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/protossl.cpp": {
-    "sha256": "1e598305e2955b5ed36d86a70cd9b38b341e2f0471afb1dd66a04ba9a3cb7f61",
-    "evidence": "A connection followed from ProtoAriesUpdate and ProtoHttpRequest through SslConnect, the handshake, Send and Recv down to the sockets in buddyclient.cpp, the handshake compared with the SSL 2 protocol. Corrected against the machine code at 0x220DF0: a refused connection is never reported as failed; also what the random pool holds and what EaRandomBytes does. The flagged numbers are the states listed above SslUpdate, the signature kinds of the table g_aSslOid and null tests. Second reader (rwc): compared SslConnect and the first half of SslUpdate with the machine code, and the answers of SslControl for each state with BuddySockControl; nothing to correct. Since then (tc1): only the names of the socket and lookup calls changed, BuddySock.. -> Socket.., BuddySockControl -> SocketInfo, BuddyLookupCreate -> HostLookupCreate. Compared each with its definition in buddyclient.cpp, and the two comments that name SocketInfo with what it answers for 'stat'."
+    "sha256": "a8cc54090a2eb6380e4d90d7a8f89f00e216b40d88ec64d43a1185104d4019b9",
+    "evidence": "A connection followed from ProtoAriesUpdate and ProtoHttpRequest through SslConnect, the handshake, Send and Recv down to the sockets in buddyclient.cpp, the handshake compared with the SSL 2 protocol. Corrected against the machine code at 0x220DF0: a refused connection is never reported as failed; also what the random pool holds and what EaRandomBytes does. The flagged numbers are the states listed above SslUpdate, the signature kinds of the table g_aSslOid and null tests. Second reader (rwc): compared SslConnect and the first half of SslUpdate with the machine code, and the answers of SslControl for each state with BuddySockControl; nothing to correct. Since then (tc1): only the names of the socket and lookup calls changed, BuddySock.. -> Socket.., BuddySockControl -> SocketInfo, BuddyLookupCreate -> HostLookupCreate. Compared each with its definition in buddyclient.cpp, and the two comments that name SocketInfo with what it answers for 'stat'. Round 8 (va2): The states are named with SSLSTATE_, the object identifiers with SSLOID_ (the table g_aSslOid too), 0x73746174 is written 'stat'. No line is flagged any more. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/rankquery.cpp": {
-    "sha256": "4703febfa229a2e6fb5f3853fb01062aed55706288d7d0a26c4505089df90f8a",
-    "evidence": "The leaderboard requests of the game's rankrequests.cpp and rankresults.cpp followed through SelectBoard, Request, the reply and the '+snp' rows of lobbyapi.cpp to GetField. Added what the first row -93 means without a name, which is how the game asks for the rows around the player. The flagged numbers are the request states of the header, four-character codes with their text and the steps of the list parser, named by their members. Second reader (rwc): worked through every command of StepIndex and the four requests in rankrequests.cpp; corrected the comment on RankQueryStatus, which sounded as if 'list' could answer 1 too early: the test of iState prevents that."
+    "sha256": "dcc65c35c4967539ca1274e231a30aa260b7c40e661c3e22a6136d21a661879c",
+    "evidence": "The leaderboard requests of the game's rankrequests.cpp and rankresults.cpp followed through SelectBoard, Request, the reply and the '+snp' rows of lobbyapi.cpp to GetField. Added what the first row -93 means without a name, which is how the game asks for the rows around the player. The flagged numbers are the request states of the header, four-character codes with their text and the steps of the list parser, named by their members. Second reader (rwc): worked through every command of StepIndex and the four requests in rankrequests.cpp; corrected the comment on RankQueryStatus, which sounded as if 'list' could answer 1 too early: the test of iState prevents that. Round 8 (va2): Named the items of the view's list (VIEWFIELD_, from the member of RankNodeT or RankLeafT each goes to) and the request under way (RANKSTATE_); 'list' and 'cate' are written as letters. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/eaonline/tagfield.cpp": {
     "sha256": "186215808879aa9ac2ceeae3842fa7b360052277f10ae1f0792ab69ce2c35784",
@@ -2744,8 +2744,8 @@
     "evidence": "The nine texts compared with the tags XlUserGetMessage looks for and with the cases that set iMessage. Second reader (rwb): texts and tags compared again, in the same order; nothing to correct."
   },
   "src/eaonline/xluserxbox.cpp": {
-    "sha256": "5b2212b24ee8c2e56b745ced553279d3e209b3f8662f3a81cf3101241681a205",
-    "evidence": "The sign-in followed into NetConnQuery, NetConnConnect and NetConnStatus; the dashboard pages 6, 7, 8 and the voice bit compared with the XDK's Xbox.h and xonline.h. The flagged numbers are the states that the header lists. Second reader (rwb): dashboard pages, bans and XONLINE_FRIEND's state data looked up in the XDK headers, the sign-in followed from signin.cpp; nothing to correct."
+    "sha256": "8b21416017a4075be91ed27735eebe6d8d2c1beb80ad799c34a941a267b3838b",
+    "evidence": "The sign-in followed into NetConnQuery, NetConnConnect and NetConnStatus; the dashboard pages 6, 7, 8 and the voice bit compared with the XDK's Xbox.h and xonline.h. The flagged numbers are the states that the header lists. Second reader (rwb): dashboard pages, bans and XONLINE_FRIEND's state data looked up in the XDK headers, the sign-in followed from signin.cpp; nothing to correct. Round 8 (va2): The states, their progress and what is waited for are named with the enums of xluserxbox.h. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "src/frontend/carslots.cpp": {
     "sha256": "f066fe07202b5a877d0e5ec71535e5e6d93096882f7817398ed1d109df1db2d0",

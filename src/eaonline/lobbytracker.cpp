@@ -53,7 +53,7 @@ void LobbyTrackerOnView(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView)
     pView->iRequest ^= 1;
     switch (pMsg->iArg)
     {
-    case 0:
+    case LOBBYEVENT_NO_ERROR:
         break;
     case 'time':
         pView->iStatus = -7;
@@ -135,7 +135,7 @@ void LobbyTrackerOnColumn(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView
     pView->iRequest ^= 2;
     switch (pMsg->iArg)
     {
-    case 0:
+    case LOBBYEVENT_NO_ERROR:
         break;
     case 'iper':
         pView->iStatus = -3;

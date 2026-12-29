@@ -10,6 +10,31 @@ extern "C" {
 
 struct BuddyClientT;
 
+// BuddyClientT::iState. The library has texts of its own for them, g_apBuddyStateName in buddyclient.cpp. A change is told
+// with a 'conn' event, except the one to RECONNECT_WAIT
+enum
+{
+    BUDDYCLIENTSTATE_IDLE = 0,              // "idle": not connected
+    BUDDYCLIENTSTATE_CONNECTING = 1,
+    BUDDYCLIENTSTATE_LOOKUP_FAILED = 2,     // "name lookup fail"
+    BUDDYCLIENTSTATE_TIMEOUT = 3,           // "server timeout"
+    BUDDYCLIENTSTATE_CONNECT_FAILED = 4,    // "misc connection fail"; nothing sets it
+    BUDDYCLIENTSTATE_ONLINE = 5,
+    BUDDYCLIENTSTATE_DISCONNECTED = 6,
+    BUDDYCLIENTSTATE_RECONNECT_WAIT = 7     // until iDeadline
+};
+
+// The answers to a friend request (BuddyClientRespondBuddy) and to a game invite (BuddyClientRespondGame): indices of s_apAnswer
+// and s_aReplyModes in buddyclient.cpp
+enum
+{
+    BUDDYANSWER_ACCEPT = 0,
+    BUDDYANSWER_REJECT = 1,
+    BUDDYANSWER_TAKE_BACK = 2,              // not an answer: withdraws our own request or invite
+    BUDDYANSWER_BLOCK = 3,                  // friend requests only
+    BUDDYANSWER_REMOVE = 4                  // game invites only (for a friend BuddyClientDropRec uses its letter)
+};
+
 // event callback: (client, event record, user)
 typedef void (*BuddyClientEventT)(struct BuddyClientT *pClient, void *pEvent, void *pUser);
 
@@ -58,8 +83,7 @@ typedef struct BuddyClientT
     void (*pFree)(void *pRec);   // +0x04 the free function (records dropped from the list, the client itself)
     BuddyPeerT *pPeer;              // +0x08 the host lookup while it runs
     struct ProtoAriesT *pAries;     // +0x0C the ProtoAries connection (ProtoAriesSend 0x221B40)
-    int iState;                     // +0x10 connection state 0..7 (0 offline, 1 connecting, 2 lookup failed, 3 timed out,
-                                    // 5 online, 6 dropped, 7 = no event / waiting to reconnect)
+    int iState;                     // +0x10 the connection, BUDDYCLIENTSTATE_..
     int iDeadline;                     // +0x14 deadline of the connection attempt / the reconnect timer (0 = none)
     int iPort;                     // +0x18 server port
     int iSeq;                       // +0x1C request id counter

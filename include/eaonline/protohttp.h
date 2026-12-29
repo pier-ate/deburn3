@@ -1,5 +1,6 @@
 // EA online SDK: ProtoHttp (0x219020-0x219F10).
-// A small HTTP client over ProtoSsl; the game loads the news and the terms of use with it, always in mode 3.
+// A small HTTP client over ProtoSsl; the game loads the news and the terms of use with it, always in mode 3
+// (HTTPMODE_BODY).
 #ifndef EAONLINE_PROTOHTTP_H
 #define EAONLINE_PROTOHTTP_H
 
@@ -7,15 +8,36 @@
 extern "C" {
 #endif
 
+// ProtoHttpT::iState, the steps of a request (ProtoHttpUpdate)
+enum
+{
+    HTTPSTATE_NONE = 0,             // no request
+    HTTPSTATE_CONNECTING = 1,
+    HTTPSTATE_SEND = 2,             // the request is to be sent
+    HTTPSTATE_FIRST_BYTE = 3,       // waits for the first byte of the answer
+    HTTPSTATE_HEADER = 4,           // reads its header
+    HTTPSTATE_BODY = 5,             // reads its body
+    HTTPSTATE_DONE = 6,
+    HTTPSTATE_FAILED = 7
+};
+
+// what a request wants (ProtoHttpT::iMode)
+enum
+{
+    HTTPMODE_HEADER = 1,            // only the header
+    HTTPMODE_HEADER_AND_BODY = 2,
+    HTTPMODE_BODY = 3,              // any other value does the same
+    HTTPMODE_BODY_CUT = 4           // the body; what the buffer has no room for is thrown away
+};
+
 typedef struct ProtoHttpT
 {
     struct SslT *pSsl;          // +0x000 ProtoSsl connection (SslNew 0x224160 / SslDestroy 0x224190)
     char aHost[0x100];          // +0x004 host of the open connection (ProtoHttpRequest)
     int iSecure;                // +0x104 meant for 1 = https, but nothing sets it: always 0, so ProtoHttpRequest never uses an
                                 //        open https connection again
-    int iState;                 // +0x108 0 = no request, 1 to 5 = under way (ProtoHttpUpdate), 6 = complete, 7 = failed
-    int iMode;                  // +0x10C what is wanted ('mode'): 1 = only the header, 2 = header and body, 4 = the body, what
-                                //        the buffer has no room for thrown away, else the body
+    int iState;                 // +0x108 HTTPSTATE_..
+    int iMode;                  // +0x10C what is wanted ('mode'), HTTPMODE_..
     int iCode;                  // +0x110 HTTP result code ('code')
     int iDate;                  // +0x114 'date', always 0
     int iClose;                // +0x118 1 = the server closes the connection after this answer

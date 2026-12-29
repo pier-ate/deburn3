@@ -38,6 +38,16 @@ typedef struct NetConnQosT    // the start of the XDK's XNQOS, the result of a Q
     int iBpsDown;               // +0x1C
 } NetConnQosT;
 
+// the steps of the sign-in (NetConnRefT::iStep, NetConnIdleProcDirty)
+enum
+{
+    NETCONNSTEP_NONE = 0,           // nothing under way
+    NETCONNSTEP_NETWORK = 1,        // waits for the network
+    NETCONNSTEP_SIGN_IN = 2,        // signs in to Xbox Live
+    NETCONNSTEP_SERVER = 3,         // connects to EA's server (secure sockets only)
+    NETCONNSTEP_SESSION = 4         // registers the session's key and answers QoS probes ('+onl')
+};
+
 // the connection state (the pointer lives at .bss 0x41CD54, the object is heap allocated: 0x7AC bytes)
 typedef struct NetConnRefT
 {
@@ -57,7 +67,7 @@ typedef struct NetConnRefT
     NetConnXuidT xuid;          // +0x74C 'xuid' (12 bytes)
     unsigned int aXkid[2];      // +0x758 'xkid': the session's id (XNKID)
     char aUnk0760[0x10];        // +0x760 the session's key (XNKEY)
-    int iStep;                  // +0x770 step of the sign-in, see NetConnIdleProcDirty
+    int iStep;                  // +0x770 step of the sign-in, NETCONNSTEP_..
     unsigned int uFlags;        // +0x774 how the network is set up (XNET_GET_XNADDR_*); 'type' is made of it
     int iConn;                  // +0x778 'star' / 'conn': the state as a tag, '~' = under way, '+' = reached, '-' = failed
     char aUnk077C[4];
@@ -308,10 +318,9 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
 }
 
 // FUNCTION: 0x00214FC0 _NetConnIdleProcDirty
-// the idle callback: the steps of the sign-in (iStep). 1 waits for the network, 2 signs in to Xbox Live, 3 connects to EA's
-// server (secure sockets only), 4 registers the session's key and answers QoS probes ('+onl'), 0 nothing under way: while
-// signed in it watches the connection and measures its speed once. Two mistakes of the original: a failed XNetConnect ('-gat')
-// goes on to step 3 all the same, and a connection lost in step 3 leaves the state at '+xbl', which reads as still under way
+// the idle callback: the steps of the sign-in (iStep). With nothing under way, while signed in, it watches the connection and
+// measures its speed once. Two mistakes of the original: a failed XNetConnect ('-gat') goes on to NETCONNSTEP_SERVER all the
+// same, and a connection lost in that step leaves the state at '+xbl', which reads as still under way
 void NetConnIdleProcDirty(void *pData, unsigned int uTick)
 {
     NetConnRefT *pRef = (NetConnRefT *)pData;
@@ -321,10 +330,10 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
     pRef->uFlags = XNetGetTitleXnAddr(pRef->aUnk0728);
     switch (pRef->iStep)
     {
-    case 1:
+    case NETCONNSTEP_NETWORK:
         pRef->iConn = NetConnFlagTag(pRef->uFlags, pRef);
         return;
-    case 2:
+    case NETCONNSTEP_SIGN_IN:
         if ((pRef->iConn & 0xFF000000) != 0x2D000000)
         {
             pRef->iConn = NetConnXblTag(pRef);
@@ -338,18 +347,18 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
             if (XNetConnect(pRef->iHost) != 0)
             {
                 pRef->iConn = '-gat';
-                pRef->iStep = 0;
+                pRef->iStep = NETCONNSTEP_NONE;
             }
-            pRef->iStep = 3;
+            pRef->iStep = NETCONNSTEP_SERVER;
             return;
         }
-        pRef->iStep = 4;
+        pRef->iStep = NETCONNSTEP_SESSION;
         return;
-    case 3:
+    case NETCONNSTEP_SERVER:
         iResult = XNetGetConnectStatus(pRef->iHost);    // 0 not started, 1 pending, 2 connected, 3 lost
         if (iResult == 2)
         {
-            pRef->iStep = 4;
+            pRef->iStep = NETCONNSTEP_SESSION;
             return;
         }
         if (iResult == 0)
@@ -362,11 +371,11 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
         }
         if (iResult == 3)
         {
-            pRef->iStep = 0;
+            pRef->iStep = NETCONNSTEP_NONE;
             return;
         }
         break;
-    case 4:
+    case NETCONNSTEP_SESSION:
         if (XOnlineGetSession(pRef->aUnk0728, pRef->aXkid, pRef->aUnk0760) == 0)
         {
             if (XNetRegisterKey(pRef->aXkid, pRef->aUnk0760) == 0)
@@ -377,9 +386,9 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
                 }
             }
         }
-        pRef->iStep = 0;
+        pRef->iStep = NETCONNSTEP_NONE;
         // fall through
-    case 0:
+    case NETCONNSTEP_NONE:
         if (pRef->bOnline)
         {
             if (pRef->hLogonTask != 0)
@@ -448,7 +457,7 @@ int NetConnStartup(const char *pParams)
         return -3;
     }
     XOnlineStartup(0);
-    pRef->iStep = 1;
+    pRef->iStep = NETCONNSTEP_NETWORK;
     pRef->iMemUnits = -1;
     pRef->bReadUsers = 1;
     NetConnIdleAdd(NetConnIdleProcDirty, pRef);
@@ -556,7 +565,7 @@ int NetConnConnect(const void *pConfig, const char *pParams)
     {
         return -4;
     }
-    pRef->iStep = 2;
+    pRef->iStep = NETCONNSTEP_SIGN_IN;
     return 1;
 }
 
@@ -576,7 +585,7 @@ int NetConnClose(void)
         XNetQosRelease(pRef->pQos);
         pRef->pQos = 0;
     }
-    g_pNetConn->iStep = 0;
+    g_pNetConn->iStep = NETCONNSTEP_NONE;
     return 0;
 }
 

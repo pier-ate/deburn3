@@ -15,6 +15,14 @@ extern "C" {
 struct RankQueryT;
 typedef void (*RankNotifyT)(struct RankQueryT *pQuery, int *pEvent, void *pUser);
 
+// RankQueryT::iState, the request under way
+enum
+{
+    RANKSTATE_NONE = 0,
+    RANKSTATE_VIEW = 1,         // the view ('cate', RankQueryOpen)
+    RANKSTATE_ROWS = 2          // a board's rows ('snap', RankQueryRequest)
+};
+
 typedef struct RankSlotT
 {
     struct RankQueryT *pQuery;  // +0x00 owner
@@ -44,7 +52,7 @@ typedef struct RankQueryT
     RankNotifyT pfNotify;       // +0x10 callback(pQuery, event, pUser)
     void *pUser;                // +0x14
     unsigned int uFlags;        // +0x18 1 = the view is here (pBuf), 2 = a board is selected
-    int iState;                 // +0x1C request under way: 0 none, 1 the view ('cate'), 2 a board's rows ('snap')
+    int iState;                 // +0x1C request under way, RANKSTATE_..
     void *pBuf;                 // +0x20 the view: groups, subgroups, boards (RankNodeT, RankLeafT)
     RankSlotT *pSlots;          // +0x24 aSlot
     int iSlots;                 // +0x28 slot count (4)

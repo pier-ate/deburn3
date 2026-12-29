@@ -21,6 +21,41 @@ typedef struct SslObjT
     void (*pfnRelease)(struct SslObjT *pObj);   // +0x0C
 } SslObjT;
 
+// SslT::iState, the steps of a connection (SslUpdate). Those from CLIENT_HELLO to SERVER_FINISHED are SSL 2's handshake, each
+// named after the message that it sends or waits for
+enum
+{
+    SSLSTATE_CLOSED = 0,
+    SSLSTATE_LOOKUP = 1,                    // waits for the address of the host's name
+    SSLSTATE_CONNECT = 2,                   // the socket is to be connected
+    SSLSTATE_CONNECTING = 3,                // waits for the socket
+    SSLSTATE_CLIENT_HELLO = 10,
+    SSLSTATE_SERVER_HELLO = 11,
+    SSLSTATE_CLIENT_MASTER_KEY = 12,
+    SSLSTATE_SERVER_VERIFY = 13,
+    SSLSTATE_CLIENT_FINISHED = 14,
+    SSLSTATE_SERVER_FINISHED = 15,
+    SSLSTATE_SECURE = 0x10,                 // open, with SSL
+    SSLSTATE_PLAIN = 0x14,                  // open, without it
+    SSLSTATE_FAILED_LOOKUP = 0x1001,        // no such name
+    SSLSTATE_FAILED_CONNECT = 0x1002,       // the socket is closed
+    SSLSTATE_FAILED_CERTIFICATE = 0x1003    // the server's certificate was refused
+};
+
+// the ids of the object identifiers that a certificate can hold (SslOidFind; the table g_aSslOid 0x370B78). Not found = 0
+enum
+{
+    SSLOID_COUNTRY = 1,
+    SSLOID_STATE = 2,
+    SSLOID_CITY = 3,
+    SSLOID_ORGANISATION = 4,
+    SSLOID_UNIT = 5,
+    SSLOID_COMMON_NAME = 6,
+    SSLOID_RSA = 7,                         // of a key: PKCS #1 rsaEncryption
+    SSLOID_MD5_WITH_RSA = 8,                // of a signature
+    SSLOID_SHA1_WITH_RSA = 9
+};
+
 // the names of a certificate's issuer / subject, one per OID id 1..6 (g_aSslOid 0x370B78)
 typedef struct SslNameT
 {
@@ -42,10 +77,10 @@ typedef struct SslCertT
     char aTill[0x20];               // +0x1A4 valid till (UTCTime)
     int iSerialLen;                 // +0x1C4
     unsigned char aSerial[0x20];    // +0x1C8
-    int iSigType;                   // +0x1E8 OID id of the signature: 8 = MD5 with RSA, 9 = SHA-1 with RSA
+    int iSigType;                   // +0x1E8 how it is signed: SSLOID_MD5_WITH_RSA or SSLOID_SHA1_WITH_RSA
     int iSigLen;                    // +0x1EC
     unsigned char aSig[0x80];       // +0x1F0
-    int iKeyType;                   // +0x270 OID id of the key: 7 = RSA
+    int iKeyType;                   // +0x270 the kind of key: SSLOID_RSA
     unsigned char aPad274[0x40];    // +0x274 not used
     int iKeyLen;                    // +0x2B4
     unsigned char aKey[0x100];      // +0x2B8 the encoded key: SEQUENCE { modulus, exponent }
@@ -94,7 +129,7 @@ typedef struct SslT
     SslObjT *pObj;                  // +0x004 the running lookup of the host name
     char aName[0x100];              // +0x008 host name
     unsigned char aAddr[0x10];      // +0x108 sockaddr_in: family, port, ip
-    int iState;                      // +0x118 state (SslUpdate): 0x10 = ssl and open, 0x14 = plain and open
+    int iState;                      // +0x118 SSLSTATE_..
     int bClosed;                      // +0x11C 1 = not connected, or closed by the other side
     SslRecT *pRec;                  // +0x120 0 = a plain connection
 } SslT;                             // 0x124 bytes

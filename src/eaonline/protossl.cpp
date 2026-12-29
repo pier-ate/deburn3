@@ -33,15 +33,15 @@ typedef struct SslOidT
 } SslOidT;
 static const SslOidT g_aSslOid[] =                                    // 0x370B78
 {
-    { 1, 3, { 0x55, 0x04, 0x06 } },                                                 // 2.5.4.6 country
-    { 3, 3, { 0x55, 0x04, 0x07 } },                                                 // 2.5.4.7 city
-    { 2, 3, { 0x55, 0x04, 0x08 } },                                                 // 2.5.4.8 state
-    { 4, 3, { 0x55, 0x04, 0x0A } },                                                 // 2.5.4.10 organisation
-    { 5, 3, { 0x55, 0x04, 0x0B } },                                                 // 2.5.4.11 unit
-    { 6, 3, { 0x55, 0x04, 0x03 } },                                                 // 2.5.4.3 common name
-    { 7, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01 } },             // PKCS #1 rsaEncryption
-    { 8, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x04 } },             // md5WithRSAEncryption
-    { 9, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x05 } },             // sha1WithRSAEncryption
+    { SSLOID_COUNTRY, 3, { 0x55, 0x04, 0x06 } },                                            // 2.5.4.6
+    { SSLOID_CITY, 3, { 0x55, 0x04, 0x07 } },                                               // 2.5.4.7
+    { SSLOID_STATE, 3, { 0x55, 0x04, 0x08 } },                                              // 2.5.4.8
+    { SSLOID_ORGANISATION, 3, { 0x55, 0x04, 0x0A } },                                       // 2.5.4.10
+    { SSLOID_UNIT, 3, { 0x55, 0x04, 0x0B } },                                               // 2.5.4.11
+    { SSLOID_COMMON_NAME, 3, { 0x55, 0x04, 0x03 } },                                        // 2.5.4.3
+    { SSLOID_RSA, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01 } },            // PKCS #1 rsaEncryption
+    { SSLOID_MD5_WITH_RSA, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x04 } },   // md5WithRSAEncryption
+    { SSLOID_SHA1_WITH_RSA, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x05 } },  // sha1WithRSAEncryption
     { 0, 0, { 0 } }
 };
 
@@ -134,7 +134,7 @@ int SslReset(SslT *pSsl, int iKeepRec)
         pSsl->pObj->pfnRelease(pSsl->pObj);
         pSsl->pObj = 0;
     }
-    pSsl->iState = 0;
+    pSsl->iState = SSLSTATE_CLOSED;
     pSsl->bClosed = 1;
     if (iKeepRec == 0)
     {
@@ -424,27 +424,27 @@ static __inline void SslCopyText(char *pDst, int iSize, const unsigned char *pSr
 
 // one name element (tags 0x13 / 0x14) of the kind iObj into its field
 #define SSL_NAME(Name)                                                      \
-    if (iObj == 1)                                                          \
+    if (iObj == SSLOID_COUNTRY)                                             \
     {                                                                       \
         SslCopyText((Name).aCountry, sizeof((Name).aCountry), pData, iLen);\
     }                                                                       \
-    else if (iObj == 2)                                                     \
+    else if (iObj == SSLOID_STATE)                                          \
     {                                                                       \
         SslCopyText((Name).aState, sizeof((Name).aState), pData, iLen);    \
     }                                                                       \
-    else if (iObj == 3)                                                     \
+    else if (iObj == SSLOID_CITY)                                           \
     {                                                                       \
         SslCopyText((Name).aCity, sizeof((Name).aCity), pData, iLen);      \
     }                                                                       \
-    else if (iObj == 4)                                                     \
+    else if (iObj == SSLOID_ORGANISATION)                                   \
     {                                                                       \
         SslCopyText((Name).aOrg, sizeof((Name).aOrg), pData, iLen);        \
     }                                                                       \
-    else if (iObj == 5)                                                     \
+    else if (iObj == SSLOID_UNIT)                                           \
     {                                                                       \
         SslCopyText((Name).aUnit, sizeof((Name).aUnit), pData, iLen);      \
     }                                                                       \
-    else if (iObj == 6)                                                     \
+    else if (iObj == SSLOID_COMMON_NAME)                                    \
     {                                                                       \
         SslCopyText((Name).aCommon, sizeof((Name).aCommon), pData, iLen);  \
     }
@@ -638,7 +638,7 @@ int SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int i
     pCert->iSigLen = iLen - 1;
     memcpy(pCert->aSig, pData + 1, iLen - 1);
     // an RSA key: modulus and exponent
-    if (pCert->iKeyType == 7)
+    if (pCert->iKeyType == SSLOID_RSA)
     {
         pData = SslAsnHead(pCert->aKey, pCert->aKey + pCert->iKeyLen, &iType, &iLen);
         if ((pData == 0) || (iType != 0x30))
@@ -702,11 +702,11 @@ int SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int i
     }
     switch (pCert->iSigType)
     {
-    case 8:
+    case SSLOID_MD5_WITH_RSA:
         EaMd5Hash(pInfo, iInfoLen, (char *)aHash);
         iHashLen = 16;
         break;
-    case 9:
+    case SSLOID_SHA1_WITH_RSA:
         EaSha1Hash(pInfo, iInfoLen, aHash);
         iHashLen = 20;
         break;
@@ -737,7 +737,7 @@ void SslDestroy(SslT *pSsl)
     OnlineFree(pSsl);
 }
 
-// takes a connection that waits at pListen, as a plain one (0x14); 0 = none, or iFlags isn't 0
+// takes a connection that waits at pListen, as a plain one; 0 = none, or iFlags isn't 0
 // FUNCTION: 0x002241B0 SslAccept
 SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen)
 {
@@ -759,7 +759,7 @@ SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen)
         memset(pNew, 0, sizeof(SslT));
         pNew->iSock = iSock;
         memcpy(pNew->aAddr, pAddr, *pAddrLen);
-        pNew->iState = 0x14;
+        pNew->iState = SSLSTATE_PLAIN;
         return pNew;
     }
     SocketClose(iSock);
@@ -829,10 +829,10 @@ int SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, i
     if (((pSsl->aAddr[4] << 24) | (pSsl->aAddr[5] << 16) | (pSsl->aAddr[6] << 8) | pSsl->aAddr[7]) == 0)
     {
         pSsl->pObj = (SslObjT *)HostLookupCreate(pSsl->aName, 30000);
-        pSsl->iState = 1;
+        pSsl->iState = SSLSTATE_LOOKUP;
         return 0;
     }
-    pSsl->iState = 2;
+    pSsl->iState = SSLSTATE_CONNECT;
     return 0;
 }
 
@@ -844,11 +844,8 @@ int SslDisconnect(SslT *pSsl)
 }
 
 // FUNCTION: 0x00224400 SslUpdate
-// one step of the connection: pumps the pending record out and the next record in, then advances the state:
-// 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
-// 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 0x10 open (0x14 = plain and open).
-// Failed: 0x1001 no such name, 0x1002 the socket is closed, 0x1003 certificate refused. A refused connection stays in state 3,
-// because SocketInfo answers 0 to it as well
+// one step of the connection: pumps the pending record out and the next record in, then advances the state (SSLSTATE_..). A
+// refused connection stays in SSLSTATE_CONNECTING, because SocketInfo answers 0 to it as well
 void SslUpdate(SslT *pSsl)
 {
     SslRecT *pRec = pSsl->pRec;
@@ -871,7 +868,7 @@ void SslUpdate(SslT *pSsl)
         EaRsaT Rsa;
     } Work;
 
-    if (pSsl->iSock != 0 && pSsl->iState >= 10 && pSsl->iState <= 0x10)
+    if (pSsl->iSock != 0 && pSsl->iState >= SSLSTATE_CLIENT_HELLO && pSsl->iState <= SSLSTATE_SECURE)
     {
         if (pRec->iOutPos < pRec->iOutEnd)
         {
@@ -926,19 +923,19 @@ void SslUpdate(SslT *pSsl)
             }
         }
     }
-    if (pSsl->iState == 1)
+    if (pSsl->iState == SSLSTATE_LOOKUP)
     {
         if (pSsl->pObj->pfnDone(pSsl->pObj) != 0)
         {
             if (pSsl->pObj->uAddr == 0)
             {
-                pSsl->iState = 0x1001;
+                pSsl->iState = SSLSTATE_FAILED_LOOKUP;
             }
             else
             {
                 unsigned int uAddr;
 
-                pSsl->iState = 2;
+                pSsl->iState = SSLSTATE_CONNECT;
                 uAddr = pSsl->pObj->uAddr;
                 pSsl->aAddr[7] = (unsigned char)uAddr;
                 uAddr >>= 8;
@@ -952,26 +949,26 @@ void SslUpdate(SslT *pSsl)
             pSsl->pObj = 0;
         }
     }
-    if (pSsl->iState == 2)
+    if (pSsl->iState == SSLSTATE_CONNECT)
     {
         SocketConnect(pSsl->iSock, pSsl->aAddr, 0x10);
-        pSsl->iState = 3;
+        pSsl->iState = SSLSTATE_CONNECTING;
     }
-    if (pSsl->iState == 3)
+    if (pSsl->iState == SSLSTATE_CONNECTING)
     {
-        iResult = SocketInfo(pSsl->iSock, 0x73746174, 0, 0);
+        iResult = SocketInfo(pSsl->iSock, 'stat', 0, 0);
         if (iResult > 0)
         {
-            pSsl->iState = (pRec != 0) ? 10 : 0x14;
+            pSsl->iState = (pRec != 0) ? SSLSTATE_CLIENT_HELLO : SSLSTATE_PLAIN;
             pSsl->bClosed = 0;
         }
         if (iResult < 0)
         {
-            pSsl->iState = 0x1002;
+            pSsl->iState = SSLSTATE_FAILED_CONNECT;
             pSsl->bClosed = 1;
         }
     }
-    if (pSsl->iState == 10)
+    if (pSsl->iState == SSLSTATE_CLIENT_HELLO)
     {
         // CLIENT-HELLO: version 2, one cipher spec, no session id, the challenge
         pMsg = Work.aMsg;
@@ -988,9 +985,9 @@ void SslUpdate(SslT *pSsl)
         pMsg[8] = (unsigned char)pRec->iIdLen;
         memcpy(pMsg + 12, pRec->aId, pRec->iIdLen);
         SslRecBuild(pSsl, pMsg, pRec->iIdLen + 12);
-        pSsl->iState = 11;
+        pSsl->iState = SSLSTATE_SERVER_HELLO;
     }
-    if (pSsl->iState == 11)
+    if (pSsl->iState == SSLSTATE_SERVER_HELLO)
     {
         if (pRec->iRdPos == pRec->iRdEnd)
         {
@@ -1004,7 +1001,7 @@ void SslUpdate(SslT *pSsl)
                 pData = pMsg + 11;
                 if (SslCertVerify(pSsl, &pRec->Cert, pData, Hello.iCertLen) < 0)
                 {
-                    pSsl->iState = 0x1003;
+                    pSsl->iState = SSLSTATE_FAILED_CERTIFICATE;
                 }
                 else
                 {
@@ -1012,14 +1009,14 @@ void SslUpdate(SslT *pSsl)
                     memcpy(pRec->aCipher, pData, 3);
                     pRec->iConnIdLen = Hello.iConnIdLen;
                     memcpy(pRec->aConnId, pData + Hello.iCipherLen, Hello.iConnIdLen);
-                    pSsl->iState = 12;
+                    pSsl->iState = SSLSTATE_CLIENT_MASTER_KEY;
                     pRec->iRdEnd = 0;
                     pRec->iRdPos = 0;
                 }
             }
         }
     }
-    if (pSsl->iState == 12)
+    if (pSsl->iState == SSLSTATE_CLIENT_MASTER_KEY)
     {
         // CLIENT-MASTER-KEY: a random master key, the read key from it, the key sent RSA-encrypted
         pRec->iKeyLen = pRec->aCipher[2] >> 3;
@@ -1045,9 +1042,9 @@ void SslUpdate(SslT *pSsl)
         pMsg[7] = (unsigned char)pRec->Cert.iModLen;
         memcpy(pMsg + 10, Work.Rsa.aBlock, pRec->Cert.iModLen);
         SslRecBuild(pSsl, pMsg, pRec->Cert.iModLen + 10);
-        pSsl->iState = 13;
+        pSsl->iState = SSLSTATE_SERVER_VERIFY;
     }
-    if (pSsl->iState == 13)
+    if (pSsl->iState == SSLSTATE_SERVER_VERIFY)
     {
         // SERVER-VERIFY (not checked)
         if (pRec->iRdPos == pRec->iRdEnd)
@@ -1055,13 +1052,13 @@ void SslUpdate(SslT *pSsl)
             if (pRec->iRdEnd > 4)
             {
                 SslRecParse(pSsl);
-                pSsl->iState = 14;
+                pSsl->iState = SSLSTATE_CLIENT_FINISHED;
                 pRec->iRdEnd = 0;
                 pRec->iRdPos = 0;
             }
         }
     }
-    if (pSsl->iState == 14)
+    if (pSsl->iState == SSLSTATE_CLIENT_FINISHED)
     {
         // CLIENT-FINISHED: the write key, then the connection id back
         CryptMd5Init(&Ctx);
@@ -1075,9 +1072,9 @@ void SslUpdate(SslT *pSsl)
         Work.aMsg[0] = 3;
         memcpy(Work.aMsg + 1, pRec->aConnId, pRec->iConnIdLen);
         SslRecBuild(pSsl, Work.aMsg, pRec->iConnIdLen + 1);
-        pSsl->iState = 15;
+        pSsl->iState = SSLSTATE_SERVER_FINISHED;
     }
-    if (pSsl->iState == 15)
+    if (pSsl->iState == SSLSTATE_SERVER_FINISHED)
     {
         // SERVER-FINISHED (not checked)
         if (pRec->iRdPos == pRec->iRdEnd)
@@ -1087,7 +1084,7 @@ void SslUpdate(SslT *pSsl)
                 SslRecParse(pSsl);
                 pRec->iRdEnd = 0;
                 pRec->iRdPos = 0;
-                pSsl->iState = 0x10;
+                pSsl->iState = SSLSTATE_SECURE;
             }
         }
     }
@@ -1109,7 +1106,7 @@ int SslSend(SslT *pSsl, const char *pData, int iLen)
     {
         iLen = 0x3E80;
     }
-    if (pSsl->iState == 0x10)
+    if (pSsl->iState == SSLSTATE_SECURE)
     {
         iResult = 0;
         if (pRec->iOutEnd == 0)
@@ -1121,7 +1118,7 @@ int SslSend(SslT *pSsl, const char *pData, int iLen)
             }
         }
     }
-    if (pSsl->iState == 0x14)
+    if (pSsl->iState == SSLSTATE_PLAIN)
     {
         iResult = SocketSend(pSsl->iSock, pData, iLen, 0, 0, 0);
     }
@@ -1137,7 +1134,7 @@ int SslRecv(SslT *pSsl, char *pBuf, int iLen)
     int iResult = -1;
     int iCount;
 
-    if (pSsl->iState == 0x10)
+    if (pSsl->iState == SSLSTATE_SECURE)
     {
         iResult = 0;
         if (pRec->pRdBuf == 0)
@@ -1172,7 +1169,7 @@ int SslRecv(SslT *pSsl, char *pBuf, int iLen)
             }
         }
     }
-    if (pSsl->iState == 0x14)
+    if (pSsl->iState == SSLSTATE_PLAIN)
     {
         iResult = SocketRecv(pSsl->iSock, pBuf, iLen, 0, 0, 0);
     }
@@ -1196,19 +1193,19 @@ int SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen)
     if (pSsl->iSock != 0)
     {
         iResult = SocketInfo(pSsl->iSock, iSelect, pBuf, iLen);
-        if (iSelect == 0x73746174)
+        if (iSelect == 'stat')
         {
-            if (pSsl->iState != 1)
+            if (pSsl->iState != SSLSTATE_LOOKUP)
             {
                 if (iResult <= 0)
                 {
                     return iResult;
                 }
-                if (pSsl->iState == 0x14)
+                if (pSsl->iState == SSLSTATE_PLAIN)
                 {
                     return iResult;
                 }
-                if (pSsl->iState == 0x10)
+                if (pSsl->iState == SSLSTATE_SECURE)
                 {
                     return iResult;
                 }

@@ -16,6 +16,23 @@ typedef struct ProtoPingQosT      // the start of the XDK's XNQOS, which XNetQos
     unsigned short uRttMed;      // +0x16 wRttMedInMsecs, the median round trip time in ms
 } ProtoPingQosT;
 
+// ProtoPingNodeT::iState
+enum
+{
+    PINGSTATE_NEW = 0,
+    PINGSTATE_SESSION = 1,          // waits for the user's session from Xbox Live
+    PINGSTATE_PROBE = 2,            // waits for the QoS probe
+    PINGSTATE_DONE = 3,
+    PINGSTATE_FAILED = 4
+};
+
+// ProtoPingNodeT::iType, what is pinged
+enum
+{
+    PINGTYPE_USER = 0,              // another player's Xbox
+    PINGTYPE_SERVER = 1             // EA's server
+};
+
 typedef struct ProtoPingNodeT
 {
     struct ProtoPingNodeT *pNext;    // +0x00
@@ -28,8 +45,8 @@ typedef struct ProtoPingNodeT
     unsigned char aXnKid[8];     // +0x58 session id (XNKID)
     unsigned char aXnKey[0x10];  // +0x60 session key (XNKEY)
     int hTask;                   // +0x70 XOnline task that asks for the session
-    int iState;                  // +0x74 0 new, 1 waits for the session, 2 waits for the probe, 3 done, 4 failed
-    int iType;                   // +0x78 0 = user, 1 = EA's server
+    int iState;                  // +0x74 PINGSTATE_..
+    int iType;                   // +0x78 PINGTYPE_..
     int iUserDataLen;                // +0x7C
     char aUserData[0x100];           // +0x80 the caller's data (iUserDataLen bytes), given back with the result
 } ProtoPingNodeT;                    // 0x180 bytes

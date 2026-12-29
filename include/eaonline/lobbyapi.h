@@ -13,6 +13,8 @@ extern "C" {
 
 struct LobbyApiT;
 
+enum { LOBBYEVENT_NO_ERROR = 0 };       // LobbyApiEventT::iArg of a reply when all is well
+
 // what a handler / list callback / request callback receives
 typedef struct LobbyApiEventT
 {

@@ -1,8 +1,6 @@
 // EA online SDK: LobbySession (0x21AE50-0x21B830): the steps of connecting to the lobby server and signing in.
-// The state on top of a small stack is the step the session is in: 0 nothing, 1 connect, 2 sign in, 3 the terms of service
-// have to be accepted, 4 the questions about mail and sharing answered, 5 the sign-in was refused with 'dupl' (elsewhere the
-// server says so of a name that is taken), 6 signed in.
-// The caller does a step with LobbySessionSend.
+// The state on top of a small stack is the step the session is in (LOBBYSESSION_..). The caller does a step with
+// LobbySessionSend.
 #ifndef EAONLINE_LOBBYSESSION_H
 #define EAONLINE_LOBBYSESSION_H
 
@@ -12,7 +10,31 @@ extern "C" {
 
 struct LobbySessionT;
 struct LobbyApiEventT;      // lobbyapi.h
-// called when a step has ended: (session, the step, 3 = done, the session is in another state now / 2 = failed, user)
+
+// the states of a session (LobbySessionT::aState)
+enum
+{
+    LOBBYSESSION_NONE = 0,          // the bottom of the stack
+    LOBBYSESSION_CONNECT = 1,       // to be connected
+    LOBBYSESSION_SIGN_IN = 2,       // to be signed in
+    LOBBYSESSION_TERMS = 3,         // the terms of service have to be accepted: the server refused with 'tosa'
+    LOBBYSESSION_SHARE = 4,         // the questions about mail and sharing have to be answered: refused with 'shar'
+    LOBBYSESSION_DUPLICATE = 5,     // the sign-in was refused with 'dupl' (elsewhere the server says so of a name that is taken)
+    LOBBYSESSION_SIGNED_IN = 6,
+    LOBBYSESSION_STATES = 7,
+    LOBBYSESSION_BACK = 0x1000      // no state: goes back to the one below (LobbySessionSetState, LobbySessionTransition)
+};
+
+// how a step is going (LobbySessionT::iStatus, LobbySessionGetResult, the callback)
+enum
+{
+    LOBBYSTEP_WAITS = 0,            // for LobbySessionSend
+    LOBBYSTEP_RUNNING = 1,
+    LOBBYSTEP_FAILED = 2,
+    LOBBYSTEP_DONE = 3              // the session is in another state now; never in iStatus
+};
+
+// called when a step has ended: (session, the step, LOBBYSTEP_DONE or LOBBYSTEP_FAILED, user)
 typedef void (*LobbySessionCbT)(struct LobbySessionT *pSession, int iState, int iResult, void *pUser);
 
 typedef struct LobbySessionT
@@ -23,7 +45,7 @@ typedef struct LobbySessionT
     char aUnk0C[0x10];          // +0x0C
     int aState[16];             // +0x1C state stack; aState[iDepth] is the current state (index 0 = nothing)
     int iDepth;                 // +0x5C top of aState (0..15)
-    int iStatus;                // +0x60 the current step: 0 = waits for LobbySessionSend, 1 = running, 2 = failed
+    int iStatus;                // +0x60 how the current step is going, LOBBYSTEP_..
     int iError;                 // +0x64 why it failed: -1 = the server refused, 0 = disconnected
     int iMsgHandler;            // +0x68 the id of the handler LobbySessionOnMsg
     int iPollHandler;           // +0x6C the id of the handler LobbySessionPoll

@@ -16,6 +16,16 @@
 extern "C" {
 #endif
 
+// ProtoAriesT::iState
+enum
+{
+    ARIESSTATE_NEW = 0,
+    ARIESSTATE_LISTENING = 1,       // waits for a caller; nothing in the game sets it
+    ARIESSTATE_CONNECTING = 2,
+    ARIESSTATE_CONNECTED = 3,
+    ARIESSTATE_DISCONNECTED = 4     // connects again when there is something to send
+};
+
 typedef struct ProtoAriesT
 {
     struct SslT *pSsl;              // +0x00 ProtoSSL ref (SslNew 0x224160) of the live connection, 0 = none
@@ -26,7 +36,7 @@ typedef struct ProtoAriesT
     int iLocalAddr;                 // +0x14 'ladr'
     int iLocalPort;                 // +0x18 'lprt'
     char acName[0x40];              // +0x1C host name (0x3F chars + NUL at +0x5B)
-    int iState;                     // +0x5C 'stat': 0 new, 1 waits for a caller, 2 connecting, 3 connected, 4 not connected
+    int iState;                     // +0x5C 'stat': ARIESSTATE_..
     int iRetryTick;                 // +0x60 tick at which connecting is started again (30 seconds), 0 = now
     int iBufLen;                    // +0x64 bytes queued in the send buffer
     int iBufPos;                    // +0x68 bytes already handed to the socket

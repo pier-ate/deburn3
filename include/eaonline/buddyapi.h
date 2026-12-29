@@ -37,6 +37,22 @@ enum
                       | BUDDY_GAME_RECEIVED | BUDDY_GAME_TIMEOUT
 };
 
+// BuddyApiT::iState, set by BuddyApiConnectCb, which reads it off the client's state and the answer to the login. The game's
+// names for the same values are BUDDYCONN_.. (EBuddyConnection, include/cg1/buddyclient.h)
+enum
+{
+    BUDDYAPISTATE_OFFLINE = 0,          // never connected, disconnected, or the connection was lost
+    BUDDYAPISTATE_CONNECTING = 1,
+    BUDDYAPISTATE_ONLINE = 2,           // logged in
+    BUDDYAPISTATE_NOT_AUTHORISED = 3,   // the login was refused with 'auth'
+    BUDDYAPISTATE_USER_NAME = 4,        // .. with 'user'
+    BUDDYAPISTATE_NETWORK = 5,          // no such host, no connection, or the login was refused with 'netw'
+    BUDDYAPISTATE_ERROR = 6,            // anything else
+    BUDDYAPISTATE_TIMEOUT = 7
+};
+
+enum { BUDDYMSG_NO_ERROR = 0 };         // BuddyMsgT::iCode when all is well
+
 // a buddy to be added with BUDDY_TEMP as soon as the connection is up (the elements of BuddyApiT::pWaiting)
 typedef struct BuddyWaitT
 {
@@ -92,7 +108,7 @@ typedef void (*BuddyRosterCallbackT)(struct BuddyApiT *pApi, BuddyEntryT *pEntry
 typedef struct BuddyMsgT
 {
     int iType;                      // +0x00 four-character code ('chat', 'addu', 'auth', 'conn', ...)
-    int iArg04;                     // +0x04 'conn': connection state 0..6
+    int iArg04;                     // +0x04 'conn': the client's state, BUDDYCLIENTSTATE_.. (buddyclient.h)
     int iCode;                      // +0x08 result / reason ('full' -> -5; 'auth': 0, 'auth', 'user', 'netw', ...)
     unsigned int uTime;             // +0x0C receive time (0x211150 picks the oldest)
     unsigned int uFlags;            // +0x10 bit 0 read
@@ -117,7 +133,7 @@ typedef struct BuddyApiT
     BuddyApiCallbackT pFindCb;      // +0x30
     void *pStateUser;               // +0x34
     BuddyApiCallbackT pStateCb;     // +0x38
-    int iState;                     // +0x3C 0 offline, 1 connecting, 2 online, 3..7 failed (BuddyApiConnectCb)
+    int iState;                     // +0x3C BUDDYAPISTATE_..
     int bRosterChanged;             // +0x40
     void *pSort;                    // +0x44 roster sort callback
     void *pDebugCb;                 // +0x48

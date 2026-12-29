@@ -14,7 +14,7 @@ static int g_XlUserLastState = 0;
 static unsigned int g_XlUserLastTag = 0;
 
 // FUNCTION: 0x00210710 _XlUserSignIn
-// signs in with the account pCfg; state 4 = the account wants its pass code first
+// signs in with the account pCfg, or asks for its pass code first
 static void XlUserSignIn(XlUserRefT *pRef, void *pCfg)
 {
     const char *pSrc;
@@ -30,22 +30,22 @@ static void XlUserSignIn(XlUserRefT *pRef, void *pCfg)
     iResult = NetConnConnect(pCfg, pRef->aServer);
     if (iResult > 0)
     {
-        pRef->iError = 2;
-        pRef->iPending = 3;
+        pRef->iError = XLUSERSTATUS_SIGNING_IN;
+        pRef->iPending = XLUSERWAIT_SIGN_IN;
     }
     else
     {
         if (iResult == 0)
         {
-            pRef->iState = 4;
+            pRef->iState = XLUSERSTATE_PASS_CODE;
         }
         else
         {
             pRef->uTag = '-svc';
-            pRef->iError = 3;
+            pRef->iError = XLUSERSTATUS_FAILED;
             pRef->iMessage = 0;
         }
-        pRef->iPending = 0;
+        pRef->iPending = XLUSERWAIT_NOTHING;
         pRef->bAutoSignIn = 0;
     }
 }
@@ -61,7 +61,7 @@ void XlUserUpdate(XlUserRefT *pRef)
     unsigned int uTag;
     unsigned int aVoice[3];
 
-    if (pRef->iPending == 1)
+    if (pRef->iPending == XLUSERWAIT_NETWORK)
     {
         iFlag = 0;
         uTag = NetConnStatus('star', 0, 0);
@@ -76,36 +76,36 @@ void XlUserUpdate(XlUserRefT *pRef)
         }
         if (((int)(pRef->uTimeout - NetTick()) < 0) || (iFlag == 1))
         {
-            pRef->iState = 2;
-            pRef->iError = 0;
-            pRef->iPending = 2;
+            pRef->iState = XLUSERSTATE_READING;
+            pRef->iError = XLUSERSTATUS_OK;
+            pRef->iPending = XLUSERWAIT_ACCOUNTS;
         }
     }
-    if (pRef->iPending == 2)
+    if (pRef->iPending == XLUSERWAIT_ACCOUNTS)
     {
         iResult = NetConnQuery(0, pRef, 16);
         if (iResult == -3)
         {
-            pRef->iError = 3;
+            pRef->iError = XLUSERSTATUS_FAILED;
             pRef->iMessage = 8;
-            pRef->iPending = 0;
+            pRef->iPending = XLUSERWAIT_NOTHING;
         }
         else if (iResult == -2)
         {
-            pRef->iError = 1;
+            pRef->iError = XLUSERSTATUS_MEMORY_UNITS;
         }
         else if (iResult == -1)
         {
-            pRef->iState = 3;
-            pRef->iError = 0;
+            pRef->iState = XLUSERSTATE_CHOOSE;
+            pRef->iError = XLUSERSTATUS_OK;
         }
         else
         {
             pRef->iAccounts = iResult;
             if (pRef->bAutoSignIn == 0)
             {
-                pRef->iState = 2;
-                pRef->iError = 0;
+                pRef->iState = XLUSERSTATE_READING;
+                pRef->iError = XLUSERSTATUS_OK;
             }
             else
             {
@@ -113,21 +113,21 @@ void XlUserUpdate(XlUserRefT *pRef)
             }
         }
     }
-    if (pRef->iPending == 3)
+    if (pRef->iPending == XLUSERWAIT_SIGN_IN)
     {
         pRef->uTag = NetConnStatus('conn', 0, 0);
         if (pRef->uTag == '+onl')
         {
             NetConnStatus('xuid', aVoice, 12);
             pRef->bVoice = (unsigned char)((aVoice[2] >> 16) & 1);
-            pRef->iState = 5;
-            pRef->iError = 0;
+            pRef->iState = XLUSERSTATE_SIGNED_IN;
+            pRef->iError = XLUSERSTATUS_OK;
             pRef->bAutoSignIn = 0;
         }
         if ((pRef->uTag & 0xff000000) == 0x2d000000)
         {
-            pRef->iError = 3;
-            pRef->iPending = 0;
+            pRef->iError = XLUSERSTATUS_FAILED;
+            pRef->iPending = XLUSERWAIT_NOTHING;
         }
     }
 }
@@ -144,9 +144,9 @@ XlUserRefT *XlUserCreate(OnlineMessageT *pMessages)
     }
     memset(pRef, 0, sizeof(XlUserRefT));
     pRef->pMessages = pMessages;
-    pRef->iState = 1;
-    pRef->iError = 0;
-    pRef->iPending = 1;
+    pRef->iState = XLUSERSTATE_STARTING;
+    pRef->iError = XLUSERSTATUS_OK;
+    pRef->iPending = XLUSERWAIT_NETWORK;
     NetConnIdleAdd((NetConnIdleProcT *)XlUserUpdate, pRef);
     pRef->uTimeout = NetTick() + 15000;
     return pRef;
@@ -162,20 +162,20 @@ void XlUserDestroy(XlUserRefT *pRef)
 }
 
 // FUNCTION: 0x002109F0 _XlUserStatus
-// a record about the state iState, empty when that isn't the current one: states 3 and 4 number of accounts and where they
-// stand in memory, state 5 the gamertag and whether its voice is banned. It must read the member
+// a record about the state iState, empty when that isn't the current one: before the sign-in the number of accounts and where
+// they stand in memory, after it the gamertag and whether its voice is banned. It must read the member
 // at every use, without a local pointer
 char *XlUserStatus(XlUserRefT *pRef, int iState)
 {
     pRef->aStatus[0] = '\0';
     if (iState == pRef->iState)
     {
-        if ((iState == 3) || (iState == 4))
+        if ((iState == XLUSERSTATE_CHOOSE) || (iState == XLUSERSTATE_PASS_CODE))
         {
             TagFieldSetNumber(pRef->aStatus, 128, "NUMUSR", pRef->iAccounts);
             TagFieldSetNumber(pRef->aStatus, 128, "USRPTR", (int)pRef);
         }
-        if (iState == 5)
+        if (iState == XLUSERSTATE_SIGNED_IN)
         {
             TagFieldSetNumber(pRef->aStatus, 128, "VOCBAN", pRef->bVoice);
             TagFieldSetString(pRef->aStatus, 128, "GAMERTAG", pRef->aName);
@@ -185,7 +185,7 @@ char *XlUserStatus(XlUserRefT *pRef, int iState)
 }
 
 // FUNCTION: 0x00210A80 _XlUserAnswer
-// the answer to what the state iState asks: 3 = the chosen account (NETCFG), 4 = the account with its pass code (PASSCODE).
+// the answer to what the state iState asks: the chosen account (NETCFG), or the account with its pass code (PASSCODE).
 // A wrong pass code gives the message '-pin'. Returns 0, or -1 when iState isn't the current state
 int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
 {
@@ -195,7 +195,7 @@ int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
     {
         return -1;
     }
-    if (iState == 3)
+    if (iState == XLUSERSTATE_CHOOSE)
     {
         pCfg = (char *)TagFieldGetNumber(TagFieldFind(pRecord, "NETCFG"), 0);
         if (pCfg != 0)
@@ -205,7 +205,7 @@ int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
         }
         return 0;
     }
-    if (iState == 4)
+    if (iState == XLUSERSTATE_PASS_CODE)
     {
         pCfg = (char *)TagFieldGetNumber(TagFieldFind(pRecord, "NETCFG"), 0);
         if (pCfg != 0)
@@ -216,18 +216,18 @@ int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
             iResult = NetConnConnect(pCfg, pRef->aServer);
             if (iResult > 0)
             {
-                pRef->iError = 2;
-                pRef->iPending = 3;
+                pRef->iError = XLUSERSTATUS_SIGNING_IN;
+                pRef->iPending = XLUSERWAIT_SIGN_IN;
                 return 0;
             }
             else if (iResult == 0)
             {
-                pRef->iError = 3;
+                pRef->iError = XLUSERSTATUS_FAILED;
                 pRef->uTag = '-pin';
             }
             else
             {
-                pRef->iError = 3;
+                pRef->iError = XLUSERSTATUS_FAILED;
                 pRef->uTag = '-svc';
                 pRef->iMessage = 0;
             }
@@ -244,8 +244,8 @@ static const unsigned int _XlUser_aTags[9] =
 };
 
 // FUNCTION: 0x00210BB0 _XlUserGetMessage
-// the message for a failure in the state iState, if that is the current one: in states 1 and 2 the one iMessage names, in 3 and
-// 4 the one for the NetConn status ("Error Loading" when it has none). With that the failure counts as dealt with
+// the message for a failure in the state iState, if that is the current one: until the accounts are read the one iMessage names,
+// then the one for the NetConn status ("Error Loading" when it has none). With that the failure counts as dealt with
 OnlineMessageT *XlUserGetMessage(XlUserRefT *pRef, int iState)
 {
     OnlineMessageT *pEntry = 0;
@@ -255,11 +255,11 @@ OnlineMessageT *XlUserGetMessage(XlUserRefT *pRef, int iState)
     {
         return pEntry;
     }
-    if ((iState == 1) || (iState == 2))
+    if ((iState == XLUSERSTATE_STARTING) || (iState == XLUSERSTATE_READING))
     {
         pEntry = pRef->pMessages + pRef->iMessage;
     }
-    if ((iState == 3) || (iState == 4))
+    if ((iState == XLUSERSTATE_CHOOSE) || (iState == XLUSERSTATE_PASS_CODE))
     {
         uIndex = 0;
         if (pRef->uTag != '-svc')
@@ -275,7 +275,7 @@ OnlineMessageT *XlUserGetMessage(XlUserRefT *pRef, int iState)
         }
         pEntry = pRef->pMessages + uIndex;
     }
-    pRef->iError = 0;
+    pRef->iError = XLUSERSTATUS_OK;
     pRef->bAutoSignIn = 0;
     return pEntry;
 }
@@ -293,17 +293,17 @@ int XlUserGetError(XlUserRefT *pRef, int iState)
     {
         return pRef->iError;
     }
-    return 4;
+    return XLUSERSTATUS_OTHER_STATE;
 }
 
 // FUNCTION: 0x00210C80 _XlUserSetState
 void XlUserSetState(XlUserRefT *pRef, int iState)
 {
-    if (iState < 6)
+    if (iState < XLUSERSTATE_END)
     {
-        if (iState == 2)
+        if (iState == XLUSERSTATE_READING)
         {
-            pRef->iPending = 2;
+            pRef->iPending = XLUSERWAIT_ACCOUNTS;
         }
         pRef->iState = iState;
     }
@@ -366,7 +366,7 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
         {
             launch.uArg = *pArg;
         }
-        if ((iState == 1) || (uTag == '-svc'))
+        if ((iState == XLUSERSTATE_STARTING) || (uTag == '-svc'))
         {
             launch.uCode = 6;
             XOnlineCleanup();

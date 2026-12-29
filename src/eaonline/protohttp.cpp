@@ -39,7 +39,7 @@ ProtoHttpT *ProtoHttpCreate(int iBufSize)
     else
     {
         memset(pHttp, 0, sizeof(ProtoHttpT));
-        pHttp->iState = 0;
+        pHttp->iState = HTTPSTATE_NONE;
         pHttp->pSsl = pSsl;
         pHttp->pBuf = pBuf;
         pHttp->iBufSize = iBufSize;
@@ -56,8 +56,8 @@ void ProtoHttpDestroy(ProtoHttpT *pHttp)
 }
 
 // FUNCTION: 0x002190E0 _ProtoHttpUpdate
-// the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed. The test for
-// "done" behind the header must stay two arms that both store 6, not one `||`
+// one step of the request (HTTPSTATE_..). The test for "done" behind the header must stay two arms that both store
+// HTTPSTATE_DONE, not one `||`
 void ProtoHttpUpdate(ProtoHttpT *pHttp)
 {
     char aTemp[0x100];
@@ -68,38 +68,38 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
     int iResult;
 
     SslUpdate(pHttp->pSsl);
-    if (pHttp->iState == 1)
+    if (pHttp->iState == HTTPSTATE_CONNECTING)
     {
         iResult = SslControl(pHttp->pSsl, 'stat', 0, 0);
         if (iResult > 0)
         {
-            pHttp->iState = 2;
+            pHttp->iState = HTTPSTATE_SEND;
         }
         if (iResult < 0)
         {
-            pHttp->iState = 7;
+            pHttp->iState = HTTPSTATE_FAILED;
         }
     }
-    if (pHttp->iState == 2)
+    if (pHttp->iState == HTTPSTATE_SEND)
     {
         SslSend(pHttp->pSsl, pHttp->pBuf, (int)strlen(pHttp->pBuf));
-        pHttp->iState = 3;
+        pHttp->iState = HTTPSTATE_FIRST_BYTE;
     }
-    if (pHttp->iState == 3)
+    if (pHttp->iState == HTTPSTATE_FIRST_BYTE)
     {
         iResult = SslRecv(pHttp->pSsl, aTemp, 1);
         if (iResult > 0)
         {
             pHttp->pBuf[0] = aTemp[0];
             pHttp->iBufEnd = 1;
-            pHttp->iState = 4;
+            pHttp->iState = HTTPSTATE_HEADER;
         }
         if (iResult < 0)
         {
-            pHttp->iState = 7;
+            pHttp->iState = HTTPSTATE_FAILED;
         }
     }
-    if (pHttp->iState == 4)
+    if (pHttp->iState == HTTPSTATE_HEADER)
     {
         iResult = SslRecv(pHttp->pSsl, pHttp->pBuf + pHttp->iBufEnd, pHttp->iBufSize - pHttp->iBufEnd);
         if (iResult > 0)
@@ -108,9 +108,9 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
         }
         if (iResult < 0)
         {
-            pHttp->iState = 7;
+            pHttp->iState = HTTPSTATE_FAILED;
         }
-        if (pHttp->iState == 4 && pHttp->iBufEnd > 4)
+        if (pHttp->iState == HTTPSTATE_HEADER && pHttp->iBufEnd > 4)
         {
             pHead = pHttp->pBuf;
             pEnd = pHttp->pBuf + pHttp->iBufEnd - 3;
@@ -129,7 +129,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             pHttp->iHeadSize = pHead - pHttp->pBuf + 4;
             pHead[3] = 0;
             pHead[2] = 0;
-            if (pHttp->iMode != 2)
+            if (pHttp->iMode != HTTPMODE_HEADER_AND_BODY)
             {
                 pHttp->iBufRead = pHttp->iHeadSize;
                 pHttp->iBodyRecv = pHttp->iBufEnd - pHttp->iHeadSize;
@@ -137,7 +137,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             pText = pHttp->pBuf;
             if (pText[0] != 'H' || pText[1] != 'T' || pText[2] != 'T' || pText[3] != 'P')
             {
-                pHttp->iState = 7;
+                pHttp->iState = HTTPSTATE_FAILED;
                 return;
             }
             while (*pText != 0 && *pText > ' ')
@@ -176,21 +176,21 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             pHttp->iClose = strstr(pHttp->pBuf, "\nConnection: close") != 0;
             pHttp->pBuf[pHttp->iHeadSize - 2] = '\r';
             pHttp->pBuf[pHttp->iHeadSize - 1] = '\n';
-            if (pHttp->iMode == 1)
+            if (pHttp->iMode == HTTPMODE_HEADER)
             {
-                pHttp->iState = 6;
+                pHttp->iState = HTTPSTATE_DONE;
             }
             else if (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize)
             {
-                pHttp->iState = 6;
+                pHttp->iState = HTTPSTATE_DONE;
             }
             else
             {
-                pHttp->iState = 5;
+                pHttp->iState = HTTPSTATE_BODY;
             }
         }
     }
-    while (pHttp->iState == 5)
+    while (pHttp->iState == HTTPSTATE_BODY)
     {
         if (pHttp->iBufEnd > 0 && pHttp->iBufRead == pHttp->iBufEnd)
         {
@@ -199,7 +199,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
         }
         if (pHttp->iBufSize - pHttp->iBufEnd <= 0)
         {
-            if (pHttp->iMode == 4)
+            if (pHttp->iMode == HTTPMODE_BODY_CUT)
             {
                 while (SslRecv(pHttp->pSsl, aTemp, sizeof(aTemp)) > 0)
                 {
@@ -221,24 +221,24 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             }
             pHttp->iBodySize = pHttp->iBodyRecv;
             SslDisconnect(pHttp->pSsl);
-            pHttp->iState = 6;
+            pHttp->iState = HTTPSTATE_DONE;
             break;
         }
         if (iResult < 0)
         {
         failed:
-            pHttp->iState = 7;
+            pHttp->iState = HTTPSTATE_FAILED;
             break;
         }
         pHttp->iBufEnd += iResult;
         pHttp->iBodyRecv += iResult;
         if (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize)
         {
-            pHttp->iState = 6;
+            pHttp->iState = HTTPSTATE_DONE;
             break;
         }
     }
-    if (pHttp->iState == 7)
+    if (pHttp->iState == HTTPSTATE_FAILED)
     {
         if (SslControl(pHttp->pSsl, 'stat', 0, 0) >= 0)
         {
@@ -325,18 +325,18 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
     }
     if (aHost[0] == 0)
     {
-        pHttp->iState = 7;
+        pHttp->iState = HTTPSTATE_FAILED;
         return -1;
     }
     if (ProtoHttpStrICmp(aHost, pHttp->aHost) != 0)
     {
         SslDisconnect(pHttp->pSsl);
-        pHttp->iState = 0;
+        pHttp->iState = HTTPSTATE_NONE;
     }
-    if (pHttp->iState != 6 || pHttp->iClose != 0 || pHttp->pSsl == 0)
+    if (pHttp->iState != HTTPSTATE_DONE || pHttp->iClose != 0 || pHttp->pSsl == 0)
     {
         SslDisconnect(pHttp->pSsl);
-        pHttp->iState = 0;
+        pHttp->iState = HTTPSTATE_NONE;
     }
     sprintf(aTail, " HTTP/1.0\r\nAccept: */*\r\n%sContent-Length: 0\r\nUser-Agent: Custom/1.0\r\n\r\n",
             pHttp->iReqCount > 1 ? "Connection: Keep-Alive\r\n" : "");
@@ -345,21 +345,21 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
         return -2;
     }
     // the game's bug: this tests the PREVIOUS request's mode (0x2197DD), the new one is stored below
-    strcpy(pHttp->pBuf, pHttp->iMode == 1 ? "HEAD " : "GET ");
+    strcpy(pHttp->pBuf, pHttp->iMode == HTTPMODE_HEADER ? "HEAD " : "GET ");
     strcat(pHttp->pBuf, pText);
     strcat(pHttp->pBuf, aTail);
     pHttp->iReqCount++;
     pHttp->iMode = iMode;
     iSecure = strcmp(aScheme, "https") == 0;
-    if (pHttp->iState == 6 && ProtoHttpStrICmp(aHost, pHttp->aHost) == 0 && iSecure == pHttp->iSecure)
+    if (pHttp->iState == HTTPSTATE_DONE && ProtoHttpStrICmp(aHost, pHttp->aHost) == 0 && iSecure == pHttp->iSecure)
     {
-        pHttp->iState = 2;
+        pHttp->iState = HTTPSTATE_SEND;
     }
     else
     {
         strcpy(pHttp->aHost, aHost);
         SslConnect(pHttp->pSsl, iSecure, aHost, 0, 0);
-        pHttp->iState = 1;
+        pHttp->iState = HTTPSTATE_CONNECTING;
     }
     ProtoHttpUpdate(pHttp);
     return 0;
@@ -372,19 +372,19 @@ int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
 {
     if (iSelect == 'done')
     {
-        if (pHttp->iState == 7)
+        if (pHttp->iState == HTTPSTATE_FAILED)
         {
             return -1;
         }
-        return pHttp->iState == 6;
+        return pHttp->iState == HTTPSTATE_DONE;
     }
     if (iSelect == 'data')
     {
-        if (pHttp->iState == 7)
+        if (pHttp->iState == HTTPSTATE_FAILED)
         {
             return -1;
         }
-        if (pHttp->iState == 5 || pHttp->iState == 6)
+        if (pHttp->iState == HTTPSTATE_BODY || pHttp->iState == HTTPSTATE_DONE)
         {
             return 1;
         }
@@ -394,11 +394,11 @@ int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
     {
         return pHttp->iMode;
     }
-    if (pHttp->iState == 7)
+    if (pHttp->iState == HTTPSTATE_FAILED)
     {
         return -1;
     }
-    if (pHttp->iState != 5 && pHttp->iState != 6)
+    if (pHttp->iState != HTTPSTATE_BODY && pHttp->iState != HTTPSTATE_DONE)
     {
         return -2;
     }
@@ -428,15 +428,15 @@ int ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax)
 {
     int iAvail;
 
-    if (pHttp->iState == 7)
+    if (pHttp->iState == HTTPSTATE_FAILED)
     {
         return -2;
     }
-    if (pHttp->iState != 5 && pHttp->iState != 6)
+    if (pHttp->iState != HTTPSTATE_BODY && pHttp->iState != HTTPSTATE_DONE)
     {
         return -3;
     }
-    if (pHttp->iMode == 1)
+    if (pHttp->iMode == HTTPMODE_HEADER)
     {
         return -4;
     }
@@ -473,7 +473,7 @@ int ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax)
     {
         iAvail = iMax;
     }
-    if (iAvail == 0 && pHttp->iState == 6)
+    if (iAvail == 0 && pHttp->iState == HTTPSTATE_DONE)
     {
         return -1;
     }

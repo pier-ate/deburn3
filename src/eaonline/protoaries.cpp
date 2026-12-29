@@ -85,7 +85,7 @@ ProtoAriesT *ProtoAriesCreate(int iBufSize)
     {
         memset(pAries, 0, sizeof(ProtoAriesT));
         pAries->pSsl = 0;
-        pAries->iState = 0;
+        pAries->iState = ARIESSTATE_NEW;
         pAries->sKeySet = 0;
     }
     return pAries;
@@ -169,7 +169,7 @@ int ProtoAriesDisconnect(ProtoAriesT *pAries)
         free(pAries->pBuf);
         pAries->pBuf = 0;
     }
-    pAries->iState = 4;
+    pAries->iState = ARIESSTATE_DISCONNECTED;
     return 0;
 }
 
@@ -234,10 +234,9 @@ static __forceinline void ProtoAriesNewRecv(ProtoAriesT *pAries, unsigned char u
 }
 
 // FUNCTION: 0x00221630 _ProtoAriesUpdate
-// The state of the connection (1 waits for a caller, which nothing in the game sets; 2 connecting, tried again every 30
-// seconds; 3 connected; 4 not connected, goes to 2 when there is something to send), then the send buffer is sent and one
-// packet received in two steps, header and body. An error closes the connection. The one iResult for the address length and for the
-// results of sending and receiving must stay
+// The state of the connection (connecting is tried again every 30 seconds; a lost connection is made again when there is
+// something to send), then the send buffer is sent and one packet received in two steps, header and body. An error closes the
+// connection. The one iResult for the address length and for the results of sending and receiving must stay
 void ProtoAriesUpdate(ProtoAriesT *pAries)
 {
     struct
@@ -250,17 +249,17 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
     SslT *pNew;
     int iResult;
 
-    if (pAries->iState == 3 && pAries->pSsl == 0)
+    if (pAries->iState == ARIESSTATE_CONNECTED && pAries->pSsl == 0)
     {
         ProtoAriesNewRecv(pAries, 0xFE);
-        pAries->iState = 4;
+        pAries->iState = ARIESSTATE_DISCONNECTED;
     }
-    if (pAries->iState == 4 && pAries->pBuf != 0)
+    if (pAries->iState == ARIESSTATE_DISCONNECTED && pAries->pBuf != 0)
     {
-        pAries->iState = 2;
+        pAries->iState = ARIESSTATE_CONNECTING;
         pAries->iRetryTick = 0;
     }
-    if (pAries->iState == 1)
+    if (pAries->iState == ARIESSTATE_LISTENING)
     {
         iResult = 0x10;
         pNew = SslAccept(pAries->pSsl, 0, &Sock, &iResult);
@@ -270,11 +269,11 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
         }
         SslDestroy(pAries->pSsl);
         pAries->pSsl = pNew;
-        pAries->iState = 3;
+        pAries->iState = ARIESSTATE_CONNECTED;
         pAries->iBufPos = 0;
         ProtoAriesNewRecv(pAries, 0xFF);
     }
-    if (pAries->iState == 2)
+    if (pAries->iState == ARIESSTATE_CONNECTING)
     {
         if ((unsigned int)CrtGetTickCount() > (unsigned int)pAries->iRetryTick)
         {
@@ -313,7 +312,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
             pAries->iLocalAddr = XdkNtohl(Sock.uAddr);
             pAries->iLocalPort = XdkNtohs(Sock.uPort);
         }
-        pAries->iState = 3;
+        pAries->iState = ARIESSTATE_CONNECTED;
         pAries->iBufPos = 0;
         ProtoAriesNewRecv(pAries, 0xFF);
     }
@@ -557,7 +556,7 @@ int ProtoAriesConnect(ProtoAriesT *pAries, const char *pName, int iAddr, int iPo
         strncpy(pAries->acName, pName, 0x3F);
         pAries->acName[0x3F] = 0;
     }
-    pAries->iState = 2;
+    pAries->iState = ARIESSTATE_CONNECTING;
     pAries->iRetryTick = 0;
     pAries->sSecure = 0;
     if (pAries->sKeySet != 0)
