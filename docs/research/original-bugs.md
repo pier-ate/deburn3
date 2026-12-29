@@ -241,6 +241,8 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x1A0404 | Traffic | A car that is put into its lane's list again while it turns or crosses gets the mode "stopping", without a light that would release it | It might stand still for good; how often it happens is not known | 1 |
 | 0x1A41F0 | Traffic, online | The ring of waiting times has 32 places and is not checked | A 33rd vehicle removed within 120 frames overwrites one; not known whether so many go at once | 1 |
 | 0x4D130 | HUD | The boost messages' time is compared the wrong way round, so they never grow (UpdateBoostMessage, render/hudboostbar.cpp) | They stay at one size | 1 |
+| 0x5665F | HUD | The height of an award's title is worked out from the end of the stage (0.75 s), not of its own 0.2 s (AwardMessageSquashOut) | A small jump when an award goes; not looked at in the game | 1 |
+| 0x4D310 | HUD | A boost message whose time is up leaves the list before the loop goes on from it (MessagesUpdate) | The messages behind it stand still for one frame, hardly visible | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
