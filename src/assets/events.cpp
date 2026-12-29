@@ -31,9 +31,9 @@
 
 struct CEventText                                       // camera/tracktables.h
 {
-    int lockedText;                          // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."
+    int lockedText;                     // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."; -1 = it is never locked
     int openText;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
-    int listText;                            // its name in the map's list, "RACE 1", "BURNING LAP" (listText there)
+    int listText;                       // its name in the map's list, "RACE 1", "BURNING LAP"
 };
 extern const CEventText g_eventTexts[kNumEvents];
 extern const CgsID g_bonusEvents[];
@@ -81,7 +81,7 @@ extern const CgsID g_eventGroup5[4] = {                 // 0x0039E738
 extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
     0x11E916D7F0D0E654ui64, 0x120E579630D0EC94ui64, 0x123398540F770654ui64, 0x1258D9124F770C94ui64,
 };
-// The paths of the marker on the satellite navigation screen lie around the next table.
+// The lines that the map screen draws (assets/uipaths.h) lie around the next table.
 #include "../core/uipaths_first.inc"                     // 0x003ECA68, 0x003ECAE0
 const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (the pointers must stay not const)
     g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
@@ -95,11 +95,12 @@ extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the course
     0x67E639F50D200000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64, 0x5053416A67800000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-// The bonus events, 0-terminated. Must stay defined in this file: IsBonusEvent has the first value in its code.
+// The events with more hints (IsBonusEvent), 0-terminated. Must stay defined in this file: IsBonusEvent has the first value in its code.
 extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
 #include "bonusevents.inc"
 };
-// The marker's path to each event on the satellite navigation screen (frontend/widgets/satnav.cpp).
+// The line drawn on the map (frontend/widgets/satnav.cpp) for each location, not for each event: the USA's 6 courses and 3 crash
+// courses, then Europe's 8 and 4, then Asia's 4 and 3.
 extern SEventPath g_eventPaths[28];
 SEventPath g_eventPaths[28] = {                          // 0x0041A360
 #include "eventpaths.inc"
@@ -149,7 +150,9 @@ static inline CgsID CourseOfTrack(CgsID track)
 }
 
 // FUNCTION: 0x00157ce0
-// Counts the events on each course. `course` must stay a local.
+// Counts the events on each course. GetEventCourse gives the place among the courses of one region, without CourseStart, so the three
+// regions are counted together in the first 8 entries (probably a mistake of the original). Nothing reads the counts. `course` must
+// stay a local.
 void CountCourseEvents()
 {
     for (int c = 0; c < kNumCourses; c++)
@@ -161,6 +164,7 @@ void CountCourseEvents()
 }
 
 // FUNCTION: 0x00157e60
+// The place in g_events of an event, or of the Grand Prix that it is a race of; -1 = none.
 int FindEvent(CgsID id)
 {
     for (int e = 0; e < kNumEvents; e++) {
@@ -196,6 +200,7 @@ CChallengeInfo *FindEventChallenge(int event)
 }
 
 // FUNCTION: 0x00157f90
+// The group that this challenge is in.
 CChallengeGroup *FindEventChallengeGroup(int event)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
@@ -212,6 +217,7 @@ CChallengeGroup *FindEventChallengeGroup(int event)
 }
 
 // FUNCTION: 0x00158050
+// Race `n` of a Grand Prix; of any other event the event itself.
 CgsID GetEventMember(int event, int n)
 {
     CgsID entry = g_events[event];
@@ -219,7 +225,7 @@ CgsID GetEventMember(int event, int n)
 }
 
 // FUNCTION: 0x00158080
-// The ?: must stay, not EventId().
+// Whether the event (a Grand Prix: its first race) is on course number `course` of the region. The ?: must stay, not EventId().
 bool IsEventOnCourse(int event, int region, int course)
 {
     CgsID e = g_events[event];
@@ -246,6 +252,7 @@ int GetEventCourse(int event, int region)
 }
 
 // FUNCTION: 0x001581f0
+// The heading of the event's panel on the map, "COMPACT SERIES" ..
 int EventKindText(int event)
 {
     switch (g_eventKinds[event]) {
@@ -386,6 +393,8 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 }
 
 // FUNCTION: 0x001585a0
+// Whether it is one of two early races (entries 0 and 4 of g_events) in which the display gives a beginner more hints ("HOLD A TO
+// BOOST", "STEER INTO RIVALS ..": hud/hudscore.cpp, hud/buttonprompt.cpp). The name misleads: they give no bonus.
 bool IsBonusEvent(CgsID id)
 {
     for (int i = 0; g_bonusEvents[i]; i++) {

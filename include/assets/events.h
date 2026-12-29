@@ -1,6 +1,13 @@
-// The events of the career (World Tour) and the tracks they are on (src/assets/events.cpp). 73 entries at 0x0039DF38; an entry is either an event
-// ID (base-40 CgsID like "0A0000USC3V1": type letter at [1], track at [6..11] = "USC3V1") or,
-// when below kNumEventGroups, the index of a group of events (a Grand Prix) in g_eventGroups.
+// The race events of the career (World Tour) and the tracks they are on (src/assets/events.cpp); the crash events are in
+// assets/progressiondata.h. An event is one of the 73 entries of g_events. An entry is either the event's ID or, when below
+// kNumEventGroups, the index in g_eventGroups of the three or four races of a Grand Prix.
+//
+// An ID is a name of 12 characters in base 40 (CgsID, cg1/cgsid.h), here "0E0301EUC4V1":
+//   [0]      0; 1 for a crash event
+//   [1]      the type: A race, B eliminator, C road rage, D face-off, E burning lap; a digit = that race of a Grand Prix (GetEventType)
+//   [2..3]   the series, 00 compact to 04 super, 05 special events and preview laps
+//   [4..5]   the number in the series, hexadecimal
+//   [6..11]  the track, EU_C4_V1: course 4 in Europe, first variant (GetEventTrack). A course is a place on the map
 #ifndef ASSETS_EVENTS_H
 #define ASSETS_EVENTS_H
 
@@ -52,13 +59,13 @@ extern const CgsID  g_events[kNumEvents];              // 0x0039DF38
 extern const CgsID *g_eventGroups[kNumEventGroups]; // 0x003ED0F8
 extern const int    g_eventGroupSizes[kNumEventGroups]; // 0x0039E778
 extern const int    g_eventKinds[kNumEvents];           // 0x0039E180
-extern const signed char g_eventRank[kNumEvents];       // 0x0039E2F8
+extern const signed char g_eventRank[kNumEvents];       // 0x0039E2F8 how far on in the tour, 0 to 33: the map marks open events of the highest rank "NEW" (IsNewRace)
 extern const CgsID  g_trackVariants[kNumTrackVariants]; // 0x0039EBC0 "US_C1_V1" ...
 extern const CgsID  g_courses[];                        // 0x0039E798 [kNumCourses] US (6), EU (8), AS (4)
-extern int          g_courseEventCount[kNumCourses];    // 0x0047A088
+extern int          g_courseEventCount[kNumCourses];    // 0x0047A088 no reader found (and counted wrongly, see CountCourseEvents)
 // Which entries are open: g_calculatedData.m_eventUnlocked (profile/calculateddata.h).
 
-// Base-40 digits: the first n characters of an ID (12 - n characters cut off the end).
+// Powers of 40: dividing an ID by 40^7 cuts off its last 7 characters and leaves the first 5; the remainder by 40^5 keeps the last 5.
 #define CGSID_POW40_5 102400000ui64
 #define CGSID_POW40_7 163840000000ui64
 
@@ -88,7 +95,7 @@ inline int GetTrackVariantNameId(int index)
 {
     if (index > -1)
         return g_trackVariantNameIds[index];
-    return 0x4EA;
+    return 0x4EA;                       // TEXT_UNKNOWN_TRACK_CAPITALS
 }
 
 #endif

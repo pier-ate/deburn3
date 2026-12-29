@@ -487,9 +487,17 @@
     "sha256": "152e26d0332fe725344686f435695913c910d9482d06bb6c65721df161d3b229",
     "evidence": "Compared with heading.cpp, read whole: the fields that the set-up fills are the ones both draw callbacks read. The head promised layout globals that are not here; it now says what the two sprites are and which two screens use the band directly. Second reader (sd2): compared the fields with SetupMedal, FeMedalDraw and SetupFull, and the two screens (messagescreen.cpp, titlescreen.cpp); nothing to correct."
   },
+  "include/frontend/flow.h": {
+    "sha256": "426f46d657577951823dc6c9e16f88f6e7adf4faccb341f8de691d8af38d7fdb",
+    "evidence": "Followed g_flowFilm from flow/training.cpp and preeventvideos.cpp to CB3PlayVideoPage::Show, the messages to EStateMsg in cg1/statemachine.h, ELanguage to g_onlineLocales and UpdateStateMachine to its five callers. The numbers of g_eventState are now EVENTSTATE_ (game/gamemodes.h). Second reader (sd5): compared the language numbers with GetGameLanguage 0x1B5C60 and the locale list, the film numbers with the film table and both writers; corrected that each training film exists in eight languages, any other gets the English one, and what LANGUAGE_ENGLISH and LANGUAGE_ENGLISH_UK stand for."
+  },
   "include/frontend/flowscreens.h": {
     "sha256": "9acce0721e228efa25cc36b354d5409453df2e447b80c71d4799dd22fb5181a3",
     "evidence": "Compared the declarations with screens/carselect.cpp, recordsselect.cpp, records.cpp and rewardsmenu.cpp. OpenDetail's `a, b` are kind and region; the `list of extras` is the REWARDS menu; g_tourPairs explained from flow/partycrash.cpp. Second reader (sc1): kind and region agree with the call in flow/records.cpp line 62, OpenCarShow's parameters with flow/carselect.cpp line 216."
+  },
+  "include/frontend/flowviews.h": {
+    "sha256": "57ebe65e39cf7c22bdfb6ba1c0345e911afc14e23a65d5f381da0caada24135e",
+    "evidence": "Followed each function to its definition and callers: flow/postevent.cpp, twoplayer.cpp, resulttitle.cpp, title.cpp and CAwardCounter::Adjust in screens/awarddebug.cpp. Corrected g_postEventScratch: its entry 0 is the position in the pages after an event, entry 1 the text of screens/savesearch.cpp (0x70C77), no popup; said what FlowGoToResults and Adjust do. Second reader (sd5): went through the same definitions and callers, and both writers of g_postEventScratch; corrected the first line, which did not say what the parts are, and g_twoPlayerMode, the kind of game chosen for several players."
   },
   "include/frontend/freeroot.h": {
     "sha256": "d1b1a064324a0f2e285d373defedbed81cc1954a58e6450f9da1eca80269fa1f",
@@ -1276,8 +1284,8 @@
     "evidence": "The one caller (0x12EB38, physics/partdamage.cpp) followed: it tests the hull's flag, skins model+0x1060 with the bones' matrices, copies the hull and lets CVehicleTables::Init set its pointers. The rest of the weight going to the identity compared with the code. Nothing to correct. Second reader (rvx): the caller read in the disassembly (0x12EB29 to 0x12EB38: the hull's pointer, model+0x1060, the call), the loop compared with the comments. Holds."
   },
   "src/assets/vehiclelist.cpp": {
-    "sha256": "c2b2f982903a15e949cb14713a4a2cff3e42ff5fbec29558d310b9d99e5a7cf0",
-    "evidence": "Read whole beside idlist.h: the answers for ids that are not in the list, and the paths, classes and regions, compared with the ids of the lists on the disc. Nothing corrected."
+    "sha256": "61f689eb9504d4f3ad7b7c4fb60073b46ad338d007fee401ff6dbd05ad9659d4",
+    "evidence": "Read whole beside idlist.h: the answers for ids that are not in the list, and the paths, classes and regions, compared with the ids of the lists on the disc. sd5 corrected one comment afterwards: g_crashEventPaths holds the line drawn on the map for each crash event."
   },
   "src/audio/ambientslots.cpp": {
     "sha256": "bd2750d52f22591e87204096d2d576a760bde37a3fad50fd840f17a982c41115",

@@ -1,13 +1,16 @@
-// The paths the marker of the satellite navigation screen follows: one per crash junction (g_crashEventPaths, assets/vehiclelist.cpp) and one per
-// event (g_eventPaths, assets/events.cpp). The arrays themselves are in assets/events.cpp (core/uipaths*.inc). The structs are the ones of
-// frontend/satnav.h under the same names, for the files that define the tables; do not include both headers.
+// The curves that the World Tour map (CB3SatNavComponent, frontend/widgets/satnav.cpp) draws over the city as the glowing line of a road: one
+// drawing per crash junction (g_crashEventPaths, assets/vehiclelist.cpp) and one per location of the map (g_eventPaths, assets/events.cpp:
+// not per event, whatever its name says). The arrays themselves are in assets/events.cpp (core/uipaths*.inc). The structs are the ones of frontend/satnav.h under the same names, for the files that define the tables; do not
+// include both headers.
 #ifndef ASSETS_UIPATHS_H
 #define ASSETS_UIPATHS_H
 
-struct SUiItem { float x0, y0, x1, y1, x2, y2, x3, y3, t0, t1; };       // a Bezier segment and its part of the path's time
-// A crash junction: its place on the map, its film and its path.
+// A Bezier curve: four points in pixels of the map, and which part of the whole line it is (0 to 1), for the texture along it.
+struct SUiItem { float x0, y0, x1, y1, x2, y2, x3, y3, t0, t1; };
+// A crash junction: its place on the map, where its film stands (index into g_satNavPanelOffsets, assets/vehiclelist.cpp) and which
+// film it is (EFeMovie), and its line.
 struct SCrashEventPath { short x, y; int moviePlace, movie; SUiItem *items; int count; };
-// The path of a race event.
+// The line of a location: first the locations with races, then those with crash junctions, region by region.
 struct SEventPath { SUiItem *items; int count; };
 
 #include "../../src/core/uipathdecls.inc"

@@ -1,14 +1,16 @@
-// The progression data, Data/PrgData.bin (loaded by 0x15F10): the challenges in the order in which they open. A challenge is one race
-// or crash event, or a series of races; the sets hold groups, and the groups hold challenges. Also the table of the crash events.
-// Nothing here is about cars, whatever the file's name says (those are in assets/idlist.h). Events are named by 64-bit ids (CgsID)
-// such as "1G0000USC3V1", which ends in the track.
+// The progression data, Data/PrgData.bin (loaded by CB3Game::LoadStep 0x15F10): the challenges of the World Tour and what opens each. A
+// challenge is one race or crash event, or a series of races; the sets hold groups, and the groups hold challenges. Also the table of
+// the crash events (src/assets/vehiclelist.cpp). Events are named by 64-bit ids (CgsID) such as "1G0000USC3V1", which ends in the track
+// (assets/events.h).
 #ifndef ASSETS_PROGRESSIONDATA_H
 #define ASSETS_PROGRESSIONDATA_H
 
 #include "core/inobject.h"
 #include "core/defs.h"                // CgsID
 
-struct CChallengeStage                  // track/series.h's CSeriesStage is the same record
+// The first half of a stage's record, enough to ask for a challenge's first stage. The whole record, 0x20 bytes, is CSeriesStage
+// (track/series.h): use that one to go from stage to stage.
+struct CChallengeStage
 {
     CgsID track;                        // +0x00
     CgsID id;                           // +0x08 the event: one of g_events or g_crashEventIds
@@ -33,14 +35,14 @@ enum { kNoChallengeKey = 0xFF };        // an unused entry of CChallengeInfo::ke
 struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesInfo is the same record
 {
     char          pad00[0x10];
-    CgsID         m_carToWin;           // +0x10 0 = this event wins no car (probably the car's id; only tested against 0)
+    CgsID         m_carToWin;           // +0x10 the car that a gold medal wins, "COMPCAR4"; 0 = none. The code only asks whether there is one
     char          pad18[0x1C - 0x18];
     unsigned      flags;                // +0x1C what opens it, kChallengeAfterPrevious .. above
     unsigned      need;                 // +0x20 Burnout Points
     unsigned char keys[4];              // +0x24 the keys of other challenges (0xFF = none)
     int           key;                  // +0x28 its own key (FindEventIdByKey)
     char          pad2C[0x30 - 0x2C];
-    int           kind;                 // +0x30 2 = a series for points
+    int           kind;                 // +0x30 EVENTTYPE_ (assets/events.h), 11 = a crash event; 2 = a Grand Prix, a series for points
     CChallengeStage *stages;              // +0x34
     char          pad38[0x40 - 0x38];
 };
@@ -53,7 +55,7 @@ struct CChallengeGroup                  // 0x18 bytes
     int       numChallenges;              // +0x14
 };
 
-// All challenges of one kind; set 1 has the crash events.
+// Set 0 has the races, a group for each series of cars and one for the special events; set 1 has the crash events in five groups of 20.
 struct CChallengeSet                    // 8 bytes
 {
     CChallengeGroup *groups;           // +0x00
@@ -66,7 +68,7 @@ struct CChallengeSet                    // 8 bytes
 // Relocate turns them into pointers, once, right after loading (CB3Game::LoadStep).
 struct CB3ProgressionDataStruct
 {
-    int            f00;
+    int            f00;               // probably the version of the file; no reader found
     CChallengeSet *sets;              // +0x04 [1]: the crash events
     int            numSets;           // +0x08
     char          *extra;             // +0x0C what it points to is unknown
@@ -105,8 +107,8 @@ char IsInRegion(int entry, int region);
 inline int CrashEventNameText(int index)
 {
     if (index >= 0)
-        return index + 0x549;
-    return 0x47B;
+        return index + 0x549;           // TEXT_CRASH_EVENT_NAME_CAPITALS, the first of 100 names
+    return 0x47B;                       // TEXT_LOBBY_INVALID_GAME_ID, "Invalid game ID."
 }
 
 #endif

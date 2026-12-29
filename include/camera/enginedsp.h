@@ -36,8 +36,8 @@ struct CEngineDsp
 typedef char CheckSize_CEngineDsp[sizeof(CEngineDsp) == 0x1A8 ? 1 : -1];
 #define g_engineDsp IN_OBJECT(g_soundMgr, 0x6910, CEngineDsp *)  // 0x00411C20
 
-// Settings record handed to UpdateEngineDsp by the engine-sound update (0x149730), from its
-// entry table (kind 1).
+// What the curves of an engine sound's LAYER_FILTER give for one frame (CURVE_OUTPUTS floats, audio/enginesoundcfg.h), as the
+// engine-sound update (0x149730) hands it to UpdateEngineDsp.
 struct SDspSettings
 {
     char  pad00[0x10];
@@ -45,7 +45,8 @@ struct SDspSettings
     float m_drive;                      // +0x14 (scaled by 1/8)
     float m_gainB;                      // +0x18
     float m_gainA;                      // +0x1C
-    float m_params[13];                 // +0x20 SetParam ids 0..12
+    float m_params[13];                 // +0x20 for CDspFilter::SetParam, which uses only the first three. The 20 outputs end
+                                        //       before the last one
 };
 
 // Calls into RenderWare Audio (cdecl). The names are ours.

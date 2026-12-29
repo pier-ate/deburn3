@@ -1,4 +1,4 @@
-// The end of a shot of the car view camera (carviewcamera.cpp): releases what it has loaded.
+// The end of the camera with a fixed place on a car (CB3BehaviourOffset, carviewcamera.cpp): it gives its camera tuning back.
 // The name by which other files read this file's pi/180 (0x003A1248).
 #define krDegToRad g_k3A1248
 extern const float g_k3A1248;

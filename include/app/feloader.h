@@ -9,7 +9,8 @@
 class CAudioStream;                     // cg1/audiostream.h
 struct CStreamVoice;                    // audio/trackaudio.h
 
-// CB3FrontEnd::m_movieNumber: the place of the film's name in g_feMovieNames (app/feloadtask.cpp).
+// CB3FrontEnd::m_movieNumber: the place of the film's name in g_feMovieNames (app/feloadtask.cpp). 0 is the film of the title, and there
+// are more numbers than these: the films of the locations, for example.
 enum EFeMovie
 {
     // the films before the title: D:\ovid\dutch%d.xmv, englis%d, french%d .. for the language, then cri_rw%d
@@ -78,17 +79,18 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     virtual void Render();              // slot 3, 0x14D20: clears the screen; the lobby's 3D pass on the car-pick screens
     virtual void Release();             // slot 4, 0x14D80: leaves the front end
     virtual void Destruct();            // slot 7, 0x15500: stores 0x19 at +0x238
-    bool LoadMovie();                   // 0x14FB0 (this on the stack)
-    bool StreamReady();                 // 0x151D0 (this ESI)
+    // Two of these names mislead: LoadMovie and StopMovie are about the movie's sound, StreamReady about its picture.
+    bool LoadMovie();                   // 0x14FB0 (this on the stack): opens the sound of the movie
+    bool StreamReady();                 // 0x151D0 (this ESI): gets the memory and opens the movie's file; true when it is open
     void CloseMovie();                  // 0x154A0
-    void StopMovie();                   // 0x152E0 (this on the stack; inlines SetMode(1))
+    void StopMovie();                   // 0x152E0 (this on the stack; inlines SetMode(1)): stops the sound, and the menus' music goes on
 
     char pad1C4[4];
     int  m_frontEndTextures;            // +0x1C8 the buffer with Data/Frontend.txd, a CPackedTable *
     int  m_stageHeaders;                // +0x1CC the buffer with Data/stagehed.bin
     CXmvMovie m_movie;                  // +0x1D0 (0x004D41D8) the movie that plays
     bool m_profileResetPending;         // +0x234 (0x004D423C) no profile has been loaded or made yet: the main menu goes back to the search for a saved game
-    bool m_saveFromStart;               // +0x235 (0x004D423D) the autosave was left from its first step
+    bool m_saveFromStart;               // +0x235 (0x004D423D) the player answered YES to the autosave's first question, whether to save
     char pad236[0x238 - 0x236];
     int  m_loadState;                   // +0x238 step of Prepare and Release: LOADSTEP_ and EFrontEndLoadStep
     int  m_movieState;                  // +0x23C (0x004D4244) step of StreamReady: MOVIESTATE_CLOSED, FEMOVIE_OPEN_FILE, MOVIESTATE_DONE the movie is open

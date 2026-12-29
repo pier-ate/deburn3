@@ -12,7 +12,8 @@
 extern const CgsID kCarScrapeLowSound;      // 0x0039D158
 extern const CgsID kCarScrapeHighSound;      // 0x0039D160
 
-// The low (A) and the high (B) scraping sound of one car, with their levels.
+// The low (A) and the high (B) scraping sound of one car: the same object as audio/layeredloop.h's CLayeredLoop (six of them,
+// CTrackAudio::m_loops), whose names are the right ones for the last three members.
 struct CB3SoundScrape
 {
     char       pad00[0x10];
@@ -22,9 +23,9 @@ struct CB3SoundScrape
     int        idB;                     // +0x1C
     CSound    *soundA;                  // +0x20
     CSound    *soundB;                  // +0x24
-    float      time;                    // +0x28
-    float      levelA;                  // +0x2C
-    float      levelB;                  // +0x30
+    float      time;                    // +0x28 not a time: how far the sounds have changed to those of a crash (m_fade)
+    float      levelA;                  // +0x2C of both sounds: the speed of the car (m_value)
+    float      levelB;                  // +0x30 of both sounds: the volume (m_volume)
 
     bool Reset();                       // 0x001521C0 (this=ESI)
 };

@@ -298,7 +298,7 @@ SEventPath g_satNavPaths[46] = {                       // 0x00419A20 paths on th
 #include "uipathlist.inc"
 };
 extern SCrashEventPath g_crashEventPaths[kNumCrashEventIds];
-SCrashEventPath g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each crash event (frontend/widgets/satnav.cpp)
+SCrashEventPath g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the line drawn on the map for each crash event (frontend/widgets/satnav.cpp)
 #include "vehiclepaths.inc"
 };
 #endif
