@@ -134,7 +134,8 @@ public:
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C frame time, seconds (also in world/entitymgr.h)
 
-// 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
+// 0x001AD4A0 (stream and position on the stack, ret 8): the loaded section the position is in, or -1. The result is its place in
+// the stream's ring of loaded blocks (m_blocksB), not the section's number: that is the block's `section`.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src/world/entitymgr.cpp
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 

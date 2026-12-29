@@ -99,9 +99,10 @@ extern int g_playerScore[8];            // 0x004A1CD4
 
 // Two cars, seen through a few of their members: g_firstPlayerCar is the first car of the players on this console, g_firstNetworkCar
 // the first car of the players on other consoles; the counts say how many of each kind there are. They are
-// SEntityLayout::m_playerCars and m_networkCars (world/entitylayout.h). m_racerIndex: the racer whose crash the car is in.
-// A CPlayerCarView is a car (CPlayerCar, vehicle/playercar.h) of which the network code reads three members. Both globals have this
-// type, but a network car takes 0x1AB0 bytes, not 0x4AD0: do not index g_firstNetworkCar.
+// m_localCars, m_networkCars and m_numCars of the entity table (CVehicleBank, vehicle/vehiclebank.h). m_racerIndex: the racer whose crash the car is in.
+// A CPlayerCarView is a car (CPlayerCar, vehicle/playercar.h) with only three members named; the sound, the world and the entity
+// table use it as well as the network code. Both globals have this type, but a network car takes 0x1560 bytes (CBankCarB,
+// vehicle/vehiclebank.h), not 0x4AD0: do not index g_firstNetworkCar.
 struct CPlayerCarView                       // 0x4AD0 bytes
 {
     char m_pad[0x210];
@@ -156,7 +157,8 @@ void SendLeaveNow();             // 0x0002B190 status 2, all leave for the menus
 void SendLeaveCancelled();             // 0x0002B220 status 4, takes status 1 back
 void ReceiveSnapshot();                 // 0x0002AEA0
 
-// A player's lobby record, of which only the team is read (the local player's at 0x57C398, another's at CNetPlayer +0x4B8).
+// A player's lobby record (the local player's at 0x57C398, another's at CNetPlayer +0x4B8). It begins with the player's name, which
+// is read through casts; only the team is named here.
 struct CPlayerKey
 {
     char m_pad[0x32];
@@ -176,7 +178,7 @@ struct SBlock200 { int m_d[50]; };
 #define g_localFinishTime IN_OBJECT(g_world, 0x12ceac, float *)  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's finish time)
 #define g_localCrashScore IN_OBJECT(g_world, 0x12cf38, int *)  // 0x0073B938 (racerPool[0] +0x1768)
 #define g_worldReady IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
-#define g_introRunning1 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
+#define g_introRunning1 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767
 #define g_introRunning2 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
 #define g_ambientMuted IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall PlaceByFinishTime(float key, int id);   // 0x0002B4C0 (ret 8): the place of player `id` with the finish time `key`, 7 if absent
@@ -184,7 +186,7 @@ int __stdcall PlaceByFinishTime(float key, int id);   // 0x0002B4C0 (ret 8): the
 // Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);     // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
-bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength);      // 0x00197BE0 (shunt=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
+bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength);      // 0x00197BE0 (shunt=AL, a=ECX, b=EDI, strength on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall UpdateWaitInitCountdownClient(CB3OnlineStageLogic *mode);   // 0x0002A440 (mode on the stack, ret 4): clock sync once per frame; returns whether the start time has come (g_netStartReceived)
 void PostHello(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)

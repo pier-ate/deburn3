@@ -1181,7 +1181,7 @@ int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
     one.z = 1.0f;
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    CVec4 fromUpper = Vec4Sub(*sphere, box->upper);         // box->a is the upper corner, box->b the lower
+    CVec4 fromUpper = Vec4Sub(*sphere, box->upper);
     CVec4 fromLower = Vec4Sub(*sphere, box->lower);
     CVec4 upper[2], lower[2];
     upper[0].v = fromUpper.v;
@@ -1189,12 +1189,12 @@ int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
     lower[0].v = fromLower.v;
     lower[1].v = fromLower.v;
     const float big = 3.4028235e38f;
-    CVec4 belowStep = AbsVec4(Vec4Min(fromLower, zero));    // 1 on the axes where the centre is below box->b
+    CVec4 belowStep = AbsVec4(Vec4Min(fromLower, zero));    // 1 on the axes where the centre is below box->lower
     CVec4 above = Vec4Max(fromUpper, zero);
     belowStep = belowStep * big;
     CVec4 aboveBig = above * big;
     belowStep = Vec4Min(belowStep, one);
-    CVec4 aboveStep = Vec4Min(aboveBig, one);           // 1 on the axes where it is above box->a
+    CVec4 aboveStep = Vec4Min(aboveBig, one);           // 1 on the axes where it is above box->upper
     CVec4 sum;
     sum.v = _mm_setzero_ps();
     sum += lower[1] * lower[0] * belowStep;

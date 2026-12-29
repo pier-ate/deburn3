@@ -265,7 +265,7 @@ struct SCarPartFx
     int             ownSlotType;            // +0x03C ESlotType of this car, the one that is hit; 8 on reset;
                                              //        no reader found
     int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 2 a hard landing on a wheel, 3 the car viewer; 4 on reset
-    unsigned char   wreckOnWall;        // +0x044 a racer's wreck lies against a wall (0x110AF0); no reader found
+    unsigned char   wreckOnWall;        // +0x044 a racer's wreck touches the world, wall or ground (0x110AF0); no reader found
     unsigned char   hullRefitted;       // +0x045 the hull has been fitted to the dented body (0x12E4D0); no reader found
     unsigned char   fragile;            // +0x046 hits count one and a half times, hard landings not at all; no place that sets it was found
     unsigned char   roofCrushed;        // +0x047 DentBody was here: from then on the wheels do not follow the bones (0x12B390)

@@ -312,8 +312,8 @@
     "evidence": "The two tables 0x3AAD58 and 0x3AAD84 compared with the declared virtual functions; writers and readers of m_status and m_deviceStatus followed to CLoadQueue::Update and ShowDiscError, which does not use the error it gets. The error numbers are explained, Exists is always 1. m_2C stays: written as 2, no reader found. Second reader (rvx): read against hddfile.cpp and the set-up in app/discerror.cpp. Holds."
   },
   "include/cg1/intersection.h": {
-    "sha256": "d71d079c38becb037d5faf5867030c6a04937f7965461f302ecd9ef76a565125",
-    "evidence": "Second reader after sc6. Compared with intersection.cpp, read whole: which corner of CAabb is the upper one, the two kinds of mesh, Fixup's offsets, and that two of the walks always give triangle 0. a and b of CAabb are explained at the struct; better names are a wish."
+    "sha256": "bb06221996acb0d3cbac74dd878c8d0aab1e35393bf50e84b47cb8d973d3736e",
+    "evidence": "Second reader after sc6. Compared with intersection.cpp, read whole: which corner of CAabb is the upper one, the two kinds of mesh, Fixup's offsets, and that two of the walks always give triangle 0. Since then (ud2): CAabb's corners are called upper and lower, true at each use in intersection.cpp and for a car's box (m_boxMax first); TriangleSphereTest and WalkMeshSphere take the sphere as a vector, as all their callers have it. A comment at CCollMesh::m_box that only repeated the corners now says what the box is."
   },
   "include/cg1/lobbyclient.h": {
     "sha256": "f76e610428d7876e44c7f351110086c81a594d374ea2126e71f6286cbd7ff133",
@@ -1219,6 +1219,10 @@
     "sha256": "56e7b3b3cbc283abce4f63b681751998c466a50d25aa0ef9ed26d79bc043351d",
     "evidence": "Compared with championshipchallenge.cpp, tournament.cpp, postevent.cpp and the Release of oneplayerstage.cpp; followed the points of a series from race to race. Holds."
   },
+  "include/gamemodes/gamemode.h": {
+    "sha256": "68a1049223e569bec7af95a34a8fe9715dfe641115fab257bccdd63956ffd0f4",
+    "evidence": "Read before by rv2, rv5, rv11 and sa3, held back for CRacerSlot, whose comment now says which table it is. Second reader (ud2): read whole; compared the functions of the online base with onlinemode.cpp, the four virtual functions of CRacerSlotObject with the car table 0x3B1160, and g_racerSlots with g_playerSlots and g_slotCars (one address). Added what the two parameters of UpdateLaunch mean."
+  },
   "include/gamemodes/memorymanagerxbox.h": {
     "sha256": "c83da5b44ee7c22655e8d0b8953225e78d2ead10d63771ca25cb937bb88063be",
     "evidence": "Checked the offsets and sizes of the blocks against the tables in memorymanagerxbox.cpp (they add up to 30 MB) and the unused records of type 3. Corrected: six blocks, not six locks; PeekBlock, not QueryBlock."
@@ -1230,6 +1234,10 @@
   "include/gamemodes/offlinemodes.h": {
     "sha256": "427214733fcc8d04ec071a5d8c7d19745cd1ae1dad36e7ba047b0e12e9002cea",
     "evidence": "The members and the virtuals compared with the bodies in all offline mode files. Corrected where the code is, IsTurnBased's condition and the claim about difficultyType; explained the four flags of STakedownShow. m_48 and m_4d have no reader. Second reader (rvi): RACEMODE_START has a rolling start and no countdown (raceslots.cpp), a shown takedown can end before its 4.8 seconds (STakedownShow::Update), and the class of SetupCrashParty is certainly the Crash Party (title EVENTTITLE_CRASH_PARTY); all three corrected. Names changed since (rn2): CanRestart -> HasRollingStart, crashprops -> crashdirector, crashturnsresult -> crashpartystart, nothing else. Names changed since (rn3): m_loadingScreenLeft -> m_titleClosed, modec -> onlinemodeglobals, nothing else. Names changed since (rn4): names of moved files, nothing else."
+  },
+  "include/gamemodes/onlinemodeglobals.h": {
+    "sha256": "99d32a595e2746078c7491a999635020af8b2474f742bd423bb5caf50864b6de",
+    "evidence": "Read before by rvr and sa3, held back for its second views, which their comments explain. Second reader (ud2): read whole; counted the slots of CLobbyIface (41, 52) and compared the functions with onlinemode.cpp. Corrected: the two first cars are m_localCars and m_networkCars of the entity table (0x64B310 + 0x1CB80, + 0x2CCA0), not members of SEntityLayout; a network car takes 0x1560 bytes, not 0x1AB0; the view is not used by the network code alone; CPlayerKey begins with the player's name, which afterrace.cpp and lobbypage.cpp read through casts."
   },
   "include/gamemodes/racestats.h": {
     "sha256": "4150a6ffdc4bf79c937f7f60abe0121c1288dbcfa79ac1598f77f94aef435752",
@@ -1376,8 +1384,8 @@
     "evidence": "FIRST reader. One declaration, compared with its body in src/online/lobbyerrorbox.cpp (old box closed, ErrorTextId, box with OK) and with its only caller, uploadresults.cpp; the other ShowLobbyError functions are members of screens. Second reader (tb1): compared the same body and searched all uses of the name: FailLobbyRequest in uploadresults.cpp is the only caller of this one. Nothing to correct."
   },
   "include/physics/cardamage.h": {
-    "sha256": "7ace9787cf0bd9cd27f243601ae53d53a699a3fa0b95a2e7aa8f92503c4f832f",
-    "evidence": "Compared with partdamage.cpp, playercarphysics.cpp and effectsmanager.cpp: wearToBend/Hang/Tear ranges (Reset), wheelWear limits 0.3 and 0.5 (0x123000), damageScale 1/3/0.2/1.2, hitKind values, framesLeft, ramKick, order of meshExtents, `fragile` never set. pointMask now says lower four bits steam, upper four fire (effectsmanager.cpp 1147-1189)."
+    "sha256": "6ee71b02dc5dce6493130e52fe72adf30853b2b6fe0492f7bb058255c3251717",
+    "evidence": "Compared with partdamage.cpp, playercarphysics.cpp and effectsmanager.cpp: wearToBend/Hang/Tear ranges (Reset), wheelWear limits 0.3 and 0.5 (0x123000), damageScale 1/3/0.2/1.2, hitKind values, framesLeft, ramKick, order of meshExtents, `fragile` never set. pointMask now says lower four bits steam, upper four fire (effectsmanager.cpp 1147-1189). Since then (ud2): one comment corrected, nothing else changed: wreckOnWall is set for a racer's wreck that touches the world, ground as well as wall (entitytable.cpp, end of UpdateEntityPhysics)."
   },
   "include/physics/impactbody.h": {
     "sha256": "46cbaeb64e999122de940a8342506b5b1de591664899a131b94554f1bc61de2b",
@@ -1759,9 +1767,13 @@
     "sha256": "36c26a3a19c6c345ecdcdc1c5249c283e8c82855e257a3e1178cce76d200bd3e",
     "evidence": "BuildNearLists (16 m, at most 16), RemoveSurfacePart, ReleasePools and CompareFloatsAscending in entitytable.cpp do what the header says; the hit kind in pad2D[0] is set at 1305 and 1339 and cleared at 2475."
   },
+  "include/vehicle/entitytable.h": {
+    "sha256": "74fb7c482198cc489c802792c223c269414edced0c60384f1d6dad76c7e7df06",
+    "evidence": "Read before by rv4 and sb5, held back for CDebugShape. Second reader (ud2): read whole against entitytable.cpp (whole) and debugdisplay.cpp: slot types, Category, CollideKind, GetShape, the 0x30-byte slot and who fills it. Corrected: `index` is written for racers' cars too (InitRacerSlot); `target` is the car that a loose part came off (CLooseBodyPart::m_ownerCar); Reset is StopCrashing."
+  },
   "include/vehicle/gearbox.h": {
-    "sha256": "4fe42a52fc2d9692367019c0c82d93d7c9491253678d489f0b79e8e370417ef4",
-    "evidence": "Compared the meaning and unit of each member with CGearbox::Step, Init and Select (trafficwreck.cpp). Added why the reverse and neutral ratios stand in front of m_ratio (it is read with m_gear - 1). m_74 stays: it is only cleared and no reader is known. Second reader (rvd): compared the members with CopyTuning, which fills them (knees in rad/s, added). No code found sets m_manual, so the player cannot choose it; Select stores the engine speed of the gear below for the top gear (0x121B80-0x121BA0). Corrected both."
+    "sha256": "3df4b5c8b10f6efb43cc6dfb478fc1ab74573db8ef54ec8c0570a641f53ec461",
+    "evidence": "Compared the meaning and unit of each member with CGearbox::Step, Init and Select (trafficwreck.cpp). Added why the reverse and neutral ratios stand in front of m_ratio (it is read with m_gear - 1). m_74 stays: it is only cleared and no reader is known. Second reader (rvd): compared the members with CopyTuning, which fills them (knees in rad/s, added). No code found sets m_manual, so the player cannot choose it; Select stores the engine speed of the gear below for the top gear (0x121B80-0x121BA0). Corrected both. Since then (ud2): CGearboxGears was merged in; m_gear, m_count, m_shifting and m_shiftTime fit both bodies of ShiftUp and ShiftDown and their only callers in GetDrivingControls."
   },
   "include/vehicle/looseobjects.h": {
     "sha256": "ce6be0df62a0568b1fdfe30514f42b47093ea37a6ec6d3e913fb793e4e3a78be",
@@ -1787,6 +1799,10 @@
     "sha256": "f82e93f008b048bb242d75527f799b9e1beffb86ea8f701d02bc97b717759380",
     "evidence": "Followed one rev through GetPreRaceDrivingControls (aicarphysics.cpp): the pattern chosen, the record started and eased, its level used as the throttle. Added what g_revPattern, g_revsUntilNewPattern and g_slotRand are for, and that nothing depends on g_slotValue: it is counted down, then overwritten. Second reader (rvd): StepRevEase starts the fall in the frame in which the rise ends, so the level does not stay up; corrected that, the end of the address range (0x478A30), and that only cars in odd slots rev. Names changed since (rn3): g_slotValue -> g_revPause, nothing else."
   },
+  "include/vehicle/snapshotbuffer.h": {
+    "sha256": "f0dfd7b6e1ee2237657fcba3129e7f3caeb380dc862b9a11198246016b52faee",
+    "evidence": "Read before by rv10 and sb5, held back for f60, f70 and f74. Second reader (ud2): compared the members with FillHeader, Prepare, CCarControls::Receive, the wreck's recording in localplayercar.cpp and ReceiveSnapshot; the six members from m_error to m_align are CMemStream's in the same order. Added what sessionId holds (the set-up's event)."
+  },
   "include/vehicle/vehiclebank.h": {
     "sha256": "3d39c041df399c31bbdb1a30e008ffa331886991156b0ff359665ff04dd76542",
     "evidence": "Compared the pools, counts and lists with ResetVehicleBank, ResetEntityTable, LinkSlot, RetireFinishedSlots, BuildNearLists and the sweep in UpdateEntityPhysics (entitytable.cpp). Second reader (sc5): also compared the 16 places for loose props with DynamisePropBody, m_blastIds with DoCrashBreakerBlast, and that only m_sweep[0] is ever sorted; all agree."
@@ -1794,6 +1810,10 @@
   "include/vehicle/vehiclemodel.h": {
     "sha256": "c7297e8fc6ddb067bf6db5b4a98076a321fc04bcb4b819ee7c8da119f43bc337",
     "evidence": "Read with vehiclemodel.cpp and networkcarsetup.cpp; compared the slots with the tables 0x3B11A0 and 0x3B11C8 and some of the named callers with the game. Second reader (sc5): compared the slots with both tables again; nothing to correct."
+  },
+  "include/vehicle/vehiclesim.h": {
+    "sha256": "e0534c04e45884ebd38dad71038e09dc996663430bf4119a27d479bbaa718cc0",
+    "evidence": "Read before by rvu and sb5, held back for CGearboxGears, which is merged now. Second reader (ud2): compared each declared function with the comment at its body, and the local player's members with InitRacerSlot, GetDrivingControls and the aftertouch and Crashbreaker code in localplayercar.cpp. Corrected WorldSectionAt: the result is a place in the stream's ring of loaded blocks, not the section's number (entitymgr.cpp, 0x1AD4A0). The four flagged members are written and never read."
   },
   "include/world/distancetable.h": {
     "sha256": "da18aba0f63c978cdeff60a2367665cb6f9a63d84d1abb4b45f50ed105a6449a",
@@ -1930,6 +1950,10 @@
   "src/app/cpumonitors.cpp": {
     "sha256": "9b0a5618a0eaba3a937226290636314624e4c2cb50615d2f06fc78ce014b1137",
     "evidence": "Only constants; 0x13B20 (ResetCpuMonitors) looked up in mathcopies.cpp. Nothing corrected."
+  },
+  "src/app/discerror.cpp": {
+    "sha256": "7bf090f5ca4119cdd0ad82fd42ed6cf512648ec795a5ed65d552886f86094990",
+    "evidence": "Read before by rv8 and sd5, held back only for RwCameraSetup, which has its RenderWare name and declaration now. Second reader (ud2): read whole; compared who shows the message with filedevice.cpp:270-301 and loadqueue.cpp:73, the end of the picture with CB3Game::Update, and the start-up states with LOADSTEP_. Nothing to correct. The flagged `case 2` is the state that the case above it sets."
   },
   "src/app/feloadtask.cpp": {
     "sha256": "51747116acacabb047af9f803a59910345c74cdba04b1d1cfe8fa81543900f2e",
@@ -2340,8 +2364,8 @@
     "evidence": "Followed from its callers in render/water.cpp and race/crashcamera.cpp; that `offset` is zero at every call is right. Second reader (sc6): confirmed at crashcamera.cpp 748 and 1076 and water.cpp 446."
   },
   "src/cg1/math/intersection.cpp": {
-    "sha256": "66a6aa9306ea5bb4f5dbb46b82c63b6839e93f968e6db124b7e153e4fa4020f9",
-    "evidence": "Read whole, after sb6, rvh and sc6. Looked up the callers of eleven functions in the original and followed the line and sphere tests from them through the kd-tree to the triangles. The slips in WalkMesh are described there and in original-bugs.md. The flagged short names are corners of a triangle, limits of a box and distances, each explained."
+    "sha256": "3195f679657bc391ee9f890eddaf1f9319ae39f62bf8253fad8eac6c039af3d4",
+    "evidence": "Read whole, after sb6, rvh and sc6. Looked up the callers of eleven functions in the original and followed the line and sphere tests from them through the kd-tree to the triangles. The slips in WalkMesh are described there and in original-bugs.md. The flagged short names are corners of a triangle, limits of a box and distances, each explained. Since then (ud2): looked at every line with upper, lower or the sphere parameter: each has the right corner. Three comments in SphereBoxClass still had the old names box->a and box->b; corrected."
   },
   "src/cg1/math/spherequery.cpp": {
     "sha256": "fb519d6ae11b183fa874947a860dc2d8dad176c9c6230a2684c42b3a9aabde47",
@@ -3620,8 +3644,8 @@
     "evidence": "Read whole beside eventrequest.h, racesetup.h, crashtournament.h and eventdata.cpp; the online order of the cars and PickEventCar followed by hand. Corrected: CB3SingleChallenge does not own the Crash Party; the local called laps is the crash tournament. The flagged 0 is the first stage. Names changed since (rn4): CSeriesInfo -> CChallengeInfo, CSeriesStage -> CChallengeStage, WorldEnvValue -> TrafficSet, g_gameDataKind -> g_rivalSet, g_gameDataValue -> g_trafficSet, nothing else. Since then (tc1): one comment corrected: CChallengeInfo is declared in assets/progressiondata.h, no longer in track/series.h. Nothing else changed."
   },
   "src/game/gameobj.cpp": {
-    "sha256": "4089e9f6087dad95f69883d92f8025e64b89cce209f0d80397edc2eb2f4583a2",
-    "evidence": "Followed the state machine Init, LoadStep, Update from main() (assets/main.cpp) with CFrameTimer::Update, SetWorldCarNumbers, DrawMarkers and the pause requests. Renamed locals that said something else (saver, view); explained the marker flags and the two kinds of pause. The flagged members are written, never read. Second reader (rvk): compared the marker flags with eventmarkers.cpp, IsCrashMode and IsSplitScreen with their users in crashtally.cpp, crashmode.cpp and crashdirector.cpp, and the rumble switch with pad.cpp. Since then rn3 changed names only, and sa5 one comment: SetRumblePaused(true) does what its new name says. Since then rn4 changed names, and the call to RwCameraEndUpdate has its real name and type; the comment on the two distances behind the array had their order wrong (ta4), corrected after graphicsmgr.h."
+    "sha256": "21c2c17bf6533042fcd0c69e684ea5184302aaea2085db039e7abd1966fae4db",
+    "evidence": "Followed the state machine Init, LoadStep, Update from main() (assets/main.cpp) with CFrameTimer::Update, SetWorldCarNumbers, DrawMarkers and the pause requests. Renamed locals that said something else (saver, view); explained the marker flags and the two kinds of pause. The flagged members are written, never read. Second reader (rvk): compared the marker flags with eventmarkers.cpp, IsCrashMode and IsSplitScreen with their users in crashtally.cpp, crashmode.cpp and crashdirector.cpp, and the rumble switch with pad.cpp. Since then rn3 changed names only, and sa5 one comment: SetRumblePaused(true) does what its new name says. Since then rn4 changed names, and the call to RwCameraEndUpdate has its real name and type; the comment on the two distances behind the array had their order wrong (ta4), corrected after graphicsmgr.h. Since then (ud2): the last call of the frame is RenderWare's RwCameraShowRaster (bacamera.c:397, 0x1D9420) by its own declaration; read with the end of Update."
   },
   "src/game/memorymanager.cpp": {
     "sha256": "48e590313787029aa0784f952ef4acac70131d44ac8dc5ae2ef8e967e7accd82",
@@ -3760,8 +3784,8 @@
     "evidence": "Followed Setup and PrepareNormalComponents for each layout, then a change of state through SetState, Update and SetWidgetsFade; compared with hudwidget.h, the HUDTYPE_ values and the callers in score.cpp and onlineroadrage.cpp. The flagged layoutMode == 2 means two players on one screen. Second reader (rvh): the list of layouts, HudSetAllStates and the teams; corrected the split of the screen in Setup. sa2: checked rn3's change (g_hudMaxNodes, nNodes and three file names: they count nodes, as Register and CB3HUDComponent::Init show) and read the file again; corrected a stale line on what the award messages' Init gets."
   },
   "src/hud/hudscore.cpp": {
-    "sha256": "c526371718ceb98f20d8a8c5ac200c3a6eccd1682071adff8309bcbd99fb33e3",
-    "evidence": "The message line followed from UpdateSmallMessage through ShowBarEntry to PlaceBarGauge: the order of the messages, the slide counting down and the hold hold true, and the constants now have names that fit. Corrected: the boost hint is for beginners' events (IsBeginnerEvent), not for bonus events."
+    "sha256": "62eb371c7068379e3590cb14190a8ec755d992ef6d744a52ab5fd80d70de6848",
+    "evidence": "The message line followed from UpdateSmallMessage through ShowBarEntry to PlaceBarGauge: the order of the messages, the slide counting down and the hold hold true, and the constants now have names that fit. Corrected: the boost hint is for beginners' events (IsBeginnerEvent), not for bonus events. Since then (ud2): m_bonus is m_beginnerEvent; Prepare sets it from IsBeginnerEvent and the boost hint is its one reader here. The comment there holds; only its line was broken in two."
   },
   "src/hud/laptimer.cpp": {
     "sha256": "32a778725efc991242fe6f9a3f03750ebdbe5993bf70ebf8e52076762a727c91",
@@ -4928,8 +4952,8 @@
     "evidence": "Followed the medal amounts from the event header (world/eventmarkers.h), which holds gold first, to frontend/widgets/eventsummary.cpp, which shows gold in the first row. The reset in CB3NetworkCar::Prepare was compared with the members' use in networkcarphysics.cpp, the kept bits with the layout of m_netButtons. Second reader (rvg): checked m_timedUpdate and m_predictUpdate at their writers (net/networkplayer.cpp, ApplyRaceCarData and ApplyRaceCarDataForPrediction) and their reader UpdateNetworkCar. Corrected Prepare's comment: it resets the received state, it does not place the car at the origin; the head of the file now says where the rest of the class is. Names changed since (rn2): aidriver -> b3aicar, crashprops -> crashdirector, vtcar -> collidingbody, nothing else. Names changed since (rn3): g_tracker -> g_carViewer, locks -> memoryblock, memorytable -> memorymanagerxbox, modec -> onlinemodeglobals, nothing else. Names changed since (rn4): names of moved files, nothing else."
   },
   "src/vehicle/playercarphysics.cpp": {
-    "sha256": "4b48617373e1b1782bae8fd41c90956954eaa693e64ec47e7192f7166f9d92a3",
-    "evidence": "Followed a driven car's step (controls, drive force, suspension, contacts, crash ramps) through wreckparts.cpp, partdamage.cpp and carfields.h; corrected the header, the slide blend and the contact kinds; 37/37 match. Flagged lines left: members written and never read (m_1428, m_1434, m_1418, m_188), the jolt type 0/1, surfaces named in the comment beside them, short local names. Second reader (rvj): read all of it against carfields.h, cardamage.h and g_surfaceNames, decoded the car ids, compared SuspensionStep with the two removed copies (the same statements) and found that the removed helpers had no user. Nothing to correct here; carfields.h gave the slide blend to the rear wheels only, it is all four (corrected there). Names changed since (rn2): crashprops -> crashdirector, g_modeA -> g_onlineCoOpCrash, g_modeB -> g_onlineCompCrash, m8EE -> mayStopCrashing, m_hullReady -> m_hullKind, m_lastSlideBlend -> m_lastDriftPushShare, m_slideBlend -> m_driftPushShare, scoreshadow -> carshadow, vtcar -> collidingbody, nothing else. Names changed since (rn3): BreakerAddCar -> CrashScoreAddCar, b12 -> looseHitWorldAsBoxes, g_breakerState -> g_crashScore, g_feFade -> g_frontEndShared, nearestDist -> nearestShare, netsession_min -> netsession, nothing else. Names changed since (rn4): DoPhysicalEffects -> AddSurfaceDrag, m_boost -> m_crashTime, nearestPartA -> nearestPointA, nearestPartB -> nearestPointB, names of moved files, nothing else."
+    "sha256": "1ca73aee0cc9637e47cf45653234c5feb4d7c657e88757c8c7e08d2ea50e5752",
+    "evidence": "Followed a driven car's step (controls, drive force, suspension, contacts, crash ramps) through wreckparts.cpp, partdamage.cpp and carfields.h; corrected the header, the slide blend and the contact kinds; 37/37 match. Flagged lines left: members written and never read (m_1428, m_1434, m_1418, m_188), the jolt type 0/1, surfaces named in the comment beside them, short local names. Second reader (rvj): read all of it against carfields.h, cardamage.h and g_surfaceNames, decoded the car ids, compared SuspensionStep with the two removed copies (the same statements) and found that the removed helpers had no user. Nothing to correct here; carfields.h gave the slide blend to the rear wheels only, it is all four (corrected there). Names changed since (rn2, rn3, rn4): names only. Since then (ud2): the gear changes are CGearbox::ShiftUp and ShiftDown, called on m_gearbox without a cast; read with GetDrivingControls round the calls, the body contact step and the driven car's contact, whose comments hold."
   },
   "src/vehicle/propphysics.cpp": {
     "sha256": "8748910dc310465e7b2d3158ed196a0be2bcffb9392e09da167b125f4efd3e56",
@@ -4940,8 +4964,8 @@
     "evidence": "Followed the order from UpdateWorld (b3world.cpp 589) through UpdateRacePosition and CompareRacers to IsAheadOf (score.cpp 0x194200), and rank to its reader DrawRacePositions in cartags.cpp. The Road Rage order in the comment (active, takedowns, crashes, slot) and the every-30th-call claim agree with the code. Second reader (rvd): checked the same order branch by branch, takedownRank's reader in hud/pos.cpp, every GetRacePositionType, and that localSlot leaves out a player who is last; nothing to correct. Names changed since (rn1): netsnapshot -> snapshotbuffer, nothing else."
   },
   "src/vehicle/rigidbody.cpp": {
-    "sha256": "858661b8435be896cba6107746096a2bd275d73ad3cb5db607c913e38d587295",
-    "evidence": "Followed a loose part from BindMgrObj and StartLoosePart through its steps, and the integration step and box test against the disassembly and their callers in entitytable.cpp; the claimed limit of 100 rad/s was false and is corrected; 23/23 match. Flagged lines left: m_10, m_20F, m_1FC (no reader), short parameter names that the comments explain. Second reader (rvl): read the whole file, tested the integration step, the drag and the box test against the code. Corrected BindMgrObj: a wheel is a sphere only against the world (CollideWheelWithWorld); its hull against other bodies is a box too (InitBoxHull). Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "59b78ec72bc5a88d4c2809d3f2c7a2fd8b381c047c5b970c80da677dea789ecf",
+    "evidence": "Followed a loose part from BindMgrObj and StartLoosePart through its steps, and the integration step and box test against the disassembly and their callers in entitytable.cpp; the claimed limit of 100 rad/s was false and is corrected; 23/23 match. Flagged lines left: m_10, m_20F, m_1FC (no reader), short parameter names that the comments explain. Second reader (rvl): read the whole file, tested the integration step, the drag and the box test against the code. Corrected BindMgrObj: a wheel is a sphere only against the world (CollideWheelWithWorld); its hull against other bodies is a box too (InitBoxHull). Names changed since (rn4): names of moved files, nothing else. Since then (ud2): one cast went, CollideWheelWithWorld hands TriangleSphereTest its sphere (place, radius in w) as what it is."
   },
   "src/vehicle/snapshotbuffer.cpp": {
     "sha256": "7e173fd50e09668177c6186bb2ce6bf3b18d18ca407e9e49b09cb84bcbb1aca6",

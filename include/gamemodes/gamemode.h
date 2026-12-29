@@ -47,7 +47,9 @@ public:
     bool QuitIfRequested();                                  // 0x2B2B0 (this=EAX): leaves to the front end if m_quitRequested
     virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);  // 0x29F30 (ret 0x10; slot 25 of the online modes)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // 0x29DF0 (ret 8; slot 23 of the online modes)
-    bool UpdateLaunch(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
+    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4): loads the track. a: first wait until the player accepts; b: then show the
+    // event's info screen.
+    bool UpdateLaunch(bool a, bool b);
     void PrepareToSyncReplay();                                  // 0x2AC30 (this=ESI): picks the player with the best crash, whose replay all will see
     virtual int  GetOfflineGameModeType();                 // 0x000155E0: 7
     virtual unsigned char IsUsingTakedownCamera(int player);    // 0x000155B0: 0 (ret 4)

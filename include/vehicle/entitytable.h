@@ -28,13 +28,13 @@ struct CCarObject
     virtual void v0();
     virtual void v1();
     virtual void v2();
-    virtual void Reset();               // slot 3 (+0x0C)
+    virtual void Reset();               // slot 3 (+0x0C): StopCrashing of the cars, props and parts
     char           pad04[0xB0 - 0x04];
     CBodyObject   *body;                // 0xB0 (driving traffic cars, type 3)
     char           padB4[0x208 - 0xB4];
     CDebugShape   *shape;               // 0x208
     char           pad20C[0x2B0 - 0x20C];
-    CCarObject    *target;              // 0x2B0
+    CCarObject    *target;              // 0x2B0 of a loose part: the car it came off (CLooseBodyPart::m_ownerCar)
     char           pad2B4[0xCC0 - 0x2B4];
     CCarModelInfo *model;               // 0xCC0
     CCarPartState *partState;           // 0xCC4
@@ -63,7 +63,7 @@ struct CEntitySlot                      // 0x30 bytes
 {
     char        type;                   // 0x00 ESlotType
     char        dirty;                  // 0x01 1 = remove the slot (RetireFinishedSlots)
-    unsigned char index;                // 0x02 loose props and parts: which pool object it is
+    unsigned char index;                // 0x02 racers' cars, loose props and parts: which object of its pool it is
     char        pad03;
     const CMatrix *model;               // 0x04 world matrix of the object
     const CVec4 *box;                   // 0x08 the object's box: maximum, then minimum

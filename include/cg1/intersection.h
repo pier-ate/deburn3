@@ -35,7 +35,7 @@ struct CAabb
 // away with the section. In the file the pointers are offsets from the start of this head; Fixup runs once after loading.
 struct CCollMesh
 {
-    CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner
+    CAabb                m_box;         // +0x00 round all its meshes
     const unsigned char *m_nodes;       // +0x20 the tree's inner nodes, 16 bytes each (SKdNode)
     const unsigned char *m_leaves;      // +0x24 the meshes, 16 bytes each (SQuantMesh or SFloatMesh)
     unsigned short       m_numLeaves;   // +0x28 without inner nodes its low byte serves as the kind of the root

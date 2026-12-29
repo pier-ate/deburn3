@@ -28,7 +28,7 @@ struct CSnapHeader                      // 0x60 bytes, sent as-is
     int        numAIDrivers;               // +0x10 computer drivers (CRaceState::numAIDrivers)
     unsigned   size;                    // +0x14 payload bytes
     int        trackLo, trackHi;                // +0x18
-    __int64    sessionId;               // +0x20
+    __int64    sessionId;               // +0x20 the event of the stage's set-up (g_session->setup.event)
     CSnapRacer racers[SNAP_MAX_RACERS]; // +0x28
     char       colours[SNAP_MAX_RACERS]; // +0x58 the colour of each racer's car
     char       pad5E[2];
