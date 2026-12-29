@@ -312,7 +312,8 @@ void CFeFade::Update()
             }
             break;
         }
-        // The screen has faded out: its result to the menu flow, unless a movie is just being opened.
+        // The screen has faded out: its result to the menu flow, but not while a movie file is being opened
+        // (FEMOVIE_OPEN_FILE); MOVIESTATE_OPENING means that this has not begun yet.
         if (!m_loading) {
             int movieState = g_movieState;
             if ((movieState == MOVIESTATE_DONE || movieState == MOVIESTATE_CLOSED || movieState == MOVIESTATE_OPENING) && done) {
@@ -365,7 +366,8 @@ void CFeFade::Update()
 }
 
 // FUNCTION: 0x00063a80
-// Starts the forward fade (PHASE_FORWARD) with `result`; plays the start cue once (this = g_feFade).
+// Starts the forward fade (PHASE_FORWARD) with `result`, with the sound of accepting, at most once a frame (fade = g_feFade).
+// `flag`: the bars at the top and bottom slide out afterwards (PHASE_END).
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
@@ -385,7 +387,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 }
 
 // FUNCTION: 0x00063b00
-// Starts the back fade (PHASE_BACK) with `result`; plays the back cue once (this = g_feFade).
+// The same backwards (PHASE_BACK), with the sound of going back.
 void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;

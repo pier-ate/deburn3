@@ -70,7 +70,7 @@ bool CB3Game::SetHeadBank(void *data)
     return true;
 }
 
-// The buttons of the language box. Nothing is done when Swedish is picked.
+// The buttons of the language box. Nothing happens when Swedish is picked: Update has no arm for it (in the original too).
 enum
 {
     kAnswerEnglish = ANSWER_FIRST_LANGUAGE,
@@ -108,7 +108,7 @@ bool CB3LanguageSelectPage::Activate()
         break;
     }
 
-    OpenBackground(&g_widgetMgr.m_background, 3);
+    OpenBackground(&g_widgetMgr.m_background, CB3BackgroundComponent::STYLE_BLACK);
     g_widgetMgr.m_messageBox.SetPrompt(MSGBOX_LANGUAGES, m_title, initial, false);
     g_widgetMgr.m_prompts.Prepare(HINT_SELECT, PADARROW_ALL);
     m_chosen = false;

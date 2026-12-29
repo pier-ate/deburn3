@@ -1,6 +1,7 @@
 // The menu flow's state of a replay (CB3ReplayState): shows the replay screen
-// (g_screenMgr.m_replay). While the front-end is loading it goes on to the loading state, and when the player
-// leaves the screen to the state after an event.
+// (g_screenMgr.m_replay). When the replay has run to its end it starts over: the world is loaded again (m_loading), the state
+// closes the screen and goes to the loading screen, and CB3MenuFlowFSM::EnterFromGame comes back here. When the player leaves
+// the replay the results follow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

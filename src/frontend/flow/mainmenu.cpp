@@ -38,8 +38,8 @@ void MainMenuNextPage(int pad);                              // 0x00067B40, belo
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);             // 0x00077DC0 (screens/mainmenu.cpp): opens the main menu; returns true
 
 // FUNCTION: 0x00067a90
-// On enter, stamps the time and either goes on to the search for saved games (no profile in use yet) or
-// releases the pads, enables all the entries and opens the main menu.
+// Entering: while no profile is in use yet, on to the search for saved games. Otherwise no pad belongs to a player any more
+// (whoever chooses an entry becomes player 1), all the entries are enabled and the menu opens.
 void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -72,12 +72,12 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x00067b40
-// An entry of the main menu was chosen on a pad: names the player (or both players) from the profile or by the default text,
-// sets the game mode and goes to the entry's flow state.
+// An entry of the main menu was chosen on a pad: that pad is player 1's from now on. Names the player (or both players) from
+// the profile or by the default text, sets the game mode and goes to the entry's flow state.
 void MainMenuNextPage(int pad)
 {
     CViewSlot *slot0 = (CViewSlot *)& g_racePad;
-    *((bool *)& g_game + 0x7BA7) = true;
+    g_game.input.padAssigned[0] = true;
     g_padOfPlayer1 = (signed char) pad;
     if (g_netComms.m_voip != 0)
         VoipControl(g_netComms.m_voip, 0x706F7274, pad);        // 'port': the pad with the headset
@@ -126,7 +126,7 @@ void MainMenuNextPage(int pad)
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     case CB3MainMenuPage::ENTRY_DRIVER_DETAILS:
-        g_menuFlow.SetState(kMenuStateMyBurnout, 2);
+        g_menuFlow.SetState(kMenuStateMyBurnout, 2);            // anything but FROM_WORLD_TOUR and 0: "back" leads here
         break;
     }
 }

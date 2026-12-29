@@ -1,4 +1,5 @@
-// Menu-flow state of the language screen (CB3LanguageSelectState).
+// Menu-flow state of the language screen (CB3LanguageSelectState). No code is known that enters it: the game takes the language
+// from the console's settings.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

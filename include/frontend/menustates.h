@@ -1,6 +1,7 @@
 // The ids of the menus' states, for g_menuFlow.SetState and g_initialMenuState. Each is the state's name in 12 characters of base 40
 // (cg1/cgsid.h), 0x94413FC035B0F871 is MFS_MAINMENU; `python tools/numbernames.py --id` reads them. The names here are those of the
-// states' classes (table 0x38A8F0 of CB3MenuFlowFSM; the id of +0x610 is listed twice there).
+// states' classes (table 0x38A8F0 of CB3MenuFlowFSM; the id of +0x610 is listed twice there); the game's own differ from them in
+// places: kMenuStateTitleScreen is DMFS_TITLESC. frontend/menuflow.h says what follows what, and which five nothing enters.
 #ifndef FRONTEND_MENUSTATES_H
 #define FRONTEND_MENUSTATES_H
 

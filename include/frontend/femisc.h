@@ -1,4 +1,6 @@
-// Front-end globals whose meaning is not known.
+// Two fields of larger objects that the front end reads: whether the keyboard on the screen is closed (a byte of the music
+// player; its reader was not looked for), and how far the opening of a film is (MOVIESTATE_ in cg1/xmvmovie.h,
+// CB3FrontEnd::m_movieState).
 #ifndef FRONTEND_FEMISC_H
 #define FRONTEND_FEMISC_H
 

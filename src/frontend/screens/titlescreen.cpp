@@ -42,7 +42,8 @@ const float krAcceptDelaySeconds = 2.0f;
 inline float UnplacedConstants245(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0008d760
-// Whether the game was started to accept an invitation of an online friend, the first time it is asked. One caller (0x8DB83, g_xnetLink).
+// Whether the game was started to accept an invitation of an online friend; true only the first time it is asked. The network
+// start-up sets both flags (cg1/online/xnetlink.cpp). One caller (0x8DB83, g_xnetLink).
 int XNetLinkTakePending(CXNetLink *link)
 {
     bool pending = link->m_invitePending;
@@ -108,7 +109,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
     SplashSetupFullW(heading.m_backdrop, &anchor, &pivot);
     SplashRealignW(&g_widgetMgr.m_titleScreen);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_helpBar.Prepare();
     g_widgetMgr.m_promptBar.Refresh();
     g_musicPlayer.SetModeForwarded(MUSICMODE_NONE);
@@ -144,7 +145,7 @@ void CB3TitleScreenPage::Update()
     }
     switch (*state) {
     case STATE_INVITATION:
-        if (!g_game.input.MenuAccept(1))
+        if (!g_game.input.MenuAccept(1))        // any pad: no player has one of his own yet
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;

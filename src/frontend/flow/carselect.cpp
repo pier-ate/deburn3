@@ -33,12 +33,14 @@
 // The cars of the request as whole ids.
 static inline CgsID *RequestCars(CEventRequest &request) { return (CgsID *)request.m_cars; }
 
-// The car chosen on the car selection screen and its colour.
+// The car that was chosen last on the car selection screen, and its colour.
 static inline CgsID &CarShowCar() { return g_screenMgr.m_carSelect.m_car; }
 static inline int &CarShowColour() { return g_screenMgr.m_carSelect.m_colour; }
 
-// The class used for the random opponents: GetVehicleClass, with the special cars split by the car on show (it tests the
-// car on show, not `car`, in the original too).
+// The class of the random opponents for a player's car: the car's own, but most special cars (VCLASS_HSPC) race against cars of
+// an ordinary class; only HSPCCAR24 and HSPCCAR25 race against each other. That class is looked up by the car chosen last, not
+// by `car`; with two players that is the second player's car, so a special car of the first player can get the wrong class (a
+// mistake of the original).
 static __forceinline int EventCarClass(CgsID car)
 {
     int vehicleClass = GetVehicleClass(car);
@@ -71,8 +73,10 @@ static __forceinline int EventCarClass(CgsID car)
 
 // FUNCTION: 0x00066490 ?OnMessage@CB3CarSelectState@@
 // The choice of the cars for an event. Entering shows the first car. Accept stores the car on show in the current slot and moves
-// on: to the next player's car, or with random opponents of the class to the event or the videos before it. Back steps to the
-// car before or leaves for the menu that the mode came from. c = the pad.
+// on: to the next player's car, or with random opponents of the class to the event or the videos before it (the World Tour's
+// events choose their opponents when they start, game/eventrecords.cpp). Back steps to the car before or leaves for the menu that
+// the mode came from; the argument 3 tells that menu to open at its last step. For a result c is the pad that confirmed: it
+// becomes the second player's.
 // Where g_eventRequest is written instead of `ev`, and the order of the cases, must stay.
 void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 {
@@ -200,7 +204,7 @@ void CB3CarSelectState::ShowCar(CgsID car, int colour)
     CarShow().m_player = 0;
     switch (g_eventRequest.m_mode) {
     case GAMEMODE_WORLD_TOUR:
-        if (g_eventRequest.m_series && g_eventRequest.m_series->type == 2)
+        if (g_eventRequest.m_series && g_eventRequest.m_series->type == 2)      // the event names a car (flow/worldmap.cpp)
             onlyCar = g_eventRequest.m_series->id;
         break;
     case GAMEMODE_MULTIPLAYER:

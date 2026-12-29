@@ -1,4 +1,4 @@
-// Drawing the opponents' cars and colours at random for an event.
+// Choosing the opponents' cars and colours at random for an event.
 #include "game/eventrequest.h"
 #include "assets/idlist.h"
 #include "camera/cartables.h"
@@ -7,9 +7,9 @@
 
 enum { kNumCarShades = 3 };
 
-// The two cars class 5 (HSPC) accepts.
-static const CgsID kHspcCarA = 0x790798FBA1192600ui64;
-static const CgsID kHspcCarB = 0x790798FBA11A2000ui64;
+// The only two of the special cars (VCLASS_HSPC) that opponents can get here.
+static const CgsID kHspcCarA = 0x790798FBA1192600ui64;      // HSPCCAR24
+static const CgsID kHspcCarB = 0x790798FBA11A2000ui64;      // HSPCCAR25
 
 // g_carIds[0]. Must be written as a number, not read from the table.
 static const CgsID kFirstCarId = 0x5B55839B95EB4000ui64;
@@ -25,8 +25,8 @@ static __forceinline bool InVehicleList(CgsID id)
 }
 
 // FUNCTION: 0x0005ffd0
-// Fills the free places with cars of class `cls`; two of the same car get different colours, as far as there are
-// enough. `again` must be set by an `if`, not by an assignment of the comparison.
+// Fills the places behind the players' cars (from m_slot on) with cars of class `cls`; two of the same car get different
+// colours, as far as there are enough. `again` must be set by an `if`, not by an assignment of the comparison.
 void CEventRequest::PickRandomCars(int cls)
 {
     int i;

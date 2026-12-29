@@ -1,4 +1,5 @@
-// g_menuFlow, the state machine that drives the front-end's menus: one state for each group of screens.
+// g_menuFlow, the state machine that drives the menus: the table of its states. frontend/menuflow.h describes the states and how
+// one follows another; SetState itself is in src/app/setstate.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +27,8 @@
 CB3MenuFlowFSM g_menuFlow;                   // 0x00567170
 #else
 // Playable test build: g_menuFlow stays where the original has it, because original code also reads its fields
-// (0x567174 m_current, 0x567178 m_context, 0x567820 and 0x567822 m_onlineLoginToLobby.m_80/m_82). Our constructor runs there.
+// (0x567174 m_current, 0x567178 m_context, 0x567820 and 0x567822 m_onlineLoginToLobby.m_gamertagCopied and m_returnToLobby).
+// Our constructor runs there.
 #include <new>
 static struct SMenuFlowMvpInit
 {
@@ -34,8 +36,8 @@ static struct SMenuFlowMvpInit
 } s_menuFlowMvpInit;
 #endif
 
-// 0x0038A8F0: state ids (64-bit hashes of names that are not known) and where each state lives. One id
-// (0x94414018F847A2EA, the state at +0x610) appears twice.
+// 0x0038A8F0: the id of each state (its name packed into 64 bits, frontend/menustates.h) and where the state lies in the
+// machine. kMenuStateOnlineOpenConnection is listed twice, both times with the same state.
 const CStateEntry CB3MenuFlowFSM::ms_states[] =
 {
     { kMenuStateLoading, offsetof(CB3MenuFlowFSM, m_loading) },

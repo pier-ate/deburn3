@@ -111,7 +111,8 @@ bool CB3ChallengeInfoPage::Open(bool closesItself, bool waitForAccept)
 }
 
 // FUNCTION: 0x00072480
-// Called from the game-mode code at 0x2A5C2: leave once the current screen is fully shown.
+// Leaves the current screen once it is fully shown. The online modes close this screen with it when the common start time comes
+// (CB3OnlineStageLogic::UpdateWaitCountdown, 0x2A580).
 void FeExitScreenWhenIdle()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
@@ -119,8 +120,9 @@ void FeExitScreenWhenIdle()
 }
 
 // FUNCTION: 0x00072500
-// While idle: with m_closesItself the front-end is reset after three seconds in the flow's state; with m_waitForAccept pad 0's
-// confirm closes the screen, or pad 1's in a split-screen race (g_special).
+// While the screen is up: with m_closesItself (a rolling start) it goes away three seconds after the menu flow's last change of
+// state, without a result, as the race runs already. With m_waitForAccept the first player closes it, on the split screen
+// (g_special, the two-player stage) also the second.
 void CB3ChallengeInfoPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {

@@ -57,16 +57,16 @@ bool CB3GenericVSelectPage::Activate()
     list->count = itemCount;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krScreenWidth, false);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[m_titleId]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00076740 ?Update@CB3GenericVSelectPage@@UAEXXZ
-// The per-frame update (as CB3MultiplayerModeSelectPage::Update 0x7A1C0, without the exit for button 20): re-enables the multi-pad items
-// when the pad count changes, then handles accept (leave forward with m_cursor = the item, unless it is
-// disabled), back and up/down.
+// The per-frame update (as CB3MultiplayerModeSelectPage::Update 0x7A1C0, without its button "Change" for the players' names):
+// switches the items for several players on or off when the number of controllers changes, then handles accept (leave forward
+// with m_cursor = the item, unless it is disabled), back and up/down.
 void CB3GenericVSelectPage::Update()
 {
     // Entries for several players go off with one controller and come back with two.

@@ -1,4 +1,5 @@
-// Menu-flow state that waits for the pause menu to be called (CB3EventState, g_menuFlow+0x1F8).
+// Menu-flow state that waits for the pause menu to be called (CB3EventState, g_menuFlow+0x1F8). No code is known that enters
+// it: during an event CB3GameState (inevent.cpp) is the current state and does the same.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

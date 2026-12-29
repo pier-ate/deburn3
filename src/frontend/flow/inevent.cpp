@@ -1,5 +1,7 @@
-// Menu-flow state while an event is being played (CB3GameState, g_menuFlow+0x30): the pause menu's results and the
-// option screens opened from it. The copy of the options from before a change is kept at +0x18.
+// Menu-flow state while an event is being played (CB3GameState, g_menuFlow+0x30).
+// Offline a paused event goes on to CB3PauseState (pause.cpp), which handles the pause menu. An online event cannot stop:
+// COnlineGameModeLogic opens the pause menu while the cars drive on, and its results and those of the option screens behind it
+// come here. The crash results (screens/resulttally.cpp) send theirs here too.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,8 +44,8 @@
 void FlowOptionsResult(CB3GameState *self, int code);
 
 // FUNCTION: 0x00067420
-// The time of an event: opens the pause menu when a player has paused, and acts on its results and on those of the option
-// screens behind it.
+// Offline: on to the pause menu when a player has paused (pausedBy) and nobody has asked to go on (resumeRequest). The results
+// are those of the online pause menu and its option screens, and of the crash results.
 void CB3GameState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -73,8 +75,9 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
 static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 
 // FUNCTION: 0x000674a0
-// A result of the pause menu: go on (also after the player retired), retire (then on to the results), leave the event for the
-// front-end, or the sound and vibration options. The cases must stay in this order.
+// A result of the pause menu in an online event: go on, retire (then on to the results), leave the event for the
+// front-end, or the sound and controller options. The cases must stay in this order.
+// SetRumbleEnabled(true) is what stops the motors, so `false` lets them run again.
 void FlowOptionsResult(CB3GameState *self, int code)
 {
     FlowAlignObj();

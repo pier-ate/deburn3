@@ -26,8 +26,11 @@
 #include "frontend/femode.h"
 
 // FUNCTION: 0x00066b70
-// Shows the event title screen CB3ChallengeInfoPage (g_screenMgr+0xC0C; its Open is 0x722C0) and forwards its result 2 to
-// the game mode.
+// Shows the event's title and goal over the waiting cars (CB3ChallengeInfoPage, screens/raceintro.cpp). When the screen is
+// over it tells the game mode, which starts the race clock and changes to CB3GameState. With a rolling start the mode does not
+// wait for that: the cars drive already, and the screen closes by itself. Online the mode closes it at the common start time.
+// Open(closesItself, waitForAccept). When the state is left it asks to end a pause, but for player 0: a pause of the second player
+// stays, because only the player who paused can end it (CB3Game's update compares pausedBy with resumeRequest).
 void CB3ChallengeInfoState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -46,8 +46,8 @@ const float krShowDelaySeconds     = 1.0f;
 // 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h).
 
 // FUNCTION: 0x00076010
-// Becomes the current screen, stamps the pads' last-activity time and, depending on
-// the mode, either schedules the result commit or runs ShowResult at once.
+// Becomes the current screen and shows the result at once; after an online race a second later (m_commitTime), probably
+// so that the others' finish times can arrive, which decide the player's place.
 bool CB3EventFinishedPage::Activate()
 {
     CB3EventFinishedPage *view = this;
@@ -127,7 +127,7 @@ void CB3EventFinishedPage::ShowResult()
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 8;
+    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
@@ -176,7 +176,7 @@ void CB3EventFinishedPage::Update()
                 g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
             }
         } else if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
+            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;     // any time past the end of the counting
         }
         break;
     }

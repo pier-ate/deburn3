@@ -163,6 +163,42 @@
     "sha256": "5d6219c7d8adf3a5bd6af213d4542ccc267243dffbb422b6eeae274613e2c578",
     "evidence": "All shuffles worked out by hand (the sums use x, y, z only; Vec4Cross gives w = 0); callers of NormaliseLength, IsNearZero and LerpCall counted in the XBE (54, 19, 19). Added what w means, how 0x39 turns the lanes and that a zero vector gives NaN. The flagged line is the cross product, whose a and b are the usual names. Second reader (rvm): shuffles and counts done again. Corrected: not 'a few big callers' use the copies (Normalise has 168 calls, Dot 55), four files, not two, have NormaliseFast written out, 1.0 is divided by the length and not the other way round, and callers do not always test for a zero vector (CamLookAt)."
   },
+  "include/frontend/fegrid.h": {
+    "sha256": "a4fd163e1bb950e7985d414aa37d6aaa1f26010f9afec6214e218ca51cbd97c3",
+    "evidence": "Compared every field and the cell styles with the drawing and measuring code in cg1/render2d/sprites.cpp (0x1C35B0, 0x1C4A60, 0x1C3750, 0x1C4030); corrected maxSize and the style's comment. Second reader (rvp): read MeasureSpriteGrid and FeDrawAnchoredRect again: the gap lies before a row or column, the last ones are cut to maxSize, x = -1 switches both limits off; nothing to correct."
+  },
+  "include/frontend/felist.h": {
+    "sha256": "f4490d3bd529c9ce1f34e91145f1b355da2a10f303635600c2be061e3d33be91",
+    "evidence": "Compared Prev and Next with widgets/listpos.cpp (the comment named another file) and the use in the menu pages; the head now says who moves the position and who follows it. Second reader (rvp): searched all calls of Prev and Next in src/frontend: they stand in the screens and in one flow state, none in widgets/; nothing to correct."
+  },
+  "include/frontend/femode.h": {
+    "sha256": "84f60826c63cdbdd8c0d81592eacc96325b89dc3e24723750149ad0387768351",
+    "evidence": "The header holds only FeCurrentMode and the address of g_onlineStage; nothing to correct. Second reader (rvp): the first text spoke of values that are not in this file, so it is replaced: compared FeCurrentMode with its use in flow/raceintro.cpp and g_onlineStage with the stages that set it (oneplayerstage.cpp clears it, onlinestage.cpp sets it)."
+  },
+  "include/frontend/fescreen.h": {
+    "sha256": "fc34f1e08e06c6a8a173dfbf3034606243a2371cdd38d97858c3ad6fe3f7d91b",
+    "evidence": "Followed the leaving of a page (result, phase, fade) into CFeFade::Update, which resets the screens and tells the current state; the result has its name now, comments corrected. All files of the folder match. Second reader (rvp): checked RESULT_DONE_2 (2) and the two sounds; SOUND_SELECT is defined in audio/soundids.h, and the fifth argument of Play chooses a voice instead of one of the 16 channels (sfxplayer.cpp 557): both corrected."
+  },
+  "include/frontend/menuflow.h": {
+    "sha256": "cf6e59fb36d3f3fe93bbbc9488156ecc8059199ee1533a028825ec4c3c55146d",
+    "evidence": "Compared the states with their OnMessage functions, the head with the way a page's result reaches a state; explained OnMessage's parameters, corrected the pause, event and driver menu states, and added the five states that nothing enters (checked in the bytes of default.xbe). Flagged m_28 and m_968 have no reader, which stands beside them. Second reader (rvp): the head did not say how one state leads to the next; added one step from SetState to the result, the usual ways through the states (from the calls of SetState) and who moves the machine from outside. Corrected UPDATE (every simulation step and picture), NOTIFY (the pad only below RESULT_BACK, results while a screen stays up), and that several players begin with the kind of game, not their names."
+  },
+  "include/frontend/menuoption.h": {
+    "sha256": "f65feebc575c76ded091f00c9ffe7e19ae9e7c54fbf409659086a94cc6391fcd",
+    "evidence": "Compared the kinds with widgets/voptionsselect.cpp and the bounds with everything that fills them (accountdetails, eventsetup, gameoptions, multiplayeroptions, tracksetup): the struct sees the low bytes of two shorts and only their difference is used, which the comment says now. Second reader (rvp): checked InitRange (tracksetup.cpp), the kinds with arrows in UpdateArrows, and the birth year, 1900 to 2004, which accountdetails.cpp 391-396 keeps within the bounds itself; nothing to correct."
+  },
+  "include/frontend/menustates.h": {
+    "sha256": "f143a6646527dfee643f161b1457cc59dffc99348233449accea21c5a6eb81bd",
+    "evidence": "Searched the source for the use of every state's id, and default.xbe for the bytes of each: five stand only in the table (the list is in menuflow.h); decoded some of the ids with tools/numbernames.py. Second reader (rvp): decoded all the ids and repeated the search with a script of my own, with the same five; added that the game's own names differ from ours in places and where the order of the states is explained."
+  },
+  "include/frontend/screens/backgroundopen.h": {
+    "sha256": "12aa6edffe1439f3a08a415908178cbf5fbfb23a6a6ae52c2846b9b45c4d523b",
+    "evidence": "Compared the cases with CB3BackgroundComponent::Open in widgets/background.cpp and gave them their names; its only user, languageselect.cpp, matches. Flagged lines left: m_0B and m_68 have no reader, style 6 is a twin of STYLE_BLACK that the loading screen sets, which its comment says. Second reader (rvp): compared the two bodies case by case (the same but for the names of the size constants), MOVIESTATE_DONE (0x17) and FEMOVIE_MENU_BACKGROUND (0x1A) with the numbers before; nothing to correct."
+  },
+  "include/frontend/tip.h": {
+    "sha256": "5fee681540b9e17e88764ac17c8972663e93a9491d671fe0283bff961d1f1766",
+    "evidence": "Compared the fields, their layers and the four kinds of hint with ShowHintPanel and Release in widgets/tip.cpp; nothing to correct. Second reader (rvp): counted the two lists of hints there (14 and 10), compared the layers of the sprites and the kinds that screens/loadingscreen.cpp passes; nothing to correct."
+  },
   "include/fx/crashtags.h": {
     "sha256": "6a6ea8acf516f03c1b980ffb261828fd523c8179ce95255a392e02e7eac4a4af",
     "evidence": "The sort record compared with its one writer and reader, CB3CrashScore::Draw, and with CompareTagDistance. Second reader (rvi): compared again with Draw, where index is the place in the ring and age the time since BreakerAddWreck. Nothing corrected."
@@ -448,8 +484,8 @@
     "evidence": "SetState compared with FindState, OnLeave and OnEnter in cg1/fs/statemachine.cpp and with ChangeState in the header. The unexplained 250 says itself that no reader is known. Second reader (rvm): the comment said that the unit axes must be CVec4F here, but the two CVec4F are the grey and the origin, the axes are CConstVectors of worldaxes.h; corrected."
   },
   "src/assets/main.cpp": {
-    "sha256": "16a48421df3e4e0da2cf107bbea832b56146383ceab4d1c4b7e9ffd3a0dc731b",
-    "evidence": "Followed from the start-up code (call at 0x1D27EF) into Init, LoadStep, Update and ShutDownGame; all places that set g_game.quit found and named, the readers of the event ids checked (eventrecords.cpp). Second reader (rvm): the three places that set quit found again. Corrected: the online ids are not one pair for each race type but six times the single race's, and only the forward ones are read (online only the first)."
+    "sha256": "fc5bfe829083e68e5364e8df2e983c2741916f3927592b0caf6b4a4fd4f2304f",
+    "evidence": "Followed from the start-up code (call at 0x1D27EF) into Init, LoadStep, Update and ShutDownGame; all places that set g_game.quit found and named, the readers of the event ids checked (eventrecords.cpp). Second reader (rvm): the three places that set quit found again. Corrected: the online ids are not one pair for each race type but six times the single race's, and only the forward ones are read (online only the first). Since then one comment changed: RenderLoadingFrame 0x2F650 is in render/viewsetup.cpp (rvp), looked up again."
   },
   "src/audio/caralarms.cpp": {
     "sha256": "ee96505bdf275d7f8c6ee8a793e8611ff1f50f7ebf2c68ef2476d47defa326da",
@@ -562,6 +598,110 @@
   "src/core/vec4.cpp": {
     "sha256": "655feb2d2dfb6f4f85eb8016b1576d7e7c1980b64734945fafe3c0864f043330",
     "evidence": "Only HEADER_INLINE lines; each compared with the declaration in maths.h, vec4.h, matrix.h or colour.h and its address there. Second reader (rvm): all 19 lines compared with the addresses and signatures in the headers again; nothing to correct."
+  },
+  "src/frontend/eventcars.cpp": {
+    "sha256": "cf0d98a6dd073ce73fd7fdd4196b7ad2ec6fb2e05dedb0c95fe8fde752c371e5",
+    "evidence": "Followed the choice of opponents' cars from PickRandomCars through PickCar and CEventRequest's m_slot, m_numOpponents and m_colours (game/eventrequest.h); checked the limit of three uses and the second pass without the unlock test. Named the two special cars by decoding their ids, corrected which places are filled. Second reader (rvp): compared both functions with their only callers in flow/carselect.cpp; replaced the ambiguous word \"drawing\" (it is a choice at random)."
+  },
+  "src/frontend/flow/carselect.cpp": {
+    "sha256": "bdcf04e4874594d1e0cde1f2e1996ba813c3632ef32c0f0c03f67f078364ef5c",
+    "evidence": "Followed the chosen cars of one and two players into the event request and the opponents' class into CEventRequest::PickRandomCars (eventcars.cpp); corrected the comments. The lookup of a special car's class by the car chosen last (0x66490) is a mistake of the game and is in the report. Second reader (rvp): confirmed that mistake in the disassembly (0x6687A-0x668BD read player 1's class, then the id in 0x559650); corrected that not all special cars race against an ordinary class (HSPCCAR24 and 25 race against each other) and broke an overlong line."
+  },
+  "src/frontend/flow/drivermenu.cpp": {
+    "sha256": "90259119f33400c9cb5004906a1d63e7d2cfbd54a3675e96b0dc64e326b676d5",
+    "evidence": "Followed the entries of the driver's menu to the states that they enter and the state that it returns to (m_mode of CB3MyBurnoutState); corrected the comments about where it was entered from. Second reader (rvp): compared the arguments that it is entered with (2 from the main menu, 1 from the World Tour map, 0 from its own screens) with the test of m_mode; nothing to correct."
+  },
+  "src/frontend/flow/enterfromgame.cpp": {
+    "sha256": "cfd28783dc73632a6ef57c37814ca20ef3c7ef5912903ad29807c59524161c07",
+    "evidence": "Followed the call in CB3Game::Update (0x16A6B) and compared it with CB3FrontEnd::Prepare (app/feloadtask.cpp 334), which sets the first state of the menus; corrected the head, which described it as the return to the menus. Second reader (rvp): compared the three ways out with flow/resulttitle.cpp and flow/replay.cpp, which set EVENTSTATE_ENDED before they enter the loading screen; nothing to correct."
+  },
+  "src/frontend/flow/language.cpp": {
+    "sha256": "2c380e3b90ce5cd05e2af3a2d5f188fabdc9029a51c7b19c47c10d4abcf55abb",
+    "evidence": "Compared with screens/languageselect.cpp; searched the source and the bytes of default.xbe for the state's id: it stands only in the table, so nothing enters the state, which menuflow.h says. Second reader (rvp): repeated the search in the bytes (one occurrence, 0x38AB90, in the table) and looked at the calls of SetState with a variable id, none of which can give this one; nothing to correct."
+  },
+  "src/frontend/flow/loading.cpp": {
+    "sha256": "1a9be77f243c39aeb8e6fef5c8565e90c0af0840a181f8491a76db6d1e93a3de",
+    "evidence": "Followed the loading state with the loading screen (screens/loadingscreen.cpp) up to the game's own stages; corrected where the frame is drawn (render/viewsetup.cpp) and named the leave message. Every function matches. Second reader (rvp): checked who enters and leaves the state (CFeFade::Update, CB3FrontEnd::Prepare, EnterFromGame); added that leaving always sets g_eventState to EVENTSTATE_MENUS, also into an event."
+  },
+  "src/frontend/flow/logovideos.cpp": {
+    "sha256": "3544ece6e1dd8019a6d6ab5a416f9e87820a1c7ec0a1ef37ebae16d8c7313503",
+    "evidence": "Followed the logo films through screens/playvideo.cpp and their results back to this state; the comments held. Second reader (rvp): compared the two calls of Show (the first film with canSkip false, the makers' logo with true) and the entry from g_initialMenuState, which the loading screen sets at the start; nothing to correct."
+  },
+  "src/frontend/flow/mainmenu.cpp": {
+    "sha256": "63b7efafb1eca2314cb2f66f91327d6586141e8cf12ac16bf11537de27c8eb12",
+    "evidence": "Followed each entry of the main menu from the page's result to the state it enters, and the pad that the player chose through CInput::GetPads; replaced a write to g_game at a raw offset by input.padAssigned[0]. Every function matches. Second reader (rvp): worked out that both spellings are 0x4AED47 (padAssigned[1] is 0x4AED48 in the disassembly) and compared the entries with the page's; corrected the class in this text (it said CPadInput). The file needed nothing."
+  },
+  "src/frontend/flow/makecurrent.cpp": {
+    "sha256": "f76f565ec1cf5ffcbbfa81696379e65ca39c9b6b130b8485580ff09e9bdaa8a6",
+    "evidence": "Checked the two call sites that its comment names (0x85F86 the pause menu, 0x8790F the page after an event) and what they do with the state; nothing to correct. Second reader (rvp): found the same two calls in screens/pausemenu.cpp and screens/posteventpage.cpp and compared `slideIn` with PHASE_START and PHASE_FADE_IN in CFeFade::Update; nothing to correct."
+  },
+  "src/frontend/flow/menuflow.cpp": {
+    "sha256": "40a14da2b6199c0d58908b2395cc30a72f59eed0b25a956c6133ef6d969c33e0",
+    "evidence": "Followed a page's result from CFeFade::Update through the state machine to a state's OnMessage and compared the table with menustates.h; corrected the comment that called the ids unknown hashes (they are encoded names). Flagged m_968 is only cleared (here, feloadtask.cpp 159, gameobj.cpp 552), which menuflow.h says. Second reader (rvp): checked every row of the table against the ids, the double entry and SetState (app/setstate.cpp); the head now points to where the flow is explained and to SetState."
+  },
+  "src/frontend/flow/options.cpp": {
+    "sha256": "91778e28c00b921e7ecf9c5ab7b0e504a36be2ce647131a2d52063d5c01cccb0",
+    "evidence": "Compared the results it handles with the page that sends them and the states it enters; the comments held. Second reader (rvp): found the senders of the results that arrive while the screen stays up (gameplaysettings.cpp, soundoptions.cpp, vibration.cpp: RESULT_OPTIONS_CHANGED and UNDONE) and checked the copy of g_options that is put back; nothing to correct."
+  },
+  "src/frontend/flow/pause.cpp": {
+    "sha256": "2142ce10b71ab7e18e268ce729c366a24ed9f2921ca026a9a0490ea449236bfe",
+    "evidence": "Compared every result that it handles with the ones the pause menu sends (screens/pausemenu.cpp 416-486), and the online way in (gamemodes/onlinemode.cpp 507-529); the comments held. Second reader (rvp): checked the states that the results lead to and the arrival from the option screens and the cheat menu, whose id is compared at 0x6B716; nothing to correct."
+  },
+  "src/frontend/flow/pausewait.cpp": {
+    "sha256": "77d5dcd4dd22f365f800e78b7afaa317e8d264d964e78f8c94ee01d1afe8e129",
+    "evidence": "Checked who enters the state and what it waits for against the pause state and the game modes; corrected its comments. Second reader (rvp): compared it with the same test in flow/inevent.cpp and found the state's id once in default.xbe (0x38A9D0, the table), so no code enters it, as the head says; nothing to correct."
+  },
+  "src/frontend/flow/preeventvideos.cpp": {
+    "sha256": "6c6ff5d0599ef62c113f673855c414d80cf9e80c95634c2419b97753dacf05f2",
+    "evidence": "Followed the choice of the film from the medals (g_calculatedData.m_medalsByKind) to the player's language and on to CEventRequest::Start. The film comes once in each run of the game, not once for good; the crash kind and the leave message have their names now. Every function matches. Second reader (rvp): checked OFFLINETYPE_CRASH (6), and that the two flags are cleared only by the INIT message, which the state machine sends once at the start; set one missing space, the file still matches."
+  },
+  "src/frontend/flow/raceintro.cpp": {
+    "sha256": "8748abd03b8747e8d9ff62391d283c427804e5ac750fc84b685947bb7b49bdb8",
+    "evidence": "Followed the end of the title screen into the game modes' OnIntroFinished (raceslots, burninglap, crashmode, onlinemode), which enter the game state and start the race clock; corrected the comments accordingly. Second reader (rvp): corrected the claim that a pause ends when the title is left: resumeRequest is set to 0, and the game's update (gameobj.cpp 1190) ends only a pause of that same player."
+  },
+  "src/frontend/flow/replay.cpp": {
+    "sha256": "047bf7ce86f3198350646e7859f5c83b42ca3e95d0db9eea94e9056684654e0d",
+    "evidence": "Checked who enters the replay state and where it returns to; corrected the head, which placed it at the loading of the front end. Second reader (rvp): followed the start-over from the stage's Update (oneplayerstage.cpp 136, splitscreenstage.cpp 121: GAMESTATE_START_REPLAY) through gameobj.cpp 978, which loads the world again and sets m_loading, back to EnterFromGame; the head is right."
+  },
+  "src/frontend/flow/title.cpp": {
+    "sha256": "873d9500c4c19f3e93c66d00dad193fbb8b2cbb339589a7c492b2253b2421c31",
+    "evidence": "Followed the title screen's results from screens/titlescreen.cpp to the states that this one enters; the comments held. Second reader (rvp): checked that the page sends only RESULT_DONE (START) and RESULT_IDLE (90 s without input) and that they lead to the main menu and back to the title film; nothing to correct."
+  },
+  "src/frontend/flow/titlesequence.cpp": {
+    "sha256": "e01d60aee381325a6d2c29ac90438801b447901ddbf720b0e8ae8c146cada6d7",
+    "evidence": "Followed the title film through screens/playvideo.cpp (ended gives RESULT_DONE_2, skipped RESULT_DONE_0) to the next state; no reader was found for m_from. The leave message has its name now; every function matches. Second reader (rvp): checked who enters the state (logovideos.cpp and title.cpp) and that FLOW_MSG_2 and STATEMSG_LEAVE are the same number; it is one film, not a sequence of films as the first evidence said. The file needed nothing."
+  },
+  "src/frontend/screens/languageselect.cpp": {
+    "sha256": "89df2a7d7845433ba28ce54fa1e800f728fad15cfd7d3b3b1a2615239d695780",
+    "evidence": "Compared the order of the flags with the languages that Update sets; choosing Swedish does nothing (0x776D0), noted there. Background style named. Every function matches. Second reader (rvp): checked the three arms of Update against the buttons and the background's style 3 against STYLE_BLACK; nothing to correct."
+  },
+  "src/frontend/screens/loadingscreen.cpp": {
+    "sha256": "5cb1cefff9693feb88390827b74b9ef7e24b8acba0620368e2c12271189a61de",
+    "evidence": "Followed the choice of the picture to the hint that belongs to it (tables compared with the game's texts by number) and to ShowHintPanel in widgets/tip.cpp; corrected the claim that the picture stays behind. Every function matches. Flagged m_0B and m_68 have no reader, which their headers say. Second reader (rvp): looked up six of the texts again and the use of m_loadingShown in widgets/background.cpp; corrected who draws the bar at the start: in main() it creeps to three quarters (RenderLoadingFrame, viewsetup.cpp), the menus fill the last fifth by their seventh step."
+  },
+  "src/frontend/screens/mainmenu.cpp": {
+    "sha256": "0cb6b1f7a7e71d23626ba531ae20335114ea4bee2fbf0e2d272458547101ffdf",
+    "evidence": "Followed the entries of the page into flow/mainmenu.cpp; the head now says that the page's update is in screens/moviescreen.cpp. The background's style has its name. Every function matches. Second reader (rvp): compared each call with the widget that it opens; corrected the function's comment: there is no scroll text (m_promptBar is the panel behind the button prompts), and StopMovie (feloadtask.cpp 568) ends the movie's sound, not the movie."
+  },
+  "src/frontend/screens/modeselect.cpp": {
+    "sha256": "8269a965bf02ec4a163c502e1ff2a5fc9ebbc79ffe35b96d1a1474652909aa39",
+    "evidence": "Followed the entries for several players, which go off with one controller, and compared Update with its twin 0x7A1C0 in twoplayermodeselect.cpp: that one's extra button edits the players' names. Background style named. Every function matches. Second reader (rvp): checked the callers in flow/singleevent.cpp, which set m_cursor first, and style 0 against STYLE_DARK_MOVIE; nothing to correct."
+  },
+  "src/frontend/screens/playvideo.cpp": {
+    "sha256": "69d8a45b2701b6f23c1ff5bfd7424f7f252a438c4baf69e19744c87a6922c717",
+    "evidence": "Followed a film from Show through opening and playing to its two results (ended RESULT_DONE_2, skipped RESULT_DONE_0) and the states that read them; background styles named, comments corrected. Every function matches. Flagged m_0B and m_68 have no reader, which their headers say. Second reader (rvp): checked the four callers and the style numbers; of the three other places with FeFaderBegin's lines one is no screen but the awards' state (0x64BD0), which the comment says now."
+  },
+  "src/frontend/screens/raceintro.cpp": {
+    "sha256": "3f5eef0c4d3f3e74b2841c7a0ed7cb80c28fffd497f09817f935987cd2490125",
+    "evidence": "Followed the page from its state through the skip buttons (the second player's only on the two-player stage) to the result; corrected the comments. Second reader (rvp): checked the call that closes it online (0x2A5C2 in UpdateWaitCountdown, onlinemode.cpp 492) and the three seconds with a rolling start, during which the game state is already current; nothing to correct."
+  },
+  "src/frontend/screens/resulttitle.cpp": {
+    "sha256": "0a75645ee7524f2df45eeb8bb46dcce7a6ae12776663152fb281a4c7c8ddefac",
+    "evidence": "Followed the heading after an event from its state to the background that stays while the game loads (STYLE_LOADING, compared with widgets/background.cpp). Every function matches. Flagged m_0B and m_68 have no reader, which their headers say. Second reader (rvp): compared the one second's delay with its callers (flow/resulttitle.cpp, and flow/afterrace.cpp 359 and 363 for a race and a Road Rage): only ONLINETYPE_RACE waits, as the comment says; nothing to correct."
+  },
+  "src/frontend/screens/titlescreen.cpp": {
+    "sha256": "cdc5ee2451ba1574cabe4d5050637eb7a25c234aadcc01207b79ac5a3dca1d21",
+    "evidence": "Followed the start button through the input code to the result that flow/title.cpp handles; corrected comments, named the background's style. Every function matches. Flagged m_0B has no reader (said in feheap.h). Second reader (rvp): compared the 90 and 2 seconds with their uses and the two invitation flags with CXNetLink::UpInterface (xnetlink.cpp 86-88 clears them, 138-140 sets them); nothing to correct."
   },
   "src/fx/crashramps.cpp": {
     "sha256": "8a749c79b224383a2c1395e92803dd7979b28b35536db3859696dce5e5d2c14f",

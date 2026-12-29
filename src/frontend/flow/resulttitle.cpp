@@ -27,6 +27,8 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x000672c0
+// The title ("1st PLACE" ..) belongs to a race. A crash event has shown its own aftermath already, before it entered this
+// state, so it goes straight on.
 void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -50,6 +52,8 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x00067330
+// What follows the title: the results; or, when there is a replay and its world is still being loaded, the loading screen, from
+// which CB3MenuFlowFSM::EnterFromGame opens the replay. (The name is misleading: no end of a session is looked for.)
 void FlowCheckSessionEnd()
 {
     if (g_frontEndRequest.m_canReplay && g_feFade.m_loading) {

@@ -284,7 +284,7 @@ public:
         STYLE_DARK_MOVIE    = 0,        // the menu movie, darkened
         STYLE_MOVIE         = 1,        // the same movie clear
         STYLE_FULL_MOVIE    = 2,        // the open movie over the full screen
-        STYLE_BLACK         = 3,        // so does 6, which no caller asks for
+        STYLE_BLACK         = 3,        // 6 is the same; the loading screen uses it
         STYLE_PATTERN       = 4,        // the tiled picture and the fine pattern alone
         STYLE_STILL_PICTURE = 5,
         STYLE_NOTHING       = 7,

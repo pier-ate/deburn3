@@ -45,7 +45,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the film, an index into the names in app/feloadtask.cpp)
-#define g_acceptPad IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
+#define g_acceptPad IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4: g_game.input.acceptPad)
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 
 // Update must call StartButtonPressed through this helper: called directly, it takes its parameters in other registers.
@@ -54,9 +54,9 @@ static __forceinline bool NoticeAccept()
     return g_game.input.MenuAccept(0) || g_game.input.StartButtonPressed(true, 0);
 }
 
-// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two layers. The same block
-// opens every movie/notice screen (0x782F0, 0x787C0, 0x64BD0, 0x86F70). The layers must be read from
-// g_widgetMgr.m_background, not through `w`.
+// Opens the background (g_widgetMgr.m_background) in `style`, STYLE_, without its pictures; returns its lowest layer. The first
+// lines of CB3BackgroundComponent::Open, which the movie screen (0x782F0, 0x787C0) and the awards (0x64BD0) have written out too.
+// The layers must be read from g_widgetMgr.m_background, not through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
@@ -99,7 +99,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
     if (message) {
         g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[textId]);
         g_widgetMgr.m_promptBar.Refresh();
-        FeFaderBegin(w, 4);
+        FeFaderBegin(w, CB3BackgroundComponent::STYLE_PATTERN);
         w->Start(0);
         w->LayPattern();
         if (s->m_canSkip)
@@ -107,7 +107,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
     } else {
         // A black screen with the loading bar, until the film begins.
         int tex = g_feFade.m_texDict.m_rootNode;
-        int layer = FeFaderBegin(w, 3);
+        int layer = FeFaderBegin(w, CB3BackgroundComponent::STYLE_BLACK);
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
         w->m_picture = spr;
         float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
@@ -134,9 +134,9 @@ static __forceinline void NoticeAcceptCue()
 // FUNCTION: 0x000871d0 ?Update@CB3PlayVideoPage@@UAEXXZ
 // Per-frame step while the screen is shown: stops the front-end music and waits for the movie
 // to load and its stream to start; shows it (a training film between two bars, 352 lines high) or, for a film
-// over the whole screen, opens the plain fade; waits for the film's end, or for a button if Show allowed
-// it; closes the screen and the film and reports the result. The equal stores in both result
-// arms at the end, and their order, must stay.
+// over the whole screen, without anything around it; waits for the film's end, or for a button if Show allowed
+// it; closes the film and leaves with RESULT_DONE_2 after the end, RESULT_DONE_0 after a button, at once and without a fade.
+// The equal stores in both result arms at the end, and their order, must stay.
 void CB3PlayVideoPage::Update()
 {
     CB3PlayVideoPage *s = this;
@@ -158,7 +158,7 @@ void CB3PlayVideoPage::Update()
         w->Close();
         if (s->m_message) {
             int textureId = g_feFade.m_texDict.m_rootNode;
-            int layer = FeFaderBegin(w, 10);
+            int layer = FeFaderBegin(w, CB3BackgroundComponent::STYLE_FADING_MOVIE);
             w->m_movieStarted = true;
             w->m_movieLoaded = true;
             w->m_fade = 0.0f;
@@ -173,7 +173,7 @@ void CB3PlayVideoPage::Update()
             w->m_fadeTime = s->m_length;
         } else {
             g_widgetMgr.m_loadingBar.Release();
-            w->Open(2);
+            w->Open(CB3BackgroundComponent::STYLE_FULL_MOVIE);
         }
         s->m_step = STEP_PLAY;
         return;
@@ -183,7 +183,7 @@ void CB3PlayVideoPage::Update()
             return;
         }
         if (NoticeAccept() && s->m_canSkip) {
-            // The films before the title end without a sound.
+            // The logos and the title film (number 0) end without a sound.
             int film = g_movieNumber;
             if (film != 0 && film != FEMOVIE_LOGOS_DUTCH && film != FEMOVIE_LOGOS_ENGLISH && film != FEMOVIE_LOGOS_FRENCH &&
                 film != FEMOVIE_LOGOS_GERMAN && film != FEMOVIE_LOGOS_ITALIAN && film != FEMOVIE_LOGOS_JAPANESE &&
@@ -198,7 +198,7 @@ void CB3PlayVideoPage::Update()
         w->Close();
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
-        w->Open(3);
+        w->Open(CB3BackgroundComponent::STYLE_BLACK);
         if (s->m_step == STEP_ENDED) {
             g_feFade.m_startFlag = false;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;

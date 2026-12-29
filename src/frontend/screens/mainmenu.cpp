@@ -1,4 +1,5 @@
-// The opening of the main menu.
+// The opening of the main menu (CB3MainMenuPage). What it does while it is up is in UpdateMenu (0x78160,
+// moviescreen.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,8 +42,8 @@ inline float UnplacedConstants205(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x00077dc0
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
 // XBOX LIVE / DRIVER DETAILS): makes it the current screen, fills the five items
-// and their help lines, lays out the menu, the title, the
-// help bar and the scroll text, stops the front-end movie and puts the menu music back on.
+// and their help lines, opens the menu, the title, the movie behind them, the help bar and
+// the button prompts with the panel behind them, stops the movie's sound and puts the menu music back on.
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);        // ONLY-MATCHING
@@ -79,7 +80,7 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
     list->count = 5;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, page->m_items, false, 480.0f, false);
     g_widgetMgr.m_heading.SetText(HEADING_WIDE_PICTURE, g_textBank->strings[TEXT_SELECT_OPTION]);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)page->m_helpTexts, krPopupTop, &page->m_list, 0);
     // Both arms show the same prompts, but the game still reads the flag (0x77F6F): must stay.
     if (g_lobbyLoggedIn)

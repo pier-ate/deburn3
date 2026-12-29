@@ -247,7 +247,7 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x51910 | HUD | After the finish the lap is above the one shown, so each picture starts the pulse again | The number stays a quarter larger until the HUD goes | 1 |
 | 0x521F0 | HUD | In a later lap, with a medal won and the next one missed, time and picture belong to two medals | The missed target's time beside the medal already won | 1 |
 | 0x5EC40 | Events | Would divide by zero for a class without cars | None with the game's data, as far as known | 1 |
-| 0x66490 | Menus | The class of a special car is looked up by the car chosen last | Player 1's special car can give opponents of the wrong class | 1 |
+| 0x66490 | Menus | The class of a special car is looked up by the car chosen last | On a split screen, player 1's special car can give opponents of the wrong class | 2 |
 | 0x776D0 | Menus | Choosing Swedish does nothing | None: nothing found enters that screen | 1 |
 | 0x38FC1C | Menus | The cars' first hint is the text of a track | Not known | 1 |
 | 0x155FD0 | Sound | On a split screen both players share the whoosh's times; its pitch is 1.2 to 1.6, the constants say 0.8 to 1.2 | One player under a roof and one in the open: it repeats every half second | 2 |

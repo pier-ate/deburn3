@@ -9,11 +9,12 @@
 #include "frontend/menuflow.h"        // with the ids of the states, kMenuState.. (frontend/menustates.h)
 #include "frontend/screenmgr.h"
 
-// The messages of a state machine (EStateMsg in cg1/statemachine.h), under the flow states' names.
+// The messages of a state machine (EStateMsg in cg1/statemachine.h), under the flow states' names. The parameters are those of
+// the states' OnMessage(msg, a, b, c); see the top of frontend/menuflow.h.
 enum
 {
     FLOW_MSG_INIT   = STATEMSG_INIT,    // sent to every state by CStateMachine::Init
-    FLOW_MSG_2      = STATEMSG_LEAVE,   // a = the next state
+    FLOW_MSG_2      = STATEMSG_LEAVE,   // b = the state that follows (CState *)
     FLOW_MSG_ENTER  = STATEMSG_ENTER,   // b = the state being left (CState *)
     FLOW_MSG_RESULT = STATEMSG_NOTIFY   // b = the screen's result code
 };
@@ -39,7 +40,7 @@ enum ELanguage
     LANGUAGE_FRENCH     = 4,
     LANGUAGE_SPANISH    = 5,
     LANGUAGE_ITALIAN    = 6,
-    LANGUAGE_KOREAN     = 7,            // 8 has English texts too; which language it is for is not known
+    LANGUAGE_KOREAN     = 7,            // 8 is Chinese (XC_LANGUAGE_TCHINESE), with the English texts
     LANGUAGE_PORTUGUESE = 9,
     LANGUAGE_DUTCH      = 10,
     LANGUAGE_SWEDISH    = 11

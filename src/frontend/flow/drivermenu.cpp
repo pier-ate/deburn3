@@ -25,7 +25,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00069760
-// A seven-entry menu on screen CB3MyBurnoutPage (g_screenMgr+0x2F0); each entry leads to a state.
+// A seven-entry menu on screen CB3MyBurnoutPage (g_screenMgr+0x2F0); each entry leads to a state, and that state comes back
+// here with the argument 0, so that m_mode still tells where the menu was opened from.
 void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -43,8 +43,8 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include <string.h>
 #include <stdlib.h>
 
-void __stdcall RenderLoadingFrame(float done);        // 0x0002F650 (radialblur.cpp)
-void ShowLoadPicture();                                  // 0x00077BC0
+void __stdcall RenderLoadingFrame(float done);        // 0x0002F650 (render/viewsetup.cpp)
+void ShowLoadPicture();                                  // 0x00077BC0, below
 
 extern const float krBackgroundMenuExtentY;         // 0x0056FDE8 (background.cpp's copy of the screen height)
 
@@ -55,7 +55,8 @@ static __forceinline void FeAlign16Frame()
     CONV_ALIGN16_OBJ();
 }
 
-// Shows the full-screen fader in its loading style; `backdrop` keeps the picture behind it.
+// Makes the background a black rectangle over the whole screen. `backdrop` goes into m_loadingShown, which has no effect in
+// this style. (The layers' modes: 0x10 = textures repeat, 8 = no filter; CFeHeapLayer in frontend/fefade.h.)
 static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backdrop)
 {
     int layer = g_widgetMgr.m_background.m_layer;
@@ -64,7 +65,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     int texId = g_feFade.m_texDict.m_rootNode;
     w->m_active = true;
     w->m_0B = false;
-    w->m_style = 6;
+    w->m_style = 6;                     // the same as STYLE_BLACK
     w->m_loadingShown = backdrop;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
@@ -80,9 +81,10 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
 }
 
 // FUNCTION: 0x000778d0 ?Activate@CB3LoadingScreenPage@@QAE_NXZ
-// Becomes the current screen and sets up the loading overlay for what is loaded
-// (g_eventState): the start of the game only makes the menus begin with the logo films; the way back to the menus shows
-// the background with a backdrop; for an event the next picture is read as well.
+// Becomes the current screen and sets up what is seen, by what is loaded (g_eventState):
+//  - the start of the game: nothing here, Update draws the bar; the menus will begin with the logo films;
+//  - the menus, or the world for a replay: black with the loading bar;
+//  - an event: the same, until Update has the next picture of Data\LoadScrn.bin and shows it.
 // The locals `current` and `mode` must stay.
 bool CB3LoadingScreenPage::Activate()
 {
@@ -132,7 +134,9 @@ void CB3LoadingScreenPage::Update()
     }
     if (g_eventState == EVENTSTATE_BOOT) {
         int count = g_frontEnd.m_loadState;
-        float done = (float)count * 0.142857149f;       // the menus are the last fifth of the bar
+        // The menus are the last fifth of the bar, full from the seventh step on. Before them, in main(), the bar has crept up
+        // to three quarters by itself.
+        float done = (float)count * 0.142857149f;
         done = done * kFifth;
         done = done + kPoint8;
         if (done > 1.0f)
@@ -143,19 +147,43 @@ void CB3LoadingScreenPage::Update()
         g_widgetMgr.m_controllerRemoved.Reset();
 }
 
-// 0xEDDC0: sets the widget's detail text from (kind, textId).
-bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId);
+bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId);     // 0x000EDDC0 (widgets/tip.cpp), kind = TIP_
 
-// Hint text ids by the number after "CARS" (from 0) / after the other prefixes (from 1) in the picture's name.
-// 0x0038FC00 kTextIdsA, 0x0038FC1C kTextIdsCars
-static const int kTextIdsA[7] = { 0x8CE,0x8CF, 0x8CD, 0x8D0, 0x8D1, 0x8D3, 0x8D2 };
-static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 0x946, 0x940, 0x92E,
-                                      0x931, 0x943, 0x925, 0x928 };
+// The hints by the number in the picture's name (texts of the game's text bank).
+// 0x0038FC00: a track, numbers from 1.
+static const int kTextIdsA[7] =
+{
+    0x8CE,                              // KINGS OF THE ROAD?
+    0x8CF,                              // MOUNTAIN PARKWAY?
+    0x8CD,                              // LAKESIDE GETAWAY?
+    0x8D0,                              // FROZEN PEAK?
+    0x8D1,                              // COASTAL DREAM?
+    0x8D3,                              // CONTINENTAL RUN?
+    0x8D2                               // ALPINE EXPRESSWAY?
+};
+// 0x0038FC1C: a car ("CARS"), numbers from 0; a hint of three texts, the name and two lines.
+static const int kTextIdsCars[13] =
+{
+    0x8D4,                              // TROPICAL DRIVE?, a track; it is not known whether there is a picture CARS00
+    0x94C,                              // 4WD HEAVY DUTY?
+    0x958,                              // LONGNOSE CAB?
+    0x95B,                              // CITY BUS?
+    0x937,                              // MUSCLE PROTOTYPE?
+    0x93A,                              // COUPE PROTOTYPE?
+    0x946,                              // 4WD RACER?
+    0x940,                              // SUPER PROTOTYPE?
+    0x92E,                              // CUSTOM COUPE ULTIMATE?
+    0x931,                              // EURO CIRCUIT RACER?
+    0x943,                              // CLASSIC HOTROD?
+    0x925,                              // FIRETRUCK?
+    0x928                               // WORLD CIRCUIT RACER?
+};
 
 // FUNCTION: 0x00077bc0
-// Starts the loading overlay: shows the fader with the loaded picture and its hint text; the picture's name
-// begins with GNRL (general), CARS or another kind and a number. m_rootNode must be read before the layers,
-// these from g_widgetMgr.m_background and not through `w`, and m_picture set before `pos`.
+// Puts the picture that was read in the place of the black, with a heading ("HAVE YOU DRIVEN ..") and the hint that belongs to
+// it. The picture's name is a kind of four letters and a number: GNRL (general), CARS, or anything else for a track.
+// m_rootNode must be read before the layers, these from g_widgetMgr.m_background and not through `w`, and m_picture set
+// before `pos`.
 void ShowLoadPicture()
 {
     int kind = TIP_PLAYED;
@@ -170,7 +198,7 @@ void ShowLoadPicture()
     w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
-    w->m_style = 5;
+    w->m_style = CB3BackgroundComponent::STYLE_STILL_PICTURE;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;

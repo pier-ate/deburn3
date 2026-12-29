@@ -27,7 +27,7 @@ struct CFeGridCell
 
 struct CFeGrid
 {
-    CVec2          maxSize;             // +0x00 (-1 = unlimited)
+    CVec2          maxSize;             // +0x00 the last column and row are cut to it; x = -1: no limit for both
     int            rows;                // +0x08
     int            cols;                // +0x0C
     CFeGridMetric *rowMetrics;          // +0x10
@@ -54,7 +54,7 @@ struct CFeStyledCell
     float                 height;       // +0x40
     CFont                *font;         // +0x44
     const unsigned short *text;         // +0x48
-    unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
+    unsigned int          style;        // +0x4C CELLSTYLE_
 };
 
 // A text of several lines in a cell: what DrawFeCellTextFit (0x1C4030) and FeTextCellSize (0x1C4950) are given.

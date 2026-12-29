@@ -157,8 +157,9 @@ struct CFeFade
     // The values of m_phase.
     enum EPhase
     {
-        PHASE_START,                    // 0 the slower fade in (0.4 s), before PHASE_FADE_IN
-        PHASE_END,                      // 1 the slower fade out, after a forward or back fade with m_startFlag
+        // Each fade lasts 0.4 s.
+        PHASE_START,                    // 0 the bars at the top and bottom slide in, before PHASE_FADE_IN
+        PHASE_END,                      // 1 they slide out, after a forward or back fade with m_startFlag
         PHASE_FADE_IN,                  // 2
         PHASE_FORWARD,                  // 3 fades out, to the next screen
         PHASE_BACK,                     // 4 fades out, to the screen before

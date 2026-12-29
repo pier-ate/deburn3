@@ -35,7 +35,7 @@
 
 // FUNCTION: 0x00069e40 ?OnMessage@CB3OnePlayerModeSelectState@@UAEXHHHH@Z
 // First the menu of the kinds of event, then the screen for choosing the event. When that is done the choice is copied to the
-// event request and the car selection follows.
+// event request and the car selection follows. "Back" there returns with the argument 3: the event screen opens at once.
 void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING

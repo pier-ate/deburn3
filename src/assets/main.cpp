@@ -35,7 +35,7 @@
 // game/gameobj.cpp. Only three menu states set `quit` (frontend/flow/connect.cpp, signin.cpp and yesno.cpp); normally the
 // player just switches the console off.
 
-void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
+void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (render/viewsetup.cpp)
 extern "C" int RwCameraShowRaster(void *camera, void *dev, unsigned int flags); // 0x001D9420
 void UnregisterScoreTuning();           // 0x00192320 (score.cpp)
 void UnregisterBoostBarTuning();        // 0x0017A320

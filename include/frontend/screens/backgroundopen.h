@@ -1,6 +1,6 @@
-// CB3BackgroundComponent::Open (0xB9620) as the game expands it at a call with a constant mode. The whole body
-// must stay here, not only the case that runs: the unused cases change the caller's stack frame.
-// Keep it the same as src/frontend/widgets/background.cpp.
+// CB3BackgroundComponent::Open (0xB9620) as the game expands it at a call with a constant mode; the language screen is the only
+// place that does. The whole body must stay here, not only the case that runs: the unused cases change the caller's stack
+// frame. Keep it the same as src/frontend/widgets/background.cpp, where the styles are explained.
 #ifndef FRONTEND_SCREENS_BACKGROUNDOPEN_H
 #define FRONTEND_SCREENS_BACKGROUNDOPEN_H
 
@@ -35,8 +35,8 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     g_feFade.m_texDict.m_layers[l2].mode = 16;
     g_feFade.m_texDict.m_layers[l1].mode = 8;
     switch (mode) {
-    case 3:
-    case 6: {
+    case CB3BackgroundComponent::STYLE_BLACK:
+    case 6: {                           // the loading screen's style, which it sets without a call of Open
         w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(g_feBackgroundWidth, krBackgroundMenuExtentY);
         CVec2 pivot(0.0f, 0.0f);
@@ -44,11 +44,11 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         return true;
     }
-    case 1: {
+    case CB3BackgroundComponent::STYLE_MOVIE: {
         w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
-        g_movieNumber = 0x1A;
+        g_movieNumber = FEMOVIE_MENU_BACKGROUND;
         tint = g_feFade.m_white;
-        if (g_movieState == 0x17) {
+        if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -66,14 +66,14 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->LayPattern();
         return true;
     }
-    case 0: {
+    case CB3BackgroundComponent::STYLE_DARK_MOVIE: {
         w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
-        if (g_movieNumber != 0x1A) {
+        if (g_movieNumber != FEMOVIE_MENU_BACKGROUND) {
             g_frontEnd.CloseMovie();
-            g_movieNumber = 0x1A;
+            g_movieNumber = FEMOVIE_MENU_BACKGROUND;
         }
         tint = g_feFade.m_white;
-        if (g_movieState == 0x17) {
+        if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -91,7 +91,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->LayPattern();
         return true;
     }
-    case 10: {
+    case CB3BackgroundComponent::STYLE_FADING_MOVIE: {
         w->m_movieStarted = true;
         w->m_movieLoaded = true;
         w->m_fade = 0.0f;
@@ -104,7 +104,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->LayPattern();
         return true;
     }
-    case 2: {
+    case CB3BackgroundComponent::STYLE_FULL_MOVIE: {
         w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         {
             CVec2 size(g_feBackgroundWidth, 480.0f);
@@ -129,7 +129,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         }
         return true;
     }
-    case 5: {
+    case CB3BackgroundComponent::STYLE_STILL_PICTURE: {
         CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
         w->m_picture = (CFeSpriteDef *)spr;
         CVec2 size(g_feBackgroundWidth, 384.0f);
@@ -139,18 +139,18 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
                       &g_iconRects[0].uv1, 0);
         break;
     }
-    case 8:
+    case CB3BackgroundComponent::STYLE_LOADING:
         if (!w->m_loadingShown)
             return true;
         // fall through
-    case 4:
+    case CB3BackgroundComponent::STYLE_PATTERN:
     default:
         w->Start(0);
         w->LayPattern();
         return true;
-    case 7:
+    case CB3BackgroundComponent::STYLE_NOTHING:
         return true;
-    case 9:
+    case CB3BackgroundComponent::STYLE_DARK_MIDDLE:
         if (w->m_loadingShown) {
             w->FadeTo(1.0f);
             w->LayPattern();
@@ -159,7 +159,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->FadeTo(0.8f);
         w->LayPattern();
         return true;
-    case 11:
+    case CB3BackgroundComponent::STYLE_BARS:
         w->m_picture = 0;
         tint = g_feFade.m_white;
         break;

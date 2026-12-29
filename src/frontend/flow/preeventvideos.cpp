@@ -82,8 +82,8 @@ static __forceinline int TotalMedals(int kind)
 
 // FUNCTION: 0x0006bc40 ?OnMessage@CB3PreEventVideosState@@
 // State at g_menuFlow+0x4B8, entered when an event starts. While the profile has no medal for that kind of event (races or
-// crash events), it plays the training film once, in the player's language; otherwise, and when the film is over, it starts
-// the event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
+// crash events), it plays the training film once in each run of the game, in the player's language; otherwise, and when the film
+// is over, it starts the event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
 void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -96,7 +96,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
             g_eventRequest.Start();
             return;
         }
-        bool crashEvent = g_gameMode == GAMEMODE_WORLD_TOUR ? g_eventRequest.m_stages[0]->kind == 6 : g_gameSubMode == SINGLE_CRASH;
+        bool crashEvent = g_gameMode == GAMEMODE_WORLD_TOUR ? g_eventRequest.m_stages[0]->kind == OFFLINETYPE_CRASH : g_gameSubMode == SINGLE_CRASH;
         m_showing = false;
         if (crashEvent) {
             // A crash event: the film "CRASH TRAINING" in the player's language.
@@ -154,7 +154,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
             g_eventRequest.Start();
         }
         return;
-    case FLOW_MSG_2:
+    case STATEMSG_LEAVE:
         if (m_showing)
             g_musicPlayer.SetMode(MUSICMODE_MENU);
         return;

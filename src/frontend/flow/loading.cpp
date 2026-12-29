@@ -26,11 +26,13 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00067840
-// Shows the loading screen (CB3LoadingScreenPage, g_screenMgr+0xBFC). When the state is left, g_eventState becomes 1.
+// Shows the loading screen (CB3LoadingScreenPage, g_screenMgr+0xBFC). It never changes the state itself: CB3FrontEnd::Prepare
+// does when the menus are loaded, CB3MenuFlowFSM::EnterFromGame or the game mode when the world of an event is. Leaving always
+// sets g_eventState to EVENTSTATE_MENUS, also when an event follows.
 void CB3LoadingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
-    case FLOW_MSG_2:
+    case STATEMSG_LEAVE:
         if (g_feFade.m_screen)
             g_feFade.Reset();
         g_eventState = EVENTSTATE_MENUS;

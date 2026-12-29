@@ -1,6 +1,42 @@
 // The menu flow: which menu follows which. CB3MenuFlowFSM (g_menuFlow, 0x00567170, built by 0x00064230) is a state machine
-// with one state per step of the menus. A state's OnMessage opens a screen (frontend/screenmgr.h), waits for its
-// result and picks the next state. A state is a file of its own in src/frontend/flow/, not named after its class:
+// with one state per step of the menus. The table of the states is in src/frontend/flow/menuflow.cpp, their ids are in
+// frontend/menustates.h.
+//
+// One step, from one state to the next:
+//   1. g_menuFlow.SetState(id, arg) sends LEAVE to the current state and ENTER to the new one, at once.
+//   2. On ENTER the state opens its screen, one of g_screenMgr (frontend/screenmgr.h). The screen makes itself the current one
+//      (g_feFade.m_screen) and opens the widgets that it consists of (g_widgetMgr, frontend/widgetmgr.h).
+//   3. CFeFade::Update (frontend/fefade.cpp) fades the screen in and updates it and its widgets. The screen reads the buttons.
+//      When the player has decided, it writes g_feFade.m_result and starts the fade-out (PHASE_FORWARD, PHASE_BACK).
+//   4. When that is over, CFeFade::Update releases the screen and its widgets and sends NOTIFY with the result to the state,
+//      which calls SetState for the next one.
+//
+// The parameters of OnMessage (cg1/statemachine.h): msg = STATEMSG_..; a = the machine's context, which no state uses.
+//   STATEMSG_INIT    once for every state, when the program starts
+//   STATEMSG_ENTER   b = the state that was left (a CState *), c = the argument of SetState
+//   STATEMSG_LEAVE   b = the state that follows, c = the argument of SetState
+//   STATEMSG_NOTIFY  b = the screen's result (CFeFade::RESULT_.., frontend/fefade.h), c = the pad that confirmed (0 from
+//                    RESULT_BACK on). Some results come while the screen stays up: a changed option, the on-screen keyboard, a lost
+//                    online game, and the events of the save system (SAVEEVENT_.., gamemodes/savestate.h)
+//   STATEMSG_UPDATE  in every step of the simulation and once more for each picture, also while something loads
+//
+// The usual ways (-> goes to, <-> and back):
+//   the start    Loading -> LogoVideos -> TitleSequence <-> TitleScreen -> MainMenu; without a profile from there to
+//                BootMemoryCard -> ProfileLoad or ProfileCreateNew -> MainMenu
+//   an event     MainMenu -> CrashNav, OnePlayerModeSelect or TwoPlayerModeSelect (-> PartyCrashSetup) -> CarSelect ->
+//                PreEventVideos (not with several players) -> CEventRequest::Start (game/eventrecords.cpp) enters Loading
+//   in it        Loading -> Game (a crash event: -> CrashIntro -> Loading -> Game) -> ChallengeInfo -> Game <-> Pause
+//   after it     Game -> EventFinished -> Loading -> Replay <-> PostEvent -> Loading -> AutoSave -> AwardPresentation (not with
+//                several players) -> the menu that the event was chosen in. A crash event has no Replay, and a race goes to
+//                PostEvent at once when the world for its replay is already there
+//   online       MainMenu -> OpenConnection -> LoginToLobby -> OnlineMenu -> OpenLobby -> GameCreate or JoinGame -> Lobby ->
+//                Loading -> .. -> OnlineEndOfRace -> Loading -> AutoSave -> LoginToLobby
+// Three of these steps are not taken by the state itself. CFeFade::Update enters Loading when something loads and no screen is
+// up. Loading is left by CB3MenuFlowFSM::EnterFromGame when the world of an event is there, or by CB3FrontEnd::Prepare when the
+// menus are: for the state in g_initialMenuState, which whoever sends the player back to the menus has set. And the game modes
+// (src/gamemodes/) enter ChallengeInfo, CrashIntro, EventFinished and OnlineEndOfRace.
+//
+// A state is a file of its own in src/frontend/flow/, not named after its class:
 //
 //   the start      BootMemoryCard savesearch, LogoVideos logovideos, TitleSequence titlesequence, TitleScreen title,
 //                  LanguageSelect language, MainMenu mainmenu
@@ -18,6 +54,8 @@
 //   online         OpenConnection connect, LoginToLobby signin, CreateAccount newaccount, Menu onlinemenu, Optimatch
 //                  findgame, OpenLobby lobbyroom, GameCreate creategame, JoinGame joingame, Lobby gamelobby, Buddies
 //                  friends, News newsandterms, Rankings rankings, ServerDisconnect connectionfailed
+//
+// Five states are in the table, but no code enters them: LanguageSelect, Event, InGameCheat, NFSConfirm, ProfileRename.
 #ifndef FRONTEND_MENUFLOW_H
 #define FRONTEND_MENUFLOW_H
 
@@ -32,7 +70,9 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3GameState : public CState       // +0x30, size <= 0x60: an event is being played, the pause menu's results
+// An event is being played. When a player pauses it offline, CB3PauseState takes over. Online the event cannot stop: the mode
+// opens the pause menu over it, and this state handles the menu's results itself, also those of the option screens.
+class CB3GameState : public CState       // +0x30, size <= 0x60
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -84,8 +124,8 @@ public:
     char m_data19[0x7];
 };
 
-// Several players on one console: their names, then the kind of game (race, road rage, team crush, double impact, party
-// crash), then the event. Party crash goes on in CB3PartyCrashSetupState.
+// Several players on one console: the kind of game (race, road rage, team crush, double impact, party crash), then the event.
+// The names of the players are a side step that a button of the menu opens. Party crash goes on in CB3PartyCrashSetupState.
 class CB3TwoPlayerModeSelectState : public CState       // +0x100, size <= 0x20
 {
 public:
@@ -116,7 +156,9 @@ class CB3MyBurnoutState : public CState       // +0x138, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    enum { FROM_MAIN_MENU, FROM_WORLD_TOUR };       // m_mode: where "back" leads
+    // m_mode: where "back" leads; the argument of SetState unless that is 0 (= back from one of the menu's own screens). Only
+    // FROM_WORLD_TOUR is tested. The main menu passes 2, which counts as "from the main menu" too.
+    enum { FROM_MAIN_MENU, FROM_WORLD_TOUR };
     // The entries of the menu.
     enum { ENTRY_PROGRESS, ENTRY_REWARDS, ENTRY_RECORDS, ENTRY_PROFILE, ENTRY_SETTINGS, ENTRY_TRAINING, ENTRY_EXTRAS };
 
@@ -197,7 +239,8 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-// No menu is up: waits until a player pauses the game, then opens the pause menu (CB3PauseState).
+// Waits until a player pauses the game, then opens the pause menu (CB3PauseState). CB3GameState does the same and more; no
+// code is known that enters this state.
 class CB3EventState : public CState       // +0x1f8, size <= 0x18
 {
 public:
@@ -699,7 +742,7 @@ private:
     char m_data[0x8];
 };
 
-// The machine itself; a state's member name ends in its offset.
+// The machine itself. It holds all its states; ms_states gives the place of each.
 class CB3MenuFlowFSM : public CStateMachine
 {
 public:
@@ -708,7 +751,7 @@ public:
     void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual const CStateEntry *GetStates();     // slot 6, new in this class
 
-    // 0x64490 (this in ESI): picks the first menu state when the game returns to the front end.
+    // 0x64490 (this in ESI): the step from the loading screen into an event or its replay, once the world is loaded.
     void EnterFromGame();
 
     static const CStateEntry ms_states[];       // 0x0038A8F0 (public: CB3Game's start-up passes it to Init, 0x15A60)

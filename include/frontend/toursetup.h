@@ -1,5 +1,6 @@
-// The tour flow's view of the event request (g_eventRequest 0x463AF0, game/eventrequest.h) from +0x20 on: cars = m_numCars,
-// rounds = NumEvents(), index = m_30, tracks = m_events. Must stay one object (0x6B380).
+// A second view of the event request (CEventRequest g_eventRequest 0x463AF0, game/eventrequest.h) from +0x20 on, which the menu
+// states of the Crash Party and of a single event write through: players = m_numCars, rounds = m_numEvents, index = m_slot,
+// cls = m_carClasses, crashEvents = m_events. Must stay one object (0x6B380).
 #ifndef FRONTEND_TOURSETUP_H
 #define FRONTEND_TOURSETUP_H
 #include "core/inobject.h"
@@ -14,7 +15,7 @@ struct STourSetup
     int   m_pad0C;                         // +0x0C 0x463B1C
     int   index;                        // +0x10 0x463B20 the cls[] slot being picked (0x6DE50)
     int   m_pad14;                         // +0x14 0x463B24
-    int   m_pad18;                         // +0x18 0x463B28 (g_startDamagePercent in symbols.csv: a handicap-ish scale read by 0x25AB0)
+    int   m_pad18;                         // +0x18 0x463B28 (CEventRequest::m_startDamage)
     int   cls[45];                      // +0x1C 0x463B2C
     CgsID crashEvents[10];                   // +0xD0 0x463BE0 the crash event picked for each round
 };
