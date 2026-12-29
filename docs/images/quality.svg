@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1342" width="1100" height="1342" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1342" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
-<text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-29</text>
+<text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-30</text>
 <text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,278 source files and headers. In 928 of them (73%) none of 7 text checks finds a line to improve. Only a recorded review turns a file green.</text>
 <rect x="33" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
