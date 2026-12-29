@@ -19,13 +19,11 @@
 
 // ---- Xbox header encodings ----
 enum {
-    D3DCOMMON_REFCOUNT_MASK = 0x0000FFFF,
-    D3DCOMMON_TYPE_VERTEXBUFFER = 0x00000000,
+    D3DCOMMON_REFCOUNT_MASK = 0x0000FFFF,   // the others are in port/include/xbox/xd3d8.h
     D3DCOMMON_TYPE_PALETTE = 0x00030000,
     D3DCOMMON_TYPE_TEXTURE = 0x00040000,
     D3DCOMMON_TYPE_SURFACE = 0x00050000,
     D3DCOMMON_INTREFCOUNT_1 = 0x00080000,
-    D3DCOMMON_D3DCREATED = 0x01000000,
 };
 
 // Xbox D3DFORMAT values used by the converters (port/include/xbox/xd3d8.h names the ones the game uses).
@@ -69,6 +67,8 @@ struct XVertexAttr {
     uint16_t offset;
 };
 
+DWORD XVertexTypeBytes(DWORD type);   // of a D3DVSDT_* (state.cpp)
+
 struct XVertexShader {
     bool live;
     XVertexAttr attrs[16];               // by vertex register
@@ -111,6 +111,9 @@ struct XD3DState {
     DWORD pushBuffer[0x4000];            // BeginPush space
     std::vector<XVertexShader> vertexShaders;   // handle (i << 1) | 1
     std::vector<XPixelShader> pixelShaders;     // handle i << 1 (i >= 1)
+    D3DMATERIAL8 material;               // the fixed-function light values: only kept (state.cpp)
+    std::vector<D3DLIGHT8> lights;
+    DWORD lightsOn;                      // bit i: LightEnable(i, TRUE)
 };
 extern XD3DState g_xd3d;
 
@@ -118,6 +121,7 @@ extern XD3DState g_xd3d;
 void XSyncDeviceFields();
 float XDepthScale();          // the depth buffer's largest value (screen-space z of the far plane)
 void XUpdateViewportConstants();
+void XViewportConstants(float *scale, float *offset);   // four values each: clip space -> pixels and depth values
 
 // texcache.cpp: Xbox resources -> backend textures
 gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube);

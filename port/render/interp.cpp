@@ -1915,7 +1915,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     return frames;
 }
 
-// After the game's own Swap (RwCameraSetup, port/rw/bacamera.cpp): the race frame is over.
+// After the game's own Swap (RwCameraSetup, port/rw/names.cpp): the race frame is over.
 void PortInterpAfterShow(int camera, int dev, int flags)
 {
     (void)camera; (void)dev; (void)flags;

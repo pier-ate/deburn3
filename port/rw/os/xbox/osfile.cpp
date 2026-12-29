@@ -1,8 +1,6 @@
 // PC port: RenderWare's Xbox OS file layer (os/xbox): the game's file callbacks. src/app/discerror.cpp installs the
 // update (wait for an asynchronous read) and cancel callbacks of its "rw:" device here; RenderWare's Xbox file
 // reads call them. The readers are not ported yet; the setters keep the values where the original does.
-#include "../../rwport.h"
-
 struct IFile;
 typedef int (*RwXbFileUpdateFn)(IFile *, int);
 typedef int (*RwXbFileCancelFn)(IFile *);

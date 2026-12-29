@@ -35,7 +35,7 @@ the soak test. Agent 39 classified them by the table each slot sits in (build/ag
 | RenderWare Audio (.data 0x3C1078..0x3C3F74: the OS / driver function tables, stream-graph node types, class property tables) | 136 | port/rw/audio reimplements RenderWare Audio and never walks these tables |
 | SEH scope tables ({-1, filter, handler} in .rdata) of the CRT, XAPI and XDK | 37 | only the XBE's own exception dispatch reads them; the port runs no XBE code and uses MSVC's CRT |
 | XHV voice mode vtables (0x374DE8.., 0x374E60..) | 24 | voice chat needs a sign-in |
-| RenderWare core (.data 0x3C0AD4..0x3C0FE8: plugin / engine tables) | 15 | port/rw implements the engine it uses directly |
+| RenderWare core (.data 0x3C0AD4..0x3C0FE8: plugin / engine tables) | 0 | bound to the original's functions since 2026-12-29 (src/renderware/) |
 | CRT data hooks and init / term tables (0x3BFDB4.., 0x3C6118.., 0x36C270..) | 18 | MSVC's CRT replaces the XBE's |
 | XVoice codec (0x3C5F0C..) | 3 | voice chat |
 | XOnline (0x373FF8) | 1 | online |
@@ -98,8 +98,8 @@ warnscan.py, deadscan.py); visual comparison against xemu catches the rest.
 
 - **D3D8 / NV2A:** port/xd3d on Vulkan (port/gfx), with a shader translator for vertex programs and register
   combiners.
-- **RenderWare:** the driver, audio and core are partly rewritten in port/rw; the rest of RenderWare is the
-  decompiled or XBE code above.
+- **RenderWare:** the graphics half is the decompiled original (src/renderware/, three functions replaced in
+  port/src/renderware/); RenderWare Audio is rewritten in port/rw/audio.
 - **DirectSound and the GP DSP effects:** port/audio's mixer and GP-effect model.
 - **XMV movies and WMA music:** FFmpeg (b3xmv.dll, b3wma.dll).
 - **Online:** an offline lobby that never connects (port/online/offline.cpp).

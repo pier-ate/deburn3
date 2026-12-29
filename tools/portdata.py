@@ -49,7 +49,7 @@ def port_declarations():
     # (build/port/xsrc/<tu>.addressed: `extern <ident> <addr> <line>` rows); those of a file that src/ no longer has are stale
     xsrc = os.path.join(ROOT, "build", "port", "xsrc")
     for f in glob.glob(os.path.join(xsrc, "**", "*.addressed"), recursive=True):
-        rel = os.path.relpath(f, xsrc)[:-len(".addressed")].replace(".orig.cpp", ".cpp")
+        rel = os.path.relpath(f, xsrc)[:-len(".addressed")].replace(".orig.c", ".c")
         if not os.path.exists(os.path.join(ROOT, "src", rel)):
             continue
         for line in open(f, encoding="utf-8"):
@@ -97,7 +97,7 @@ def absolute_symbols(log):
         if a:
             out[mg] = a
     # C names (no @N: not stdcall functions); addr_of only knows data declarations and symbols.csv data rows
-    for m in re.finditer(r"unresolved external symbol (_[A-Za-z]\w*)(?![\w@])", open(log, errors="replace").read()):
+    for m in re.finditer(r"unresolved external symbol (_[A-Za-z_]\w*)(?![\w@])", open(log, errors="replace").read()):
         a = addr_of(m.group(1)[1:])
         if a:
             out[m.group(1)] = a

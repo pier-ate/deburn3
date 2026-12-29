@@ -6,6 +6,7 @@ The XBE's initialised data holds pointers to code (vtables, callback and state t
 sites). The port's start-up (port/platform/xbedata.cpp) rewrites each slot with the port's function for that XBE
 address:
 - src/ `// FUNCTION: 0x<va>` annotations, bound to the definition that follows (tools/callsiteaudit.py annotated());
+- the same annotations of RenderWare's C files (src/renderware/, the half that tools/portbuild.py compiles);
 - port/ `// RW 0x<va> Name` and `// PORT 0x<va> Name` comments (port/rw RenderWare, port/online stubs, ..), bound to
   the definition of Name;
 the name is resolved to its decorated symbol through the objects' symbol tables (dumpbin /symbols), preferring the
@@ -47,6 +48,8 @@ XCU_CODE = 0x257580                   # the initialiser bodies at the end of .te
 RW = (0x1D7030, 0x20F9AE)
 
 SYM_RE = re.compile(r"^[0-9A-F]+ [0-9A-F]+ (SECT[0-9A-F]+|UNDEF)\s+\w+ \(\)\s+(External|Static)\s+\| (\S+)(?: \((.*)\))?$")
+# `// FUNCTION: 0x..` in a C file: the address, `static`, the function's name (the definition may stand below further comments)
+RW_FUNCTION = re.compile(r"^// FUNCTION: 0x([0-9A-Fa-f]{8})[^\n]*\n(?://[^\n]*\n)*(static\s+)?(?:[\w\s\*]*?[\s\*])??(\w+)\(", re.M)
 PORT_ANN = re.compile(r"//\s*(?:RW|PORT) 0x([0-9A-Fa-f]{5,8}) ([A-Za-z_~][\w:~]*)\s*$", re.M)
 
 
@@ -262,6 +265,15 @@ def annotations():
                 name = "::".join([*reversed(m.group(2).split("@")[:-1]), m.group(1)])
             if name:
                 out.append((va, name, obj, 1))
+    # RenderWare's C files. In the copy that the port compiles, a static function that the data points at has the file's name in
+    # front and external linkage (portbuild.renderware_text).
+    import portbuild
+    for rel in portbuild.renderware_units():
+        obj = portbuild.stem(rel).lower() + ".obj"
+        text = open(os.path.join(ROOT, "src", rel), encoding="utf-8").read()
+        for m in RW_FUNCTION.finditer(text):
+            va, name = int(m.group(1), 16), m.group(3)
+            out.append((va, f"{os.path.basename(rel)[:-2]}__{name}" if m.group(2) else name, obj, 1))
     for p in sorted(glob.glob(os.path.join(ROOT, "port", "**", "*.cpp"), recursive=True)):
         rel = os.path.relpath(p, os.path.join(ROOT, "port")).replace("\\", "/")
         obj = "port__" + rel[:-4].replace("/", "__").lower() + ".obj"

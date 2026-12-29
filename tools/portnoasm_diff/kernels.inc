@@ -323,6 +323,29 @@ K(k_TrafficAbs)
     out[0] = ad;
 }
 
+// ---- RenderWare: the matrix product and the point by a matrix ----
+namespace rw1 {
+typedef float RwReal;
+struct RwV3d { float x, y, z; };
+struct __declspec(align(16)) RwMatrix { float e[16]; };
+@FUNC src/renderware/src/plcore/bamatrix.c ^RwMatrix \*_rwMatrixMultiply@
+@FUNC src/renderware/src/plcore/bavector.c ^RwV3d \*RwV3dTransformPoint@
+}
+K(k_RwMatrixMultiply)
+{
+    rw1::RwMatrix a, b, d;
+    memcpy(&a, in, 64);
+    memcpy(&b, in + 16, 64);
+    rw1::_rwMatrixMultiply(&d, &a, &b);
+    memcpy(out, &d, 64);
+}
+K(k_RwTransformPoint)
+{
+    rw1::RwMatrix m;
+    memcpy(&m, in, 64);
+    rw1::RwV3dTransformPoint((rw1::RwV3d *)out, (const rw1::RwV3d *)(in + 16), &m);
+}
+
 enum { D_ANGLE, D_ANY, D_INT, D_VEC, D_SMALLINT, D_FRUSTUM };
 struct KernelRow { const char *name; void (*fn)(const float *, float *); int nin, nout, domain, intout; };
 #define R(n, nin, nout, dom, io) { #n, k_##n, nin, nout, dom, io }
@@ -350,5 +373,6 @@ extern "C" const KernelRow KERNELS[] = {
     R(BoxMinMax, 9, 8, D_VEC, 0), R(ClampT2, 1, 2, D_ANY, 0), R(ExtMinMax, 8, 8, D_VEC, 0),
     R(PoseMax, 6, 1, D_ANY, 0), R(ClampLoHi, 3, 1, D_ANY, 0), R(ClampLim, 2, 1, D_ANY, 0),
     R(ClampM17c, 1, 1, D_ANY, 0), R(TrafficAbs, 1, 1, D_ANY, 0),
+    R(RwMatrixMultiply, 32, 16, D_VEC, 0), R(RwTransformPoint, 19, 3, D_VEC, 0),
     { 0, 0, 0, 0, 0, 0 }
 };

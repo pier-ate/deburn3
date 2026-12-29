@@ -22,6 +22,9 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
 - The port is a separate code path (user rule, 2026-11-23): src/ and include/ are compiled exactly as they are, with
   no port define to switch on. Port code lives under port/. A matched TU that cannot build for the PC unchanged gets
   a whole-file replacement at port/src/<same path>, which this tool compiles instead (status column says so).
+- RenderWare's graphics half (src/renderware/ without audio/) is C: compiled as C from a copy (renderware_text()) in which
+  the globals that the game's code uses too are declarations, bound to their Xbox addresses. What a PC does otherwise is in
+  partial overrides, port/src/renderware/<same path>.
 - Objects go to build/port/obj/ (never src/); compile only, no link yet.
 
 Writes build/reports/portbuild.tsv (tu, status, errors, first error) and portbuild_idents.tsv (undeclared /
@@ -53,6 +56,20 @@ FLAGS = ["/nologo", "/c", "/TP", "/std:c++14", "/permissive", "/Zc:forScope-", "
          "/DWIN32_LEAN_AND_MEAN", "/DNOMINMAX", "/D_CRT_SECURE_NO_WARNINGS",
          "/D_CRT_NONSTDC_NO_DEPRECATE"]
 
+# RenderWare's C files: no C++ switches, /O2 as in the original, and a call of a function without a declaration is an error
+C_FLAGS = ["/TC" if f == "/TP" else "/O2" if f == "/O1" else f for f in FLAGS
+           if not f.startswith(("/std:", "/permissive", "/Zc:", "/EH"))] + ["/we4013"]
+
+
+def flags_for(rel):
+    return C_FLAGS if rel.endswith(".c") else FLAGS
+
+
+def stem(rel):
+    """an object's name without extension, from a path below src/"""
+    return os.path.splitext(rel)[0].replace("/", "__")
+
+
 ERR_RE = re.compile(r"^(.*?)\((\d+)\)\s*:\s*(?:fatal )?error (C\d+):\s*(.*)$")
 IDENT_RES = [
     (re.compile(r"'([^']+)': undeclared identifier"), "undeclared"),
@@ -76,7 +93,9 @@ def find_vs():
     env["INCLUDE"] = ";".join([os.path.join(ROOT, "port", "include")] +
                               ([portnoasm.XINC] if NOASM else []) +
                               [os.path.join(ROOT, "include"), os.path.join(msvc, "include")] +
-                              [os.path.join(kits, "Include", kver, d) for d in ("ucrt", "um", "shared")])
+                              [os.path.join(kits, "Include", kver, d) for d in ("ucrt", "um", "shared")] +
+                              # the no-asm copy of rwmath.h includes its neighbour rwplcore.h by its bare name
+                              ([os.path.join(ROOT, "include", "renderware")] if NOASM else []))
     env["PATH"] = ";".join([os.path.join(msvc, "bin", "Hostx64", "x86"), os.path.join(msvc, "bin", "Hostx64", "x64"),
                             env.get("PATH", "")])
     cl = os.path.join(msvc, "bin", "Hostx64", "x86", "cl.exe")
@@ -96,7 +115,14 @@ def tus(filters):
         if filters and not any(f in rel for f in filters):
             continue
         out.append(rel)
-    return out
+    return out + [rel for rel in renderware_units() if not filters or any(f in rel for f in filters)]
+
+
+def renderware_units():
+    """RenderWare's C files that the port compiles: the graphics half (port/rw/audio still stands in for the other)."""
+    files = glob.glob(os.path.join(ROOT, "src", "renderware", "**", "*.c"), recursive=True)
+    rels = sorted(os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/") for p in files)
+    return [r for r in rels if not r.startswith("renderware/audio/")]
 
 
 EXTERN_INLINE_RE = re.compile(r"\bextern(\s+)inline\b")
@@ -118,7 +144,11 @@ def transformed(src, rel):
     if NOASM:
         # the no-asm configuration (tools/portnoasm.py): `defined(_M_IX86)` guards off, SUBST blocks replaced
         new = portnoasm.noasm_text(new, os.path.relpath(src, ROOT).replace("\\", "/"))
-    new, made, skipped, statics = addressed_globals(new, rel.replace("\\", "/"))
+    if rel.endswith(".c"):
+        new, made = renderware_text(new, rel)
+        skipped, statics = [], []
+    else:
+        new, made, skipped, statics = addressed_globals(new, rel.replace("\\", "/"))
     manifest = os.path.join(XSRC, rel + ".addressed")
     if made or skipped or statics:
         os.makedirs(os.path.dirname(manifest), exist_ok=True)
@@ -136,6 +166,48 @@ def transformed(src, rel):
         f.write('#line 1 "%s"\n' % src.replace("\\", "/"))
         f.write(new)
     return out, [f"/I{os.path.dirname(src)}"]
+
+
+RW_GLOBAL_RE = re.compile(r"^(?://|/\*)\s*GLOBAL:\s*0x([0-9A-Fa-f]{8})[^\n]*\n((?:extern\s+)?[^\n;=(]*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*;)", re.M)
+RW_STATIC_RE = re.compile(r"^//\s*FUNCTION:\s*0x([0-9A-Fa-f]{8})[^\n]*\n(?://[^\n]*\n)*static\s+(?:[\w\s\*]*?[\s\*])??(\w+)\(", re.M)
+_RW_HEADER_GLOBALS = None
+_RW_DATA_TARGETS = None
+
+
+def renderware_text(text, rel):
+    """(new text, [(ident, addr, line)]) of a C file of src/renderware:
+    - a global without `static` and without initial value (`// GLOBAL: 0x..` in front of it here or of its declaration in
+      include/renderware) becomes `extern`: tools/portdata.py binds it to its Xbox address, where the game's code reads and writes
+      it under names of its own (the state caches, the engine's globals, the offset of the driver's part of a raster). All other
+      variables are the C file's own.
+    - a static function whose address stands in the XBE's data gets a name with the file's in front and external linkage, so that
+      tools/portcode.py can bind the address to it."""
+    global _RW_HEADER_GLOBALS, _RW_DATA_TARGETS
+    if _RW_HEADER_GLOBALS is None:
+        import portcode
+        found = {}
+        for p in glob.glob(os.path.join(ROOT, "include", "renderware", "*.h")):
+            for m in RW_GLOBAL_RE.finditer(open(p, encoding="utf-8").read()):
+                found[m.group(3)] = int(m.group(1), 16)
+        _RW_DATA_TARGETS = set(portcode.code_targets())
+        _RW_HEADER_GLOBALS = found
+    here = {m.group(3): int(m.group(1), 16) for m in RW_GLOBAL_RE.finditer(text)}
+    made, edits = [], []
+    for s, e in _top_level_statements(text):
+        m = re.match(r"^(?!static\b|extern\b|typedef\b|struct\s+\w+\s*;)[A-Za-z_][\w\s\*]*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*;$", text[s:e])
+        addr = m and (here.get(m.group(1)) or _RW_HEADER_GLOBALS.get(m.group(1)))
+        if addr:
+            made.append((m.group(1), addr, text.count("\n", 0, s) + 1))
+            edits.append(s)
+    for s in reversed(edits):
+        text = text[:s] + "extern " + text[s:]
+    prefix = os.path.basename(rel)[:-2].replace(".orig", "")
+    for m in RW_STATIC_RE.finditer(text):
+        if int(m.group(1), 16) in _RW_DATA_TARGETS:
+            name = m.group(2)
+            text = re.sub(rf"^static(\s+(?:[\w\s\*]*?[\s\*])??{name}\()", r"\1", text, flags=re.M)
+            text = re.sub(rf"\b{name}\b", f"{prefix}__{name}", text)
+    return text, made
 
 
 REF_TEMPLATE_RE = re.compile(r"^template <const (\w+) &(\w+)>[ \t]*\n(.*?)^\}", re.M | re.S)
@@ -631,10 +703,11 @@ def compile_one(rel, env, compiler):
         with open(src, encoding="utf-8", errors="replace") as f:
             partial = "PORT_ORIGINAL_TU" in f.read()
         if partial:
-            orig, oextra = transformed(os.path.join(ROOT, "src", rel), rel[:-4] + ".orig.cpp")
+            base, ext = os.path.splitext(rel)
+            orig, oextra = transformed(os.path.join(ROOT, "src", rel), base + ".orig" + ext)
             extra = extra + oextra + ['/DPORT_ORIGINAL_TU="%s"' % orig.replace("\\", "/")]
-    obj = os.path.join(OBJ, rel[:-4].replace("/", "__") + ".obj")
-    cmd = [compiler, *FLAGS, *SRC_DEFINES, *extra, src, f"/Fo{obj}"]
+    obj = os.path.join(OBJ, stem(rel) + ".obj")
+    cmd = [compiler, *flags_for(rel), *SRC_DEFINES, *extra, src, f"/Fo{obj}"]
     if compiler.endswith("clang-cl.exe"):
         cmd[1:1] = ["-m32", "-fms-compatibility", "-fms-extensions", "-Wno-everything", "-ferror-limit=200"]
     try:
@@ -851,7 +924,7 @@ def link(env, results, extra=(), log_name="link.log", report=True):
     env = dict(env)
     env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
                            os.path.join(kits, "Lib", kver, "um", "x86")])
-    objs = [os.path.join(OBJ, rel[:-4].replace("/", "__") + ".obj") for rel, st, _ in results if st.startswith("ok")]
+    objs = [os.path.join(OBJ, stem(rel) + ".obj") for rel, st, _ in results if st.startswith("ok")]
     objs += [os.path.join(OBJ, name + ".obj") for name, st, _ in extra if st == "ok"]
     rsp = os.path.join(ROOT, "build", "port", "link_noasm.rsp" if NOASM else "link.rsp")
     with open(rsp, "w") as f:

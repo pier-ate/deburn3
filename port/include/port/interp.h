@@ -26,7 +26,7 @@ bool PortInterpExtraFrame();
 // When the current extra frame is presented (present clock; 0 = at once): CRASH CAMERAS 60 Hz on the real clock
 // without FIFO pacing waits for the period's start after the extra frame's render (device.cpp).
 double PortInterpExtraAt();
-// Called by RwCameraSetup (port/rw/bacamera.cpp) after the game's Swap at the end of CB3Game::Update: the race
+// Called by RwCameraSetup (port/rw/names.cpp) after the game's Swap at the end of CB3Game::Update: the race
 // frame is over.
 void PortInterpAfterShow(int camera, int dev, int flags);
 

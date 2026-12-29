@@ -54,6 +54,29 @@ extern "C" void WINAPI D3DDevice_SetViewport(CONST D3DVIEWPORT8 *vp)
     XUpdateViewportConstants();
 }
 extern "C" void WINAPI D3DDevice_GetViewport(D3DVIEWPORT8 *vp) { *vp = g_xd3d.viewport; }
+// 0x355770: from clip space to pixels, what SetViewport puts into the two reserved constants
+extern "C" void WINAPI D3DDevice_GetViewportOffsetAndScale(D3DVECTOR4 *offset, D3DVECTOR4 *scale)
+{
+    XViewportConstants(&scale->x, &offset->x);
+}
+// The fixed-function light source values: kept, but no draw uses them (no lighting in shadergen.cpp's fixed-function
+// shaders; nothing in the game draws with D3DRS_LIGHTING on, draw.cpp reports it if something does).
+extern "C" void WINAPI D3DDevice_SetMaterial(CONST D3DMATERIAL8 *m) { g_xd3d.material = *m; }
+extern "C" HRESULT WINAPI D3DDevice_SetLight(DWORD index, CONST D3DLIGHT8 *light)
+{
+    if (index >= g_xd3d.lights.size())
+        g_xd3d.lights.resize(index + 1);
+    g_xd3d.lights[index] = *light;
+    return S_OK;
+}
+extern "C" HRESULT WINAPI D3DDevice_LightEnable(DWORD index, BOOL enable)
+{
+    if (index >= g_xd3d.lights.size())
+        g_xd3d.lights.resize(index + 1);
+    if (index < 32)
+        g_xd3d.lightsOn = enable ? g_xd3d.lightsOn | 1u << index : g_xd3d.lightsOn & ~(1u << index);
+    return S_OK;
+}
 extern "C" void WINAPI D3DDevice_SetScissors(DWORD count, BOOL exclusive, CONST D3DRECT *rects)
 {
     // one inclusive rectangle is all the game uses (src/cg1/render2d); exclusive scissors are not emulated
@@ -84,7 +107,7 @@ extern "C" void WINAPI D3DDevice_SetStreamSource(UINT n, D3DVertexBuffer *vb, UI
 // Declaration tokens (D3DVSD_*): type in bits 29-31 -- 1 STREAM(n), 2 STREAMDATA (REG: data type bits 16-23,
 // register bits 0-4; SKIP: bit 28, dword count bits 16-19; SKIPBYTES: bits 27-28, byte count bits 16-24),
 // 3 TESSELLATOR, 4 CONSTMEM (count bits 25-28, address bits 0-7, then count * 4 dwords), 7 END (0xFFFFFFFF).
-static DWORD TypeBytes(DWORD type)
+DWORD XVertexTypeBytes(DWORD type)
 {
     DWORD count = (type >> 4) & 0xF, kind = type & 0xF;
     switch (kind) {
@@ -126,7 +149,7 @@ static void ParseDeclaration(const DWORD *decl, XVertexShader &vs)
                     vs.attrs[reg].type = (uint8_t)type;
                     vs.attrs[reg].offset = (uint16_t)offset;
                 }
-                offset += TypeBytes(type);
+                offset += XVertexTypeBytes(type);
             }
             break;
         case 3:
@@ -201,10 +224,15 @@ extern "C" void WINAPI D3DDevice_CreatePixelShader(CONST D3DPIXELSHADERDEF *def,
     g_xd3d.pixelShaders.push_back(ps);
     *handle = (DWORD)(g_xd3d.pixelShaders.size() - 1) << 1;
 }
+extern "C" void WINAPI D3DDevice_DeletePixelShader(DWORD h)
+{
+    if (h && (h >> 1) < g_xd3d.pixelShaders.size())
+        g_xd3d.pixelShaders[h >> 1].live = false;   // the backend shader stays cached
+}
 extern "C" void WINAPI D3DDevice_SetPixelShader(DWORD h)
 {
     g_xd3d.pixelShader = h;
-    // D3DRS_PSTEXTUREMODES follows the shader (RenderWare's cache reads it back: port/rw/driver/xbox/xbrendst.cpp)
+    // D3DRS_PSTEXTUREMODES follows the shader (RenderWare's cache reads it back: src/renderware/driver/xbox/xbrendst.c)
     DWORD i = h >> 1;
     if (h && i < g_xd3d.pixelShaders.size()) {
         // Every call loads the definition's constants into the combiners (0x34E8CA: PSConstant0 / 1, 0x34E8F7: the
@@ -239,6 +267,7 @@ static void VSConstHw(INT reg, CONST void *data, DWORD count)
         memcpy(g_xd3d.vsConstants[reg], data, count * 16);
 }
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data) { VSConstHw(reg, data, 1); }
+extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1Fast(INT reg, CONST void *data) { VSConstHw(reg, data, 1); }
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { VSConstHw(reg, data, 4); }
 // The NotInlineFast forms take the hardware register (0..191) and a count of DWORDs (meshinstances.cpp passes
 // 12 for three registers; the 2D library 8 for two at 0xBE).

@@ -342,11 +342,14 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
 SRC_FLAGS = ["-std=gnu++14", "-DB3_FINAL_DRAFTS", "-DB3_WHOLE_PROGRAM", "-fapple-kext"] + \
     os.environ.get("B3_WEB_SRC_CFLAGS", "").split()
 PORT_FLAGS = ["-std=gnu++17", "-fapple-kext"]
+C_FLAGS = ["-std=gnu11", "-xc"]                 # RenderWare (src/renderware/, plain C); no C++-only options
+CXX_ONLY = {"-fno-rtti", "-Wno-c++11-narrowing", "-fno-strict-bool=nonzero"}
 
 
 def include_flags(port_side):
     inc = [os.path.join(ROOT, "port", "web", "include"), os.path.join(ROOT, "port", "include"), XINC,
-           portnoasm.XINC, os.path.join(ROOT, "include")]
+           portnoasm.XINC, os.path.join(ROOT, "include"),
+           os.path.join(ROOT, "include", "renderware")]       # the no-asm copy of rwmath.h names its neighbour rwplcore.h
     flags = []
     for p in inc:
         flags += ["-I", p]
@@ -422,7 +425,9 @@ def compile_src(src, objname, extra, port_side, force):
     if port_side == "c":      # third-party C (FFmpeg): its own flags only
         cmd = [clang(), *base_cflags(), "-pthread", "-msimd128", OPT, *extra, "-c", src, "-o", obj, "-MD", "-MF", dep]
     else:
-        cmd = [clang(), *base_cflags(), *COMMON, OPT, *(PORT_FLAGS if port_side else SRC_FLAGS),
+        is_c = src.endswith(".c")
+        cmd = [clang(), *base_cflags(), *(f for f in COMMON if not (is_c and f in CXX_ONLY)), OPT,
+               *(C_FLAGS if is_c else PORT_FLAGS if port_side else SRC_FLAGS),
                *include_flags(port_side), *extra, "-c", src, "-o", obj, "-MD", "-MF", dep]
     with open(src, "rb") as f:
         h = flags_hash(cmd) + "-" + hashlib.sha1(f.read()).hexdigest()[:16]
@@ -468,7 +473,8 @@ def src_unit(rel):
         if "PORT_ORIGINAL_TU" in body:
             # a partial override (pc-port.md "Port build"); a web override may also include the native one through
             # PORT_NATIVE_OVERRIDE
-            orig, oextra = portbuild.transformed(os.path.join(ROOT, "src", rel), rel[:-4] + ".orig.cpp")
+            base, ext = os.path.splitext(rel)
+            orig, oextra = portbuild.transformed(os.path.join(ROOT, "src", rel), base + ".orig" + ext)
             extra += ["-I" + e[2:] if e.startswith("/I") else e for e in oextra]
             extra.append('-DPORT_ORIGINAL_TU="%s"' % orig.replace("\\", "/"))
         native = os.path.join(ROOT, "port", "src", rel)
@@ -476,7 +482,7 @@ def src_unit(rel):
             npath, nextra = portbuild.transformed(native, rel[:-4] + ".native.cpp")
             extra.append('-DPORT_NATIVE_OVERRIDE="%s"' % npath.replace("\\", "/"))
         extra.append("-I" + os.path.dirname(os.path.join(ROOT, "src", rel)))
-    return path, rel[:-4].replace("/", "__"), extra
+    return path, portbuild.stem(rel), extra
 
 
 # folders left out the same way (prefixes under port/)

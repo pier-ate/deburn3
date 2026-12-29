@@ -685,6 +685,12 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         return;
     if (prim == 1 && RS(D3DRS_POINTSPRITEENABLE) && !CurrentProgram() && ExpandPointSprites(dc, count, indices, baseVertex))
         return;
+    static bool s_litWarned;
+    if (!s_litWarned && RS(D3DRS_LIGHTING) && !CurrentProgram() && (g_xd3d.vertexShader & 0x00E) != 0x004) {
+        s_litWarned = true;
+        fprintf(stderr, "deburn3: xd3d: a fixed-function draw with lighting (FVF 0x%lX): drawn unlit\n",
+                (unsigned long)g_xd3d.vertexShader);
+    }
     gfx::PipelineState &ps = dc.state;
     // targets
     gfx::Texture color = XRenderTargetFor(g_xd3d.renderTarget, false);
@@ -1287,6 +1293,16 @@ static DWORD FvfStride(DWORD fvf)
         off += kCount[(fvf >> (16 + 2 * t)) & 3] * 4;
     return off;
 }
+// With a vertex program an inline vertex is what the declaration reads of stream 0, up to its last element (RenderWare's
+// 2D sprites: no stream source is set there).
+static DWORD InlineStride(const XVertexShader &vs)
+{
+    DWORD end = 0;
+    for (const XVertexAttr &a : vs.attrs)
+        if (a.type && a.stream == 0 && a.offset + XVertexTypeBytes(a.type) > end)
+            end = a.offset + XVertexTypeBytes(a.type);
+    return (end + 3) & ~3u;
+}
 extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
 {
     const DWORD *p = g_xd3d.pushBuffer;
@@ -1310,7 +1326,8 @@ extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
                 s_inline.clear();
             } else if (open) {
                 open = false;
-                DWORD stride = CurrentProgram() ? g_xd3d.streamStrides[0] : FvfStride(g_xd3d.vertexShader);
+                XVertexShader *vs = CurrentProgram();
+                DWORD stride = vs ? InlineStride(*vs) : FvfStride(g_xd3d.vertexShader);
                 if (stride && s_inline.size() * 4 >= stride)
                     D3DDevice_DrawVerticesUP((D3DPRIMITIVETYPE)prim, (UINT)(s_inline.size() * 4 / stride),
                                              s_inline.data(), (UINT)stride);

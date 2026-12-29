@@ -73,11 +73,11 @@ float XDepthScale()
 
 // The reserved constants the XDK's vertex-shader assembler appends its screen-space transform with
 // (c[-38] scale, c[-37] offset = hardware registers 58 / 59), set by the Xbox's SetViewport.
-void XUpdateViewportConstants()
+void XUpdateViewportConstants() { XViewportConstants(g_xd3d.vsConstants[58], g_xd3d.vsConstants[59]); }
+void XViewportConstants(float *scale, float *offset)
 {
     const D3DVIEWPORT8 &vp = g_xd3d.viewport;
     float z = XDepthScale();
-    float *scale = g_xd3d.vsConstants[58], *offset = g_xd3d.vsConstants[59];
     scale[0] = vp.Width * 0.5f;
     scale[1] = -(float)vp.Height * 0.5f;
     scale[2] = z * (vp.MaxZ - vp.MinZ);

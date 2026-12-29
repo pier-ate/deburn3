@@ -3,7 +3,9 @@
 
 #include <windows.h>
 
+#ifdef __cplusplus
 extern "C" {
+#endif
 
 // memory
 LPVOID WINAPI XPhysicalAlloc(SIZE_T dwSize, ULONG_PTR ulPhysicalAddress, ULONG_PTR ulAlignment, DWORD flProtect);
@@ -124,7 +126,9 @@ int WINAPI PortWideCharToMultiByte(UINT CodePage, DWORD dwFlags, LPCWCH lpWideCh
 int WINAPI PortMultiByteToWideChar(UINT CodePage, DWORD dwFlags, LPCCH lpMultiByteStr, int cbMultiByte,
                                    LPWSTR lpWideCharStr, int cchWideChar);
 
+#ifdef __cplusplus
 }  // extern "C"
+#endif
 
 #undef QueryPerformanceCounter
 #define QueryPerformanceCounter PortQueryPerformanceCounter

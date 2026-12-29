@@ -122,7 +122,7 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   | game functions | ~170 | Not decompiled yet, or declared in a header and defined nowhere in `src/` |
   | Xbox API | ~112 | D3D, XAPI, DirectSound, XMV, XInput: `port/xd3d`, `port/platform`, `port/audio` |
   | EA online SDK | ~140 | Lobby / Buddy / Rank / Voip / Tag: stub offline |
-  | RenderWare | ~90 | `port/rw`: the decompiled RenderWare graphics and audio |
+  | RenderWare | ~90 | graphics: `src/renderware/` as it is (section "RenderWare from the original source"); audio: `port/rw/audio` |
 
   C symbols without `@N` cannot be told apart as functions or data from the name (column "c").
 
@@ -168,7 +168,8 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   Without this a game path like `d:\data\..` would reach the PC's own `D:` drive.
 - **First run** (working directory `build/port/run/`): start-up, data fill and every C++ dynamic initialiser
   complete; the game's start-up runs to `RwEngineInit`, the first RenderWare call.
-- **port/rw, first agent (2026-11-23):** about 110 RenderWare functions as plain C++ (engine init / open / start,
+- **port/rw, first agent (2026-11-23; all but its audio replaced by the original source on 2026-12-29, section "RenderWare from the
+  original source"; the file names below port/rw in older sections are history):** about 110 RenderWare functions as plain C++ (engine init / open / start,
   memory and free lists, plugin registry, errors, strings, file system, vectors, matrices, frames, cameras, rasters,
   texture dictionaries, the Xbox device driver), PowerPipe / Im3D / RpWorld replaced by attach-nothing modules, the
   driver's unported standard functions as named traps; `port/xd3d/headless.cpp` (device, resources with memory
@@ -653,8 +654,8 @@ an uninitialised count (heap garbage in the port's CRT malloc; zero on a freshly
 reports 4 (buffering) until AudioEndFrame, after the engine update, has seen the voices filled, as the original's
 worker does; RwStreamSetVoiceLevel also ignores layer indices out of range and says so once. 12 of 12 paced runs
 pass. The crash streams (Func_150E80, FadeOutStream) read the same count without any Open; they are safe only while
-the pool's memory happens to be zero: zero-filling RenderWare's DefaultMalloc (port/rw/plcore/bamemory.cpp, the
-graphics area) would make every such read match the Xbox.
+the pool's memory happens to be zero: zero-filling RenderWare's malloc (done:
+port/src/renderware/src/plcore/bamemory.c) makes every such read match the Xbox.
 
 ### Audio robustness (agent 12, 2026-11-25): silent voices play on; the pool crash
 
@@ -935,7 +936,8 @@ count + PROJECTED with D3DTS_TEXTURE0-3; 2-element sets are completed as (u, v, 
 translates, as D3D does). The vertex constant block grew to `xd[28]` (world * view rows at 7-10, texture matrices at
 12-27). What the race uses (draw log): fixed-function draws are FVF 0x142 (xyz | diffuse | tex1) and 0x444 screen
 quads with fog off, D3DRS_LIGHTING 0 and no texgen; the fogged world goes through vertex programs. Fixed-function
-lighting is not implemented: no race draw enables it and nothing in src/ or port/rw calls SetLight / SetMaterial.
+lighting is not implemented: no race draw enables it. RenderWare's world pipeline can (SetLight / SetMaterial keep their values);
+such a draw is drawn unlit and reported once in the log. No test has met one.
 
 **Visibility tests** run as Vulkan occlusion queries (gfx::BeginQuery / EndQuery / QueryResult; per-frame query pools
 reset at the start of each frame's command buffer, `occlusionQueryPrecise` when the device has it): the query opens
@@ -3604,4 +3606,25 @@ evaluates them at start-up from the `default.xbe` bytes xbedata.cpp already load
   0.15 further. The port's baseline had to be recorded again.
 - **How it was found.** Zero-filling locals per file pointed at nothing; `B3_DRAWLOG=<frame>` of a good and a bad build side by side
   did it in one step (`porttest --env B3_DRAWLOG=9877`; the caller's own B3_ variables are dropped by porttest).
+
+## RenderWare from the original source (rwp1, 2026-12-29)
+
+The PC version compiles the graphics half of `src/renderware/` (67 C files: src, world, driver, os) as it is; `port/rw/*.cpp`, our own
+rewrite of about 110 functions, is gone. RenderWare Audio is still `port/rw/audio` (plan: `batches/rwp2-plan.md`).
+
+- **Compiling** (`tools/portbuild.py`): `renderware_units()`, `C_FLAGS`; `renderware_text()` makes two changes to the copy in
+  `build/port/xsrc/`: an uninitialised global with a `// GLOBAL:` address becomes `extern` and is bound to that address
+  (portdata.py), since the game's code uses it under names of its own; a static function whose address stands in the XBE's data gets
+  the name `<file>__<name>`, which portcode.py binds. Everything else (tables with values, statics) is the C file's own storage.
+- **Overrides** (`port/src/renderware/src/plcore/`, each the original with one function replaced): `bafsys.c` files through the game
+  folder or disc image; `baerr.c` errors also go to the log; `bamemory.c` memory on 16-byte borders and zero-filled.
+- **16-byte borders matter:** `_rwMatrixMultiply` 0x1E0650 and `RwV3dTransformPoint` 0x1DBBD0 read matrices with `movaps`, and with
+  the free lists off every frame is a malloc of its own. The PC's malloc gives 8.
+- **`port/rw/names.cpp`:** the game's other names for RenderWare functions, the functions that the console's linker folded away
+  (`// EXTERN:` in src/renderware), and the hook of the interpolated frames after the Swap.
+- **`port/xd3d`** got what the driver calls beyond our old rewrite: CopyRects (memory only), the locks of vertex buffers, palettes and
+  cube textures, the viewport's offset and scale, SetLight / SetMaterial (values kept, no lighting).
+- **No-asm build:** C forms of the matrix product, the point transform and two vertex copies in `tools/portnoasm.py`; the first two are
+  equal bit for bit over 75,000 samples each.
+- **Result:** every picture of the 13 test scenes is byte-equal to the build before. Details: `batches/rwp1.md`.
 

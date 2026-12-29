@@ -52,7 +52,7 @@ SUBST = {
         # except for arguments where fsin's 66-bit pi reduction drifts (|x| > ~1e5) or |x| >= 2^63 (fsin leaves
         # x unchanged), neither of which game angles reach.
         # The game runs with SSE denormals-are-zero and flush-to-zero (src/assets/main.cpp `_controlfp(_DN_FLUSH)`,
-        # port/rw/driver/xbox/xbdevice.cpp `_mm_setcsr(.. | 0x8000)`, as on the Xbox); the x87 ignores both. So the
+        # src/renderware/driver/xbox/xbdevice.c, as on the Xbox); the x87 ignores both. So the
         # C forms of the x87 helpers widen the float and narrow the result without the SSE unit seeing a denormal
         # (PortF2D / PortD2F), and Abs / Floor test the bits: a denormal argument gives what fabs / fsin / fpatan /
         # fist give (tools/portnoasm.py --diff --game-fpenv).
@@ -102,8 +102,211 @@ SUBST = {
     # the other float-returning asm helpers, __forceinline for the same reason as maths.h's
     "include/audio/dspfilter.h": [("inline float MinSS(float a, float b)\n", "__forceinline float MinSS(float a, float b)\n")],
     "include/render/radialblur.h": [("inline float CosF(float a)\n", "__forceinline float CosF(float a)\n")],
-    # only src/renderware/ includes it, which the port does not build (it has port/rw/)
     "include/renderware/rwmath.h": [("    __asm cvttss2si eax, x\n", "    return (RwInt32)x;\n")],
+    # The matrix product and the point by a matrix, both written with SSE by hand: the same sums in the same order, the words behind
+    # the vectors (+0x1C, +0x2C, +0x3C) as the asm leaves them.
+    "src/renderware/src/plcore/bamatrix.c": [
+        ("""    __asm {
+        mov      ecx, matB
+        mov      ebx, matA
+        mov      eax, dstMat
+
+        movaps   xmm0, [ebx]
+        movaps   xmm2, [ebx + 0x10]
+        movaps   xmm3, [ebx + 0x20]
+        movaps   xmm5, [ebx + 0x30]
+        movaps   xmm1, xmm0
+        movaps   xmm4, xmm3
+        unpcklps xmm0, xmm2
+        unpckhps xmm1, xmm2
+        unpcklps xmm3, xmm5
+        unpckhps xmm4, xmm5
+        movlhps  xmm1, xmm4
+        movaps   xmm4, xmm0
+        movlhps  xmm4, xmm3
+        movhlps  xmm3, xmm0
+
+        movaps   xmm0, [ecx]
+        shufps   xmm0, xmm0, 0x00
+        mulps    xmm0, xmm4
+        movaps   xmm2, [ecx + 0x10]
+        shufps   xmm2, xmm2, 0x00
+        mulps    xmm2, xmm3
+        movaps   xmm5, [ecx + 0x20]
+        shufps   xmm5, xmm5, 0x00
+        mulps    xmm5, xmm1
+        addps    xmm0, xmm2
+
+        movaps   xmm2, [ecx]
+        shufps   xmm2, xmm2, 0x55
+        mulps    xmm2, xmm4
+        addps    xmm0, xmm5
+        movaps   xmm5, [ecx + 0x10]
+        shufps   xmm5, xmm5, 0x55
+        mulps    xmm5, xmm3
+        movaps   xmm6, [ecx + 0x20]
+        shufps   xmm6, xmm6, 0x55
+        mulps    xmm6, xmm1
+        addps    xmm2, xmm5
+
+        movaps   xmm5, [ecx]
+        shufps   xmm5, xmm5, 0xAA
+        mulps    xmm5, xmm4
+        addps    xmm2, xmm6
+        movaps   xmm6, [ecx + 0x10]
+        shufps   xmm6, xmm6, 0xAA
+        mulps    xmm6, xmm3
+        movaps   xmm7, [ecx + 0x20]
+        shufps   xmm7, xmm7, 0xAA
+        mulps    xmm7, xmm1
+
+        mov      edx, [ebx + 0x0C]          /* the flags both have */
+        addps    xmm5, xmm6
+        and      edx, [ecx + 0x0C]
+        movaps   xmm1, xmm0
+        unpcklps xmm0, xmm2
+        unpckhps xmm1, xmm2
+        addps    xmm5, xmm7
+
+        movlps   qword ptr [eax], xmm0
+        movss    dword ptr [eax + 0x08], xmm5
+        mov      [eax + 0x0C], edx
+        shufps   xmm0, xmm5, 0x1E
+        movaps   xmm2, [ecx + 0x30]
+        movaps   [eax + 0x10], xmm0
+        shufps   xmm2, xmm2, 0xA4
+        movlps   qword ptr [eax + 0x20], xmm1
+        movhps   qword ptr [eax + 0x28], xmm5
+        shufps   xmm1, xmm5, 0x3E
+        addps    xmm1, xmm2
+        movaps   [eax + 0x30], xmm1
+    }
+""", """    const float *a = (const float *)matA, *b = (const float *)matB;
+    float *d = (float *)dstMat, sums[4][3], pos[3];
+    int row, col, flags = ((const int *)matA)[3] & ((const int *)matB)[3];
+    for (row = 0; row < 4; row++)
+        for (col = 0; col < 3; col++)
+            sums[row][col] = a[row * 4] * b[col] + a[row * 4 + 1] * b[4 + col] + a[row * 4 + 2] * b[8 + col];
+    for (col = 0; col < 3; col++)
+        pos[col] = b[12 + col];
+    for (row = 0; row < 4; row++)
+        for (col = 0; col < 3; col++)
+            d[row * 4 + col] = row == 3 ? sums[3][col] + pos[col] : sums[row][col];
+    ((int *)d)[3] = flags;
+    d[7] = sums[0][2];
+    d[11] = sums[3][2];
+    d[15] = sums[0][2] + pos[2];
+"""),
+    ],
+    "src/renderware/src/plcore/bavector.c": [
+        ("""    __asm {
+        mov     eax, matrix
+        movaps  xmm3, [eax]
+        movaps  xmm4, [eax + 0x10]
+        movaps  xmm5, [eax + 0x20]
+        movaps  xmm6, [eax + 0x30]
+        shufps  xmm3, xmm3, 0xa4
+        mov     esi, pointIn
+        shufps  xmm4, xmm4, 0xa4
+        shufps  xmm5, xmm5, 0xa4
+        shufps  xmm6, xmm6, 0xa4
+        movss   xmm0, [esi]
+        movss   xmm1, [esi + 4]
+        movss   xmm2, [esi + 8]
+        shufps  xmm0, xmm0, 0
+        shufps  xmm1, xmm1, 0
+        shufps  xmm2, xmm2, 0
+        mulps   xmm0, xmm3
+        mulps   xmm1, xmm4
+        mulps   xmm2, xmm5
+        addps   xmm0, xmm6
+        addps   xmm2, xmm1
+        addps   xmm2, xmm0
+        mov     edi, pointOut
+        movhlps xmm0, xmm2
+        movlps  [edi], xmm2
+        movss   [edi + 8], xmm0
+    }
+""", """    const float *m = (const float *)matrix, x = ((const float *)pointIn)[0], y = ((const float *)pointIn)[1],
+                z = ((const float *)pointIn)[2];
+    float out0 = (z * m[8] + y * m[4]) + (x * m[0] + m[12]);
+    float out1 = (z * m[9] + y * m[5]) + (x * m[1] + m[13]);
+    float out2 = (z * m[10] + y * m[6]) + (x * m[2] + m[14]);
+    ((float *)pointOut)[0] = out0;
+    ((float *)pointOut)[1] = out1;
+    ((float *)pointOut)[2] = out2;
+"""),
+    ],
+    # RenderWare's two copies of vertices with MMX registers, past the cache
+    "src/renderware/driver/xbox/xb2drend.c": [
+        ("""        __asm {
+            mov     eax, numVertices
+            mov     esi, vertices
+            mov     ecx, eax
+            mov     edi, moved
+            shr     ecx, 1
+            jz      lastVertex
+        twoVertices:
+            prefetchnta [esi + 40h]
+            prefetchnta [esi + 60h]
+            movq    mm0, [esi]
+            movq    mm1, [esi + 08h]
+            movq    mm2, [esi + 10h]
+            movq    mm3, [esi + 18h]
+            movq    mm4, [esi + 20h]
+            movq    mm5, [esi + 28h]
+            movq    mm6, [esi + 30h]
+            movntq  [edi], mm0
+            movntq  [edi + 08h], mm1
+            movntq  [edi + 10h], mm2
+            movntq  [edi + 18h], mm3
+            movntq  [edi + 20h], mm4
+            movntq  [edi + 28h], mm5
+            movntq  [edi + 30h], mm6
+            add     esi, 38h
+            add     edi, 38h
+            dec     ecx
+            jnz     twoVertices
+        lastVertex:
+            and     eax, 1
+            jz      done
+            movq    mm0, [esi]
+            movq    mm1, [esi + 08h]
+            movq    mm2, [esi + 10h]
+            mov     eax, [esi + 18h]
+            movntq  [edi], mm0
+            movntq  [edi + 08h], mm1
+            movntq  [edi + 10h], mm2
+            mov     [edi + 18h], eax
+        done:
+            emms
+        }
+""", "        memcpy(moved, vertices, numVertices * sizeof(RwIm2DVertex));\n"),
+    ],
+    "src/renderware/world/pipe/p2/xbox/xbvtxfmt.c": [
+        ("""                __asm {
+                    mov     eax, numVertices
+                    lea     eax, [eax + eax * 2]
+                    mov     esi, source
+                    mov     ecx, eax
+                    mov     edi, mem
+                    shr     ecx, 1
+                copy:
+                    movq    mm0, [esi]
+                    movntq  [edi], mm0
+                    add     esi, 8
+                    add     edi, 8
+                    dec     ecx
+                    jnz     copy
+                    and     eax, 1
+                    jz      done
+                    mov     eax, [esi]
+                    mov     [edi], eax
+                done:
+                    emms
+                }
+""", "                memcpy(mem, source, numVertices * sizeof(RwV3d));\n"),
+    ],
     "src/camera/blendcamera.cpp": [("static inline float Dot4(const CVec4 *x, const CVec4 *y)\n",
                                       "static __forceinline float Dot4(const CVec4 *x, const CVec4 *y)\n")],
     "src/physics/partdamage.cpp": [
@@ -216,9 +419,10 @@ def files():
     out = []
     for top in ("src", "include"):
         for p in sorted(glob.glob(os.path.join(ROOT, top, "**", "*.*"), recursive=True)):
-            if p.endswith((".cpp", ".h", ".inc", ".hpp")) and not os.path.basename(p).startswith("_variant_"):
+            if p.endswith((".cpp", ".h", ".inc", ".hpp", ".c")) and not os.path.basename(p).startswith("_variant_"):
                 out.append(p)
-    return out
+    # the port does not build RenderWare Audio yet (port/rw/audio stands in for it)
+    return [p for p in out if not rel_of(p).startswith("src/renderware/audio/")]
 
 
 def rel_of(p):

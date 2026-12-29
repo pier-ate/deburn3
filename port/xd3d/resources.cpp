@@ -258,6 +258,47 @@ extern "C" HRESULT WINAPI D3DVertexBuffer_Lock(D3DVertexBuffer *vb, UINT offset,
     *out = XMem(vb->Data) + offset;
     return S_OK;
 }
+extern "C" void WINAPI D3DCubeTexture_LockRect(D3DCubeTexture *t, D3DCUBEMAP_FACES face, UINT level, D3DLOCKED_RECT *lr,
+                                               CONST RECT *, DWORD)
+{
+    DWORD w, h, off = LevelOffset(t, level, face, &w, &h);
+    lr->pBits = XMem(t->Data + off);
+    lr->Pitch = XIsLinear(XFormatOf(t)) ? XPitchOf(t) : w * XBitsPerPixel(XFormatOf(t)) / 8;
+}
+// 0x34FC10 / 0x34FCA0: the cached address of the memory. The Xbox waits first for draws that still read it; here every
+// draw takes its vertices, and every texture its palette, when it is submitted, so nothing is ever pending.
+extern "C" BYTE *WINAPI D3DVertexBuffer_Lock2(D3DVertexBuffer *vb, DWORD) { return XMem(vb->Data); }
+extern "C" D3DCOLOR *WINAPI D3DPalette_Lock2(D3DPalette *p, DWORD) { return (D3DCOLOR *)XMem(p->Data); }
+extern "C" void WINAPI D3DResource_BlockUntilNotBusy(D3DResource *) {}
+extern "C" BOOL WINAPI D3DDevice_IsFencePending(DWORD) { return FALSE; }
+
+// 0x34D060: the 2D engine copies pixels as they are, between surfaces of one format. Swizzled and compressed surfaces
+// are copied whole, whatever the rectangles say; the others by rectangles (NULL: the whole source, to the same place).
+// Only the surfaces' memory is copied: pixels that the graphics card drew (a render target's) are not in it.
+extern "C" void WINAPI D3DDevice_CopyRects(D3DSurface *src, CONST RECT *rects, UINT count, D3DSurface *dst, CONST POINT *points)
+{
+    DWORD w, h, fmt = XFormatOf(src);
+    if (XTargetTexture(src->Data, &w, &h) || XTargetTexture(dst->Data, &w, &h) || src->Data == g_xd3d.backBuffer.Data ||
+        dst->Data == g_xd3d.backBuffer.Data) {
+        static bool s_warned;
+        if (!s_warned)
+            fprintf(stderr, "deburn3: xd3d: CopyRects of a render target is not done\n");
+        s_warned = true;
+        return;
+    }
+    if (!XIsLinear(fmt)) {
+        memcpy(XMem(dst->Data), XMem(src->Data), XLevelBytes(XFormatOf(dst), XWidthOf(dst), XHeightOf(dst)));
+        return;
+    }
+    DWORD bpp = XBitsPerPixel(fmt) / 8, sp = XPitchOf(src), dp = XPitchOf(dst);
+    for (UINT i = 0; i < (count ? count : 1); i++) {
+        RECT r = rects ? rects[i] : RECT{0, 0, (LONG)XWidthOf(src), (LONG)XHeightOf(src)};
+        POINT p = points ? points[i] : POINT{r.left, r.top};
+        for (LONG y = 0; y < r.bottom - r.top; y++)
+            memmove(XMem(dst->Data) + (p.y + y) * dp + p.x * bpp, XMem(src->Data) + (r.top + y) * sp + r.left * bpp,
+                    (r.right - r.left) * bpp);
+    }
+}
 
 // ---- XG (xgraphics.h) ----
 extern "C" DWORD WINAPI XGBytesPerPixelFromFormat(D3DFORMAT fmt) { return XBitsPerPixel((DWORD)fmt) / 8; }
@@ -289,6 +330,20 @@ extern "C" VOID WINAPI XGSwizzleRect(LPCVOID src, DWORD pitch, LPCRECT rect, LPV
             memcpy((BYTE *)dst + (size_t)SwizzleOffset(dx + x, dy + y, w, h) * bpp, s + (size_t)x * bpp, bpp);
     }
 }
+// 0x361BB4, the way back: the rectangle (NULL: all) of a swizzled width x height source -> rows at pPoint (NULL: 0, 0);
+// pitch 0 = the source's width.
+extern "C" VOID WINAPI XGUnswizzleRect(LPCVOID src, DWORD w, DWORD h, LPCRECT rect, LPVOID dst, DWORD pitch,
+                                       CONST LPPOINT point, DWORD bpp)
+{
+    RECT r = rect ? *rect : RECT{0, 0, (LONG)w, (LONG)h};
+    LONG dx = point ? point->x : 0, dy = point ? point->y : 0;
+    if (!pitch)
+        pitch = w * bpp;
+    for (LONG y = 0; y < r.bottom - r.top; y++)
+        for (LONG x = 0; x < r.right - r.left; x++)
+            memcpy((BYTE *)dst + (size_t)(dy + y) * pitch + (size_t)(dx + x) * bpp,
+                   (const BYTE *)src + (size_t)SwizzleOffset(r.left + x, r.top + y, w, h) * bpp, bpp);
+}
 extern "C" DWORD WINAPI XGSetSurfaceHeader(UINT w, UINT h, D3DFORMAT fmt, D3DSurface *s, UINT data, UINT pitch)
 {
     XSetPixelHeader(s, D3DCOMMON_TYPE_SURFACE, w, h, 1, fmt, data, pitch);
@@ -300,6 +355,7 @@ extern "C" VOID WINAPI XGSetPaletteHeader(DWORD size, D3DPalette *p, UINT data)
 {
     p->Common = D3DCOMMON_TYPE_PALETTE | 1 | (size << 30);   // D3DPALETTE_COMMON_PALETTESIZE in bits 30-31
     p->Data = data;
+    p->D3DResource::Lock = 0;
 }
 extern "C" DWORD WINAPI XGSetTextureHeader(UINT w, UINT h, UINT levels, DWORD, D3DFORMAT fmt, D3DPOOL,
                                            D3DTexture *t, UINT data, UINT pitch)

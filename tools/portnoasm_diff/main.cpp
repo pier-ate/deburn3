@@ -84,7 +84,7 @@ int main(int argc, char **argv)
     if (argc > 3 && !strcmp(argv[3], "game")) {
         // the floating-point environment the game runs in: src/assets/main.cpp sets the x87 precision to 24
         // bits and denormal flushing (_controlfp(_PC_24 / _DN_FLUSH): on x86 the latter also sets the SSE DAZ bit),
-        // and port/rw/driver/xbox/xbdevice.cpp sets SSE flush-to-zero, as the Xbox driver does
+        // and src/renderware/driver/xbox/xbdevice.c sets SSE flush-to-zero, as the Xbox driver does
         unsigned cw;
         __control87_2(_PC_24, _MCW_PC, &cw, 0);
         _controlfp(_DN_FLUSH, _MCW_DN);

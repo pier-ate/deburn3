@@ -3,8 +3,6 @@
 #pragma once
 #include <xtl.h>
 
-typedef struct _D3DVECTOR { float x, y, z; } D3DVECTOR;
-
 struct XGVECTOR3 : public D3DVECTOR {
     XGVECTOR3() {}
     XGVECTOR3(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
