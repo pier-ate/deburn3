@@ -37,7 +37,7 @@ struct SFxList
     SFxParticle   *items;               // +0x00
     unsigned short end;                 // +0x04 how many it can hold
     unsigned short start;               // +0x06 how many it holds (the first free one)
-    int            m_08;                // +0x08 never used
+    int            pad08;               // +0x08
 };
 
 void StartScreenFlash(CScreenFlash *t);       // 0x188720 (t in EAX) starts the bluish white flash

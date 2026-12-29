@@ -60,7 +60,7 @@ struct CWheelRec
     int            m_skid;              // +0x90 CSkidTrail::skid
     float          m_skidTime;          // +0x94 CSkidTrail::time
     char           pad98[8];
-    unsigned char  m_smoke, m_dust, m_dirt, m_A3;       // +0xA0 how much of each the wheel throws up; m_A3 is never used
+    unsigned char  m_smoke, m_dust, m_dirt, padA3;      // +0xA0 how much of each the wheel throws up
     // +0xA4 the part of a puff carried over to the next frame: smoke, dust, dirt and the ground's fourth kind
     char           m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;
     char           padA8[8];

@@ -149,7 +149,7 @@ struct STrackMaterialA
 
 // FUNCTION: 0x000393c0 ?SetType@CInstancedMesh@@QAEXPAH@Z
 // Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawMeshPartsA 0x1AD510,
-// CMeshRenderer::RenderGroup 0x1AD050). The kinds 6, 7, 8 and 10 have no name: what they look like is not known (ETrackMaterial).
+// CMeshRenderer::RenderGroup 0x1AD050). ETrackMaterial says what the kinds look like.
 // Must stay: each case and each arm sends its constant itself, and `target` in the camera's case comes first.
 void CInstancedMesh::SetType(int *t)
 {
@@ -157,7 +157,7 @@ void CInstancedMesh::SetType(int *t)
     type = t;
     const CVec4 &env = g_environment.m_lightColour;
     switch (*t) {
-    case 7: {
+    case TRACKMATERIAL_TINTED_FLAT: {
         CVec4 vc, pc;
         vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
         CVec4 e = env * ty->a;
@@ -198,7 +198,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 10: {
+    case TRACKMATERIAL_TEXTURE_LIGHT: {
         CVec4 pc;
         CVec4 e = env;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
@@ -207,7 +207,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 6: {
+    case TRACKMATERIAL_TEXTURE_ALPHA: {
         CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(g_graphicsManager.m_trackVS);
@@ -226,7 +226,7 @@ void CInstancedMesh::SetType(int *t)
         return;
     case TRACKMATERIAL_NONE:
         return;
-    case 8: {
+    case TRACKMATERIAL_INSTANCE_COLOUR: {
         CVec4 pc;
         RwXbSetVertexShader(g_graphicsManager.m_trackKind8VS);
         if (ty->flags & 0x18) {
@@ -412,8 +412,9 @@ struct STrackMaterialB
 struct SRgba { float x, y, z, w; };
 
 // FUNCTION: 0x0003a3c0 ?SetTypeB@CInstancedMesh@@QAEXPAH@Z
-// The simpler SetType, for the environment cube map and the garage: fewer kinds have shaders of their own, only kind 10 gets the
-// colour of the light, and there is no alpha test. The scroll constant must be built and sent in each arm of the flag test.
+// The simpler SetType, for the environment cube map and the garage: fewer kinds have shaders of their own, only
+// TRACKMATERIAL_TEXTURE_LIGHT gets the colour of the light, and there is no alpha test. The scroll constant must be built and
+// sent in each arm of the flag test.
 void CInstancedMesh::SetTypeB(int *typeRecord)
 {
     STrackMaterialB *rec = (STrackMaterialB *)typeRecord;
@@ -427,7 +428,7 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
         RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
         g_2dBoundTexture = NULL;
         return;
-    case 10: {
+    case TRACKMATERIAL_TEXTURE_LIGHT: {
         CVec4 envColor = g_environment.m_lightColour;
         CVec4 psConst;
         psConst.x = envColor.x;
@@ -444,7 +445,7 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
         RwXbSetVertexShader(g_graphicsManager.m_trackVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackPS);
         break;
-    case 6: {
+    case TRACKMATERIAL_TEXTURE_ALPHA: {
         CVec4 psConst;
         psConst.x = 0.0f;
         psConst.y = 0.0f;

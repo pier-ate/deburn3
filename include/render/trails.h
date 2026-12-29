@@ -53,7 +53,7 @@ struct CParticleRing
     CParticle *segs;               // +0x00
     int             count;              // +0x04
     int             next;               // +0x08 written backwards
-    int             m_0c;               // +0x0C never used
+    char            pad0C[4];           // +0x0C nothing touches it
     float           m_10;               // +0x10 set to 1; nothing reads it
     float           life;               // +0x14 how long a particle lives; AddParticle does not overwrite a younger one
     float           lastTime;           // +0x18 when the newest began

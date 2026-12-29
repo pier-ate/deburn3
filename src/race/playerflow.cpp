@@ -491,11 +491,18 @@ __declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_cameraPausedB
 // The record table g_cameraBufferBytes points at (the race camera data block): the keys at +0x990.
 struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 
+// Bits 10 and 11 of CCamKey::flags as Tick takes them; 0 leaves things as they are.
+enum ECamKeyPause
+{
+    CAMKEYPAUSE_STOP  = 1,
+    CAMKEYPAUSE_GO_ON = 2
+};
+
 // FUNCTION: 0x00167940
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
 // cursor into the keys of the replay clip and, while g_gameRunning (0x4A4B90) is set, advances the two clocks.
-// Such a key sets g_cameraPausedByKey (its `mode` 1) or clears it (2), but nothing reads that flag.
+// Such a key sets or clears g_cameraPausedByKey (ECamKeyPause), but nothing reads that flag.
 void CB3PlayerCameraManager::Tick(float dt)
 {
     if (!m_live)
@@ -517,10 +524,10 @@ void CB3PlayerCameraManager::Tick(float dt)
         unsigned flags = ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].flags;
         if ((flags & 0x80000000) == 0x80000000
             && m_time >= ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].time) {
-            unsigned mode = flags >> 10 & 3;    // 1 = stop, 2 = go on; see above
-            if (mode == 1)
+            unsigned mode = flags >> 10 & 3;    // ECamKeyPause
+            if (mode == CAMKEYPAUSE_STOP)
                 g_cameraPausedByKey = true;
-            else if (mode == 2)
+            else if (mode == CAMKEYPAUSE_GO_ON)
                 g_cameraPausedByKey = false;
             m_keyCursor++;
         }

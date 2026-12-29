@@ -44,6 +44,18 @@ enum EAwardKind
     AWARDKIND_TEXT_BOX     = 24         // only a text of the small message bar: may take several lines (hud/hudscore.cpp)
 };
 
+// The level of a takedown (PlayTakedown, PlayTakedownHit): how many cars at once, in the order of the messages from
+// AWARD_DOUBLE_TAKEDOWN and AWARD_AFTERTOUCH_TAKEDOWN on. In a World Tour Road Rage the takedowns beyond the third target count
+// as levels too.
+enum ETakedownLevel
+{
+    TAKEDOWNLEVEL_SINGLE   = 0,
+    TAKEDOWNLEVEL_DOUBLE   = 1,
+    TAKEDOWNLEVEL_TRIPLE   = 2,
+    TAKEDOWNLEVEL_FOUR_WAY = 3,
+    TAKEDOWNLEVEL_TOTAL    = 4
+};
+
 // One of the sound player's voices, looped or not (the same object as audio/soundparams.h's CVoice).
 struct CSfxVoice
 {

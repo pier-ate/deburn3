@@ -19,10 +19,10 @@ struct SEnvFog
     CVec4 m_colour;                     // +0x00 rgb, 0..1 (Render_Begin 0x38D10)
     float m_end;                        // +0x10
     float m_range;                      // +0x14 above 0 there is fog
-    float m_18;                         // +0x18 never used
+    float pad18;                        // +0x18 only copied with the rest; 0 in the file of every track
     float m_sunKeyValue;                // +0x1C the third value of the sun keys (g_envSunKeys), probably a scale
     float m_flareAlpha;                 // +0x20 of the sun flare
-    float m_24, m_28, m_2C;             // +0x24 never used
+    float pad24, pad28, pad2C;          // +0x24 only copied too; 0, 0 and 1 in every file
 };
 
 // The sun and the light at one place of the track (0x40 bytes, array at +0xB0).

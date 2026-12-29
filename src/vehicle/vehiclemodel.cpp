@@ -1160,7 +1160,7 @@ bool __stdcall IsRoadPlaceFree(CRacer *self, int segment, short node)
 
 // FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
 // Goes from lane to lane across the road, starting beside `node`, to the first where a car may be put back (by the node's
-// flags: one of the PUTBACK_ bits, and neither of kind NODEKIND_BLOCKED nor 7, a kind that has no name here) and no other racer
+// flags: one of the PUTBACK_ bits, and neither of kind NODEKIND_BLOCKED nor 7, a kind that no track has) and no other racer
 // is. False if there is none. `flag` is g_raceState.roadDirection and picks the side it goes to.
 // In the loop every node is read through Node(n); no local for the node array. Must stay `inline`;
 // probably it was written in the class in a header.

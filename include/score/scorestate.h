@@ -80,7 +80,7 @@ struct CB3FinishedScore
     const int   *takedownTargets;       // +0x80 three takedown counts, 0 for none
     int          crashDamage;           // +0x84 dollars, -1 before the crash
     int          carsCrashed;           // +0x88 -1 before the crash
-    int          crashMultiplier;       // +0x8C 1, 2, 4 or -2 (= half); 0 while it is not known
+    int          crashMultiplier;       // +0x8C ECrashMultiplier (fx/fxtypes.h), 1 = none; 0 while it is not known
     int          cashBonus;             // +0x90
     unsigned char crashPickups;         // +0x94 1 = half, 2 = double, 4 = four times, 8 = score stealer
     bool         scoreStolen;           // +0x95 the racer took a score stealer
@@ -257,6 +257,7 @@ enum EAward
     AWARD_TARGET_ELIMINATED     = 0x85,
     AWARD_ELIMINATED            = 0x86,
     AWARD_RAGEBREAKER_AVAILABLE = 0x87,
+    AWARD_RACER_ELIMINATED      = 0x88, // probably: the text with this place in the order (0x893) says so; nothing gives it
     AWARD_6TH_ELIMINATED        = 0x89, // to 0x8C, 3rd PLACE ELIMINATED
     AWARD_ON_YOUR_TAIL          = 0x8D,
     AWARD_LOSING_HIM            = 0x8E,

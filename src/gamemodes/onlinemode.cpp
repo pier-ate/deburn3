@@ -591,18 +591,18 @@ static __forceinline int GmMultiplierKind(unsigned char ours, unsigned char thei
     return (ours & CRASHPICKUP_DOUBLE) == CRASHPICKUP_DOUBLE ? CRASHFACTOR_DOUBLE : CRASHFACTOR_NONE;
 }
 
-// The crash score: damage and bonus times the multiplier, of which -2 stands for a half.
+// The crash score: damage and bonus times the multiplier (ECrashMultiplier).
 static __forceinline int GmBreakerScale(int damage, int multiplier, int bonus)
 {
     int score = damage + bonus;
     switch (multiplier) {
-    case 4:
+    case CRASHMULTIPLIER_FOUR:
         score = (int)((float)score * 4.0f);
         break;
-    case 2:
+    case CRASHMULTIPLIER_DOUBLE:
         score = (int)((float)score * 2.0f);
         break;
-    case -2:
+    case CRASHMULTIPLIER_HALF:
         score = (int)((float)score * 0.5f);
         break;
     }

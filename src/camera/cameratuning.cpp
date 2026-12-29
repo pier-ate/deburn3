@@ -653,14 +653,15 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     ext.y = ext.x / aspect;
     ext.z = nearDistance;
     CVec4 seg[2];
-    // The four corners of the picture, one after the other: a change of sign each.
+    // The four corners of the picture, one after the other: a change of sign each (the camera's x points to the left).
+    enum { CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT };
     for (int i = 0; i < 4; i++) {
         switch (i) {
-        case 1:
-        case 3:
+        case CORNER_TOP_RIGHT:
+        case CORNER_BOTTOM_LEFT:
             ext.x = 0.0f - ext.x;
             break;
-        case 2:
+        case CORNER_BOTTOM_RIGHT:
             ext.y = 0.0f - ext.y;
             break;
         }

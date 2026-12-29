@@ -2571,12 +2571,12 @@ static __forceinline void PointAlongEdge(CVec4 *out, const CVec4 *p, int from, i
     *out = Vec4Add(dir * dist, p[from]);
 }
 
-// The node `step` nodes on from `node` on the segment's track: wrapped on a loop, else held at the ends.
-static __forceinline unsigned short StepNode(CRoadSeg *seg, unsigned short node, short step)
+// The node `count` nodes on from `node` (back, if negative) on the segment's track: wrapped on a loop, else held at the ends.
+static __forceinline unsigned short StepNode(CRoadSeg *seg, unsigned short node, short count)
 {
-    if (step == 0)
+    if (count == 0)
         return node;
-    int n = node + step;
+    int n = node + count;
     if (seg->m_track->m_loops)
         return (n + seg->m_track->m_count) % seg->m_track->m_count;
     return Clamp(n, 0, seg->m_track->m_count - 1);

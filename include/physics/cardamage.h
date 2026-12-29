@@ -67,6 +67,14 @@ enum EHingeAxis
     HINGE_Z = 2
 };
 
+// The wheels of a car or truck, as in SCarPartModel::wheelRest and CCarFields::m_wheels: the front ones; then the rear ones in pairs, again
+// the right one (even number) first.
+enum ECarWheel
+{
+    CARWHEEL_FRONT_RIGHT = 0,
+    CARWHEEL_FRONT_LEFT  = 1
+};
+
 // SCarDamage::level.
 enum EDamageLevel
 {

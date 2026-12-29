@@ -497,14 +497,14 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         steer = AxisAlignedRotation(g_axisY, 0.0f - driver->m_steerSin);
         for (int j = 0; j < model->numWheels; j++) {
             DRAW_POSE->wheelSpinRate[j] = driver->m_speed * inv;
-            // Must stay stored once after the switch, not in each arm. The front wheels (0 and 1) also steer.
+            // Must stay stored once after the switch, not in each arm. The front wheels also steer.
             CMatrix wheel;
             switch (j) {
-            case 0:
-                wheel = (spinA * steer) * model->wheelRest[0];
+            case CARWHEEL_FRONT_RIGHT:
+                wheel = (spinA * steer) * model->wheelRest[CARWHEEL_FRONT_RIGHT];
                 break;
-            case 1:
-                wheel = (spinB * steer) * model->wheelRest[1];
+            case CARWHEEL_FRONT_LEFT:
+                wheel = (spinB * steer) * model->wheelRest[CARWHEEL_FRONT_LEFT];
                 break;
             default:
                 if (j % 2 == 0)

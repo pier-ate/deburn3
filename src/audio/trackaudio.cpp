@@ -895,8 +895,8 @@ void CTrackAudio::Update()
             active = false;
             carWrecked = true;
         }
-        const CQuat &cameraQuat = *(const CQuat *)g_playerFlows[playerIdx].m_pose.m_orientation;
-        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraQuat, *(const CVec4 *)(&cameraQuat + 1));   // the pose's m_position; must be read so
+        const CQuatPos &cameraPose = *(const CQuatPos *)g_playerFlows[playerIdx].m_pose.m_orientation;     // and its m_position
+        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraPose.rot, cameraPose.pos);
     }
     m_clockNotNormal = g_clockState != CLOCKSTATE_NORMAL;
     UpdateHornLoop();

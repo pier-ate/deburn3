@@ -215,11 +215,11 @@ public:
         CMusicPreset   m_soundtrack;    // +0x4E4 the soundtrack played
         struct
         {
-            int        m_4e4;
+            char       pad4E4[4];       // the other members only by m_soundtrack
             unsigned   m_numSongs;      // +0x4E8 number of songs
-            char       m_4ec[0x538 - 0x4EC];
+            char       pad4EC[0x538 - 0x4EC];
             bool       m_useStream;     // +0x538 0 = the DirectSound stream (m_stream), 1 = m_streamObj
-            char       m_539[3];
+            char       pad539[3];
         };
     };
     CAudioStream  *m_streamObj;         // +0x53C

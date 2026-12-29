@@ -93,39 +93,39 @@ bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out);
 bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // FUNCTION: 0x00173790 ?GetFwdFrac@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
-// How far along the road `ctx` is between node `idx` and the next, 0..1. A and B are the edges of the road at the first node, C
-// and D at the second: the result is the t of the point A + s*u + t*v + s*t*g (u = B-A, v = C-A, g = A-B-C+D), found with a
-// quadratic equation. Where the road narrows to a point at a node it is a triangle, and a ratio of cross products does.
-// Where it widens from a point (A == B) the result runs the wrong way, 1 at the first node and 0 at the second: probably a mistake
-// of the original.
+// How far along the road `ctx` is between node `idx` and the next, 0..1. The road between the two has four corners, its left and right edge at
+// this node and at the next. The result is the t of the point leftHere + s*u + t*v + s*t*g (u = rightHere - leftHere, v = leftNext -
+// leftHere, g = leftHere - rightHere - leftNext + rightNext), found with a quadratic equation. Where the road narrows to a point at a
+// node it is a triangle, and a ratio of cross products does. Where it widens from a point (at this node) the result runs the wrong way,
+// 1 at the first node and 0 at the second: probably a mistake of the original.
 // All arms must use the same four locals a, b, c, d (their meaning differs per arm) and RoadCrossAdd for the sum.
 float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
     const CAILaneLink *links = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
-    unsigned short ptA = links[0].m_a, ptB = links[0].m_b, ptC = links[1].m_a, ptD = links[1].m_b;
-    CVec2 A, B, C, D, pos;
-    A.x = pts[ptA].x; A.y = pts[ptA].z;
-    B.x = pts[ptB].x; B.y = pts[ptB].z;
-    C.x = pts[ptC].x; C.y = pts[ptC].z;
-    D.x = pts[ptD].x; D.y = pts[ptD].z;
+    unsigned short ptLeftHere = links[0].m_a, ptRightHere = links[0].m_b, ptLeftNext = links[1].m_a, ptRightNext = links[1].m_b;
+    CVec2 leftHere, rightHere, leftNext, rightNext, pos;
+    leftHere.x = pts[ptLeftHere].x; leftHere.y = pts[ptLeftHere].z;
+    rightHere.x = pts[ptRightHere].x; rightHere.y = pts[ptRightHere].z;
+    leftNext.x = pts[ptLeftNext].x; leftNext.y = pts[ptLeftNext].z;
+    rightNext.x = pts[ptRightNext].x; rightNext.y = pts[ptRightNext].z;
     pos.x = ((const CVec4 *)ctx)->x; pos.y = ((const CVec4 *)ctx)->z;
     CVec2 a, b, c, d;
-    if (ptC == ptD) {
-        a = pos - A;                    // p
-        b = B - A;                      // the long edge
-        c = C - A;                      // the side
+    if (ptLeftNext == ptRightNext) {
+        a = pos - leftHere;             // p
+        b = rightHere - leftHere;       // the long edge
+        c = leftNext - leftHere;        // the side
         return RoadCross(a, b) / RoadCross(c, b);
-    } else if (ptA == ptB) {
-        a = pos - C;
-        b = D - C;
-        c = A - C;
+    } else if (ptLeftHere == ptRightHere) {
+        a = pos - leftNext;
+        b = rightNext - leftNext;
+        c = leftHere - leftNext;
         return RoadCross(a, b) / RoadCross(c, b);
     } else {
-        a = A - B - C + D;              // g
-        b = pos - A;                    // p
-        c = B - A;                      // u
-        d = C - A;                      // v
+        a = leftHere - rightHere - leftNext + rightNext;    // g
+        b = pos - leftHere;             // p
+        c = rightHere - leftHere;       // u
+        d = leftNext - leftHere;        // v
         float coefA = RoadCross(a, d);
         float coefB = RoadCrossAdd(RoadCross(b, a), c, d);
         float coefC = RoadCross(b, c);

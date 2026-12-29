@@ -30,16 +30,20 @@ enum EMeshRange
     MESHRANGE_NEAR = 1,                 // only up to the near distance: the detailed mesh
     MESHRANGE_FAR  = 2                  // only beyond it: the coarse mesh
 };
-// The kind of a material, the first number of its type record (SetType chooses the shaders by it). 6, 7, 8 and 10 have
-// shaders of their own too; what makes them different on the screen is not known.
+// The kind of a material, the first number of its type record (SetType chooses the shaders by it). The names of 6, 7, 8
+// and 10 say what their pixel shaders do (render/shaderdata.inc).
 enum ETrackMaterial
 {
-    TRACKMATERIAL_TINTED        = 1,    // tinted by the light of the place
-    TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, probably by the direction it is seen from (its shader gets the camera's row 0, to the left)
-    TRACKMATERIAL_SCREEN        = 3,    // with the picture of the scene as second texture, fixed to the screen
-    TRACKMATERIAL_LINES         = 4,    // thin dark lines without a texture, blended in (not added); probably cables
-    TRACKMATERIAL_NONE          = 5,    // nothing is set
-    TRACKMATERIAL_24_BYTE       = 9     // its vertices have 24 bytes
+    TRACKMATERIAL_TINTED          = 1,  // tinted by the light of the place
+    TRACKMATERIAL_CAMERA_TINTED   = 2,  // the same, probably by the direction it is seen from (its shader gets the camera's row 0, to the left)
+    TRACKMATERIAL_SCREEN          = 3,  // with the picture of the scene as second texture, fixed to the screen
+    TRACKMATERIAL_LINES           = 4,  // thin dark lines without a texture, blended in (not added); probably cables
+    TRACKMATERIAL_NONE            = 5,  // nothing is set
+    TRACKMATERIAL_TEXTURE_ALPHA   = 6,  // like a plain one, but its alpha comes from the texture
+    TRACKMATERIAL_TINTED_FLAT     = 7,  // tinted like 1, but with the same alpha everywhere
+    TRACKMATERIAL_INSTANCE_COLOUR = 8,  // the texture times the colour of the instance: its vertices have no colour
+    TRACKMATERIAL_24_BYTE         = 9,  // its vertices have 24 bytes
+    TRACKMATERIAL_TEXTURE_LIGHT   = 10  // the light of the place is added where the texture's alpha lets it
 };
 // The flags of a type record that set render states.
 enum ETrackMaterialFlag

@@ -285,7 +285,7 @@ struct CAmbientSlots
     bool IsAnyAudible();                // 0x00146480 (this=EAX)
     void ReleaseAll();                  // 0x00146280 (this=EAX)
 
-    char          m_00[8];              // +0x00 never used
+    char          pad00[8];             // +0x00 nothing touches it
     unsigned     m_randA, m_randB;     // +0x08 g_trafficSoundRandom's two seeds
     // The tuning values, under their names in Sound/Traffic.cfg.
     float         m_busVolume, m_lorryVolume, m_vanVolume, m_carVolume;                         // +0x10

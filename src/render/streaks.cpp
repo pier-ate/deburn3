@@ -182,9 +182,9 @@ void CParticleType::DrawList(CParticleRing *list)
     float t, spinAngle;                 // t: third LerpCall argument of every arm; spinAngle: of the four spinning modes
     SRenderView *view = (SRenderView *)g_graphicsManager.m_currentView;
     RwCamera *cam = view->camera;
-    // m_texProjMatrix. ONLY-MATCHING: by its offset (the member's name turns a product further down round), and an assignment, not
+    // ONLY-MATCHING: by its offset (the member's name turns a product further down round), and an assignment, not
     // an initialiser (world too).
-    proj = *(CMatrix *)((char *)&g_graphicsManager + 0x620);
+    proj = *(CMatrix *)((char *)&g_graphicsManager + offsetof(CGraphicsManager, m_texProjMatrix));
     CVec2 viewWindow = *(const CVec2 *)&g_graphicsManager.m_viewWindowX;
     CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
     float invX = inv2.x;
@@ -280,7 +280,7 @@ void CParticleType::DrawList(CParticleRing *list)
             off[2].y = halfSize.y;
             off[3].x = halfSize.x;
             off[3].y = 0.0f - halfSize.y;
-            world = *(CMatrix *)((char *)&g_graphicsManager + 0x500);   // m_viewMatrix; ONLY-MATCHING: as proj above
+            world = *(CMatrix *)((char *)&g_graphicsManager + offsetof(CGraphicsManager, m_viewMatrix));    // ONLY-MATCHING: as proj above
 
             __m128 rot[4];                      // corner directions (PARTICLEMODE_LIT_PER_CORNER) or lobes (PARTICLEMODE_FLICKER)
             CVec4 *cornerDirs = (CVec4 *)rot;

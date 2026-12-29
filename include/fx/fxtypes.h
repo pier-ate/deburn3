@@ -11,6 +11,14 @@ enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLI
 #include "core/inobject.h"
 #define g_crashScore IN_OBJECT(g_world, 0x12b260, CB3CrashScore *)  // 0x00739C60
 
+// CRacerEndBlock::crashMultiplier and the last argument of CrashScoreScale: what the multiplier pickups do to a crash's money. Any
+// other value (1 is what the scores set) changes nothing.
+enum ECrashMultiplier
+{
+    CRASHMULTIPLIER_HALF   = -2,        // the heartbreaker
+    CRASHMULTIPLIER_DOUBLE = 2,
+    CRASHMULTIPLIER_FOUR   = 4
+};
 int CrashScoreScale(int b, int a, int multiplier);     // 0x0017DCA0 (a=EAX, multiplier=ECX, b=EDX)
 int MultiplierKind(const CB3CrashScore *state, unsigned char pickups, unsigned char partnerPickups);   // 0x0017DC40 (AL, CL, state=EDX)
 void CrashScoreHit(char *player, char *car, CB3CrashScore *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)

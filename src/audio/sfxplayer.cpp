@@ -435,7 +435,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
     case AWARD_SPEED_UP:                // never reached: this message is of the kind BAD_NEWS (g_awardRowTab), which returns above
         PlaySpeedUp();
         return;
-    case 0x88:                          // has no message in g_awardRowTab
+    case AWARD_RACER_ELIMINATED:        // has no message in g_awardRowTab
         SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
         g_engineDuckTime = g_worldTime + 0.5f;
@@ -487,19 +487,19 @@ void CSfxPlayer::PlayTakedownHit(int level)
 {
     float pitch;
     switch (level) {
-    case 0:
+    case TAKEDOWNLEVEL_SINGLE:
         pitch = 1.0f;
         break;
-    case 1:
+    case TAKEDOWNLEVEL_DOUBLE:
         pitch = 1.12246f;
         break;
-    case 2:
+    case TAKEDOWNLEVEL_TRIPLE:
         pitch = 1.18921f;
         break;
-    case 3:
+    case TAKEDOWNLEVEL_FOUR_WAY:
         pitch = 1.25992f;
         break;
-    case 4:
+    case TAKEDOWNLEVEL_TOTAL:
         pitch = 1.41421f;
         break;
     }
@@ -587,19 +587,19 @@ void CSfxPlayer::PlayTakedown(int level)
 {
     float pitch = 1.0f;
     switch (level) {
-    case 0:
+    case TAKEDOWNLEVEL_SINGLE:
         pitch = 1.0f;
         break;
-    case 1:
+    case TAKEDOWNLEVEL_DOUBLE:
         pitch = 1.12246f;
         break;
-    case 2:
+    case TAKEDOWNLEVEL_TRIPLE:
         pitch = 1.18921f;
         break;
-    case 3:
+    case TAKEDOWNLEVEL_FOUR_WAY:
         pitch = 1.25992f;
         break;
-    case 4:
+    case TAKEDOWNLEVEL_TOTAL:
         pitch = 1.41421f;
         break;
     case 99:

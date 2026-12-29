@@ -317,26 +317,26 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     float hi = kThirty;
     float fov;                          // first how far ahead the camera stands, then the field of view
     ClampInto(fov, car->m_speed * entry->m_passTime * 1.5f, krImpactLeastAhead, hi);   // must not be ClampF
-    switch (m_impactShot) {             // the four places are taken in turn: no names
-    case 0:
+    switch (m_impactShot) {             // in the car's frame, where +x is its left side
+    case IMPACTSHOT_LEFT:
         pos.x = 11.0f;
         pos.y = 5.2f;
         pos.z = fov * 0.25f;
         fov = krShotAFov;
         break;
-    case 1:
+    case IMPACTSHOT_BEHIND:
         pos.x = krShotAEyeRange;
         pos.y = 5.5f;
         pos.z = -8.0f;
         fov = 45.0f;
         break;
-    case 2:
+    case IMPACTSHOT_RIGHT:
         pos.x = -11.0f;
         pos.y = 5.2f;
         pos.z = fov;
         fov = krShotAFov;
         break;
-    case 3:
+    case IMPACTSHOT_AHEAD:
         pos.x = krShotAEyeRange;
         pos.y = 5.5f;
         pos.z = fov;

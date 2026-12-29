@@ -100,7 +100,8 @@ void CB3OnlineTurnBasedCrashLogic::Construct()
 bool CB3OnlineTurnBasedCrashLogic::Prepare()
 {
     m_state = MODE_STATE_LAUNCH;
-    if (COnlineStateMode::m_state == 0)
+    // The base's field is no state here but the address of the memory for a car model, 0 = none yet; m_state is the state.
+    if (!COnlineStateMode::m_state)
         COnlineStateMode::m_state = AcquireForOwner(&g_memoryManager.m_menuCarModels[1].busy, &g_memoryManager.m_splitCarModels[1].busy, &g_memoryManager.m_raceCarModels[1].busy);
     if (m_modelBuffer2 == 0)
         m_modelBuffer2 = AcquireForOwner(&g_memoryManager.m_globeData.busy, &g_memoryManager.m_splitCarModels[2].busy, &g_memoryManager.m_raceCarModels[2].busy);

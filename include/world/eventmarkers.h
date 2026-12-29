@@ -116,7 +116,7 @@ struct CEventPlaces
     CScoreGate   m_splitMarkers[12];    // +0x260 the checkpoints
     CB3CrashModePickupStruct *m_pickups;    // +0x3E0 (an offset in the file, like the next)
     CB3CrashModeRampStruct   *m_ramps;      // +0x3E4
-    int          m_3E8;                 // +0x3E8 never used
+    int          pad3E8;                // +0x3E8 5 in every event's data, but nothing reads it
     int          m_numChecks;           // +0x3EC
     int          m_numFinishes;         // +0x3F0
     int          m_numSplitMarkers;     // +0x3F4

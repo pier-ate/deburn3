@@ -157,8 +157,8 @@ void CDspFilter::Commit()
     b.p.data = &b.value;
     b.p.effect = v->m_index;
     b.p.size = 4;
-    unsigned phase = v->m_count % v->m_period;
-    if (phase == 0) {
+    unsigned sinceSend = v->m_count % v->m_period;      // calls since the last one that sent
+    if (sinceSend == 0) {
         b.value = *(MATCH_VOLATILE int *)&m_param[4];   // MATCH_VOLATILE: see above
         b.p.offset = 0x20;
         RwDspPushParam(v->m_effects, &b.p);

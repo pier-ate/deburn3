@@ -144,6 +144,15 @@ enum ECrashShot                         // CB3CrashCameraDirector::m_shotState: 
     CRASHSHOT_FOLLOWING    = 6          // it moves with the car
 };
 
+// CB3CrashCameraDirector::m_impactShot: where GetRigImpact puts the camera, seen from the car. Each shot takes the next one.
+enum EImpactShot
+{
+    IMPACTSHOT_LEFT   = 0,              // well to the left and a little ahead
+    IMPACTSHOT_BEHIND = 1,
+    IMPACTSHOT_RIGHT  = 2,              // well to the right and further ahead
+    IMPACTSHOT_AHEAD  = 3
+};
+
 // Films a crash, one per player. In a crash event it goes from car to car while the crash goes on (UpdateCrashMode); after a crash in
 // another event it stays with the player's car and looks for the side that shows most (UpdateCrash).
 struct CB3CrashCameraDirector
@@ -157,7 +166,7 @@ struct CB3CrashCameraDirector
     float        m_elapsed;              // +0x18 seconds since Start; 0 = the first frame
     float        m_timeLeft;              // +0x1C seconds this shot stays at least
     int          m_numShots;              // +0x20
-    int          m_impactShot;              // +0x24 the next of GetRigImpact's four places
+    int          m_impactShot;              // +0x24 EImpactShot: the next one
     int          m_flowIndex;              // +0x28 the player's number: of the flow, the record and the world stream
     int          m_shotState;              // +0x2C ECrashShot
     bool         m_insideVehicle;              // +0x30 the camera was inside a vehicle once; it then stays further away

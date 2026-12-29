@@ -1561,13 +1561,13 @@ static __forceinline void SetCrashMultiplier(CRacerEndBlock *e, int kind)
         e->crashMultiplier = 1;
         break;
     case CRASHFACTOR_FOUR:
-        e->crashMultiplier = 4;
+        e->crashMultiplier = CRASHMULTIPLIER_FOUR;
         break;
     case CRASHFACTOR_DOUBLE:
-        e->crashMultiplier = 2;
+        e->crashMultiplier = CRASHMULTIPLIER_DOUBLE;
         break;
     case CRASHFACTOR_HALF:
-        e->crashMultiplier = -2;
+        e->crashMultiplier = CRASHMULTIPLIER_HALF;
         break;
     }
 }
@@ -1588,14 +1588,14 @@ static __forceinline int SoloMultiplierKind(unsigned char a)
 static __forceinline int ScaleInline(int cash, int multiplier, int damage)
 {
     int r = cash + damage;
-    switch (multiplier) {                       // CB3FinishedScore::crashMultiplier: -2 is a half
-    case 4:
+    switch (multiplier) {                       // CB3FinishedScore::crashMultiplier
+    case CRASHMULTIPLIER_FOUR:
         r = (int)((float)r * 4.0f);
         break;
-    case 2:
+    case CRASHMULTIPLIER_DOUBLE:
         r = (int)((float)r * 2.0f);
         break;
-    case -2:
+    case CRASHMULTIPLIER_HALF:
         r = (int)((float)r * 0.5f);
         break;
     }

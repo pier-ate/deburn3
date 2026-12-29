@@ -8,14 +8,16 @@
 #include "core/inobject.h"
 #include "core/vec4.h"
 
-// The kind of a node: the low three bits of CRoadNode::m_flags. Other values are ordinary road, though no car is
-// put back on one of kind 7 (0x18E2F0).
+// The kind of a node: the low three bits of CRoadNode::m_flags. 0 and 2 are ordinary road (2 is as rare as 3: about 100 nodes each in
+// all the tracks' files, against more than 40000 each of 0 and 1). No track has 6 or 7, though 0x18E2F0 asks for 7 and would put no
+// car back there.
 enum ENodeKind
 {
     NODEKIND_ONCOMING_1 = 1,            // the oncoming lanes; what tells the two kinds apart is not known
     NODEKIND_ONCOMING_3 = 3,
-    NODEKIND_RESTRICTED = 4,            // to be used only with permission (CAIPlanner::m_restrictedAllowed)
-    NODEKIND_BLOCKED    = 5,            // nobody can drive here
+    NODEKIND_RESTRICTED = 4,            // a strip beside the lanes, typically 3 m wide; to be used only with permission
+                                        // (CAIPlanner::m_restrictedAllowed)
+    NODEKIND_BLOCKED    = 5,            // nobody can drive here; most are the 50 m on either side of the road
     NODEKIND_MASK       = 7
 };
 

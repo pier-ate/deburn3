@@ -78,7 +78,8 @@ struct CAIProfileRec
     char          pad00[0x10];
     float         m_latestWeights[16];  // +0x10 where the latest time lies between the checkpoint's two times
     float         m_earliestWeights[16]; // +0x50 the same for the earliest time
-    unsigned char m_aggression, m_maxAggression, m_aggressionGain, m_catchupEnd, m_94;   // +0x90; m_94 is never used
+    unsigned char m_aggression, m_maxAggression, m_aggressionGain, m_catchupEnd;     // +0x90
+    signed char   pad94;                // +0x94 -2, -1, 1 or 2 in the tracks' files, but nothing reads it
     signed char   m_difficultyType;
     unsigned char m_flags, m_difficulty;
 };
