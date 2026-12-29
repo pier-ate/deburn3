@@ -16,9 +16,10 @@ struct LobbyApiT;
 // what a handler / list callback / request callback receives
 typedef struct LobbyApiEventT
 {
-    int iId;                    // +0x00 request id (LobbyApiRequest's result), 0 for unsolicited events
+    int iId;                    // +0x00 request id (LobbyApiRequest's result), 0 for unsolicited events (but the first request's id is 0 too)
     int iKind;                  // +0x04 0 each message of the server, 1 chat, 2 list changed, 3 connection ('conn' / 'disc'),
-                                //       4 news from the server ('move', 'user', 'game', 'play', ..), 5 once per LobbyApiUpdate
+                                //       4 news from the server ('move', 'user', 'game', 'play', ..), 5 each LobbyApiUpdate while
+                                //       the state is not 'offl'
     int iCmd;                   // +0x08 4cc ('ping', 'conn', 'disc', 'move', ...) or the list slot (kind 2)
     int iArg;                   // +0x0C a reply: 0 or the 4cc of the error; 'disc': the reason; chat: its flags; -1 = ping timeout
     void *pData;                // +0x10 tag record / LobbyListT * / room name
@@ -111,12 +112,13 @@ typedef struct LobbyApiT
     int iLastTick;                          // +0x10 tick of the previous LobbyApiUpdate
     unsigned int uPingTime;                 // +0x14 next server ping tick (LobbyApiPingDone 0x215EB0), 0 = off
     int iPingResult;                        // +0x18 last ping of EA's server in ms, -1 none
-    int iPingTries;                         // +0x1C
-    int iPingIndex;                         // +0x20 the user of list slot 1 whose ping LobbyApiUpdatePing asks for next
-    int iConnectTimeout;                           // +0x24 ms to connect in: 120000, or LobbyApiConnect's last argument
+    int iPingTries;                         // +0x1C pings of EA's server in a row that failed
+    int iPingIndex;                        // +0x20 the user of list slot 1 whose ping LobbyApiUpdatePing asks for next
+    int iConnectTimeout;                           // +0x24 ms to reach the redirector in: 120000, or LobbyApiConnect's last argument. From
+                                            //       the first packet on iIdleTimeout counts
     int iIdleTimeout;                         // +0x28 ms the server may be silent: 60000
     int iRequestTimeout;                         // +0x2C ms a request may wait for its answer: 30000
-    char aKey[0x10];                        // +0x30 password cipher key (empty: plain PASS)
+    char aKey[0x10];                        // +0x30 'skey' reply SKEY: the key PASS is enciphered with (empty: aMask is used)
     char aVers[0x100];                      // +0x40 VERS record (LobbyApiCreate)
     char aAutd[0x200];                      // +0x140 'autd': the last 'auth' reply
     char aPerd[0x200];                      // +0x340 'perd': the last 'pers' reply
@@ -133,8 +135,8 @@ typedef struct LobbyApiT
     int iPort;                              // +0x10A0 lobby server port (redirector '@dir' PORT)
     unsigned int uServAddr;                 // +0x10A4 lobby server address ('@dir' ADDR)
     int iPort2;                             // +0x10A8 redirector port (LobbyApiConnect; +1 for a '*' secure name)
-    int iSess;                              // +0x10AC '@dir' SESS (sent back as MASK)
-    char aMask[0x40];                       // +0x10B0 '@dir' MASK (the PASS cipher key, TagFieldSetCrypt)
+    int iSess;                              // +0x10AC '@dir' SESS (sent back as MASK when aMask was used)
+    char aMask[0x40];                       // +0x10B0 '@dir' MASK: the key for PASS while aKey is empty (TagFieldSetCrypt)
     unsigned int uAddr;                     // +0x10F0 'auth' reply ADDR (our address as the server sees it)
     unsigned int uLocalAddr;                // +0x10F4 ProtoAriesStatus 'ladr' at '@dir'
     int iMore;                              // +0x10F8 'sele' MORE (1 after 'skey')
@@ -143,9 +145,9 @@ typedef struct LobbyApiT
     int iSlots;                             // +0x1104 'sele' SLOTS
     LobbyApiHandlerT aHandler[32];          // +0x1108 message handlers (id | 0x1000 returned to the caller)
     LobbyApiReqT *pReqList;                 // +0x1288 pending requests
-    int iReqCount;                          // +0x128C pending 'ping' requests
-    int iCreate1290;                        // +0x1290 LobbyApiCreate's second argument
-    int iCreate1294;                        // +0x1294 LobbyApiCreate's third argument
+    int iReqCount;                          // +0x128C pending 'ping' requests; always 0, nothing makes any
+    int iCreate1290;                        // +0x1290 LobbyApiCreate's second argument; never read
+    int iCreate1294;                        // +0x1294 LobbyApiCreate's third argument; never read
     int iNextId;                            // +0x1298 request id counter (31 bits)
     unsigned int uServerTime;               // +0x129C server clock, seconds ('~png' REF; TagFieldGetTime(0, 0) at create)
     unsigned int uClockTick;                // +0x12A0 tick the clock was last advanced

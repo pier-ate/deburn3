@@ -1,6 +1,7 @@
 // EA online SDK: LobbySession (0x21AE50-0x21B830): the steps of connecting to the lobby server and signing in.
 // The state on top of a small stack is the step the session is in: 0 nothing, 1 connect, 2 sign in, 3 the terms of service
-// have to be accepted, 4 the questions about mail and sharing answered, 5 the account is signed in elsewhere, 6 signed in.
+// have to be accepted, 4 the questions about mail and sharing answered, 5 the sign-in was refused with 'dupl' (elsewhere the
+// server says so of a name that is taken), 6 signed in.
 // The caller does a step with LobbySessionSend.
 #ifndef EAONLINE_LOBBYSESSION_H
 #define EAONLINE_LOBBYSESSION_H

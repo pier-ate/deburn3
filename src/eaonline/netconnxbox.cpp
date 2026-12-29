@@ -308,7 +308,8 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
 // FUNCTION: 0x00214FC0 _NetConnIdleProcDirty
 // the idle callback: the steps of the sign-in (iStep). 1 waits for the network, 2 signs in to Xbox Live, 3 connects to EA's
 // server (secure sockets only), 4 registers the session's key and answers QoS probes ('+onl'), 0 nothing under way: while
-// signed in it watches the connection and measures its speed once
+// signed in it watches the connection and measures its speed once. Two mistakes of the original: a failed XNetConnect ('-gat')
+// goes on to step 3 all the same, and a connection lost in step 3 leaves the state at '+xbl', which reads as still under way
 void NetConnIdleProcDirty(void *pData, unsigned int uTick)
 {
     NetConnRefT *pRef = (NetConnRefT *)pData;

@@ -1,4 +1,4 @@
-// EA online SDK: crypto helpers: RC4-style stream cipher with an iterated key schedule, SHA-1, big-number
+// EA online SDK: crypto helpers: the RC4 stream cipher (its key can be worked in more than once), SHA-1, big-number
 // helpers on 16-bit digits (most significant digit first) and the RSA public-key operation with PKCS#1 type 2
 // padding. C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/cryptrsa.h"
@@ -11,7 +11,8 @@ unsigned int NetTick(void);      // 0x243210 (the millisecond tick, here a seed)
 #define EA_ROL(v, n) (((v) << (n)) | ((v) >> (32 - (n))))
 
 // FUNCTION: 0x00226970 EaArc4Init
-// sets the cipher's state up from the key; i must be unsigned
+// sets the cipher's state up from the key, working it in iIter times (at least once; once is the ordinary RC4); i must be
+// unsigned
 void EaArc4Init(EaArc4T *pState, const unsigned char *pKey, int iKeyLen, int iIter)
 {
     unsigned char ucJ;
@@ -376,7 +377,8 @@ static int BnFromBytes(unsigned short *pOut, int iDigits, int iBytes, const unsi
 
 // FUNCTION: 0x002271F0 EaRsaModExp
 // static; eax = modulus bytes, ecx = exponent byte count, stack = out, base, modulus length, exponent bytes:
-// out = base ^ exp mod modulus on big-endian byte strings; the exponents 3, 0x11 and 0x10001 are unrolled
+// out = base ^ exp mod modulus on big-endian byte strings; the exponents 3, 0x11 and 0x10001 are unrolled. Only whole digits
+// are written: with an odd modulus length the first byte of the result is left out, as SslCaDecrypt expects
 static void EaRsaModExp(int iExpLen, unsigned char *pOut, const unsigned char *pMod, const unsigned char *pBase,
                         int iModLen, const unsigned char *pExp)
 {

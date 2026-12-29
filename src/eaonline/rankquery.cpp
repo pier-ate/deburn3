@@ -726,7 +726,8 @@ void RankQueryReset(RankQueryT *pQuery, int iAll)
 
 // FUNCTION: 0x0021A8B0 _RankQueryRequest
 // asks for rows of the selected board ('snap'): iCount rows from iFirst on; the iNames players named
-// (an empty name = the player himself); or, with one name and iFirst -93 or iCount 1, iCount rows around that player.
+// (an empty name = the player himself); or, with one name and iFirst -93 or iCount 1, iCount rows around that player. Without
+// a name -93 goes to the server as the first row; the game asks in this way for the rows around the player himself.
 // 0 = sent, or already held, then pfNotify is called at once; -6 no board selected, -9 names too long, -10 not sent
 int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iCount, const char **apNames, int iNames,
                      RankNotifyT pfNotify, void *pUser)

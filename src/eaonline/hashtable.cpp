@@ -137,6 +137,7 @@ int EaStrCmpI(const char *pA, const char *pB)
     return 0;
 }
 
+// adds a value; whether the key is there already isn't checked, and its text has to stay where it is. 1, or -1 = no memory
 // FUNCTION: 0x00222010 _EaTableInsert
 int EaTableInsert(EaTableT *pTable, const char *pKey, void *pValue)
 {
@@ -328,7 +329,7 @@ EaTableT *EaTableCreate(int iNodes, int iBuckets)
 }
 
 // FUNCTION: 0x00222340 _PingManagerFindRecordLRU
-// index of the entry that nobody has asked for the longest. The age must be the int difference masked with & 0xFF
+// index of the entry that has gone the longest without being asked for or pinged. The age must be the int difference masked with & 0xFF
 static unsigned int PingManagerFindRecordLRU(PingManagerT *pCache)
 {
     unsigned int uIndex;
@@ -415,8 +416,9 @@ static __forceinline int PingManagerFindRecord(PingManagerT *pCache, EaKeyT *pKe
 
 // FUNCTION: 0x00222450 _PingManagerUpdate
 // The cache's work of a frame. An entry is pinged when it is new and again 255 seconds after its last ping (the clock is a
-// byte that counts seconds), or dropped then when nobody has asked for it for 60 seconds. At most one ping starts per 100 ms
-// since the last. A ping without an answer after 4 seconds has failed; then the pings that have ended are stored
+// byte that counts seconds), or dropped then when somebody has asked for it since, but not in the last 60 seconds. One that
+// nobody has asked for at all since the ping is pinged again: a mistake of the original, the ping sets ucStamp too, and after
+// 255 seconds the byte's difference is 0. At most one ping starts per 100 ms since the last. A ping without an answer after 4 seconds has failed; then the pings that have ended are stored
 void PingManagerUpdate(PingManagerT *pCache)
 {
     char aText[0x80];
@@ -513,7 +515,7 @@ void PingManagerUpdate(PingManagerT *pCache)
 // FUNCTION: 0x00222710 _PingManagerPingAddress
 // the ping of the address pKey in ms, -1 = not known yet, -2 = no answer. A new address gets an entry (in a full cache the
 // one of the address that nobody has asked for the longest) and is pinged by the next PingManagerUpdate; iCallback is then
-// called with the key, the result and iCallbackArg
+// called with the key, the result and iCallbackArg; for an address that has an entry it is ignored. A ping of 0 ms reads as -1
 int PingManagerPingAddress(PingManagerT *pCache, const EaKeyT *pKey, int iCallback, int iCallbackArg)
 {
     PingRecordT *pEntry;

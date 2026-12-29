@@ -1,9 +1,9 @@
-// The room / game record of the lobby library, on its own so that the game's lobby client (cg1/lobbyclient.h) can hold one
+// The lobby library's record of a game (not of a chat room), on its own so that the game's lobby client (cg1/lobbyclient.h) can hold one
 // without the library's other declarations.
 #ifndef EAONLINE_LOBBYROOM_H
 #define EAONLINE_LOBBYROOM_H
 
-// LobbyApiGameDecode 0x216810 output (0x4E0 bytes): a room / game record from the server
+// LobbyApiGameDecode 0x216810 output (0x4E0 bytes): the record of a game that the server sends, with its players (aOpp)
 typedef struct LobbyApiOppT
 {
     int iId;                    // +0x00 OPIDn
@@ -41,7 +41,7 @@ typedef struct LobbyApiGameT
     int iNumPart;               // +0x168 NUMPART
     LobbyApiPartT aPart[2];     // +0x16C
     int iCount;                 // +0x1BC COUNT
-    LobbyApiOppT aOpp[8];       // +0x1C0 COUNT entries
+    LobbyApiOppT aOpp[8];       // +0x1C0 COUNT entries (nothing tests that the server's COUNT is at most 8)
 } LobbyApiGameT;
 
 #endif

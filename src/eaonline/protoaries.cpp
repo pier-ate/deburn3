@@ -20,6 +20,8 @@ int g_iAriesInit; // 0x41CFF4 the tick at the first ProtoAriesCreate; nothing el
 
 #define ARIES_GET32(p) ((((((unsigned int)(p)[0] << 8) | (p)[1]) << 8 | (p)[2]) << 8) | (p)[3])
 
+// makes room for iNeed bytes (iExtra more when it has to grow); returns the room there is. A mistake of the original: the packet
+// sizes it steps by are read from the buffer, where ProtoAriesSend has already enciphered them if the connection has a key
 // FUNCTION: 0x00221320 _ProtoAriesBufReserve (drops the sent packets from the send buffer, grows it)
 static int ProtoAriesBufReserve(ProtoAriesT *pAries, int iNeed, int iExtra)
 {
@@ -462,6 +464,7 @@ int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData,
     return 0;
 }
 
+// with no packet there yet it calls ProtoAriesUpdate first, unless all three outputs are 0
 // FUNCTION: 0x00221C60 _ProtoAriesPeek (payload size of the received packet, -1 = none; text payloads get their NUL)
 int ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, char **ppData)
 {
@@ -507,6 +510,7 @@ int ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType
     return iLen;
 }
 
+// returns the payload's whole size, also when pBuf is too small for it
 // FUNCTION: 0x00221D20 _ProtoAriesRecv (copies the payload out and drops the packet)
 int ProtoAriesRecv(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, void *pBuf, int iBufSize)
 {

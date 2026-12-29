@@ -1,5 +1,7 @@
 // EA online SDK: the client of the buddy server: signing in, the lists of friends and blocked users, presence, chat and
 // invitations, and the bridge to the friends list of Xbox Live. C code, compiled without /GL (see tagfield.cpp).
+// From BuddyUtf8Decode on it holds things that have nothing to do with buddies: text and number conversion, and the sockets and
+// host name lookup of the whole library (BuddySock*, BuddyLookup*, Socket*).
 #include <string.h>
 #include <stdio.h>
 #include "eaonline/tagfield.h"
@@ -2801,7 +2803,7 @@ typedef struct BuddyTimevalT
 
 // FUNCTION: 0x00220DF0 _BuddySockControl
 // (sock, selector, buffer, its length): 'bind' the local address, 'conn' / 'peer' the remote one, 'stat' the state
-// of the connection (1 connected, 0 not); -7 without a socket, -1 for another selector
+// of the connection (1 connected, 0 not yet or failed); -7 without a socket, -1 for another selector
 int BuddySockControl(BuddySockT *pSock, int iSelect, void *pBuf, int iLen)
 {
     BuddyFdSetT except;

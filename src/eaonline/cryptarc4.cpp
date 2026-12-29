@@ -96,8 +96,8 @@ void CryptArc4Apply(CryptArc4T *pState, unsigned char *pData, int iLen)
 }
 
 // FUNCTION: 0x002229C0 _CryptArc4Text
-// enciphers the text pSeed with the key into iLen - 1 characters from 0x20 to 0x7F and a NUL; what is left behind its end,
-// or all of it when pSeed is 0, is filled with random characters. Returns 0
+// enciphers the text pSeed with the key into iLen - 1 characters from 0x20 to 0x7F and a NUL. The text's end becomes an
+// enciphered 0x7F; what is left behind it, or all of it when pSeed is 0, is filled with random characters. Returns 0
 int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter)
 {
     CryptArc4T local;

@@ -174,7 +174,7 @@ void LobbyTrackerOnColumn(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView
 }
 
 // FUNCTION: 0x0021BBA0 _LobbyTrackerCreate
-// uCols = the number of players it can hold (the callers 0x1B9625 / 0x1BA58F pass 10)
+// uCols = the number of players it can hold (the game, src/cg1/online/lobbyclient.cpp, passes 10)
 LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
 {
     LobbyTrackerT *pView;

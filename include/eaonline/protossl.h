@@ -63,7 +63,7 @@ typedef struct SslRecT
     unsigned char aOut[0x4000];     // +0x0008 record header, MAC (aOut+4), payload
     int iRecords;                   // +0x4008 outgoing record counter (MAC input, big endian)
     int iRdPos;                     // +0x400C bytes received of the record
-    int iRdEnd;                     // +0x4010 length of the record with its header; once parsed, of the payload
+    int iRdEnd;                     // +0x4010 length of the record with its header; once deciphered, of the payload
     int iRdUsed;                    // +0x4014 payload bytes already handed out
     unsigned char aIn[0x4000];      // +0x4018 the record as received (longer ones are possible and not caught)
     int iSeqIn;                     // +0x8018 incoming record counter

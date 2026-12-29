@@ -1,6 +1,7 @@
 // EA online SDK: small helpers of the secure transport:
 // a connection's optional packet security (two RC4 ciphers, one per direction, keyed from one 32 byte secret, and a trailing
-// 8 byte MD5 check) for ProtoAries, and a thunk. Called from 0x221630 / 0x221B40 / 0x221D90 / 0x2215D0 / 0x21EBD0.
+// 8 byte MD5 check) for ProtoAries, and EaLookupCreate, which BuddyClientConnect calls for the server's address. Packets are
+// signed first, then enciphered.
 // C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/packetsecurity.h"
 #include "eaonline/cryptmd5.h"
@@ -9,14 +10,15 @@
 
 extern "C" {
 
-// stream cipher at 0x226970 (init) / 0x226AD0 (apply): another copy of the CryptArc4 pair (0x222820 / 0x222920)
+// looks up a host name; nothing to do with the packet security
 // FUNCTION: 0x002262E0 _EaLookupCreate
 struct BuddyLookupT *EaLookupCreate(const char *pName, int iTimeoutMs)
 {
     return BuddyLookupCreate(pName, iTimeoutMs);
 }
 
-// splits what the server sent for '@tic': the first 32 bytes are the key, the other 52 the ticket to show it again
+// splits what the server sent for '@tic': the first 32 bytes are the key, the other 52 the ticket, which the
+// next connection sends first ('?tic') so that the server knows the key too
 // FUNCTION: 0x002262F0 _EaSecretGet
 int EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT *pHalfB)
 {
@@ -27,7 +29,8 @@ int EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT
     return 1;
 }
 
-// turns the security on with the 32 bytes at pKey (16 for each direction), or off with 0
+// turns the security on with the 32 bytes at pKey (16 for each direction), or off with 0. The cipher, EaArc4 (cryptrsa.cpp),
+// is the ordinary RC4; CryptArc4 (cryptarc4.cpp) is another one
 // FUNCTION: 0x00226330 _EaSecInit
 int EaSecInit(EaSecT *pSec, const unsigned char *pKey)
 {

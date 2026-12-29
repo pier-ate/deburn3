@@ -102,7 +102,8 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
 }
 
 // FUNCTION: 0x002258E0 _BuddyXboxPollMuteList
-// once the mute list has arrived: formats its xuids as "%I64x," and hands the text to pNotify.
+// once the request for the mute list has ended (well or not, that isn't tested): formats its xuids as "%I64x," and hands the text
+// to pNotify; what does not fit into the text is left out.
 // `iLen = i = 0` must stand in front of the close call
 void BuddyXboxPollMuteList(BuddyXboxT *pX)
 {
@@ -241,7 +242,8 @@ int BuddyXboxAnnounce(BuddyXboxT *pX, int iState)
     return XOnlineNotificationSetState(0, iState, pX->session, 13, "EA::CrossGame");
 }
 
-// asks the user pName to be a friend and waits for the end of it; 0x80152007 (he is on the list already) is no error
+// asks the user pName to be a friend and waits for the end of it (the task is not closed); 0x80152007 (he is on the list
+// already) is no error
 // FUNCTION: 0x00225B80 _BuddyXboxRequest
 int BuddyXboxRequest(BuddyXboxT *pX, const char *pName)
 {

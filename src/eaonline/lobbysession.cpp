@@ -37,7 +37,7 @@ typedef struct LobbyHostT
 LobbyHostT g_aLobbyHosts[9];                    // 0x41CE00
 
 // FUNCTION: 0x0021AE50 _LobbySessionParseList
-// Reads up to four 0x20-character items.
+// Reads up to four items of at most 0x1F characters.
 static void LobbySessionParseList(LobbyPersonaListT *pList, const char *pName, const char *pRecord)
 {
     int i;
@@ -163,7 +163,9 @@ void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo)
 }
 
 // called in each LobbyApiUpdate (event kind 5): tells the caller of LobbySessionSend that the step has ended (3) or failed
-// (2). After a disconnect (iError 0) the callback isn't dropped and is called again every time
+// (2). A refusal (iError -1) is told once; after a disconnect (iError 0) the callback stays and is called at every event 5.
+// These stop when the api is 'offl', so it repeats only while no server was named ('down'), until the api's time limit.
+// iA and iB are the api and the event, both unused
 // FUNCTION: 0x0021B140 _LobbySessionPoll
 void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
 {

@@ -827,7 +827,7 @@ void BuddyApiReset(BuddyApiT *pApi)
 }
 
 // FUNCTION: 0x00211880 _BuddyApiRosterCb
-// the client's roster has loaded: wrap every record in an entry, report the ones with BUDDY_GAME_READY, then event 5
+// the client's roster has loaded, changed or been emptied: wrap every new record in an entry, report the ones with BUDDY_GAME_READY, then event 5
 void BuddyApiRosterCb(void *pClient, int iUnused, BuddyApiT *pApi)
 {
     int iIndex = 0;

@@ -9,6 +9,7 @@ extern "C" {
 unsigned int NetTick(void);                       // 0x243210
 void *DirtyMemAlloc(int iSize);                  // 0x1B9070 (game allocator)
 void  OnlineFree(void *pMem);                    // 0x1FEDC0
+// BuddySock* and BuddyLookup* are the sockets and the name lookup of the whole library (buddyclient.cpp)
 void  BuddySockClose(int iSock);                 // 0x2209B0
 int   BuddySockAccept(int iSock, const void *pAddr, int *pAddrLen);   // 0x220AD0
 
@@ -89,10 +90,10 @@ static const SslCaT g_aSslCa[] =                                      // 0x370DF
 // unknown (this object's or the one before it, cryptstrcmp.cpp)
 extern int g_aSslUnused[16];
 int g_aSslUnused[16] = { 0 };
-unsigned int g_aEaSeed[4] = { 0 };     // 0x41D150 entropy pool: first rand, rand sum, call count, stack sum (also the cipher key)
+unsigned int g_aEaSeed[4] = { 0 };     // 0x41D150 entropy pool (the cipher key): first tick, tick sum, calls, stack sum
 
 // FUNCTION: 0x00222EB0 EaRandomBytes
-// mixes the pool, then (pData != 0) keys pState from it and fills pData with the cipher's output.
+// mixes the pool, then (pData != 0) keys pState from it and enciphers what stands in pData with it, which makes it random.
 // The caller at 0x2247CC passes (pRec->aMaster, n, state), SslReset (0, 0, &aStreamIn). The loop must add into the global
 // itself
 void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
@@ -319,7 +320,8 @@ void EaSha1Hash(const unsigned char *pData, int iLen, unsigned char *pOut)
 }
 
 // FUNCTION: 0x002233D0 _SslCaDecrypt
-// decrypts the signature pSig with the authority's public key; pOut = the last iOutLen bytes of the block
+// decrypts the signature pSig with the authority's public key; pOut = the last iOutLen bytes of the block, which is one byte
+// shorter for an odd length (EaRsaPublic)
 static void SslCaDecrypt(const SslCaT *pCa, const unsigned char *pSig, int iSigLen, unsigned char *pOut, int iOutLen)
 {
     EaRsaT Rsa;
@@ -845,7 +847,8 @@ int SslDisconnect(SslT *pSsl)
 // one step of the connection: pumps the pending record out and the next record in, then advances the state:
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
 // 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 0x10 open (0x14 = plain and open).
-// Failed: 0x1001 no such name, 0x1002 not connected, 0x1003 certificate refused
+// Failed: 0x1001 no such name, 0x1002 the socket is closed, 0x1003 certificate refused. A refused connection stays in state 3,
+// because BuddySockControl answers 0 to it as well
 void SslUpdate(SslT *pSsl)
 {
     SslRecT *pRec = pSsl->pRec;
@@ -1184,8 +1187,8 @@ int SslRecv(SslT *pSsl, char *pBuf, int iLen)
 }
 
 // FUNCTION: 0x00224C50 SslControl
-// forwards a control query to the socket. 'stat' (connection state): > 0 = open, 0 = not yet, < 0 = the socket failed. A name
-// that wasn't found and a refused certificate (0x1001, 0x1003) read as "not yet"
+// forwards a control query to the socket. 'stat' (connection state): > 0 = open, 0 = not open, < 0 = there is no socket. A name
+// that wasn't found, a refused connection and a refused certificate all give 0, so the callers need a time limit
 int SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen)
 {
     int iResult = -1;

@@ -26,6 +26,7 @@ int CryptStrCmpI(const char *pA, const char *pB);                      // 0x222E
 
 // .data 0x3C5DA8: the server's refusal codes, each with a zero. Nothing in the game reads the table (public, or the
 // compiler would drop it), so which file of 0x2147A0-0x21C3E0 holds it is open: none of the others has initialised data.
+// The codes stand in the order of the texts in LobbySessionMessages (lobbymessages.cpp).
 typedef struct LobbyErrT
 {
     int iErr;
@@ -145,6 +146,7 @@ static void LobbyApiSetRoomCount(LobbyApiT *pApi, int iRoom, int iCount)
     }
 }
 
+// calls every handler that takes events of this kind
 // FUNCTION: 0x00215C20 _LobbyApiDispatch
 static void LobbyApiDispatch(LobbyApiT *pApi, LobbyApiEventT *pEvent)
 {
@@ -535,7 +537,8 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
     }
     if (iCmd == 'auth' || iCmd == 'acct' || iCmd == 'pass')
     {
-        // the version fields, the caller's fields, and the password (ciphered when there is a key)
+        // the version fields, the caller's fields, and the password: enciphered with the server's session key and a '~' in
+        // front, or before there is one with the redirector's MASK
         TagFieldCopyStr(aBuffer, sizeof(aBuffer), pApi->aVers);
         TagFieldSetMulti(aBuffer, sizeof(aBuffer), pRecord);
         TagFieldGetString(TagFieldFind(aBuffer, "PASS"), aText + 1, 0x1F, "");
@@ -795,7 +798,8 @@ void LobbyApiDestroy(LobbyApiT *pApi)
 
 // FUNCTION: 0x00216F50 _LobbyApiConnect
 // starts connecting by way of the redirector pName : iPort, which names the lobby server; LobbyApiUpdate does the rest.
-// pCallback gets the first connection event ('conn' or 'disc'). iTimeout: ms for the whole way to the lobby server.
+// pCallback gets the first connection event ('conn' or 'disc'). iTimeout: ms to reach the redirector in; from then on each
+// packet, the first of them the one that says "connected", gives another iIdleTimeout.
 // The loop that empties the list must test it twice in each pass
 int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallbackT pCallback, void *pUser, int iTimeout)
 {
@@ -833,6 +837,8 @@ int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallb
     return iResult;
 }
 
+// drops the callback of the request iId; returns 1 if it was still open. A mistake of the original: every number with the bit
+// 0x1000 is taken for a handler's id, so also every request id with that bit, from 0x1000 on, and the -1 that should mean all
 // FUNCTION: 0x00217010 _LobbyApiCancel (a request id: its callback is dropped, -1 = all; a handler id: LobbyApiCancelOnce)
 int LobbyApiCancel(LobbyApiT *pApi, int iId)
 {

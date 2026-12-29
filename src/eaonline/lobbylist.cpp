@@ -287,8 +287,8 @@ int LobbyListChange(LobbyListT *pList, int bAdvance)
     return pList->iSortPass > 0;
 }
 
-// no mode: bAdvance says that a record has changed without a need to sort. Returns 1 when LobbyListUpdate has yet to
-// report it
+// bAdvance: says that a record has changed, but not so that the list has to be sorted. Returns 1 when LobbyListUpdate has
+// yet to report a change of that kind
 // FUNCTION: 0x0021C2F0 _LobbyListDirty
 int LobbyListDirty(LobbyListT *pList, int bAdvance)
 {

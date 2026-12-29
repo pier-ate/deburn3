@@ -194,7 +194,7 @@ static TagFieldTmT *TagFieldGmTime(TagFieldTmT *pTm, unsigned int uTime) // the 
 }
 
 // FUNCTION: 0x002131A0 _TagFieldMkTime
-// the inverse of TagFieldGmTime by bisection over the 32-bit range; 0 when pTm is not a representable time. Static
+// the inverse of TagFieldGmTime by bisection over the 32-bit range; 0 when pTm is not a representable time
 static unsigned int TagFieldMkTime(const TagFieldTmT *pTm)
 {
     unsigned int uLo = 0;
@@ -292,7 +292,8 @@ static char _TagField_cDelim = '\n';    // 0x3C5DA0: the character that ends a f
 // FUNCTION: 0x00213280 _TagFieldSetRaw
 // set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else adds it at
 // the end; a pField that starts with '~' is added (with the '~') without looking for its name. Returns the length
-// written (0 when the field is there already), or -1. The search loop must have all its three ends inside
+// written (0 when the same text with the same end character is there already), or -1. The search loop must have all its three
+// ends inside
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
 {
     char *p;            // walks the record: the field's place, later behind the record's end
@@ -646,7 +647,8 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
 }
 
 // FUNCTION: 0x002138E0 _TagFieldSetToken
-// the field pName as up to four characters of iToken (big-endian packed, spaces skipped as in GetToken)
+// the field pName as up to four characters of iToken (big-endian packed). The spaces that fill a shorter token in front
+// (TagFieldGetToken) are left out
 int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken)
 {
     char aField[0x120];
@@ -839,7 +841,8 @@ int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *p
 }
 
 // FUNCTION: 0x00213D40 _TagFieldSetMulti
-// add every "name=value" field of pFields to pRecord; returns how many were added
+// set every "name=value" field of pFields in pRecord, up to a line without a name; returns how many were added or changed
+// (a field that is there already with the same value does not count)
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields)
 {
     // must be a copy; the parameter itself must not be stepped
@@ -1253,11 +1256,14 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
 
 
 // FUNCTION: 0x002142B0 _TagFieldGetStruct
-// Unpack the comma separated text pData into the struct pOut (iSize bytes; iSize < 0 = 64 KB; pOut 0 = a scratch
-// buffer, but then it stops after the first item, because pEnd is computed from 0) following pFormat: per item an
-// optional repeat count and one of a (skip count bytes), b / w / l (hex byte / word / dword, '-' = negative) or
-// s (count characters, % escapes decoded, zero padded); a leading "#name=" is skipped and a trailing '*' repeats the
-// last item. Returns the number of bytes written
+// Unpack the text pData into the struct pOut (iSize bytes; iSize < 0 = 0xFFFF; pOut 0 = a scratch buffer, but then it
+// stops after the first item, because pEnd is computed from 0) following pFormat: per item an optional number and one of
+//   a      leave out that many bytes of the struct (1 without a number)
+//   b w l  a hex byte / word / dword, '-' = negative; the number has no effect. A comma ends a value that is shorter than
+//          its 2 / 4 / 8 digits; behind a full one there must be none
+//   s      a text in a field of that many bytes, zero padded, % escapes decoded; any other character below '0' ends it
+// "#name=" in front of an item is skipped, a '*' behind it repeats it. The size is only tested between items. Returns the
+// number of bytes written
 int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFormat)
 {
     char aScratch[0x400];

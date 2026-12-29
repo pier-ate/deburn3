@@ -422,8 +422,8 @@ int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
 }
 
 // FUNCTION: 0x00219A00 _ProtoHttpRecv
-// takes between iMin and iMax bytes of the body to pBuf (0 = skip them) and returns how many; 0 = fewer than iMin are here
-// yet, -1 at the end, -2 failed, -3 no body yet, -4 only the header was asked for
+// takes between iMin and iMax bytes of the body to pBuf (0 = skip them) and returns how many, fewer than iMin only for the last
+// ones; 0 = fewer than iMin are here yet, -1 at the end, -2 failed, -3 no body yet, -4 only the header was asked for
 int ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax)
 {
     int iAvail;

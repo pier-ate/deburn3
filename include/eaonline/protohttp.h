@@ -1,5 +1,5 @@
 // EA online SDK: ProtoHttp (0x219020-0x219F10).
-// A small HTTP client over ProtoSsl; the game's lobby client uses it for the web text pages.
+// A small HTTP client over ProtoSsl; the game loads the news and the terms of use with it, always in mode 3.
 #ifndef EAONLINE_PROTOHTTP_H
 #define EAONLINE_PROTOHTTP_H
 

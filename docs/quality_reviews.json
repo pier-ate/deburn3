@@ -267,6 +267,58 @@
     "sha256": "bb109a05f1776e056f10f0745585155517452c863c3ae0b0646b4a06c38f59e2",
     "evidence": "The example compared with its definition (g_unitXData, 0x408F10, fe3d.cpp and fe3d.h), and the two forms' uses listed (SVec4Init in 17 files, CVec4F in 72). Nothing to correct. Second reader (rvx): the uses counted again: SVec4Init in 17 files, CVec4F in 72 (71 was one too few). Holds."
   },
+  "include/eaonline/cryptarc4.h": {
+    "sha256": "e8289aa8172a0a1982a456547c130bbef54f5505fa2dbb8cf0654ee098cb45c3",
+    "evidence": "Every claim on iIter and the shared state compared with cryptarc4.cpp and with the call in LobbyApiRequest. Second reader (rwb): the claims read against cryptarc4.cpp once more; nothing to correct."
+  },
+  "include/eaonline/cryptmd5.h": {
+    "sha256": "dcd7c239d07a4032f9ae7cc14849efce9adcbded1b75367413ab816b9b9efa90",
+    "evidence": "Compared with cryptmd5.cpp and its callers in packetsecurity.cpp, which take the first 8 bytes of the digest. Second reader (rwb): compared with cryptmd5.cpp and with the callers in protossl.cpp too, which pass -1 as the length of a text."
+  },
+  "include/eaonline/dirtynetxbox.h": {
+    "sha256": "6869485ddc4a079a7b56a64b619a3a87503d923b361f1f0fefe93ea8c9a4456e",
+    "evidence": "The lines compared with the functions in dirtynetxbox.cpp and dirtynet.cpp. Second reader (rwb): the caller in src/net/netsession.cpp followed; corrected SocketLookupNew's argument: it is the player who holds the session, not the player looked for."
+  },
+  "include/eaonline/hashtable.h": {
+    "sha256": "51b04bc900ac46b2b1d60a266f2b214df1a7b1750a386d71833df1f5e383671c",
+    "evidence": "Every member compared with its writers in hashtable.cpp; the first line says that the ping cache is in the file too. Second reader (rwb): members read against hashtable.cpp once more; nothing to correct."
+  },
+  "include/eaonline/lobbysession.h": {
+    "sha256": "2be274f2d9a55c76aaf423e74b622a8b1100c31f9576ea0fa5e0ed0dd28b4969",
+    "evidence": "States and members compared with lobbysession.cpp and the game's lobbyclient.cpp. Corrected: state 5 is the refusal 'dupl', which the game reads as a taken name, not as signed in elsewhere. Second reader (rwb): states and members compared with their writers in lobbysession.cpp; no setter found for the members said to have none."
+  },
+  "include/eaonline/lobbytracker.h": {
+    "sha256": "d477e8240965a5c7b21b881e1c454b3482f64dcc95d95de5dbc06555e5730ede",
+    "evidence": "Members and error numbers compared with lobbytracker.cpp and with the two places in lobbyclient.cpp that make a tracker. Second reader (rwb): the members read against lobbytracker.cpp and the two places looked up; nothing to correct."
+  },
+  "include/eaonline/netconnxbox.h": {
+    "sha256": "876580b73f810f46d2270305d683f7e268d1701dbae2e0317904a796321c780f",
+    "evidence": "Return values and argument meanings compared with netconnxbox.cpp and netconnidle.cpp. Second reader (rwb): compared with netconnxbox.cpp, read whole, and with the XDK's connect states 0 to 3; nothing to correct."
+  },
+  "include/eaonline/onlinemessage.h": {
+    "sha256": "86d286b5f030c11766743571c3cf05c66d01c0f08ec4dcdf79438bcd512d52a1",
+    "evidence": "The order of the reasons compared with _XlUser_aTags and the texts in xlusermessages.cpp; that nobody reads the session's table was searched for. Second reader (rwb): the search in XlUserGetMessage followed to its end; corrected that entry 8 serves every other failure too, not only unreadable accounts."
+  },
+  "include/eaonline/packetsecurity.h": {
+    "sha256": "dcbd24acf92be970155cf7545127b247e79013fc47e6b59f5634e4b2e797d098",
+    "evidence": "Members and the key / ticket split compared with packetsecurity.cpp and ProtoAriesConnect. Second reader (rwb): the same members read against packetsecurity.cpp, the cipher state against cryptrsa.h; nothing to correct."
+  },
+  "include/eaonline/protoaries.h": {
+    "sha256": "52369d3fe1bc9ef2e29d18cb7b751ebc017def81c545e188404253a24c2dbf21",
+    "evidence": "The wire format and every member compared with protoaries.cpp and with what LobbyApiUpdate reads (type = 0 or an error code; LobbyApiCreate passes 0x8000). Second reader (rwb): members and states compared with all places in protoaries.cpp that write them; no place sets state 1, as the header says."
+  },
+  "include/eaonline/protoping.h": {
+    "sha256": "228f368b3da539b4a61e3879fd120e9e665d09c6a51c7ea1ce966a39beb81d78",
+    "evidence": "States and offsets compared with protoping.cpp and with XNQOS in the XDK's winsockx.h. Second reader (rwb): the XNQOSINFO flags looked up in winsockx.h and the states in protoping.cpp; they agree."
+  },
+  "include/eaonline/tagfield.h": {
+    "sha256": "bbc60ac948265c59a5d07a936f1a2c31767be66bb38b41a22a834cac96793372",
+    "evidence": "Every line compared with the function in tagfield.cpp. Corrected: SetDate never returns the -1 the comment promised. Second reader (rwb): read against tagfield.cpp once more; nothing to correct."
+  },
+  "include/eaonline/xluserxbox.h": {
+    "sha256": "825d7e01822420f3666231ba5ee3c03de374c6bafe5bb0c0365e0551c3b1fd85",
+    "evidence": "Every state and member compared with all places in xluserxbox.cpp that write it. Second reader (rwb): states compared with xluserxbox.cpp and with the sign-in screen (signin.cpp) that polls them; nothing to correct."
+  },
   "include/frontend/controllerremoved.h": {
     "sha256": "4a1dbead8e6a113d4cd1352ee5842c063fc7f89ef235e2ffb95d483233e5c6d6",
     "evidence": "Read with widgets/controllerremoved.cpp and its users in fefade.cpp and loadingscreen.cpp. m_disabled had no comment: it is cleared by Init and set by no code, now said. Second reader (rvy): searched the sources and the game's file for the address of m_disabled (0x555FA0): no direct reference, so no code sets it as far as can be seen; the layers and sizes agree with CreateEntry and MakeBackdrop."
@@ -1022,6 +1074,66 @@
   "src/core/vec4.cpp": {
     "sha256": "655feb2d2dfb6f4f85eb8016b1576d7e7c1980b64734945fafe3c0864f043330",
     "evidence": "Only HEADER_INLINE lines; each compared with the declaration in maths.h, vec4.h, matrix.h or colour.h and its address there. Second reader (rvm): all 19 lines compared with the addresses and signatures in the headers again; nothing to correct."
+  },
+  "src/eaonline/cryptarc4.cpp": {
+    "sha256": "735856de34d11cfec7b9161c0a30ef181fd5e9212a57cea4afb80906d2e5a030",
+    "evidence": "CryptArc4Text followed from the PASS field of LobbyApiRequest, the sort from LobbyListUpdate. Added how the end of the text is marked. Second reader (rwb): cipher and sort read whole, the limit of the sort's table checked by its sizes; nothing to correct."
+  },
+  "src/eaonline/cryptmd5.cpp": {
+    "sha256": "20b42c3ea02db9c02726d925c86d1a9807e57e0e8010f5ff3883ce226c33e940",
+    "evidence": "The three steps and the two forms of the result read and compared with the callers. The short names a, b, c, d are those of the MD5 standard. Second reader (rwb): read whole; what it says about lengths and results agrees with the callers in packetsecurity.cpp and protossl.cpp."
+  },
+  "src/eaonline/cryptstrcmp.cpp": {
+    "sha256": "bde0a623846cd08031e16bcec108a7f6a72c6a05085b1fa367dabc56a2bdd85b",
+    "evidence": "Compared with EaStrCmpI and the table in eacharmap.inc. Corrected: the characters from 0x7F on are skipped too. Second reader (rwb): read whole against that table; nothing to correct."
+  },
+  "src/eaonline/dirtynet.cpp": {
+    "sha256": "05b0495a6816b553a8596480bd407acb8d53ba193b2c6221c0d6db1dc8a36eee",
+    "evidence": "The byte order of each function worked out and compared with the comments and with the uses in lobbysession.cpp and netconnxbox.cpp. Second reader (rwb): byte order and results read again, also with the use in SslConnect; nothing to correct."
+  },
+  "src/eaonline/dirtynetxbox.cpp": {
+    "sha256": "16329d107e635a438ac922144d412b0488ed939bfe507d9ba21e9177e9bf29cf",
+    "evidence": "The two questions of a lookup (the session's holder, then the player) followed through Start and Poll; 0x1500F0 checked in the XDK's xonline.h, the first part of Poll against the machine code. Second reader (rwb): followed from netsession.cpp, the task handles through Start and Poll in the machine code (0x214840, 0x214910); nothing to correct."
+  },
+  "src/eaonline/hashtable.cpp": {
+    "sha256": "8ccbc4daaddfa3170a938fe48b89769640211ed7ab2fb504199b437d33927e4f",
+    "evidence": "The table followed from LobbyApi, the ping cache into protoping.cpp. Corrected against the code at 0x222450: an address nobody has asked for since its last ping is pinged again, not dropped. Added when PingAddress ignores the callback and that Insert does not look for duplicates. Second reader (rwb): the ping cache's times confirmed in the machine code at 0x222450, the hash compared with RankHashStr in rankquery.cpp."
+  },
+  "src/eaonline/lobbymessages.cpp": {
+    "sha256": "19dc4819f5fad02f459a141f714ffbe5b189a978677d8bdc8298b33f310d0ed4",
+    "evidence": "The 14 texts compared one by one with the 14 codes of g_aLobbyErr in lobbyapi.cpp: the same order, now said in both files. Second reader (rwb): the order compared with g_aLobbyErr again; it agrees."
+  },
+  "src/eaonline/lobbysession.cpp": {
+    "sha256": "5228735fbbcde49a96ea1f11fddbcbc31ac7aee449710b6c187bb736ec9b2ddf",
+    "evidence": "The whole sign-in followed from CLobbyClient::ConnectToServer through LobbyApi to the callback, the remap rules into SocketControl. Added what Poll's first two arguments are; corrected the length of the persona names. The flagged numbers are the states listed at the top of the header. Second reader (rwb): LobbySessionPoll compared with the machine code at 0x21B140 and the event 5 of LobbyApiUpdate; corrected when its callback repeats: only while no server was named, not after every disconnect."
+  },
+  "src/eaonline/netconnidle.cpp": {
+    "sha256": "806281c1b3a9c833bc85844c657824f99fcc34fe39fee87ba953413c4a36915a",
+    "evidence": "The callback table and the 5 ms limit read, the 'open' and 'macx' answers compared with NetConnStatus, the machine id with LobbySessionAddInfo. Second reader (rwb): read whole beside netconnxbox.cpp; nothing to correct."
+  },
+  "src/eaonline/packetsecurity.cpp": {
+    "sha256": "dd2304bf1ae43d257577a94114e11dc9c2da715d015f3f5930fb4586eb8ea5cc",
+    "evidence": "Compared with cryptrsa.cpp (EaArc4), cryptarc4.cpp and the callers in protoaries.cpp. Corrected: the cipher is ordinary RC4, not a copy of CryptArc4, and the comment stood above the wrong function. Second reader (rwb): EaArc4Init read, a count of -1 works the key in once, so it is ordinary RC4; made clear what the ticket is for ('?tic')."
+  },
+  "src/eaonline/protoaries.cpp": {
+    "sha256": "a06cfc9fd48d06ca15b921814895d6e0b33ab27e2199c687a5d5217092b74646",
+    "evidence": "Connecting, sending and receiving followed into the packet security and up to LobbyApiUpdate. Added what BufReserve, Peek and Recv return and that BufReserve reads enciphered sizes. The flagged numbers are the states, listed above ProtoAriesUpdate and in the header, and null tests. Second reader (rwb): the enciphered sizes in BufReserve confirmed in the machine code at 0x221320, the connecting followed on into protossl.cpp and the sockets."
+  },
+  "src/eaonline/protoping.cpp": {
+    "sha256": "bf32ee537839fe3489ffae564203a629e57b52c2c78e234c92487f4636d6540c",
+    "evidence": "A ping followed from the cache's request to the answer, the flags compared with the XDK's XNET_XNQOSINFO values. The flagged numbers are the states that the header lists. Second reader (rwb): read whole together with the ping cache in hashtable.cpp, which calls it; nothing to correct."
+  },
+  "src/eaonline/tagfield.cpp": {
+    "sha256": "186215808879aa9ac2ceeae3842fa7b360052277f10ae1f0792ab69ce2c35784",
+    "evidence": "Every reader and writer followed, and its callers in the lobby, session and socket files. Corrected: what the number in a GetStruct format does, what SetMulti counts, which spaces SetToken leaves out. Second reader (rwb): read whole; corrected when TagFieldSetRaw returns 0: only when the end character is the same too, so not for the fields that the Set functions build."
+  },
+  "src/eaonline/xlusermessages.cpp": {
+    "sha256": "64945b2a6753361620d6e9ce208ffbdb9a790ff1a94186f9c2d3f5381aaa600b",
+    "evidence": "The nine texts compared with the tags XlUserGetMessage looks for and with the cases that set iMessage. Second reader (rwb): texts and tags compared again, in the same order; nothing to correct."
+  },
+  "src/eaonline/xluserxbox.cpp": {
+    "sha256": "5b2212b24ee8c2e56b745ced553279d3e209b3f8662f3a81cf3101241681a205",
+    "evidence": "The sign-in followed into NetConnQuery, NetConnConnect and NetConnStatus; the dashboard pages 6, 7, 8 and the voice bit compared with the XDK's Xbox.h and xonline.h. The flagged numbers are the states that the header lists. Second reader (rwb): dashboard pages, bans and XONLINE_FRIEND's state data looked up in the XDK headers, the sign-in followed from signin.cpp; nothing to correct."
   },
   "src/frontend/eventcars.cpp": {
     "sha256": "cf0d98a6dd073ce73fd7fdd4196b7ad2ec6fb2e05dedb0c95fe8fde752c371e5",

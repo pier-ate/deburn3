@@ -71,7 +71,7 @@ typedef struct BuddyRecT
 
 struct BuddyApiT;
 
-// A buddy in the roster, with the messages from it that have not been read.
+// A buddy in the roster, with the messages from it, read or not.
 typedef struct BuddyEntryT
 {
     BuddyRecT *pRec;                // +0x00
@@ -99,7 +99,7 @@ typedef struct BuddyMsgT
     const char *pText;              // +0x14 tagged record
 } BuddyMsgT;
 
-// The API's state: the connection, the roster, the game's callbacks and the limits the server gave.
+// The API's state: the connection, the roster, the game's callbacks and the limits (fixed in BuddyApiInit).
 typedef struct BuddyApiT
 {
     void *(*pAlloc)(int iSize);     // +0x00 allocator (DirtyMemAlloc 0x1B9070)
