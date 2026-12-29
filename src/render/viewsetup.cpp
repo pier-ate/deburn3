@@ -70,7 +70,7 @@ void Set2DMode(int mode);                                                       
 void Flush2D();                                                                 // 0x1C69C0
 extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);   // 0x1C75C0
-static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         // 0x386738 (more entries follow)
+static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         // 0x386738 DrawScreenQuad's `mode` -> Set2DMode's
 
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #include <math.h>                           // fabsf

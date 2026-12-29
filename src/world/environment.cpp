@@ -146,8 +146,8 @@ extern const float g_envSunKeys[9][3] = {
 // g_memoryManager (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its AcquireBlock 0x23870 / GetBlockSize
 // 0x23B00 directly. Those of the base class (0x19110 / 0x196F0) have no type-4 lock, and enviro.dat would never load.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-extern int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
-extern int g_skyBackdropTex;                                               // 0x0045BC10 (sun/sky texture)
+extern int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (drawn by render/skydome.cpp)
+extern int g_skyBackdropTex;                                               // 0x0045BC10
 
 // Streams "<track>enviro.dat" through the status table's type-4 buffer and installs it (state
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
@@ -311,8 +311,8 @@ void CEnvironment::Update(float dt)
 }
 
 // FUNCTION: 0x00188e10
-// Draws the sky dome for the current view (mode 1; mode 0 draws nothing). In states 3 and 4 of the player's flow the sky's
-// animation is shifted by a quarter.
+// Draws the sky dome for the current view (mode 1; mode 0 draws nothing). While the player looks back (bit 4 of the
+// flags, CAMVIEW_LOOK_BACK) or camera state 3 is active (not named in ECameraView) the sky's animation is shifted by a quarter.
 void CEnvironment::DrawEffect()
 {
     if (m_loaded) {
@@ -380,7 +380,7 @@ static __forceinline void DrawSkyDomePass(int mode)
 }
 
 // The mirrored sky for the water: the sky dome (mode 6; mode 5 draws nothing) and the sun. RenderWorldView calls it while the
-// 128x128 texture m_blurTextures[1] of CGraphicsManager is the render target; the water's first pass (SetMirroredSkyPassStates
+// 128x128 texture m_targetTextures[1] of CGraphicsManager is the render target; the water's first pass (SetMirroredSkyPassStates
 // 0x39D60) then samples that texture in screen space.
 // FUNCTION: 0x00189040
 void CEnvironment::DrawEffectsAndFlare()

@@ -37,7 +37,7 @@ struct CPlayerInput
     bool          m_predictUpdate;           // +0x1A94 a state has arrived that is used at once, run on by its age
     bool          m_hasUpdate;           // +0x1A95 at least one state has arrived in this race
     char          m_stampsBehind[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
-    CRacerAI     *m_player;           // +0x1A98 (sic) no AI: the player's connection, a CNetPlayer (net/netsession.h); `disabled` is its m_dropped
+    CRacerAI     *m_player;           // +0x1A98 the player's connection: a CNetPlayer (net/netsession.h), in spite of the type; `disabled` is its m_dropped
     char          pad1A9C[4];
     bool          m_localPhysics;           // +0x1AA0 the car is near enough for its physics to run here (WeWantToDoPhysics 0x10EFB0)
 };

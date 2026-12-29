@@ -411,7 +411,7 @@ struct SCarDamage
     float          wear;                // +0x1010 of the whole car (0x12C530); sets `level`
     unsigned char  level;               // +0x1014 0 healthy, 1 worn, 2 worst (EDamageLevel)
     unsigned char  pending;             // +0x1015 DAMAGEFX_* (0x10E610, 0x10ED30, 0x125100, 0x12C530)
-    unsigned char  pointMask;           // +0x1016 one bit per steam/fire point (0x181610, 0x181780, 0x12C5F0)
+    unsigned char  pointMask;           // +0x1016 one bit per point that the crash has opened: the lower four steam, the upper four fire (0x181610, 0x181780, 0x12C5F0)
     char           sparkCarry[4];       // +0x1017 per spark kind: the fraction of a spark carried to the next frame (0x185360, 0x186030)
     unsigned char  deformed;              // +0x101B the body has been dented (0x12AD60)
     unsigned char  partFlags[6];        // +0x101C per part: 1 = bent, drawn with its partPairA (MarkPart 0x128830, 0x12B280)

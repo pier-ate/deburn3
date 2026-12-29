@@ -60,6 +60,7 @@ const DWORD g_vsDeclBlobShadow[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFF
 const DWORD g_vsDeclSkyDome[6] = {                        // 0x00387614
     0x20000000, 0x40320000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
 };
+// B is for the sun itself (m_sunVS), A for the test how much of it is seen (m_sunTestVS).
 const DWORD g_vsDeclFlareB[5] = { 0x20000000, 0x40320000, 0x40400003, 0x40220009, 0xFFFFFFFF }; // 0x0038762C
 const DWORD g_vsDeclFlareA[6] = {                        // 0x00387640
     0x20000000, 0x40420000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,

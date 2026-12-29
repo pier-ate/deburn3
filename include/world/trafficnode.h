@@ -21,9 +21,9 @@ struct CMatrix3
 // The outlines of up to nine blocks of the track (0x1A4420), four edges each, with their ids and the count.
 struct __declspec(align(16)) CBlockOutlines
 {
-    char     m_pad000[0x7D0];
+    char     m_pad000[0x7D0];           // in the traffic's drawing: its draw lists
     CMatrix3 matrices[9];               // +0x7D0
-    int      ids[12];                   // +0x980
+    int      ids[12];                   // +0x980 only nine are ids; from +0x9A4 on lies SViewBatch::vis (trafficdraw.cpp)
     int      count;                     // +0x9B0
 };
 
@@ -51,7 +51,8 @@ struct CLaneEntry
 
 // 0x001A1000 (car=ECX, type=EDX, exits=EDI, side=EBX, entry on the stack, ret 4): a random pick over the percentages of a lane entry.
 bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
-// 0x001A0B00 (this=ESI car, path=EAX, offset=EDX): set or clear the car's pending-link flag.
+// 0x001A0B00 (this=ESI car, path=EAX, offset=EDX): decides by CarCheckLane whether the car takes the turn that begins just ahead,
+// if there is one.
 void UpdateLaneLink(CTrafficPath *path, int offset, CTrafficCar *car);
 
 // 0x001A4420: copy a lighting block's outline into a batch (cdecl, three stack arguments).

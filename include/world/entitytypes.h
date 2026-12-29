@@ -59,8 +59,8 @@ struct SVehicleBankLayout                    // CVehicleBank in vehicle/vehicleb
     SBankPoolCar      m_trafficWrecks[0x40];              // +0x33780
     SBankLooseProp  m_looseProps[0x20];              // +0xC4380
     SBankBodyPart  m_bodyParts[0x40];              // +0xD3380
-    struct CPoolCar *m_crashedCars[0x40];   // +0xE6B80 the traffic cars of d in use
-    int           m_numCars[3];         // +0xE6C80 used records of a, b and c
+    struct CPoolCar *m_crashedCars[0x40];   // +0xE6B80 those of m_trafficWrecks that are in use
+    int           m_numCars[3];         // +0xE6C80 how many of m_localCars, m_aiCars and m_networkCars are in use
     int           m_numCrashedCars;     // +0xE6C8C
     char          padE6C90[0xE9CB0 - 0xE6C90];
     SVehicleBankLayout();                    // 0x1A99F0

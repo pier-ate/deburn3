@@ -126,7 +126,7 @@ struct SPaintReflection
     float levelLo[8];                         // +0x08 per palette
     float levelMid[8];                         // +0x28
     float levelHi[8];                         // +0x48
-    float glassLo, glassHi;                     // +0x68, +0x6C the same two for glass
+    float glassLo, glassHi;                     // +0x68, +0x6C for glass; used as levelMid and levelHi are for paint (DrawPart)
 };
 
 // The state shared by the draws of all cars (0x4D6C90 g_modelDrawState).

@@ -60,10 +60,10 @@ public:
     void SetView(int view);                     // 0x2F380 (viewsetup; this in EDI, ret 4)
     void BeginView(int view);                   // 0x2F330 (viewsetup; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (viewsetup; this in ESI)
-    void StartView(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI): begins a view, draws no water
+    void StartView(int pass);                 // 0x3D9E0 (viewrender; this in ESI, pass in EDI)
     void FreeViewTargets();                          // 0x2EE70 (this in ESI)
-    void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
-    void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
+    void ReflectView(float height);             // 0x40500 (viewrender; this in ESI, height on the stack, ret 4)
+    void CompositeView(const float *view);      // 0x3DA90 (viewrender; this in EAX, view record on the stack, ret 4)
     void OpenRenderWare(int videoFlags, int widescreen);   // 0x3D690 (this in ESI; neither parameter is read)
 
     int         m_width;                        // +0x000 640
@@ -107,7 +107,7 @@ public:
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[3];
     float       m_carLodDistances[3];           // +0x068 15, 30, 60: up to here a car has its finest, second, third model
-    float       m_trafficLodNear;                // +0x074 20: up to here a traffic car has its finest model (level 2). The two names are exchanged
+    float       m_trafficLodNear;                // +0x074 20: up to here a traffic car has its finest model (level 2)
     float       m_trafficLodFar;               // +0x078 80: up to here the second (1), beyond it the coarsest (0)
     int         m_7c;                           // +0x07C cleared by InitCarTexturesAndSwitches, no reader found
     int         m_setupStage;                           // +0x080 1, then 0x17 (InitCarTexturesAndSwitches)

@@ -12,7 +12,7 @@
 #define g_numPlayers IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90
 
 // The vehicle manager at 0x0064B310 (inside the entity manager, 0x60EA00+0x3C910) that holds the
-// player cars (+0x1CB80) and their count (+0xE6C80).
+// player cars (+0x1CB80) and their count (+0xE6C80). A short view of CVehicleBank (vehicle/vehiclebank.h), for files that need no more.
 struct CCarMgr
 {
     char        pad00000[0x1CB80];

@@ -100,7 +100,7 @@ struct SStreamLink
     signed char offset;                 // +0x00
     char        valid;                  // +0x01 1 = usable
     char        pad02;
-    // Per material of this block the first mesh part of the neighbour, -1 = none. The names mislead: firstRowParts is for its block in the
+    // Per material of this block the first mesh part of the neighbour, -1 = none. firstRowParts is for its block in the
     // first row (m_near[0], detailed when it is near), secondRowParts for the one in the second (m_near[1], always the simple meshes).
     signed char firstRowParts[0x53];         // +0x03
     signed char secondRowParts[0x53];        // +0x56

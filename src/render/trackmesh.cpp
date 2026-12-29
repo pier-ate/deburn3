@@ -336,7 +336,7 @@ void CInstancedMesh::SetType(int *t)
 // FUNCTION: 0x00039d60
 // The states of the water's first pass (CMeshRenderer::RenderWater 0x1AD120): the surface at the far depth, without writing
 // depth, textured in screen space with the mirrored sky, which RenderWorldView has drawn into the 128x128 m_targetTextures[1].
-// The reflected meshes and SetWaterPassStates' pass come on top. Nothing blurs here, in spite of the name of the texture.
+// The reflected meshes and SetWaterPassStates' pass come on top. Nothing blurs here, in spite of the name blurConstants.
 void SetMirroredSkyPassStates()
 {
     SConst4 blurConstants(krFarthestDepth, 0.0f, 0.5f, -0.5f);

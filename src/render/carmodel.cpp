@@ -421,12 +421,12 @@ bool FixupLoadedModel(void *buffer)
     }
     for (int n = 0; n < 5; n++) {
         if (model->lods[n]) {
-            SCarModelLod *blurFile = (SCarModelLod *)((char *)model->lods[n] + (int)model);
-            model->lods[n] = blurFile;
-            RelocateModelLod(blurFile);
-            RelocBlob(&blurFile->blob[0], blurFile);
-            RelocBlob(&blurFile->blob[1], blurFile);
-            RelocateSetInline(&blurFile->set60);
+            SCarModelLod *lod = (SCarModelLod *)((char *)model->lods[n] + (int)model);
+            model->lods[n] = lod;
+            RelocateModelLod(lod);
+            RelocBlob(&lod->blob[0], lod);
+            RelocBlob(&lod->blob[1], lod);
+            RelocateSetInline(&lod->set60);
         }
     }
     if (model->setA) {

@@ -512,7 +512,8 @@ afterRank:
         }
     }
 
-    // In a bonus event: the boost bar has been ready for five seconds and the player has not boosted: tell which button does it.
+    // In an event for beginners (IsBeginnerEvent; not a bonus event, as the name m_bonus says): the boost bar has
+    // been ready for five seconds and the player has not boosted: tell which button does it.
     if (widget->m_bonus && !widget->m_messageShown[4]) {
         if (widget->m_progress->boostBar.m_fill >= widget->m_progress->boostBar.m_minFill && !widget->m_progress->boostBar.m_boosting) {
             widget->m_boostPromptDelay -= g_frameTime;

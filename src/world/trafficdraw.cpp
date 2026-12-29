@@ -323,7 +323,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     up.z = 0.0f;
     if (!traffic->m_data || !g_graphicsManager.m_trafficDrawOn)
         return;
-    float lodDist2[2];                          // far, near
+    float lodDist2[2];                          // near, far (squares): the finest model is level 2, the coarsest 0
     // ONLY-MATCHING: the volatile reads.
     lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodFar);
     lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodNear);

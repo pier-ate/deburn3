@@ -698,7 +698,7 @@ static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
 }
 
 // A trail point at `age`: pos + vel*age + g*age^2, where w is a second height, that of the spark after its bounce
-// (CTrailSparkType::AddPoint works it out in advance): the higher of the two counts.
+// (CTrailSparkType::AddSpark works it out in advance): the higher of the two counts.
 // Packed SSE in the game (0x36D5B..0x36DB6): g*age*age first, then pos + vel*age + that; y = MaxF(y, w).
 // q is the caller's scratch vector: one for every call in both pools (see DrawLightTrails).
 static __forceinline void TrailPointAt(const CTrailSpark &p, float age, const CVec4 &g, CVec4 &out, CVec4 &q)

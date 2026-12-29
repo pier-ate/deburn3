@@ -10,7 +10,7 @@ struct D3DPalette;
 struct CTexture
 {
     char        pad[0x14];
-    D3DPalette *palette;                // 0x14
+    D3DPalette *palette;                // 0x14 the first of its colours (CPackedTexture::m_surfaces)
     char  pad18[0x38 - 0x18];
     int   width;                        // 0x38 in pixels
     int   height;                       // 0x3C
@@ -26,7 +26,7 @@ struct CTexDict
 {
     char      pad[8];
     int       count;                    // 0x08
-    struct Entry { int a, b; CTexture *tex; int c; } *entries; // 0x0C
+    struct Entry { int a, b; CTexture *tex; int c; } *entries; // 0x0C (Find reads only tex; what a, b and c are is not known)
 
     CTexture *Find(const char *name);   // 0x0002DDF0 (this=ESI, ret 4)
 };

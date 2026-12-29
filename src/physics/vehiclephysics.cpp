@@ -191,7 +191,9 @@ void CVehicleTuning::Unregister()
 // FUNCTION: 0x00134710 CopyTuning
 // Copies the registered tuning record into the car's physics state. The two engine speeds of the torque curve go from rpm to
 // radians per second, the greatest drift angle becomes its cosine and the least one in the air its sine.
-// Fields are addressed by dword index (byte offset / 4).
+// Fields are addressed by dword index (byte offset / 4). In `d` (vehicle/carfields.h): 0x7C the mass, 0x328 to 0x32F the
+// suspension, 0x4D8 to 0x4FC the driving values from m_dragCoef to m_hitSteeringDragCoef, 0x512 to 0x526 the gearbox
+// (vehicle/gearbox.h). In `s`: the CVehicleTuning (physics/vehicletuning.h), whose members have the names of the .cfg values.
 void CopyTuning(CVehicleTuning *record, CVehicle *car)
 {
     int *d = (int *)car;

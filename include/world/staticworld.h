@@ -22,7 +22,8 @@ struct CDataRef                         // 8 bytes
     }
 };
 
-// A texture slot of a material (0x14 bytes).
+// One mesh of a CSceneryKind (0x14 bytes): a vertex buffer with the arguments of its draw. The same record as SMeshBuffer
+// (render/instancedmesh.h), where `extra` is the address of the indices; "slot" below is a place in CSceneryKind::meshes.
 struct CSceneryMesh
 {
     CDataRef ref;                       // +0x00
@@ -43,9 +44,8 @@ enum
     MATERIAL_SPINS = 4,                 // turns about z (`spin`)
 };
 
-// A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The names
-// CSceneryKind and CSceneryMesh are ours and wrong: a slot is a vertex buffer with the arguments of its draw
-// (SMeshBuffer, render/instancedmesh.h), and the materials are the CStaticInstance records.
+// A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The
+// materials of the meshes are CStaticInstance records.
 struct CSceneryKind                        // 0x70 bytes
 {
     float         box[8];               // +0x00 a SMeshBox: max, min
@@ -156,7 +156,9 @@ struct CWorldObject
     void Relocate() { ((CPackedTexture *)this)->Fixup(); }
 };
 
-// The static world block (header of the loaded file).
+// The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; there
+// data44, data48, tablesA, tablesB, numTables and data58 are m_propKinds, m_propMatrices, m_propCounts, m_propLists, m_numSections
+// and m_sections. What data10 and data5C are is not known.
 struct CStaticWorld
 {
     char             pad00[8];

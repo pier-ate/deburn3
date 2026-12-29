@@ -71,7 +71,7 @@ inline float UnplacedConstants520(float r) { return r * krWrongWayWallLow + r * 
 void __stdcall RenderWorldView(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
 void ResetTrackPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
-#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 the static track (CB3StaticTrack)
 
 #include "render/viewrender.h"
 #include "gamemodes/gamemode.h"
@@ -136,7 +136,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);
 
 // The wall across the road that keeps a local player from driving back (in the player's car at +0x1590). It is part of the game,
-// not a debug drawing, as the names say. Two tables of 42 triangles that the car can hit (three corners and the normal,
+// not a debug drawing. Two tables of 42 triangles that the car can hit (three corners and the normal,
 // 64 bytes each): the wall behind the player (GatherWalls) and the track's fixed one (BuildWalls); the vertices that are
 // drawn; and the anchor, the place on the road (segment, node) that the wall follows.
 struct SWallTri
@@ -882,7 +882,7 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 
 // FUNCTION: 0x001ad4a0
 // The ring slot (0..m_numB-1) of the lighting block containing pos, searched over the nine slots
-// around the camera's, or -1.
+// around that of the stream's racer (m_lightSlot), or -1.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     if (!stream->m_ringsLoaded)               // set while both rings are loaded

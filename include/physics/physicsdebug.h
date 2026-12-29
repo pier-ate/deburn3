@@ -8,9 +8,8 @@
 #include "core/matrix.h"
 #include "rw/rwcore.h"
 
-// One vertex of the debug shader (0x20 bytes, the format in src/render/debugvertexformat.cpp). nx, ny and nz are no normal, in
-// spite of their names: the shader skips the first and takes the other two as the texture coordinate. Nothing here has a texture, so
-// they are not written; code that draws with one has a vertex type of its own (crashpickups.cpp).
+// One vertex of the debug shader (0x20 bytes, the format in src/render/debugvertexformat.cpp). The shader skips
+// pad0C and pad1C and takes u and v as the texture coordinate. Nothing here has a texture, so they are not written; code that draws with one has a vertex type of its own (crashpickups.cpp).
 struct __declspec(align(16)) CDebugVertex
 {
     float x, y, z;                      // +0x00

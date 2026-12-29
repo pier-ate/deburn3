@@ -86,7 +86,7 @@ struct CParticleDef
 typedef char CheckSize_CStreakDef[sizeof(CParticleDef) == 0x80 ? 1 : -1];
 extern CParticleDef g_particleDefs[];       // 0x004182A0
 
-// One type of particle with all its live particles, 24 of them in g_effectsManager.streaks: 0, 1 debris; 2 gravel; 3 snow;
+// One type of particle with all its live particles, 24 of them in g_effectsManager.particleTypes: 0, 1 debris; 2 gravel; 3 snow;
 // 4 glass, 5 orange glass of an indicator; 6 steam; 7, 8 tyre smoke; 9 to 12 smoke, dust and dirt in several colours;
 // 13 exhaust; 14, 15, 17, 18, 20, 22 smoke of an explosion; 16, 19 fire; 21 fire of an explosion; 23 flash of one.
 // The second ring is for crashes: it is only drawn while the player of the view is crashing.
@@ -111,7 +111,7 @@ struct CParticleType
     float       dirY;                   // +0xE8 factor on the vertical part of the direction from the sun
     char        _padEC[0xF0 - 0xEC];
     float       fF0;                    // +0xF0 the def's f78 times the life; no reader found
-    float       fF4;                    // +0xF4 the life again
+    float       fF4;                    // +0xF4 the life again; the effects' set-up copies it to CParticleRing::life
     int         blend;                  // +0xF8 ETrailBlend
 
     // darkLight: brightness of the dark side; lightRange: how much brighter the light side is

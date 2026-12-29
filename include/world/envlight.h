@@ -6,7 +6,8 @@
 #include "core/vec4.h"
 #include "world/environment.h"
 
-// The 0xB0-byte block at the start of CEnvironment, copied from the loaded file by 0x188C00.
+// The 0xB0-byte block at the start of CEnvironment, copied from the loaded file by 0x188C00. A second view of its first members, only for that
+// copy: CEnvironment (world/environment.h) names what is known. v00 to f2C are its m_fog, v60 is m_lightColour, v70 m_sunColour.
 struct CEnvHeader
 {
     CVec4 v00;
@@ -24,7 +25,8 @@ typedef char CheckSize_CEnvHeader[sizeof(CEnvHeader) == 0xB0 ? 1 : -1];
 
 
 
-// Sun/ambient keyframes (.rdata at 0x003A3F80): 9 triples of floats.
+// Places of the sun (.rdata at 0x003A3F80): azimuth and elevation in degrees, and a third number that BlendEnvSun only stores
+// (m_sunKeyValue).
 extern const float g_envSunKeys[9][3];
 
 // The memory of the environment's file is one lock of g_memoryManager per mode (0x003FA5E4 mode 0, 0x003FA66C mode 2,
@@ -39,10 +41,10 @@ CVec4 SinCosVec2(float a, float b);
 void SunByPlaceEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).
 void SunByPlaceUS(const CVec4 *pos, CEnvEntry *entry);
-// 0x00189940 (racer=EAX, env=EDX): picks the tint by the track's region.
+// 0x00189940 (racer=EAX, env=EDX): turns the sun with the racer's place, by the rule of the track's region.
 void UpdateSunByPlace(CEnvironment *env, int racer);
 
-// 0x00032DC0 SetupSunFlare (render/flare.h) and its two flush variants (no arguments).
+// The two that draw with what SetupSunFlare 0x00032DC0 (render/flare.h) has set up; both in render/lensflare.cpp.
 void TestSunSeen();                                             // 0x00033130
 void DrawSunForReflections();                                             // 0x00033F20
 // 0x0034F840: Direct3D's own function (register in ECX, data in EDX).
