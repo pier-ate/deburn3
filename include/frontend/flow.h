@@ -22,8 +22,8 @@ enum
 // 0x463C48: the training film to play (CB3PlayVideoPage::Show), filled in by the flow states.
 struct CFlowFilm
 {
-    int   film;                        // +0x0 the film's number, one per language
-    int   heading;                       // +0x4 the heading
+    int   film;                        // +0x0 EFeMovie: each training film exists once per language
+    int   heading;                       // +0x4 its title, a text number
     float length;                        // +0x8 the film's length in seconds
 };
 #define g_flowFilm IN_OBJECT(g_eventRequest, 0x158, CFlowFilm *)  // 0x00463C48
@@ -46,17 +46,14 @@ enum ELanguage
     LANGUAGE_SWEDISH    = 11
 };
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_eventState IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 0 the game starts, 1 the menus, 2 an event was started, 3 it has ended
+#define g_eventState IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 EVENTSTATE_ (game/gamemodes.h), the same as g_eventRequest.m_state
 
-// CStateMachine::Update (0x15570, vtable slot 2) for the flow states, where the game has it inlined
-// on g_memCardMaster.
+// CStateMachine::Update (0x15570) once more, for the five flow states that keep the save system (g_memCardMaster) going: there the
+// game has it inlined.
 inline void UpdateStateMachine(CStateMachine *sm)
 {
     if (sm->m_current)
         sm->m_current->OnMessage(STATEMSG_UPDATE, sm->m_context, 0, 0);
 }
-
-// Two CB3Game fields the flow states poll (g_game+0x2E1DC/+0x2E1E4; -1 = none)
-// are CB3Game::pausedBy and CB3Game::resumeRequest.
 
 #endif

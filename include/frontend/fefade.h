@@ -170,14 +170,14 @@ struct CFrontEndShared
     CVec4 colour;                      // +0x000 the normal item colour
     CVec4 m_selected;                   // +0x010 the selected item
     CVec4 m_dimmed;                  // +0x020 the normal colour at an alpha of 0.4: a disabled item, an arrow at the end of a list
-    CVec4 m_colour30;                   // +0x030
+    CVec4 m_colour30;                   // +0x030 a darker blue: rows of the records list that are not selected, the help bar's box
     CVec4 m_text;                       // +0x040
     CVec4 m_text2;                      // +0x050
     CVec4 m_colour60[6];                // +0x060
     CVec4 m_boxColour;                      // +0x0C0
     CVec4 m_promptColour;                      // +0x0D0
     CVec4 m_promptShade;                      // +0x0E0
-    CVec4 m_colourF0;                   // +0x0F0
+    CVec4 m_colourF0;                   // +0x0F0 the fine grid of the backgrounds, 0.2 opaque
     CVec4 m_black;                      // +0x100 lists
     CVec4 m_white;                      // +0x110
     CVec4 m_panelA;                     // +0x120
@@ -199,9 +199,9 @@ struct CFrontEndShared
     void          *m_screen;            // +0x1F0 the current screen
     int            m_setupStage;        // +0x1F4 1, then 0x17 (as CGraphicsManager's); no reader found
     CFeStringPool  m_strings;           // +0x1F8
-    bool           m_carSlotsWait;      // +0x19FC set while the car slots wait to be applied
-    bool           m_loading;              // +0x19FD
-    bool           m_inGameMenu;              // +0x19FE
+    bool           m_carSlotsWait;      // +0x19FC the loading screen is up but its picture is not read yet (screens/loadingscreen.cpp)
+    bool           m_loading;           // +0x19FD something is being loaded: the next Update clears it, and opens the loading screen if no other screen is up
+    bool           m_inGameMenu;        // +0x19FE a menu is open during a race
     bool           m_startFlag;         // +0x19FF the `flag` of FeStartScreenForward / Back
 
     void Reset();                       // 0x63670 (this=EAX)

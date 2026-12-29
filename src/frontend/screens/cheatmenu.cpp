@@ -1,5 +1,5 @@
 // The debug menu titled "CHEATS" (CB3InGameCheatPage, g_screenMgr+0xC0) and its four kinds of entry: a function, a number, a
-// time and a yes/no switch.
+// time and a yes/no switch. No code is known that opens it: its state (kMenuStateInGameCheat) is only in the table of states.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,7 +44,7 @@ inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4 };
 
-// The debug switches the menu writes.
+// The debug switches the menu writes; nothing else reads them.
 extern bool g_showRacePosition;       // 0x004A1D47
 extern bool g_showLtMessages;       // 0x004A1D48
 extern bool g_showLtCrash;       // 0x004A1D49
@@ -73,7 +73,7 @@ static __forceinline void FeFaderOpen7()
     fader.m_0B = false;
     fader.m_68 = false;
     fader.m_active = true;
-    fader.m_style = 7;
+    fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
@@ -258,7 +258,8 @@ void CB3InGameCheatPage::BuildList()
 
 // FUNCTION: 0x00076fd0
 // "FORCE COMPLETION": copies the entered results (time, score, takedowns, position,
-// cash) into the local racer's result block, according to the event type, and ends the race.
+// cash) into the local racer's result block, according to the event type, and ends the race. The position goes into the first
+// word of g_localFinishedScore, the finishing place. `screen` is the menu, as an address.
 // The case of Road Rage must read the racer's fields again at every use, without locals.
 void ForceCompletion(int screen)
 {

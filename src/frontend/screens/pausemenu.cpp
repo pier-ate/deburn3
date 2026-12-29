@@ -204,7 +204,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, krScreenWidth, false);
     g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_RESUME | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    FeFaderBegin(&g_widgetMgr.m_background, 7);
+    FeFaderBegin(&g_widgetMgr.m_background, CB3BackgroundComponent::STYLE_NOTHING);
     v->m_state = STATE_MENU;
     if (v->m_online) {
         BuildVoiceRow(this);

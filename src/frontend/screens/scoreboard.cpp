@@ -1,4 +1,6 @@
-// The score board of an online event (class CB3CrashResultsPage): one row per player, name and score, best score first.
+// The score board of a crash event with several players, online or taking turns (class CB3CrashResultsPage): one row per
+// player, name and score, best score first. No code opens it: the results of crash events are shown by CB3PostEventPage
+// (posteventpage.cpp). Its table is the one of the other boards, see online/boardinput.h.
 #define OWN_g_textBank            // must stay
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -76,10 +78,6 @@ extern UTF16 g_feBoardTexts[9][5][35];     // 0x00467A28
 // The results board's per-row cell tables: five cells of {draw, text size, record} per row in g_feBoardCells
 // (boardinput.h), their text buffers (35 characters) in g_feBoardTexts and the records at 0x56C850.
 // Row 0 is the header row in all three, so board row r uses row r + 1.
-extern CFeTextRecord g_feBoardRecords[9][5]; // 0x0056C850
-extern CFeTextRecord g_feBoardRecordTemplate;       // 0x0056D850 the text record template
-void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
-void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3A80
 void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);    // 0x759F0 (screen on the stack, ret 4)
@@ -108,7 +106,7 @@ int CompareResultEntries(const void *pa, const void *pb);
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);
 
 // FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXPBUSOnlineBoardRow@@@Z
-// Takes in a change of the board (StoreRow), re-sorts it and rebuilds the first and third cell of every
+// Adds the row of a player whose result has come in (StoreRow), sorts the board again and rebuilds the first and third cell of every
 // row (name or "Pending", and the score, or "OUT" when it is negative) with the board's text styles.
 // All three tables must be indexed with the same `[n]`.
 void CB3CrashResultsPage::AddRow(const SOnlineBoardRow *newRow)

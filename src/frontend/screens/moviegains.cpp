@@ -110,7 +110,7 @@ static __forceinline void SetMusicMode(int mode)
 // ShowNextAwardTakedowns (flow/awards.cpp) declares the same one-method view.
 struct CCarUnlockScreen
 {
-    bool Show(CgsID car, int colour, int kind);
+    bool Show(CgsID car, int colour, int headingStyle);
 };
 
 // ONLY-MATCHING: Show must copy the colour through this helper, and CVec4::operator= (0x116A0) must stay a call here,
@@ -196,14 +196,14 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
     g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
     g_widgetMgr.m_background.m_active = true;
     g_widgetMgr.m_background.m_0B = false;
-    g_widgetMgr.m_background.m_style = 0xB;
+    g_widgetMgr.m_background.m_style = CB3BackgroundComponent::STYLE_BARS;
     g_widgetMgr.m_background.m_fade = -1.0f;
     g_widgetMgr.m_background.m_fadeTime = -1.0f;
     g_widgetMgr.m_background.m_68 = false;
     g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
     g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     g_widgetMgr.m_background.m_picture = 0;
-    CopyVec4(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);   // 0x54FF40
+    CopyVec4(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
 

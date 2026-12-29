@@ -13,18 +13,19 @@ inline CPostEventView *View(CB3PostEventPage *s) { return s; }
 // 0x87830 (no arguments): fills in results that came after the screen was opened.
 void RefreshLateResults();
 
-// Functions of other files called from here.
+// The contents of the page, which the widget CB3PostEventComponent shows (widgets/postevent.cpp; for a Grand Prix its
+// PrepareSeriesStandings). The three Show functions return true; nobody looks at it.
 class CB3PostEventComponent;
-void __stdcall RefreshMissingResults(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
-bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
-bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
-// 0xE54F0 is the member CB3PostEventComponent::PrepareSeriesStandings (this=EDI).
-bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4) texts that were missing
+bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX) the figures of the event
+bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX) how many events each of two players has won
+bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX) the standings of a match
 #include "frontend/frontendrequest.h"
 void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/loadscreen.cpp)
-void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
+void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI) `value`: HEADING_ (widgetmgr.h)
 
-// 0x892F0: sort comparator of two list records (a flag byte at +0x00, a float key at +0x08).
+// The start of a row of the lap-time board (SOnlineBoardRow, frontend/online/crashboard.h: m_used and m_time), as its comparison
+// function reads it. 0x892F0 (screens/lapboard.cpp): the rows in use first, the shortest time first.
 struct SSortRecord
 {
     bool  m_valid;
@@ -33,11 +34,11 @@ struct SSortRecord
 };
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 
-// 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
+// 0x88170 (this on the stack, ret 4): the answer to "are you sure you want to quit?" (PROMPT_QUIT).
 void __stdcall PollSelectPrompt(CPostEventView *view);
 
-// 0x88230 (the view on the stack, ret 4; the argument is unused). Must stay a one-member struct
-// by value: a plain unused parameter would be dropped.
+// 0x88230 (the view on the stack, ret 4; the argument is unused): the answer to "not all racers have finished" (PROMPT_LEAVE).
+// Must stay a one-member struct by value: a plain unused parameter would be dropped.
 struct SMaskViewArg
 {
     CPostEventView *view;
@@ -50,7 +51,7 @@ static __forceinline SMaskViewArg MaskViewArg(CPostEventView *view)
 }
 void __stdcall PollConfirmPrompt(SMaskViewArg view);
 
-// 0x88720: leaves the screen (phase 3), sound once.
+// 0x88720: leaves the screen for the lobby (RESULT_TO_LOBBY).
 void LeavePostEventPage();
 
 #endif

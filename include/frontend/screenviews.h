@@ -12,7 +12,7 @@
 #include "frontend/online/lobbypage.h"
 
 // 0x76430 (this=screen on the stack, mode on the stack, ret 8): opens the CB3EventPointsPage screen
-// (g_screenMgr+0x37E0) for a mode 0..2; the mode picks the title text.
+// (g_screenMgr+0x37E0) for a mode 0..2, CB3PostEventComponent::SUMMARY_; the mode picks the title text.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode);
 
 // ---- screens/recordsselect (0x89950-0x89FE0) ----------------------------------------------------------
@@ -24,9 +24,9 @@ void LayoutChoicePage(CB3RecordsSelectPage *self);
 // afterrace.h has ScreenRefresh(bool, CB3ReplayPage *) for it.
 
 // ---- CB3MyBurnoutRewardsPage (0x813B0-0x817AF) --------------------------------------------------------------
-// The extras list screen (g_screenMgr+0x1030); PrepareRewardsPage (flowscreens.h) opens it.
-// 0x816D0 (page=ESI): rebuilds the icon row of the extras screen for a list entry 0..4.
-void ShowRewardsPicture(int page);
+// The REWARDS menu (g_screenMgr+0x1030); PrepareRewardsPage (flowscreens.h) opens it.
+// 0x816D0 (entry=ESI): shows the picture that belongs to an entry, CB3MyBurnoutRewardsPage::ENTRY_.
+void ShowRewardsPicture(int entry);
 
 
 // ---- CB3OnlineOptimatchOptionsPage (0xAB320-0xAB848): the game-filter options screen (g_screenMgr+0xAEA0) ----

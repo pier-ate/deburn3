@@ -1,4 +1,5 @@
-// The per-frame update of the movie screen (CB3MoviePage): load, fade in, play until skipped or done, leave.
+// The per-frame update of the movie screen (CB3MoviePage): load, fade in, play until skipped or done, leave. The film is
+// started by CB3MoviePage::Play (mainmenuupdate.cpp). m_keepMusic is set only for the credits, whose music plays on.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -51,7 +52,7 @@ void CB3MoviePage::Update()
     case PHASE_SHOW: {
         fader.m_active = false;
         fader.Close();
-        int texture = g_frontEndShared.m_spritePool.m_rootNode;
+        int parent = g_frontEndShared.m_spritePool.m_rootNode;
         int layer = g_widgetMgr.m_background.m_layer;
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;
@@ -59,14 +60,14 @@ void CB3MoviePage::Update()
         fader.m_fadeTime = -1.0f;
         fader.m_active = true;
         fader.m_0B = false;
-        fader.m_style = 10;
+        fader.m_style = CB3BackgroundComponent::STYLE_FADING_MOVIE;
         fader.m_68 = false;
         g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
         g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
         fader.m_movieStarted = true;
         fader.m_movieLoaded = true;
         fader.m_fade = 0.0f;
-        fader.m_picture = g_frontEndShared.m_spritePool.Alloc(texture, layer);
+        fader.m_picture = g_frontEndShared.m_spritePool.Alloc(parent, layer);
         MovieFaderFrame();
         CVec2 size(g_feBackgroundWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
@@ -108,7 +109,7 @@ void CB3MoviePage::Update()
         fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
-        fader.m_style = 4;
+        fader.m_style = CB3BackgroundComponent::STYLE_PATTERN;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;

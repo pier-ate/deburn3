@@ -1,5 +1,8 @@
 // From the end of a race to the front-end: fills in the request (CFrontEndRequest, g_frontEndRequest) with the result
-// screen's texts and rows per game mode, credits the race to the profile and lists what is newly unlocked.
+// screen's texts and rows per game mode, credits the race to the profile and lists what is newly unlocked. It starts with
+// OnRaceFinished, near the end. In spite of its name the file has no loading screen (that is screens/loadingscreen.cpp).
+// g_localFinishedScore, the player's final score, begins with the finishing place, 1 to 6, a short; the texts of the places follow their base,
+// which is why `TEXT_TOTAL_POINTS + place` is "1st PLACE" ... Texts from TEXT_NONE on are not shown.
 // Also the manager of the front-end's widgets (CWidgetMgr) and their set-up.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -131,8 +134,6 @@ void CB3ProgressComponent::UpdateFrame(int) {}
 // definition here: they are fields of g_widgetMgr's widgets.
 // ==== end datadefs ====
 
-extern char g_feSpriteViewMemory[];               // 0x00464730 (the front-end sprite view's memory)
-extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 // Links a widget into the front-end widget list and gives it `layers` sprite layers (CFeWidget::Register, always
 // expanded).
 static __forceinline void FeRegisterWidget(CFeWidget *w, int layers)
@@ -152,7 +153,7 @@ void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 // Without it every widget has layer 0 and CFrontEndShared::Reset (0x63670) finds no widget to release.
 void InitFrontEndWidgets(CWidgetMgr *mgr)
 {
-    ((CB3AwardTextComponent *)&mgr->m_background)->Init();
+    ((CB3AwardTextComponent *)&mgr->m_background)->Init();      // the background's own, in spite of its class (rewardtext.cpp)
     FeRegisterWidget(&mgr->m_credits, 1);
     mgr->m_satNav.Init();
     CB3GlobeComponent *globe = &mgr->m_globe;
@@ -1120,14 +1121,15 @@ void UpdateResultTotals(bool isCrashEvent, CFrontEndRequest *block)
 
 
 // FUNCTION: 0x00061e00
-// Credits an online crash event to the profile, if that is still to be done (m_dirty).
-void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)
+// Credits an online crash event for two to the profile, if that is still to be done (m_dirty): it had to wait for the other
+// player's result (net/eventhandlers.cpp), because partners get the sum of both.
+void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int trackLow, int trackHigh)
 {
-    CONV_STACK(a);
+    CONV_STACK(trackLow);
     if (req->m_dirty) {
         req->m_dirty = false;
         SProfileRecord *profile = g_profile;
-        AddCrashDamage(delta, profile, a, b);
+        AddCrashDamage(delta, profile, trackLow, trackHigh);
         ApplyProfile(profile);
         FindNewAwards(req);
     }
@@ -1358,7 +1360,6 @@ void __stdcall OnRaceFinished(const void *request)
 }
 
 // The new awards: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
-#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
 bool __stdcall RegionHasNewEvent(bool crashEvents, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
 bool __stdcall RegionHasJustUnlockedEvent(bool crashEvents, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
@@ -1439,7 +1440,7 @@ void __stdcall FindNewAwards(CFrontEndRequest *request)
     }
     // Another region with a new event, for its movie.
     request->m_regionMovie = -1;
-    int currentRegion = g_tourCarColours[8];
+    int currentRegion = g_eventRequest.m_region;
     for (int region = 0; region < 3; region++) {
         if (region != currentRegion && RegionHasNewEvent(LastWasCrash(profile), profile, region)) {
             if (currentRegion != REGION_US && RegionHasJustUnlockedEvent(LastWasCrash(profile), profile, REGION_US)) {
@@ -1455,28 +1456,4 @@ void __stdcall FindNewAwards(CFrontEndRequest *request)
             return;
         }
     }
-}
-
-static __forceinline void SetColourF(CVec4 &c, const float &r, const float &g, const float &b, const float &a)
-{
-    c.x = r;
-    c.y = g;
-    c.z = b;
-    c.w = a;
-}
-
-static inline void SetColourP(CVec4 *c, float r, float g, float b, float a)
-{
-    c->x = r;
-    c->y = g;
-    c->z = b;
-    c->w = a;
-}
-
-static inline void SetColourI(CVec4 &c, int r, int g, int b, float a)
-{
-    c.x = (float)r;
-    c.y = (float)g;
-    c.z = (float)b;
-    c.w = a;
 }

@@ -25,7 +25,8 @@ void HudEndBatch();
 // 0x41480 (record in EBX) and 0x41EC0 (record in ESI): the two passes of the speed blur over a view.
 void SpeedBlurPassA(SBlurView *rec);
 void SpeedBlurPassB(SBlurView *rec);
-// 0x1D9280 RwObjectRelease (RenderWare, cdecl, object on the stack; game/gameobj.cpp declares it too).
+// 0x1D9280 is RenderWare's RwCameraEndUpdate (rw/rwcore.h): it ends the drawing through a camera and releases nothing, whatever
+// this name says. `obj` is the RwCamera * (cdecl, on the stack; game/gameobj.cpp declares it too).
 void RwObjectRelease(int obj);
 // 0x1C6B30: puts the device into the 2D library's state.
 void Set2DRenderStates();

@@ -1,5 +1,5 @@
-// The screen for a message or question with buttons (CB3ErrorPage, g_screenMgr+0xF0C). 0x75F40 is not a function of its
-// own: it is inside 0x75EA0.
+// The screen for a message or question with buttons (CB3ErrorPage, g_screenMgr+0xF0C). The online flow states open it, mostly to say
+// why a connection or a game failed.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

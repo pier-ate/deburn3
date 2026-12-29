@@ -115,6 +115,7 @@ static __forceinline void CarShowSetCar(CgsID id, int slot)
 // Opens the car select screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
 // header, the carousel (CB3CarouselComponent::PrepareCarSelect) and the car stats. With `onlyCar` only that car is shown;
 // otherwise `carClass` is the class to choose from (CLASS_ALL: any; it then starts at `car`).
+// `heavyweights`: the heavyweights may be chosen (crash events); `special`: they and the last class HSPC may be.
 // Prepare must be called in each arm. The result is not used by any caller.
 bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, bool heavyweights, bool special, bool canGoBack,
                            CgsID car, int colour)
@@ -133,7 +134,7 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, boo
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 0xB;
+    fader.m_style = CB3BackgroundComponent::STYLE_BARS;
     fader.m_fade = -1.0f;               // must be stored before m_fadeTime
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
@@ -210,7 +211,7 @@ void CB3CarSelectPage::Update()
     if (!g_game.input.ActivePadsConnected())
         return;
     if (m_player != 0)
-        player = -1;
+        player = -1;                    // while the second player chooses, any pad may go back
     // Back; the next time the list begins at the car that was selected.
     if (m_canGoBack && g_game.input.MenuBack((char)player)) {
         if (g_widgetMgr.m_carousel.IsUnlocked(g_carousel.m_pos)) {
@@ -408,7 +409,7 @@ void CB3CarSelectPage::RefreshPrompts()
     if (CarouselCarHasColours())
         next |= HINT_COLOUR;
     else
-        next &= ~0x4000000ui64;
+        next &= ~0x4000000ui64;         // HINT_COLOUR
     if (m_onlyCar == 0) {
         // IsUnlocked(m_pos) written out; m_pos must be read in each arm.
         unsigned char unlocked;
@@ -427,7 +428,7 @@ void CB3CarSelectPage::RefreshPrompts()
         next |= HINT_SELECT;
 flagsDone:
     if (arrows == 0)
-        next &= ~0x100ui64;
+        next &= ~0x100ui64;             // HINT_CHANGE
     else
         next |= HINT_CHANGE;
     // Only a change is drawn again.

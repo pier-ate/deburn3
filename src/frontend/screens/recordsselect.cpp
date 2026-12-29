@@ -58,8 +58,8 @@ bool __stdcall ShowRecordsSelect(CB3RecordsSelectPage *self, int mode)
     g_frontEndShared.m_startFlag = false;
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
-    int id = FEICON_GLOBE;
-    g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &id, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
+    int icon = FEICON_GLOBE;
+    g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &icon, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
@@ -242,7 +242,7 @@ static __forceinline void FeFaderAlign89DC0()
 }
 
 // FUNCTION: 0x00089dc0 ?Prepare@CB3ReplayPage@@QAE_N_N@Z
-// Makes the screen current and opens the front-end fader in mode 8 (CB3BackgroundComponent::Open expanded),
+// Makes the screen current and opens the background as STYLE_LOADING (CB3BackgroundComponent::Open expanded),
 // with the help line when `showText` is set. The screen-state stores must come before the fader's, and the layers
 // must be read from g_widgetMgr.m_background, not through `fader`.
 bool CB3ReplayPage::Prepare(bool showText)
@@ -265,7 +265,7 @@ bool CB3ReplayPage::Prepare(bool showText)
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 8;
+    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
@@ -286,8 +286,8 @@ bool CB3ReplayPage::Prepare(bool showText)
 }
 
 // FUNCTION: 0x00089ee0
-// While idle: accept leaves; otherwise (with the flag set) shows the session's current text line
-// whenever it changes.
+// While the screen is up: accept leaves; otherwise, with m_showText, the game mode's line of text is shown whenever it
+// changes.
 void CB3ReplayPage::Update()
 {
     CB3ReplayPage *view = this;

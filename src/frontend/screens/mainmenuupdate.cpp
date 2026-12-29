@@ -80,7 +80,6 @@ bool CB3MainMenuPage::UpdateMenu()
             const unsigned short *text = strings[TEXT_EUROPEAN_PLAYERS_WARNING];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            // 0x3EBCA8 / 0x3EBCAC
             if (g_promptButtons[MSGBOX_OK].first <= 9)
                 button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
             if (g_promptButtons[MSGBOX_OK].second <= 9)
@@ -129,7 +128,8 @@ void CB3MainMenuPage::Update()
 }
 
 // Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
-// movie's number within its kind; "mode" below is the kind of Play, KIND_.
+// movie's number within its kind; "mode" below is the kind of Play, KIND_. The movies are numbered as EFeMovie
+// (app/feloader.h), kPlayArg3 holds the region (ERegion) that has the special event.
 // kPlayTextSep must be defined in this file: the compiler must see in Play that it is not empty.
 extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
 extern const int kPlayTextB[5] = { TEXT_COMPACT_UNLOCKED, TEXT_MUSCLE_UNLOCKED, TEXT_COUPE_UNLOCKED, TEXT_SPORTS_UNLOCKED, TEXT_SUPER_UNLOCKED };         // 0x0038FE84 mode 6: caption texts
@@ -281,7 +281,7 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
     }
     // The background with the film, "continue" if it can be skipped, else the text about the award, and the title.
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
-    FeFaderBegin(w, 4);
+    FeFaderBegin(w, CB3BackgroundComponent::STYLE_PATTERN);
     w->Start(0);
     w->LayPattern();
     g_movieNumber = number;

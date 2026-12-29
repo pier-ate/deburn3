@@ -1,5 +1,6 @@
-// Sprite records and layout globals of the title widget CB3HeadingComponent (widgets/heading.cpp,
+// The two sprites of the heading that no other widget has, the medal and the band (CB3HeadingComponent, widgets/heading.cpp,
 // 0xC7C60-0xC9870).
+// Two screens set the band up themselves (screens/messagescreen.cpp, screens/titlescreen.cpp).
 #ifndef FRONTEND_FETITLE_H
 #define FRONTEND_FETITLE_H
 

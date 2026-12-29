@@ -1,5 +1,5 @@
-// Two fields of larger objects that the front end reads: whether the keyboard on the screen is closed (a byte of the music
-// player; its reader was not looked for), and how far the opening of a film is (MOVIESTATE_ in cg1/xmvmovie.h,
+// Two fields of larger objects that the front end reads: whether the Black button may skip a song (m_canSkip of the music
+// player, CMusicPlayerImpl; the keyboard on the screen sets it to false while it is open), and how far the opening of a film is (MOVIESTATE_ in cg1/xmvmovie.h,
 // CB3FrontEnd::m_movieState).
 #ifndef FRONTEND_FEMISC_H
 #define FRONTEND_FEMISC_H

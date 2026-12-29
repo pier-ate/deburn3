@@ -1,4 +1,5 @@
-// The front-end's message screen (CB3ConfirmPage): one question with two answers over the background.
+// The front-end's message screen (CB3ConfirmPage): one question with the answers YES and NO over the background. After an event
+// it asks before the player starts again or leaves (AskToConfirm in flow/postevent.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -67,7 +68,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
 
     // The bar of the heading, without a text.
     CB3HeadingComponent &heading = g_widgetMgr.m_heading;
-    int texId = g_frontEndShared.m_spritePool.m_rootNode;    // must be read before the layer
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;   // must be read before the layer
     int layer = heading.m_layer;
     heading.m_active = true;
     heading.m_0B = false;
@@ -78,7 +79,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     heading.m_medalToPlace = false;
     heading.m_medalRolling = false;
     heading.m_text = 0;
-    heading.m_backdrop = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+    heading.m_backdrop = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     float extra = 0.0f;
     if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_START)
         extra = krBarTitleSlidePixels;
@@ -100,7 +101,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 8;
+    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;

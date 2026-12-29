@@ -21,7 +21,7 @@ public:
     enum                                // the place of the box: SetOrientation's `style` and Prepare's `mode`; nobody uses 0
     {
         STYLE_ROOM        = 1,          // the right half of the screen, in a room
-        STYLE_LOBBY_HOST  = 2,
+        STYLE_LOBBY_HOST  = 2,          // across the whole screen near the top, in the lobby
         STYLE_LOBBY_GUEST = 3           // the same, a little taller
     };
 

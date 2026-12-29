@@ -85,7 +85,7 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 8;
+    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
@@ -101,21 +101,21 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
 int __cdecl CompareBoardRows(const void *pa, const void *pb);
 
 // FUNCTION: 0x0008b300
-// Slot 2: adds the row, sorts the board and refreshes the screen.
+// Adds the row of a player whose result has come in, sorts the board and refreshes the screen (called by flow/afterrace.cpp).
 void CB3RoadRageResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
     CONV_ALIGN_OBJ();
     ((CB3OnlineCrashResultsPage *)this)->StoreRow(newRow);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
-    bool flag;
+    bool fit;                           // the table is up (not while a question stands in its place)
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
         BoardShow(this);
-        flag = true;
+        fit = true;
     } else {
-        flag = false;
+        fit = false;
     }
-    BoardApply(flag);
+    BoardApply(fit);
 }
 
 // FUNCTION: 0x0008b370 ?CompareBoardRows@@YAHPBX0@Z
@@ -292,6 +292,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
     InitBoardLayout();
     g_feBoardGrid.numRows = g_raceState.numRacers + 1;
     BoardRowText();
+    // The team's name stands to the left of the table's edge, where the ranks begin.
     BOARD_COLUMN(COL_TEAM).size = 110.0f;
     BOARD_COLUMN(COL_TEAM).gap = -110.0f;
     BOARD_COLUMN(COL_RANK).size = krRankColumnWidth;

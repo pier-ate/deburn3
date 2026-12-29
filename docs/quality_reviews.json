@@ -415,6 +415,10 @@
     "sha256": "4a1dbead8e6a113d4cd1352ee5842c063fc7f89ef235e2ffb95d483233e5c6d6",
     "evidence": "Read with widgets/controllerremoved.cpp and its users in fefade.cpp and loadingscreen.cpp. m_disabled had no comment: it is cleared by Init and set by no code, now said. Second reader (rvy): searched the sources and the game's file for the address of m_disabled (0x555FA0): no direct reference, so no code sets it as far as can be seen; the layers and sizes agree with CreateEntry and MakeBackdrop."
   },
+  "include/frontend/drivermenu.h": {
+    "sha256": "270da5615771b2b7f9ce070cf1b627891ea874201962671392cf73b153e58f85",
+    "evidence": "Compared with FormatTextArgs and FormatCountOf in screens/drivermenu.cpp and the call in online/playerstats.cpp; text 0x3B5 is `%1/%2` (tools/gametext.py). The old comment described neither the two numbers nor the text. Second reader (sc1): compared `args` and `rest` with the use in screens/posteventpage.cpp (MaskCaptionText); nothing to correct."
+  },
   "include/frontend/fe3d.h": {
     "sha256": "ae8c6133647e8ce63169012c45006496c3c4b0e98ad9b181d5adc4effd1732a0",
     "evidence": "Compared with fe3d.cpp; the globe's sprite was wrongly called a part at +0x20 of an owner, and the memory block now has its name. Second reader (sc2): the fields were followed from their writer globe.cpp into DrawGlobe; they hold."
@@ -467,6 +471,14 @@
     "sha256": "4113459e4269e445b9f3474b076e12bf90886b9c568fbce8ffe3b3b9aa37430b",
     "evidence": "The numbers were compared with the list of texture names in carslots.cpp; what stands at 0 was added. Second reader (sc2): all named entries (1, 2, 3, 5, 10, 14 to 16, 18, 29) were compared with that list again and hold, and heading.cpp's four icons use the same numbers."
   },
+  "include/frontend/flowscreens.h": {
+    "sha256": "9acce0721e228efa25cc36b354d5409453df2e447b80c71d4799dd22fb5181a3",
+    "evidence": "Compared the declarations with screens/carselect.cpp, recordsselect.cpp, records.cpp and rewardsmenu.cpp. OpenDetail's `a, b` are kind and region; the `list of extras` is the REWARDS menu; g_tourPairs explained from flow/partycrash.cpp. Second reader (sc1): kind and region agree with the call in flow/records.cpp line 62, OpenCarShow's parameters with flow/carselect.cpp line 216."
+  },
+  "include/frontend/frontendrequest.h": {
+    "sha256": "11c8a46d79401155fb0a4b23be74e2840254a30ff8089e5771e61285318c2e40",
+    "evidence": "Checked each member against its writers in frontend/loadscreen.cpp and its readers in flow/ and widgets/postevent.cpp. Corrected m_used, m_carColour, m_recordResult and m_titleStyle; described m_canReplay, m_roundOver, m_dirty and the three takedown totals. Second reader (sc1): read these eight again in OnRaceFinished, FindNewAwards, ResetAwardState and FillCrashPartyResults, and the order of m_totals[4..6] in PrepareSummary (widgets/postevent.cpp 2096-2099); they hold."
+  },
   "include/frontend/medalprogress.h": {
     "sha256": "a248d99085cbafa8c6ec9a48bd2876133a2dd9c9463024a09e4fe17d96676d7b",
     "evidence": "Read with widgets/medalprogress.cpp, its only definition, and screens/progress.cpp, which sets m_current; the members' comments hold. Second reader (rvv): the head gave a bare address as the source of the counts; it now names g_calculatedData, which medalprogress.cpp reads."
@@ -483,6 +495,10 @@
     "sha256": "f143a6646527dfee643f161b1457cc59dffc99348233449accea21c5a6eb81bd",
     "evidence": "Searched the source for the use of every state's id, and default.xbe for the bytes of each: five stand only in the table (the list is in menuflow.h); decoded some of the ids with tools/numbernames.py. Second reader (rvp): decoded all the ids and repeated the search with a script of my own, with the same five; added that the game's own names differ from ours in places and where the order of the states is explained."
   },
+  "include/frontend/newprofile.h": {
+    "sha256": "859b2088e01d68114e1f40678624047552d961c19ae4836640cdb8ca8fd40603",
+    "evidence": "Compared with screens/newprofile.cpp and the state and message names of CB3MyBurnoutProfileCreateNewPage; FeProfileMenuSetup's mode is a message, not a state. Second reader (sc1): compared the names with the two enums of that class in screenmgr.h; nothing to correct."
+  },
   "include/frontend/online/creategame.h": {
     "sha256": "46cd8d589bff9483a8f134547115b9a214084eb1a51669ba8351db980b150fba",
     "evidence": "States and members compared with their uses in creategame.cpp, among them the lengths of the UTF-8 copies. Second reader (sc3): read the header beside creategame.cpp; the claims hold."
@@ -498,6 +514,10 @@
   "include/frontend/online/terms.h": {
     "sha256": "a819b8c2789fc0fd6a9671e1d23c99233c8c0b974fd63d1c50296f6e1dc1bbe6",
     "evidence": "States and members compared with every use in terms.cpp and with OnlineTermsShow's callers in flow/signin.cpp. Second reader (sc3): compared the enum and the members with terms.cpp once more; that nothing reads the flag of OnlineTermsShow is right (0xA52F0)."
+  },
+  "include/frontend/openprofile.h": {
+    "sha256": "b455661f26017ff67dbebd473cabf530813b81cf23e49c3dd2a86d79aa920280",
+    "evidence": "Compared with FeProfileScreenStart in screens/newprofile.cpp and its call in flow/newprofile.cpp; the state numbers replaced by their names. Second reader (sc1): STATE_WARN_LOSS and STATE_TYPE_NAME mean in screenmgr.h what the comment says of them."
   },
   "include/frontend/pictures.h": {
     "sha256": "b77369d31e6205b78b2c7f98099607872ffc07f2367dd287d994e71f137a2aa8",
@@ -518,6 +538,10 @@
   "include/frontend/screens/backgroundopen.h": {
     "sha256": "5ffa9f58ce481adddf367b1a03035db8cd65b2d107bedccf26668124ce1cc140",
     "evidence": "Compared the cases with CB3BackgroundComponent::Open in widgets/background.cpp and gave them their names; its only user, languageselect.cpp, matches. Flagged lines left: m_0B and m_68 have no reader, style 6 is a twin of STYLE_BLACK that the loading screen sets, which its comment says. Second reader (rvp): compared the two bodies case by case (the same but for the names of the size constants), MOVIESTATE_DONE (0x17) and FEMOVIE_MENU_BACKGROUND (0x1A) with the numbers before; nothing to correct. Names changed since (rn3): g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
+  },
+  "include/frontend/screenviews.h": {
+    "sha256": "9344f86f60766a377ba46709bc7a5baa97a0994ae87598949c986f095106fd2f",
+    "evidence": "Compared with screens/rewardsmenu.cpp (the parameter called `page` is an entry), flow/awards.cpp (SUMMARY_ modes) and recordsselect.cpp. Second reader (sc1): the four calls of PrepareEventPointsPage in flow/awards.cpp pass SUMMARY_POINTS, _TAKEDOWNS and _CRASH as described."
   },
   "include/frontend/scrollbar.h": {
     "sha256": "339d14519cc6a267af141705bdad44b9b50e2e404eecfe0d9ed09bf9ae0f24b8",
@@ -1559,9 +1583,17 @@
     "sha256": "5b2212b24ee8c2e56b745ced553279d3e209b3f8662f3a81cf3101241681a205",
     "evidence": "The sign-in followed into NetConnQuery, NetConnConnect and NetConnStatus; the dashboard pages 6, 7, 8 and the voice bit compared with the XDK's Xbox.h and xonline.h. The flagged numbers are the states that the header lists. Second reader (rwb): dashboard pages, bans and XONLINE_FRIEND's state data looked up in the XDK headers, the sign-in followed from signin.cpp; nothing to correct."
   },
+  "src/frontend/carslots.cpp": {
+    "sha256": "4cc32069f0efa569ba13ac36f0f76baa6cbfc25ce99a181f455ff80b51f52e29",
+    "evidence": "Followed the loading steps from game/gameobj.cpp and screens/loadingscreen.cpp, and Set from CStageBase::ApplyCars to the icon in widgets/postevent.cpp. Noted that Set keeps the old colour when the car is the same. Second reader (sc1): confirmed that note in the disassembly: at 0x62E6F an equal car jumps past the store of the colour at 0x62ECD; the slots are emptied only when the game starts."
+  },
   "src/frontend/eventcars.cpp": {
     "sha256": "cf0d98a6dd073ce73fd7fdd4196b7ad2ec6fb2e05dedb0c95fe8fde752c371e5",
     "evidence": "Followed the choice of opponents' cars from PickRandomCars through PickCar and CEventRequest's m_slot, m_numOpponents and m_colours (game/eventrequest.h); checked the limit of three uses and the second pass without the unlock test. Named the two special cars by decoding their ids, corrected which places are filled. Second reader (rvp): compared both functions with their only callers in flow/carselect.cpp; replaced the ambiguous word \"drawing\" (it is a choice at random)."
+  },
+  "src/frontend/fefade.cpp": {
+    "sha256": "d29f4a970922fd53664bbbd5c1ffbde2f485ef8d3eaf4a578514a2529946f33c",
+    "evidence": "Followed leaving a screen: FeStartScreenForward -> Update's phases -> the flow state's OnMessage, and m_loading from gameobj.cpp to the loading screen. Corrected a comment that named pausedBy as another variable. r, g, b, a are colours. Second reader (sc1): `at most once a frame` agrees with m_selectStarted and m_backStarted; Update clears m_loading also while a screen is up, which this file says rightly and fefade.h did not (corrected there)."
   },
   "src/frontend/flow/autosave.cpp": {
     "sha256": "0eee8ccb4dec83cdab4f0e84659b1885acee23cd6e01336f6b650f89ddeaf71c",
@@ -1811,6 +1843,10 @@
     "sha256": "83f36543396a826c6faa6b3180d1678646ec3ecf8cca4397f3b826168ade61c4",
     "evidence": "The disassembly was searched for the six addresses: only 0x399524 is read, by SetItem 0xEF600. The comment that all code reads it was corrected. Second reader (sc2): read whole; the corrected comment says no more than that search shows."
   },
+  "src/frontend/screenmgr.cpp": {
+    "sha256": "a222d200ee9c5469bd6928d155849954cf92b2a76086fd97d0e98a32b2d17ce5",
+    "evidence": "Compared the constructor's table of 99 screens and the empty functions with the members of CScreenMgr in frontend/screenmgr.h. They agree. Second reader (sc1): 0x559390 stands at 0x26AED1, in the dynamic initialiser 0x26AED0 that calls the constructor, as the comment says."
+  },
   "src/frontend/screens/autosave.cpp": {
     "sha256": "08c25f13f3e552274b8f4cbea68ac26666e979685cc6176a48dbf9adc9562bdc",
     "evidence": "Followed each answer and the reports of gamemodes/saveflow.cpp with flow/autosave.cpp; the comments hold. The bare numbers are reports that the Xbox never sends. Second reader (rvv): not every report arrives here: flow/autosave.cpp drops 0x33. OnSaveEvent and Update were compared with the disassembly (table 0x707CC, arm 0x705F7, 0x6FDA0): STATE_NOT_FOUND has no message and no way out, as the comments of the states say; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
@@ -1818,6 +1854,26 @@
   "src/frontend/screens/autosaveoff.cpp": {
     "sha256": "6b813574503f62b5e517ad7c19610d52233a570d1b47b4d42be975643df5bbd3",
     "evidence": "Both answers were followed to g_options.autosave and to flow/autosaveoff.cpp; the comments hold. Second reader (rvv): compared the texts and the arms for YES, NO and back; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
+  },
+  "src/frontend/screens/boardbase.cpp": {
+    "sha256": "9770f169b94d308c25c1f717abbc021e9c5feb8db9bce243a8291dabb438ef01",
+    "evidence": "Followed the callers of Open 0x89FE0, SetMask 0x8A060 and StoreRow 0x8A2B0 in the executable to the four boards and flow/afterrace.cpp. Corrected the head comment (what is shared, by which classes) and explained the two masks by the HINT_ values in widgetmgr.h. Second reader (sc1): took the mask 0x419E9003 apart bit by bit with the HINT_ values: all of its bits are buttons that go back, leave or say no."
+  },
+  "src/frontend/screens/boardinput.cpp": {
+    "sha256": "6d51518a05632bd221caf13751f7c58c2e7711da512a7039b85c4a5c078ffa8a",
+    "evidence": "Followed leaving a board: question -> countdown -> BoardLeave -> SendLeaveNow (gamemodes/onlinemode.cpp) -> m_quitRequested -> QuitIfRequested. The comment said the players leave for the menus; they go to the lobby. Named the offline half as not reached. Second reader (sc1): compared the two questions and their answers with CResultBoardPage's states, and BoardRowText with the disassembly of 0x8B440 (the row of a team's name has no default)."
+  },
+  "src/frontend/screens/boardreplacerow.cpp": {
+    "sha256": "d2698b3af075d04764fecacd508fc631049918068cd5eafa22470dd3d213b6de",
+    "evidence": "Compared the shared ReplaceRow with StoreRow in boardbase.cpp and the row layout in online/crashboard.h, and with the caller in flow/afterrace.cpp. Comments hold. Second reader (sc1): read it against SOnlineBoardRow in crashboard.h; nothing to correct."
+  },
+  "src/frontend/screens/carselect.cpp": {
+    "sha256": "b1d3937f99e21f6afa291e3ccef8f7277763190aa02f3fb591100057bff9e714",
+    "evidence": "Followed opening and backing out: flow/carselect.cpp ShowCar -> OpenCarShow -> widgets/carousel.cpp PrepareCarSelect, and back through CInput::MenuBack. Explained the two class flags, the pad -1 of the second player and two hint masks. Bare 4 is DJMENU_CARS (audio/musicplayerdata.h), which lets the DJ talk on the car screens. Second reader (sc1): compared `heavyweights` and `special` with PrepareCarSelect, which shows the heavyweights only when both are set."
+  },
+  "src/frontend/screens/cheatmenu.cpp": {
+    "sha256": "57c90558777d4917f103eea84d8f17da5d5c7e8cfa074e2345e6ce3022e6b633",
+    "evidence": "Searched for whoever opens it (caller of 0x769F0, kMenuStateInGameCheat) and whoever reads its three switches (references in the executable): neither exists, now said in the file. Compared the finishing place in g_localFinishedScore with loadscreen.cpp. Second reader (sc1): searched the executable again: 0x4A1D47, 48 and 49 are named only at 0x76A69-0x76B0B and 0x77205-0x77217, all in this file, and the state only in the table of states."
   },
   "src/frontend/screens/collection.cpp": {
     "sha256": "23726c2bb084ba1b5b9d5baaa6dc46523a3104c76c691d79619a0126ec286918",
@@ -1843,6 +1899,10 @@
     "sha256": "5e9b99cb9297163f1cd1fa5f95699e724c7ab65bc724d705d6eacbc2119d805d",
     "evidence": "Followed both options to g_options (input/options.h) and the undo to flow/options.cpp; said which option byte 0x3B is. Second reader (rvv): the private MENU_SELECT = 4 is kMenuAccept (A or Start) of game/input.h, kMenuSelect is 5; renamed to MENU_ACCEPT, and the list says where the numbers come from; the file still matches. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, netsession_min -> netsession, nothing else."
   },
+  "src/frontend/screens/groupboard.cpp": {
+    "sha256": "bffb192eac8cebc39b0962291f335377c75e40d756688fbe70d53427d9af596a",
+    "evidence": "Followed a result from flow/afterrace.cpp AddRaceTimes -> AddRow -> StoreRow -> CompareBoardRows -> BoardApply, with the columns of online/crashboard.h. Renamed the local `flag`, explained the negative gap of the team column. The bare cases are numbers of players. Second reader (sc1): compared the number of rows (racers + 1) with the drawing of the table (widgets/table.cpp and 0x1C35B0), which stops at it."
+  },
   "src/frontend/screens/languageselect.cpp": {
     "sha256": "1e71ac01dc4c8d8680f962e0cee82b57b5308971e4a275815f75a7591a271862",
     "evidence": "Compared the order of the flags with the languages that Update sets; choosing Swedish does nothing (0x776D0), noted there. Background style named. Every function matches. Second reader (rvp): checked the three arms of Update against the buttons and the background's style 3 against STYLE_BLACK; nothing to correct. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, memorytable -> memorymanagerxbox, nothing else."
@@ -1859,9 +1919,21 @@
     "sha256": "54f0ac31687cee6d742a0ebb532afdfc72d5656d465284181a238763f091fc43",
     "evidence": "Followed the entries of the page into flow/mainmenu.cpp; the head now says that the page's update is in screens/moviescreen.cpp. The background's style has its name. Every function matches. Second reader (rvp): compared each call with the widget that it opens; corrected the function's comment: there is no scroll text (m_promptBar is the panel behind the button prompts), and StopMovie (feloadtask.cpp 568) ends the movie's sound, not the movie. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, moviescreen -> mainmenuupdate, nothing else."
   },
+  "src/frontend/screens/messagescreen.cpp": {
+    "sha256": "8b17ac5ef4a444bc9994f2024b0a5e119ce32d3d59b3f5727d22113416e8fdb2",
+    "evidence": "Followed the question from flow/postevent.cpp AskToConfirm -> Show -> Update -> RESULT_. The local `texId` was the parent node; the header said m_loadingShown means that the prompt shows, it is the opposite. Second reader (sc1): compared the answers in Update with the header: yes leaves with m_code, no and the back button with RESULT_BACK (3)."
+  },
   "src/frontend/screens/modeselect.cpp": {
     "sha256": "5b43f0fc3971762a1720f1a883987527d532be3b320610ab32441e71cfb21dec",
     "evidence": "Followed the entries for several players, which go off with one controller, and compared Update with its twin 0x7A1C0 in twoplayermodeselect.cpp: that one's extra button edits the players' names. Background style named. Every function matches. Second reader (rvp): checked the callers in flow/singleevent.cpp, which set m_cursor first, and style 0 against STYLE_DARK_MOVIE; nothing to correct. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
+  },
+  "src/frontend/screens/movieupdate.cpp": {
+    "sha256": "4bcb6d1d748eebd88873abbb5002c17a42655c223c423c782d68b5181c549af4",
+    "evidence": "Followed a film from CB3MoviePage::Play (mainmenuupdate.cpp) through the phases to the result read by flow/awards.cpp. The local `texture` was the parent node (CFeSpritePool::Alloc); styles named after CB3BackgroundComponent. Second reader (sc1): looked at every place that sets m_keepMusic (mainmenuupdate.cpp, flow/awards.cpp): only for film 2 of the unlocked ones, whose title is CREDITS, as the comment says."
+  },
+  "src/frontend/screens/multiplayeroptions.cpp": {
+    "sha256": "241d26a0205f3cbe1462481d631879cda5db0487a6084864baa66dda79c1a830",
+    "evidence": "Followed the settings from flow/twoplayer.cpp (start values) through UpdateMenu to flow/partycrash.cpp, which copies them into the event request; the YES/NO tables give m_changeCars and m_random as the comments say. Second reader (sc1): compared the start values in flow/twoplayer.cpp 183-188 and the bounds in Activate with the rows; nothing sets STATE_SCROLL, as said."
   },
   "src/frontend/screens/newprofile.cpp": {
     "sha256": "5757925907ed40063993fb86179eff8275eda2b9ee200e531270ac69c2f9e263",
@@ -1870,6 +1942,10 @@
   "src/frontend/screens/optionsmenu.cpp": {
     "sha256": "e0f8ee346116f499f0091559e7f275b4aefd85df696e676057e8c86a70d86ea6",
     "evidence": "The four rows were compared with the pages that flow/optionsmenu.cpp opens for them; the comments hold. Second reader (rvv): compared the order of the rows with the texts and with the flow's cases; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
+  },
+  "src/frontend/screens/pausemenu.cpp": {
+    "sha256": "6e1d9914e7613e91987534bf6b3dff2643b5c08a9a8e4a75c4962047bfce886d",
+    "evidence": "Followed each row to its result and that to flow/pause.cpp and flow/inevent.cpp; compared STATE_, ONLINEROW_, ACTION_ in screenmgr.h and m_inGameMenu's readers. Comments hold; the bare 5 is a state no code sets. Second reader (sc1): searched the file for a store of state 5, there is none; ActivateModeFlag38 returns IsTurnBased, as its comment says."
   },
   "src/frontend/screens/playvideo.cpp": {
     "sha256": "3a40ed7627f9bbcce0eef36ed59fd189cdeb4e5b78b6db1f1c967b758459e12e",
@@ -1891,6 +1967,10 @@
     "sha256": "fbc3ccb6982a25beec2aea3613bec9296778cddb25ffa34e91e2d41327f731d4",
     "evidence": "Followed the menu's row to CB3ProgressComponent::m_current (widgets/medalprogress.cpp) and the counts to STAT_MEDALS in the profile; two comments called the panel of medals a 'grid panel'. Second reader (rvv): the first reader's note named the widget's class wrongly (CB3MedalProgressComponent does not exist), corrected here; the rows were compared with MEDALS_; the file holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
   },
+  "src/frontend/screens/question.cpp": {
+    "sha256": "df4b7a7a1c38a4d366accf8d0482b5024b7b822150bed770a9089ae78f87605e",
+    "evidence": "Compared all 14 callers of CB3ErrorPage::Show in src/frontend/flow (connect, connectionfailed, gamelobby, rankings, signin) with the answers Update tells apart. Replaced a note about addresses by what the screen is used for. Second reader (sc1): counted the callers again: 14, in those five files."
+  },
   "src/frontend/screens/raceintro.cpp": {
     "sha256": "60a3c9ac085e75ed88564970a4c5731fc00a319239131e7a7aeec3245e75e8dc",
     "evidence": "Followed the page from its state through the skip buttons (the second player's only on the two-player stage) to the result; corrected the comments. Second reader (rvp): checked the call that closes it online (0x2A5C2 in UpdateWaitCountdown, onlinemode.cpp 492) and the three seconds with a rolling start, during which the game state is already current; nothing to correct. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, g_special -> g_splitScreenStage, nothing else."
@@ -1898,6 +1978,10 @@
   "src/frontend/screens/records.cpp": {
     "sha256": "f0ebdda9e9502599cdbd87cc026c0931bfef471b68e6ceec52d735106fdb2589",
     "evidence": "Followed the kind and region from screens/choicescreen.cpp to the rows of the record list; added that back has the fade and sound of accept. Flagged members: only cleared (m_08, m_0C) or fields of the background that rv7 left without a name. Second reader (rvv): two comments called YOUR GARAGE the 'car viewer', which rewardscarpage.cpp says it is not; corrected, with where the rest of that page is. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, modec -> onlinemodeglobals, nothing else."
+  },
+  "src/frontend/screens/recordsselect.cpp": {
+    "sha256": "af5a87342ce3202bfd68f04d8048ddcc6739bd584976355709c39b45134e4f9a",
+    "evidence": "Followed the two choices: flow/records.cpp -> ShowRecordsSelect -> Update -> OpenDetail(m_choiceA, m_choiceB), and the replay screen from flow/afterrace.cpp and flow/replay.cpp. Corrected Update's comment (`idle`, `the flag`). The bare cases are the rows of the list. Second reader (sc1): compared the two choices with OpenDetail's call in flow/records.cpp and with KIND_ and PAGE_ in screenmgr.h; they agree."
   },
   "src/frontend/screens/resulttally.cpp": {
     "sha256": "34fef5dac8cab36e21c3fb4df4388f63e9b571b121de9e8f321b17cd95039f23",
@@ -1935,6 +2019,10 @@
     "sha256": "9e79607b74568cec0e2fbf1b2465e8101baa462af40c54fdeaf0bccc9be15b0e",
     "evidence": "Followed the start button through the input code to the result that flow/title.cpp handles; corrected comments, named the background's style. Every function matches. Flagged m_0B has no reader (said in feheap.h). Second reader (rvp): compared the 90 and 2 seconds with their uses and the two invitation flags with CXNetLink::UpInterface (xnetlink.cpp 86-88 clears them, 138-140 sets them); nothing to correct. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
   },
+  "src/frontend/screens/tracksetup.cpp": {
+    "sha256": "2e94e4bc17c1df8d52c318267e9853397a429c5eb26fc3e4c2dc55a2aedba3d4",
+    "evidence": "Followed the region row: UpdateScroll -> PickRandomTrackAInRegion -> m_tracks -> UpdateMenu -> flow/twoplayer.cpp g_tourTrack. Compared `not the point-to-point ones` with the flags of the track list in assets/idlist.h. Comments hold. Second reader (sc1): compared the rows of each mode (kVariantMode0, 1, 23) with MULTI_ in game/gamemodes.h and with the three ShowMenu functions; they agree."
+  },
   "src/frontend/screens/training.cpp": {
     "sha256": "ef88c4bcb4695a1f0dbf2368f256389c54eaaab3840c5cbe5f556a5a8a79c928",
     "evidence": "Compared the row with the film chosen in flow/training.cpp; the private MENU_ numbers were compared with kMenuUp .. in game/input.h, and the comment names them. Second reader (rvv): the numbers compared once more, all right here (in gameplaysettings.cpp one was not); holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
@@ -1943,6 +2031,14 @@
     "sha256": "05176dbdf8268f374e14072804f8006d84e4cba67ac411b3f96d21ab06bcacb2",
     "evidence": "Followed m_group and m_phase from Show in screens/stats.cpp (0x82350) through Update to the film that flow/rewards.cpp starts; searched for a writer of PHASE_VIEWING and found none, as the comment says."
   },
+  "src/frontend/screens/twoplayermodeselect.cpp": {
+    "sha256": "eea4de49debaa878ec69d1959a359b392f63fa1b0f7d69b21814183e76aae5ee",
+    "evidence": "Followed the names button to RESULT_EDIT_NAMES in flow/twoplayer.cpp and the wins to game/twoplayerwins.h; compared the hint mask 0x80000105 with widgetmgr.h. Comments hold. Second reader (sc1): compared the disabled entries (m_alwaysDisabled, m_multiOnly, m_singlePad) with OpenKindMenu in flow/twoplayer.cpp, where only the party crash can be played with one pad."
+  },
+  "src/frontend/screens/twoplayernames.cpp": {
+    "sha256": "ed874101314529443c7d6d48cc49ec65e0b4e888de4d86e4e1a6650b7b4d0bcb",
+    "evidence": "Followed a typed name: keyboard -> flow/twoplayer.cpp StoreName -> m_names -> CONTINUE -> view slots and profile. The two views of 0x4CFAD0 (slots, names) agree. Comments hold. Second reader (sc1): found the buffer 0x553F44 of the head comment at 0x7ABA9 and 0x7ABD3 in the executable, both in StoreName (0x7AB90)."
+  },
   "src/frontend/screens/vibration.cpp": {
     "sha256": "e310769df0b5ecd2339339c8ae35a5d3203ff9c097438864d587880595014210",
     "evidence": "Followed the row to g_game.padRumble and the texts 0xAC/0xAD (on, off: the row's value is the inverse of the flag), and the results to flow/options.cpp. Flagged m_0B and m_68 are the background's. Second reader (rvv): the four rows are the controllers, not the players: labels TEXT_CONTROLLER_1 to 4, and CInput::UpdateRumble reads rumbleOn[padOfPlayer[player]]; both comments that said 'player' corrected. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
@@ -1950,6 +2046,10 @@
   "src/frontend/screens/waitforbutton.cpp": {
     "sha256": "5172ef2db5af4598afc67ef1af9520e2255a7209604f492147565dd10285a925",
     "evidence": "One function; the user among the awards is CB3AwardPresentationPage (screens/titledpage.cpp), opened by the step STEPA_TARGETS of flow/awards.cpp, which goes on after the button. The comments hold. Second reader (rvv): the second user is no derived class: screenmgr.cpp:332 gives CB3AwardPresentationPage::Update the same function, which fits the comment; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
+  },
+  "src/frontend/screens/worldmap.cpp": {
+    "sha256": "fe4c484f6380c84a8a61457618ce83b5c4a71bbe9ce45d3fee3aabdf5b21085b",
+    "evidence": "Followed choosing a region and a place: flow/worldmap.cpp OnMessage -> Prepare/Update -> widgets/satnav.cpp and globe.cpp, with the HINT_ bits. Removed 280 lines of an old Update under #if 0; the records branch never runs (all three callers of 0x74940 are in flow/worldmap.cpp). The numbers left are music modes and members without a known meaning. Second reader (sc1): the comment about m_musicMode and m_songChosen was false: they are the music player's m_djMenuMode and m_djDone (g_soundMgr+0x62D8+0x5FC and +0x62D), Update sets the first and clears the second so that the DJ talks again, and no flow asks for it; corrected. The removed lines held no FUNCTION line."
   },
   "src/frontend/screens/yesno.cpp": {
     "sha256": "0b6691126466030e7753a6ef49c546641a5f129cae03fa4cde55e45d6aaf490d",

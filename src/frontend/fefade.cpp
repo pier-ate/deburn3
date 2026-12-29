@@ -344,7 +344,7 @@ void CFrontEndShared::Update()
                 }
                 if (g_game.pausedBy == -1 && m_screen == 0) {
                     const CPadDevice *device = g_pads[g_padOfPlayer1].device;
-                    // 0x4D5380, not feLocalPlayer (0x4D537C), which is only tested above
+                    // pauseRequest, not pausedBy, which is only tested above
                     g_game.pauseRequest = IsPadAttached(device);
                 }
             } else {

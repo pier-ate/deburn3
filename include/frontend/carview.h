@@ -84,7 +84,7 @@ public:
 
     char           m_introDone;                // +0x0C
     char           m_pad0D[3];
-    float          m_phys[2][2];        // +0x10 per-slot mass and boost speed (bound to the value registry)
+    float          m_phys[2][2];        // +0x10 per show car: [0] the mass in kg, [1] the top speed in boost
     CGtCamera    m_component;        // +0x20 (0x50 bytes)
     CVec4          m_lookAt;            // +0x70 the point the camera looks at
     float          m_cameraHeight;                // +0x80

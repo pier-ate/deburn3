@@ -5,10 +5,14 @@
 
 #include "frontend/screenmgr.h"
 
-bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s);              // 0x7F040 (this=ESI)
-void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);  // 0x7F9D0 (s=ESI, kind=EDI)
-void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event);      // 0x7FC60 (event=EAX, s=ECX; the EAX operand is declared last, M36)
-void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);           // 0x7FFE0 (this=ESI)
-void CancelNameEntry(CB3MyBurnoutProfileSavePage *s);       // 0x800C0 (s=EAX)
+// 0x7F040 (this=ESI): opens the screen.
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s);
+// 0x7F9D0 (s=ESI, kind=EDI): shows the message `kind`, CB3MyBurnoutProfileSavePage::MESSAGE_.
+void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
+// 0x7FC60 (event=EAX, s=ECX; the EAX operand must be declared last): takes in an event of the save system.
+void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event);
+// The name was typed: stores it and starts saving (0x7FFE0, this=ESI); the keyboard was left without it (0x800C0, s=EAX).
+void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s);
 
 #endif

@@ -78,20 +78,17 @@ public:
 typedef char CheckLayout_CResultBoardPage[sizeof(CResultBoardPage) == 0x40 && offsetof(CResultBoardPage, m_anchor) == 8 &&
                                           offsetof(CResultBoardPage, m_state) == 0x24 && offsetof(CResultBoardPage, m_buttons) == 0x38 ? 1 : -1];
 
-// The base of the entries of the debug menu.
+// The base of the entries of the debug menu (screens/cheatmenu.cpp).
 class CCheatItem
 {
 public:
     virtual void Decrease() = 0;
     virtual void Increase() = 0;
     virtual void Activate() = 0;
-    virtual void FormatText(int arg) = 0;
+    virtual void FormatText(int arg) = 0;       // writes the line; `arg` is the address of a UTF-16 buffer
 };
 
 // size <= 0x10
-// The debug-menu items (screens/cheatmenu.cpp) use the four functions as: Decrease = decrease, Increase = increase,
-// Activate = activate, FormatText = format the line into a UTF16 buffer (passed as an int).
-
 // An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
 class CB3CheatFunctionItem : public CCheatItem
 {
@@ -191,8 +188,8 @@ class CB3ErrorPage : public CScreenPlain
 public:
     void Update();
     void Release();
-    // 0x75DB0 (screens/scoreboard): becomes the current screen showing a titled message with a button
-    // prompt. this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8).
+    // 0x75DB0 (screens/question.cpp): becomes the current screen, with a title, a message and one or two answers (`prompt`:
+    // MSGBOX_, frontend/widgetmgr.h). this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8).
     bool Show(int titleId, int messageId, int prompt);
 private:
     char m_data[0x4];
@@ -212,8 +209,6 @@ public:
 };
 typedef char CheckSize_CB3ReplayPage[sizeof(CB3ReplayPage) == 0xC ? 1 : -1];
 
-// size <= 0xa4
-
 // The layout shared by the menu screens CB3GenericVSelectPage (g_screenMgr+0x214) and CB3MultiplayerModeSelectPage
 // (+0x30D0): up to ten items; the flow states fill in the ids and counts, then call the screen's
 // Activate. Reset (0x79FF0, this=EDX) is the shared out-of-line copy.
@@ -228,7 +223,7 @@ public:
     int        m_textIds[10];           // +0x10
     bool       m_alwaysDisabled[10];     // +0x38
     bool       m_multiOnly[10];         // +0x42: disabled with fewer than two pads
-    bool       m_singlePad;             // +0x4C
+    bool       m_singlePad;             // +0x4C not more than one pad is connected
     union {
         CFeListPos m_list;              // +0x4E (the menu widget's cursor and count)
         struct { short m_cursorShort, m_countShort; };
@@ -290,24 +285,25 @@ struct CPostEventView : public CScreen
     float                 m_finishedTime;   // +0x3C how long all players have been finished
     float                 m_countdown;      // +0x40 the seconds left in PROMPT_COUNTDOWN
     unsigned short       *m_countdownText;  // +0x44 128 characters
-    bool                  m_loadingShown;   // +0x48
+    bool                  m_loadingShown;   // +0x48 heading and help say "LOADING"; the screen takes no input
     bool                  m_canGoBack;      // +0x49 m_mask has one of the back buttons
     bool                  m_canAccept;      // +0x4A .. of the accept buttons
-    bool                  m_lastPage;       // +0x4B
-    bool                  m_backKeepsMenus; // +0x4C
-    bool                  m_medalPending;   // +0x4D
+    bool                  m_lastPage;       // +0x4B the last of the pages after the event: only this one has the menu
+    bool                  m_backKeepsMenus; // +0x4C the name is wrong: "back" leads to the replay, so the bars at the top and bottom slide out
+    bool                  m_medalPending;   // +0x4D the medal of the whole Grand Prix is shown once the standings have come to rest
 
     void RefreshButtons();              // 0x87860 (this=EAX)
-    // 0x87900 (this=EBX, a=AL, list=ECX, id on the stack, ret 4).
-    void Init(bool a, const unsigned short *list, int id);
+    // 0x87900 (this=EBX, slideIn=AL, list=ECX, id on the stack, ret 4): opens the screen. `list`: which page of how many (a
+    // CFeListPos), `id`: the title's text, `slideIn`: the bars slide in first.
+    void Init(bool slideIn, const unsigned short *list, int id);
     // 0x87600 (this=EDI, one stack argument, ret 4).
-    void BuildMenu(bool flag);
-    // 0x87AD0 / 0x87B40 / 0x87BA0 / 0x87C30 / 0x87CB0 (this=EAX).
-    bool OpenResults(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
-    bool OpenStats(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
+    void BuildMenu(bool underFigures);
+    // The three kinds of page and the two questions, 0x87AD0 / 0x87B40 / 0x87BA0 / 0x87C30 / 0x87CB0 (this=EAX).
+    bool OpenResults(const unsigned short *list, bool slideIn);    // list=ECX, slideIn on the stack, ret 4
+    bool OpenStats(const unsigned short *list, bool a);    // the same; `a` = slideIn
     bool OpenTotals(bool a, const unsigned short *list);    // both on the stack, ret 8
-    bool PromptConfirm();               // 0x87C30
-    bool PromptSelect();                // 0x87CB0
+    bool PromptConfirm();               // 0x87C30 asks PROMPT_LEAVE
+    bool PromptSelect();                // 0x87CB0 asks PROMPT_QUIT
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
     void UpdateAutoLeave();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
     void UpdateInput(struct CPad *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
@@ -335,7 +331,7 @@ public:
     void Release();
     bool Activate();                    // 0x6FCF0 (this=ESI)
     void Restart();                  // 0x709E0 (this=EAX)
-    void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
+    void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: SAVEEVENT_, gamemodes/savestate.h)
 
     enum                                // m_state
     {
@@ -394,7 +390,7 @@ public:
 
     void Update();
     void Release();
-    void SubmitRanking();                  // 0xB4B10 (this=EAX; lobbyerrorbox.cpp)
+    void SubmitRanking();                  // 0xB4B10 (this=EAX; src/online/submitranking.cpp)
     __forceinline struct CB3FinishedScore &Result() { return *(struct CB3FinishedScore *)m_data; }  // +0x04 the player's score (score/scorestate.h)
     int &State() { return m_state; }
 private:
@@ -403,7 +399,7 @@ private:
 };
 
 // size <= 0xc
-// The short screen between the intro of an event and its results.
+// The short screen between the end of an event and its results: the title of the result, with the medal (screens/resulttitle.cpp).
 class CB3EventFinishedPage : public CScreen
 {
 public:
@@ -428,7 +424,7 @@ private:
 };
 
 // size <= 0x38
-// The list of extras.
+// The REWARDS menu of the profile: trophies, cars, headlines ..
 class CB3MyBurnoutRewardsPage : public CScreen
 {
 public:
@@ -625,7 +621,7 @@ public:
 
     int  m_code;                        // +0x04 the result the screen is left with
     int  m_textId;                      // +0x08
-    bool m_loadingShown;                // +0x0C the prompt is showing
+    bool m_loadingShown;                // +0x0C "LOADING" stands in the place of the question
 };
 typedef char CheckSize_CB3ConfirmPage[sizeof(CB3ConfirmPage) == 0x10 ? 1 : -1];
 
@@ -663,7 +659,6 @@ public:
 typedef char CheckLayout_CB3MyBurnoutPage[sizeof(CB3MyBurnoutPage) == 0x850 && offsetof(CB3MyBurnoutPage, m_statGrid) == 0x6C0 &&
                                           offsetof(CB3MyBurnoutPage, m_808) == 0x808 ? 1 : -1];
 
-// size <= 0x6c
 struct CPad;
 class CB3PausePage;
 void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
@@ -818,7 +813,7 @@ public:
 typedef char CheckSize_CB3MoviePage[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 
 // size <= 0x40
-// The results board of an online race in two groups.
+// The results board of an online Road Rage, a group for each team (screens/groupboard.cpp).
 class CB3RoadRageResultsPage : public CResultBoardPage
 {
 public:
@@ -1071,7 +1066,7 @@ public:
 typedef char CheckSize_CB3MyBurnoutDevelopmentPage[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84 ? 1 : -1];
 
 // size <= 0x48
-// The score board of an online event.
+// The score board of a crash event with several players (screens/scoreboard.cpp). No code is known that opens it.
 class CB3CrashResultsPage : public CResultBoardPage
 {
 public:
@@ -1091,7 +1086,7 @@ class CB3MyBurnoutSettingsAudioPage : public CScreen
 public:
     void Update();                       // 0x82BB0 (850 bytes)
     void Release();                       // 0x82F10
-    bool Prepare(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
+    bool Prepare(bool paused);       // 0x828F0 (this EBX, paused on the stack, ret 4; returns true)
     void ShowRowValue(int i);             // 0x82F30 (this=EAX, i=ECX)
 
     enum { ROW_EFFECTS = 0, ROW_MUSIC = 1, ROW_DJ = 2, ROW_NONE = 3 };      // m_rows
@@ -1114,7 +1109,7 @@ public:
 typedef char CheckSize_CB3MyBurnoutSettingsAudioPage[sizeof(CB3MyBurnoutSettingsAudioPage) == 0x58 ? 1 : -1];
 
 // size <= 0x50
-// Typing a name on the on-screen keyboard.
+// The names of two players at one console, typed on the on-screen keyboard.
 class CB3MultiplayerNamesPage : public CScreen
 {
 public:
@@ -1126,7 +1121,7 @@ public:
     enum { ROW_NAME_1, ROW_NAME_2, ROW_CONTINUE, NUM_ROWS };
     enum { KEYBOARD_HIDDEN = 0, KEYBOARD_SHOWN = 1 };           // m_keyboard
 
-    COption         m_rows[3];          // +0x04 the two names and "done"
+    COption         m_rows[3];          // +0x04 the two names and CONTINUE
     unsigned short *m_names[2];         // +0x40
     CFeListPos      m_list;             // +0x48 the selected row and the number of rows
     char            m_keyboard;         // +0x4C 1 while the on-screen keyboard is up
@@ -1300,7 +1295,7 @@ public:
 
     int   m_pad04;                         // not used by the code that is known
     CgsID m_car;                        // +0x08 the car chosen (0 = none)
-    CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): a series' car, or the first of a locked class
+    CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): the car that a series prescribes
     int   m_player;                     // +0x18 local player who chooses (0 or 1)
     int   m_class;                      // +0x1C car class to choose from
     int   m_shownClass;                 // +0x20 class and place in it of the car last chosen: where the carousel starts
@@ -1421,9 +1416,9 @@ public:
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
     void QueueMedalRow();                  // 0x73950 (this=EAX): queues the row with the medal, if there is one
     void QueueCashBonusRows();                  // 0x732E0 (this=ESI): queues the rows of the cash bonuses
-    void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
+    void QueueTwoPlayerRows(bool scoreStolen);  // 0x739F0 (this=EAX, scoreStolen=DL): queues the last rows, which of the two has won
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
-    void QueueMultiplierRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
+    void QueueMultiplierRows(bool scoreStolen);  // 0x73490 (this=ESI, scoreStolen on the stack, ret 4)
 
     // m_phase: the crash score still counts up, the rows are shown, leaving
     enum { PHASE_SCORE = 0, PHASE_ROWS = 1, PHASE_DONE = 2 };
@@ -1479,10 +1474,8 @@ public:
 
     void Update();
     void Release();
-    // 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
-    // 0xAB750 (this=EBX): the options-style game filter screen.
-    bool Prepare(const struct SLobbyFilter *filter);
-    void UpdateScroll();
+    bool Prepare(const struct SLobbyFilter *filter);    // 0xAB320 (both on the stack, ret 8; returns true): opens it with `filter`'s values
+    void UpdateScroll();                // 0xAB750 (this=EBX)
 
     int        m_languageRow;           // +0x04 the chosen language: an index into the third row's choices (0..10)
     int        m_rankLimit;             // +0x08 the second row's value (0..3)
@@ -1527,7 +1520,7 @@ class CB3MyBurnoutSettingsControllerPage : public CScreen
 public:
     void Update();                       // 0x83270
     void Release();                       // 0x834F0
-    bool Prepare(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; returns true)
+    bool Prepare(bool inGame);       // 0x82FC0 (this EAX, inGame on the stack, ret 4; returns true)
 
     enum { MODE_MENUS = 0, MODE_IN_GAME = 1 };                  // m_mode
 
@@ -1540,14 +1533,16 @@ public:
 };
 
 // size <= 0x30
-// The World Tour: picks a region, then an event or a vehicle on its map (CB3GlobeComponent, CB3SatNavComponent).
+// The World Tour: picks a region on the globe (CB3GlobeComponent), then a place on its map and an event there
+// (CB3SatNavComponent). The car comes afterwards, on CB3CarSelectPage.
 class CB3CrashNavPage : public CScreen
 {
 public:
     void Update();                       // 0x74C60 (2412 bytes)
     void Release();                       // 0x755D0
     void ShowTexts(bool blank, bool title);   // 0x74750 (this=EAX, blank=CL, title on the stack, ret 4)
-    bool Prepare(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
+    // 0x74940 (this and 3 arguments on the stack, ret 0x10): mode = PAGE_, location = CB3SatNavComponent::START_
+    bool Prepare(int region, int mode, int location);
     enum { PAGE_GLOBE = 0, PAGE_REGION_MAP = 1, PAGE_JUNCTION = 2, PAGE_TRACK = 4 };
     int  m_page;                          // +0x04 0 the globe, 1 a region's map, 2 a junction's events, 4 a track's
     int  m_region;                          // +0x08
@@ -1567,7 +1562,6 @@ public:
     } m_items[3];                       // +0x18..0x30
 };
 typedef char CheckSize_CB3CrashNavPage[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
-typedef char CheckSize_CB3CrashNavPage[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
 
 // size <= 0xbc
 // The options of a party crash, the crash game for up to eight players who take turns on one console.
@@ -1577,7 +1571,7 @@ public:
     void Update();
     void Release();
     bool Activate();                    // 0x85700 (this in EBX)
-    void LayoutRows(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
+    void LayoutRows(int selected);      // 0x85880 (this EAX, selected on the stack, ret 4): the menu, with row `selected` chosen
     void UpdateMenu();                  // 0x85AC0 (this EDI)
     void UpdateScroll();                  // 0x85DB0 (this ESI)
 
@@ -1611,7 +1605,8 @@ typedef char CheckSize_CB3PartyCrashSetupPage[sizeof(CB3PartyCrashSetupPage) == 
                                               offsetof(CB3PartyCrashSetupPage, m_typeChoice) == 0xA0 ? 1 : -1];
 
 // size <= 0x10
-// The memory-card / save prompt.
+// The search for saved games at the start of the game; then "load a profile or make a new one", or a warning about too little space
+// (screens/savesearch.cpp).
 class CB3BootMemoryCardPage : public CScreen
 {
 public:
@@ -1672,7 +1667,7 @@ private:
 #define ONLINE_SCREEN(SCREEN, SIZE) CScreenPlace<class SCREEN, SIZE>
 #endif
 
-// All the screens, g_screenMgr (0x559390). Members called m_sXXXX are named after their offset: what they are is not known.
+// All the screens, g_screenMgr (0x559390).
 class CScreenMgr
 {
 public:

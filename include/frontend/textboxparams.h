@@ -8,12 +8,15 @@ struct CFont;
 
 struct CFeTextBoxParams
 {
-    CVec2  offset;                      // +0x00 of the shadow
+    CVec2  offset;                      // +0x00 of the shadow or the outline
     float  size;                        // +0x08 height of the text
     float  lineGap;                       // +0x0C room between two lines, added to `size`; not a scale
     CFont *font;                        // +0x10
-    short  firstLine;                   // +0x14 the first line drawn
-    short  lastLine;                    // +0x16 the last one, counted from firstLine (-1 = no limit)
+    // Which lines are drawn: firstLine to firstLine + lastLine, all when both are -1. With only one of them -1 the draw
+    // callbacks differ: the plain box draws all lines when lastLine is -1; the box with a shadow draws all when firstLine is
+    // -1, and none when only lastLine is. The outlined box always draws all.
+    short  firstLine;                   // +0x14
+    short  lastLine;                    // +0x16 counted from firstLine
 };
 
 #endif

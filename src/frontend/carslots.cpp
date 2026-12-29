@@ -360,7 +360,8 @@ void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots)
 }
 
 // FUNCTION: 0x00062de0
-// Loads the car's texture into slot `index` (a packed copy) unless it already holds it.
+// Loads the car's texture into slot `index` (a packed copy) unless it already holds it; then the old colour stays as well. The
+// rows of the results show both as an icon (AddTextureIcon in widgets/postevent.cpp).
 bool CCarSlots::Set(int index, SCarId car, int colour)
 {
     char texName[16];

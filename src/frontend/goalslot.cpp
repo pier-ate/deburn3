@@ -1,4 +1,5 @@
-// Finding the next goal for a car class, among all goals or among those a finished event has met.
+// Finding the next takedown target ("goal" here) that a finished event has met. The same for the other awards is in
+// carslots.cpp (NextNewTargetGroup and those after it).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -71,8 +72,8 @@
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x000627b0
-// The goal slot after `cur` whose goal car key is `key` (or key 4 = any); -1 = none.
-// `allTargets` set: scan the whole goal table instead of the request's list of takedown targets.
+// The number (0 to 19) of the next target after `cur` that belongs to group `key` (0 to 3, or 4 = any); -1 = none.
+// `allTargets` (the debug menu's g_showAllAwards) goes through all 20 targets instead of the request's list of the new ones.
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool allTargets)
 {
     CONV_STACK(req); CONV_STACK(cur);       // ONLY-MATCHING
@@ -81,7 +82,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool allTarg
             if (g_goalGroupTable[i] == key || key == 4)
                 return i;
     } else {
-        int n = req->m_count[0];
+        int n = req->m_count[NEWLIST_TARGETS];
         int i = 0;
         if (i < n) {
             const int *p = req->m_newTargets;

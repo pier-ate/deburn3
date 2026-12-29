@@ -8,6 +8,6 @@
 #define g_carousel IN_OBJECT(g_widgetMgr, 0x61c0, CB3CarouselComponent *)  // 0x005560F0
 
 // The globals in front of it, 0x55609E, 0x556094 and 0x556000, are fields of the car's 3D view
-// g_widgetMgr.m_carView (CB3CarViewComponent at 0x555FF0: m_slotB +0xAE, m_a4 +0xA4, m_phys +0x10).
+// g_widgetMgr.m_carView (CB3CarViewComponent at 0x555FF0: m_visibleSlot +0xAE, m_loadStep +0xA4, m_phys +0x10).
 
 #endif

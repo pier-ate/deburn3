@@ -73,7 +73,7 @@ enum
 // The kinds of the smaller CB3MessageBoxComponent (SetPrompt, FeSetPrompt), after g_promptButtons.
 enum
 {
-    MSGBOX_TEXT           = 0,          // only the text, no answers
+    MSGBOX_TEXT           = 0,          // only the text, no answers (1 is nearly the same; no caller with it found)
     MSGBOX_OK             = 2,
     MSGBOX_CANCEL         = 3,
     MSGBOX_OK_CANCEL      = 4,
@@ -516,7 +516,7 @@ public:
     float m_stripTime;                  // +0x6C the strip's own clock (it fades in while below 0.25)
     int   m_regionGolds[3];          // +0x70 events and junctions finished with gold, per region
     int   m_regionTotal[3];             // +0x7C all of them, per region
-    int   m_golds;                   // +0x88 the same for the whole world; Prepare counts it three times over
+    int   m_golds;                   // +0x88 the same for the whole world; Prepare counts it anew for each region
     int   m_total;                      // +0x8C
     unsigned short m_regionGoldsText[6];     // +0x90 "n/"
     unsigned short m_regionTotalText[6];        // +0x9C

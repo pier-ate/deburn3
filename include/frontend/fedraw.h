@@ -14,7 +14,8 @@ struct CFeIconRow
     int   count;                        // +0x48
 };
 
-// 0x1C4320: draws one icon at pos (cdecl; called through pointers too).
+// 0x1C4320: draws one icon at pos (cdecl; called through pointers too). `b` is really the address of the CFeIconXform
+// (cg1/fenode.h) that a table hands to the draw function of a cell.
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row);
 
 // 0xED530: a row of `count` icons drawn right to left (called through a pointer).

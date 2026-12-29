@@ -96,7 +96,7 @@ struct CFrontEndRequest
     unsigned m_recordRows;              // +0x1C bits of the record rows shown and submitted (0xE5270 walks 1..0x20)
     unsigned m_statRows;                // +0x20 bits of the rows of this race (0xE6200 walks 1..0x200)
     unsigned m_promptRows;              // +0x24 rows of the prompt list (0x87600 tests 1/2/4/8)
-    int  m_totals[7];                   // +0x28 of a match of several races: [0..3] burnout points by source, [4..6] takedowns by kind
+    int  m_totals[7];                   // +0x28 of a match of several races: [0..3] burnout points by source, [4..6] aftertouch, signature, other takedowns
     int  m_prevTotals[7];               // +0x44 the totals before the last race
     int  m_vehicleDamage;                          // +0x60 crash event: two amounts and what they are multiplied by
     int  m_cashBonuses;                          // +0x64
@@ -115,24 +115,24 @@ struct CFrontEndRequest
     unsigned short m_headingText[32];   // +0x84 the heading with a name filled in
     int  m_medal;                       // +0xC4 0 gold, 1 silver, 2 bronze, 3 none
     int  m_seriesMedal;                 // +0xC8 the same for the whole Grand Prix (0x87DE0 shows it)
-    int  m_recordResult;                          // +0xCC copy of 0x44D670
+    int  m_recordResult;                // +0xCC which records the event could set (g_recordsKind, RECORDSKIND_)
     bool m_inSeries;                    // +0xD0 the race belongs to g_game.series
     bool m_grandPrix;                   // +0xD1 series event of several races: show the series totals
     bool m_moreRounds;                  // +0xD2 another round follows
     bool m_onlinePending;               // +0xD3 m_online, cleared when the flow leaves the results
-    bool m_canReplay;                          // +0xD4
+    bool m_canReplay;                   // +0xD4 a crash event: the crash is shown again behind its results
     bool m_twoPlayers;                  // +0xD5 two players' results side by side
     bool m_online;                      // +0xD6
     bool m_crashParty;                  // +0xD7 players take turns (m_round, m_player)
     bool m_crashEvent;                  // +0xD8 crash event, else a race
     bool m_teams;                       // +0xD9 two players per side
-    bool m_roundOver;                          // +0xDA
+    bool m_roundOver;                   // +0xDA all have had their turn in this round (always in a Grand Prix)
     signed char m_round;                // +0xDB 1..m_numRounds
     signed char m_numRounds;            // +0xDC
     signed char m_player;               // +0xDD whose turn it was
     signed char m_numNewEvents;         // +0xDE events the race opened
-    signed char m_titleStyle;           // +0xDF place or outcome drawn by the title (3, 5; 10 draw, 11 won, 12 lost, 13)
-    char m_carColour;                          // +0xE0 session +0x80, two-player series only (0x61370)
+    signed char m_titleStyle;           // +0xDF the picture beside the heading, HEADING_ (frontend/widgetmgr.h): draw, who won ..
+    char m_carColour;                   // +0xE0 Face-Off: the colour of the rival's car, for showing that car when it is won
     unsigned char m_wins[2];            // +0xE1 round won by side 1 / 2 (both on a draw)
     char pad0E3;
 
@@ -147,9 +147,9 @@ struct CFrontEndRequest
     int  m_newSeries[6];                    // +0x334 6: car-class series
     int  m_newVideos[4];                    // +0x34C 8: videos
     signed char m_count[12];            // +0x35C one entry count per list
-    int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
+    int  m_used[12];                    // +0x368 the counts before this race: more in m_count means that the race opened something
     int  m_regionMovie;                         // +0x398 another region that has a new event, for its movie (-1 = none)
-    bool m_dirty;                       // +0x39C
+    bool m_dirty;                       // +0x39C online crash for two: the money is still to be credited to the profile
     bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Construct sets it, ResetAwardState clears)
     char pad39E[2];
 };

@@ -160,6 +160,7 @@ bool NobodyRacing()
 }
 
 // FUNCTION: 0x0008a700
+// Writes text `textId` with the seconds left, rounded up, in place of its %1.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 {
     int number = (int)value + 1;
@@ -168,7 +169,8 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 
 // FUNCTION: 0x0008a730
 // The boards' shared per-frame update. In an online event (g_onlineStage) it runs the screen's state and then the auto-leave
-// time; otherwise the pad's back / confirm / the 115 s timeout leave the screen.
+// time; otherwise the pad's back / confirm / the 115 s timeout leave the screen. That second half never runs in practice: the
+// two boards that are opened (lapboard.cpp, groupboard.cpp) come only after an online event.
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     // Online: by what the screen is waiting for.
@@ -398,7 +400,8 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
 }
 
 // FUNCTION: 0x0008aff0
-// Leaves the screen for the lobby; on the host's console all players are told to leave for the menus.
+// Leaves the screen for the lobby. The host's console also tells all others to leave now; there the message sets
+// g_quitRequested, for which each function here has a test.
 void BoardLeave()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;

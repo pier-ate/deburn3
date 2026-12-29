@@ -1,4 +1,6 @@
-// The base of the online result boards (CB3OnlineCrashResultsPage): opening, button prompts, table layout, adding a row.
+// What the online result boards share: opening, button prompts, table layout, adding a row. Four classes derive from
+// CResultBoardPage (frontend/screenmgr.h); the shared functions are written as members of one of them,
+// CB3OnlineCrashResultsPage, and the others cast to it. The input is in boardinput.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,14 +57,15 @@ bool CB3OnlineCrashResultsPage::Open(unsigned flags)
     unsigned short *text = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 128;
     m_countdownText = text;
-    m_buttons = 0xFFFFFFFFui64;
+    m_buttons = 0xFFFFFFFFui64;         // no real mask, so that SetMask sees a change
     SetMask(flags);
     SetCurrentScreen(this);
     return true;
 }
 
 // FUNCTION: 0x0008a060
-// Sets the 64-bit mask of button prompts: refreshes the two flags derived from it and the prompt bar.
+// Sets the 64-bit mask of button prompts (HINT_, frontend/widgetmgr.h) and refreshes the prompt bar. The two flags say whether
+// it has any prompt for the button of "back" (back, cancel, no, quit ..) and of "accept" (select, continue, yes, next round ..).
 void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 {
     if (mask != m_buttons) {
@@ -71,7 +74,7 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
             g_widgetMgr.m_prompts.Release();
         m_canGoBack = (mask & 0x419E9003) != 0;
         m_canAccept = (mask & 0x000001C00020681Cui64) != 0;
-        g_widgetMgr.m_prompts.Prepare(mask, 3);
+        g_widgetMgr.m_prompts.Prepare(mask, PADARROW_UP_DOWN);
     }
 }
 

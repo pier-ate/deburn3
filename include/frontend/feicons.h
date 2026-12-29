@@ -237,8 +237,8 @@ void DrawFeBackgroundQuad(CFeQuad *quad, void *ctx);        // 0xF9650 (texture 
 void DrawFeGridQuad(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92)
 
 // 0xF67B0 (text=EAX, flags on the stack): width of a string in the bitmap font g_graphicsManager.m_font; the
-// sibling of MeasureFontText (0xF8480). flags: 0x20 = apply the space kerning, 0x40 = measure to
-// the last glyph's advance instead of its extent.
+// sibling of MeasureFontText (0xF8480). flags: FETEXT_NARROW (0x20) = the letters stand closer,
+// FETEXT_KEEP_OFFSET (0x40) = the full advance of the first and last letter instead of only what is drawn.
 float MeasureFeText(const unsigned short *text, unsigned char flags);
 
 #endif

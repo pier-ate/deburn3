@@ -204,7 +204,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 8;
+    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
@@ -220,7 +220,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 }
 
 // FUNCTION: 0x00088cc0
-// Slot 0 of the online list screens (shared by CB3RaceResultsPage and CB3RoadRageResultsPage).
+// The step of each frame, for CB3RoadRageResultsPage too: only the input; the rows come in through AddRow.
 void CB3RaceResultsPage::Update()
 {
     if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
@@ -228,20 +228,20 @@ void CB3RaceResultsPage::Update()
 }
 
 // FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXPBUSOnlineBoardRow@@@Z
-// Takes in a change of the board (StoreRow), re-sorts the eight records and
+// Adds the row of a player whose result has come in (StoreRow), sorts the eight rows again and
 // lays the four columns of the board out: name ("Pending" until the player's result is in), best lap, total time
 // ("Timed Out" without one) and takedowns.
 void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
     ((CB3OnlineCrashResultsPage *)this)->StoreRow(newRow);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
-    bool skip;
+    bool tableHidden;                   // a question stands in its place
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
         LayoutRaceBoard(this);
-        skip = false;
+        tableHidden = false;
     } else {
-        skip = true;
+        tableHidden = true;
     }
     // Each cell: the template takes the cell's colour and text (the first time column also the centred pivot), then
     // a copy of it becomes the row's record.
@@ -330,12 +330,13 @@ void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
             g_feBoardCells[j][COL_TAKEDOWNS].record = &rec;
         }
     }
-    if (!skip)
+    if (!tableHidden)
         g_widgetMgr.m_table.FitToText();
 }
 
 // FUNCTION: 0x000892f0
-// qsort order: valid entries first, then by rising key.
+// qsort order of g_onlineBoard, of which SSortRecord (frontend/posteventpage.h) names only two members: rows in use (m_used)
+// first, then by the total time (m_time), the fastest first.
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 {
     if (!b->m_valid)

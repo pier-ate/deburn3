@@ -50,7 +50,7 @@ public:
     CFeStyledCell m_titles[2];          // +0xD80 the headings of the two text columns
     unsigned short *m_stateText[9];         // +0xE20 text of m_states (what the friend does)
     unsigned short *m_nameText[9];         // +0xE44 text of m_names (the friend's name)
-    unsigned short *m_textEnd;              // +0xE68 end of these buffers
+    unsigned short *m_textEnd;              // +0xE68 behind these buffers: where the table shortens texts that are too long
     CFeSpriteDef *m_tableSprite;               // +0xE6C on layer m_layer + 2
     CFeSpriteDef *m_panel;                // +0xE70 on layer m_layer
     CFeSpriteDef *m_root;               // +0xE74 root node
