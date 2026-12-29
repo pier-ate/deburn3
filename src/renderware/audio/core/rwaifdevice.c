@@ -19,6 +19,7 @@ const RwUUID rwaUUIDDeviceSet4             = {0xEC1C3CF8, 0x7410, 0x4865, {0x8E,
 const RwUUID rwaUUIDDeviceSetVoices        = {0xFC94F894, 0x672F, 0x4DB2, {0xA4, 0xB2, 0xBA, 0x8B, 0xE9, 0x5C, 0xAB, 0x59}};
 const RwUUID rwaUUIDDeviceGetFreeVoice     = {0x81F44747, 0xB3F3, 0x438F, {0x94, 0xE4, 0x7B, 0x90, 0x20, 0x23, 0x94, 0xD4}};
 
+/* The rows are in the order of RwaDeviceSetSlot and RwaDeviceGetSlot (rwasound.h). What Set4 is for is not known. */
 // GLOBAL: 0x003C1CF0
 static RwaInterfaceAttribute deviceSetTable[] = {
     RWAINTERFACEROW(rwaUUIDDeviceSetVolume, rwaUUIDTypeReal),

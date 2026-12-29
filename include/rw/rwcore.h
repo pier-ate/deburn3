@@ -1,4 +1,4 @@
-// The part of RenderWare 3.6 (the graphics library, 0x1D7030-0x20F9AE) that the game's own code uses, with only the fields it
+// The part of RenderWare 3.6 (the graphics library, 0x1D7030-0x1F5670) that the game's own code uses, with only the fields it
 // touches; the names are RenderWare's where they are known. Its functions are plain C (cdecl).
 // RenderWare's own source has its headers in include/renderware/.
 #ifndef RW_RWCORE_H
@@ -14,7 +14,7 @@ typedef struct RwV3d { RwReal x, y, z; } RwV3d;
 
 struct RwFrame;
 
-// A picture in memory: a texture, the screen, or a depth buffer. With a parent it is a part of that one's picture.
+// A picture in memory: a texture, the screen, or a depth buffer. Its parent is itself, or the raster whose picture it is a part of.
 struct RwRaster
 {
     RwRaster      *parent;              // +0x00
@@ -139,6 +139,8 @@ void RwXbFlushRenderStates();
 //   texture stage states: value 0x0075D740 [type][stage], dirty 0x0075D960 [type][stage],
 //                         list 0x0075D2A0 [n][stage], count 0x0075D940 [stage]
 //   0x0075DB70 [4]: per-stage texture (cleared without a D3D call by 0x43280)
+// The driver itself (include/renderware/rwxbox.h) has 166 render states and 32 types in every one of these arrays; the longer ones
+// here only reach up to the next global.
 extern "C" {
 extern RwUInt32 g_rwXbRenderState[168];          // 0x0075D4A0
 extern RwUInt32 g_rwXbRenderStateDirty[168];     // 0x0075DB80

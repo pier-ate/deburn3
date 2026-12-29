@@ -598,7 +598,8 @@ RwUInt32 RwaFileStreamGetOffset(RwaFileStream *stream, RwaFileStreamEntry *entry
     return offset + inBuffer;
 }
 
-/* memory for one of the rings; it closes the stream if there is none */
+/* memory for one of the rings; it closes the stream if there is none. The result only says whether it worked: it is the first ring's address
+   for the second ring too */
 // FUNCTION: 0x00203460
 static void *FileStreamAlloc(RwaFileStream *stream, RwUInt32 size, RwUInt8 **memory)
 {

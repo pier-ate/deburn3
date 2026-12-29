@@ -1067,6 +1067,10 @@
     "sha256": "82c819e40cb16fda55fb942fa3fc1bbec716f5ce421a453f557ac2caf74a7f02",
     "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree. sd4 corrected the first sentence afterwards: the function that closes the library is not in the game."
   },
+  "include/renderware/audio/rwafile.h": {
+    "sha256": "574f24060273287e0d0af4ba3c84ebd79435f0a8af049451de587fc163effa33",
+    "evidence": "Compared with rwafile.c and its user rwafilestream.c. Corrected the result of _rwaFileRequestPoll: TRUE also when a read has just been finished, and the callback may have begun the next one."
+  },
   "include/renderware/audio/rwalistener.h": {
     "sha256": "4545bf6dad8619f3c3040dbff842a956ad3c6aff6b52fac92fff4c9dccca2d4c",
     "evidence": "Followed a listener from the game's setters through rwalistener.c, the listener manager and rwaphyslistener.c to the device. Corrected how the listener for a sound is chosen, the rolloff and the bits of what has changed. Second reader (rwd): compared the side of `right`, the angle and the rolloff with VoicePan and _rwaPhysListenerHear. Corrected the line above _rwaSoundGetAt: a sound has listenerRelativeVel at 0x54, not an at vector. Names changed since (rn4): _rwaSoundGetAt -> _rwaSoundGetListenerRelativeVel, nothing else."
@@ -1090,6 +1094,14 @@
   "include/renderware/audio/rwasoundheap.h": {
     "sha256": "ef303eb11db9a45e84ce17c9b0a72633072a9b48148b14406b106171d1f8e346",
     "evidence": "Compared with rwasoundheap.c and its user rwaxboxwave.c: units, the two sets of bits, and the size (58,140 units of 144 bytes) calculated from the game's memory. Nothing to correct. Second reader (rwd): calculated the units again. _rwaSoundHeapCreate rounds them up to 58,144, so the last four lie behind the device's memory; the comments here do not contradict that."
+  },
+  "include/renderware/audio/rwastream.h": {
+    "sha256": "079e3a6243083d494fe5900e13b93e89a2ee7857fb0bd09ae97bf70e6775dc4f",
+    "evidence": "Compared the structures with rwafilestream.c, rwastreamsource.c, rwastreamparse.c and rwastreameng.c. Corrected: a reference to a file that does not exist, a thread that reads the ring and writes the indices (there is none in this game), the status END, and three unclear notes about defaults. The pad names stay: nothing in the game shows their use."
+  },
+  "include/renderware/audio/rwathread.h": {
+    "sha256": "064df21556ca563a82cc919950f2d9a2c9ec5c7a35bf46a811d21ad20d615c3b",
+    "evidence": "Compared with rwathread.c and both users of semaphores and threads: the ring of rwaringbuffer.c and WmaThreadOpen, the only place that starts a thread. The statements agree."
   },
   "include/renderware/audio/rwavoice.h": {
     "sha256": "4eda1b6523fbd3999e4d0b7b32394da708d8bcab7d178c8c29901b79a207ef40",
@@ -1119,6 +1131,10 @@
     "sha256": "bf641ef5f5f225791d3092553b37f61693f297665973abf559e1e3a078319396",
     "evidence": "Compared the callbacks and the shared functions with nodeXBoxAtomicAllInOne.c, nodeXBoxWorldSectorAllInOne.c, xblights.c and xbrender.c. Added what the render callback's type is, that the directional lights depend on a parameter, and what FALSE means for a local light. Second reader (sc4): Read the callbacks' descriptions against the two all-in-one nodes, xblights.c and xbrender.c, the writers and the readers of the entry; they hold."
   },
+  "include/renderware/rwcore.h": {
+    "sha256": "2d70ca28396cae175da863770aab1f6a2f98130f031c8bb6186b266d725baa66",
+    "evidence": "Compared the structures and their notes with the code: the frame flags with baframe.c and basync.c, closestX with bacamera.c, the parent of a raster with baraster.c, the two lists of entries with _rwResourcesPurge in baresour.c, the engine's block with badevice.c. Credits untouched."
+  },
   "include/renderware/rwmath.h": {
     "sha256": "6c8df6d8b8ca0cb07337e303abb842ebb19ed75732a7e4d9822f82d56b531468",
     "evidence": "Compared the constants and branches of the arc cosine with fdlibm's __ieee754_acosf (values of 1 and more give 0 or pi here), and the SSE functions with their users in bavector.c and bacamera.c. Corrected: rwInvSqrt gives 0 for negative numbers too. Second reader (rwa): the mask of rwInvSqrt is 'greater than 0', so the correction is right; the series includes the factor z, so 'divided by x' in the comment above rwAcosP is right as well."
@@ -1130,6 +1146,10 @@
   "include/renderware/rwplcore.h": {
     "sha256": "dd76aa83889e84a50e401f214c37c14175b231474316fbc7e84a5b5adf97b404",
     "evidence": "Read with every file of src/plcore that it serves. Corrected two false comments: maxSizeOfStruct does not make objects static blocks (batkreg.c), and what the top bit of an error code does (RwErrorSet in baerr.c stores plugin 0). Second reader (rwa): compared the free list's members, the registry's and the two tables of functions with the code that fills them; the notes hold."
+  },
+  "include/renderware/rwrender.h": {
+    "sha256": "af9868bf7677406b6f84255c5ea24e8402f72e5a854650991ed2d745a102252f",
+    "evidence": "Compared every list of values with the driver's tables in xbrendst.c (shading, fog, addresses, blending, filters, culling, stencil, comparisons), the fog density with its case (a pointer), and the raster flags with xbraster.c. Credits untouched."
   },
   "include/renderware/rwresmem.h": {
     "sha256": "fcdad0007b89260e35c1c48c54e5b938eab937a3905b70a0740a66a8dac010c0",
@@ -3083,6 +3103,10 @@
     "sha256": "079c385ffe522872c0e2ad7a2240cc18359b3de4876e30825e9edc3a9cc35485",
     "evidence": "Followed the two loops, also for a name without a dot, with a dot only in front, and empty; the last searches the memory in front of it, which the comment says (a row of original-bugs.md). Callers: rwastreameng.c and rwafilestream.c. Second reader (sd4): found the two calls in the executable (0x2007F9, 0x2045A3) and the row for 0x1F5670 in original-bugs.md; the loops do what the comment says."
   },
+  "src/renderware/audio/core/rwafile.c": {
+    "sha256": "179ca1b4cb72996317b2ce6b127d2271f2288d9b60876d1fd0aff905802cb11d",
+    "evidence": "Followed a request from _rwaFileOpen/_rwaFileFindChunk through FileStart, FileStep and _rwaFileRequestPoll to _rwaFileStreamCallBack, and read 0x1FCFE0 in the disassembly. Added that passing over a chunk moves the file but not the request's own position, so the next header is read inside the chunk."
+  },
   "src/renderware/audio/core/rwafreelist.c": {
     "sha256": "b70193d0d2d1a05851579dc09c1c7be3d4da1055c833d1fcea47117f418bf3e5",
     "evidence": "Compared with the free lists in src/plcore/bamemory.c: same bitmap and search, but RwaMalloc and `alignment` instead of `alignment - 1` bytes per block. Second reader (sd4): freeing is not the same, as the head comment claimed: RwaFreeListFree puts the block at the front of the list and keeps the last block even when it is empty, _rwFreeListFreeReal (bamemory.c:139) does not; corrected."
@@ -3095,6 +3119,14 @@
     "sha256": "c8836c5cc2b888d071bcb65a056defe949c24518a80a1f06ede095de658fda00",
     "evidence": "Compared _rwaStrnicmp with the disassembly (0x1FE430..0x1FE45C): the compare runs over the end of a string, and the mistake is the library's, not the game's. Followed the flags for own names and UUIDs: they are only cleared here. Second reader (sd4): the comment spoke of digits only; 0x1FE44C to 0x1FE458 clear bit 0x20 of every character from ' ' to '?' of the second string; corrected. The only caller, rwastreameng.c:413, compares extensions of letters."
   },
+  "src/renderware/audio/core/rwaif3dvoice.c": {
+    "sha256": "c4f7fe2d2dbc168b2da9368b88e2fb38befc94e3b6868b957e8c6d799a273eff",
+    "evidence": "Compared both tables row by row with the slots of rwasound.h and with the rows of rwasound.c and rwavoice.c that answer to these UUIDs: same order, same types. Two functions, open and close, as in the other interface files."
+  },
+  "src/renderware/audio/core/rwaifdevice.c": {
+    "sha256": "57178894ceaf892e31b320c3fd58c7bcbf70121639d452a9cc4f731900149a8f",
+    "evidence": "Compared both tables with RwaDeviceSetSlot/RwaDeviceGetSlot in rwasound.h and with the device's rows in rwadevice.c. Added what fixes the order of the rows, and that the purpose of Set4 is not known, which is why its name stays."
+  },
   "src/renderware/audio/core/rwaiflistener.c": {
     "sha256": "5bd23fc7d28f1f1967cda3552eb244fa7472f971796f32a1659b7f054df2e2ea",
     "evidence": "Compared the 11 rows with the attribute tables of the class in rwalistener.c: same ids, same types, same order; RWAINTERFACEOPEN (rwaobject.h) registers the tables. The UUIDs stay numbers, they are the ids themselves. Second reader (sd4): compared the rows once more with rwalistener.c:21-38, five to set and six to get; no difference."
@@ -3102,6 +3134,10 @@
   "src/renderware/audio/core/rwaifphyslistener.c": {
     "sha256": "722c4f60179ecf06a854f37f15cd4babd0966f71bdb2cfc095f3c43f52825ef3",
     "evidence": "Compared all 17 rows with the attribute tables of the class in rwaphyslistener.c: same ids, same types, a function for each. The UUIDs stay numbers, they are the ids themselves. Second reader (sd4): compared the rows once more with rwaphyslistener.c:32-53, eight and nine; no difference."
+  },
+  "src/renderware/audio/core/rwaifvoice.c": {
+    "sha256": "ca8170884ce31d370b9adecff85cb88f74e4e315e8b26b825bb14de771e32ea1",
+    "evidence": "Compared both tables with the voice slots in rwasound.h and the rows of rwavoice.c that answer to the UUIDs; the ids themselves are declared in rwavoiceid.h. Nothing contradicted."
   },
   "src/renderware/audio/core/rwainterface.c": {
     "sha256": "a059e1cc9ecb622ffd347776c897dad79d783aa787beed8eb797ea5b0a644417",
@@ -3159,6 +3195,10 @@
     "sha256": "f011d8760096d1a59aa734dbd3752e783637f3ea131e13af7c0c505f5e6c2608",
     "evidence": "Followed the calculation of distance, angle and side for each sound, and who reads the results. Corrected the rolloff and what marks a change; the flagged cases are numbers of speakers. Second reader (rwd): worked out the angle and the side for a sound on each side and compared them with VoicePan and with the mirrored x axis for DirectSound; they agree. Nothing to correct."
   },
+  "src/renderware/audio/core/rwasound.c": {
+    "sha256": "ab214a9adcb6c24504030d593a21aa2bcd8f4ea01e60373eb15206756b4c1e5e",
+    "evidence": "Followed the attributes to the members of RwaSound and checked the offsets 0x3C, 0x48, 0x64 and 0x68 of the four rows that name functions of the listeners against rwalistener.h. Added why they do: the same offset, and the linker keeps one of equal functions."
+  },
   "src/renderware/audio/core/rwasoundmgr.c": {
     "sha256": "a84de302753de5964e2625cf5bdf32960f0978755323a6ccc872188996065766",
     "evidence": "Followed the manager's frame: time of sounds without a voice, audibility, sorting, who loses and who gets one of the 24 voices. Corrected the comments on the time and on the giving of voices. Second reader (rwd): checked both in the disassembly. 0x1FC130 gives audibility 0 for volume 0 and leaves the volume out for any other sound without a position; 0x1FBDF0 cuts the milliseconds to a whole number and keeps no rest. Nothing to correct."
@@ -3195,9 +3235,25 @@
     "sha256": "3782dddacda92273166026d09a3015aa0044f4077f8d0e7c3d4e9456f3ec95bc",
     "evidence": "Compared block sizes and samples in a block with what the voice, the wave queue and the stream header do with them, for PCM and the Xbox's ADPCM. Nothing to correct. Second reader (rwd): compared the block sizes with those written in rwavoice.c (36 bytes, 64 samples) and rwastreamparse.c; they agree. Nothing to correct."
   },
+  "src/renderware/audio/stream/rwacounter.c": {
+    "sha256": "e910cea43ca7ca110ef143f712933e6d0689ee70e6031e2226ff575530f9b318",
+    "evidence": "One function that sets a counter; followed to its only caller, the set-up of the stream engine (rwastreameng.c), which starts its three counters failed, pending and numPlaying with it. The new file name fits what it is."
+  },
+  "src/renderware/audio/stream/rwafilestream.c": {
+    "sha256": "b0d58e020a5ee2ec28ecc98a8007c7a45ed362dda21d8cfb068513e847e2cb5f",
+    "evidence": "Followed a buffer from RwaFileStreamOpen and _rwaFileStreamCallBack through the ring, FileStreamCopy and RwaFileStreamGetStatus to rwastreamsource.c, and the callback back to _rwaFileRequestPoll. Added that FileStreamAlloc's result only says whether it worked."
+  },
   "src/renderware/audio/stream/rwaifnode.c": {
     "sha256": "b047801865734a809dc3acc84a729d45e90c0d6d0c8972171203618dada72db4",
     "evidence": "Compared the five rows with the tables of all four node classes (rwastreamfanout.c, rwastreamsource.c, rwawavesource.c, rwawmasource.c): same ids and types everywhere. The UUIDs stay numbers. Second reader (sd4): compared again; the fan-out's row for reset is not without a function, as the first reader wrote, but has the empty one, RwaNop (rwastreamfanout.c:53). The file itself holds."
+  },
+  "src/renderware/audio/stream/rwaifsound.c": {
+    "sha256": "6805ef3ac0fe4cc150fa3d485da15421b10d46d1f32c09a04debb6ef95027860",
+    "evidence": "Compared the tables with the rows of rwasound.c that answer to the UUIDs and with the slots in rwasound.h. The file lies in stream/ because its code stands there (0x207DF0 on), between rwaconvert.c and rwawavesource.c."
+  },
+  "src/renderware/audio/stream/rwaifstream.c": {
+    "sha256": "a7e194615901479e1096f4824c999b5824a4cc079834f9433887967cb3adc745",
+    "evidence": "Compared the tables with the rows of rwastream.c and with the UUIDs that audioengine.cpp uses to open and play a stream. Order and types agree."
   },
   "src/renderware/audio/stream/rwaifstreamsource.c": {
     "sha256": "a21b8d8b45f42aa3ef81e44287b592a4f7b2f52a2d1c1e0533455a20251b9f95",
@@ -3210,6 +3266,14 @@
   "src/renderware/audio/stream/rwanode.c": {
     "sha256": "43aceaba1cdfa03f9db8154d0adf3789f4149a0f1fb7eba73bb7f83d6f2b045b",
     "evidence": "Followed request and state of a node through all node classes and the engine. Added why setting the request puts the node back into its parent's list. Second reader (rwd): read whole, against the stream source, which takes itself out of its parent's list when it is made, and the engine's callback; nothing to correct."
+  },
+  "src/renderware/audio/stream/rwaringbuffer.c": {
+    "sha256": "8d0492387302c6c73b1352e8320e3a72539e76e22fbf5a379caecea1a95df47a",
+    "evidence": "Followed put and get into rwafilestream.c. Corrected the title: in this game no second thread uses the ring, because the file's callbacks come from _rwaFileRequestPoll in the thread that calls RwaBeginFrame/RwaEndFrame; the lock is the library's precaution."
+  },
+  "src/renderware/audio/stream/rwastream.c": {
+    "sha256": "48176e3293d87e41f349289383ae46efd1407fc9f6bb442ba8246c99caa6fae4",
+    "evidence": "Followed the commands from CStreamVoice (cg1/audio/audioengine.cpp) through the attribute functions into the command list, and to rwastreameng.c, which carries them out in _rwaStreamEngineUpdate at the end of the frame. The comments agree."
   },
   "src/renderware/audio/stream/rwastreamcommand.c": {
     "sha256": "afa496699b8f1125d4c9e43b021395e012d792cba53822a52f68e5a8194d84ce",
@@ -3231,6 +3295,14 @@
     "sha256": "6219c6266a86ef226cca0bc353868099f1efdc32d5183dc824c3010bcd67a9f8",
     "evidence": "Compared the values set with their readers in the parser and the stream source. Added which members stay as they are. Second reader (rwd): read whole, against the structures in rwastream.h and the parser; nothing to correct. Names changed since (rn4): pad18 -> pieceSize, nothing else."
   },
+  "src/renderware/audio/stream/rwastreamparse.c": {
+    "sha256": "8b4c97cff91b3865c033bc0fd89b9574343755ca07dab82507821adb130b8dd3",
+    "evidence": "Followed the header block as _rwaFileStreamCallBack reads it into _rwaStreamHeaderParse and compared the order of its parts with the description of the .rws file in xbox-platform.md and the structures of rwastream.h."
+  },
+  "src/renderware/audio/stream/rwastreamsource.c": {
+    "sha256": "a0885e43c310a6ce0888e46b762fc4bfbd76685bdb32b664998a5b9892b3f8e1",
+    "evidence": "Followed StreamSourceBeginFrame through RwaFileStreamUpdate and GetStatus to the buffer given to the node behind, and StreamSourceDefaultParams against the members of RwaFileStreamParams that it sets."
+  },
   "src/renderware/audio/stream/rwawavequeue.c": {
     "sha256": "e508d067ff80896922788f11d2bf4225ab06e0a8678c2e3cd74a8432f73e01c4",
     "evidence": "Followed a buffer from the wave source to the voices and back, with silence, the start of several voices together and the last buffer. Nothing to correct in the file; the members are explained in rwawavesource.h. Second reader (rwd): read whole; followed the last buffer from StreamSourceGetBuffer to _rwaWaveQueueFill and the making of the voices (not positional, no software panning). Nothing to correct."
@@ -3239,9 +3311,21 @@
     "sha256": "9438d617c1c8b1d2c181a31b356dc824f968b93e1eb73e886b90fbec11589f54",
     "evidence": "Followed its states frame by frame (filling, paused, playing, starved, ending) from the engine's commands to the wave queue. Nothing to correct in the file; its header is corrected. Second reader (rwd): read whole, compared the states with how the engine puts them together (EngineGetVoiceState) and the default `positional` = FALSE with the voices made from it; nothing to correct."
   },
+  "src/renderware/audio/xbox/rwadevice.c": {
+    "sha256": "b1a123034eb4fa76be1d2d1d0b477a9fd3d8c9a4b8081b8c59ee7cf4501006cc",
+    "evidence": "Followed DeviceConstruct and the frame functions to DirectSound and to rwavoice.c, and compared the first reverb with the presets of dsound.h: the generic one, but silent, now said in a comment. A local that held a voice was called sound; renamed, 27 of 27 functions match."
+  },
   "src/renderware/audio/xbox/rwadevicevoices.c": {
     "sha256": "70475857c09c63b673cce3615490cfc9ff8645298c4ff058902cb8829e719001",
     "evidence": "Followed the device's lists of voices from the sound manager and the stream's wave source to DeviceEndFrame. Nothing to correct. Second reader (rwd): read whole, against RwaSoundManagerSetVoices, which hands the list over, and _rwaSoundManagerUpdate, which asks for a free voice; nothing to correct."
+  },
+  "src/renderware/audio/xbox/rwaifxboxdevice.c": {
+    "sha256": "18795f12a3eabebf0409fffd2074d78ca6d5c7254f653177270bfb91e43cd56a",
+    "evidence": "Compared both tables with the slots in rwavoice.h and the rows of rwadevice.c: the Xbox's own rows first, then those of the general device interface in the same order."
+  },
+  "src/renderware/audio/xbox/rwaifxboxvoice.c": {
+    "sha256": "e8c3d9b6506a4975e75582082cac475071c6fa2cb81fc91ce5b546971e527f38",
+    "evidence": "Compared both tables with the slots in rwavoice.h and the rows of rwavoice.c that answer to them: the Xbox's own rows and those of the voice with a place, same types."
   },
   "src/renderware/audio/xbox/rwaplatform.c": {
     "sha256": "97151730018b79f635746bcd566e557328b691a180ae5057572adad20946be1e",
@@ -3254,6 +3338,14 @@
   "src/renderware/audio/xbox/rwathread.c": {
     "sha256": "a37ee9f026c01186714477256f247ff2fb72935c749828db7cdaf5c26afb0e7f",
     "evidence": "Followed the only thread, the WMA source's (rwawmasource.c line 590), through initialize, start and the entry function: it ends only if the function gives NULL, else it sets a semaphore free and sleeps, as the comment says. Second reader (sd4): checked the thread's function and its start (rwawmasource.c:444, 588-590); the semaphores of this file have more users: rwafile.c, rwafilestream.c, rwaringbuffer.c and rwastream.c. The comments hold."
+  },
+  "src/renderware/audio/xbox/rwavoice.c": {
+    "sha256": "786a40165b9aaee67e43fb7fd110638f64654c6effb6e5b1c12d6098e2bc07dd",
+    "evidence": "Read all of it. Followed the levels from CreateChannelVoice (audioengine.cpp) through the mix levels and VoiceEncodeLevels to the mix bins, checked the bin numbers against dsound.h (30 = DSMIXBIN_FXSEND_19), -64 dB against 0.00063095734, and the angles against rwalistener.h."
+  },
+  "src/renderware/audio/xbox/rwawmasource.c": {
+    "sha256": "8d3c0f7f5d2501bad23d9c7edfe3fa19043f5163348ef323bc0f4f1b3798e606",
+    "evidence": "Followed the decoder side: WmaThreadRun fills the packets, WmaSourceGetBuffer gives them on, WmaSourceReleaseBuffer empties them; its class is registered in rwaplatform.c. Added that the thread counts full packets as empty ones (0x20EC78 to 0x20ECB4 in the disassembly) and that the game opens no such file; corrected the meaning of a packet's position, which nobody reads."
   },
   "src/renderware/audio/xbox/rwaxboxwave.c": {
     "sha256": "665558fc457bd38d289eb116104eb4b3f5de94d846645dcb03b126cbaf58317b",
@@ -3278,6 +3370,10 @@
   "src/renderware/driver/xbox/xbdevice.c": {
     "sha256": "6ec0f88c12e88a9e688faf1dc6f590bc24476bbfbf4d1b85ea732997da4b077b",
     "evidence": "Followed the display mode from graphicsmgr.cpp into openDevice and startDevice, a frame through begin, clear and show, and the standard table to its functions. Corrected who asks for the default mode (the game does and replaces most members); added that showing a raster ignores which one. The remark on getStandards' slip is true. Second reader (rwa): the game replaces nine of the ten members, all but the swap effect; confirmed getStandards' slip in the disassembly (0x1DE3A1 compares with the constant 1). The unexplained request that answers 8 now says 'probably the platform' (a 16 bit number, as in RenderWare's streams of textures) and that nothing in the game makes it (the calls through fpSystem are all in badevice.c)."
+  },
+  "src/renderware/driver/xbox/xbmemory.c": {
+    "sha256": "438cfcdcbdb81da0eb3dfc19699c95eaca293e39f2f4c2d9bf5f0455c400c2f0",
+    "evidence": "Followed a piece from _rwXbMemoryAlloc to _rwXbMemoryFree (merging, giving chunks back) and the vertex buffers for one use through xb2drend.c and nodeXBoxSubmitNoLight.c; users of the pixels in xbraster.c. The name that rv16 found wrong is now VIRTUALADDRESS and fits: the memory is write combined."
   },
   "src/renderware/driver/xbox/xbraster.c": {
     "sha256": "953fbfc93ffa5c4a48455ddf101abc0a51a178eedcc41efbe1cc6d3c3da5fb81",

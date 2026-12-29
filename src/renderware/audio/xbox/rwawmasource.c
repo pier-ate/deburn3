@@ -5,6 +5,10 @@
  *
  * DirectSound's WMA decoder reads the file and decodes it. One thread for all sources keeps the buffers of each source full; the node
  * behind the source takes them out of the ring. The node has the stream source's interface (stream/rwaifstreamsource.c).
+ *
+ * The stream engine takes this source for files of the type "wma". The game never opens one: what it streams through RenderWare is .rws, and
+ * for its songs and the player's own soundtracks, which are WMA, it uses the decoder itself (src/cg1/audio/audiostream.cpp,
+ * src/audio/musicstream.cpp).
  */
 #include "renderware/audio/rwathread.h"
 #include "renderware/audio/rwaconvert.h"
@@ -17,7 +21,7 @@ typedef struct RwaWmaPacket {
     DWORD        status;                /* +0x18, media.pdwStatus points here */
     DWORD        completedSize;         /* +0x1C, media.pdwCompletedSize points here */
     RwUInt32     filled;                /* +0x20 */
-    RwUInt32     position;              /* +0x24, bytes from the beginning of the file, of the first sample */
+    RwUInt32     position;              /* +0x24, bytes of decoded samples in front of it; nobody reads it */
 } RwaWmaPacket;                         /* 0x28 */
 
 #define rwaWMAPACKETEMPTY 0
@@ -40,7 +44,7 @@ typedef struct RwaWmaSource {
     XWmaFileMediaObject *decoder;       /* +0x0C4 */
     RwaBufferRing        ring;          /* +0x0C8 */
     RwaBufferDesc       *buffers;       /* +0x0D0, the block of memory; positions, packets, the samples and the segment's size follow */
-    RwUInt32             minEmpty;      /* +0x0D4, the thread waits until more than this many are empty */
+    RwUInt32             minEmpty;      /* +0x0D4, the thread should wait until more than this many are empty; see WmaThreadRun */
     RwUInt32             numBuffers;    /* +0x0D8 */
     RwUInt32             bufferSize;    /* +0x0DC, bytes */
     RwaBufferRelease     release;       /* +0x0E0 */
@@ -484,6 +488,8 @@ static HANDLE *WmaThreadRun(void *data)
                         _rwaNodeReset(object);
                     }
                 } else {
+                    /* the game's bug: from readPacket to writePacket the packets are full, not empty. So it decodes when none is full, or
+                       when more than minEmpty are */
                     RwUInt32 empty;
 
                     if (source->writePacket == source->readPacket) {

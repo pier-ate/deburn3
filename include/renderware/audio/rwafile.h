@@ -113,7 +113,8 @@ void     _rwaFileFindChunk(RwaFile *file, RwaFileRequest *request, RwUInt32 type
                            void *data);
 // EXTERN: 0x001FCFA0
 void     _rwaFileRequestCancel(RwaFileRequest *request);
-/* TRUE = nothing is going on for the request any more */
+/* calls the callback of what has just been finished. TRUE = nothing was going on, or it is finished now; but a request of several reads may
+   have begun its next one */
 // EXTERN: 0x001FCD40
 RwBool   _rwaFileRequestPoll(RwaFileRequest *request);
 

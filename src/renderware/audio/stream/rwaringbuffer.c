@@ -1,5 +1,5 @@
 /*
- * RenderWare Audio, streams: a ring of read requests between two threads.
+ * RenderWare Audio, streams: a ring of read requests, with a lock so that two threads could share it (rwastream.h says who uses it).
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */

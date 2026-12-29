@@ -317,10 +317,10 @@ static void *DeviceAttrSetVoices(RwaObject *object, RwInt32 index, void *value)
 // FUNCTION: 0x0020A3C0
 static void *DeviceAttrGetFreeVoice(RwaObject *object, RwInt32 index, void *value)
 {
-    void *sound;
+    void *voice;
 
-    _rwaDeviceGetFreeVoice(object, 0, &sound);
-    *(void **)value = sound;
+    _rwaDeviceGetFreeVoice(object, 0, &voice);
+    *(void **)value = voice;
     return object;
 }
 
@@ -459,6 +459,7 @@ static RwaObject *DeviceConstruct(RwaObject *object, RwaObject *parent, void *pa
         device->device.flags |= rwaDEVICEFLAGREVERB;
     }
     if (device->device.flags & rwaDEVICEFLAGREVERB) {
+        /* DirectSound's preset "generic", but with the room at -100 dB: no reverb is heard until the game sets one */
         listener.lRoom = -10000;
         listener.lRoomHF = -10000;
         listener.flRoomRolloffFactor = 0.0f;

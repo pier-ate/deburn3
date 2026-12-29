@@ -62,6 +62,8 @@ static RwaAttribute soundSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer, SoundAttrSetMixLevels),
 };
 
+/* Four rows have functions of the listeners: they return the member at the same offset (0x3C, 0x48, 0x64, 0x68), and the linker kept only one
+   of functions with equal code */
 // GLOBAL: 0x003C1750
 static RwaAttribute soundGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDSoundGetPriority, rwaUUIDTypeReal, SoundAttrGetPriority),

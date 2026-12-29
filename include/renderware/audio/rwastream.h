@@ -6,7 +6,7 @@
  * The object (stream/rwastream.c) only posts commands, under the semaphore 0x76411C. The engine (stream/rwastreameng.c), a member of the
  * object at 0xEC, carries them out at the end of each frame with a graph of nodes (rwanode.h): stream source -> (fan-out, if there are
  * several substreams) -> (a converter, if the voices cannot play the format) -> a wave source for each substream. The stream source's
- * file (stream/rwafilestream.c) is read in the background. port/rw/audio/rwastream.cpp describes the .rws file.
+ * file (stream/rwafilestream.c) is read in the background. docs/research/xbox-platform.md describes the .rws file.
  *
  * A stream file has segments, one behind the other, each with an own name and length. All have the same substreams (the game calls them
  * layers), which play at the same time; their data takes turns, one buffer of each. A stereo stream of the game has two, the left and the
@@ -41,12 +41,12 @@ typedef struct RwaSubstream {
     RwUInt32       samplesPerBlock;     /* +0x0C, 64 for ADPCM */
     RwUInt32       pad10;               /* +0x10 */
     RwaWaveFormat *format;              /* +0x14 */
-    RwUInt16       pieceSize;               /* +0x18, bytes of one channel before the next one's follow, 4 for ADPCM; R 202700 */
+    RwUInt16       pieceSize;           /* +0x18, bytes of one channel before the next one's follow, 4 for ADPCM; FileStreamCopy reads it */
     RwUInt16       bytesPerBlock;       /* +0x1A, of one channel, 36 for ADPCM */
     RwUInt16       interleave;          /* +0x1C, how many such pieces of a channel are in a buffer */
     RwUInt16       pad1E;               /* +0x1E */
     RwUInt32       bufferSize;          /* +0x20, bytes of all channels */
-    RwUInt32       bufferOffset;        /* +0x24, of its part in a buffer of the stream source; R stream/rwastreamfanout.c */
+    RwUInt32       bufferOffset;        /* +0x24, of its part in a buffer of the stream source; the fan-out reads it */
 } RwaSubstream;                         /* 0x28 */
 
 typedef struct RwaStreamHeader {
@@ -73,7 +73,10 @@ void             _rwaSubstreamInitialize(RwaSubstream *substream);
 // EXTERN: 0x00209FC0
 void             _rwaStreamHeaderInitialize(RwaStreamHeader *header);
 
-/* ---- a ring of what is to be read (stream/rwaringbuffer.c); it is read in the thread of the files, so it has a lock ----------------- */
+/* ---- a ring of what is to be read (stream/rwaringbuffer.c) -------------------------------------------------------------------------- */
+
+/* It has a lock because the library allows for a second thread that takes the requests out. In this game there is none: the file's callbacks
+   come from _rwaFileRequestPoll, in the thread that calls RwaBeginFrame and RwaEndFrame. The game's own disc thread only fills the buffers. */
 
 typedef union RwaRingEntry {
     RwUInt32 words[5];                  /* stream/rwaringbuffer.c copies them by their numbers */
@@ -188,11 +191,11 @@ typedef struct RwaFileStreamParams {
         RwUInt32            pad30;
         RwaFileStreamEntry *entries;
     };                                  /* +0x30, their descriptions, NULL = behind the buffers. The caller's own have room for the
-                                           positions and buffer descriptions behind them. Not in the stream source's defaults */
+                                           positions and buffer descriptions behind them. StreamSourceDefaultParams does not set it */
     union {
         RwUInt32            pad34;
         RwUInt32            numBuffers2;
-    };                                  /* +0x34, the number of buffers in the second ring, 0 = none. The same */
+    };                                  /* +0x34, the number of buffers in the second ring, 0 = none. Nor this */
     union {
         RwUInt32            pad38;
         RwUInt32            memorySize2;
@@ -204,7 +207,7 @@ typedef struct RwaFileStreamParams {
     union {
         RwUInt32            pad40;
         RwUInt32            memoryKind;
-    };                                  /* +0x40, 2: the sizes do not include the descriptions. As entries */
+    };                                  /* +0x40, 2: the sizes do not include the descriptions. Nor this */
     /* called when the file is open: failed != 0 if it could not be */
     void   (*openCallBack)(struct RwaFileStream *stream, RwUInt32 failed, void *data);  /* +0x44 */
     void    *openCallBackData;          /* +0x48 */
@@ -264,8 +267,8 @@ typedef struct RwaFileStream {
     RwaFileStreamEntry   *entries2;     /* +0x180, used with rwaFILESTREAMFLAGCOPYING */
     RwUInt32              memorySize2;  /* +0x184 */
     volatile RwUInt32     nextFilled2;  /* +0x188 */
-    volatile RwUInt32     current2;     /* +0x18C, index in it; volatile, as the other indices and flags: the thread of the files writes
-                                           them, and the game's code reads them again each time (0x202D5D, 0x2035A0, 0x208F64) */
+    volatile RwUInt32     current2;     /* +0x18C, index in it; volatile, as the other indices and flags: the library allows for a second
+                                           thread that writes them, and its code reads them again each time (0x202D5D, 0x2035A0, 0x208F64) */
     RwUInt32              numBuffers2;  /* +0x190 */
     RwUInt32              memoryKind;   /* +0x194 */
     RwUInt32              maxRead;      /* +0x198, buffers at once */
@@ -349,7 +352,7 @@ void      _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, R
 #define rwaFILESTREAMSTATUSREADING    1
 #define rwaFILESTREAMSTATUSFULL       2     /* no room for the request */
 #define rwaFILESTREAMSTATUSWAITING    3     /* too few buffers are free */
-#define rwaFILESTREAMSTATUSEND        4     /* the whole segment has been read and the stream is not looped */
+#define rwaFILESTREAMSTATUSEND        4     /* all of the segment has been asked for, and the stream is not looped */
 
 /* ---- the engine (stream/rwastreameng.c) ------------------------------------------------------------------------------------------------ */
 
