@@ -59,8 +59,9 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include <stdio.h>
 
 // FUNCTION: 0x00143190
-// The volume at `distance` when the racer drives at `speed` (miles per hour): a part for a standing racer and two for a fast
-// one, and each fades with the distance in its own way. The steps must stay statements of their own.
+// The volume at `distance` when the racer drives at `speed`: a part for a standing racer and two for a fast one, and each fades
+// with the distance in its own way. The unit of `speed` differs: miles per hour for the sounds of the traffic (0x1489B0), metres
+// per second for an engine (0x149DB0). The steps must stay statements of their own.
 float CSoundCurve::Eval(float distance, float speed)
 {
     float nearness = distance > m_maxDistance ? 0.0f : 1.0f - distance / m_maxDistance;

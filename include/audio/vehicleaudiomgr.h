@@ -1,5 +1,5 @@
 // The vehicle audio manager, the global at 0x0040E120: the engine, turbo, gear, tyre and boost sounds of the two players'
-// cars and the five AI cars, and the banks of recorded engine sounds they play from.
+// cars and of up to five others (computer drivers, players on other consoles), and the banks of recorded engine sounds they play from.
 //
 // Constructors: 0x134F80 (the manager) and 0x134FE0 (its CVehicleAudioSet at +0x10).
 #ifndef AUDIO_VEHICLEAUDIOMGR_H
@@ -259,10 +259,10 @@ extern float g_aiBoostLoopVolume;       // 0x0047A018
 extern const char *g_miscSoundCfgPath;  // 0x003EC080 "../export/ValueDB/Sound/Misc.cfg" (not audio/trafficaudio's g_boostCfgPath 0x3EC284)
 extern const char *g_boostGroupA;       // 0x003EC084 (ValueDB group of "Boost Volume")
 extern const char *g_boostGroupB;       // 0x003EC088 (ValueDB group of the other boost volumes)
-extern float g_aiBoostOutVolume;             // 0x0047A020 (volume of "BoostOut" on every car but a local player's)
+extern float g_aiBoostOutVolume;             // 0x0047A020 (meant for "BoostOut" of the other cars, which is never played: StopBoostSound)
 
-// The sounds of an AI car (vtable 0x3AD15C; vehicleaudioai.cpp): like a player's without the gears and turbo, plus loops
-// that sound while the car flies through the air (the members named "bass").
+// The sounds of the car of a computer driver or of a player on another console (vtable 0x3AD15C; vehicleaudioai.cpp): like a
+// local player's without the gears and turbo, plus two loops that sound while the car flies through the air.
 class CVehicleAudioAI : public CVehicleSound
 {
 public:
@@ -368,7 +368,7 @@ struct CVehicleAudioSet
 {
     CRoadNoiseCurves m_curves[2];               // +0x000 (0x40E130, 0x40E220): of the tarmac voices and of the surface's own
     float           m_whooshPitch[2];               // +0x1E0 (0x40E310) per local player: the whoosh of the scenery is this plus 1 high
-    signed char     m_row[0x28];                   // +0x1E8 (0x40E318) surface row per wheel kind
+    signed char     m_row[0x28];                   // +0x1E8 (0x40E318) row of m_curves for each kind of surface under a wheel
     CVehicleAudio   m_player[2];                    // +0x210, stride 0x1A0
     CVehicleAudioAI m_ai[5];                        // +0x550, stride 0x168
     char            m_pad1[0xC60 - 0xC58];

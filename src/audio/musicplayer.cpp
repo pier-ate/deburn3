@@ -286,7 +286,8 @@ void CMusicPlayer::Stop()
 }
 
 // FUNCTION: 0x00153390 ?Pause@CMusicPlayerImpl@@QAEXXZ
-// Pauses the current song and rebuilds its bank file name.
+// Pauses the current song and remembers where it was (m_songPosition). The last part, which would build the name of the song's
+// bank again, never runs: the names begin with "tracks\_EATrax0" or "..1", so none contains "EATraxD".
 void CMusicPlayerImpl::Pause()
 {
     if (m_song == -1)
@@ -378,7 +379,8 @@ int CMusicPlayerImpl::GetPlayTime()
 }
 
 // FUNCTION: 0x001535c0
-// Takes over a soundtrack and starts one of its songs in the given play mode; song -1 stops the music.
+// Takes over a soundtrack and a play mode and makes `song` the current one, without starting it (Play or PrepareSong does);
+// song -1 stops the music.
 bool CMusicPlayerImpl::SetSoundtrack(const CMusicPreset *preset, int song, int mode)
 {
     CMusicPreset *dest = &m_soundtrack;
@@ -460,8 +462,8 @@ int CMusicPlayer::NextSong()
 }
 
 // FUNCTION: 0x001537c0
-// Makes `song` the current one and opens it: an EA Trax song lies in one of two banks (0-0x15, 0x16 and up), a song
-// of a player's soundtrack is opened by the stream.
+// Makes `song` the current one. For an EA Trax song that is only the name of its bank, one of two (songs 0-0x15, 0x16 and
+// up), which UpdateStream opens later; the file of a player's own song is opened at once.
 void CMusicPlayerImpl::OpenSong(int song)
 {
     if (song == -1) {
@@ -892,12 +894,12 @@ extern float g_djStreamVolume;              // 0x003EC95C, defined at the end of
 extern float g_djStreamVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?UpdateMenuMusic@CMusicPlayerImpl@@QAEXXZ
-// The menus' part of CMusicPlayer::Update. When the world map shows an event or the cars are up, one piece of the DJ about
-// the chosen track plays on m_djStream; elsewhere he is silent. The song goes on by itself, by m_state.
+// The menus' part of CMusicPlayer::Update. When the world map shows an event or, in the World Tour, the cars are up, one piece
+// of the DJ about the chosen track plays on m_djStream; elsewhere he is silent. The song goes on by itself, by m_state.
 void CMusicPlayerImpl::UpdateMenuMusic()
 {
     CONV_STACK_THIS();
-    if (g_movieNumber < 0x1A)           // not the movie behind the menus
+    if (g_movieNumber < 0x1A)           // FEMOVIE_MENU_BACKGROUND; the numbers below are the logos and the training films
         return;
     // The DJ: choose the bank about the track, then a piece of it (not the last one again), and let him speak once.
     switch (m_djMenuMode) {
@@ -1001,7 +1003,7 @@ step:
 
 // FUNCTION: 0x00154800 ?UpdatePreRaceMusic@CMusicPlayerImpl@@QAEXXZ
 // The part of CMusicPlayer::Update before a race: an ident, then the DJ says something about the event. With the DJ
-// switched off, in split screen and online there is nothing at all.
+// switched off, in split screen, online and outside the World Tour there is nothing at all.
 // The `stream` locals of MUSICSTATE_DJ_BANK and MUSICSTATE_DJ_TALKS must stay as they are.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
@@ -1091,8 +1093,8 @@ static __forceinline bool IsQuietFlowState(const CState *s)
 // FUNCTION: 0x00154a70 ?UpdateRaceMusic@CMusicPlayerImpl@@QAEXXZ
 // The part of CMusicPlayer::Update for the music of a race: songs, and between them the DJ, whose pieces come from a bank
 // of their own and play on a second stream (m_djStream). A short "ident" sound (m_identVoice) covers each change. Nothing plays
-// in split screen and in crash events. Online, in a replay or with the DJ switched off (m_djOff) the song goes on without a
-// break. m_state goes from MUSICSTATE_SONG through the cases below round to MUSICSTATE_START_SONG.
+// in split screen and in crash events. Online, outside the World Tour, in a replay or with the DJ switched off (m_djOff) the
+// DJ does not interrupt the songs, and at most an ident comes between two. m_state goes from MUSICSTATE_SONG through the cases below round to MUSICSTATE_START_SONG.
 void CMusicPlayerImpl::UpdateRaceMusic()
 {
     CONV_STACK_THIS();
@@ -1397,7 +1399,8 @@ void CMusicPlayer::ShuffleDjOrder()
 }
 
 // FUNCTION: 0x00155420
-// Stops the song, reads the chosen soundtrack and the play order from the options, and opens the next song of it.
+// Stops the song and makes the next one current: from the soundtrack chosen (m_soundtrackIndex), in order or at random as the
+// options say (their byte 0x3A, playAtRandom). Its number goes into byte 0x37 of the options; no reader of that was found.
 void CMusicPlayer::ChooseNextSong()
 {
     Stop();
@@ -1502,7 +1505,7 @@ bool CMusicPlayer::PrepareStep(int mode)
         state = MUSICPREP_3;
     case MUSICPREP_3:
         state = MUSICPREP_FLAGS;
-    case MUSICPREP_FLAGS:               // stop the old song, and see which songs are switched on
+    case MUSICPREP_FLAGS:               // stop the old song, and see which songs are switched on (split screen has no music)
         if (stage != &g_special && !((CMusicPlayerImpl *)mp)->ResetSongFlags())
             return false;
         state = MUSICPREP_5;

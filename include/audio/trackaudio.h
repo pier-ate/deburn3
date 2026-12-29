@@ -1,5 +1,5 @@
 // Track (world) audio: the object at 0x0040F270, owner of the scraping loops, car alarms, crash
-// streams and per-track sound banks (trackaudio.cpp, caralarms.cpp, layeredloop.cpp).
+// streams and the bank of crash sounds (trackaudio.cpp, caralarms.cpp, layeredloop.cpp).
 #ifndef AUDIO_TRACKAUDIO_H
 #define AUDIO_TRACKAUDIO_H
 
@@ -181,8 +181,8 @@ struct CTrackAudio
     float         m_crashModeStreamVolume;  // +0x838
     float         m_crash3StreamVolume;     // +0x83C
     CSound       *m_radiatorSteamSound;     // +0x840
-    CSound       *m_creakSound;             // +0x844
-    CSound       *m_atmosSound;             // +0x848
+    CSound       *m_creakSound;             // +0x844 looked up, never played
+    CSound       *m_atmosSound;             // +0x848 the same
     CSound       *m_hornSound;            // +0x84C a car's horn: sticks after a crash; also about half of the car alarms
     char          pad850[0x854 - 0x850];
     CSound       *m_glassDebrisSound;       // +0x854
@@ -195,7 +195,7 @@ struct CTrackAudio
     CVoice       *m_airRamVoice;            // +0x874
     CVoice       *m_carFireVoice;           // +0x878
     CVoice       *m_heartbeatVoice;         // +0x87C
-    void         *m_bank;                   // +0x880 per-track bank
+    void         *m_bank;                   // +0x880 the crash sounds: crashmod.awd in a crash event, else a "g_crsh04" one (Prepare)
     CStreamVoice *m_crashStream;            // +0x884 crash<n>.rws
     CStreamVoice *m_crash3Stream;           // +0x888 crash3.rws
     char          pad88C[0x890 - 0x88C];
@@ -203,7 +203,7 @@ struct CTrackAudio
     unsigned char m_crashRestartCount;      // +0x891 every fifth stream is one of the track's own
     unsigned char m_trackStreamCount;       // +0x892 picks one of the track's two
     char          pad893;
-    float         m_loadTime;                    // +0x894 set to the time at the load
+    float         m_loadTime;                    // +0x894 when Prepare ran; no reader found
     float         m_898;                    // +0x898 written, never read
     float         m_airRamMinVolume;        // +0x89C
     float         m_airRamMaxVolume;        // +0x8A0
@@ -219,7 +219,7 @@ struct CTrackAudio
     unsigned char m_largePartCooldown;      // +0x8C3
     unsigned char m_smallPartCooldown;      // +0x8C4
     unsigned char m_unusedCooldown;                    // +0x8C5
-    unsigned char m_glassCooldown;          // +0x8C6
+    unsigned char m_glassCooldown;          // +0x8C6 of PlayGlassSideOrWindscreen; nothing sets it
     unsigned char m_carHitCooldown;         // +0x8C7
     unsigned char m_worldHitCooldown;       // +0x8C8
     unsigned char m_trafficHitCooldown;     // +0x8C9
@@ -239,7 +239,7 @@ struct CTrackAudio
     bool          m_8d7;                    // +0x8D7 written, never read
     bool          m_tuningRegistered;       // +0x8D8 the prop values are in the value database
     bool          m_glassDebrisPeaked;      // +0x8D9
-    bool          m_hornSkipped;            // +0x8DA this crash gets no horn
+    bool          m_hornSkipped;            // +0x8DA this crash gets no horn, nor the next ones until Update clears it (UpdateHornLoop)
     bool          m_crashStreamOpen;        // +0x8DB
     bool          m_crashStreamStarted;     // +0x8DC
     bool          m_holdCrashStream;                    // +0x8DD keeps the crash stream from being heard (set by crashdirector.cpp)

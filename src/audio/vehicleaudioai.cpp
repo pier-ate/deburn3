@@ -1,5 +1,5 @@
-// The engine sound of a computer-driven car (CVehicleAudioAI, vtable 0x3AD15C): the bank of its model, and two loops of
-// "crashescap" that sound while the car flies through the air (the members named "bass").
+// The engine sound of a racer's car that nobody drives on this console (CVehicleAudioAI, vtable 0x3AD15C): a computer driver's or
+// that of a player on another console. The bank of its model, and two loops of "crashescap" while the car flies through the air.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,8 +31,6 @@
 #include "core/valuedb.h"
 #include <stdio.h>
 #include "cg1/cgsid.h"
-
-// The flight loops of an AI car: the generic bank's "crashescap" at two pitches, faded in while the car is in the air.
 
 // FUNCTION: 0x001357e0
 // Loads the generic bank, looks up the two flight sounds (the same one twice) and takes a free sound slot.
@@ -207,8 +205,9 @@ void CVehicleAudioAI::StartFlightVoices()
 }
 
 // FUNCTION: 0x00135dc0
-// The flight loops follow the car and fade in over 30 frames. The volume must be stored first and then clamped in place;
-// the velocity must be copied in each arm.
+// The flight loops follow the car and reach their full volume at the 30th frame of the flight. Update has tested the first voice
+// only: if the second was not free, SetParams gets 0 and the game would crash. The volume must be stored first and then
+// clamped in place; the velocity must be copied in each arm.
 void CVehicleAudioAI::UpdateFlightVoices(CRacer *racer)
 {
     CSoundParams params;

@@ -52,7 +52,7 @@ struct CSoundCurve
     float m_pitchSpeedScale;                         // +0x04 (EvalPitch)
     float m_level;                         // +0x08 0..1 from the caller; scales the near part and the pitch
     float m_maxDistance;                         // +0x0C metres; silent from here on
-    float m_maxSpeed;                         // +0x10 miles per hour (Eval)
+    float m_maxSpeed;                         // +0x10 (Eval) miles per hour for a traffic car; an engine is compared in m/s
     float m_pitchMaxSpeed;                         // +0x14 (EvalPitch)
     float m_idleGain;                         // +0x18 at rest
     float m_midGain;                         // +0x1C at m_maxSpeed
@@ -63,8 +63,9 @@ struct CSoundCurve
 
 extern const char *g_menuBankPath;      // 0x003EC270 "sound\generic.awd"
 // The noise of one wreck that slides over the road (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0): the scraping skid and, while
-// it flies, the crash sound. It goes on until five frames after the last report of the slide. The wreck keeps the loop then:
-// only Init makes it free, so that the seventeenth wreck after a reset has no sound (probably a mistake of the game).
+// it flies, the crash sound. It goes on until five frames after the last call of FxSoundSub, which comes in every frame while the
+// traffic car is a wreck; the skid is silent when it stands still. The wreck keeps the loop then: only Init makes it free, so that
+// the seventeenth wreck after a reset has no sound (probably a mistake of the game).
 struct CB3SoundCrashedTraffic
 {
     void Release();                     // 0x00142890 (this=EAX)
@@ -76,7 +77,7 @@ struct CB3SoundCrashedTraffic
     void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
     CPoolCar     *m_owner;              // +0x00 the wreck that slides (0: the loop is free)
-    int           m_framesLeft;         // +0x04 set to 5 by every report of the slide
+    int           m_framesLeft;         // +0x04 set to 5 by every FxSoundSub
     void         *m_skidBank;           // +0x08
     CSound       *m_skidSmall1;         // +0x0C
     CSound       *m_skidSmall2;         // +0x10
@@ -149,9 +150,9 @@ struct CAmbientVoice
     char          pad07;
     float         m_volume;             // +0x08
     char          pad0C[4];
-    CVec4         m_pos;                // +0x10
+    CVec4         m_pos;                // +0x10 the point m_lead ahead of the player: the whoosh starts when the car passes it
     int           m_kind;               // +0x20 ETrafficSoundKind
-    float         m_closing;            // +0x24 below 0 once the car has passed
+    float         m_closing;            // +0x24 below 0 once the car has passed m_pos
     float         m_prevClosing;        // +0x28
     float         m_pitch;              // +0x2C
     float         m_lead;               // +0x30 metres along the player's way to where the whoosh is loudest
@@ -294,7 +295,7 @@ struct CAmbientSlots
     float         m_minVolume, m_maxVolume, m_planeWidth, m_centrePitch, m_edgePitch;           // +0x5C
     float         m_bigPassScalar, m_littlePassScalar;                                          // +0x70
     SSkidCurve    m_crashSmall;         // +0x78 the skid of a crashed car
-    SSkidCurve    m_crashLarge;         // +0x90 of a crashed van, lorry or bus
+    SSkidCurve    m_crashLarge;         // +0x90 of a crashed truck, lorry or bus
     float         m_hornSpeedOfSound, m_hornMaxDistance, m_hornPitchVariance;                   // +0xA8
     float         m_carHornVolume, m_truckHornVolume, m_hornLinearScalar;                       // +0xB4
     int           m_hornMinOnTime, m_hornMinOffTime, m_hornMaxOnTime, m_hornMaxOffTime;         // +0xC0 frames
@@ -304,7 +305,7 @@ struct CAmbientSlots
     char          m_padD3;
     int           m_numHorns;           // +0x0D4 slots that sound their horn
     float         m_racerLevels[2];     // +0x0D8 per local racer: 0 at rest, 1 while it is boosting (racer+0x11EE); only [0] is read
-    int           m_numNearCars;        // +0x0E0
+    int           m_numNearCars;        // +0x0E0 of all local racers; no reader found
     char          m_padE4[0xF0 - 0xE4];
     CAmbientSlot  m_slots[16];          // +0x0F0
     CB3SoundCrashedTraffic  m_loops[16];          // +0x13F0

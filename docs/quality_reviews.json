@@ -515,6 +515,10 @@
     "sha256": "2219c3aaaf7d39fb99a728676c8034a939ea0e142755a32539c91bcc65d9200a",
     "evidence": "The scraping loop was followed from the contacts that feed it (PlayWorldContact 0x14D0F0 and the hit of two cars in trackaudio.cpp) to its end when m_life runs out; the settings' order agrees with their start values. Second reader (rvo): the comment named two members that no longer exist (now m_loopPitchEndSpeed to m_loopCrashGain); added when a layer fades and where `crashing` comes from."
   },
+  "src/audio/musicplayer.cpp": {
+    "sha256": "bf464eedb5f2289fa96736862a6d44ccbf4c02a0e7874fb08f7c20c6a3cbc735",
+    "evidence": "Read whole. Followed the end of a song through musicstream.cpp to NextSong and the DJ, the choice of the DJ's banks in menus, races and crash events, and the pause; the music volumes were compared with g_sfxScaleDefaults. Second reader (rvq): compared the DJ's paths and odds, NextSong and each mode's update with the code; corrected the last part of Pause, which never runs (no name contains \"EATraxD\", 0x15346E), what SetSoundtrack and OpenSong really do, when the DJ and an ident come between songs, and where ChooseNextSong takes the soundtrack and the order from."
+  },
   "src/audio/musicstream.cpp": {
     "sha256": "aca3232dd3981cd1375cf8945fb7186b1099223262850c9e20d3853d3adcf671",
     "evidence": "The state machine was followed from the calls in musicplayer.cpp (Play, PrepareSong, Pause, Resume) to the end of a song and NextSong; comments agree. Second reader (rvo): followed the states again and compared the packet size with krStreamBlockTime; the bare file states 1 and 2 are now explained (FILESTATE_OPEN, FILESTATE_BUSY)."
@@ -538,6 +542,10 @@
   "src/audio/timerticks.cpp": {
     "sha256": "c94280ce7547b4e22513615a1e05e5837fb0ddfa985321839efa4a38e9da0fc2",
     "evidence": "The three ticks were followed to their callers: the last place (hud/pos.cpp), the time to beat (hud/timewidget.cpp) and the last ten seconds of Road Rage (sfxplayer.cpp); the pause of five frames was added. Second reader (rvo): callers confirmed and named in the comments; a TODO about a missing member was out of date (CRaceProgress::crashing exists) and is replaced."
+  },
+  "src/audio/vehicleaudio.cpp": {
+    "sha256": "ab2da72326d7197dea3b39f34652fc539d007ef76c5b3c55260b678be229f923",
+    "evidence": "Read whole. Followed the boost from CVehicleSound::Update through its loops and one-shots, and the horn into CSoundPlayer::Play and SetParams; corrected: the horn belongs to any racer and is started with volume 0 that nothing raises (0x137E20), and only a local player's car reaches the BoostOut sound. Second reader (rvq): searched the game for every address of the nine boost volumes: only \"AI Boost In Volume\" is ever heard, added; corrected the rows of the skid curves by surface, how loud each surface skids, and when a boost start sounds."
   },
   "src/camera/blendcamera.cpp": {
     "sha256": "83e6efc77b1ee2b10fcce4e1805060d3b1df5f1eee749f758bebd92f956e1481",

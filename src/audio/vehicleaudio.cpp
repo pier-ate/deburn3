@@ -126,7 +126,8 @@ const char *g_boostGroupA = "Sound/Misc";           // 0x003EC084
 const char *g_boostGroupB = "Sound/Boost";          // 0x003EC088
 
 // FUNCTION: 0x00136da0
-// Empties the car's sound state and, the first time, registers the boost volumes with the ValueDB (Sound/Misc.cfg).
+// Empties the car's sound state and, the first time, registers the boost volumes with the ValueDB (Sound/Misc.cfg). Of the
+// nine only "AI Boost In Volume" is heard (PlayBoostIn): the loops and one-shots of a local player have their volumes in the code.
 void CVehicleAudio::ResetState()
 {
     m_slot = 0;
@@ -282,7 +283,8 @@ void UpdateBoostSound(CRacer *racer, CVehicleAudio *va);
 
 // FUNCTION: 0x001372f0
 // The per-frame update that the sounds of players' and other cars share (this=ECX, racer on the stack): the tyres, the
-// boost (its two loops at +0x74/+0x78 while the racer boosts, and for 1.2 seconds after a boost start) and the horn.
+// boost (its two loops at +0x74/+0x78 while the racer boosts, and for 1.2 seconds after a boost start, the reward for the
+// right touch of the accelerator before the start of the race) and the horn.
 // A boost soon after the last one begins more quietly: m_boostInGain takes five seconds to come back.
 void CVehicleSound::Update(int a)
 {
@@ -332,8 +334,8 @@ void CVehicleSound::Update(int a)
 
 
 // FUNCTION: 0x00137460
-// The boost begins (va and racer on the stack, ret 8): starts the two loops of a player's boost (roar and fire; not in a
-// replay), then the one-shot sound.
+// The boost begins (va and racer on the stack, ret 8): starts the two loops of a local player's boost (roar and fire), then
+// the one-shot sound. In a replay a local player's boost makes neither.
 void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
 {
     const CRacer *r = racer;
@@ -365,7 +367,7 @@ void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
     PlayBoostIn(racer, va);
 }
 
-// Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
+// The engines are quieter until this world time, so that a sound in front of them is heard (0x0040E12C).
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // FUNCTION: 0x00137600
@@ -737,7 +739,8 @@ void CVehicleAudioSet::Init()
     RegisterFloatInline("High Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerHighDetail, g_soundMiscCfg);
     RegisterFloatInline("Low Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerLowDetail, g_soundMiscCfg);
 
-    // Curve 0 (the tarmac voices 0 and 1 of UpdateRoadNoise); the surfaces go in the order of the groups' registration, not of the row.
+    // Curve 0 (the tarmac voices 0 and 1 of UpdateRoadNoise). The numbers are the row of the curves and its group: row 0 None, 1 Tarmac,
+    // 2 Concrete, 3 Offline Tarmac, 4 Gravel, 5 Pavement, 6 Snow, 7 Offline Gravel, 8 Metal, 9 Wood.
     REG_C0(REG_ROW_INL, 0, 0);
     REG_C0(REG_ROW_INL, 1, 1);
     REG_C0(REG_ROW_INL, 2, 9);
@@ -765,7 +768,7 @@ void CVehicleAudioSet::Init()
     REG_C1(REG_ROW_OUT, 8, 7);
     REG_C1(REG_ROW_OUT, 9, 8);
 
-    // Surface row of each wheel kind (0 = None).
+    // The row for each kind of surface that a wheel can stand on (those not set: 0, None).
     m_row[11] = 6;
     m_row[19] = 6;
     m_row[6] = 9;
@@ -1112,8 +1115,9 @@ static __forceinline int LayerRandStep(SLayerRand *r)
 }
 
 // FUNCTION: 0x0013de10
-// The skid sounds of the wheels of one side: the wheels' smoothed slip (only on hard ground, half as much on some
-// surfaces) makes a level, three layers turn it into volume and pitch curves and start, retune or stop their voice.
+// The skid sounds of the wheels of one side: the wheels' smoothed slip makes a level (fully on tarmac, concrete, pavement and
+// most wood, half on metal and snow, not at all on gravel: the kinds are those of CVehicleAudioSet::Init); by their curves three
+// layers get a volume and a pitch from it and start, retune or stop their voice.
 // crashing = the racer is crashing (quieter by g_skidCrashVolumeScale), reversing = in reverse gear.
 // Most of the odd forms here (small helpers, results in locals of their own, calls repeated in each arm) are needed for
 // the bytes.

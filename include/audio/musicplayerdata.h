@@ -62,7 +62,7 @@ extern const char *g_eaTraxSuffix;          // 0x003EC43C "_EATrax"
 extern const char *g_eaTraxLow;             // 0x003EC444 "0" (songs 0..0x15)
 extern const char *g_eaTraxHigh;            // 0x003EC448 "1"
 extern const char *g_eaTraxExt;             // 0x003EC44C ".xwb"
-extern const char *g_eaTraxMatch;           // 0x003EC440 "EATraxD" (needle looked for in the song path at +0x4C4)
+extern const char *g_eaTraxMatch;           // 0x003EC440 "EATraxD" (Pause looks for it in the song path at +0x4C4, where it never is)
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
 extern const char *g_bankDjWww;             // 0x003EC8DC "djwww"
@@ -191,15 +191,15 @@ public:
     void UpdateSongText();
     // 0x00152E00 (this on the stack, ret 4): resets the player to its start-up state (CMusicPlayer::Init).
     void ResetState();
-    // 0x001537C0 (this=EDI, song=EAX): makes `song` the current one and opens it.
+    // 0x001537C0 (this=EDI, song=EAX): makes `song` the current one; UpdateStream opens it if it is one of EA Trax.
     void OpenSong(int song);
-    // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and rebuilds its bank path.
+    // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and remembers where it was.
     void Pause();
     // 0x00155590 (end=EAX, first=ECX, this unused on the stack, path on the stack, ret 8): picks the DJ's bank before an event.
     // Must keep path as the first parameter, for its caller 0x154800.
     void PickIntroDjBank(char *MATCH_VOLATILE path, int *first, int *end);   // MATCH_VOLATILE: must stay, path is read from the stack at each use
-    // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
-    // soundtrack described by `preset`.
+    // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): makes `song` of the
+    // soundtrack described by `preset` the current one.
     bool SetSoundtrack(const CMusicPreset *preset, int song, int mode);
 
     float          m_volume;            // +0x000 the music option, 0 to 1

@@ -37,6 +37,7 @@ const float krHornLimitScale   = 1.25f;
 const float krEngineStepPeriod = 40.0f;
 const CgsID kTrainSound = 0xBEADEA07CF400000ui64;  // 0x0039C770
 const CgsID kTrainSqueakSound = 0xB8C9123D315C0000ui64;  // 0x0039C778
+// Ten rhythms of a horn, 16 times each, in frames: a tone, a pause, a tone, .. (CAmbientSlot::m_hornPattern is the row).
 extern const unsigned char g_ambHornTable[160] = {       // 0x0039C780
     6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 8, 2,
     20, 3, 46, 20, 6, 2, 8, 2, 20, 3, 46, 20, 9, 5, 11, 2, 8, 16, 45, 28, 9, 5, 11, 2, 8, 16, 45, 28, 16, 3, 7, 5, 70,
@@ -74,7 +75,7 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 #define g_aiNearCarCount IN_OBJECT(g_world, 0x3b136, unsigned char (*)[])  // 0x00649B36
 #include "game/gameobj.h"
 
-// ---- The vehicle sound bank load step, polled by both Play overrides. ----
+// ---- The noise of the wrecks ----
 #include <stdio.h>
 
 // The field reset at the top of Init. The unused CVec2 must stay, and must stay in this helper: it aligns Init's stack
@@ -143,8 +144,8 @@ bool CB3SoundCrashedTraffic::Init()
 
 // FUNCTION: 0x00142690
 // Per-frame step of the sounds of a sliding wreck. While its life counter runs down, the wreck's wheels on the ground decide
-// whether the skid gets louder (more than two) or quieter. While it is in the air and a local player is crashing, the two
-// crash voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
+// whether the skid gets louder (more than two) or quieter. While no wheel touches the ground and a local player is crashing, the
+// two crash voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
 // updated, and the two random countdowns re-arm each other with 30..59.
 // When the life counter has run out the loop stops its skid voice and its two voices. It keeps its owner, though: a loop is
 // free for another wreck only after the next Init.
@@ -289,7 +290,8 @@ void __stdcall AmbientLoopStart(CB3SoundCrashedTraffic *loop)
 
 // FUNCTION: 0x00142b00
 // Per-frame update of the two crash voices: once m_voiceFrames counts, both get the wreck's position and velocity and a
-// volume that rises with that count, to 0.85 within a second; at 0 they are stopped.
+// volume that rises with that count, to 0.85 within a second; at 0 they are stopped. The caller has tested m_voiceA only: if the
+// second voice was not free, SetParams gets 0 and the game would crash.
 void CB3SoundCrashedTraffic::UpdateVoices()
 {
     CSoundParams params;
@@ -329,7 +331,7 @@ void CB3SoundCrashedTraffic::StopVoice()
 }
 
 // FUNCTION: 0x00142cd0
-// Starts the skid voice of a sliding wreck at its position, still silent: the large skid sound for a big van, lorry or bus,
+// Starts the skid voice of a sliding wreck at its position, still silent: the large skid sound for a truck, lorry or bus,
 // else one of the two small ones. The level rises for the first 30..59 frames (random; an even number means the first sound).
 void __stdcall AmbientLoopStartSkid(CB3SoundCrashedTraffic *loop)
 {
@@ -412,7 +414,7 @@ void CB3SoundCrashedTraffic::UpdateSkid()
     ((CVoice *)m_voice)->SetParams(&params);
 }
 
-// Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
+// Tuning tables of CSoundCurve::EvalPitch (soundcurve.cpp).
 extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
 extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
@@ -429,8 +431,7 @@ static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, s
 }
 
 
-// ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
-// ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
+// The groups and files of the tuning values that CAudioGame1A90::Init (soundcurve.cpp) registers with the ValueDB.
 extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
 extern const char *g_trafficGroup;          // 0x003EC278 "Sound/Traffic"
 extern const char *g_trafficGroupLarge;     // 0x003EC27C "Sound/CrashingTraffic/Skids/Large"
@@ -458,8 +459,10 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
 
 // FUNCTION: 0x00145f60 ?Update@CAudioGame1A90@@QAEXXZ
 // Per-frame update of the ambient traffic sounds: fades the per-racer levels towards 1 while the racer is boosting and
-// towards 0 otherwise, gives every near traffic car of each racer a slot, retires the slots whose car is no longer near,
-// counts the horns and updates the slots and loops.
+// towards 0 otherwise, gives every near traffic car of each local racer (up to 25 within 100 m, trafficvehicle.cpp) a slot while
+// there are free ones, retires the slots whose car is no longer near, counts the horns and updates the slots and loops.
+// The search for cars no longer near reads the list of the slot's racer once per local racer, but with the count of the loop's:
+// with two players a slot can live on from a stale end of the list. Probably a mistake of the game.
 // `j` must be set at the top of the racer loop, and `found |= boosting` must stay although nothing reads it.
 void CAudioGame1A90::Update()
 {
@@ -551,8 +554,8 @@ void CAmbientSlots::ReleaseAll()
 }
 
 // FUNCTION: 0x001462b0
-// A wreck slides over the road: keeps its loop going for five more frames, or gives it a free loop (which begins to sound
-// with the next report). `snd` = g_ambientAudio.
+// Called in every frame for every crashed traffic car (FxCrashUpdate): keeps its loop going for five more frames, or gives it a
+// free loop (which begins to sound with the next call). `snd` = g_ambientAudio.
 void FxSoundSub(char *snd, CVehicle *car)
 {
     CAmbientSlots *slots = (CAmbientSlots *)snd;
@@ -701,8 +704,9 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
 // FUNCTION: 0x00146530 ?AmbientSlotUpdate@@YGXPAUCAmbientVoice@@MPBUCVec4@@PAU2@11M@Z
 // Per-frame update of the whoosh of one passing traffic car. While the whoosh plays it is kept at the traffic car's
 // position. While it waits, and the two cars come nearer fast enough, the function measures whether the car has just passed
-// the player (m_closing < 0 after being >= 0) and then starts a one-shot "bstpsl0N" (big vehicles) or "bstpss0N", whose
-// volume and pitch come from the angle between the two ways and from how far to the side it passes.
+// a point ahead of the player (m_pos, m_lead metres on; m_closing < 0 after being >= 0): from there the loudest moment of the
+// sound falls together with the meeting. It then starts a one-shot "bstpsl0N" (big vehicles) or "bstpss0N". The volume comes
+// from the angle between the two ways, from how far to the side it passes and from the boost, the pitch from the side too.
 // boostLevel = the first player's (0..1: louder while boosting), playerPos = the position of the player's car, playerVelocity =
 // its velocity (normalised in place), closingSpeed below 0 while the two cars come nearer.
 // The products written as statements of their own, and the block around the whoosh, must stay.
@@ -749,7 +753,7 @@ void __stdcall AmbientSlotUpdate(CAmbientVoice *whoosh, float boostLevel, const 
         v->m_voice->SetParams(&params);
         v->m_count++;
     }
-    // Has the car just passed?
+    // Has the car just passed the point ahead of the player?
     if (v->m_state == WHOOSH_WAITS)
         AmbSlotMeasure(v, velocity, playerPos, trafficPos, trafficDir, closingSpeed, t, centred, base);
     if (!(v->m_prevClosing >= 0.0f))
@@ -905,7 +909,7 @@ bool CAmbientSlot::Reset()
     m_gainB = 1.0f;
     return true;
 }
-extern const unsigned char g_ambHornTable[];                     // 0x0039C780 (16 entries per type)
+extern const unsigned char g_ambHornTable[];                     // 0x0039C780 (16 entries per rhythm)
 
 // Header Dot written out (the function below is compiled with Length/IsNearZero out of line).
 #define DOT4(res, a, b) do { __m128 sq_ = _mm_mul_ps((a).v, (b).v); __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);     __m128 len_ = _mm_add_ss(sq_, yzwx_); __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39); len_ = _mm_add_ss(len_, zwxy_);     _mm_store_ss(&(res), len_); } while (0)
@@ -958,7 +962,8 @@ static __forceinline float AmbSlotCarSpeed(int slot)
 // FUNCTION: 0x00146fa0
 // Per-frame update of the sounds of one traffic car: its engine or tyres with the pitch of a passing car, its horn on and
 // off while it comes towards the player, the rails and the squeak of a train, and last (UpdateVoice) the whoosh.
-// `level` is 0..1 by the boost of the first player, also for a slot that follows the second.
+// `level` is 0..1 by the boost of the first player, also for a slot that follows the second. A train's two voices are used without
+// a test: with no free voice the game would crash.
 void CAmbientSlot::UpdateSlot(float level)
 {
     if (!m_driver || !m_active)
@@ -1131,8 +1136,8 @@ void CAmbientSlot::Release()
 
 // FUNCTION: 0x00147800 AssignAmbientSlot
 // Hands a traffic car to a free ambient slot. Randomises the slot's flags and horn and, by the car's type, picks its
-// tuning and bank sounds: every type drives by with one of "cartar01".."cartar05", and buses, lorries and trains get a
-// second sound. `m_flags = 0` must stay in front of the store to m_racer.
+// tuning and bank sounds: a train the rails and the squeak, all others one of "cartar01".."cartar05" (a tram and a monorail at
+// volume 0), buses and lorries an engine too. `m_flags = 0` must stay in front of the store to m_racer.
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer)
 {
     CgsID a, b;
@@ -1285,8 +1290,8 @@ void CAmbientSlot::UpdateVoice(float boostLevel)
 }
 
 // FUNCTION: 0x00147ea0
-// Starts the slot's first looped voice. Must be CONV_STACK_ASM: CONV_STACK takes the address of `slot`,
-// which keeps a store of the parameters' constructor that the game does not have.
+// Starts the slot's first looped voice, at a place in the sound that differs from car to car. Must be CONV_STACK_ASM: CONV_STACK
+// takes the address of `slot`, which keeps a store of the parameters' constructor that the game does not have.
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
 {
     CONV_STACK_ASM(slot);
@@ -1324,7 +1329,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
 }
 
 // FUNCTION: 0x00148080
-// Starts the horn of an ambient slot (cars and vans the high horn, lorries and buses the low one), at most two at a
+// Starts the horn of an ambient slot (cars, vans and trucks the high horn, lorries and buses the low one), at most two at a
 // time. NextHornSoundId and FindSound must be called in each arm of the switch.
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 {
