@@ -252,6 +252,13 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x1A33B0 | Traffic | Goes round the loop of the track only for the first and the last slice; else it walks back stretch by stretch (StepRacerSection) | Traffic late behind the start line at most | 1 |
 | 0x19F1C0 | Traffic | At the very end of a path it may read the entry behind the last point (Advance) | Not known; not shown that the table has no such entry | 1 |
 | 0x149270 | Engine sound off the road | The share of the speed is clamp(speed, lo, hi) / (hi - lo); probably meant: (clamped - lo) / (hi - lo) | It runs from 0.6 to 1.6 instead of 0 to 1, so the engine's shake is louder than meant at every speed; only heard | 1 |
+| 0x6C920, 0xA4CB0 | Menus, online | "Back" after a friend's lobby refused the player is handled for no screen (0x6CA3D) | An empty menu that can't be left; read in the code, not tried | 2 |
+| 0xB31D0 | Menus, online | The 720 frames of waiting for the sign-in are not set back for a new try | After a wrong pass code a later try can be given up early | 2 |
+| 0xB3C40, 0xB4590 | Menus, online | "Read the message now?" yes, "leave the game?" no goes on connecting although the sign-in stopped before its end | With an unread Live message: an error after up to 15 seconds, back to the main menu | 2 |
+| 0xA6820, 0x8F580 | Menus, online | Cuts the last character of a downloaded text that is already ended | The news lack their last character, mostly a line end; the second page is never opened | 2 |
+| 0xA4CB0 | Menus, online | The box "joining" of a friend's lobby shows CANCEL, but nothing asks for the answer | Cancel does nothing | 1 |
+| 0xB0E50, 0xB22DB | Menus, online | "My leaderboard" puts the cursor two rows above the player's own; for the first two of a list longer than five it falls below 0 | The wrong row is marked; for those two none, and down does nothing | 1 |
+| 0x901E2 | Menus, online | Terms that failed to load while the player waits are read through a null pointer | Nothing: the page is never opened | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
