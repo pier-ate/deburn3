@@ -10,18 +10,18 @@ struct CFont;
 struct CHudSprite;
 
 // The text of such a sprite. It lies in the sprite itself, from CHudSprite +0x20 on, where other sprites keep u, v and
-// textScale. Placeholder names.
+// textScale. The names are ours.
 struct CPromptTextView
 {
     CFont         *font;                // +0x00
     const wchar_t *text;                // +0x04
-    float          scale;               // +0x08 1 / the text's width factor
+    float          scale;               // +0x08 the text's height over its width
     float          progress;            // +0x0C type 1: the angle, radians; types 2 and 3: how much of it is there, 1 = plain text
-    unsigned char  colourStyle;         // +0x10
-    char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  whiteness;           // +0x12
-    unsigned char  ignoreSizeCodes;     // +0x13
-    float          tableValue;          // +0x14 krPromptSizeTable[index]
+    unsigned char  colourStyle;         // +0x10 PROMPTSTYLE_ (hud/hudwidget.h)
+    char           type;                // +0x11 PROMPTTYPE_, selects the draw callback
+    unsigned char  whiteness;           // +0x12 0 = the style's colours, 255 = white
+    unsigned char  ignoreSizeCodes;     // +0x13 1 = a backslash is an ordinary letter
+    float          tableValue;          // +0x14 how much the letters are widened: krPromptSizeTable[index], less if the text had to fit a width
 };
 
 extern const float krPromptSizeTable[3];                            // 0x0054FE20 1 1.25 1.5

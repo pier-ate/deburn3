@@ -1,7 +1,7 @@
-// The icon of the aftertouch prompt. The names with "Boost" are ours and mislead: its texture is called "Aftertouch".
+// The icon of the aftertouch prompt (the texture "Aftertouch"; kBoostUV has nothing to do with the boost).
 // One function: the custom draw callback that hud/buttonprompt installs on its icon sprite. The icon is
 // four polygons (the up, down, left and right arrow) that light up as the player moves the stick, pulsing
-// twice a second, then drawn a second time mirrored as a glow.
+// twice a second; the lit ones are then drawn a second time, added to the picture, from the other half of the texture: their glow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

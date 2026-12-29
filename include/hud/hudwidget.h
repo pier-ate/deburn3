@@ -99,8 +99,8 @@ struct CHudSprite
     CVec2        pos;           // 0x00
     CVec2        size;          // 0x08 (scale for root nodes)
     CVec4        colour;        // 0x10
-    float        u;             // 0x20 texture scale/offset used by the bar draw callback
-    float        v;             // 0x24
+    float        u;             // 0x20 of a bar (DrawSplitBar): the share of its width that its left end takes, 0 = no end
+    float        v;             // 0x24 .. its right end. From +0x20 on each draw callback keeps what it needs (its `ctx`)
     int          m_pad28;          // 0x28
     struct SHudSignStyle *style;        // 0x2C the countdown's text (hud/signstyle.h); other callbacks keep something else here
     CVec2        textScale;     // 0x30 font text: 1 / size or 2 / size (how wide its outline is)
@@ -195,7 +195,7 @@ struct CHudView
 // sprite pools at +0x14 (`lea ecx,[owner + player * 0x70 + 0x14]`).
 struct CB3HUD
 {
-    float         fade;         // 0x00 seconds left of a state change (SetState queues meanwhile)
+    float         fade;         // 0x00 seconds left of a state change (SetState queues meanwhile), -1 when there is none
     int           state;        // 0x04 HUDSTATE_ (indexes g_hudStateMasks)
     int           prevState;    // 0x08
     int           pending;      // 0x0C queued state, HUDSTATE_NONE for none
@@ -217,7 +217,7 @@ struct CB3HUD
     void  Update(float dt);                                     // 0x00053970 (this=EAX, ret 4; hud/hudmanager)
     void  SetWidgetsFade(float t);                              // 0x00053A10 (this=EDI, ret 4; hud/hudmanager)
     void  FreeSprites();                                        // 0x00053B70 (this=EDI; hud/hudmanager)
-    void  ResetView();                                          // 0x000538B0 (this=EDI; hud/hudmanager): frees the sprites, rescales the view to the safe area, state 5/6
+    void  ResetView();                                          // 0x000538B0 (this=EDI; hud/hudmanager): frees the sprites, rescales the view to the safe area, state HUDSTATE_NOTHING
     void  SetRoot(CVec2 *pos, CVec2 *size);                     // 0x00053AA0 (hud/hudmanager)
 };
 typedef char CheckSize_CHudPlayer[sizeof(CB3HUD) == 0x70 ? 1 : -1];

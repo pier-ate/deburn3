@@ -459,9 +459,21 @@
     "sha256": "49c1041eb948ed2284b48e8fea72a599af86dc315cc8713ba40029baabcb3ed2",
     "evidence": "Searched the callers of the slots in src/ and compared the comments with them and with the base's bodies in game/gameobj.cpp and gamemodes/. Corrected slot 3 (called from the stage's Update, not Render) and filled in slots 41, 42 and 47; checked that m_timerA to C are only written. Second reader (rvr): compared some twenty of the slots with their overrides and callers; corrected slot 17 (the text of the help bar at the bottom, not over the results), slot 33 (also false in the eliminator and the road rage), slot 49 (a refusal counts too) and noted that RecordGoals gets the victim as its event."
   },
+  "include/hud/awardmessage.h": {
+    "sha256": "6c4036a5131c98072383ea9bfe018e040c1ecc211754048e02bee2c74de5c40f",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): compared every member with its writers and readers in awardmessage.cpp and primarymessage.cpp, and the looks and stages with the table. Corrected the head (no texture holder), what timer, scale, time and whiteness are, and that Near and Far mean a row of icons and one with a trail; points are shown only by messages that spin in, and the one caller never strikes an icon out. m_2c and m_30 are only written, as the file says."
+  },
+  "include/hud/buttonwidget.h": {
+    "sha256": "1fe117854133d9b6f468d1cfc18cb4da730eddc8c4ab3bbd0fec6ed288870dca",
+    "evidence": "First reader rv3 (comments done, held for the class name, which rn2 changed). Second reader (sa2): compared the members and the instance with buttonprompt.cpp and hudmanager.cpp; everything agrees."
+  },
+  "include/hud/countdownwidget.h": {
+    "sha256": "17e99093f2ba375dba4053c02c953cae7dc0625657eacbe944b6ef592f0180e0",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): compared with crashtimer.cpp (last five seconds, tick, earliest of all racers), with the two Init calls in hudmanager.cpp, the writer of g_racerTimers in aicarphysics.cpp and entry 1 of g_signStyle; everything agrees."
+  },
   "include/hud/crashbreakerwidget.h": {
-    "sha256": "ef2bf4f9b62a8fa19991043c044238b38295f8a1147d7afd2833219d5c65e9fa",
-    "evidence": "Compared the members with their use in crashstyle.cpp and the declared function with its definition in fx/crashcount.cpp, which returns the cars still missing in crash mode and otherwise 0. Second reader (rvf): checked the earlier correction of m_size and m_centre against Update: at 0 they hold the root's size and position; a root's size is a scale (hud/hudwidget.h), which the comment now says, and m_time's two meanings are written out."
+    "sha256": "8df4096efc01a0c9d40ab2eb1f47f500efa4a069c4afeb408c69a777f33da73a",
+    "evidence": "Compared the members with their use in crashstyle.cpp and the declared function with its definition in fx/crashcount.cpp. Second reader (rvf): m_size, m_centre and the two meanings of m_time against Update. sa2: only the type and name of the object at 0x739C60 changed since (CB3CrashScore, g_crashScore); it is the object that score.cpp uses under the same name, and nothing else in the file is touched."
   },
   "include/hud/crashcombo.h": {
     "sha256": "fe529a16da84f4e5a2da1af9940d90959b2821f76cfc6e0abd22d74f6f43bcb6",
@@ -474,6 +486,18 @@
   "include/hud/hudmath.h": {
     "sha256": "dc11cb9d8bf22ed37f92625182dc74a606b2aad6fac47e3c8bb363a98f47d81b",
     "evidence": "Two helpers; compared with core/maths.h and with their uses in laptimer.cpp and hudmanager.cpp. Nothing had to be changed. Second reader (rvu): both helpers read again; the comments hold."
+  },
+  "include/hud/hudplayer_min.h": {
+    "sha256": "257498132872ef9febf196a373efb5be7b8b52b510ebaecc6d3fb9d06f525f1c",
+    "evidence": "First reader rv10. Second reader (sa2): worked out the sizes and the offset of hudLayout against hudwidget.h, whose guard keeps the two apart, and looked up the 14 source files that include it."
+  },
+  "include/hud/hudscore.h": {
+    "sha256": "3fecbddcc46467ce387ebea561de2f4b55fb49ea0da7a921b9ba11e429d2dea7",
+    "evidence": "First reader rvu, as barwidget.h. Second reader (sa2): compared every member with Prepare, UpdateSmallMessage, ShowBarEntry and UpdateScoreObject in hudscore.cpp. Added that m_messageText to m_messagePool are one CBarEntry, what the delays, the mask's bits and the message flags mean, and the units. The flagged members are only written, as the file says."
+  },
+  "include/hud/hudwidget.h": {
+    "sha256": "ec71dd45da0fed7bf8e0f0878bad26ca3f6b24a035f15462b842a82988d3ef6b",
+    "evidence": "First readers rv3, rv6 and rv10 (comments corrected, not judged as a whole). Second reader (sa2): read whole; compared the states and masks, the anchors, the palette with Construct in timewidget.cpp, the pool flags with cg1's spriteview.cpp, DrawSplitBar's ends and MakeUVRect with their code. Corrected: u and v are the shares of a bar's ends (rvt's finding), fade is -1 between changes, and the state after ResetView."
   },
   "include/hud/lapwidget.h": {
     "sha256": "24e7f4f6732ecb2ae3ba8bcf9eb609cae07067e3f9c8a7efdd4f52a29fd8cdf6",
@@ -491,6 +515,10 @@
     "sha256": "732c5f5602b3e078268e64fd66354fff9d39ac1937f8fa4fac20d2b37d5ae1e0",
     "evidence": "Compared the members with pos.cpp and the Init calls in hudmanager.cpp; corrected m_flashWhenLast. Second reader (rvh): m_flashTime is not the time left of a flash; Refresh counts it down from 1 s over and over and shows the flash in the second half (pos.cpp, Refresh). Corrected."
   },
+  "include/hud/prompttext.h": {
+    "sha256": "e3471c684a340443dcc00d64ba27681692c3426ceae6dcc164111be7f5f3d7ae",
+    "evidence": "First reader rv10. Second reader (sa2): compared each member with SetPromptText, MeasurePromptText and the draw callbacks, and checked that three front-end widgets have their own copy of the set-up. Added the meaning of tableValue (widens the letters only), whiteness, type, colourStyle and ignoreSizeCodes."
+  },
   "include/hud/scorelist.h": {
     "sha256": "e99ebd1c94e876167a87f158f052a8e5d88c9cffd3dc9d726a851c6b83d2c601",
     "evidence": "Compared each array with its writes in Init and RefreshScoreList, and m_anchor0 / m_flags0 with their writer in hudmanager.cpp. Corrected the rows, icons, bars and pools; no reader of m_ready was found, and the comment says so. Second reader (rvf): worked out the indexes for five cars of the blue team among six racers: the title's text is at 10 of 12 and its bar at 6 of 7. Nothing to correct."
@@ -502,6 +530,10 @@
   "include/hud/speedwidget.h": {
     "sha256": "4fe93a2b802bf4cda279aeb91be961651d327fe39a0998dc7056a374195bdd3d",
     "evidence": "Compared every member with its writes in speedo.cpp (Init, Update) and the two instances with their definitions in hud/hudmanager.cpp. Second reader (rvf): took out the unexplained tag V083 and said that m_shownSpeed is the car's speed in metres per second, not the number shown."
+  },
+  "include/hud/takedownswidget.h": {
+    "sha256": "fb2b3930a98f4b48375effcd2ba0f997a9e12c89f57ea51f92c130c4131171b4",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): compared the members with takedowns.cpp and blankwidget.cpp and the callers in hudmanager.cpp. Added the meaning of the shown values, that m_alt has no effect and that nothing of the blank widget is seen. m_50 has no reader, as the file says."
   },
   "include/hud/timerwidget.h": {
     "sha256": "c88f120518ebd63177d47b2dd0f5c4b1e3b1f038157358e33b9079c1b665a96a",
@@ -582,6 +614,10 @@
   "include/render/boostparticles.h": {
     "sha256": "6fdd4b774360be707a5b580c975f9c51ba931eb1176fb18e4a638d15e3139c13",
     "evidence": "Every member was followed through DrawBoostFlameParticles 0x4A740 and its two calls: the sizes run from the centre to a corner, the gravity of both looks points upwards, and the draw reads the structure, not floats. The flagged constructor takes three colours of four numbers. Second reader (rvt): compared the two looks with where Animate starts the particles and with the order in DrawBoostFlames 0x4AE40. Corrected: the sparks are not in front of the flame, they are drawn before it and fly off its end to the right."
+  },
+  "include/render/boostwidget.h": {
+    "sha256": "1d7703f0e30359a7c639a158c2ce21f95c86d2564d075ec4c73f1e5a0baa0f37",
+    "evidence": "First reader rvt: every member against its writers and readers in hudboostbar.cpp. Second reader (sa2): checked the same with Reset, Animate, UpdateBoostMessage and MessagesUpdate, the two clocks of the particles and lastTimeLeft among them; everything agrees. Since rvt only DrawBoostHalo was renamed."
   },
   "include/render/carshadow.h": {
     "sha256": "28fec3aa281bdfbeefaaf5bccdfae93dcd111254caa4bfeb203835585ae857a9",
@@ -706,6 +742,10 @@
   "include/score/combo.h": {
     "sha256": "488aa043c36899957b826e93a926078fa592f6e5445763c040bf0159570520bc",
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names of ProgressTotalPoints and ProgressEventPoints, which rn2 gave; second reader (rvk): compared the comment of Post sentence by sentence with its code, and SScoreEventInfo with the table and ScoreEvent in combo.cpp. Nothing corrected."
+  },
+  "include/score/crashmessage.h": {
+    "sha256": "4f16c505e832767edce346eabcaeb4a5af9c781db29cda98a28c9e2e03ae80d0",
+    "evidence": "First reader rv11; rn renamed file and record. Second reader (sa2): compared the flags, the ids for a count of 2 and 3 and the units with GetScoreMessageText and the table in fx/crashrecorder.cpp, the two formatting functions with hudscore.cpp, and the one user of the texts, hud/crashcombo.cpp; everything agrees."
   },
   "include/score/scoregate.h": {
     "sha256": "8976e88bc504b571691f3a02d9d5b8ea377d0e8abe09a10e1e0efcd10319a82e",
@@ -1611,6 +1651,22 @@
     "sha256": "90f3d15e619677eafc62f9cdd212e209b028fed35f2b0e43658577ff27cbc02e",
     "evidence": "Followed a shown takedown from OnTakedown through MayStart, Start, Update and Release, with the camera events in race/incamerastate.cpp, crashProtected in vehicle/aicarphysics.cpp and the bits of m_collisionOff in carfields.h; X (CARBUTTON_SHIFT_DOWN_2) checked in localplayercar.cpp. Second reader (rvi): compared the times 2.5, 2.8 and 4.8 with the branches of Update, the bits 0x18 with entitytable.cpp and playercarphysics.cpp, and the camera events with incamerastate.cpp. Nothing corrected. Names changed since (rn2): aidriver -> b3aicar, nothing else. Names changed since (rn3): g_feFade -> g_frontEndShared, modec -> onlinemodeglobals, nothing else."
   },
+  "src/hud/aftertouchicon.cpp": {
+    "sha256": "8fa17f39ba93a6134cbd677c6fb7703854383e9c306ee9d09c2f443b6c41c64b",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): followed the stick from localplayercar.cpp (m_steer, m_stickY) to the brightness of each arrow, worked out the polygons, both halves of the texture and the pulse, and compared with buttonprompt.cpp, which installs the callback. Corrected the head: only kBoostUV still has the wrong name, and only the lit arrows get a glow."
+  },
+  "src/hud/awardmessage.cpp": {
+    "sha256": "7889e9c33e6001478e706fe9ec6050e5b60e16cdfa5999f07bcc8c10d64c58b2",
+    "evidence": "First readers rv3 and rv10 held it back for names, which rn3 changed. Second reader (sa2): read whole; followed an award from CB3HUDPrimaryMessage::Refresh through AwardMessageStart, its table row and the three stages to the draw callbacks and SetPromptText. Corrected: the icon's time is a share of 1.5 s, so the times given for the icons were too short; the title shakes about its place, it does not spiral in; what the slide-in stage does and for which awards; a long title gets narrower, not lower; the height in AwardMessageSquashOut (checked at 0x5665F) jumps. The flagged cases are the flag values and stages named in the comments beside them; layoutMode == 2 is split screen."
+  },
+  "src/hud/blankwidget.cpp": {
+    "sha256": "b7aeb36ee0fed586fada5cb45ad29cfdb75cfddb1e38e447dee43859374188f5",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): searched the tree for users of the widget, its texture and kBlankSize: only the online layouts of PrepareNormalComponents set it up, and nothing draws. The head says so now; what it was for is marked as probable. m_50 has no reader; layoutMode == 2 is split screen."
+  },
+  "src/hud/buttonprompt.cpp": {
+    "sha256": "a7ef54e52a7b53605ea80b35cdd11379f83eb5fc7a9853258f56eca7def0750b",
+    "evidence": "First readers rv3 and rv10; rn3 renamed the constants as asked. Second reader (sa2): compared Update's three conditions with the comment, m_boost and m_lastExplosionTime with their writers, and the bonus line with IsBonusEvent. Corrected: the 0.9 s after an explosion counts in crash mode only; the button's picture reaches to the edge of the texture (MakeUVRect takes a size, not a corner)."
+  },
   "src/hud/crashcombo.cpp": {
     "sha256": "67f70ed480a3d4de1152f5eb9c8f904b4972229c47a196c7b8071c92b27517c9",
     "evidence": "Followed from the recorder's ring of combos (fx/crashrecorder.cpp) to the line drawn by HudDrawCrashComboLine; the comment on UpdateTransition corrected. Second reader (rvu): read whole beside the recorder's writers of the ring; the comments hold. Names changed since (rn3): CScoreMessage -> CCrashMessage, scoremessage -> crashmessage, nothing else."
@@ -1627,9 +1683,13 @@
     "sha256": "74d490e2c1d9df1f575cb62374272a9c4e904e8a6893ef0dec34736dda29bc99",
     "evidence": "Followed the choice of the leader (no pursuer, not retired, best rank) and his distance left through RaceLength and the splits to the text, and hudmanager.cpp, which stores anchor and flags before Init. Added where the sprites stand and the unit conversion, and named the text flags. Second reader (rvf): compared the expanded distance with CRaceProgress::LapDistance in score/score.cpp and the start of lapStart in ProgressStartLap, and the places of number and unit with Refresh. Nothing to correct. Names changed since (rn1): barColour -> white, colourHi -> orange, colourLo -> yellow, nothing else."
   },
+  "src/hud/hudcomponent.cpp": {
+    "sha256": "ca1628d5652909062377cf0c74996284bfe02d5e506a0c0a2b12d979739193b4",
+    "evidence": "First reader rv3, second rvu (open for the file's name and nTexts; rn3 changed both). sa2: read whole; followed a widget from Init and Register through UpdateTransition, worked out the ease in both directions, and compared the texture list with its users. Corrected the comment on g_hudIconTextures; took out an empty #ifdef (harness: 7 of 7 match)."
+  },
   "src/hud/hudmanager.cpp": {
-    "sha256": "8b29f0cc0ad1af88c6542a4bd4f5543c3485c5a507c618ec03d4db5d0467c076",
-    "evidence": "Followed Setup and PrepareNormalComponents for each layout, then a change of state through SetState, Update and SetWidgetsFade; compared with hudwidget.h, the HUDTYPE_ values and the callers in score.cpp and onlineroadrage.cpp. Corrected HudSetAllStates, the pause fade and SetState. The flagged layoutMode == 2 means two players on one screen, as the code around it shows. Second reader (rvh): compared the list of layouts with the HUDTYPE_ enum, HudSetAllStates with both calls in score.cpp and the teams with isPursuer. Corrected the split of the screen in Setup: side by side depends on m_splitSideBySide, which viewsetup.cpp only clears; there is no wide bar. Names changed since (rn2): RACESTATE_ROLLING -> RACESTATE_STANDING_START, nothing else."
+    "sha256": "6a0cef51cd9b7d4e3b1ecb0468d7b4883b042abbfc1e28dd5a7148be41760dea",
+    "evidence": "Followed Setup and PrepareNormalComponents for each layout, then a change of state through SetState, Update and SetWidgetsFade; compared with hudwidget.h, the HUDTYPE_ values and the callers in score.cpp and onlineroadrage.cpp. The flagged layoutMode == 2 means two players on one screen. Second reader (rvh): the list of layouts, HudSetAllStates and the teams; corrected the split of the screen in Setup. sa2: checked rn3's change (g_hudMaxNodes, nNodes and three file names: they count nodes, as Register and CB3HUDComponent::Init show) and read the file again; corrected a stale line on what the award messages' Init gets."
   },
   "src/hud/laptimer.cpp": {
     "sha256": "32a778725efc991242fe6f9a3f03750ebdbe5993bf70ebf8e52076762a727c91",
@@ -1658,6 +1718,14 @@
   "src/hud/speedo.cpp": {
     "sha256": "c3fb92594a66f334ef9d3180f79864f8cf6c66dda4a5067395a1f560ff401c29",
     "evidence": "Followed the speed from CVehicle::m_speed through Update to the text, and the set-up from the Init calls in hudmanager.cpp (anchor 5, bottom right) to the places of the sprites. Added where the sprites stand, that the number is cut off and not rounded, and names for the text flags. layoutMode == 2 stays a number with its comment. Second reader (rvf): worked out the places of bar, unit and number from Init, and read the assignments to m_speed in vehicle/, traffic/ and net/: none seen stores a negative value. Nothing to correct. Names changed since (rn1): barColour -> white, colourHi -> orange, colourLo -> yellow, nothing else."
+  },
+  "src/hud/stylisedtext2d.cpp": {
+    "sha256": "4d091b5d96379d3cb596ecd98625eec09c8dc046cc89a27c746a6d7d6c0f508d",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): read whole; followed a title from SetPromptText through MeasurePromptText into the three draw callbacks, with the callers in awardmessage.cpp and hudscore.cpp, and worked through the gradient's cuts and the way of a dissolving letter. Corrected: maxWidth and sizeIndex change only the width of the letters; a quad is cut into three parts, not four; the colours of style 4; which titles use type 2. CEventRequest::Reset names its members now (harness: 8 of 8 match). The flagged short names are points and colours of the geometry; their number decides the code."
+  },
+  "src/hud/takedowns.cpp": {
+    "sha256": "01f2522c793a392b8aa249a8de91c1ea5064f1ed3c4fed9f284fd93095ef4770",
+    "evidence": "First readers rv3 and rv10. Second reader (sa2): followed the count from CRaceProgress::takedowns through Update and Refresh to the text sprite, with the three Init calls in hudmanager.cpp and the MEDAL_ values. Added what Update does, that both arms of m_alt are the same, the unit of the pulse and what `next` counts. layoutMode == 2 is split screen."
   },
   "src/hud/timer.cpp": {
     "sha256": "08c1780960c4f7a427a6cf2ee26225a322150eb06ac8bca119ee64d6eff11a3b",
@@ -1882,6 +1950,10 @@
   "src/render/hudbar.cpp": {
     "sha256": "1705c6774b7f186e6d929d452dd6a710445742331d6e30e1b9d69882b0e50a17",
     "evidence": "Followed from the setters of the two floats (speedo.cpp, timer.cpp, table.cpp, totalwins.cpp) to the draw. Corrected: the floats are the widths of the two end pieces, not how far the bar is filled (the local is now `ends`), and tables of the menus use the bar too. The values and their readers were looked up in the XBE. The file still matches. Second reader (rvt): listed every place that installs DrawSplitBar and the values they set (38 and 19 pixels as shares of the width); the corrected meaning holds for all of them."
+  },
+  "src/render/hudboostbar.cpp": {
+    "sha256": "bbbe515cf8f86e856ac0f9a3274d93ab6023ee6448b59f847fefc13424499096",
+    "evidence": "First reader rvt: followed from Animate, which takes fill, level and boosting from CBoostBar, through the flame state to DrawBoostFlames 0x4AE40; corrected the flame, the sparks, the shade of a message and m_minFill. Second reader (sa2): read whole; worked through both cues of a segment (times, frames, which segment moves), the size and fade of the glow, the limits and lives of the messages and the change to the partner widget; every comment holds. Since rvt only DrawBoostHalo and CFeSpritePool were renamed. The flagged m_52c and m_564 to m_569 are only written."
   },
   "src/render/inchinmetres.cpp": {
     "sha256": "72a25f7ade531288f12bd4b40a9474d306c11cde8b0cc38819955b29265a25ca",
@@ -2164,8 +2236,8 @@
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names ComboVictim and g_aftertouchMessages, which rn2 gave; second reader (rvk): worked out every index of the message and point tables against EAward and the branches of ScoreComboStep, and the sixth quick takedown against g_takedownChainPoints; found the gap in the takedown zones as described. Added that the plain CRASH ESCAPE! can never come: DetectCrashNearMiss only notes distances under 8 m. Names changed since (rn3): locks -> memoryblock, m_slot -> m_entitySlot, memorytable -> memorymanagerxbox, trafficnet -> trafficsystem, nothing else."
   },
   "src/score/score.cpp": {
-    "sha256": "c4d2924dabc084f5952f5a2d0a761f6be221e603d893988efea01eba999cb25a",
-    "evidence": "First reader rv5 (report): read whole, OPEN only for names, which rn2 changed; second reader (rvk): read all 3667 lines and followed a hit from ConfirmSlam and TradingPaintImpl through contactRacer, UpdateTakeDownStats and CalculateScoreForTakedowns to ScoreTakedown and Credit. Corrected: the last hit counts whichever racer gave it; trading paint pays both racers and the horn sounds half of the time; a takedown is paid one second later and lost if the racer crashes; what CSnapshotBuffer::Prepare does; who calls CB3Score::Prepare. The flagged numbers are multipliers, times and unread members."
+    "sha256": "25af07990527feacb60d6ea9611eb8370d1b4a157a8fdd9ab563a10521fb0ee6",
+    "evidence": "First reader rv5 (report): read whole, OPEN only for names, which rn2 changed; second reader (rvk): read all 3667 lines and followed a hit from ConfirmSlam and TradingPaintImpl through contactRacer, UpdateTakeDownStats and CalculateScoreForTakedowns to ScoreTakedown and Credit. The flagged numbers are multipliers, times and unread members. sa2: read what rn3 changed since: the crash score has one class now, the medal limits come from CEventHeader by LIMIT_ (compared with world/eventmarkers.h: gold, silver, bronze), CSnapshotBuffer::end is cur, the place of the next packet; three includes have new names. No comment became false."
   },
   "src/score/scoregate.cpp": {
     "sha256": "91fbd6c87d743bce9a69caa66df77b7b9ae6f318a04c590a8b24e672c373ac75",

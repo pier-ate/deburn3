@@ -72,7 +72,7 @@ extern CB3HUDCrashStyle g_crashBreaker1;     // 0x003FEF88
 extern CB3HUDCrashTimer g_countdownWidget;      // 0x003FDF70
 extern CB3HUDPrimaryMessage    g_primaryMessage0;        // 0x003FE268
 extern CB3HUDPrimaryMessage    g_primaryMessage1;        // 0x003FEFE8
-// Their Init's `arg` is the score widget of the same player (vtable 0x3AB380 = g_scoreWidget0/1 below).
+// (Their Init gets the score widget of the same player, g_scoreWidget0/1 below, or 0.)
 // The widgets CB3HUDManager::PrepareNormalComponents sets up (one per local player where listed twice).
 extern CB3HUDScore       g_scoreWidget0;           // 0x003FDC00
 extern CB3HUDScore       g_scoreWidget1;           // 0x003FED50

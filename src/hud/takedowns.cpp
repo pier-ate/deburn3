@@ -109,6 +109,8 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     return true;
 }
 
+// Writes the numbers anew when they have changed, and in every frame while the line of the next medal still pulses. In the game both arms
+// of the test of m_alt read the same count.
 // FUNCTION: 0x00059f80
 void CB3HUDTakedowns::Update(float dt)
 {
@@ -153,7 +155,7 @@ void CB3HUDTakedowns::Refresh()
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId + 1;
-    int level = m_progress->takedownMedal;
+    int level = m_progress->takedownMedal;      // MEDAL_, as `next`: 0 to 2 bronze to gold, 4 none
     int next;
     if (level == 4)
         next = 0;
@@ -169,7 +171,7 @@ void CB3HUDTakedowns::Refresh()
 
     const wchar_t *name = g_textBank->strings[g_awardNames[next]];
     int threshold = m_progress->takedownTargets[next];
-    float height = m_pulse * kTen;                      // must stay two statements, or the compiler joins the two factors
+    float height = m_pulse * kTen;                      // 30 falling to 20 pixels in 0.1 s; must stay two statements, or the compiler joins the two factors
     height = height * kTen + kTwenty;
     char at[13] = " AWARDED AT ";
     wchar_t wideAt[16];

@@ -41,7 +41,7 @@ const float krImpactTextLineHeight = krSafeMarginHeight;                   // 0x
 const CVec2 kImpactIconSize(54.0f, 36.0f);                                 // 0x003FD220
 const CVec2 kImpactButtonSize(krImpactButtonWidth, krImpactButtonHeight);        // 0x003FD228
 
-// The button graphic: texels (1,1)-(31,31) of a 32x32 texture.
+// The button graphic: 31 x 31 texels from (1,1) on, up to the edge of the 32x32 texture.
 static CUVRect s_buttonUV = MakeUVRect(CVec2(1.0f, 1.0f), CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f)); // 0x0054F800
 
 
@@ -63,9 +63,9 @@ bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00051230
-// "IMPACT TIME" with the A button; in place of the button the aftertouch arrows (HudDrawAftertouchDPad) while A is held, for
-// 0.9 s after the last explosion the player's wreck set off, and in crash mode when impact time is set to automatic
-// (g_autoImpactTime). In crash mode all goes away two seconds after the crash (m_boost counts them), except after such an
+// "IMPACT TIME" with the A button; in place of the button the aftertouch arrows (HudDrawAftertouchDPad) while A is held. In crash
+// mode the arrows also stand there for 0.9 s after the last explosion the player's wreck set off, and always when impact time is
+// set to automatic (g_autoImpactTime); and all goes away two seconds after the crash (m_boost counts them), except after such an
 // explosion. The bonus line ("STEER INTO RIVALS TO SCORE AFTERTOUCH TAKEDOWNS") is there only while there is a rival.
 void CB3HUDImpactTime::Update(float dt)
 {

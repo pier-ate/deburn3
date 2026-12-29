@@ -65,8 +65,9 @@ void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/awardmessage.h)
 
 // FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@
-// Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
-// picks the draw callback by the type (PROMPTTYPE_). style = PROMPTSTYLE_, sizeIndex = its size in krPromptSizeTable.
+// Sets up a text sprite from a string: positions it by its pivot, makes the letters narrower if it is wider than maxWidth and
+// picks the draw callback by the type (PROMPTTYPE_). style = PROMPTSTYLE_, sizeIndex = how wide the letters are (krPromptSizeTable;
+// their height is `height` in any case).
 void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int style, int sizeIndex, int type, float height, const wchar_t *text, int ignoreSizeCodes, float maxWidth)
 {
     CONV_STACK(type);                     // ONLY-MATCHING
@@ -337,7 +338,7 @@ static __forceinline float Dot(const CVec2 &a, const CVec2 &b)
 }
 
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient along an axis (the gold,
-// silver and bronze texts); a quad that crosses the stops at 0.48 or 0.51 is cut into up to four strips, each pair of points
+// silver and bronze texts); a quad that crosses the stops at 0.48 or 0.51 is cut into up to three parts, each pair of points
 // with its own colour. PS2 map: CB3StylisedText2dObject::_DispatchMetallic. ONLY-MATCHING: do not write axis.x or axis.y in
 // this function and do not add an inlined call; see docs/research/ltcg-matching.md on
 // vectors that only inlined functions touch.
@@ -396,7 +397,7 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     tex[2] = uv[0] + (uv[2] - uv[0]) * f;
                     tex[3] = uv[1] + (uv[3] - uv[1]) * f;
                     // GAME BUG (0x5D1BB..0x5D1DB): the second stop is compared with 0.48 again, not 0.51,
-                    // so this arm is never taken and a quad ending between the stops gets all four strips.
+                    // so this arm is never taken and a quad ending between the stops gets all three parts.
                     if (t1 < 0.48f) {
                         cols[4] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
                         cols[5] = cols[4];
@@ -653,7 +654,7 @@ static __forceinline void PromptAxes(const CVec4 &sc, float k, CVec2 &xAxis, CVe
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
-// four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: HUD mid/lo colours,
+// four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: the HUD's red to yellow,
 // 5: kInfoColourLeft/Right; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
 // sprite centre first.
 void PromptDrawA(CHudSprite *spr, void *ctx)
@@ -825,8 +826,8 @@ static __forceinline void DivX(CVec2 &v, float f) { v.x /= f; }
 static __forceinline void DivY(CVec2 &v, float f) { v.y /= f; }
 
 // FUNCTION: 0x0005b670 PromptDrawB
-// Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
-// is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
+// Draw callback of prompt type 2 (the title of a crash or of bad news, red to yellow; it has no code for gold, silver and
+// bronze): while the sprite's animation value t (view +0x0C) is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
 // PromptDrawA's drop shadow, then a growing (1 + t) ghost copy fading out (alpha 1 - t) in 2D mode 1.
 // The colours fade in from white (Lerp(white, c, t)). At t >= 1 it is PromptDrawA.
@@ -990,46 +991,44 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
 // Clears the event request to its defaults. Always returns true.
 bool CEventRequest::Reset()
 {
-    int *w = (int *)this;
-    char *bp = (char *)this;
-    const int zero = 0;
+    int *w = (int *)this;               // for the members that have no name, and the pairs of words that are one id
     m_state = 0;
     m_mode = 0;
     m_rules[0] = SINGLE_RACE;
     m_rules[1] = MULTI_RACE;
     m_rules[2] = MULTI_RACE;
-    w[6] = 5;
-    NumPlayers() = 0;
+    m_numOpponents = 5;
+    m_numPlayers = 0;
     m_numCars = 4;
-    w[0x2c / 4] = 0;
-    w[0x30 / 4] = 0;
-    w[0x34 / 4] = 0;
+    m_pad2C = 0;
+    m_slot = 0;
+    m_pad34 = 0;
     m_languagePicked = false;
-    w[0x38 / 4] = 0;
-    w[8] = 1;
-    NumEvents() = 1;
-    for (int i = 0; i < 8; i++) {
-        w[0x3c / 4 + i] = 0;
-        w[0x5c / 4 + i] = 0;
+    m_startDamage = 0;
+    m_pad20 = 1;
+    m_numEvents = 1;
+    for (int i = 0; i < kMaxEventCars; i++) {
+        m_carClasses[i] = 0;
+        m_pad5C[i] = 0;
         m_cars[i].lo = 0;
         m_cars[i].hi = 0;
         m_colours[i] = 0;
     }
-    w[0xe0 / 4] = 0;
-    w[0xe4 / 4] = 0;
-    w[0xe8 / 4] = 0;
+    m_region = 0;
+    m_padE4 = 0;
+    w[0xe8 / 4] = 0;                    // m_track
     w[0xec / 4] = 0;
-    w[0x14c / 4] = 0;
+    m_worldEnv = 0;
     for (int i = 0; i < 5; i++) {
-        w[0x118 / 4 + i] = 0;
-        w[0x12c / 4 + i] = 0;
-        w[0xf0 / 4 + i * 2] = 0;
+        w[0x118 / 4 + i] = 0;           // m_series and m_pad11C
+        m_stages[i] = 0;
+        w[0xf0 / 4 + i * 2] = 0;        // m_events[i]
         w[0xf4 / 4 + i * 2] = 0;
     }
-    w[0x140 / 4] = 0;
+    w[0x140 / 4] = 0;                   // m_firstEvent
     w[0x144 / 4] = 0;
-    w[0x148 / 4] = 0;
-    w[0x150 / 4] = 0;
+    m_pad148 = 0;
+    w[0x150 / 4] = 0;                   // these two have no name: no reader found
     w[0x154 / 4] = 2;
     m_takedownTarget = 10;
     m_pad172 = false;

@@ -24,18 +24,19 @@ public:
     CHudSprite     *m_nextCount;        // 0x2C (m_showNext only)
     CHudSprite     *m_bar;              // 0x30
     CRaceProgress  *m_progress;         // 0x34
-    int             m_shownAwards;      // 0x38
-    const int      *m_shownThresholds;  // 0x3C
-    float           m_pulse;            // 0x40
+    int             m_shownAwards;      // 0x38 the count on the screen
+    const int      *m_shownThresholds;  // 0x3C the race's three medal targets (takedownTargets) as last seen, 0 = none
+    float           m_pulse;            // 0x40 seconds left for the line of the next medal to shrink
     wchar_t         m_countText[8];     // 0x44
     wchar_t         m_nextText[32];     // 0x54
     bool            m_showNext;            // 0x94
-    bool            m_alt;              // 0x95
+    bool            m_alt;              // 0x95 no effect: both choices show the same count; all callers pass false
     char            pad96[2];
-    int             m_shownLevel;       // 0x98
+    int             m_shownLevel;       // 0x98 the medal reached (MEDAL_) as last seen, m_showNext only
 };
 
-// The empty widget at 0x3FE460 (vtable 0x3AB2FC: base Update, UpdateTransition, Slot2).
+// The empty widget at 0x3FE460 (vtable 0x3AB2FC: all three virtuals are those of CB3HUDComponent). The online layouts set it up in the
+// lower right corner (hudmanager.cpp), but it makes no sprite, so nothing is seen of it.
 class CBlankWidget : public CB3HUDComponent
 {
 public:

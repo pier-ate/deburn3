@@ -58,7 +58,7 @@ extern C2DTexture *g_boostTileTex[30];          // 0x004607C8 "boostfirecore%02d
 extern CTexture   *g_signHealth;                // 0x00460840 "health_bar"
 extern CTexture   *g_signFlare;                 // 0x00460844 "boostflare"
 extern C2DTexture *g_boostFlameTexTable[41];    // 0x00460848 "boostfireedge%02d"
-extern int         g_hudIconTextures[17];       // 0x004608F0 (hud/timewidget, strikeout: the HUD icon textures)
+extern int         g_hudIconTextures[17];       // 0x004608F0 the icons of the awards, the lap times and the score lists, in the order of g_signNames
 extern CTexture   *g_signHud;                   // 0x00460934 "hud"
 extern C2DTexture *g_boostFlameTex;             // 0x00460938 "boostbits"
 extern C2DTexture *g_hudBarTexture;             // 0x0046093C "hud_element01"
@@ -248,9 +248,6 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
     for (int i = 0; i < m_nPools; i++)
         view->pools[m_poolId + i].clipNode = m_owner->players[m_player].rootFrame;
 }
-
-#ifdef B3_MVP
-#endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 C2DTexture *g_boostGlowTex[20];                         // 0x00460770

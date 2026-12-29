@@ -134,9 +134,10 @@ void CStrikePip::Setup(const CVec2 *origin, int numIcons, int iconTexture, bool 
 }
 
 // FUNCTION: 0x00054d90
-// Draw callback of a marker with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
-// copies comes in from both sides, then the marker itself and one more copy that grows while it fades; at the end the
-// "HUD_Strikeout" icon over it, if the award is struck out.
+// Draw callback of an icon with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
+// copies comes in from both sides, then the icon itself and one more copy that grows while it fades; at the end the
+// "HUD_Strikeout" icon over it, if the award is struck out (no award of the game is). All this takes 0.525 s (krIconPipPeriod):
+// ctx->time is a share of 1.5 s, and `t` below counts in units of 0.525 s.
 void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 {
     // ONLY-MATCHING: every literal of the function has a name here, and the names must stay inside the function.
@@ -211,9 +212,9 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 }
 
 // FUNCTION: 0x00055150
-// Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
-// one a textured square that comes in in its turn: within a quarter of a second it shrinks from 2.5 times its size, turns about
-// its upright axis and fades in.
+// Draw callback of an icon with count > 0 (ctx = the sprite's +0x20 block): the icon `count` times in a row, each half a width
+// from the next. They come in one after the other from the left: each shrinks from 2.5 times its size, turns once about its upright
+// axis and fades in. ctx->time and the times here are shares of 1.5 s, so that takes 0.375 s, and the next one starts after 0.28 s.
 void StrikePipDrawNear(CHudSprite *spr, void *vctx)
 {
     static float step = StaticInit(0.1875f);
@@ -330,7 +331,7 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
     colour.y = 1.0f;
     colour.z = 1.0f;
     colour.w = 1.0f;
-    // The title: left-aligned at the left edge, else centred; it shrinks to fit the width.
+    // The title: left-aligned at the left edge, else centred; one that is too long gets narrower letters, not lower ones.
     icon->Free();
     wchar_t *title = icon->title;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
@@ -511,8 +512,9 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/hudboostbar.cpp)
 
 // FUNCTION: 0x00056300 ?AwardMessageSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z
-// First stage of most awards: the title spirals in, turning (sin/cos of two angles), while the icons make their own
-// entrance, and the points fade in from half a second on. Runs until 1.5 s.
+// First stage of most awards: the title fades in and turns upright, and shakes about its place for 0.7 s (a sine of its own for x and
+// y, 10 pixels wide at first and then less and less), while the icons make their own entrance, and the points fade in from half a
+// second on. Runs until 1.5 s.
 bool AwardMessageSpinIn(CB3HUDPrimaryMessageHandler *icon)
 {
     // ONLY-MATCHING: these have names instead of being literals, and the names must stay inside the function.
@@ -547,7 +549,7 @@ bool AwardMessageSpinIn(CB3HUDPrimaryMessageHandler *icon)
             scale = t * kSpinPlateRate;
         back->time = scale;
     }
-    CVec2 pos = icon->base - *(CVec2 *)&icon->width * krSpinScoreStart;       // width, height
+    CVec2 pos = icon->base - *(CVec2 *)&icon->width * krSpinScoreStart;       // half of width and height: the constant is just another 0.5
     if (t < krSpiralTime) {
         CVec4 sc;
         sc = SinCosVec2(t * kSpinAngleX, t * kSpinAngleY);
@@ -584,7 +586,8 @@ bool AwardMessageRunning(CB3HUDPrimaryMessageHandler *icon)
 
 // FUNCTION: 0x00056570 AwardMessageSquashOut
 // Last stage of most awards: the points flash and fade within half a second and are freed; then title and icon stretch for a
-// moment and are squashed to a line, the title turning white.
+// moment and are squashed to a line, the title turning white. Their height jumps to 1.225 times at the start of that, and from a third
+// to a tenth at its end: the line for scale.y counts from krBurstTotal, 0.05 s after the end of its own 0.2 s. Surely a slip.
 bool AwardMessageSquashOut(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;
@@ -720,7 +723,8 @@ bool AwardMessageBurstOut(CB3HUDPrimaryMessageHandler *icon)
 }
 
 // FUNCTION: 0x00056b30
-// First stage of the other awards: the icon pops in (to 1.5 times its size and back) while the title fades and grows in.
+// First stage of bad news and crashes: the icon pops in (to 1.5 times its size and back) while the title comes letter by letter
+// (PROMPTTYPE_ARRIVING) within 0.75 s.
 bool AwardMessageSlideIn(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;

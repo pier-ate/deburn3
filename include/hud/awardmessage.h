@@ -1,5 +1,6 @@
-// The main message display of a race, which shows awards with an icon and points (vtable 0x3AB38C;
-// src/hud/awardmessage.cpp, 0x54610-0x57040), and the timed texture holder embedded in it at +0x40.
+// The big award messages of a race: the widget that picks the award to show (CB3HUDPrimaryMessage, vtable 0x3AB38C;
+// src/hud/primarymessage.cpp), and the message itself, embedded in it at +0x40, with title, icon and points
+// (CB3HUDPrimaryMessageHandler; src/hud/awardmessage.cpp). "Strike" and "pip" in the names below mean this title and its icon.
 #ifndef HUD_AWARDMESSAGE_H
 #define HUD_AWARDMESSAGE_H
 
@@ -20,42 +21,44 @@ enum { NUM_AWARD_ROWS = 0xCE };
 extern const SAwardRow g_awardRowTab[NUM_AWARD_ROWS];     // 0x00389160
 #define g_awardRows (g_awardRowTab - 1)                 // the lookup counts from 1
 
-// A font text sprite's draw context (+0x2C, +0x30), set by CB3HUDPrimaryMessageHandler::CreateScoreObject.
+// The sprite of the points: what AwardScoreDraw needs for the white copy that it adds over the digits.
 struct CStrikeText
 {
     char  pad00[0x2C];
-    float timer;                        // +0x2C
-    float scale;                        // +0x30
+    float timer;                        // +0x2C strength of the white copy, 0 = none
+    float scale;                        // +0x30 its size, 1 = that of the digits
 };
 
-// The fields of an award texture sprite (a node from CFeSpritePool::Alloc) that the award stages touch.
+// The fields of the title's and the icon's sprite (a node from CFeSpritePool::Alloc) that the award stages touch. For the title
+// they lie over CPromptTextView, for the icon over CStrikePip.
 struct CStrikeSprite
 {
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    float        m_pad20, time, m_pad28;      // +0x20
+    float        m_pad20, time, m_pad28;      // +0x20; time = the icon's CStrikePip::time
     float        progress;                 // +0x2C the title's CPromptTextView::progress, the angle while it spins in, else 0 to 1
     char         m_pad30;                  // +0x30
     unsigned char type;                 // +0x31 the title's PROMPTTYPE_ (3 = dissolving)
-    unsigned char whiteness;                 // +0x32
+    unsigned char whiteness;                 // +0x32 of the title: 0 its own colours, 255 white
     char         pad33[0x3C - 0x33];
     HudDrawFn    draw;                  // +0x3C
 };
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);      // 0x0005C380 (draw callback, cdecl)
 
-// A marker sprite of the award widget (node fields at +0x20..+0x2C are its draw callback's context).
-void StrikePipDrawNear(CHudSprite *spr, void *ctx);     // 0x00055150 (cdecl)
-void StrikePipDrawFar(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl)
-// The draw callbacks' ctx: the sprite's +0x20 block.
+// The two draw callbacks of an award's icon. The names say nothing about distance:
+void StrikePipDrawNear(CHudSprite *spr, void *ctx);     // 0x00055150 (cdecl) a row of icons
+void StrikePipDrawFar(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl) one icon, which comes in with a trail
+// Their ctx: the sprite's block from +0x20 on, the same fields as in CStrikePip.
 struct CStrikePipCtx
 {
     struct CTexture *tex;               // +0x00 (C2DTexture)
     float        time;                  // +0x04
     int          count;                 // +0x08
-    bool         struckOut;                  // +0x0C (StrikePipDrawFar: draw the finishing icon)
+    bool         struckOut;                  // +0x0C (StrikePipDrawFar: draw "HUD_Strikeout" over the icon)
 };
-// The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail.
+// The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail. `time` drives how it comes in. It is not in
+// seconds: while the title spins in it goes from 0 to 1 in 1.5 s, and in a message that slides in it is 1 from the start.
 struct CStrikePip
 {
     CVec2        pos;                   // +0x00
@@ -157,7 +160,8 @@ enum EAwardStage
 };
 
 // 0x00055C90: starts the award message `icon` of the look `mode` (AWARDLOOK_) at *pos in `root`, with the award's text. points = its
-// points (0 = none), extra = number of icons in a row, struckOut = the icon is crossed out, atLeftEdge = *pos is its left edge (medals),
+// points (0 = none; only messages that spin in show them), extra = number of icons in a row (0 = one, with a trail), struckOut = the icon
+// is crossed out (the one caller never asks for it), atLeftEdge = *pos is its left edge (medals),
 // centred = centred on *pos also for the kinds that stand at the left edge (crashes, takedowns).
 void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int points, int extra, bool centred, bool struckOut, bool atLeftEdge);
