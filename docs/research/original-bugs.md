@@ -268,6 +268,12 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x62DE0 | Menus | When a slot gets the car it already has, its new colour is not stored | The car's icon in the standings of a Grand Prix, a Crash Party or online games can still have the colour of an earlier event | 2 |
 | 0x8B440 | Menus, online | The row of a team's name is worked out only for 1 to 5 players; for 0 or 6 a loop's last value is used | Nothing: that name lands below the last line. With six in one team its name would be missing, but the lobby starts no game without both teams | 2 |
 | 0xB6BB0 | Crash results, two players | The number of player 2's icon is made from player 1's bonus (0xB6BD2 takes ESI again, not EBX; FeTallyAwardRows) | The number that rises from player 2's icon is player 1's, or none when that player has no bonus | 2 |
+| 0x1B2B90 | Online | UnicodeToUtf8 writes no end when the text fills the buffer (0x1B2BE3 jumps past 0x1B2C3D) | Odd characters behind a game's name of 31 letters with an œ at its end; a wrong e-mail address when an accented letter falls on its 63rd byte | 2 |
+| 0x13F3F0, 0x1CA9A0 | Sound | The "take" loop hands over its fade in m_volume together with an m_gain; PlaceVoice then ignores m_volume (0x1CAC8E) | The loop starts and stops at once instead of fading | 1 |
+| 0x1CA9A0, 0x1CAD10 | Sound | A sound with m_gain begins at 0.375 of it, and the next update sends it in full | Not known | 1 |
+| 0x1CEA80 | Sound | Stop tests for a loading song inside the case of a playing one, so it is ignored | Not known; Close covers it | 1 |
+| 0x1CE290 | Sound | Tests only the first byte that the decoder wants; a request across the ring's end is copied behind the ring, over the second stream's header | Not known | 1 |
+| 0x1C120B | Text | A line broken inside a word gets the width of one letter too many | Such a line, centred or right-aligned, stands a little off | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
