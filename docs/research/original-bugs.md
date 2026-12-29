@@ -131,7 +131,6 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x1B45E0 | CSaveDevice::FindSave | Closes a handle for searching files with the function for ordinary handles | FindClose | Nothing: a little memory is lost | read in the code |
 | 0x1B4A30 | CSaveDevice::Read | Moves the file's pointer to the wanted place, then reads with an "overlapped" record whose place is always 0 | The wanted place in the record | Nothing if every read begins at 0, which was not looked up | probably |
 | 0x1B36E0 | CDvdFile::Read | Reports an error only if the error number is 3, but the reading sets 2 (3 is the number of the file's state) | 2 | Nothing: a file read at once from a bad disc is simply short | read in the code |
-| 0x1B57A0 | CInput::SetRumbleEnabled | Stops the motors when the rumble is switched on, not when it is switched off | When switched off | A controller that shakes at that moment may go on for a while | probably |
 | 0x1C340 | the unlocking of events | One rule asks for all earlier events of a group; without the flag for gold it closes the event if one of them has a medal | It should open then | Not known: whether any event on the disc uses this rule was not looked up | probably |
 | 0x1CBC0 | IsCarEarned | For the cars won with all targets and with all special events it also looks through every flag, but if all are set the car is still not earned | `earned = true` after the loop | Nothing: the count that is asked first gives the car | read in the code |
 | 0x1BBE0 | CommitPendingMedal | For a crash event it takes the earlier medal from the list of the races | The list of the crash events | Not known; perhaps a wrong "new medal" after a crash event | read in the code |
@@ -199,7 +198,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0xFCE80 | CNetSession::UpdateHostKeepAlive | When a new host is named, looks up who knows it already in the last message read, not in the one that won | The winner's list | Some players are told twice or not at all; a change of host may fail with several players | read in the code |
 | 0x102C00 | UnpackResult | Leaves out why a player finished, although it is sent | All values | Not known; perhaps a wrong result line for an opponent | probably |
 | 0xFDE90 | HandleStartCountdown | Uses the message's time and list even when there was no new message, and they were never set | Return at once | Nothing: it is called for new messages | read in the code |
-| 0xFD830 | ProcessNATData | Notes 15 as the time at which it began to look for a player's address, not the present time, and gives up after 15 s | The present time | Not known; the search counts as too long from half a minute after the start of the game | read in the code |
+| 0xFD830 | ProcessNATData | Notes 15 as the time at which it began to look for a player's address, not the present time, and gives up after 15 s | The present time | Nothing: the present time is written over it before the two are compared (0xFD9B4, 0xFDA12) | read in the code |
 | 0x1B9230 | LobbyMsgCallback | For a message without any of the known marks it hands on the text of `g_lobbyRecord`, not the text that came | The text that came | Not known; perhaps an old text in the chat | probably |
 | 0x1BA7E0 | CLobbyClient::LogInToServer | Writes name, password and the consent to the terms into a record, then begins the record again before it is sent | Not known; perhaps left from an earlier way to log in | Nothing: the game logged in this way | read in the code |
 | 0x1BD420 | CLobbyClient::SubmitRanking | Limits what it appends to a text by the size of the whole buffer, not by the room left | The room left | Nothing with the texts of the game | read in the code |
@@ -275,9 +274,13 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x1512C0 | Sound | The heartbeat's voice is read (0x1513AA) before the test whether there is one (0x1513BA); 0x142B00, 0x135DC0 and 0x146FA0 have no test (these three: 1 reader) | A crash of the game is possible with no free voice; not seen | 2 |
 | 0x151990 | Sound | A crash without the sticking horn can suppress it in the next crashes too | Not known | 1 |
 | 0x147700 | Sound | Release does not take a train off g_activeTrains as Retire does | Which train squeaks can change over the events | 1 |
-| 0x135F40 | Sound | With surround sound the gear change gets 1.2 times louder in every other call, in every frame while the recordings load | Its volume depends on the loading time | 1 |
-| 0x136610 | Sound | The slip factors on volume and pitch are never put back to 1 | The voices after a wheel on loose ground keep them | 1 |
-| 0x1407B0 | Sound | SPEED UP is of the kind "bad news"; the branch with its own sound (0x140A8C) is never reached | It gets the sound of bad news | 1 |
+| 0x135F40 | Sound | With surround sound the gear change gets 1.2 times louder in every other call, in every frame while the recordings load | Its volume depends on the loading time | 2 |
+| 0x136610 | Sound | The slip factors on volume and pitch are never put back to 1 | The voices after a wheel on loose ground keep them | 2 |
+| 0x1407B0 | Sound | SPEED UP is of the kind "bad news"; the branch with its own sound (0x140A8C) is never reached | It gets the sound of bad news | 2 |
+| 0x1CBF30 | Sound | With no voice free, Acquire goes on with address 8 and writes behind it | A crash of the game would be possible; no way into it was found | 2 |
+| 0x157C20 | Menus | The map's text for crash event 89 names a junction in the USA; the event stands among Europe's | The text for a bronze medal names the wrong continent | 2 |
+| 0x16EF0, 0x1B57A0, 0x17C50 | Input | After a pause a steady rumble is not started again until its strength changes | The controller stays still for that long; not tried | 2 |
+| 0x1B3850 | Files | OpenFailed returns a number that was never set for errors it does not know | Not known | 1 |
 | 0x11240 | Files | With all 24 places of the load queue taken, m_tail stays on m_head | The other 23 files are never loaded; no case of 24 waiting files is known | 2 |
 | 0x1AED70 | Debug values | The search for a free place never ends when all 1,736 are taken | Not known whether that can happen | 2 |
 | 0x1AED30 | Ids | Reads one byte in front of the buffer for an empty id | None | 1 |
