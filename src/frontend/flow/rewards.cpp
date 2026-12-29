@@ -25,6 +25,7 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
+#include "frontend/feicons.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x000692b0

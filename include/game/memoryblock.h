@@ -6,11 +6,11 @@
 struct CMemoryBlock
 {
     int busy;                           // +0x0 0 free, -1 taken, > 0 frames until it is free (CB3MemoryManager::Update counts down)
-    int mode;                          // +0x4 -1 = anyone, else the table mode that may take it
-    int size;                           // +0x8 bytes at value
+    int mode;                          // +0x4 MEMMODE_ (game/memorymanager.h): the user it is kept for, -1 = anyone
+    int size;                           // +0x8 bytes at `address`
     int address;                          // +0xC the buffer's address
 
-    int TryAcquire(int id);             // 0x00018BB0 (this=ECX, id=EDX)
+    int TryAcquire(int id);             // 0x00018BB0 (this=ECX, id=EDX): takes the block for the user `id`; its address, or 0 if it can't be had now
 };
 
 #endif

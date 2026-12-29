@@ -60,12 +60,12 @@ struct CB3MemoryManager
 {
     // +0x000 vptr. m_recXXX is the entry at +0xXXX. Owner -1 = any mode.
     CMemoryBlock m_globalTextures;                     // +0x004 type 14: Data/Global.txd (game/gameobj.cpp)
-    CMemoryBlock m_globalText;                     // +0x014 the global text bank (gameobj, headdu)
-    CMemoryBlock m_headText;                     // +0x024 the head text bank
+    CMemoryBlock m_globalText;                     // +0x014 the game's texts (game/gameobj.cpp, frontend/screens/languageselect.cpp)
+    CMemoryBlock m_headText;                     // +0x024 a second, small bank of texts, loaded with the first
     CMemoryBlock m_progressionData;                     // +0x034 Data/PrgData.bin
-    CMemoryBlock m_soundBanks;                     // +0x044 audio (soundmgr, audio/soundmgrshutdown)
-    CMemoryBlock m_raceCameraData;                     // +0x054 the race camera data (entitymgr, race/playerflow)
-    CMemoryBlock m_snapshotBuffer;                     // +0x064 CSnapshotBuffer (score, entitymgr)
+    CMemoryBlock m_soundBanks;                     // +0x044 the sound engine's places for banks of sounds (CSoundMgr::Start, audio/vehicleaudiomgr.cpp)
+    CMemoryBlock m_raceCameraData;                     // +0x054 the race camera data (race/playerflow.cpp)
+    CMemoryBlock m_snapshotBuffer;                     // +0x064 the packets of CSnapshotBuffer (score/score.cpp, world/b3world.cpp)
     CMemoryBlock m_loadingScreen[9];                  // +0x074 the loading screen's textures; [8] (+0x0F4) its packed table
     CMemoryBlock m_raceCarModels[6];                  // +0x104 vehicle models by slot, mode 1
     CMemoryBlock m_rec164;                     // +0x164

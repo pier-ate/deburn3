@@ -5,7 +5,7 @@
 #define CAMERA_TRACKDATA_H
 
 // A road segment as loaded: CRoadTrack in ai/airoad.h. Its points, their distances and its nodes.
-struct CTrackEntry                      // 16 bytes; three pointers relative to the entry
+struct CTrackEntry                      // 16 bytes; three pointers, in the file relative to the entry
 {
     char *points;                            // +0x0
     char *distances;                            // +0x4
@@ -31,7 +31,7 @@ struct CTrackData
     int          numSplits;             // +0x08 (CRaceState::numSplits)
     int          numCorners;          // +0x0C entries of corners (SCornerEntry, src/ai/aiplanner.cpp)
     unsigned     numCheckpoints;        // +0x10 entries of checkpoints
-    CTrackEntry *entries;               // +0x14 (relative to the block, like the next three)
+    CTrackEntry *entries;               // +0x14 the road segments (in the file relative to the block, like the next three)
     char        *splits;               // +0x18 the splits (CSplit, game/racers.h)
     char        *corners;               // +0x1C
     char        *roadPoints;               // +0x20 the points of the road (CVec4)

@@ -274,8 +274,8 @@ void CXInputPad::ClearFeedback()
 }
 
 // FUNCTION: 0x001b57a0
-// The other way round than its name says: true, at the beginning of a pause, stops the motors of all pads; false, at its end, does
-// nothing but take the note back (CB3Game::UpdatePreSimulation). `rumblePaused` is that note.
+// True, at the beginning of a pause, stops the motors of all pads; false, at its end, only takes the note `rumblePaused` back
+// (CB3Game::UpdatePreSimulation). What keeps the motors off during the pause is CInput::rumbleOff, which the callers set beside this.
 void CInput::SetRumblePaused(bool on)
 {
     if (on != rumblePaused) {

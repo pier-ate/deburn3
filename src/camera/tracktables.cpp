@@ -29,14 +29,14 @@
 extern const CgsID g_trackVariants[NUM_TRACKS] = {      // 0x0039EBC0
 #include "trackvariants.inc"
 };
-extern const int g_trackVariantNameIds[NUM_TRACKS] = {  // 0x0039ECE0 text ids
+extern const int g_trackVariantNameIds[NUM_TRACKS] = {  // 0x0039ECE0 text ids, "WATERFRONT WESTBOUND"
 #include "trackvariantnameids.inc"
 };
-extern const int g_trackTextIds[36] = {                 // 0x0039ED70
+extern const int g_trackTextIds[36] = {                 // 0x0039ED70 the same in small letters, "Waterfront Westbound"
     1316, 1317, 1318, 1319, 1314, 1315, 1324, 1325, 1320, 1321, 1322, 1323, 1326, 1327, 1328, 1329, 1332, 1333, 1330,
     1331, 1338, 1339, 1340, 1341, 1334, 1335, 1336, 1337, 1346, 1347, 1344, 1345, 1342, 1343, 1348, 1349,
 };
-extern const int g_trackNameIds[NUM_TRACKS] = {         // 0x0039EE00 text ids, GetTrackNameId
+extern const int g_trackNameIds[NUM_TRACKS] = {         // 0x0039EE00 text ids without the direction, "WATERFRONT": GetTrackNameId
 #include "tracknameids.inc"
 };
 extern const unsigned char g_trackTrailerLoads[NUM_TRACKS][3] = {       // 0x0039EE90 no lanes: the three loads its trailers carry (world/trafficsystem.cpp)
@@ -66,6 +66,7 @@ extern const STrackPoint g_trackPointTable[NUM_TRACKS] = {      // 0x0039F5C0 ma
 #pragma comment(linker, "/alternatename:?g_trackPoints@@3QBUCVec2@@B=?g_trackPointTable@@3QBUSTrackPoint@@B")
 
 // FUNCTION: 0x001586f0
+// The five marks of a track on the map (CTrackInfo).
 void GetTrackInfo(CgsID id, CTrackInfo *out)
 {
     int i = FindTrackIndex(id);
@@ -82,7 +83,7 @@ void GetTrackInfo(CgsID id, CTrackInfo *out)
 }
 
 // FUNCTION: 0x00158770
-// Must stay written through a pointer, or the compiler moves the call in its only caller 0xDB4E0.
+// The direction of the start flag on the map. Must stay written through a pointer, or the compiler moves the call in its only caller 0xDB4E0.
 float GetTrackValue(CgsID id)
 {
     float value;
@@ -92,6 +93,7 @@ float GetTrackValue(CgsID id)
 }
 
 // FUNCTION: 0x00158790
+// Where the panel with the event's name opens on the map; the point is good until the next call.
 const CVec2 *GetTrackPoint(CgsID id)
 {
     int i = FindTrackIndex(id);

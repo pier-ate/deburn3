@@ -1181,7 +1181,7 @@ void CB3Game::UpdatePreSimulation()
             if (!(g_musicStreamFlags & 0x10))
                 IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
             CInput *pads = &input;
-            pads->SetRumblePaused(true);       // true stops the motors, in spite of the name
+            pads->SetRumblePaused(true);       // stops the motors
             pads->rumbleOff = true;
             pauseRequest = -1;
             resumeRequest = -1;

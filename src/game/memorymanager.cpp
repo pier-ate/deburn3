@@ -51,7 +51,8 @@ void RestartSave()
 }
 
 // FUNCTION: 0x00018b90
-// Tells the menus' current state how saving or loading goes (`a`: SAVEEVENT_, `b` always 0). CStateMachine::Notify, inlined.
+// Tells the menus' current state how saving or loading goes (`a`: SAVEEVENT_ or one of the numbers without a name beside it in
+// savestate.h, `b` always 0). CStateMachine::Notify, inlined.
 void NotifyMenuFlow(int a, int b)
 {
     if (g_menuFlow.m_current)
@@ -230,7 +231,7 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
     case MEMBLOCK_PROGRESSION:
         return m_progressionData.TryAcquire(mode);
     case MEMBLOCK_GLOBAL_TEXTURES:
-        return ((CMemoryBlock *)&m_globalTextures.busy)->TryAcquire(mode);
+        return m_globalTextures.TryAcquire(mode);
     case MEMBLOCK_SOUND_BANKS:
         return m_soundBanks.TryAcquire(mode);
     case MEMBLOCK_FRONT_END_TEXTURES:

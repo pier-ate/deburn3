@@ -38,6 +38,7 @@ const float krSideLevel = 0.125f;
 inline float UnplacedConstants587(float r) { return r * krHalfPower + r * krSilence + r * krSideLevel; }
 
 // FUNCTION: 0x001ce000
+// The number of samples of the recording, from its size in bytes; those of all channels together.
 int CSoundFormatHolder::NumSamples()
 {
     CSoundFormat f = m_src->m_format;

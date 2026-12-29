@@ -54,7 +54,7 @@ public:
     struct CSeriesStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
     int   m_pad148;                        // +0x148
-    int   m_worldEnv;                   // +0x14C (CB3GameData::Configure's value)
+    int   m_worldEnv;                   // +0x14C which of the shared sets of traffic a single race takes (CB3GameData::Configure); the menus always choose 0
     char  pad150[0x164 - 0x150];        // +0x158 flow.h's g_flowFilm
     float m_unread[3];                  // +0x164 set to 1 by Reset, no reader found
     unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
@@ -106,8 +106,8 @@ public:
     signed char m_numEntries;                            // +0x708
     signed char m_cur;                                   // +0x709 the entry being loaded (-1 none)
     bool Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
-    bool LoadDirectory();                                   // 0x62BD0 (this=EDI; loadscreen.cpp)
-    bool UpdateLoadPicture();                                   // 0x62EE0 (this=EDI; loadscreen.cpp)
+    bool LoadDirectory();                                   // 0x62BD0 (this=EDI; frontend/carslots.cpp)
+    bool UpdateLoadPicture();                                   // 0x62EE0 (this=EDI; frontend/carslots.cpp)
 };
 typedef char CheckOffset_CCarSlots_m_tex[(unsigned)&((CCarSlots *)0)->m_tex == 0x6BC ? 1 : -1];
 

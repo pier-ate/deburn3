@@ -59,9 +59,11 @@ CStageBase *__stdcall SetupTourStage(CEventRequest *request, int stage);  // 0x5
 CStageBase *SetupSingleEvent(CEventRequest *request);    // 0x5F4A0 a single event
 CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 
-#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
-#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
-#define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
+// Members of g_gameData (CB3GameData, world/eventdata.h): which cars and which traffic are loaded beside the event's own data. Start
+// sets them to "none"; only a single race, of one or two players, chooses others (Configure).
+#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540 m_value, 3 = no shared set of traffic
+#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C m_rivalSet, 9 = no set of rivals
+#define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B m_sharedTraffic
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_firstSeriesStage IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B no player: the stage of the series to start with, always 0
 
@@ -89,7 +91,9 @@ CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 #define g_onlineTeamCrushRules IN_OBJECT(g_game, 0x2de5c, CB3StageLogic *)  // 0x004D4FFC
 #define g_onlineDoubleImpactRules IN_OBJECT(g_game, 0x2ded0, CB3StageLogic *)  // 0x004D5070
 #define g_onlineCrashPartyRules IN_OBJECT(g_game, 0x2df44, CB3StageLogic *)  // 0x004D50E4
-class CB3SingleChallenge;                      // the task of a race outside a series (vtable 0x3A987C, track/championshipchallenge.cpp): owns all set-ups but 0x5F0A0's
+// The task of an event outside a series (vtable 0x3A987C, track/championshipchallenge.cpp): the owner of the set-ups for a single
+// event, split screen and online. A World Tour event belongs to g_game.series, a Crash Party to g_game.crashTournament.
+class CB3SingleChallenge;
 #define g_singleRace IN_OBJECT(g_game, 0x2e068, CB3SingleChallenge *)  // 0x004D5208
 // The event ids of the race types outside a series, a forward and a reversed one each. The set-ups below only take the forward ones, and the
 // online games all the first of theirs.
@@ -201,8 +205,7 @@ void CStageBase::ApplyCars(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005eb90
-// Whether the requested event is a crash event, of any number of players (rule 3 for one player, 2 to 4 for several); always
-// true for the car viewer.
+// Whether the requested event is a crash event, of any number of players; always true for the car viewer.
 bool IsCrashEventRequested()
 {
     if (g_eventRequest.m_mode == GAMEMODE_WORLD_TOUR) {
@@ -613,8 +616,8 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005fb20
-// The Crash Party set-up (mode 2, rule 4): the request's crash events become the rounds of the crash tournament,
-// the first one's track is loaded.
+// The Crash Party set-up (GAMEMODE_MULTIPLAYER with MULTI_PARTY_CRASH): the request's crash events become the rounds of the crash
+// tournament, the first one's track is loaded.
 CStageBase *SetupCrashParty(CEventRequest *request)
 {
     CStageBase *setup;
@@ -629,27 +632,27 @@ CStageBase *SetupCrashParty(CEventRequest *request)
     }
     SRaceSetupData *data = &setup->setup;
     memset(data, 0, sizeof(*data));
-    CCrashTournamentTurn *laps = &g_game.crashTournament;
-    CCrashTournamentEvents *list = (CCrashTournamentEvents *)laps;
+    CCrashTournamentTurn *tournament = &g_game.crashTournament;
+    CCrashTournamentEvents *list = (CCrashTournamentEvents *)tournament;
     for (int i = 0; i < request->NumEvents(); i++) {
         CgsID event = request->m_events[i];
         CgsID track = GetEventTrack(event);
-        list->events[laps->count[0]] = event;
-        list->tracks[laps->count[0]] = track;
-        laps->count[0]++;
+        list->events[tournament->count[0]] = event;
+        list->tracks[tournament->count[0]] = track;
+        tournament->count[0]++;
         if (i == 0) {
             request->m_firstEvent = event;
             request->m_track = track;
         }
     }
-    laps->count[1] = (unsigned char)request->m_numCars;
+    tournament->count[1] =(unsigned char)request->m_numCars;
     data->cars[0] = request->m_cars[0];
     data->colours[0] = request->m_colours[0];
     if (request->m_twoPlayers) {
         data->cars[1] = request->m_cars[1];
         data->colours[1] = request->m_colours[1];
     }
-    setup->owner = (CChallenge *)laps;
+    setup->owner = (CChallenge *)tournament;
     data->numLocal = request->m_used;
     data->traffic = true;
     data->numAIDrivers = 0;
@@ -707,7 +710,7 @@ static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventReques
 }
 
 // FUNCTION: 0x0005fd30
-// The online set-up (mode 3): the local car first, the other players' cars from slot 7.
+// The online set-up (GAMEMODE_ONLINE): the local car first, the other players' cars from slot 7.
 CStageBase *SetupOnlineRace(CEventRequest *request)
 {
     SRaceSetupData *data = &g_onlineSetup.setup;
@@ -736,7 +739,7 @@ CStageBase *SetupOnlineRace(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005ff80
-// The set-up of the car viewer (mode 4): one car, the request's first, and no track.
+// The set-up of the car viewer (GAMEMODE_CAR_VIEWER): one car, the request's first, and no track.
 CStageBase *SetupCarViewer(CEventRequest *request)
 {
     memset(&g_carViewer.setup, 0, sizeof(g_carViewer.setup));

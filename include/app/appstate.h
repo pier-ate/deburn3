@@ -1,5 +1,5 @@
 // The application object at 0x004A4B90: the run and display flags, and the debug display. b3game.h's g_gameRunning is its first
-// byte; assets/hulldebug.h uses the same address as the font of the debug text, so its real type is not certain.
+// byte; assets/hulldebug.h passes the same address as the font of the debug text, which nothing uses, so it need not be one.
 #ifndef APP_APPSTATE_H
 #define APP_APPSTATE_H
 
@@ -9,11 +9,11 @@
 struct CAppState
 {
     bool  running;                       // 0x00 true while the game runs, false while it is held
-    bool  camerasRun;                    // 0x01 true while the cameras move (and while the pause menu may open)
-    bool  pauseLatched;                 // 0x02
-    bool  showLatched;                  // 0x03
+    bool  camerasRun;                    // 0x01 true while the cameras move
+    bool  pauseLatched;                 // 0x02 the game is held until g_reqPauseOff; "World Time" is shown
+    bool  showLatched;                  // 0x03 the cameras are held too, until g_reqPauseOff or g_reqShow
     char  pad004[0x710 - 4];
-    CDebugDisplay debug;                // 0x710 (its b12 switches the box / triangle contacts on, b13 the car / car boxes)
+    CDebugDisplay debug;                // 0x710 which debug pictures are drawn, and two switches that the collisions of loose parts read
     bool  showNearTrafficBounds;
     bool  showRoadDebug;
     bool  m_25f2;                       // written, never read
@@ -23,9 +23,9 @@ struct CAppState
     int   m_25fc;                       // 0x25FC written, never read
     float m_textX;                      // 0x2600 the cursor of the debug readout (0x14470)
     float m_textY;                      // 0x2604
-    bool  m_showRatioBars;                       // 0x2608
-    bool  m_2609;                       // 0x2609 only written (0x15F10)
-    int   m_260c;                       // 0x260C only written (0x15F10)
+    bool  m_showRatioBars;                       // 0x2608 the readout adds a row of stars to each line
+    bool  m_2609;                       // 0x2609 only written (CB3Game::LoadStep)
+    int   m_260c;                       // 0x260C only written (CB3Game::LoadStep)
 
     void Init();                        // 0x00013EB0 (this=ESI)
     void DrawDebug();                   // 0x00013FB0 (this=EDI): the per-frame debug overlays
@@ -35,10 +35,10 @@ typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g
 // The instance (b3game.h's g_gameRunning is its first byte). The race stages run the game mode's Update only while `running` is set and its UpdateCameras only while `camerasRun` is set.
 extern CAppState g_app;                 // 0x004A4B90
 
-// Requests for the flags above, consumed once per frame by ApplyPauseRequests (0x13F10): PauseOn holds the game and the picture,
-// Pause only the game, PauseHold lets a held game run for one frame, PauseOff and Show release them. PauseState is no request but
-// ApplyPauseRequests's own note that a held game runs in this frame. They are developers' controls: nothing in the retail
-// game sets one, so `running` and `camerasRun` stay true.
+// Requests for the flags above, consumed once per frame by ApplyPauseRequests (0x13F10): g_reqPauseOn holds the game and the cameras,
+// g_reqPause only the game, g_reqStepFrame lets a held game run for one frame, g_reqPauseOff releases both and g_reqShow only the
+// cameras. g_heldFrameRuns is no request but ApplyPauseRequests's own note that a held game runs in this frame. They are
+// developers' controls: nothing in the retail game sets one, so `running` and `camerasRun` stay true.
 extern bool g_reqPauseOn;               // 0x004A1C74
 extern bool g_reqPause;                 // 0x004A1C75
 extern bool g_reqStepFrame;             // 0x004A1C76

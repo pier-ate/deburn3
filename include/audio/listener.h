@@ -13,13 +13,13 @@ class CB3PlayerCameraManager;                      // race/playerflow.h
 struct CSoundListener
 {
     char          pad00[0x68];
-    float         m_dopplerFactor;               // +0x68 not a volume but the Doppler factor: how much a speed changes the pitch; 0 in a crash event, else 1
+    float         m_dopplerFactor;               // +0x68 how much a speed changes the pitch; 0 in a crash event, else 1
     char          pad6C[4];
     unsigned int  m_flags70;            // +0x70 what changed; bit 5: m_dopplerFactor
 
-    void SetDopplerFactor(float level)
+    void SetDopplerFactor(float factor)
     {
-        m_dopplerFactor = level;
+        m_dopplerFactor = factor;
         m_flags70 |= 0x20;
     }
 };
@@ -42,14 +42,15 @@ public:
     bool            m_followsCamera;               // +0x0C it is at the camera (intro, crash, replay, outro), not behind the car
     CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (only when a track is chosen)
     int             m_slot;             // +0x14 the player's racer slot
-    float           m_outroRise;               // +0x18 how far the listener has risen in an outro (at most 500)
+    float           m_outroRise;               // +0x18 how far the listener has risen in the outro of a Road Rage, metres
 };
 
 extern CB3SoundListener g_listenerCtl[2];       // 0x00411E80, 0x00411E9C
 
 
-// Stream-group level selection (0x0013F840, this=EAX, called from 0x13F610 with the pointer on its
-// stack): the first dword is the bit mask of the scenes that are on (12 bits); the 15 group outputs sit at +0x3CB0.
+// How loud and how high one of the 15 groups of recordings (engines, music, speech ..) is to be in one of the 12 scenes
+// (EAudioScene, audio/audiogame.h). Of the scenes that are on, SelectStreamGroupLevels takes for each group the loudest of those
+// marked `exclusive`, else the quietest.
 struct SStreamGroupDef                       // 12 bytes, g_streamGroupDefs[scene * 15 + group] (0x004191B0)
 {
     float         frequencyScale;                     // +0x00 of the pitch; 1 everywhere

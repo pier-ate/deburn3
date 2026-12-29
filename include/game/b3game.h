@@ -1,8 +1,7 @@
 // CB3Game: the game itself, one global object g_game at 0x004A71A0 (over 0x2E220 bytes). It is constructed by
 // 0x00015790 at start-up and owns the input, the frame clock, the start-up loading, the race set-ups, the 16
 // game-mode objects and the stage that runs (`current`, a CStageBase of app/stagebase.h): the front end or a race.
-// src/game/gameobj.cpp has its functions; the name of this file is from a time when it was taken for the race.
-// Many member names are still offsets or guesses.
+// src/game/gameobj.cpp has its functions. For the members named by offsets (b2E188 ..) no reader was found.
 #ifndef GAME_B3GAME_H
 #define GAME_B3GAME_H
 
@@ -16,11 +15,11 @@
 #include "gamemodes/challenge.h"
 #include "track/crashtournament.h"
 
-// The event being played in a series; only its id is known.
+// One race of a series: the start of a CSeriesStage (track/series.h), the track and the event on it.
 struct CEventInfo
 {
-    char             pad[8];
-    unsigned __int64 id;                // 0x08
+    char             pad[8];            // the track's id
+    unsigned __int64 id;                // 0x08 the event's
 };
 
 // +0x2E070: the task that runs a series of events, track/series.h's CB3ChampionshipChallenge (vtable 0x3A962C). This is a view
@@ -42,7 +41,7 @@ struct CSeriesView
 // CB3Game::loadStep: what the program loads at the start. Most steps start to read a file that the next one waits for.
 enum EGameLoadStep
 {
-    GAMELOAD_DISC         = 1,          // wait until the disc can be read
+    GAMELOAD_DISC         = 1,          // the pads, the disc's file device and the sound are set up (InitPadsFilesAndSound); waits for nothing
     GAMELOAD_TEXTURES     = 2,          // the shared textures
     GAMELOAD_TEXTS        = 3,
     GAMELOAD_CAR_LIST     = 4,
@@ -163,7 +162,7 @@ struct CB3Game
     char        pad2E1EF;
     int         timerMode;              // 0x2e1f0 (0x004D5390) the frame timer's m_mode that the stage wants, TIMERMODE_ (g_frameTimerMode)
     int         timerModeOverride;      // 0x2e1f4 (0x004D5394) is used in its place unless it is 3 (always is)
-    int         bootState;              // 0x2e1f8 (0x004D5398)
+    int         bootState;              // 0x2e1f8 (0x004D5398) step of InitPadsFilesAndSound (app/discerror.cpp)
     // Memory for three files (g_memoryManager's blocks); while a file is not relocated yet only these point at it.
     struct CTextBank *textBankBuf;      // 0x2e1fc (0x004D539C) Data/Global??.bin
     struct CTextBank *headBankBuf;      // 0x2e200 (0x004D53A0) Data/Head??.bin
@@ -178,9 +177,11 @@ struct CB3Game
     // frame (Update copies it). What ends the program is `quit`; main and ShutDownGame then store 2 and 3, which nothing reads.
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
-    bool        worldRunning;                   // 0x2e21c
-    bool        stopWorldRequest;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by Update 0x165F0)
-    bool        runWorldRequest;                 // 0x2e21e (0x004D53BE; set by flow handlers)
+    bool        worldRunning;                   // 0x2e21c false: the world and its clock stand still while the cameras go on, as when a crash is frozen
+    // Requests to change that, carried out by Update in the next frame: from the cameras in src/race (a crash, a signature takedown, a
+    // recorded camera path) and for the aftermath of a crash event (gamemodes/crashmode.cpp).
+    bool        stopWorldRequest;                 // 0x2e21d (0x004D53BD)
+    bool        runWorldRequest;                 // 0x2e21e (0x004D53BE)
 
     int  IsHeld();
     void LeaveFor(CStageBase *t);

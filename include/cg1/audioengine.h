@@ -232,7 +232,7 @@ struct SOnlineMemHooks { void *fn[4]; };
 extern "C" SOnlineMemHooks *GetOnlineMemHooks();                 // 0x001E0E00
 extern SOnlineMemHooks g_defaultMemHooks;                        // 0x004A1BC0
 
-// ---- listeners, voices and one-shot channels ----
+// ---- listeners, voices and channels ----
 extern "C" void RwaVoiceSetMixLevels(void *obj, int arg);                    // 0x0020C2D0
 extern "C" void RwaStreamOpen(int handle, int arg);                   // 0x001F9350
 
@@ -270,7 +270,8 @@ struct CPlayerChannel
     void         *handleB;              // +0x20 a second voice with the same recording, only when Init gets mode 2
     int           levelsB;              // +0x24
     int           mixDescB;              // +0x28
-    char          extraA;               // +0x2C index of the extra loudspeaker in levelsA (CSoundParams::m_channelPan)
+    char          extraA;               // +0x2C index of its extra output in levelsA (CSoundParams::m_channelPan). No loudspeaker: the
+                                        //       input of a filter, 0xE and 0xF of RenderWare's outputs (g_soundEngineTable2)
     char          extraB;               // +0x2D
     unsigned char state;                // +0x2E EVoiceState
     char          fadeStep;             // +0x2F 0 .. 5
@@ -287,7 +288,8 @@ struct CPlayerChannel
 // explains the counter that 0x149B30 keeps on its stack and never reads.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params, int unused);
 
-// 0x001CA820 (obj=EAX, five stack arguments, cdecl): makes one of a channel's voices, its loudspeakers as `obj` says.
+// 0x001CA820 (obj=EAX, five stack arguments, cdecl): makes one of a channel's voices. `obj` is a pair of g_soundEngineTable2, the extra
+// output and the filter's voice that this one plays into.
 void CreateChannelVoice(void **handle, int *levels, const unsigned char *obj, int *stream, char *extraLevel, int effects);
 // What it calls in RenderWare Audio.
 extern "C" int  RwaClassFindByUUID(int a, const void *guid, int b);              // 0x001F8B10
@@ -295,7 +297,7 @@ extern "C" void RwaClassInitParams(int a, unsigned int *out);                   
 extern "C" int  RwaVoiceCreate(int p, void *block, int a, int b, int c);     // 0x0020B450 (returns the handle)
 extern const unsigned char kRwGuid36EA4C[16];                          // 0x0036EA4C
 // The mix bins of a RenderWare voice, as CreateChannelVoice 0x1CA820 hands them over: front, centre, low frequency and back at volume 0,
-// the bins 0x11 and 0x12 (DSMIXBIN_FXSEND_6 and 7, the reverb's inputs) at full volume.
+// the bins 0x11 and 0x12 (DSMIXBIN_FXSEND_6 and 7, the inputs of the two filters of the engine sound, CEngineDsp::Init) at full volume.
 struct SVoiceMixBins
 {
     int count;
@@ -348,13 +350,13 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg);   // 0x001CC2C0
 
 
 // ---- starting the engine (InitEngine 0x1CA350) ----
-// RenderWare Audio's listener object (+0x64 gain, +0x70 flags). The same object as audio/listener.h's CSoundListener.
+// RenderWare Audio's listener object, the same as audio/listener.h's CSoundListener.
 struct SListenerObj
 {
     char     m_pad00[0x64];
-    float    m_rolloffFactor;                    // +0x64
+    float    m_rolloffFactor;                    // +0x64 how fast sounds get quieter with the distance
     char     m_pad68[0x70 - 0x68];
-    unsigned m_flags;                   // +0x70
+    unsigned m_flags;                   // +0x70 what changed
 };
 extern "C" SListenerObj *AudioCreateListenerObj(int a, int b, int c);   // 0x001F7A90
 extern "C" void AudioAttachEffects(void *effects, SListenerObj *l);      // 0x0020A1F0
@@ -363,8 +365,8 @@ struct SPlayerInit
 {
     void *m_effects;                    // +0x00
     void *m_listeners;                  // +0x04
-    const unsigned char *m_obj;         // +0x08 sound object of the one-shot channels (0x1CD200 hands it to CPlayerChannel::Init)
-    int   m_mode;                       // +0x0C
+    const unsigned char *m_obj;         // +0x08 g_soundEngineTable2, handed on to CPlayerChannel::Init: where the channels' voices go
+    int   m_mode;                       // +0x0C 2 = each channel has two voices
     int   m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x10 .. +0x24 mix-bin selectors
     bool  m_surround;                   // +0x28
 };

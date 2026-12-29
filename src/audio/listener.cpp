@@ -57,14 +57,14 @@
 #include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 
 // The file's own constants, in the game's order.
-const float krListenerLevel     = 1.0f;
+const float krListenerLevel     = 1.0f;     // the Doppler factor outside crash events
 const float krListenerMaxHeight = 500.0f;
 
-// Sets the Doppler factor of the sound hardware's listener (not a volume, see CSoundListener) and marks it changed. The dirty
-// word must be read and written through volatile in both arms.
-static __forceinline void SetListenerDoppler(float level)
+// Sets the Doppler factor of the sound hardware's listener and marks it changed. The word of flags must be read and written
+// through volatile.
+static __forceinline void SetListenerDoppler(float factor)
 {
-    CurrentListener()->m_dopplerFactor = level;
+    CurrentListener()->m_dopplerFactor = factor;
     *(MATCH_VOLATILE unsigned int *)&CurrentListener()->m_flags70 |= 0x20;
 }
 
@@ -108,7 +108,7 @@ static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 // FUNCTION: 0x0013fb30
 // Places the 3D-audio listener: 1 m behind the camera in an intro, crash, replay or outro, else 1 m behind the middle of the
 // player's car and 2 m above it, facing as the car does (as the camera does, once the car has crashed). In the outro of Road Rage
-// it rises by 1 m a frame, up to 500, so that the race fades away. The step along row[1] must be added in each arm.
+// it rises by 1 m a frame until it is 500 m high, so that the race fades away. The step along row[1] must be added in each arm.
 void CB3SoundListener::Update()
 {
     CB3PlayerCameraManager *flow = m_flow;

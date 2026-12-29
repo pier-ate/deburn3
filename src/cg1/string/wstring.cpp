@@ -6,7 +6,7 @@
 #include "cg1/wstring.h"
 
 // FUNCTION: 0x001b2df0 ?WStrCopy@@YAPAGPAGPBG@Z
-// The plain copy of the header inline WStrCpy (cg1/wstring.h; R6e).
+// Copies the text and returns the place of its terminator in dst. The same as the header's inline WStrCpy (cg1/wstring.h).
 UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src)
 {
     *dst = *src;
@@ -46,6 +46,7 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 }
 
 // FUNCTION: 0x001b2ea0
+// Appends src as far as it fits into the `size` characters of dst with the terminator, and returns the terminator.
 UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 {
     // size is address-taken in the original (a debug check compiled out), which keeps it on the stack.

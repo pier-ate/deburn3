@@ -251,6 +251,7 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x19F560 | Traffic | Forgets the car that turned off with 0, which is vehicle 0, and not with 0xFF, which is "none" (UpdateSpeed) | A car may brake for vehicle 0 for a moment | 1 |
 | 0x1A33B0 | Traffic | Goes round the loop of the track only for the first and the last slice; else it walks back stretch by stretch (StepRacerSection) | Traffic late behind the start line at most | 1 |
 | 0x19F1C0 | Traffic | At the very end of a path it may read the entry behind the last point (Advance) | Not known; not shown that the table has no such entry | 1 |
+| 0x149270 | Engine sound off the road | The share of the speed is clamp(speed, lo, hi) / (hi - lo); probably meant: (clamped - lo) / (hi - lo) | It runs from 0.6 to 1.6 instead of 0 to 1, so the engine's shake is louder than meant at every speed; only heard | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |

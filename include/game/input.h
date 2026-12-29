@@ -24,13 +24,14 @@ enum
     kPadNumButtons = 28,
 };
 
-// Raw state of one Xbox controller, refreshed by the input code (0x1B50C0 range).
+// State of one Xbox controller, refreshed once per step of the game (CXInputPad::Update 0x1B5180, from CInput::Poll). Which input has
+// which index: kPadUp .. below. The right trigger and the axes (23 to 27) never count as down.
 struct CPadDevice                       // 0x120 bytes
 {
     char  pad00[8];
     bool  connected;                    // +0x08
-    bool  wasDown[kPadNumButtons];      // +0x09 previous frame
-    bool  isDown[kPadNumButtons];       // +0x25 this frame
+    bool  wasDown[kPadNumButtons];      // +0x09 in the step before
+    bool  isDown[kPadNumButtons];       // +0x25 now: the value is above 0.2
     char  pad41[3];
     float value[kPadNumButtons];        // +0x44 analogue value per button / axis half
     char  padB4[0x11c - 0xb4];
@@ -248,7 +249,7 @@ struct CInput
     CPadPort    ports[kNumPads];        // +0x000
     CPadDevice *active[kNumPads];       // +0x080 opened devices, by port
     int         numActive;              // +0x090
-    bool        rumblePaused;          // +0x094 the other way round: true while the game is paused and the motors must stand still
+    bool        rumblePaused;          // +0x094 SetRumblePaused has stopped the motors for a pause. Only that function reads it; rumbleOff keeps them off
     char        pad095[3];
     CPadDevice devices[kNumPads];       // +0x098 (0x004AE2A4, also reached as g_padDevices)
     CPad  pads[kNumPads];               // +0x518, stride 0x188
@@ -264,7 +265,7 @@ struct CInput
     float largeTime[kNumPlayers];       // +0xB64 large-motor jolt time left
     float largeAmount[kNumPlayers];     // +0xB6C large-motor jolt amount
     float largeFade[kNumPlayers];       // +0xB74 fade time at the end of the jolt
-    bool  rumbleOff;                    // +0xB7C global switch (pause etc.)
+    bool  rumbleOff;                    // +0xB7C no rumble for anybody: during a pause, and online while the pause menu is open
     bool  stop[kNumPlayers];            // +0xB7D request: clear this player's rumble
     char  padB7F;
     float m_b80[kNumPlayers];           // +0xB80 (-1 when idle) written, never read

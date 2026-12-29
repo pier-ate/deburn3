@@ -222,7 +222,7 @@ static unsigned int NetConnXblStatus(NetConnRefT *pRef)
     iStatus = ((const NetConnUserT *)pUser)->iResult;
     if (iStatus == 0x1512F0)        // XONLINE_S_LOGON_USER_HAS_MESSAGE
     {
-        if (pRef->aUnk07A7[0] == 1)
+        if (pRef->aUnk07A7[0] == 1)     // '-msg' has been reported
         {
             goto signedIn;
         }
@@ -403,7 +403,7 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
                         pRef->pQos = 0;
                     }
                 }
-                else if (pRef->aUnk07A7[1] == 1)
+                else if (pRef->aUnk07A7[1] == 1)     // the QoS probe is still to be made
                 {
                     XNetQosServiceLookup(0, 0, &pRef->pQos);
                     pRef->aUnk07A7[1] = 0;
@@ -512,7 +512,7 @@ int NetConnConnect(const void *pConfig, const char *pParams)
     NetConnUserT aUser[16];
     int iUser;
 
-    pRef->iBpsDown = pRef->iBpsUp = pRef->iRttMed - 1;
+    pRef->iBpsDown = pRef->iBpsUp = pRef->iRttMed - 1;      // probably meant: all three = -1, not measured yet. iRttMed is 0 here at first
     pRef->iConn = 0;
     pRef->aUnk07A7[1] = 1;
     if (!pRef->bConn)

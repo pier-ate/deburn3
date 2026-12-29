@@ -12,7 +12,7 @@
 #include "camera/trackscene.h"
 
 // The file's own constants, in the game's order. Tables of the cars (index = the car's place in
-// g_carIds) and of the traffic models (index = place in g_trafficIds). The long ones come from the XBE (tools/gentables.py).
+// g_carIds) and of the traffic models (index = place in g_trafficIds).
 extern const CgsID g_carIds[NUM_CARS] = {           // 0x0039FC90
 #include "carids.inc"
 };
@@ -25,7 +25,7 @@ extern const int g_carTextIds[NUM_CARS] = {         // 0x0039FFB8 text id of the
 extern const int g_hudCarText[NUM_CARS] = {         // 0x003A00C8 text id on the tag over a car (0x18EF10)
 #include "cartagids.inc"
 };
-extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8 how the car is unlocked: the kind ..
+extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8 how the car is unlocked: the kind (CARUNLOCK_) ..
 #include "carclass.inc"
 };
 extern const int g_carRank[NUM_CARS] = {            // 0x003A02E8 .. and its argument
@@ -106,8 +106,8 @@ int FindTrafficIndex(CgsID id)
 }
 
 // FUNCTION: 0x00158b10
-// The highest rank in (current, limit] among cars of class cls; failing that, the lowest rank
-// above limit; -1 if there is none.
+// Of the cars that are unlocked in the way `cls` (CARUNLOCK_, g_carClass) the number that one needs (g_carRank): the highest above
+// `current` and up to `limit`, which has just been reached; failing that, the lowest above `limit`, the next goal; -1 if there is none.
 int FindNextCar(int current, int limit, int cls)
 {
     int best = -1;

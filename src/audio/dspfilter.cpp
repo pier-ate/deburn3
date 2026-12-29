@@ -45,10 +45,12 @@ extern int g_dspJitterBase;                              // 0x003EC430
 extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
 
-// Creates the effect (filter slot) `index` on the effects object: default parameters (everything at full scale but the
-// drive), three records pushed to the DSP (Commit sends nothing yet: m_mode is 0 until CVehicleSoundBank::Start), then the
-// DSP voice and its reverb-style send. Returns the voice handle. The pushed value must stay a local of its own, not a member of
-// a struct with `p`.
+// Sets up the filter, the effect `index` of the DSP's program: every value at full scale but the drive. It tells the DSP three
+// things: from which mix bin the filter reads (`idArg`) and to which it writes (`id`), both as addresses in the DSP's memory, where
+// the bin n has its 32 samples at (n + 0x60) * 32; and the value at 0x3C, probably the mix, 1. Commit sends nothing yet, as m_mode is
+// 0 until CVehicleSoundBank::Start. Then it creates the voice through which the bin `id` is heard. Its one mix level goes to output
+// 0x15 of RenderWare Audio, the mix bin 24, which CSoundMgr::LoadEffects names for the low frequencies. Returns the voice.
+// The pushed value must stay a local of its own, not a member of a struct with `p`.
 // FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@
 int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 {
@@ -79,7 +81,7 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     p.id = 0x3C;
     RwDspPushParam(m_effects, &p);
     m_filter.Commit();
-    int desc[5];
+    int desc[5];                        // RwaVoiceParams (renderware/audio/rwavoice.h): flags, output voice, input bin, mix bins, headroom
     desc[0] = 0x1420007;
     desc[1] = 0;
     desc[3] = 0;
@@ -148,7 +150,8 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
 }
 
 // FUNCTION: 0x00152cc0
-// Pushes the filter parameters to the DSP every m_period-th call. The filter is the first member of a SDspFilterSlot.
+// Sends the filter's values to the DSP, not in every call but after 15 to 24 of them, a new random number each time. The filter is
+// the first member of a SDspFilterSlot. The ids are offsets in the effect's memory (SDspParam).
 // ONLY-MATCHING form: the volatile reads of two values and one handle, where the game loads the value first.
 void CDspFilter::Commit()
 {

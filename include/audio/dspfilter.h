@@ -35,13 +35,14 @@ inline int TruncSS(float f) { return (int)f; }
 struct CDspFilter
 {
     enum { LIVE = 1 };                  // m_mode: the parameters can be changed and are sent; the only one in use
-    enum { FREQUENCY = 1, Q = 2, ANGLE = 3, DAMPING = 4 };  // the parameters: ANGLE and DAMPING follow the first two
+    // The parameters. SetParam works ANGLE and DAMPING out from the two before them; only these two and the parameter 0 are sent.
+    enum { FREQUENCY = 1, Q = 2, ANGLE = 3, DAMPING = 4 };
 
     int      m_mode;                    // +0x00
-    int      m_param[13];               // +0x04 fixed-point parameters; only the first five are sent
+    int      m_param[13];               // +0x04 in fixed point
     float    m_mix;                     // +0x38 how much of the filter is heard (UpdateEngineDsp)
-    int      m_gainA;                   // +0x3C
-    int      m_gainB;                   // +0x40
+    int      m_gainA;                   // +0x3C what the two gains and the drive do in the DSP's program is not known; the names are
+    int      m_gainB;                   // +0x40 guesses
     int      m_driveFixed;              // +0x44
     int      m_mixFixed;                // +0x48 m_mix in fixed point
     int      m_4C;                      // +0x4C 0x100, no reader found
@@ -61,11 +62,13 @@ inline int CDspFilter::ToFixed(float x)
 }
 
 
-// 0x0020A1B0 (RenderWare Audio, cdecl): applies one parameter record to a DSP handle.
+// Writes one value into the memory of an effect of the DSP's program: RwDspPushParam, 0x0020A1B0 (RenderWare Audio, cdecl).
+// Effects begin with five words for the system, then come the addresses of the mix bins that the effect reads (0x14) and writes
+// (0x18), as in the XDK's dsstdfx.h; from 0x1C on a filter has its own parameters.
 struct SDspParam
 {
-    int   mode;                         // 1 or 2 (CDspFilter +0x54)
-    int   id;                           // parameter id (0x1C, 0x20, ...)
+    int   mode;                         // which effect: 1 or 2, SDspFilterSlot::m_index
+    int   id;                           // offset of the value in the effect's memory, in bytes
     void *data;                         // points at the value
     int   size;                         // 4
 };

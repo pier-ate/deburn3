@@ -86,8 +86,7 @@ static inline void StopStreamVoice(void *voice)
 extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
 extern bool g_ambTuningRegistered;      // 0x004A1DCC
 
-// The response curve's default tuning; CAmbientSlot::Reset 0x146DD0 has the same.
-// TODO(header): a CSoundCurve member of include/audio/trafficaudio.h.
+// The response curve's default tuning (CSoundCurve, audio/trafficaudio.h); CAmbientSlot::Reset 0x146DD0 has the same.
 static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
@@ -128,6 +127,7 @@ extern float g_offroadSaturationTime, g_offroadMaxAmplitude, g_offroadStartSpeed
              g_offroadPeriodMin, g_offroadPeriodMax;
 
 // FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ
+// Empties a set of a car's engine sounds (CWaveBank is another view of CVehicleSoundSet); the first call registers the tuning values.
 void CWaveBank::Init()
 {
     m_inUse = 0;
@@ -172,7 +172,7 @@ void GetVehicleModelPath(CgsID id, bool high, char *out);
 // Takes the settings of the car's engine sound from its model, then opens "<model path>wd" through the bank list (tried
 // again until it loads). A loaded set gets its playback state reset and two random periods for the shake off the road.
 // Returns true once loaded.
-bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int racerSlot)
+bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int racerSlot)     // `kind` is not used
 {
     struct SLoadedModel { char pad00[0x16DC]; CEngineSoundCfg *cfg[2]; };      // of render/carmeshdraw.h
     struct SRacerModel { char pad00[0x50]; SLoadedModel *model; };
@@ -218,6 +218,7 @@ bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int racerSlot)
 }
 
 // FUNCTION: 0x001490e0
+// The path of a car's model file without its last letters: the car's folder and the suffix of the detailed or the simple model.
 void GetVehicleModelPath(CgsID id, bool high, char *out)
 {
     char path[0x80];
@@ -258,7 +259,9 @@ void ShakeEngineAfterShift(CVoiceJitter *state, float *acc, CRacer *racer)
 
 // FUNCTION: 0x00149270
 // Shakes the engine speed while two or more wheels are off the road, with a sine wave whose level grows with time
-// and speed. Must stay: `wob = sinCur` first in the else arm, and the local `gw`.
+// and speed. The kinds of ground in the first cases count as road, all others not; only a few of the numbers are known (4 and 14
+// are dirt, 11 is snow). The share of the speed divides the speed itself by the range, not its distance from `lo`: with the
+// tuning of the game it runs from 0.6 to 1.6 and not from 0 to 1. Must stay: `wob = sinCur` first in the else arm, and the local `gw`.
 void ShakeEngineOffRoad(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
     struct W { unsigned short type : 8; unsigned short hi : 8; };     // CWheelRec::m_surface
@@ -503,6 +506,7 @@ void CVehicleSoundBank::Start()
 }
 
 // FUNCTION: 0x00149cc0
+// Silences the channels and the voice of the set, but keeps them.
 void CVehicleSoundBank::Stop()
 {
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
