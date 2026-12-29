@@ -29,6 +29,7 @@
 #include "frontend/posteventpage.h"
 #include "frontend/feheap.h"
 #include "frontend/online/lobbypage.h"
+#include "frontend/backgroundstart.h"
 #include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
 #include "net/netsession.h"
@@ -84,7 +85,7 @@ bool CB3EventFinishedPage::Activate()
 
 // FUNCTION: 0x00076110 ?ShowResult@CB3EventFinishedPage@@QAEXXZ
 // Arms the leave timer, shows the result's title with the medal and opens the widgets; with two players or
-// teams it only sets the timer. The layers must be read from g_widgetMgr.m_background, not through `fader`.
+// teams it only sets the timer.
 void CB3EventFinishedPage::ShowResult()
 {
     CB3EventFinishedPage *view = this;
@@ -122,17 +123,7 @@ void CB3EventFinishedPage::ShowResult()
 
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING: 16-aligns the stack
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    fader.BeginOpen(CB3BackgroundComponent::STYLE_LOADING);
     if (fader.m_loadingShown) {
         fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();

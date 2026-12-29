@@ -38,6 +38,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #include "frontend/feicons.h"
 #include "frontend/fecommon.h"
 #include "frontend/femisc.h"
+#include "frontend/backgroundstart.h"
 #include "app/feloader.h"
 #include "audio/musicplayer.h"
 #include "audio/sfxplayer.h"
@@ -54,24 +55,13 @@ static __forceinline bool NoticeAccept()
     return g_game.input.MenuAccept(0) || g_game.input.StartButtonPressed(true, 0);
 }
 
-// Opens the background (g_widgetMgr.m_background) in `style`, STYLE_, without its pictures; returns its lowest layer. The first
-// lines of CB3BackgroundComponent::Open, which the movie screen (0x782F0, 0x787C0) and the awards (0x64BD0) have written out too.
-// The layers must be read from g_widgetMgr.m_background, not through `w`.
+// Opens the background (g_widgetMgr.m_background) in `style`, STYLE_, without its pictures; returns its lowest layer, which
+// must be read from g_widgetMgr.m_background, not through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_background.m_layer;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_loadingShown = g_frontEndShared.m_loading;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = style;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    w->BeginOpen(style);
     return layer;
 }
 

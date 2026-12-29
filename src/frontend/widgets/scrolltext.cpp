@@ -100,8 +100,7 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
     CONV_STACK(size);
     CONV_STACK(text);
     CONV_STACK(mode);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CGt2dFrame *clip = FeAddChildInline(root);
     m_clip = (CFeSpriteDef *)clip;

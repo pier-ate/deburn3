@@ -92,8 +92,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     // The bar of the heading, without a text.
     CB3HeadingComponent &heading = g_widgetMgr.m_heading;
     int layer = heading.m_layer;
-    heading.m_active = true;
-    heading.m_0B = false;
+    heading.CFeWidget::Prepare();
     heading.m_style = HEADING_PLAIN;
     heading.m_newTextId = TEXT_NONE;
     heading.m_newText = 0;

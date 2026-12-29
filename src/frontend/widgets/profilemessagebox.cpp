@@ -214,8 +214,7 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     CONV_STACK(text);
     CONV_STACK(sel);
     CONV_STACK(otherTexture);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int parent = g_frontEndShared.m_spritePool.m_rootNode;
     int panelFlags = FEPANEL_BOX;
     m_mode = (char)mode;
@@ -811,8 +810,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
 static __forceinline void PrepareTableInline(CB3TableComponent &t, bool panel, const CVec2 *anchor, const CVec2 *pivot,
                                              const CVec2 *size, const void *data, bool panelFitsText)
 {
-    t.m_active = true;
-    t.m_0B = false;
+    t.CFeWidget::Prepare();
     t.m_flags = panel ? CB3TableComponent::PANEL : 0;
     if (panelFitsText)
         t.m_flags |= CB3TableComponent::PANEL_FITS_TEXT;

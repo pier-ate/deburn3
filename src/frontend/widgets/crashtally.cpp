@@ -188,8 +188,7 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 bool CB3AftermathComponent::Open()
 {
     int row;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int layer = m_layer;
     ((CFeTallyObj *)&m_tally)->Init(&g_frontEndShared.m_spritePool, layer + 1, layer);
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;

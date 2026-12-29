@@ -96,8 +96,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 bool CB3LoadingBarComponent::Prepare(int arg)
 {
     int layer = m_layer;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_holdTime = 0.0f;
     m_fadeTimer = krFadeTime;
     m_place = PLACE_FIRST;

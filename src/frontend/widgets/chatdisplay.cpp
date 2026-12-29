@@ -201,8 +201,7 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);
     int tex = g_frontEndShared.m_spritePool.m_rootNode;  // the parent of the sprites (no texture); must be a local
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_panel = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     m_tableSprite = g_frontEndShared.m_spritePool.Alloc(tex, m_layer + 1);
     CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);

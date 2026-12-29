@@ -134,17 +134,6 @@ void CB3ProgressComponent::UpdateFrame(int) {}
 // definition here: they are fields of g_widgetMgr's widgets.
 // ==== end datadefs ====
 
-// Links a widget into the front-end widget list and gives it `layers` sprite layers (CFeWidget::Register, always
-// expanded).
-static __forceinline void FeRegisterWidget(CFeWidget *w, int layers)
-{
-    w->m_active = false;
-    w->m_0B = false;
-    w->m_layer = (short)g_frontEndShared.m_nextLayer;
-    g_frontEndShared.m_nextLayer += layers;
-    w->m_next = g_frontEndShared.m_widgets;
-    g_frontEndShared.m_widgets = w;
-}
 void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 
 // FUNCTION: 0x00060570 InitFrontEndWidgets
@@ -154,10 +143,10 @@ void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 void InitFrontEndWidgets(CWidgetMgr *mgr)
 {
     mgr->m_background.Init();
-    FeRegisterWidget(&mgr->m_credits, 1);
+    mgr->m_credits.Register(1);
     mgr->m_satNav.Init();
     CB3GlobeComponent *globe = &mgr->m_globe;
-    FeRegisterWidget(globe, 3);
+    globe->Register(3);
     globe->m_sprite = 0;
     globe->m_strip[0] = 0;
     globe->m_strip[1] = 0;
@@ -170,31 +159,31 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     globe->m_strip[8] = 0;
     mgr->m_carView.Init();
     CB3EventFinishedComponent *eventFinished = &mgr->m_eventFinished;
-    FeRegisterWidget(eventFinished, 1);
+    eventFinished->Register(1);
     eventFinished->m_headingText = 0;
     eventFinished->m_root = 0;
     eventFinished->m_captionText = 0;
     CB3PromptBarComponent *promptBar = &mgr->m_promptBar;
-    FeRegisterWidget(promptBar, 2);
+    promptBar->Register(2);
     promptBar->m_upperPanel = 0;
     promptBar->m_upperPanelCopy = 0;
     promptBar->m_lowerPanel = 0;
     promptBar->m_root = 0;
     CB3ChatDisplayComponent *chatDisplay = &mgr->m_chatDisplay;
-    FeRegisterWidget(chatDisplay, 2);
+    chatDisplay->Register(2);
     chatDisplay->m_panel = 0;
     chatDisplay->m_tableSprite = 0;
     chatDisplay->m_root = 0;
     mgr->m_carousel.Init();
     CB3HeadingComponent *heading = &mgr->m_heading;
-    FeRegisterWidget(heading, 3);
+    heading->Register(3);
     heading->m_text = 0;
     heading->m_backdrop = 0;
     heading->m_icon = 0;
     heading->m_textNode = 0;
     mgr->m_tabbedDisplay.Init();
     CB3ImageRowComponent *imageRow = &mgr->m_imageRow;
-    FeRegisterWidget(imageRow, 1);
+    imageRow->Register(1);
     imageRow->m_sprites[0] = 0;
     imageRow->m_sprites[1] = 0;
     imageRow->m_sprites[2] = 0;
@@ -202,51 +191,51 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     mgr->m_vSelect.Init();
     mgr->m_scrollVSelect.Init();
     mgr->m_vOptionsSelect.Init();
-    FeRegisterWidget(&mgr->m_itemName, 1);
+    mgr->m_itemName.Register(1);
     CB3HelpBarComponent *helpBar = &mgr->m_helpBar;
-    FeRegisterWidget(helpBar, 1);
+    helpBar->Register(1);
     helpBar->m_sprites[0] = 0;
     helpBar->m_sprites[3] = 0;
     helpBar->m_sprites[1] = 0;
     helpBar->m_sprites[2] = 0;
     helpBar->m_list = 0;
     helpBar->m_texts = 0;
-    FeRegisterWidget(&mgr->m_loadingBar, 2);
+    mgr->m_loadingBar.Register(2);
     CB3VListComponent *vList = &mgr->m_vList;
     vList->m_count = 0;
     vList->m_10 = 0;
-    FeRegisterWidget(vList, 1);
+    vList->Register(1);
     mgr->m_connectionAnimation.Init();
     CB3ProfileMessageBoxComponent *profileMessageBox = &mgr->m_profileMessageBox;
-    FeRegisterWidget(profileMessageBox, 2);
+    profileMessageBox->Register(2);
     profileMessageBox->m_panel = 0;
     profileMessageBox->m_text = 0;
     CB3TableComponent *table = &mgr->m_table;
-    FeRegisterWidget(table, 2);
+    table->Register(2);
     table->m_text = 0;
     CB3TableSelectComponent *tableSelect = &mgr->m_tableSelect;
-    FeRegisterWidget(tableSelect, 1);
+    tableSelect->Register(1);
     tableSelect->m_bar = 0;
     CB3BuddyReadMailComponent *buddyReadMail = &mgr->m_buddyReadMail;
-    FeRegisterWidget(buddyReadMail, 3);
+    buddyReadMail->Register(3);
     buddyReadMail->m_panel = 0;
     CB3BuddyDisplayComponent *buddyDisplay = &mgr->m_buddyDisplay;
-    FeRegisterWidget(buddyDisplay, 3);
+    buddyDisplay->Register(3);
     buddyDisplay->m_panel = 0;
     buddyDisplay->m_tableSprite = 0;
     CB3TextComponent *text = &mgr->m_text;
-    FeRegisterWidget(text, 2);
+    text->Register(2);
     text->m_text = 0;
     text->m_panel = 0;
     CB3PageTextComponent *pageText = &mgr->m_pageText;
     pageText->m_text = 0;
     pageText->m_clip = 0;
-    FeRegisterWidget(pageText, 2);
-    FeRegisterWidget(&mgr->m_scrollBar, 1);
+    pageText->Register(2);
+    mgr->m_scrollBar.Register(1);
     mgr->m_eventSummary.Init();
     mgr->m_carStats.Init();
     CB3ProgressComponent *progress = &mgr->m_progress;
-    FeRegisterWidget(progress, 3);
+    progress->Register(3);
     progress->m_current = 1;
     progress->m_darkFields[0] = 0;
     progress->m_topLines[0] = 0;
@@ -259,16 +248,16 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     progress->m_bottomLines[2] = 0;
     mgr->m_postEvent.Init();
     CB3RewardImageComponent *rewardImage = &mgr->m_rewardImage;
-    FeRegisterWidget(rewardImage, 2);
+    rewardImage->Register(2);
     rewardImage->m_text = 0;
     rewardImage->m_image = 0;
     rewardImage->m_milestoneTexts[0] = 0;
     CB3OnScreenKeyboardComponent *keyboard = &mgr->m_onScreenKeyboard;
-    FeRegisterWidget(keyboard, 3);
+    keyboard->Register(3);
     keyboard->m_panel = 0;
     keyboard->m_tableSprite = 0;
     CB3TitleScreenComponent *titleScreen = &mgr->m_titleScreen;
-    FeRegisterWidget(titleScreen, 2);
+    titleScreen->Register(2);
     titleScreen->m_root = 0;
     titleScreen->m_promptClip = 0;
     titleScreen->m_criterionText = 0;
@@ -277,7 +266,7 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     titleScreen->m_bottomTextLeft = 0;
     titleScreen->m_bottomTextRight = 0;
     titleScreen->m_logo = 0;
-    FeRegisterWidget(&mgr->m_tip, 2);
+    mgr->m_tip.Register(2);
     CB3TipComponent *tip = &mgr->m_tip; // must stand here, after the call
     tip->m_lines.first = 0;
     tip->m_pairs[0].first = 0;
@@ -289,25 +278,25 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     tip->m_bar = 0;
     tip->m_cap = 0;
     CB3ReplaySymbolComponent *replaySymbol = &mgr->m_replaySymbol;
-    FeRegisterWidget(replaySymbol, 2);
+    replaySymbol->Register(2);
     replaySymbol->m_circle = 0;
     replaySymbol->m_letter = 0;
     replaySymbol->m_topBar = 0;
     replaySymbol->m_bottomBar = 0;
     mgr->m_prompts.Init();
-    FeRegisterWidget(&mgr->m_aftermath, 2);
-    FeRegisterWidget(&mgr->m_multiplayerWins, 1);
-    FeRegisterWidget(&mgr->m_awardText, 2);
+    mgr->m_aftermath.Register(2);
+    mgr->m_multiplayerWins.Register(1);
+    mgr->m_awardText.Register(2);
     CB3HSelectComponent *hSelect = &mgr->m_hSelect;
-    FeRegisterWidget(hSelect, 1);
+    hSelect->Register(1);
     hSelect->m_left = 0;
     hSelect->m_right = 0;
     hSelect->m_name = 0;
     CB3PassCodeComponent *passCode = &mgr->m_passCode;
-    FeRegisterWidget(passCode, 2);
+    passCode->Register(2);
     passCode->m_panel = 0;
     CB3MessageBoxComponent *messageBox = &mgr->m_messageBox;
-    FeRegisterWidget(messageBox, 2);
+    messageBox->Register(2);
     messageBox->m_panel = 0;
     messageBox->m_text = 0;
     mgr->m_controllerRemoved.Init();

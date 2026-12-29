@@ -47,7 +47,8 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "game/eventrequest.h"                         // g_splitScreenStage
 #include "core/vec2.h"
 
-// Restarts the full-screen fader in `style` on its two layers. All of it must stay as it is, the equal arms too.
+// Opens the background in `style` (STYLE_), without its pictures: CB3BackgroundComponent::BeginOpen (frontend/widgetmgr.h)
+// written out, which gives other registers here. All of it must stay as it is, the equal arms too.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();                     // ONLY-MATCHING: 16-aligns the caller's stack
@@ -55,8 +56,7 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int hi = layer + 2;
     float off = kMinusOne;                  // -1.0f, no fade running
     w->m_loadingShown = g_frontEndShared.m_loading;
-    w->m_active = true;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int l2 = layer;
     int lo = l2 + 1;
     BLOCK_BORDER(FeFaderBegin_85F70);       // ONLY-MATCHING: keeps the load of m_layers behind the stores above

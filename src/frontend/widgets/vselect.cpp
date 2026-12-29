@@ -273,8 +273,7 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 bool CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, CFeListPos *list,
                           CMenuItem *items, bool centred, float maxWidth, bool fromRight)
 {
-    m_active = true;                   // these two must come first
-    m_0B = false;
+    CFeWidget::Prepare();               // must come first
     int layer = m_layer;
     int l2 = layer + 2;
     int l3 = layer + 3;

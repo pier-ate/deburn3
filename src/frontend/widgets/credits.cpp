@@ -164,8 +164,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 // movie's picture (0x406EC0 to 0x570410).
 bool CB3CreditsComponent::Prepare(bool atFourthLine)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_endTime = -1.0f;
     m_lineTime = 0.0f;

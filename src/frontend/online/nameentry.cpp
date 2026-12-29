@@ -200,8 +200,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
 static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                           const unsigned short *text, float height, float width, int a, int b)
 {
-    w->m_active = true;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.font = g_graphicsManager.m_font;
@@ -276,9 +275,8 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     CFeListPos *list = (CFeListPos *)&m_pos;
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
-    w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int layer = w->m_layer;
     int rowLayer = layer + 1;
     w->m_maxTextWidth = width;

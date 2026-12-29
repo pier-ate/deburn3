@@ -199,8 +199,7 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
 // parent of all its sprites (m_root), the label and value of each row, and the bar of the selected row (m_bar).
 bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreY, const COption *body)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     int layer = m_layer;
     m_flashTime = -1.0f;

@@ -44,6 +44,7 @@ inline float UnplacedConstants196(float r) { return r * krPopupWidth; }
 #include "game/savegame.h"
 #include "frontend/flow.h"
 #include "frontend/menuflow.h"
+#include "frontend/backgroundstart.h"
 #include "core/conv.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -194,24 +195,11 @@ static __forceinline void LeaveScreen(int code, bool pad)
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
 }
 
-// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
-// movie/notice screen opens with (see playvideo.cpp). The two layers must be read from g_widgetMgr.m_background, not
-// through `fader`.
+// Opens the background in `style` (STYLE_), without its pictures.
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = *w;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = style;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    w->BeginOpen(style);
 }
 
 // FUNCTION: 0x00074c60 ?Update@CB3CrashNavPage@@UAEXXZ

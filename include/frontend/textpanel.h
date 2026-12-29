@@ -35,8 +35,7 @@ inline bool CB3TextComponent::BuildText(bool wrap, const CVec2 *textPos, const C
                                      const unsigned short *text, float height, const float &wrapWidth, int boxFlags,
                                      int withEffects)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);

@@ -155,9 +155,8 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
 static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int parent)
 {
     int layer = w->m_layer;
-    w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int layer1 = layer + 1;
     w->m_maxTextWidth = width;
     w->m_arrowX = krLeftMenuArrowPositionX;

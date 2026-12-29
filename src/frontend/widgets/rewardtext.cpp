@@ -87,8 +87,7 @@ extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     m_mode = mode;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_time = 0.0f;
     m_which = arg;
     for (int i = 0; i < 5; i++)

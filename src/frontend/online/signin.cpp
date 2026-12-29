@@ -404,8 +404,7 @@ void OnlineEnterWait()
     // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
     const unsigned short *text = g_textBank->strings[TEXT_SIGNING_IN_TO_LIVE];
     int texture = g_frontEndShared.m_spritePool.m_rootNode;
-    g_widgetMgr.m_text.m_active = true;
-    g_widgetMgr.m_text.m_0B = false;
+    g_widgetMgr.m_text.CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     WaitTextBoxOffset();
     g_feTextBoxParams.lineGap = 1.0f;
@@ -602,8 +601,7 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     }
     const unsigned short *text = view->m_promptText;
     int texture = g_frontEndShared.m_spritePool.m_rootNode;
-    g_widgetMgr.m_text.m_active = true;
-    g_widgetMgr.m_text.m_0B = false;
+    g_widgetMgr.m_text.CFeWidget::Prepare();
     ClearTextBoxOffset();
     g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;

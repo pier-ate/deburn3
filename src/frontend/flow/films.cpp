@@ -33,30 +33,18 @@
 #include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
+#include "frontend/backgroundstart.h"
 
 bool PrepareVideosPage(CB3MyBurnoutExtrasPage *screen);            // 0x7B970 (filmmenu.cpp)
 extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/mainmenuupdate.cpp)
 
 #define MOVIESCREEN     (&g_screenMgr.m_movie)
 
-// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two layers: the block every
-// movie/notice screen opens with (see screens playvideo.cpp).
-static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
+// Opens the background in `style` (STYLE_), without its pictures.
+static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
-    int layer = g_widgetMgr.m_background.m_layer;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_loadingShown = g_frontEndShared.m_loading;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = style;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
-    return layer;
+    w->BeginOpen(style);
 }
 
 static inline void MovieScreenClearF()

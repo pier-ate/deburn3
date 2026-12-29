@@ -352,8 +352,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
     }
     g_widgetMgr.m_tableSelect.m_list = view;
     g_widgetMgr.m_tableSelect.m_table = g_widgetMgr.m_table.m_text;
-    g_widgetMgr.m_tableSelect.m_active = true;
-    g_widgetMgr.m_tableSelect.m_0B = false;
+    g_widgetMgr.m_tableSelect.CFeWidget::Prepare();
     g_widgetMgr.m_tableSelect.m_shown = -1;
     g_widgetMgr.m_tableSelect.m_firstLine = 2;
     return true;

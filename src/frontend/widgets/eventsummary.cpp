@@ -376,8 +376,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     int stats[3];
     bool footerHigher = false;          // the line under the rows stands higher, as there are none
     CB3StageLogic *gm;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int layer2 = m_layer + 2;
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_singleMedal = false;

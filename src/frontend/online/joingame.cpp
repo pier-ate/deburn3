@@ -425,8 +425,7 @@ static __forceinline void ListCaptionText(CFeSpriteDef *sprite, float height, in
 static __forceinline void ListCaption(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                       const unsigned short *text, float height)
 {
-    w->m_active = true;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_text = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer + 1);
     ListCaptionText(w->m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
@@ -509,8 +508,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(krListX, krGameListAnchorYInPixels);
         g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &m_table, false);
-        g_widgetMgr.m_tableSelect.m_active = true;
-        g_widgetMgr.m_tableSelect.m_0B = false;
+        g_widgetMgr.m_tableSelect.CFeWidget::Prepare();
         g_widgetMgr.m_tableSelect.m_list = &m_cursor;
         g_widgetMgr.m_tableSelect.m_shown = -1;
         g_widgetMgr.m_tableSelect.m_firstLine = 1;
@@ -955,8 +953,7 @@ void CB3OnlineJoinGamePage::Update()
             // ShowTextPanel (frontend/textpanel.h) written out: in this large function the inline would stay a call.
             const UTF16 *boxText = g_textBank->strings[TEXT_RETRIEVING_GAMES];
             int texture = g_frontEndShared.m_spritePool.m_rootNode;
-            g_widgetMgr.m_text.m_active = true;
-            g_widgetMgr.m_text.m_0B = false;
+            g_widgetMgr.m_text.CFeWidget::Prepare();
             int root = g_frontEndShared.m_spritePool.m_rootNode;
             BrowseTextBoxParams();
             // Must be stored and used through the member.

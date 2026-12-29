@@ -98,12 +98,7 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 // FUNCTION: 0x000e2d30 ?Init@CB3ScrollVSelectComponent@@QAEXXZ
 void CB3ScrollVSelectComponent::Init()
 {
-    m_active = false;
-    m_0B = false;
-    m_layer = (short)g_frontEndShared.m_nextLayer;
-    g_frontEndShared.m_nextLayer += 2;
-    m_next = g_frontEndShared.m_widgets;
-    g_frontEndShared.m_widgets = this;
+    Register(2);
     int i = 0;
     if (m_rows > 0) {
         CFeSpriteDef **row = m_labels;
@@ -144,8 +139,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     int layer = m_layer;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_maxTextWidth = width;
     m_arrowX = krLeftMenuArrowPositionX;

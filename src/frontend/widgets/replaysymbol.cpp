@@ -56,8 +56,7 @@ const float krBarExtentX = krMenuTotalWidth;                            // 0x005
 // Shows the bars, the circle (m_circle) and the "R" in it (m_letter).
 bool CB3ReplaySymbolComponent::Prepare()
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int layer = m_layer;
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     int top = layer + 1;

@@ -41,6 +41,7 @@ inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "frontend/feicons.h"           // g_graphicsManager.m_font
 #include "frontend/fecommon.h"          // g_frontEndShared.m_white
+#include "frontend/backgroundstart.h"
 #include "core/maths.h"
 #include "core/vec4.h"
 #include "render/graphicsmgr.h"
@@ -57,18 +58,7 @@ void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x8457
 static __forceinline void ResetSoundtrackFader()
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_DARK_MIDDLE;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_DARK_MIDDLE);
 }
 #include "frontend/fetextures.h"        // g_feSelectArrowTexture
 

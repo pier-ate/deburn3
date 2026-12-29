@@ -100,8 +100,8 @@ bool CB3BackgroundComponent::Open(int mode)
     int layer = m_layer;
     int borderLayer = m_layer + 1;
     int patternLayer = m_layer + 2;
-    m_active = true;
-    m_0B = false;
+    // BeginOpen (frontend/widgetmgr.h) written out: here the layers must be read through `this`.
+    CFeWidget::Prepare();
     int texId = g_frontEndShared.m_spritePool.m_rootNode;
     m_style = (char)mode;
     m_loadingShown = g_frontEndShared.m_loading;

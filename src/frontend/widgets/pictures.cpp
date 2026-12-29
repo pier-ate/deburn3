@@ -34,8 +34,7 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
 {
     CONV_STACK_THIS();
     CONV_STACK(uvFrom);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_count = count;
     int parent = g_frontEndShared.m_spritePool.m_rootNode;
     const CVec2 *pos = (const CVec2 *)places, *pivot = (const CVec2 *)pivots, *size = (const CVec2 *)sizes;

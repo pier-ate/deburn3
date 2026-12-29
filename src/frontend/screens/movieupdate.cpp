@@ -3,6 +3,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
+#include "frontend/backgroundstart.h"
 #include "audio/musicplayer.h"
 
 // Update must make these three calls through the helpers: called directly, functions further down (CMovieFrame::Create
@@ -54,16 +55,7 @@ void CB3MoviePage::Update()
         fader.Close();
         int parent = g_frontEndShared.m_spritePool.m_rootNode;
         int layer = g_widgetMgr.m_background.m_layer;
-        int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-        int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_frontEndShared.m_loading;
-        fader.m_fadeTime = -1.0f;
-        fader.m_active = true;
-        fader.m_0B = false;
-        fader.m_style = CB3BackgroundComponent::STYLE_FADING_MOVIE;
-        fader.m_68 = false;
-        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+        fader.BeginOpen(CB3BackgroundComponent::STYLE_FADING_MOVIE);
         fader.m_movieStarted = true;
         fader.m_movieLoaded = true;
         fader.m_fade = 0.0f;
@@ -104,17 +96,7 @@ void CB3MoviePage::Update()
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovieSound();
         g_musicPlayer.SetMode(MUSICMODE_MENU);
-        int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-        int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_frontEndShared.m_loading;
-        fader.m_active = true;
-        fader.m_0B = false;
-        fader.m_style = CB3BackgroundComponent::STYLE_PATTERN;
-        fader.m_fade = -1.0f;
-        fader.m_fadeTime = -1.0f;
-        fader.m_68 = false;
-        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+        fader.BeginOpen(CB3BackgroundComponent::STYLE_PATTERN);
         fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
         // Each arm must do all of its own stores, in this order.

@@ -63,8 +63,7 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
 static __forceinline void BuildCaption(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                        const unsigned short *text, float height)
 {
-    w->m_active = true;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_text = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer + 1);
     SetupStyledTextInline(w->m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,

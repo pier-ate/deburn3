@@ -116,8 +116,7 @@ extern CVec4F g_resultHeadingStartColour;              // 0x004A32C0 invisible, 
 // Opens the heading with the texts of g_frontEndRequest: m_heading and, below it, m_caption (either may be missing).
 bool CB3EventFinishedComponent::Prepare()
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_time = 0.0f;
     int layer = m_layer;

@@ -42,6 +42,7 @@ inline float UnplacedConstants238(float r) { return r * krPopupWidth; }
 #include "vehicle/snapshotbuffer.h"
 #include "frontend/fescreen.h"
 #include "frontend/online/lobbypage.h"
+#include "frontend/backgroundstart.h"
 
 // FUNCTION: 0x00089950 ?ShowRecordsSelect@@YG_NPAVCB3RecordsSelectPage@@H@Z
 // Becomes the current screen and shows its picture; `mode` is the page to open with (PAGE_KIND starts with
@@ -243,8 +244,7 @@ static __forceinline void AlignStack()
 
 // FUNCTION: 0x00089dc0 ?Prepare@CB3ReplayPage@@QAE_N_N@Z
 // Makes the screen current and opens the background as STYLE_LOADING (CB3BackgroundComponent::Open expanded),
-// with the help line when `showText` is set. The screen-state stores must come before the fader's, and the layers
-// must be read from g_widgetMgr.m_background, not through `fader`.
+// with the help line when `showText` is set. The screen-state stores must come before the fader's.
 bool CB3ReplayPage::Prepare(bool showText)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -260,17 +260,7 @@ bool CB3ReplayPage::Prepare(bool showText)
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_START;
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    fader.BeginOpen(CB3BackgroundComponent::STYLE_LOADING);
     if (fader.m_loadingShown) {
         fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();

@@ -52,8 +52,7 @@ int CB3PageTextComponent::NumTextLines()
 bool CB3PassCodeComponent::Init()
 {
     int layer = m_layer;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
 
     CFeSpriteDef *panel = g_frontEndShared.m_spritePool.Alloc(root, layer);

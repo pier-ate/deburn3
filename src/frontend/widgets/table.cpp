@@ -85,8 +85,7 @@ bool CB3TableComponent::PrepareSplitBackground(const CVec2 *anchorArg, const CVe
 {
     const CVec2 *anchor = anchorArg;
     const CVec2 *size = sizeArg;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     unsigned long root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = PANEL | HEADING_STRIP;
     m_headingPanel = 0;
@@ -146,8 +145,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
     const CVec2 *anchor = anchorArg;
     const CVec2 *pivot = pivotArg;
     g_feArrowsEnabled = arrows;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int first = 1;
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = PANEL | BARS;
@@ -226,8 +224,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
 // laid-out text. `grid` = the text, `sprites` = room for the bars' sprites. ky and kx must stay locals.
 bool CB3TableComponent::OpenHeadingAndBars(const void *grid, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = PANEL | BARS | BARS_FROM_FIRST;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
@@ -287,8 +284,7 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     CONV_STACK(grid);
     CONV_STACK(panelFitsText);
     CVec2 pad(1.0f, 2.0f);                 // ONLY-MATCHING: never read
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = 0;
     if (panel)

@@ -188,8 +188,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     m_time = 0.0f;
     m_random[1] = 0x02B9D6F8;
     AssignRef(m_random[0], (int)0xFD462907);   // ONLY-MATCHING: a plain store changes the order of the instructions
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_carAside = aside;
     m_unlockCamera = flash;

@@ -115,12 +115,7 @@ int FeVehicleIndexInClass(CgsID id, bool onlyEnabled)
 // widget manager's set-up).
 void CB3CarouselComponent::Init()
 {
-    m_active = false;
-    m_0B = false;
-    m_layer = (short)g_frontEndShared.m_nextLayer;
-    g_frontEndShared.m_nextLayer += 4;
-    m_next = g_frontEndShared.m_widgets;
-    g_frontEndShared.m_widgets = this;
+    Register(4);
     m_panel = 0;
     m_mode = VCLASS_NONE;
     m_onlyCar = -1;
@@ -264,8 +259,7 @@ bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
 {
     m_pos = entry;
     m_prevPos = entry;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_state = STATE_IDLE;
     m_stateTime = 0.0f;
     m_kind = kind;

@@ -37,6 +37,7 @@ inline float UnplacedConstants192(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
+#include "frontend/backgroundstart.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
 
@@ -70,8 +71,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     CB3HeadingComponent &heading = g_widgetMgr.m_heading;
     int parent = g_frontEndShared.m_spritePool.m_rootNode;   // must be read before the layer
     int layer = heading.m_layer;
-    heading.m_active = true;
-    heading.m_0B = false;
+    heading.CFeWidget::Prepare();
     heading.m_style = HEADING_PLAIN;
     heading.m_newTextId = TEXT_NONE;
     heading.m_newText = 0;
@@ -95,18 +95,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
 
     // The background.
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    // the two layers, as in Open (0xB9620); must be read from the widget itself, not through `fader`
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    fader.BeginOpen(CB3BackgroundComponent::STYLE_LOADING);
     if (fader.m_loadingShown) {
         fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();

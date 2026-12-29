@@ -334,8 +334,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
     CONV_STACK_THIS();
     CONV_STACK(promptFlags);
     int stringId;                      // left unassigned on the paths where no flag matched
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_prompts = promptFlags;
     m_dpadArrows = arrows;
     m_hidden = false;

@@ -85,8 +85,7 @@ static __forceinline void SetTextScale(CFeSpriteDef *s)
 // arms of these tests. The only caller (0xAF946) ignores the result.
 bool CB3BuddyReadMailComponent::Prepare(const char *sender, const char *date, const char *message)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     float width = krMessageBoxWidth;
     // room for the three texts

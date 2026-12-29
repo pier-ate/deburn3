@@ -28,6 +28,7 @@
 #include "frontend/feheap.h"
 #include "frontend/screenmgr.h"
 #include "frontend/voptionsselect.h"
+#include "frontend/backgroundstart.h"
 #include "net/netsession.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
@@ -438,17 +439,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         // the pause menu's heading (style 5, no logo), the translucent fader over the race (style 7, the fader layers'
         // modes 16 / 8, as the pause menu's FeFaderBegin) and the in-race prompt set (0x80 on top of the front end's)
         g_widgetMgr.m_heading.SetText(5, m_caption);
-        CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-        int lo = fader.m_layer + 1, hi = fader.m_layer + 2;
-        fader.m_loadingShown = g_frontEndShared.m_loading;
-        fader.m_active = true;
-        fader.m_0B = false;
-        fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
-        fader.m_fade = -1.0f;
-        fader.m_fadeTime = -1.0f;
-        fader.m_68 = false;
-        g_frontEndShared.m_spritePool.m_layers[hi].mode = 16;
-        g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
+        g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_NOTHING);
     } else {
         // the heading's left-hand logo (style 14) comes from FeTitleMenuNameId 0xC8710, which looks the current screen
         // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen

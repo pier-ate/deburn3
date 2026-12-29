@@ -255,8 +255,7 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
     CONV_STACK_THIS();
     CONV_STACK_ASM(mode);
     CONV_EXPOSE(useHeap);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CVec4 colour = g_frontEndShared.m_white;
     m_pulseTime = -1.0f;
     CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;

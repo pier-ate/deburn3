@@ -479,8 +479,7 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 // Opens the bar empty: only its node, a child of the front end's root.
 bool CB3HelpBarComponent::Prepare()
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_sprites[0] = 0;
     m_mode = MODE_HELP;
@@ -500,8 +499,7 @@ bool CB3HelpBarComponent::Prepare()
 // single text of g_singleHelp. `gap` is the room before a text repeats.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float gap, CFeListPos *list, bool atLeft)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_gap = gap;
     m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
@@ -523,8 +521,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float gap, CFeListPos
 // Opens the bar with one plain line of text in its middle.
 bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
@@ -551,8 +548,7 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const unsigned short *text2)
 {
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     unsigned short *t0 = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 16;                 // must be `+=`
     m_amountTexts[0] = t0;

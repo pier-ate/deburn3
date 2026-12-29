@@ -139,8 +139,7 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 // two parts (189 and 190), which are set up twice to find their widths.
 bool CB3TitleScreenComponent::Prepare()
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CVec4 invisible = g_frontEndShared.m_white;                 // its alpha is cleared below
     CVec4 normalColour = g_frontEndShared.colour;               // front-end colour 0 (175, 210, 255)
     CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;

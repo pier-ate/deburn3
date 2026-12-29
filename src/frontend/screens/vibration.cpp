@@ -38,6 +38,7 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 #include "frontend/feheap.h"
+#include "frontend/backgroundstart.h"
 #include "game/b3game.h"
 #include "core/textbank.h"
 
@@ -108,20 +109,8 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padRumble[player] == 0), krValueColumnX[type]);
         g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_CONTROLLERS]);
-        // Open (0xB9620), written out. The two layers must be read from the widget itself, not through `fader`.
         CONV_ALIGN16_OBJ();
-        CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-        int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-        int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_frontEndShared.m_loading;
-        fader.m_active = true;
-        fader.m_0B = false;
-        fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
-        fader.m_fade = -1.0f;
-        fader.m_fadeTime = -1.0f;
-        fader.m_68 = false;
-        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+        g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_NOTHING);
         g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_RESUME | HINT_CHANGE, PADARROW_ALL);
         m_mode = MODE_IN_GAME;
     } else {

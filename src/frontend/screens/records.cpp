@@ -40,6 +40,7 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "frontend/trackselector.h"
+#include "frontend/backgroundstart.h"
 #include "gamemodes/onlinemodeglobals.h"
 #include "core/textbank.h"
 
@@ -220,29 +221,9 @@ static __forceinline void CarViewerSetCar(CgsID car, int colour)
 bool CB3MyBurnoutRewardsCarPage::Show()
 {
     CB3MyBurnoutRewardsCarPage *s = this;
-    // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
-    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_frontEndShared.Reset();
-        g_frontEndShared.m_loading = false;
-    }
-    g_frontEndShared.m_screen = this;
-    int layer = g_widgetMgr.m_background.m_layer;
-    int lowerLayer = layer + 1;
-    int upperLayer = lowerLayer ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
-    g_frontEndShared.m_startFlag = false;
-    g_frontEndShared.m_timer = 0.0f;
-    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    SetCurrentScreen(this);
     // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
-    g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
-    g_widgetMgr.m_background.m_active = true;
-    g_widgetMgr.m_background.m_0B = false;
-    g_widgetMgr.m_background.m_style = CB3BackgroundComponent::STYLE_BARS;
-    g_widgetMgr.m_background.m_fade = -1.0f;
-    g_widgetMgr.m_background.m_fadeTime = -1.0f;
-    g_widgetMgr.m_background.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
-    BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_BARS);
     g_widgetMgr.m_background.m_picture = 0;
     CarViewerCopyTint(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);

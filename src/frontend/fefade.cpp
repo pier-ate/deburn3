@@ -339,8 +339,7 @@ void CFrontEndShared::Update()
         if (!g_input.ActivePadsConnected() && m_screen != &g_screenMgr.m_loadingScreen && g_game.state != GAMESTATE_LOAD_WORLD) {
             if (!g_onlineStage) {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
-                    g_widgetMgr.m_controllerRemoved.m_active = true;
-                    g_widgetMgr.m_controllerRemoved.m_0B = false;
+                    g_widgetMgr.m_controllerRemoved.CFeWidget::Prepare();
                 }
                 if (g_game.pausedBy == -1 && m_screen == 0) {
                     const CPadDevice *device = g_pads[g_padOfPlayer1].device;
@@ -349,8 +348,7 @@ void CFrontEndShared::Update()
                 }
             } else {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
-                    g_widgetMgr.m_controllerRemoved.m_active = true;
-                    g_widgetMgr.m_controllerRemoved.m_0B = false;
+                    g_widgetMgr.m_controllerRemoved.CFeWidget::Prepare();
                 }
             }
         }

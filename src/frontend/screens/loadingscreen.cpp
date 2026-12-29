@@ -37,6 +37,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include "frontend/feheap.h"
 #include "frontend/fecommon.h"
 #include "frontend/scrollbar.h"
+#include "frontend/backgroundstart.h"
 #include "core/textbank.h"
 #include "app/racetask.h"
 #include "track/texdict.h"              // CTexture
@@ -55,23 +56,12 @@ static __forceinline void FeAlign16Frame()
     CONV_ALIGN16_OBJ();
 }
 
-// Makes the background a black rectangle over the whole screen. `backdrop` goes into m_loadingShown, which has no effect in
-// this style. (The layers' modes: 0x10 = textures repeat, 8 = no filter; CFeHeapLayer in frontend/fefade.h.)
-static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backdrop)
+// Makes the background a black rectangle over the whole screen.
+static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w)
 {
     int layer = g_widgetMgr.m_background.m_layer;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     int texId = g_frontEndShared.m_spritePool.m_rootNode;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = CB3BackgroundComponent::STYLE_LOADING_SCREEN;
-    w->m_loadingShown = backdrop;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    w->BeginOpen(CB3BackgroundComponent::STYLE_LOADING_SCREEN);
     CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     w->m_picture = spr;
     float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
@@ -108,12 +98,12 @@ bool CB3LoadingScreenPage::Activate()
     case EVENTSTATE_MENUS:
     case EVENTSTATE_ENDED:
         g_frontEndShared.m_loading = true;
-        ShowLoadBackdrop(w, true);
+        ShowLoadBackdrop(w);
         g_widgetMgr.m_loadingBar.Prepare(0);
         break;
     case EVENTSTATE_STARTED:
         g_frontEndShared.m_loadPictureWait = true;
-        ShowLoadBackdrop(w, g_frontEndShared.m_loading);
+        ShowLoadBackdrop(w);
         g_widgetMgr.m_loadingBar.Prepare(1);
         break;
     }
@@ -182,7 +172,7 @@ static const int kTextIdsCars[13] =
 // FUNCTION: 0x00077bc0
 // Puts the picture that was read in the place of the black, with a heading ("HAVE YOU DRIVEN ..") and the hint that belongs to
 // it. The picture's name is a kind of four letters and a number: GNRL (general), CARS, or anything else for a track.
-// m_rootNode must be read before the layers, these from g_widgetMgr.m_background and not through `w`, and m_picture set
+// m_rootNode must be read before the layer, this from g_widgetMgr.m_background and not through `w`, and m_picture set
 // before `pos`.
 void ShowLoadPicture()
 {
@@ -193,17 +183,7 @@ void ShowLoadPicture()
     w->Close();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     int layer = g_widgetMgr.m_background.m_layer;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_loadingShown = g_frontEndShared.m_loading;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = CB3BackgroundComponent::STYLE_STILL_PICTURE;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    w->BeginOpen(CB3BackgroundComponent::STYLE_STILL_PICTURE);
     CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
     CVec4 tint;                         // ONLY-MATCHING: unused, 16-aligns the stack
     tint = g_frontEndShared.m_white;

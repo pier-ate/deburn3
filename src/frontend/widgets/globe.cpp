@@ -169,8 +169,7 @@ static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base,
 // "m" for the region, and the same for the totals). They start invisible.
 bool CB3GlobeComponent::Prepare(int sel)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     SProfileRecord *profile;
     int parent = g_frontEndShared.m_spritePool.m_rootNode;
     m_sprite = g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
@@ -308,8 +307,7 @@ bool CB3GlobeComponent::Prepare(int sel)
 bool CB3GlobeComponent::Show()
 {
     int layer = m_layer;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_sprite = g_frontEndShared.m_spritePool.Alloc(g_frontEndShared.m_spritePool.m_rootNode, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {

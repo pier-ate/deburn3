@@ -55,8 +55,7 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
 bool CB3TextComponent::ShowText(bool wrap, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                                float height, float wrapWidth, int boxFlags, int withEffects)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
@@ -91,8 +90,7 @@ bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int 
 {
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_active) {
-        m_active = true;
-        m_0B = false;
+        CFeWidget::Prepare();
     }
     if (!m_text)
         m_text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);

@@ -710,8 +710,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         float width = kHelpPanelSize.x - 16.0f;
         int root = g_frontEndShared.m_spritePool.m_rootNode;
         {
-            g_widgetMgr.m_text.m_active = true;
-            g_widgetMgr.m_text.m_0B = false;
+            g_widgetMgr.m_text.CFeWidget::Prepare();
             int texture = g_frontEndShared.m_spritePool.m_rootNode;
             PanelTextBoxOffset();
             g_feTextBoxParams.lineGap = 1.0f;
@@ -828,8 +827,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         float width = kHelpPanelSize.x - 16.0f;
         int root = g_frontEndShared.m_spritePool.m_rootNode;
         {
-            g_widgetMgr.m_text.m_active = true;
-            g_widgetMgr.m_text.m_0B = false;
+            g_widgetMgr.m_text.CFeWidget::Prepare();
             int texture = g_frontEndShared.m_spritePool.m_rootNode;
             PanelTextBoxOffset();
             g_feTextBoxParams.lineGap = 1.0f;

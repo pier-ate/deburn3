@@ -16,24 +16,16 @@
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 #include "frontend/scrollbar.h"         // g_iconRects 0x005576B0: [0] is the unit rectangle
+#include "frontend/backgroundstart.h"
 #define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
 {
     CVec4 &tint = w->m_movieColour;
     int layer = w->m_layer;
-    int l1 = w->m_layer + 1;
     int l2 = w->m_layer + 2;
-    w->m_active = true;
-    w->m_0B = false;
     int texId = g_frontEndShared.m_spritePool.m_rootNode;
-    w->m_style = (char)mode;
-    w->m_loadingShown = g_frontEndShared.m_loading;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[l2].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[l1].mode = 8;
+    w->BeginOpen((char)mode);
     switch (mode) {
     case CB3BackgroundComponent::STYLE_BLACK:
     case CB3BackgroundComponent::STYLE_LOADING_SCREEN: {

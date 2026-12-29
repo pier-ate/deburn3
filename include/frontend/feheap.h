@@ -27,13 +27,21 @@ public:
         g_frontEndShared.m_widgets = this;
     }
 
+    // The common start of every widget's own opening method (Prepare, Open, Setup ..), inlined into each. The name is the
+    // PS2 prototype's (CB3MenuComponentBase::Prepare). Call it as CFeWidget::Prepare(): most widgets hide it.
+    void Prepare()
+    {
+        m_active = true;
+        m_0B = false;
+    }
+
     // A field of a derived widget by byte offset, for the screens that use widget fields without a name yet.
     template <class T> T &Raw(int offset) { return *(T *)((char *)this + offset); }
 
     CFeWidget *m_next;                  // +0x04
     short      m_layer;                 // +0x08
     bool       m_active;                // +0x0A
-    bool       m_0B;                    // +0x0B no reader found
+    bool       m_0B;                    // +0x0B only cleared, in Register and Prepare; no reader found
 };
 
 #endif

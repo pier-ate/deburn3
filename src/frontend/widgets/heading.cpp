@@ -730,8 +730,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
 {
     CONV_STACK_ASM(w);
     CONV_STACK_ASM(style);
-    w->m_active = true;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_style = (signed char)style;
     int layer = w->m_layer;

@@ -749,8 +749,7 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 // Opens an empty table: a root node under the front end's, empty item/sprite tables and a text buffer.
 void CB3PostEventComponent::Clear()
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CFeBlockList *blockList = &((CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode)->kids;
     CGt2dFrame *feRoot = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CFeBlock *block = FeBlockTake(blockList);

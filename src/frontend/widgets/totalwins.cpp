@@ -75,8 +75,7 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
 // the bar itself.
 bool CB3MultiplayerWinsComponent::Setup(const CVec2f *pos, const CVec2f *size)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     int layer = m_layer;
     m_pos = *pos;

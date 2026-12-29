@@ -42,8 +42,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     int layer = m_layer;
     m_list = list;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     Size() = CVec2(krThumbWidth, height);
     Origin() = *anchor - *pivot * Size();
     m_pos = -1;

@@ -307,8 +307,7 @@ bool CB3ProgressComponent::Open(int currentEntry)
 {
     CONV_STACK_THIS();
     m_current = currentEntry;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     UTF16 *text = AllocText(0x80);
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 3; col++) {

@@ -691,8 +691,7 @@ bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
 {
     float y = krPanelStartY;
     int root = g_frontEndShared.m_spritePool.m_rootNode;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_panel = panel;
     if (arg)

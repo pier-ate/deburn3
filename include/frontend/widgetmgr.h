@@ -315,6 +315,7 @@ public:
 
     void Init();                                            // 0xB95B0 (this EAX; src/frontend/widgets/rewardtext.cpp)
     bool Open(int mode);                                    // 0xB9620 (this on the stack)
+    void BeginOpen(char style);                             // inline, frontend/backgroundstart.h
     void Close();                                           // 0xBA990 (this EAX)
     void FadeTo(float target);                              // 0xB9D10 (this ESI)
     void Start(int mode);                                   // 0xB9C30 (this ESI)
@@ -334,7 +335,7 @@ public:
     bool   m_movieBoxPending;                        // +0x65
     bool   m_movieLoaded;                        // +0x66
     bool   m_movieStarted;                        // +0x67
-    bool   m_68;                        // +0x68 no reader found
+    bool   m_68;                        // +0x68 only cleared, when the background opens; no reader found
     char   m_style;                     // +0x69 STYLE_
     char   m_pad6A[6];
 };

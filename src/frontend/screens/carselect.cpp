@@ -80,6 +80,7 @@ static __forceinline void CarShowPageBack() { g_widgetMgr.m_carousel.BeginPageBa
 #include "frontend/flowscreens.h"
 #include "assets/idlist.h"
 #include "frontend/feheap.h"
+#include "frontend/backgroundstart.h"
 #include "audio/soundmgr.h"             // g_soundMgr.m_djMenuMode 0x00411BE4
 #include "audio/musicplayerdata.h"      // DJMENU_CARS
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
@@ -129,18 +130,7 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, boo
     s->m_canGoBack = canGoBack;
     CallSetScreenHeader(carClass, onlyCar);
     // The backdrop, with the picture behind the car.
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_BARS;
-    fader.m_fade = -1.0f;               // must be stored before m_fadeTime
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_BARS);
     g_widgetMgr.m_background.m_picture = 0;
     CarShowCopyVec4(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);

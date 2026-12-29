@@ -37,6 +37,7 @@ inline float UnplacedConstants189(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/helpbar.h"
+#include "frontend/backgroundstart.h"
 #include "camera/cartables.h"
 #include "core/valuedb.h"
 #include "core/textbank.h"
@@ -184,17 +185,7 @@ bool CB3CarAwardPage::Show(CgsID car, int colour, int headingStyle)
     g_widgetMgr.m_awardText.Setup(CB3MoviePage::KIND_CAR, carIndex);
     g_widgetMgr.m_heading.SetText(headingStyle, g_textBank->strings[titleId]);
 
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
-    g_widgetMgr.m_background.m_active = true;
-    g_widgetMgr.m_background.m_0B = false;
-    g_widgetMgr.m_background.m_style = CB3BackgroundComponent::STYLE_BARS;
-    g_widgetMgr.m_background.m_fade = -1.0f;
-    g_widgetMgr.m_background.m_fadeTime = -1.0f;
-    g_widgetMgr.m_background.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_BARS);
     g_widgetMgr.m_background.m_picture = 0;
     CopyVec4(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);

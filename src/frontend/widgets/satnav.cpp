@@ -1377,8 +1377,7 @@ bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
     CONV_STACK(kind);
     CONV_STACK(newRegion);
     CONV_STACK(start);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     int outlineLayer = m_layer + 5;
     int titleBarLayer = m_layer + 0xE;

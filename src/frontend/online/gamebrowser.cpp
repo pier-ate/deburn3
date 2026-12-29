@@ -399,8 +399,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(krListPosX, krGamesY);
         g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &m_table, false);
-        g_widgetMgr.m_tableSelect.m_active = true;
-        g_widgetMgr.m_tableSelect.m_0B = false;
+        g_widgetMgr.m_tableSelect.CFeWidget::Prepare();
         g_widgetMgr.m_tableSelect.m_list = &m_cursor;
         g_widgetMgr.m_tableSelect.m_shown = -1;
         g_widgetMgr.m_tableSelect.m_firstLine = 1;
@@ -560,8 +559,7 @@ static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) 
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
     int texture = g_frontEndShared.m_spritePool.m_rootNode;
-    g_widgetMgr.m_text.m_active = true;
-    g_widgetMgr.m_text.m_0B = false;
+    g_widgetMgr.m_text.CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.lineGap = 1.0f;

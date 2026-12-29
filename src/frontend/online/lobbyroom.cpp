@@ -682,8 +682,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     m_scroll = 0;
     CB3TableComponent &box = g_widgetMgr.m_table;
     int root = g_frontEndShared.m_spritePool.m_rootNode;
-    box.m_active = true;
-    box.m_0B = false;
+    box.CFeWidget::Prepare();
     box.m_flags = 1;
     box.m_headingPanel = 0;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, box.m_layer + 1);
@@ -702,8 +701,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     playerPos->count = ROWS;
     CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
     bar.m_list = playerPos;
-    bar.m_active = true;
-    bar.m_0B = false;
+    bar.CFeWidget::Prepare();
     bar.m_shown = -1;
     bar.m_firstLine = 0;
     bar.m_table = box.m_text;

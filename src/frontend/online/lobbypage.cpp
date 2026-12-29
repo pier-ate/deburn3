@@ -1118,8 +1118,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
     CPad *input = &g_pads[g_padOfPlayer1];
     if (!g_widgetMgr.m_tableSelect.m_active) {
         CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
-        g_widgetMgr.m_tableSelect.m_active = true;
-        w.m_0B = false;
+        w.CFeWidget::Prepare();
         w.m_list = &m_cursor;
         w.m_shown = -1;
         w.m_firstLine = 1;
@@ -2370,8 +2369,7 @@ void CB3OnlineLobbyPage::RebuildList()
             p[0] = cur;
             CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
             CFeSpriteDef *table = g_widgetMgr.m_table.m_text;
-            g_widgetMgr.m_tableSelect.m_active = true;
-            w.m_0B = false;
+            w.CFeWidget::Prepare();
             w.m_list = (CFeListPos *)p;
             w.m_shown = -1;
             w.m_firstLine = 1;

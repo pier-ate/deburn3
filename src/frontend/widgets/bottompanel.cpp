@@ -99,8 +99,7 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 bool CB3PromptBarComponent::Refresh()
 {
     int panelLayer = m_layer;
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *rootFrame = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     int frontLayer = panelLayer + 1;
     m_root = (CFeSpriteDef *)FeAddChildInline(rootFrame);

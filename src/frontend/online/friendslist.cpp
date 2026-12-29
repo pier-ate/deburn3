@@ -1735,9 +1735,8 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
     if (w->m_active)
         w->DoRelease();
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
-    w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     int layer = w->m_layer;
     int rowLayer = layer + 1;
     w->m_maxTextWidth = width;

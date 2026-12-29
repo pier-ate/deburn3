@@ -101,8 +101,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     CONV_STACK(button1);
     CONV_STACK(button2);
     CONV_STACK(answer);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     m_keepPrompts = keepPrompts;
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_mode = (char)prompt;

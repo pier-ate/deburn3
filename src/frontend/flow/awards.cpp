@@ -46,6 +46,7 @@
 #include "frontend/screenviews.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
+#include "frontend/backgroundstart.h"
 
 #include "app/feloader.h"
 #include "camera/cartables.h"
@@ -218,18 +219,7 @@ static __forceinline void BeginMovieScreen()
 static __forceinline void SetUpMovieBackground()
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_PATTERN;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[hi].mode = 0x10;
-    g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_PATTERN);
 }
 
 static __forceinline void StartMovieBackground(int movie)

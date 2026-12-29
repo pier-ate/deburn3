@@ -41,6 +41,7 @@ inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 #include "gamemodes/onlinemodeglobals.h"
 #include "audio/sfxplayer.h"
 #include "frontend/fecommon.h"
+#include "frontend/backgroundstart.h"
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4 };
 
@@ -61,23 +62,11 @@ struct CFeEventDef
 
 extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
 
-// CB3BackgroundComponent::Open (mode 7), written out. The two layers must be read from g_widgetMgr.m_background, not
-// through `fader`.
+// Opens the background with nothing in it.
 static __forceinline void FeFaderOpen7()
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_0B = false;
-    fader.m_68 = false;
-    fader.m_active = true;
-    fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_NOTHING);
 }
 
 // Fill in one menu entry each. Activate must use these helpers, and the order of the stores must stay.

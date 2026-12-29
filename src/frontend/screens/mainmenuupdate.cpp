@@ -33,6 +33,7 @@
 #include "frontend/flowscreens.h"
 #include "frontend/feheap.h"
 #include "frontend/femisc.h"
+#include "frontend/backgroundstart.h"
 #include "app/feloader.h"
 #include "core/conv.h"
 #include "cg1/wstring.h"
@@ -157,23 +158,11 @@ extern const int g_headlineHelpTextIds[];         // 0x0039DE18 mode 5: the seco
 extern const unsigned g_headlineCrashDamage[10];  // 0x0039DE4C
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the film, an EFeMovie)
 
-// Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as playvideo.cpp's
-// FeFaderBegin. The two layers must be read from g_widgetMgr.m_background, not through `fader`.
+// Opens the background in `style` (STYLE_), without its pictures.
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = *w;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = style;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    w->BeginOpen(style);
 }
 
 // FUNCTION: 0x000782f0 ?Play@CB3MoviePage@@QAE_NHH_N@Z

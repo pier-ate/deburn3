@@ -143,8 +143,7 @@ static __forceinline void BuildMilestoneTextsW(CB3RewardImageComponent *w)
 bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int kind)
 {
     BuildMilestoneTextsW(this);
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     CVec2 pos;
     // where it goes

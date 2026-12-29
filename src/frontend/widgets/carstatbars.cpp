@@ -242,8 +242,7 @@ static __forceinline CVec2 BarPlus(const CVec2 &t, const CVec2 &o)
 // `showLocked` they are shown for locked cars too.
 bool CB3CarStatsComponent::Open(bool showLocked)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_rootPos = (CFeSpriteDef *)BarAddChild(root);
     BarResetNode((CGt2dFrame *)m_rootPos);

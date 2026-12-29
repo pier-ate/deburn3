@@ -77,8 +77,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     int layer = w->m_layer;
     int textLayer = layer + 1;
     CTexture *bars = hud->Find("loading_bars");
-    w->m_active = true;
-    w->m_0B = false;
+    w->CFeWidget::Prepare();
     CFeSprite *head = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, textLayer);
     w->m_title = head;
     if (kind == TIP_TITLE_ONLY) {

@@ -84,6 +84,7 @@ static __forceinline void SetMaskItem(CMenuItem *item, const unsigned short *tex
 
 #include "frontend/drivermenu.h"        // FormatTextArgs
 #include "frontend/feheap.h"            // CFeWidget
+#include "frontend/backgroundstart.h"
 #include "game/racers.h"                // g_raceState
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
@@ -260,22 +261,10 @@ void CPostEventView::Init(bool slideIn, const unsigned short *list, int id)
         break;
     }
 
-    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    fader.m_active = true;
-    // Two separate reads, here and in this order.
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[hi].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
-    if (fader.m_loadingShown) {
-        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
-        fader.LayPattern();
+    g_widgetMgr.m_background.BeginOpen(CB3BackgroundComponent::STYLE_LOADING);
+    if (g_widgetMgr.m_background.m_loadingShown) {
+        g_widgetMgr.m_background.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
+        g_widgetMgr.m_background.LayPattern();
     }
 
     // The title, with "round n of m" filled in.

@@ -54,8 +54,7 @@ extern SVec2Init g_carArrowLeftUV1Data;  // 0x004073E0
 // Opens the choice with entry `index`. `mode` 0: the tracks of `region`, 1 and 2: its crash junctions. Called by OpenDetail 0x80730.
 bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_mode = mode;
     m_region = region;

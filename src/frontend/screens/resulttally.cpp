@@ -43,6 +43,7 @@
 #include "frontend/helpbar.h"
 #include "game/eventrequest.h"
 #include "frontend/frontendrequest.h"   // CRASHFACTOR_
+#include "frontend/backgroundstart.h"
 #include "core/textbank.h"
 
 // The file's own constants, in the game's order.
@@ -51,23 +52,13 @@ const float krScoreCountSeconds = 0.25f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
 
-// Restarts the full-screen fader in `style` on its two layers. The layers must be read from g_widgetMgr.m_background, not
-// through `w`.
+// Opens the background in `style` (STYLE_), without its pictures; returns its lowest layer, which must be read from
+// g_widgetMgr.m_background, not through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_background.m_layer;
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = style;
-    w->m_loadingShown = g_frontEndShared.m_loading;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    w->BeginOpen(style);
     return layer;
 }
 

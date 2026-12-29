@@ -156,8 +156,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 // must be reached by their full path, without pointers or references.
 bool CB3BuddyDisplayComponent::Prepare(int arg)
 {
-    m_active = true;
-    m_0B = false;
+    CFeWidget::Prepare();
     {
         char *buf = (char *)arg;
         for (int i = 0; i < 9; i++) {

@@ -358,8 +358,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
     CPad *nav = &g_pads[g_padOfPlayer1];
     CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
     if (!bar.m_active) {
-        bar.m_active = true;
-        bar.m_0B = false;
+        bar.CFeWidget::Prepare();
         bar.m_list = &m_nameList;
         bar.m_shown = -1;
         bar.m_firstLine = 1;

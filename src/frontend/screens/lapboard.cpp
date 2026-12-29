@@ -78,6 +78,7 @@ inline float UnplacedConstants237(float r) { return r * krWorstLapTime + r * krR
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);
 #include "frontend/drivermenu.h"        // FormatTextArgs
 #include "frontend/feheap.h"            // CFeWidget
+#include "frontend/backgroundstart.h"
 #include "game/racers.h"                // g_raceState
 
 // 0x89330 lays the board out.
@@ -199,18 +200,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
     g_widgetMgr.m_promptBar.Refresh();
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    // Two separate reads, in this order.
-    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
-    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
-    fader.m_loadingShown = g_frontEndShared.m_loading;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
-    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    fader.BeginOpen(CB3BackgroundComponent::STYLE_LOADING);
     if (fader.m_loadingShown) {
         fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();

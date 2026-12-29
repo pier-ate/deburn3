@@ -72,12 +72,7 @@ static __forceinline CVec4 MakeColour(float x, float y, float z, float w)
 // (+0x50, and +0x60 to begin again): 0, -1, -2, -3, so that each is one step behind the one before it.
 void CB3ConnectionAnimationComponent::Init()
 {
-    m_active = false;
-    m_0B = false;
-    m_layer = (short)g_frontEndShared.m_nextLayer;
-    g_frontEndShared.m_nextLayer += 2;
-    m_next = g_frontEndShared.m_widgets;
-    g_frontEndShared.m_widgets = this;
+    Register(2);
     m_colours[BLOCK_DARK] = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
     m_colours[BLOCK_LIT] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
     m_colours[BLOCK_DIM_1] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
