@@ -243,6 +243,8 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x4D130 | HUD | The boost messages' time is compared the wrong way round, so they never grow (UpdateBoostMessage, render/hudboostbar.cpp) | They stay at one size | 1 |
 | 0x5665F | HUD | The height of an award's title is worked out from the end of the stage (0.75 s), not of its own 0.2 s (AwardMessageSquashOut) | A small jump when an award goes; not looked at in the game | 1 |
 | 0x4D310 | HUD | A boost message whose time is up leaves the list before the loop goes on from it (MessagesUpdate) | The messages behind it stand still for one frame, hardly visible | 1 |
+| 0x73490 | Crash results, two players | The kinds of the multiplier rows are shared, but the pause before a heartbreaker is placed by each player's own count (QueueMultiplierRows) | When one player has a multiplier and the other a heartbreaker, the big picture of that multiplier may not appear; the amounts are right | 1 |
+| 0x7E660 | Loading a profile | A device error closes the message box and opens no other (ProcessLoadPageCardEvent), as at 0x7DBD0 and 0x7FC60 | The screen cannot be left; only with a faulty hard disk. Not tried | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
