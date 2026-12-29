@@ -35,7 +35,7 @@ inline float UnplacedConstants192(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "core/inobject.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
@@ -44,7 +44,7 @@ extern const float krBarTitleSlidePixels;  // 0x005707B0
 extern const float krBarTitleOutY;  // 0x005707EC
 
 // Show must call SetupFull through this helper: called directly, SetupFull takes its parameters in other registers.
-static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
+static __forceinline void SetupBackdrop(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
 {
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
@@ -89,7 +89,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     box.y = 0.0f;
     box.z = 0.0f;
     box.w = krBarTitleOutY + extra;
-    S004SetupFull(heading.m_backdrop, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
+    SetupBackdrop(heading.m_backdrop, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
 

@@ -190,7 +190,7 @@ public:
     char   m_pad291[3];
     SUiItemList m_outlineList;          // +0x294
     int    m_status[13];                // +0x2A4 per location
-    CVec2  m_trackPoints[5];            // +0x2D8 a CTrackInfo
+    CVec2  m_trackPoints[5];            // +0x2D8 a CTrackMapMarks
     int    m_shownEvent;                // +0x300 -1 = none
     int    m_locationEntries[12][12];   // +0x304 per location
     int    m_kindCounts[14];            // +0x544 events listed, per kind
@@ -273,10 +273,10 @@ struct SCrashEventPath
 
     CVec2 Position() const { return CVec2((float)x, (float)y); }    // must be called anew at every use (0xDB4E0)
 };
-// The path of a race event on the map.
-struct SEventPath { struct SUiItem *items; int count; };
+// The line that is drawn on the map for a location (assets/uipaths.h).
+struct SLocationPath { struct SUiItem *items; int count; };
 extern SCrashEventPath g_crashEventPaths[];        // 0x00419B90
-extern SEventPath g_eventPaths[];        // 0x0041A360
+extern SLocationPath g_locationPaths[];        // 0x0041A360
 extern float g_trackOutlineSides[];             // 0x0039F530 per track (const data in the game)
 
 typedef char CheckSize_CB3SatNavComponent[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];

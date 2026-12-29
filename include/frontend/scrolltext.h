@@ -26,7 +26,7 @@ public:
     char          m_pad0C[4];
     CVec2         m_origin;             // +0x10 the text sprite's starting position
     CFeSpriteDef *m_text;               // +0x18
-    CFeSpriteDef *m_clip;               // +0x1C clip/root node (freed with FeFreeRootSprite)
+    CFeSpriteDef *m_clip;               // +0x1C clip/root node (freed with FeFreeNode)
     CFeSpriteDef *m_frame;              // +0x20
     CFeSpriteDef *m_cursor;             // +0x24 highlight bar (allocated by PlaceCursor)
     float         m_cursorY;            // +0x28

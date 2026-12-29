@@ -71,6 +71,26 @@ struct CNetMsgHeader
     }
 };
 
+// NETMSGTYPE_PEERS: the other players' ids (-1 = none) and the ENatState (net/netsession.h) of the way to each.
+struct CNetMsgPeers : CNetMsgHeader
+{
+    int ids[8];                         // +0x10
+    int states[8];                      // +0x30
+
+    bool Receive(int *outIds, int *outStates);  // 0xFBCE0 (this EAX, outIds EDX, outStates ECX): false if it was read already
+};
+
+// NETMSGTYPE_SNAP_BLOCK: a piece of a block that is too large for one message, of variable length: the replay of the best crash,
+// which goes from one console to all others (gamemodes/onlinemode.cpp).
+struct CNetMsgData : CNetMsgHeader
+{
+    int  size;                          // +0x10
+    int  offset;                        // +0x14 the place of the piece in the block (the snapshot buffer)
+    char data[1];                       // +0x18
+
+    bool Receive(void *out);            // 0x104410 (this EAX, out EDX): false if it was read already
+};
+
 // The network clock: counts the game's steps on this console, 50 or 60 a second (game/gameobj.cpp). The consoles' clocks have nothing
 // in common; an event counts from CNetSession::m_clockBase. Most stamps are its low 16 bits, in which 0xFFFF means "none", so a
 // clock that stands there is sent as 0. Such stamps wrap: one below 0x5555 is newer than one above 0xAAAA (SeqDiff, or

@@ -80,7 +80,7 @@ static __declspec(noinline) void Call86B50(CB3PausePage *s) { s->UpdateEndSessio
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
 // esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank, &g_frontEndShared.m_strings.m_next };
+void *volatile g_eecEsc4[] = { &g_game.splitScreenStage, &g_textBank, &g_frontEndShared.m_strings.m_next };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {

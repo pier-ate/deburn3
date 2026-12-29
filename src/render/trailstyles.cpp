@@ -33,6 +33,6 @@ const float krTrailRangeB = StartValue(511.984375f);        // 0x00549248
 
 // The six types of flying sparks. The product with krUnitScale must stay: the game too fills the table in a start-up function
 // (0x261360).
-CTrailSparkDef g_trailDefs[6] = {                                // 0x00418EA0
+CTrailSparkDef g_trailSparkDefs[6] = {                                // 0x00418EA0
 #include "traildefs.inc"
 };

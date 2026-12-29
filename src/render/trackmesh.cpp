@@ -30,12 +30,12 @@
 #include "world/environment.h"            // g_environment
 #include "game/gameobj.h"                  // RwXbSetRenderStateOOL
 #include <math.h>
-#include "world/texanim.h"                 // g_graphicsManager.m_texAnimPhase
+#include "world/texanim.h"                 // g_graphicsManager.m_waterFrame
 #include "cg1/viewcamera.h"
 
 // The file's own constants, in the game's order.
 const float krLightVolumeScale = 0.75f;                                 // nothing in our source reads the first and the third
-const float krBlurDepthScale   = 16777200.0f;                           // the largest depth written, one step of 16 below 2^24
+const float krFarthestDepth   = 16777200.0f;                           // the largest depth written, one step of 16 below 2^24
 const float krLightVolumeFade  = 0.9f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -335,11 +335,11 @@ void CInstancedMesh::SetType(int *t)
 
 // FUNCTION: 0x00039d60
 // The states of the water's first pass (CMeshRenderer::RenderWater 0x1AD120): the surface at the far depth, without writing
-// depth, textured in screen space with the mirrored sky, which RenderWorldView has drawn into the 128x128 m_blurTextures[1].
+// depth, textured in screen space with the mirrored sky, which RenderWorldView has drawn into the 128x128 m_targetTextures[1].
 // The reflected meshes and SetWaterPassStates' pass come on top. Nothing blurs here, in spite of the name of the texture.
 void SetMirroredSkyPassStates()
 {
-    SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);
+    SConst4 blurConstants(krFarthestDepth, 0.0f, 0.5f, -0.5f);
     SConst4 shaderConstant = blurConstants;
     D3DDevice_SetVertexShaderConstant1(100, &shaderConstant);
     RwXbSetVertexShader(g_graphicsManager.m_mirroredSkyVS);
@@ -349,7 +349,7 @@ void SetMirroredSkyPassStates()
     RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
     RwXbSetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
     RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    g_rwXbStageTexture[0] = g_graphicsManager.m_blurTextures[1];
+    g_rwXbStageTexture[0] = g_graphicsManager.m_targetTextures[1];
     RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     RwXbSetStageState(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
@@ -371,7 +371,7 @@ void SetWaterPassStates()
     RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     RwXbSetVertexShader(g_graphicsManager.m_waterVS);
     RwXbSetPixelShader(g_graphicsManager.m_waterPS);
-    g_rwXbStageTexture[0] = (&g_graphicsManager.m_waterTextures[1])[g_graphicsManager.m_texAnimPhase];
+    g_rwXbStageTexture[0] = (&g_graphicsManager.m_waterTextures[1])[g_graphicsManager.m_waterFrame];
     RwXbSetStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
     RwXbSetStageState(0, D3DTSS_COLORSIGN, D3DTSIGN_RSIGNED | D3DTSIGN_GSIGNED | D3DTSIGN_BSIGNED);
     RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);

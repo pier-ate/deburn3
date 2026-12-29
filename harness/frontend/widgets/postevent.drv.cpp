@@ -7,7 +7,7 @@
 #include "frontend/fetext.h"
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "common/align.h"
 #include "render/graphicsmgr.h"
 

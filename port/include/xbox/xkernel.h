@@ -17,6 +17,7 @@ typedef struct _LAUNCH_DATA { BYTE Data[MAX_LAUNCH_DATA_SIZE]; } LAUNCH_DATA, *P
 DWORD WINAPI XLaunchNewImageA(LPCSTR lpImagePath, PLAUNCH_DATA pLaunchData);
 // the dashboard's pages (the first number of the launch data)
 #define XLD_LAUNCH_DASHBOARD_MEMORY 2
+#define XLD_LAUNCH_DASHBOARD_NETWORK_CONFIGURATION 6
 #define XLD_LAUNCH_DASHBOARD_NEW_ACCOUNT_SIGNUP 7
 #define XLD_LAUNCH_DASHBOARD_ONLINE_MENU 9
 

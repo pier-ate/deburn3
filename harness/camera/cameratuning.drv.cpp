@@ -33,7 +33,7 @@ extern const float g_k3B03EC;    // 0x003B03EC
 #include "race/flowrecord.h"
 #include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -53,7 +53,7 @@ int g_cameraBuffer;                 // 0x0047A134
 void CCameraBase::Construct() { g_sink = (int)this; }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 // esc691: CT_LOOKBASIS_REAL = CamLookAt 0xBFBE0 and LookBasis 0xBFB50 are the real bodies from
-// src/frontend/widgets/carstats.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
+// src/frontend/widgets/carview.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
 // locals (ptrescape g=T o=K).
 #define CT_LOOKBASIS_REAL
 #ifndef CT_LOOKBASIS_REAL

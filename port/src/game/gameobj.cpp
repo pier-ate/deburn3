@@ -17,7 +17,7 @@ void PortRenderOnlyFrame()
     if (g_frontEndShared.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_frontEndShared.m_spritePool)->Render(0, g_frontEndShared.m_numPools);
     g_eaTraxDisplay.Render();
-    RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;

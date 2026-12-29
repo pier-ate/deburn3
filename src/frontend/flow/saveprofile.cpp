@@ -26,7 +26,7 @@
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/nameentryflow.h"
+#include "frontend/savescreen.h"
 #include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/conv.h"
 

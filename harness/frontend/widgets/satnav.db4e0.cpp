@@ -22,7 +22,7 @@ extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, fl
     return a + (b - a) * t;
 }
 
-// c1x: GetTrackValue 0x158770 is the real tracktables.cpp body (satnav.camera002.cpp), GetEventCourse 0x158120 the real
+// c1x: GetStartFlagAngle 0x158770 is the real tracktables.cpp body (satnav.camera002.cpp), GetEventCourse 0x158120 the real
 // events.cpp one (satnav.d80e0.cpp).
 
 // 0x157A60: region = EAX, entry = ECX.

@@ -53,7 +53,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "cg1/buddyclient.h"
 void *volatile g_feEscapeB[] = { &g_frontEndShared.m_phase, &g_frontEndShared.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
-// 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with buttonsprite.cpp (match_m1), and so does its draw
+// 0xF24A0 CFeSpriteDef::SetupDirectionPad: the real body comes with buttonsprite.cpp (match_m1), and so does its draw
 // callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
 // DrawFeFlagBox's data (buttonsprite.cpp declares them; their own harness leaves them unresolved)

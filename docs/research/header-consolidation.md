@@ -145,7 +145,7 @@ Harness matches per subsystem:
 - **Game-mode headers.**
   - `gamemodes/moderules.h` and `gamemodes/racer.h` were folded into `gamemodes/gamemode.h`: one
     `CB3GameMode` with slots 57/63/64/65 in order, plus the racer slots.
-  - `hud/racestate.h` now holds only the player cars.
+  - `hud/playercars.h` now holds only the player cars.
 
 ### Sound: `CSoundMgr`
 
@@ -197,7 +197,7 @@ The types stay in `audio/soundparams.h`.
 - **Same objects under two names:**
   - `g_racerSlots` (gamemode.h) is `g_playerSlots` (vehicle/carentity.h), and its object is the
     `CCarEntity`;
-  - `hud/racestate.h`'s `CPlayerCar` overlaps `CCarEntity`;
+  - `hud/playercars.h`'s `CPlayerCar` overlaps `CCarEntity`;
   - `g_padDevices` is `g_game.input+0x98`;
   - `g_timeStep`/`g_timeNow` are `g_game` members (+0x705C/+0x7060).
 - **0x13B20 and the two app/mathcopies non-matches** (above).

@@ -10,10 +10,10 @@
 #include "cg1/fenode.h"
 #include "common/align.h"
 
-struct SC518Entry { unsigned short id, style; };
-extern SC518Entry g_c518Table[];
+struct SCreditLine { unsigned short id, style; };
+extern SCreditLine g_creditLines[];
 #define g_creditsMovieTime IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x4D4234
-void *volatile g_esc518[] = { &g_creditsMovieTime, &g_frontEndShared.m_spritePool.m_rootNode, g_c518Table };
+void *volatile g_esc518[] = { &g_creditsMovieTime, &g_frontEndShared.m_spritePool.m_rootNode, g_creditLines };
 
 // 0xC36F0 is the real function in src/ now (p480).
 // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) is the real body in src (esc76; FePlaceSideBySide 0xC40C0

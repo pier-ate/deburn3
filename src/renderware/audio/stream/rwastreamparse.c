@@ -102,7 +102,7 @@ RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header)
         header->substreams->format->numChannels == 2) {
         header->substreams->samplesPerBlock = 64;
         header->substreams->bytesPerBlock = 36;
-        header->substreams->pad18 = 4;
+        header->substreams->pieceSize = 4;
     }
     for (i = 0; i < header->numSubstreams; i++) {
         if (header->substreams[i].id.uuid) {

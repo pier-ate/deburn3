@@ -9,14 +9,9 @@ extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, unsigned fl
 // current camera and its memory functions under names of its own (g_rwCurrentCamera, g_onlineAlloc, g_onlineFree).
 extern "C" unsigned char rwEngineInstance[];   // 0x007592A0
 
-#pragma comment(linker, "/alternatename:?RwObjectRelease@@YAXH@Z=_RwCameraEndUpdate")          // 0x001D9280
 #pragma comment(linker, "/alternatename:_LightDraw=_RwXbDrawIndexedPrimitive")                 // 0x001D7D10
 #pragma comment(linker, "/alternatename:_RwXbDrawPrim=_RwXbDrawPrimitive")                     // 0x001D7D30
 #pragma comment(linker, "/alternatename:_RwXbDrawWithState=_RwXbDrawPrimitiveUP")              // 0x001D7D50
-#pragma comment(linker, "/alternatename:_RwEngineFunc_1DADC0=_RwEngineClose")                  // 0x001DADC0
-#pragma comment(linker, "/alternatename:_RwEngineFunc_1DAE20=_RwEngineTerm")                   // 0x001DAE20
-#pragma comment(linker, "/alternatename:_RwEngineFunc_1DD310=_RwFrameSetStaticPluginsSize")    // 0x001DD310
-#pragma comment(linker, "/alternatename:_RwEngineFunc_1ED200=_RpWorldPluginAttach")            // 0x001ED200
 
 #pragma comment(linker, "/alternatename:_GetOnlineMemHooks=_RwOsGetMemoryInterface")           // 0x001E0E00
 

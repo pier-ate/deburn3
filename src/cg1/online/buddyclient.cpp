@@ -98,7 +98,7 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
         bool *out = &temporary;        // IsTemp's body, inlined (the flag goes through memory)
         *out = BuddyRosterIsTemp(entry) == 1;
         if (temporary) {
-            BuddyApiSetFlags(m_ref, name, 2);
+            BuddyApiClearMarks(m_ref, name, 2);
             int result = BuddyTranslateError(BuddyApiRemove(m_ref, name));
             if (m_removeDone) {
                 m_removeDone(result == 0, m_removeUser);
@@ -152,7 +152,7 @@ int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date
         return ONLINEERROR_NOT_FOUND;
     int year, month, day, hour, minute, second;
     TagFieldGetDate(TagFieldFind(msg->m_text, "TIME"), &year, &month, &day, &hour, &minute,
-                    &second, NetTime());
+                    &second, NetTimeZoneOffset());
     _snprintf(date, 11, "%02d/%02d/%04d", day, month, year);
     TagFieldGetString(TagFieldFind(msg->m_text, "BODY"), text, 200, "Not Present");
     BuddyRosterFreeMsg(entry, index);

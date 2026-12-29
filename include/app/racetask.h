@@ -147,8 +147,8 @@ extern CB3World g_world;          // 0x0060EA00
 #define g_invViewWidth2 IN_OBJECT(g_graphicsManager, 0x1C0, float *)                // 0x004D6330
 #define g_boostEffectView2 IN_OBJECT(g_graphicsManager, 0x270, SBlurView *)  // 0x004D63E0
 
-void HudBeginBatch();                   // 0x001C72F0 (2D library)
-void HudEndBatch();                     // 0x001C6F30 (2D library)
+void Begin2D();                   // 0x001C72F0 (2D library)
+void End2D();                     // 0x001C6F30 (2D library)
 void DrawWorldTime();                   // 0x0001A590 (debug text "World Time %.5f")
 void DrawRaceMessages(CRacer *racer);   // 0x0001A1E0 (racer=EAX; countdown and race messages)
 

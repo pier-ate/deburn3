@@ -74,7 +74,7 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int film, int ca
     MovieScreenClearF();
     if (g_movieState != MOVIESTATE_CLOSED && g_movieState != MOVIESTATE_OPENING) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
     }
     MOVIESCREEN->m_fadeTime = krIntroMovieSeconds;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;

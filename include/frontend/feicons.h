@@ -52,7 +52,7 @@ enum EFeIcon
     FEICON_SMALL_CURVE      = 0x93      // "small_curve"
 };
 
-// The flags of a box (CFeSpriteDef::SetupText).
+// The flags of a box (CFeSpriteDef::SetupBox).
 enum
 {
     FEBOX_FILL       = 0x01,            // filled with the colour of boxes, or black with FEBOX_BLACK
@@ -141,7 +141,7 @@ struct CFeSpriteDef
     // 0xF9C00 (render/boxsprite): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
     // Not a text but a box; `flags` = FEBOX_ (render/boxsprite.cpp), `shadow` how far its shadow falls. The pointers must stay
     // before the two.
-    void SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags, float shadow);
+    void SetupBox(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags, float shadow);
     // 0x1C2790 text box (this=ESI, width=XMM6, seven stack arguments,
     // ret 0x1C): the text is wrapped at `width`. `params` is the 0x571DA0 block (CFeTextBoxParams in
     // frontend/online/terms.h), `drawKind` 0 plain, 1 with a shadow,
@@ -158,7 +158,7 @@ struct CFeSpriteDef
     void SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id);
     // 0xF24A0: this=EAX, pivot=ESI, anchor=EDI, flags on the stack
     // (ret 4). Clears the four bytes at +0x20 and sets one per flag bit.
-    void SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags);
+    void SetupDirectionPad(const CVec2 *anchor, const CVec2 *pivot, int flags);
 
     // 0x1C1B20 (2D library, render2d/sprites): lays out a string in `font`, `height` high, placed
     // at anchor - pivot * size. this=ESI, font=EAX, height=XMM2, the rest on the stack (ret 0x14).
@@ -172,7 +172,7 @@ struct CFeSpriteDef
     // pivot at +0x20/+0x28 and `data` at +0x30; draw callback 0x1C35B0. this on the stack,
     // size=EAX, pivot=ECX, then data, anchor and colour on the stack (ret 0x10).
     // The parameters must stay in this order.
-    void SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size);
+    void SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size);
 
     // 0x1C5E70 (render2d/moviesprite): a rectangle with a transition between two colours (four bytes r, g, b, a each), kept in
     // invSize. style: 0 = from left to right, 1 = from top to bottom (g_2dRectDraw). this, anchor, the colours and style on the
@@ -226,7 +226,7 @@ struct CFeButtonCtx
 #define g_feButtonTexture IN_OBJECT(g_carSlots, 0x66c, C2DTexture **)  // 0x00464684
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9410
 
-void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9CE0
+void DrawFeBoxSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9CE0
 
 
 // Sprite draw callbacks (render/listbar): bind an icon texture, then draw the textured quad

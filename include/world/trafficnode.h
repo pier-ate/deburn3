@@ -8,6 +8,7 @@
 #include "world/trafficsystem.h"
 #include "world/roadnet.h"
 #include "world/distancetable.h"
+#include "world/trafficlight.h"         // CTrafficPath
 #include "core/matrix.h"
 #include "traffic/trafficcar.h"
 
@@ -17,9 +18,8 @@ struct CMatrix3
     CVec4 row[3];
 };
 
-// The outlines of up to nine blocks of the track (0x1A4420), four edges each, with their ids and the count. The names with
-// "Driver" and "StreamUnit" are guesses.
-struct __declspec(align(16)) CDriverBatch
+// The outlines of up to nine blocks of the track (0x1A4420), four edges each, with their ids and the count.
+struct __declspec(align(16)) CBlockOutlines
 {
     char     m_pad000[0x7D0];
     CMatrix3 matrices[9];               // +0x7D0
@@ -49,25 +49,17 @@ struct CLaneEntry
 };
 #define g_laneEntries IN_OBJECT(g_world, 0x171ac, CLaneEntry (*)[])  // 0x00625BAC
 
-// The lane record of a traffic path (0x4C bytes, g_trafficPaths): the lane entries it uses.
-struct CPathLanes
-{
-    char          m_pad00[0x36];
-    unsigned char lane[0x13];           // +0x36
-    unsigned char numLanes;             // +0x49
-};
-
 // 0x001A1000 (car=ECX, type=EDX, exits=EDI, side=EBX, entry on the stack, ret 4): a random pick over the percentages of a lane entry.
 bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
 // 0x001A0B00 (this=ESI car, path=EAX, offset=EDX): set or clear the car's pending-link flag.
-void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
+void UpdateLaneLink(CTrafficPath *path, int offset, CTrafficCar *car);
 
 // 0x001A4420: copy a lighting block's outline into a batch (cdecl, three stack arguments).
 struct SStreamBlock;                    // world/worldstream.h
-void AddStreamUnitToCache(SStreamBlock *block, int id, CDriverBatch *batch);
+void AddBlockOutline(SStreamBlock *block, int id, CBlockOutlines *batch);
 
 // 0x001A4490 (pos=ECX, batch=ESI): id of the first block of the batch that pos (x, z) lies in, else -1.
-int FindStreamUnitAt(const float *pos, CDriverBatch *batch);
+int FindBlockAt(const float *pos, CBlockOutlines *batch);
 
 // The place of a traffic light's lamp (CTrafficData::glowPoints).
 struct CGlowPoint

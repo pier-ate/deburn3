@@ -103,7 +103,7 @@ void *volatile harness_escape_flare[] = { &s_flareBehind, &s_flareSizeX, &s_flar
 CScreenFlash g_screenFade;
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
-extern float g_flareGreenLift;
+extern float g_reflectedSunLift;
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
@@ -188,15 +188,15 @@ C2DTexture *g_2dBoundTexture;
 void *volatile g_escBoundTex = &g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc330: distinct sink addresses keep otherwise identical stand-ins apart: SetPalette = SetRenderTarget,
-// Set2DMode = Set2DTextureAddress and BeginEffectPass = PushEffectTarget = HudBeginBatch = HudEndBatch = Flush2D were each
+// Set2DMode = Set2DTextureAddress and BeginEffectPass = PushEffectTarget = Begin2D = End2D = Flush2D were each
 // folded to one address (tools/foldaudit.py FOLD/CALL/icf, 0x1891F0).
 static volatile int g_envFold[8];
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_sink = (int)palette + stage; g_fp(); }
 void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_envFold[0] = (int)target + (int)depth; g_fp(); }
 ULONG WINAPI D3DResource_Release(D3DResource *resource) { g_sink = (int)resource; g_fp(); return g_sink; }
 void PushEffectTarget() { g_envFold[1] = 0; g_fp(); }
-// esc676: HudBeginBatch = the real batch2d.cpp body (r2d6 case file).
-// esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: Begin2D = the real batch2d.cpp body (r2d6 case file).
+// esc676: End2D = the real batch2d.cpp body (r2d6 case file).
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 PIN_FUNC(D3DDevice_SetPalette);
 PIN_FUNC(D3DDevice_SetRenderTarget);

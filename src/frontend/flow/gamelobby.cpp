@@ -1,4 +1,4 @@
-// The menu flow's state for an online game's lobby (CB3OnlineLobbyState, fields in CLobbyFlowState): the lobby page, the car
+// The menu flow's state for an online game's lobby (CB3OnlineLobbyState): the lobby page, the car
 // choice, the game options, the statistics of a player or a report on him, and the start of the race.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -60,7 +60,7 @@ struct SLobbyRaceBlock
     int m_numPlayers;                   // +0x00 0x463B0C
     int m_pad04[24];                       // +0x04
     int m_ids[8][2];                    // +0x64 0x463B70 a CgsID per player
-    int m_raceArgs[8];                  // +0xA4 0x463BB0 the colour of each player's car
+    int m_carColours[8];                  // +0xA4 0x463BB0 the colour of each player's car
 };
 #define g_lobbyRace (*(SLobbyRaceBlock *)&g_numEventPlayers)
 
@@ -76,9 +76,9 @@ static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
     return r.id;
 }
 
-// A second function with PlayerCardResult's body, called for SCREEN_PLAYER_5. The original had two as well: the linker folded them
+// A second function with PlayerScreenResult's body, called for SCREEN_PLAYER_5. The original had two as well: the linker folded them
 // into the one at 0x6E060.
-void CLobbyFlowState::PlayerCardResult2(int result)
+void CB3OnlineLobbyState::PlayerScreenResult2(int result)
 {
     CONV_STACK_THIS();
     switch (result) {
@@ -91,7 +91,7 @@ void CLobbyFlowState::PlayerCardResult2(int result)
         g_netSession.m_lobby.GetGameParams(&scr->m_params);
         scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
         scr->m_paramsChanged = true;
-        m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+        m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
         scr->Open((int)info.m_name);
         break;
     }
@@ -102,12 +102,12 @@ CgsID PickRandomTrackB();                               // 0x9AC40 (CB3OnlineGam
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
 // Opens the lobby screen on the joined game's parameters. OnMessage must have it in each of its three arms.
-static __forceinline void OpenJoinedGame(CLobbyFlowState *st, CB3OnlineLobbyPage *scr, const SLobbyGameInfo &info)
+static __forceinline void OpenJoinedGame(CB3OnlineLobbyState *st, CB3OnlineLobbyPage *scr, const SLobbyGameInfo &info)
 {
     g_netSession.m_lobby.GetGameParams(&scr->m_params);
     scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
     scr->m_paramsChanged = true;
-    st->m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+    st->m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
     scr->Open((int)info.m_name);
 }
 
@@ -125,7 +125,7 @@ static __forceinline void FormatUserName(CUtf8Text name, UTF16 *dst, const UTF16
 void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CLobbyFlowState *st = reinterpret_cast<CLobbyFlowState *>(this);
+    CB3OnlineLobbyState *st = this;
     CB3OnlineLobbyPage *scr = LobbyScreen();
     switch (msg) {
     case STATEMSG_NOTIFY:
@@ -135,7 +135,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             if (g_frontEndShared.m_screen)
                 g_frontEndShared.Reset();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_GAMESHUT, 0.35f, 1.0f, false, 0.0f);
-            st->m_openScreen = CLobbyFlowState::SCREEN_MESSAGE;
+            st->m_openScreen = CB3OnlineLobbyState::SCREEN_MESSAGE;
             if (c == 0) {
                 g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_LOBBY_KICKED_FROM_ROOM, MSGBOX_OK);
             } else if (c == 1) {
@@ -149,23 +149,23 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             return;
         }
         switch (st->m_openScreen) {
-        case CLobbyFlowState::SCREEN_CAR:
+        case CB3OnlineLobbyState::SCREEN_CAR:
             st->ApplyCarResult(b);
             break;
-        case CLobbyFlowState::SCREEN_LOBBY:
+        case CB3OnlineLobbyState::SCREEN_LOBBY:
             st->HandleResult(b);
             break;
-        case CLobbyFlowState::SCREEN_GAME_OPTIONS:
+        case CB3OnlineLobbyState::SCREEN_GAME_OPTIONS:
             st->ApplyResult(b);
             break;
-        case CLobbyFlowState::SCREEN_MESSAGE:
+        case CB3OnlineLobbyState::SCREEN_MESSAGE:
             LobbyFlowBackToLobby(b);
             break;
-        case CLobbyFlowState::SCREEN_PLAYER:
-            st->PlayerCardResult(b);
+        case CB3OnlineLobbyState::SCREEN_PLAYER:
+            st->PlayerScreenResult(b);
             break;
-        case CLobbyFlowState::SCREEN_PLAYER_5:
-            st->PlayerCardResult2(b);
+        case CB3OnlineLobbyState::SCREEN_PLAYER_5:
+            st->PlayerScreenResult2(b);
             break;
         }
         break;
@@ -214,7 +214,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                     g_tourEvent = JoinId(rec.m_eventLo, rec.m_eventHi);
                     scr->Open((int)rec.m_name);
                     scr->m_gameInfoChanged = true;
-                    st->m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+                    st->m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
                 }
             } else if (prev->m_id == kMenuStateOnlineBuddies && *(CgsID *)g_lobbyRace.m_ids[0] != 0) {
                 OpenJoinedGame(st, scr, info);
@@ -222,7 +222,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 // Just joined: the player chooses a car first.
                 scr->m_seriesLock = (unsigned char)info.m_seriesLock;
                 scr->m_redTeamSeriesLock = (unsigned char)info.m_redTeamSeriesLock;
-                st->m_openScreen = CLobbyFlowState::SCREEN_CAR;
+                st->m_openScreen = CB3OnlineLobbyState::SCREEN_CAR;
                 scr->m_chooseTeam = true;
                 st->ShowLobbyCar();
             }
@@ -242,8 +242,8 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        if (st->m_openScreen != CLobbyFlowState::SCREEN_LOBBY && g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED) != 0) {
-            st->m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+        if (st->m_openScreen != CB3OnlineLobbyState::SCREEN_LOBBY && g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED) != 0) {
+            st->m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
             g_frontEndShared.CloseScreen();
             g_netSession.m_lobby.GetGameParams(&scr->m_params);
             scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
@@ -256,10 +256,10 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x0006d9c0 ?ApplyCarResult@CLobbyFlowState@@
+// FUNCTION: 0x0006d9c0 ?ApplyCarResult@CB3OnlineLobbyState@@
 // The car choice has ended: accept takes the chosen car and colour into the player's lobby parameters, back keeps the old
 // ones; both then open the lobby screen.
-void CLobbyFlowState::ApplyCarResult(int result)
+void CB3OnlineLobbyState::ApplyCarResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {
@@ -271,10 +271,10 @@ void CLobbyFlowState::ApplyCarResult(int result)
                 SLobbyGameInfo info;
                 g_netSession.m_lobby.GetGameInfo(&info);
                 scr->Open((int)info.m_name);
-                m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+                m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
             }
         } else {
-            m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+            m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
             CB3CarSelectPage *staged = &g_screenMgr.m_carSelect;
             g_onlineCarId = ((SCarId &)staged->m_car).lo;
             g_onlineCarIdHi = ((SCarId &)staged->m_car).hi;
@@ -295,10 +295,10 @@ void CLobbyFlowState::ApplyCarResult(int result)
 
 #define g_leaveLobbyPending IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 
-// FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@
+// FUNCTION: 0x0006dac0 ?HandleResult@CB3OnlineLobbyState@@
 // Acts on a result of the lobby screen: "done" starts the race, the rest open the next screen or state.
-// m_ids[0] / m_raceArgs[0] are this console's player; every access must go through g_lobbyRace.
-void CLobbyFlowState::HandleResult(int result)
+// m_ids[0] / m_carColours[0] are this console's player; every access must go through g_lobbyRace.
+void CB3OnlineLobbyState::HandleResult(int result)
 {
     switch (result) {
     case CFrontEndShared::RESULT_GAME_LEFT:
@@ -323,17 +323,17 @@ void CLobbyFlowState::HandleResult(int result)
                 g_lobbyRace.m_ids[0][0] = g_netSession.m_localPlayer.vehicleIdLow;
                 g_lobbyRace.m_ids[0][1] = g_netSession.m_localPlayer.vehicleIdHigh;
                 if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)
-                    g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;   // the colours of the two teams
+                    g_lobbyRace.m_carColours[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;   // the colours of the two teams
                 else
-                    g_lobbyRace.m_raceArgs[0] = g_netSession.m_localPlayer.carColour;
+                    g_lobbyRace.m_carColours[0] = g_netSession.m_localPlayer.carColour;
             } else {
                 int slot = found ? i : i + 1;
                 g_lobbyRace.m_ids[slot][0] = player->m_lobbyInfo.vehicleIdLow;
                 g_lobbyRace.m_ids[slot][1] = player->m_lobbyInfo.vehicleIdHigh;
                 if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)
-                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.onRedTeam ? 6 : 7;
+                    g_lobbyRace.m_carColours[slot] = player->m_lobbyInfo.onRedTeam ? 6 : 7;
                 else
-                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.carColour;
+                    g_lobbyRace.m_carColours[slot] = player->m_lobbyInfo.carColour;
             }
         }
         // Leaves the lobby's server: from here on the consoles talk to each other. Then starts the race.
@@ -349,7 +349,7 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     }
     case CFrontEndShared::RESULT_CHOOSE_CAR:
-        m_openScreen = CLobbyFlowState::SCREEN_CAR;
+        m_openScreen = CB3OnlineLobbyState::SCREEN_CAR;
         ShowLobbyCar();
         break;
     case CFrontEndShared::RESULT_KEYBOARD_DONE:
@@ -383,13 +383,13 @@ void CLobbyFlowState::HandleResult(int result)
 // FUNCTION: 0x0006dd70
 // The game options screen has ended: accept takes the changed settings over, back reads the player's parameters again; both then
 // open the lobby screen.
-void CLobbyFlowState::ApplyResult(int result)
+void CB3OnlineLobbyState::ApplyResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {
         if (result > CFrontEndShared::RESULT_DONE_2) {
             if (result == CFrontEndShared::RESULT_BACK) {
-                m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+                m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
                 g_netSession.m_lobby.GetGameParams(&scr->m_params);
                 scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
                 scr->m_paramsChanged = true;
@@ -399,7 +399,7 @@ void CLobbyFlowState::ApplyResult(int result)
             g_onlineRaceType = scr->m_gameInfo.m_mode;
             g_tourTrack = JoinId(scr->m_gameInfo.m_trackLo, scr->m_gameInfo.m_trackHi);
             g_tourEvent = JoinId(scr->m_gameInfo.m_eventLo, scr->m_gameInfo.m_eventHi);
-            m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+            m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
             scr->Open((int)scr->m_gameInfo.m_name);
             scr->m_gameInfoChanged = true;
         }
@@ -418,11 +418,11 @@ void LobbyFlowBackToLobby(int result)
 }
 
 
-// FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@
+// FUNCTION: 0x0006de50 ?ShowLobbyCar@CB3OnlineLobbyState@@
 // Picks the vehicle class the lobby game uses (any = 7, the host's, or a fixed one) and opens the car select screen on
 // it; when none of the class is unlocked, its first car is offered.
 // The car lookup must be written whole in each arm.
-void CLobbyFlowState::ShowLobbyCar()
+void CB3OnlineLobbyState::ShowLobbyCar()
 {
     SLobbyGameInfo info;
     int cls = 7;
@@ -455,12 +455,12 @@ void CLobbyFlowState::ShowLobbyCar()
             }
         } else if (g_netSession.IsGameOwner()) {
             cls = 7;
-            m_openScreen = CLobbyFlowState::SCREEN_CAR;
+            m_openScreen = CB3OnlineLobbyState::SCREEN_CAR;
         }
     } else {
         cls = lock - 2;
     }
-    m_openScreen = CLobbyFlowState::SCREEN_CAR;
+    m_openScreen = CB3OnlineLobbyState::SCREEN_CAR;
     g_tourSetup.cls[g_tourSetup.index] = g_listClassOfCategory[cls];
     // Does the player have a car of the class? If not, only its first car is offered. The host may choose any.
     CgsID onlyCar;                      // the only car that can be chosen, 0 = any
@@ -489,7 +489,7 @@ show:
 
 // FUNCTION: 0x0006e060
 // The report on a player or his statistics have ended: reads the game's info and parameters, then opens the lobby screen.
-void CLobbyFlowState::PlayerCardResult(int result)
+void CB3OnlineLobbyState::PlayerScreenResult(int result)
 {
     CONV_STACK_THIS();
     switch (result) {
@@ -502,7 +502,7 @@ void CLobbyFlowState::PlayerCardResult(int result)
         g_netSession.m_lobby.GetGameParams(&scr->m_params);
         scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
         scr->m_paramsChanged = true;
-        m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
+        m_openScreen = CB3OnlineLobbyState::SCREEN_LOBBY;
         scr->Open((int)info.m_name);
         break;
     }

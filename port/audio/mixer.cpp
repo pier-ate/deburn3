@@ -619,7 +619,7 @@ DWORD WINAPI HangWatch(void *arg)
                 fprintf(stderr, "deburn3:   [esp+%03X] %08lX\n", i * 4, w);
         }
         // $B3_HANGMEM=<va>:<bytes>[,<va>:<bytes>..] (hex va): those game-data ranges too, as dwords (the state a
-        // polling loop waits on; agent 46: the stream pool behind CCarUnlockScreen::Show's loop)
+        // polling loop waits on; agent 46: the stream pool behind CB3CarAwardPage::Show's loop)
         if (const char *m = getenv("B3_HANGMEM")) {
             for (const char *p = m; *p;) {
                 char *e;

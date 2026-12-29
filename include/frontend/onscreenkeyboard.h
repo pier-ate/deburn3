@@ -15,8 +15,8 @@ bool FeVec4Equal(const CVec4 &b, const CVec4 &a);   // 0xCD780 (a=EAX, b=ECX): t
 // A {row, column} pair that names a key of the keyboard. The special keys are listed at 0x3973C4.
 struct CFeIdPair
 {
-    int type;
-    int index;
+    int row;
+    int column;
     bool Is(CFeIdPair o) const;         // 0xCD7D0 (this=EAX, the pair by value on the stack, ret 8)
 };
 // Must stay ten separate objects, not an array or one struct.
@@ -80,15 +80,15 @@ public:
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
     // The pad's shortcuts, which press a special key without moving to it: left trigger = shift, right trigger = caps lock,
     // black = symbols, white = accents; SelectNext.. moves to the next key. All this=EAX.
-    void SelectShift();                              // 0xCDF80
+    void PressShift();                              // 0xCDF80
     bool Prepare();                              // 0xCD7F0 (this=ECX, kept)
     void SelectNextLeft();                              // 0xCE080
     void SelectNextRight();                              // 0xCE140
     void SelectNextUp();                              // 0xCE200
     void SelectNextDown();                              // 0xCE250
-    void SelectCapsLock();                             // 0xCDFC0 (this=EAX)
-    void SelectSymbols();                             // 0xCE000 (this=EAX)
-    void SelectAccents();                             // 0xCE040 (this=EAX)
+    void PressCapsLock();                             // 0xCDFC0 (this=EAX)
+    void PressSymbols();                             // 0xCE000 (this=EAX)
+    void PressAccents();                             // 0xCE040 (this=EAX)
     void SetAllowableCharacters(int textId);                     // 0xD0120 (this=ECX, textId=EAX)
     void MoveCursorRight();                              // 0xCFDE0 (this=EBX): one character on in the text
     void AddCharToString(unsigned short key);            // 0xCFA90 (this=ESI, key on the stack, ret 4): one key press of the text entry

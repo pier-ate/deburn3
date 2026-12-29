@@ -4,7 +4,7 @@
 #include "common/pin.h"
 #include "common/conv.h"
 #include "net/netsession.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "fx/fxtypes.h"
 #include "gamemodes/onlinemodeglobals.h"
 #include "game/racers.h"
@@ -108,7 +108,7 @@ int CrashScoreScale(int b, int a, int mode)
 }
 
 // 0x61E00: req=EBX, delta=EDI, a/b on the stack (ret 8).
-// esc399: the real body (src/frontend/loadscreen.cpp) with its callees' conventions (esc382).
+// esc399: the real body (src/frontend/raceresults.cpp) with its callees' conventions (esc382).
 SProfileRecord *g_profile;
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
@@ -134,8 +134,8 @@ void __stdcall FindNewAwards(CFrontEndRequest *req)
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)
 {
     CONV_STACK(a);
-    if (req->m_dirty) {
-        req->m_dirty = false;
+    if (req->m_creditPending) {
+        req->m_creditPending = false;
         SProfileRecord *profile = g_profile;
         AddCrashDamage(delta, profile, a, b);
         ApplyProfile(profile);

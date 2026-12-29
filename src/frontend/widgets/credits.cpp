@@ -64,7 +64,7 @@ const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants293(float r) { return r * krLongestText + r * krFullFade; }
 
-// FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
+// FeFreeNode (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -89,7 +89,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 
 // The lines: the number of the text, and in `style` CREDIT_ flags and in the low byte the kind of line (krCreditTextHeights
 // 0x396384, knCreditColours 0x3963B4).
-struct SC518Entry { unsigned short id, style; };
+struct SCreditLine { unsigned short id, style; };
 enum
 {
     CREDIT_KIND         = 0xFF,
@@ -101,7 +101,7 @@ enum
     CREDIT_FAST         = 0x8000        // they speed up
 };
 enum { CREDITKIND_LOGO = 10 };          // the lower byte: with TEXT_NONE a picture
-extern SC518Entry g_c518Table[];        // 0x003EB150
+extern SCreditLine g_creditLines[];        // 0x003EB150
 
 void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b);
 
@@ -223,7 +223,7 @@ void CB3CreditsComponent::Release()
 }
 
 // Moves a line up by `step` pixels, until it is out of sight.
-static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
+static __forceinline void CreditsScrollSprite(CFeSprite *s, float step)
 {
     if (s) {
         CVec2 p = s->pos - CVec2(0.0f, step);
@@ -234,7 +234,7 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
 }
 
 // Must stay a wrapper: a direct call from 0xC36F0 changes the registers of AddLine (0xC3E90), which 0xC3D00 calls.
-static __forceinline void C518AddNextLine(CB3CreditsComponent *w)
+static __forceinline void CreditsAddNextLine(CB3CreditsComponent *w)
 {
     AddNextCreditsLine(w);
 }
@@ -260,12 +260,12 @@ void CB3CreditsComponent::UpdateScroll(int arg)
             if (m_lineTime <= 0.0f)
                 m_lineTime = 0.0f;
         } else {
-            C518AddNextLine(this);
+            CreditsAddNextLine(this);
         }
         {
             float step = m_speed * dt;
             for (int i = 0; i < 32; i++)
-                C518ScrollSprite((CFeSprite *)m_sprites[i], step);
+                CreditsScrollSprite((CFeSprite *)m_sprites[i], step);
         }
         break;
     case STATE_HOLD:
@@ -328,9 +328,9 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
     CONV_STACK_ASM(w);      // ONLY-MATCHING: passes w on the stack
     int i = w->m_nextLine;
     if (i != -1) {
-        unsigned short style = g_c518Table[i].style;
+        unsigned short style = g_creditLines[i].style;
         unsigned kind = style & CREDIT_KIND;
-        CGt2dFrame *line = w->AddLine(style, g_c518Table[i].id);
+        CGt2dFrame *line = w->AddLine(style, g_creditLines[i].id);
         float height = krCreditTextHeights[kind] * krTextHeightShare;
         i = w->m_nextLine;
         if (i != -1) {
@@ -340,14 +340,14 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
                 w->m_targetSpeed = krSlowSpeed;
             }
             if (style & CREDIT_PAIR) {
-                style = g_c518Table[i].style;
-                int id = g_c518Table[i].id;
+                style = g_creditLines[i].style;
+                int id = g_creditLines[i].id;
                 FePlaceSideBySide(line, w->AddLine(style, id));
             }
             // the gap above the line after it
             i = w->m_nextLine;
             if (i != -1) {
-                unsigned short next = g_c518Table[i].style;
+                unsigned short next = g_creditLines[i].style;
                 unsigned long nextKind = next & CREDIT_KIND;
                 if (nextKind == 2) {
                     height += krKind2Gap;
@@ -428,7 +428,7 @@ void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b)
     b->pos = CVec2(half + 16.0f, b->pos.y);
 }
 
-SC518Entry g_c518Table[706] = {                          // 0x003EB150
+SCreditLine g_creditLines[706] = {                          // 0x003EB150
 #include "menutextids.inc"
 };
 #include "core/startvalue.h"

@@ -80,7 +80,7 @@ static void ObjectInitialize(RwaObject *object, RwaClass *cls, RwUInt32 flags, R
             rwLinkListInitialize(&getPin[i].connections);
         }
     }
-    if (object->flags & rwaOBJECTFLAGUSERWORD) {
+    if (object->flags & rwaOBJECTFLAGREFCOUNT) {
         *(RwUInt32 *)RwaObjectGetEnd(object) = 0;
     }
     rwLinkListInitialize(&object->children);
@@ -242,7 +242,7 @@ RwUInt32 _rwaObjectGetSize(RwaClass *cls, RwUInt32 flags, RwUInt32 *offset)
     } else {
         *offset = 0;
     }
-    if (flags & rwaOBJECTFLAGUSERWORD) {
+    if (flags & rwaOBJECTFLAGREFCOUNT) {
         size += sizeof(RwUInt32);
     }
     if (flags & rwaOBJECTFLAGPINS) {
@@ -317,7 +317,7 @@ RwaObject *RwaObjectCreate(RwaClass *cls, RwaObject *parent, RwUInt32 flags, voi
     RwUInt32   size;
     RwUInt8    buffer[rwaOBJECTPARAMSBUFFER];
 
-    flags &= rwaOBJECTFLAGPINS | rwaOBJECTFLAGUSERWORD | rwaOBJECTFLAG4;
+    flags &= rwaOBJECTFLAGPINS | rwaOBJECTFLAGREFCOUNT | rwaOBJECTFLAG4;
     if (rootObject) {
         if (!parent) {
             parent = rootObject;

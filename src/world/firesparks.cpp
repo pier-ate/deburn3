@@ -30,7 +30,7 @@ struct SGravity
 
 // FUNCTION: 0x0018af90
 // Moves the five sparks (SFxFireSys::m_sparks) for one frame (gravity applied after the step). Each one that is alive leaves trails of
-// the three kinds in g_sparkKinds (they index g_fxSteamKinds, fx/effectsmanager.h). `life` is in seconds left and starts at 1; the trails
+// the three kinds in g_sparkKinds (they index g_fxParticleKinds, fx/effectsmanager.h). `life` is in seconds left and starts at 1; the trails
 // have fewer and fainter puffs in the last 0.8 s. The road does not stop them. `vel *= dt` must stay a step of its own.
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {

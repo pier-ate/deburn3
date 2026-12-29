@@ -123,14 +123,14 @@ void ShowDiscError(int error, int user)
         D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
         g_graphicsManager.m_feClearedFlag = true;
         g_graphicsManager.StartView(0);
-        HudBeginBatch();
+        Begin2D();
         Set2DMode(0);
         DrawFontString(g_graphicsManager.m_font, line1, DiscErrorCentreX(line1), 200.0f, kThirty, &colour.x);
         DrawFontString(g_graphicsManager.m_font, line2, DiscErrorCentreX(line2), 240.0f, kThirty, &colour.x);
         if (g_2dBatchCount > 0)
             Flush2D();
-        HudEndBatch();
-        RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
+        End2D();
+        RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
         g_graphicsManager.m_currentView = 0;
         g_graphicsManager.m_currentBlurView = 0;
         g_graphicsManager.m_feClearedFlag = false;

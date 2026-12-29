@@ -61,8 +61,8 @@ CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 
 // Members of g_gameData (CB3GameData, world/eventdata.h): which cars and which traffic are loaded beside the event's own data. Start
 // sets them to "none"; only a single race, of one or two players, chooses others (Configure).
-#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540 m_value, 3 = no shared set of traffic
-#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C m_rivalSet, 9 = no set of rivals
+#define g_trafficSet IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540 m_value, 3 = no shared set of traffic
+#define g_rivalSet IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C m_rivalSet, 9 = no set of rivals
 #define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B m_sharedTraffic
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_firstSeriesStage IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B no player: the stage of the series to start with, always 0
@@ -126,8 +126,8 @@ const CgsID kStateLoading = 0x94413FA737AAA797ui64;    // "MFS_LOADINGS"
 // Build the race set-up for the requested mode, give it the cars, and start loading.
 void CEventRequest::Start()
 {
-    g_gameDataKind = 9;
-    g_gameDataValue = 3;
+    g_rivalSet = 9;
+    g_trafficSet = 3;
     g_sharedTraffic = false;
     CStageBase *setup;
     switch (m_mode) {
@@ -239,15 +239,15 @@ SEventEntry *FindEvent(const SEventKey *key)
 }
 
 // One type for two records, because the game reads the request's m_series (+0x118) and m_stages (+0x12C) as one table of pointers:
-// [0] is the event itself (CSeriesInfo, track/series.h), [5 + n] its stage n (CSeriesStage).
+// [0] is the event itself (CChallengeInfo, track/series.h), [5 + n] its stage n (CChallengeStage).
 struct SStageRec
 {
     CgsID track;                        // +0x00 the stage's track; of the event itself its id: the class or the car that it is driven with
-    CgsID event;                        // +0x08 the event (CSeriesStage::event)
+    CgsID event;                        // +0x08 the event (CChallengeStage::event)
     char  pad10[0x14 - 0x10];
     int   kind;                         // +0x14
     char  pad18[0x30 - 0x18];
-    int   f30;                          // +0x30 in the first record, the event's CSeriesInfo: its type (8 = face-off)
+    int   f30;                          // +0x30 in the first record, the event's CChallengeInfo: its type (8 = face-off)
 };
 
 // One car of an event's record in Data/stagehed.bin, six of which stand at its start (stride 0x98): the player's, then the opponents'.
@@ -524,7 +524,7 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
         }
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_SINGLE_RACE]);
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
-                             request->WorldEnvValue(), true);
+                             request->TrafficSet(), true);
         break;
     case SINGLE_BURNING_LAP:
         g_onePlayerStage.mode = &g_burningLapLogic;
@@ -583,7 +583,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
         data->track = request->m_track;
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_SINGLE_RACE]);
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
-                             request->WorldEnvValue(), true);
+                             request->TrafficSet(), true);
         break;
     case MULTI_ROAD_RAGE:
         g_splitScreenStage.mode = &g_roadRage2PLogic;

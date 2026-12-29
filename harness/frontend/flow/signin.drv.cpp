@@ -123,14 +123,14 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool b)
     return true;
 }
 
-void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state);
-void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state);
-void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state);
-void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state);
-void FlowState170_Mode4(int result);
-void FlowState170_Mode5(int result);
-void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state);
-void FlowState170_Mode7(int result);
+void SignInConnectingResult(int result, CB3OnlineLoginToLobbyState *state);
+void __stdcall SignInAccountResult(int result, CB3OnlineLoginToLobbyState *state);
+void SignInTermsResult(int result, CB3OnlineLoginToLobbyState *state);
+void SignInLoginFailedResult(int result, CB3OnlineLoginToLobbyState *state);
+void SignInLinkErrorResult(int result);
+void SignInLobbyErrorResult(int result);
+void SignInUploadResult(int result, CB3OnlineLoginToLobbyState *state);
+void SignInLobbiesResult(int result);
 
 void CB3OnlineConnectingPage::Update() {}
 void CB3OnlineConnectingPage::Release() {}
@@ -138,7 +138,7 @@ void CB3OnlineSignInPage::Update() {}
 void CB3OnlineSignInPage::Release() {}
 
 // 0x96120: this=EBX (kept), calls out, aligned frame.
-bool CB3OnlineConnectingPage::Activate2()
+bool CB3OnlineConnectingPage::ActivateConnecting()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -160,14 +160,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     CB3OnlineLoginToLobbyState *s = &g_state630;
     switch (sel) {
     case 8: g_stateP->OnMessage(b, 0, g_sink[0], g_sink[1]); break;
-    case 0: FlowState170_Mode0(b, s); break;
-    case 1: FlowState170_Mode1(b, s); break;
-    case 2: FlowState170_Mode2(b, s); break;
-    case 3: FlowState170_Mode3(b, s); break;
-    case 4: FlowState170_Mode4(b); break;
-    case 5: FlowState170_Mode5(b); break;
-    case 6: FlowState170_Mode6(b, s); break;
-    case 7: FlowState170_Mode7(b); break;
+    case 0: SignInConnectingResult(b, s); break;
+    case 1: SignInAccountResult(b, s); break;
+    case 2: SignInTermsResult(b, s); break;
+    case 3: SignInLoginFailedResult(b, s); break;
+    case 4: SignInLinkErrorResult(b); break;
+    case 5: SignInLobbyErrorResult(b); break;
+    case 6: SignInUploadResult(b, s); break;
+    case 7: SignInLobbiesResult(b); break;
     }
 }
 // SetState/FindState stand-ins shared with flow/training.

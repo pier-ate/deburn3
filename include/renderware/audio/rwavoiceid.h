@@ -74,8 +74,8 @@ extern const RwUUID rwaUUIDVoiceSetSendLevel;
 // GLOBAL: 0x0036DE8C
 extern const RwUUID rwaUUIDVoiceGetSendLevel;
 // GLOBAL: 0x0036DE9C
-extern const RwUUID rwaUUIDVoiceSetOutput;
+extern const RwUUID rwaUUIDVoiceSetMixLevels;
 // GLOBAL: 0x0036DEAC
-extern const RwUUID rwaUUIDVoiceGetOutput;
+extern const RwUUID rwaUUIDVoiceGetMixLevels;
 
 #endif

@@ -33,6 +33,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, int id)
     CVec2 pivot(x, x), anchor(y, x);
     g_spr[id].SetupButton(&anchor, &pivot, id);
     g_spr[1].SetupButton(&anchor, &pivot, 3);
-    g_spr[2].SetupFlagBox(&anchor, &pivot, id);         // 0xD46EC
+    g_spr[2].SetupDirectionPad(&anchor, &pivot, id);         // 0xD46EC
     InitFeGlyphUvs();
 }

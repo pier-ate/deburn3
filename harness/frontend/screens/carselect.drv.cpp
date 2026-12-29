@@ -192,7 +192,7 @@ bool CB3PromptBarComponent::Refresh()
 }
 // 0xBFCB0: this=EBX, a=AL, b=CL, caller-pop. esc366 tried the moviegains EBX recipe (esc328): this stayed on the
 // stack (ret 4) and 0x717B0 unchanged (435): reverted; the caller's EBX holds its own object here
-// w49t: moviegains.drv.cpp's recipe (esc328): two locals live across the calls take ESI/EDI, so `this` (used after
+// w49t: caraward.drv.cpp's recipe (esc328): two locals live across the calls take ESI/EDI, so `this` (used after
 // every call, never written) arrives in EBX like the game.
 bool CB3CarViewComponent::Prepare(bool a, char b)
 {

@@ -602,61 +602,61 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
 // reads the record of a game: its settings, COUNT players and NUMPART parts (nobody checks that they fit the arrays of 8 and
 // 2). Without SESS the session's name is made of the first two players and WHEN
 // FUNCTION: 0x00216810 _LobbyApiGameDecode
-void LobbyApiGameDecode(LobbyApiGameT *pRoom, const char *pRecord)
+void LobbyApiGameDecode(LobbyApiGameT *pGame, const char *pRecord)
 {
     char aName[32];
     const char *pSess;
     int i;
 
-    memset(pRoom, 0, sizeof(*pRoom));
-    pRoom->iIdent = TagFieldGetNumber(TagFieldFind(pRecord, "IDENT"), -1);
-    TagFieldGetString(TagFieldFind(pRecord, "NAME"), pRoom->aName, sizeof(pRoom->aName), "");
-    TagFieldGetString(TagFieldFind(pRecord, "SELF"), pRoom->aSelf, sizeof(pRoom->aSelf), "");
-    TagFieldGetString(TagFieldFind(pRecord, "HOST"), pRoom->aHost, sizeof(pRoom->aHost), "");
-    TagFieldGetString(TagFieldFind(pRecord, "PARAMS"), pRoom->aParams, sizeof(pRoom->aParams), "");
-    pRoom->iRoom = TagFieldGetNumber(TagFieldFind(pRecord, "ROOM"), 0);
-    pRoom->iCustFlags = TagFieldGetNumber(TagFieldFind(pRecord, "CUSTFLAGS"), 0);
-    pRoom->iSysFlags = TagFieldGetNumber(TagFieldFind(pRecord, "SYSFLAGS"), 0);
-    pRoom->iCount = TagFieldGetNumber(TagFieldFind(pRecord, "COUNT"), 0);
-    pRoom->iMinSize = TagFieldGetNumber(TagFieldFind(pRecord, "MINSIZE"), 0);
-    pRoom->iMaxSize = TagFieldGetNumber(TagFieldFind(pRecord, "MAXSIZE"), 0);
-    pRoom->iNumPart = TagFieldGetNumber(TagFieldFind(pRecord, "NUMPART"), 0);
-    pRoom->iSeed = TagFieldGetNumber(TagFieldFind(pRecord, "SEED"), 0);
-    pRoom->uWhen = TagFieldGetTime(TagFieldFind(pRecord, "WHEN"), 0);
-    TagFieldGetString(TagFieldFind(pRecord, "AUTH"), pRoom->aAuth, sizeof(pRoom->aAuth), "");
-    for (i = 0; i < pRoom->iCount; i++)
+    memset(pGame, 0, sizeof(*pGame));
+    pGame->iIdent = TagFieldGetNumber(TagFieldFind(pRecord, "IDENT"), -1);
+    TagFieldGetString(TagFieldFind(pRecord, "NAME"), pGame->aName, sizeof(pGame->aName), "");
+    TagFieldGetString(TagFieldFind(pRecord, "SELF"), pGame->aSelf, sizeof(pGame->aSelf), "");
+    TagFieldGetString(TagFieldFind(pRecord, "HOST"), pGame->aHost, sizeof(pGame->aHost), "");
+    TagFieldGetString(TagFieldFind(pRecord, "PARAMS"), pGame->aParams, sizeof(pGame->aParams), "");
+    pGame->iRoom = TagFieldGetNumber(TagFieldFind(pRecord, "ROOM"), 0);
+    pGame->iCustFlags = TagFieldGetNumber(TagFieldFind(pRecord, "CUSTFLAGS"), 0);
+    pGame->iSysFlags = TagFieldGetNumber(TagFieldFind(pRecord, "SYSFLAGS"), 0);
+    pGame->iCount = TagFieldGetNumber(TagFieldFind(pRecord, "COUNT"), 0);
+    pGame->iMinSize = TagFieldGetNumber(TagFieldFind(pRecord, "MINSIZE"), 0);
+    pGame->iMaxSize = TagFieldGetNumber(TagFieldFind(pRecord, "MAXSIZE"), 0);
+    pGame->iNumPart = TagFieldGetNumber(TagFieldFind(pRecord, "NUMPART"), 0);
+    pGame->iSeed = TagFieldGetNumber(TagFieldFind(pRecord, "SEED"), 0);
+    pGame->uWhen = TagFieldGetTime(TagFieldFind(pRecord, "WHEN"), 0);
+    TagFieldGetString(TagFieldFind(pRecord, "AUTH"), pGame->aAuth, sizeof(pGame->aAuth), "");
+    for (i = 0; i < pGame->iCount; i++)
     {
         sprintf(aName, "OPID%d", i);
-        pRoom->aOpp[i].iId = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
+        pGame->aOpp[i].iId = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
         sprintf(aName, "OPPO%d", i);
-        TagFieldGetString(TagFieldFind(pRecord, aName), pRoom->aOpp[i].aName, sizeof(pRoom->aOpp[i].aName), "");
+        TagFieldGetString(TagFieldFind(pRecord, aName), pGame->aOpp[i].aName, sizeof(pGame->aOpp[i].aName), "");
         sprintf(aName, "ADDR%d", i);
-        pRoom->aOpp[i].uAddr = TagFieldGetAddress(TagFieldFind(pRecord, aName), 0);
+        pGame->aOpp[i].uAddr = TagFieldGetAddress(TagFieldFind(pRecord, aName), 0);
         sprintf(aName, "LADDR%d", i);
-        pRoom->aOpp[i].uLAddr = TagFieldGetAddress(TagFieldFind(pRecord, aName), 0);
+        pGame->aOpp[i].uLAddr = TagFieldGetAddress(TagFieldFind(pRecord, aName), 0);
         sprintf(aName, "MADDR%d", i);
-        TagFieldGetString(TagFieldFind(pRecord, aName), pRoom->aOpp[i].aMAddr, sizeof(pRoom->aOpp[i].aMAddr), "");
+        TagFieldGetString(TagFieldFind(pRecord, aName), pGame->aOpp[i].aMAddr, sizeof(pGame->aOpp[i].aMAddr), "");
         sprintf(aName, "OPPART%d", i);
-        pRoom->aOpp[i].iPart = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
+        pGame->aOpp[i].iPart = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
         sprintf(aName, "OPPARAM%d", i);
-        TagFieldGetString(TagFieldFind(pRecord, aName), pRoom->aOpp[i].aParam, sizeof(pRoom->aOpp[i].aParam), "");
+        TagFieldGetString(TagFieldFind(pRecord, aName), pGame->aOpp[i].aParam, sizeof(pGame->aOpp[i].aParam), "");
         sprintf(aName, "OPFLAG%d", i);
-        pRoom->aOpp[i].iFlag = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
+        pGame->aOpp[i].iFlag = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
     }
-    for (i = 0; i < pRoom->iNumPart; i++)
+    for (i = 0; i < pGame->iNumPart; i++)
     {
         sprintf(aName, "PARTSIZE%d", i);
-        pRoom->aPart[i].iSize = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
+        pGame->aPart[i].iSize = TagFieldGetNumber(TagFieldFind(pRecord, aName), 0);
         sprintf(aName, "PARTPARAMS%d", i);
-        TagFieldGetString(TagFieldFind(pRecord, aName), pRoom->aPart[i].aParams, sizeof(pRoom->aPart[i].aParams), 0);
+        TagFieldGetString(TagFieldFind(pRecord, aName), pGame->aPart[i].aParams, sizeof(pGame->aPart[i].aParams), 0);
     }
     pSess = TagFieldFind(pRecord, "SESS");
     if (pSess != 0)
     {
-        TagFieldGetString(pSess, pRoom->aSess, sizeof(pRoom->aSess), "");
+        TagFieldGetString(pSess, pGame->aSess, sizeof(pGame->aSess), "");
         return;
     }
-    sprintf(pRoom->aSess, "%s-%s-%08x", pRoom->aOpp[0].aName, pRoom->aOpp[1].aName, pRoom->uWhen);
+    sprintf(pGame->aSess, "%s-%s-%08x", pGame->aOpp[0].aName, pGame->aOpp[1].aName, pGame->uWhen);
 }
 
 // FUNCTION: 0x00216C90 _LobbyApiExpandColor (9-bit RGB, 3 bits each, 0 = white, into R G B 0xFF)
@@ -807,7 +807,7 @@ int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallb
     int iResult = 0;
 
     pApi->iPort = iPort;
-    pApi->iPort2 = iPort;
+    pApi->iRedirPort = iPort;
     pApi->uServAddr = 0;
     pApi->iConnectTimeout = iTimeout;
     do
@@ -881,7 +881,7 @@ void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
     pUser->iMode = TagFieldGetNumber(TagFieldFind(pRecord, "MD"), 0);
     pUser->iWT = TagFieldGetNumber(TagFieldFind(pRecord, "WT"), -1);
     pUser->iWI = TagFieldGetNumber(TagFieldFind(pRecord, "WI"), -1);
-    pUser->iRoom = TagFieldGetNumber(TagFieldFind(pRecord, "R"), 0);
+    pUser->iRank = TagFieldGetNumber(TagFieldFind(pRecord, "R"), 0);
     for (i = 0; i < 4; i++)
     {
         TagFieldGetListItem(TagFieldFind(pRecord, "US"), pUser->aUS[i], sizeof(pUser->aUS[i]), "", i, ',');
@@ -939,12 +939,12 @@ void LobbyApiUpdate(LobbyApiT *pApi)
         ProtoAriesDisconnect(pProto);
         if (bSecure && ProtoAriesStatus(pApi->pProto, 'cryp') == 0)
         {
-            ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iPort2 + 1);
+            ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iRedirPort + 1);
             ProtoAriesSecure(pApi->pProto, 1);
         }
         else
         {
-            ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iPort2);
+            ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iRedirPort);
         }
         pApi->iState = 'rdir';
         pApi->iDeadline = NetTick(pApi->pProto) + pApi->iConnectTimeout;

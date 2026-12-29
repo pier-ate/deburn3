@@ -9,10 +9,10 @@
 static void (*volatile g_pgClob)();
 static volatile int g_pgSink[16];
 
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_pgSink[0] = (int)this; g_pgClob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_pgSink[11] = (int)this; g_pgClob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_pgSink[1] = (int)this; g_pgClob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_pgSink[2] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_pgSink[0] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_pgSink[11] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_pgSink[1] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_pgSink[2] = (int)this; g_pgClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_pgSink[3] = (int)this; g_pgClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_pgSink[4] = (int)this; g_pgClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_pgSink[5] = (int)this; g_pgClob(); }
@@ -23,7 +23,7 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_pgSink[7] = (int)this;
     g_pgClob();
-    g_pgSink[8] = page.type + page.index;
+    g_pgSink[8] = page.row + page.column;
 }
 void CSfxPlayer::PlayKbMove() { g_pgSink[9] = (int)this; g_pgClob(); }
 void CSfxPlayer::PlayKbSelect() { g_pgSink[10] = (int)this; g_pgClob(); }

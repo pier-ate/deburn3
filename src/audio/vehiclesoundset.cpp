@@ -58,7 +58,7 @@ inline float UnplacedConstants402(float r) { return r * krSoundSetSilence + r * 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
 #include <stdlib.h>
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 #include "game/racers.h"
@@ -418,7 +418,7 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float turb
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         switch (m_cfg->groups[i].kind & 0xF) {
         case LAYER_CHANNEL:
-            ((const SBalance *)out[i])->PlaceEmitter((SVoice *)m_channels[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
+            ((const SEngineVoiceLevels *)out[i])->PlaceEmitter((CPlayerChannel *)m_channels[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
             break;
         case LAYER_FILTER:
             UpdateEngineDsp((const SDspSettings *)out[i], dspCount);

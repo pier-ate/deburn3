@@ -19,7 +19,7 @@ struct SDspFilterSlot
     int        m_mixer;                 // +0x68
     int        m_levels;                // +0x6C takes the channel levels of m_voice
     int        m_channel;               // +0x70 its channel
-    int Create(int index, void *effects, int id, int idArg);   // 0x00152800 (this=ECX, index=EAX, id=EDI, effects=EBX, ret 4)
+    int Create(int index, void *effects, int outputBin, int inputBin);  // 0x00152800 (this=ECX, index=EAX, outputBin=EDI, effects=EBX, ret 4)
 };
 
 // The engine DSP block at 0x00411C20 (0x1526A0 creates its filters).

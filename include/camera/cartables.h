@@ -1,6 +1,6 @@
 // The constant tables of the cars and the traffic models (src/camera/cartables.cpp; nothing to do with cameras).
 // - g_carIds: the 67 player cars' 64-bit ids (base-40 names, see pveh/vlist.bin), 0x39FC90;
-// - g_carClass / g_carRank: how each car is unlocked (CARUNLOCK_, profile/calculateddata.h) and the number that this takes: so many
+// - g_carUnlockKind / g_carUnlockArg: how each car is unlocked (CARUNLOCK_, profile/calculateddata.h) and the number that this takes: so many
 //   points or takedowns, or the place in g_carUnlockEvents. Neither has to do with the car's class or rank;
 // - g_trafficIds: the ids of the 40 traffic models. The place in it is also the place in the tables of their names.
 #ifndef CAMERA_CARTABLES_H
@@ -11,8 +11,8 @@
 enum { NUM_CARS = 67, NUM_TRAFFIC_IDS = 40, NUM_UNLOCK_EVENTS = 26 };
 
 extern const CgsID g_carIds[NUM_CARS];              // 0x0039FC90
-extern const int   g_carClass[NUM_CARS];            // 0x003A01D8
-extern const int   g_carRank[NUM_CARS];             // 0x003A02E8
+extern const int   g_carUnlockKind[NUM_CARS];            // 0x003A01D8
+extern const int   g_carUnlockArg[NUM_CARS];             // 0x003A02E8
 extern const int   g_carTextIds[NUM_CARS];          // 0x0039FFB8 text id of the car's name
 extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS];   // 0x003A06F0
 extern const int   g_carEarnedTextIds[NUM_CARS];           // 0x003A03F8 text id of how the car is earned ("AWARDED AT ..")

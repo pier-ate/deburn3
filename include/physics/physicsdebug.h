@@ -14,7 +14,7 @@
 struct __declspec(align(16)) CDebugVertex
 {
     float x, y, z;                      // +0x00
-    float nx, ny, nz;                   // +0x0C skipped; +0x10 u, v
+    float pad0C, u, v;                   // +0x0C skipped; +0x10 u, v
     CRGBA colour;                       // +0x18
     float pad1C;                        // +0x1C skipped
 

@@ -26,7 +26,7 @@
 #include "frontend/flow.h"
 #include "frontend/posteventpage.h"
 #include "frontend/flowscreens.h"
-#include "frontend/loadscreen.h"        // g_frontEndRequest
+#include "frontend/raceresults.h"       // g_frontEndRequest
 #include "frontend/online/gameoptions.h"                // g_calculatedData
 #include "game/eventrequest.h"
 #include "game/savegame.h"

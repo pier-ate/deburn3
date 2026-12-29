@@ -1,4 +1,4 @@
-// Callees of SpawnWreckedSparkTrail (0x17FFF0): CRandom::Float (0x48760), CTrailSparkType::AddPoint (0x365D0, stand-in),
+// Callees of SpawnWreckedSparkTrail (0x17FFF0): CRandom::Float (0x48760), CTrailSparkType::AddSpark (0x365D0, stand-in),
 // and the out-of-line header inlines TransformPoint (0x13CA0) / CVec4::operator+= (0x13BD0) from app/mathcopies.
 #include "core/consts/randomconsts.h"
 #include "fx/effectsmanager.h"
@@ -25,7 +25,7 @@ extern inline __declspec(noinline) float CRandom::Float()
 }
 
 // 0x365D0: this, pos, vel and time on the stack, big in AL, height in XMM5, ret 0x10.
-void CTrailSparkType::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
+void CTrailSparkType::AddSpark(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
     // esc219: pos/vel are references, so CONV_STACK (the referent's address) pinned nothing: pos went
     // to EDX and the unused `this` was dropped (ret 0xC). CONV_STACK_ASM + a use of this: ret 0x10.

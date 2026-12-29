@@ -28,7 +28,7 @@
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "frontend/randomunlock.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"

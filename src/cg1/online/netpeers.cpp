@@ -630,7 +630,7 @@ void CNetSession::ConstructManager(const int *ids, int base, int total, int stri
     }
     m_nextSeen = 0;
     m_natDataManager.Construct();
-    m_state0 = LOADSTEP_BEGIN;
+    m_managerStep = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x001b79c0
@@ -649,7 +649,7 @@ void CNetSession::DestructManager()
     m_localPlayerId = -1;
     m_outMsgSize = 0;
     m_ackHook = 0;
-    m_state0 = LOADSTEP_DESTROYED;
+    m_managerStep = LOADSTEP_DESTROYED;
 }
 
 // FUNCTION: 0x001b7a40 ?PrepareManager@CNetSession@@QAE_NPAVCXNetLink@@HHM@Z
@@ -658,7 +658,7 @@ bool CNetSession::PrepareManager(CXNetLink *link, int addressHook, int ackHook, 
 {
     CONV_STACK(ackHook);
     CONV_STACK(time);
-    switch (m_state0) {
+    switch (m_managerStep) {
     case LOADSTEP_BEGIN:
     case LOADSTEP_RELEASED:
         m_transport = link;
@@ -667,12 +667,12 @@ bool CNetSession::PrepareManager(CXNetLink *link, int addressHook, int ackHook, 
         *(int *)&m_addressHook = addressHook;
         ResetMessages();
         ((CXNetLink *)m_transport)->m_sendHook = NetSendHook;
-        m_state0 = NETPREP_PEER_TABLE;
+        m_managerStep = NETPREP_PEER_TABLE;
         // fall through
     case NETPREP_PEER_TABLE:
         if (!m_natDataManager.Prepare(link, this, *(int *)&time))
             return false;
-        m_state0 = LOADSTEP_READY;
+        m_managerStep = LOADSTEP_READY;
     }
     m_playersFinal = true;
     return true;

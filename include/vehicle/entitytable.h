@@ -71,14 +71,14 @@ struct CEntitySlot                      // 0x30 bytes
 
     // Whether the object is a CB3CollidingBody (vehicle/carfields.h): any car with physics, but also a loose prop (6) and a
     // loose car part (7).
-    bool IsCar() const
+    bool IsBody() const
     {
         return type == SLOTTYPE_PLAYER_CAR || type == SLOTTYPE_AI_CAR || type == SLOTTYPE_NETWORK_CAR || type == SLOTTYPE_WRECK
             || type == SLOTTYPE_LOOSE_PROP || type == SLOTTYPE_PART;
     }
 
     // Whether it is a real car with physics: a racer's or a crashed traffic car (0x0010FB50, slot in EAX).
-    bool IsPlainCar() const
+    bool IsCar() const
     {
         return type == SLOTTYPE_PLAYER_CAR || type == SLOTTYPE_AI_CAR || type == SLOTTYPE_NETWORK_CAR || type == SLOTTYPE_WRECK;
     }

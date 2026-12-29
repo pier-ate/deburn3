@@ -155,7 +155,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
         case ROW_SIGNATURE :
             {
                 SProfileRecord *profile = g_profile;    // must stay
-                profile->signatureDone[m_goal] = !profile->signatureDone[m_goal];
+                profile->signatureDone[m_signature] = !profile->signatureDone[m_signature];
                 BuildItems();
                 break;
             }
@@ -209,10 +209,10 @@ void CB3MyBurnoutDevelopmentPage::Update()
         BuildItems();
         break;
     case ROW_SIGNATURE :
-        if (left && m_goal > 0)
-            m_goal--;
-        else if (input->menu.rep[kMenuRight].pressed && m_goal < 19)
-            m_goal++;
+        if (left && m_signature > 0)
+            m_signature--;
+        else if (input->menu.rep[kMenuRight].pressed && m_signature < 19)
+            m_signature++;
         BuildItems();
         break;
     case ROW_DNAS_ERROR :
@@ -251,9 +251,9 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
     _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_target] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[ROW_TAKEDOWN_TARGET], 0xA);
     WStrNCat(m_texts[ROW_TAKEDOWN_TARGET], 0x36, g_textBank->strings[g_takedownTargetTextIds[m_target]]);
-    _snprintf(text, 0x36, "[%s] ", profile->signatureDone[m_goal] ? "UL" : "L");
+    _snprintf(text, 0x36, "[%s] ", profile->signatureDone[m_signature] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[ROW_SIGNATURE], 0xA);
-    WStrNCat(m_texts[ROW_SIGNATURE], 0x36, g_textBank->strings[g_signatureShortTextIds[m_goal]]);
+    WStrNCat(m_texts[ROW_SIGNATURE], 0x36, g_textBank->strings[g_signatureShortTextIds[m_signature]]);
     _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);
     Utf8ToUnicode(text, m_texts[ROW_DNAS_ERROR], 0x40);
     for (int i = 0; i < NUM_ROWS; i++) {

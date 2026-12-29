@@ -114,12 +114,12 @@ enum ESnapSendState                 // sending the replay of the winner to one p
     SNAPSEND_WAIT_BLOCK  = 3,
     SNAPSEND_DONE        = 4
 };
-enum ENetPrepareStep                // CNetSession::m_phase and m_state0 between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h)
+enum ENetPrepareStep                // CNetSession::m_prepareStep and m_managerStep between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h)
 {
-    NETPREP_WAIT_LINK  = 2,         // m_phase: until the connection to the internet is up
-    NETPREP_NO_LINK    = 3,         // m_phase: it failed, or is not wanted
-    NETPREP_RESET      = 4,         // m_phase
-    NETPREP_PEER_TABLE = 2          // m_state0
+    NETPREP_WAIT_LINK  = 2,         // m_prepareStep: until the connection to the internet is up
+    NETPREP_NO_LINK    = 3,         // m_prepareStep: it failed, or is not wanted
+    NETPREP_RESET      = 4,         // m_prepareStep
+    NETPREP_PEER_TABLE = 2          // m_managerStep
 };
 
 // A player in the online game (0x4DB0 bytes; eight of them lie in the session at +0x9A60): the address, the messages to and from
@@ -315,7 +315,7 @@ typedef char CheckSize_CNetPlayer[sizeof(CNetPlayer) == 0x4DB0 ? 1 : -1];
 // The session; there is one.
 struct CNetSession
 {
-    int            m_state0;                    // +0x00 step of PrepareManager: LOADSTEP_, NETPREP_PEER_TABLE
+    int            m_managerStep;                    // +0x00 step of PrepareManager: LOADSTEP_, NETPREP_PEER_TABLE
     bool           m_active;                    // +0x04 messages are sent and received
     bool           m_playersFinal;              // +0x05 the player list is complete (FinalisePlayerList)
     char           pad6[2];
@@ -362,7 +362,7 @@ struct CNetSession
     CNetPlayer  *m_allPlayers[NET_MAX_PLAYERS];    // +0x307E0 pointers to all eight, in use or not (m_unusedPlayers has the free ones)
     SNetPlayerResult     m_results[NET_MAX_PLAYERS];      // +0x30800 the results of the players at the other consoles
     int          m_numResults;                    // +0x30A80 how many have come
-    int          m_phase;                       // +0x30A84 step of Prepare: LOADSTEP_, NETPREP_; messages go only with LOADSTEP_READY
+    int          m_prepareStep;                       // +0x30A84 step of Prepare: LOADSTEP_, NETPREP_; messages go only with LOADSTEP_READY
     char         pad30a88[0x30d10 - 0x30a88];
     // +0x30D10 to +0x30D8F: a CNetClockSync (cg1/netclock.h), with which a client follows the host's clock; it begins like a
     // SNetMsgPair and is also used as one.

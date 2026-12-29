@@ -24,8 +24,8 @@ void *volatile g_escapeFlag011 = &g_lobbyLoggedIn;
 // esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_phase, &g_frontEndShared.m_timer, &g_frontEndShared.m_screen };
 
-// 0x152E0 CB3FrontEnd::StopMovie: this on the stack (ret 4).
-void CB3FrontEnd::StopMovie()
+// 0x152E0 CB3FrontEnd::StopMovieSound: this on the stack (ret 4).
+void CB3FrontEnd::StopMovieSound()
 {
     CONV_STACK_THIS();
     g_ssSink[3] = (int)this;

@@ -85,7 +85,7 @@ static __forceinline int ActivateMax(int a, int b)
 static inline CB3StageLogic *SessionMode() { return g_session->mode; }
 
 // Whether the players take turns; false without a stage or a mode.
-static __forceinline bool ActivateModeFlag38()
+static __forceinline bool PlayersTakeTurns()
 {
     bool flag = false;
     if (g_session && SessionMode())
@@ -143,7 +143,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
         items[0].isNew = false;
         v->m_action[0] = ACTION_RESUME;
         int n = 1;
-        if (!ActivateModeFlag38()) {
+        if (!PlayersTakeTurns()) {
             items[n].text = g_textBank->strings[TEXT_RESTART];
             items[n].disabled = false;
             items[n].isNew = false;
@@ -194,7 +194,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
         unsigned short *buf = g_frontEndShared.m_strings.m_next;
         g_frontEndShared.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.pausedBy);
-        if (ActivateModeFlag38())
+        if (PlayersTakeTurns())
             count += g_turnBasedChallenge.m_player * 2;
         int number = count + 1;
         FormatInt(&number, buf, g_textBank->strings[TEXT_PAUSED_BY_PLAYER]);

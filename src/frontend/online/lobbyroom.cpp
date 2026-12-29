@@ -28,7 +28,7 @@
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
 #include "frontend/screenmgr.h"          // g_frontEndShared
-#include "frontend/feicons.h"            // CFeSpriteDef::SetupAnchoredRect
+#include "frontend/feicons.h"            // CFeSpriteDef::SetupGrid
 #include "frontend/barsprites.h"         // CFeSpriteSetup::SetupPanelEx
 #include "frontend/scrollbar.h"
 #include "frontend/online/messagereply.h"            // SentMailCallback
@@ -269,12 +269,12 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
         return;
     }
     if (g_game.input.MenuPressedLeftTrigger(0)) {
-        w.SelectShift();
+        w.PressShift();
         g_sfx.PlayKbSelect();
         return;
     }
     if (g_game.input.MenuPressedRightTrigger(0)) {
-        w.SelectCapsLock();
+        w.PressCapsLock();
         g_sfx.PlayKbSelect();
         return;
     }
@@ -285,7 +285,7 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
         if (p)
             pressed = p->menu.rep[kMenuBlack].pressed != 0;
         if (pressed) {
-            w.SelectSymbols();
+            w.PressSymbols();
             g_sfx.PlayKbSelect();
             return;
         }
@@ -298,7 +298,7 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
             pressed = p->menu.rep[kMenuWhite].pressed != 0;
         if (pressed) {
             g_sfx.PlayKbSelect();
-            w.SelectAccents();
+            w.PressAccents();
             return;
         }
     }
@@ -662,7 +662,7 @@ void CB3OnlineOpenLobbyPage::OpenChatKeyboard()
     w.m_columns[0].gap = 16.0f;
     {
         CVec2 anchor(w.m_position.x, w.m_position.y - 1.0f);
-        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_frontEndShared.m_black, &w.m_pivot, &w.m_textSize);
+        w.m_tableSprite->SetupGrid(&w.m_table, &anchor, &g_frontEndShared.m_black, &w.m_pivot, &w.m_textSize);
     }
     CVec2 off = w.m_position - w.m_boxSize * w.m_pivot;
     off.y += 2.0f;
@@ -688,7 +688,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     box.m_headingPanel = 0;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, box.m_layer + 1);
     box.m_text = text;
-    text->SetupAnchoredRect(&m_table, &kListAnchor, &g_frontEndShared.m_black, &zero, &kListSize);
+    text->SetupGrid(&m_table, &kListAnchor, &g_frontEndShared.m_black, &zero, &kListSize);
     if (box.m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, box.m_layer);
         box.m_panel = back;
@@ -841,7 +841,7 @@ void CloseChatKeyboard()
     w.m_columns[0].gap = 9.0f;
     {
         CVec2 anchor(w.m_position.x, w.m_position.y - 1.0f);
-        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_frontEndShared.m_black, &w.m_pivot, &w.m_textSize);
+        w.m_tableSprite->SetupGrid(&w.m_table, &anchor, &g_frontEndShared.m_black, &w.m_pivot, &w.m_textSize);
     }
     CVec2 spritePos = w.m_position - w.m_boxSize * w.m_pivot;
     spritePos.y += 2.0f;
@@ -1028,10 +1028,10 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
         w.PressKey(w.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        w.SelectShift();
+        w.PressShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        w.SelectCapsLock();
+        w.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
@@ -1041,7 +1041,7 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
             if (p)
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                w.SelectSymbols();
+                w.PressSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
@@ -1054,7 +1054,7 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                w.PressAccents();
                 return;
             }
         }

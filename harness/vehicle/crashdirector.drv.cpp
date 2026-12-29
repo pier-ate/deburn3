@@ -160,7 +160,7 @@ extern "C" __declspec(dllexport) void HarnessEntry8()
 }
 
 // ---- p404_phys: 0x10C550/0x10C570/0x10C590 (callers test al) ----
-#include "physics/carphyscallees.h"
+#include "physics/cardamage.h"
 static unsigned char *volatile g_crashBytes;
 extern "C" __declspec(dllexport) void HarnessEntry9()
 {

@@ -16,7 +16,7 @@ CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
     return -v;
 }
 
-// 0x34E4E0: D3DDevice_SetScreenSpaceOffset called out of line by render/water.cpp.
+// 0x34E4E0: D3DDevice_SetScreenSpaceOffset called out of line by render/viewrender.cpp.
 void __stdcall SetScreenSpaceOffsetCall(float x, float y)
 {
     D3DDevice_SetScreenSpaceOffset(x, y);

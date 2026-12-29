@@ -63,32 +63,32 @@ void CXNetLink::Release()
 
 CB3OnlineOpenConnectionState g_state610;
 
-void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *state);
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
+void __stdcall ConnectFirstResult(int result, CB3OnlineOpenConnectionState *state);
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state);
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     g_sink[7] = b;
-    FlowState17C_ShowEventPrompt(&g_state610);
+    ShowConnectLinkError(&g_state610);
     g_sink[8] = b + 1;
 }
 static __declspec(noinline) void ExtraCallerB(int b)
 {
     g_sink[9] = b;
-    FlowState17C_ShowEventPrompt(&g_state610);
+    ShowConnectLinkError(&g_state610);
     g_sink[6] = b + 2;
 }
-void ConnectEventPromptResult(int result);
-void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state);
+void ConnectLinkErrorResult(int result);
+void ConnectSecondResult(int result, CB3OnlineOpenConnectionState *state);
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
     CB3OnlineOpenConnectionState *s = &g_state610;
     switch (sel) {
-    case 0: FlowState17C_6EC60(b, s); break;
-    case 1: ConnectEventPromptResult(b); break;
+    case 0: ConnectFirstResult(b, s); break;
+    case 1: ConnectLinkErrorResult(b); break;
     case 2: ExtraCallerA(b); break;
     case 3: ExtraCallerB(b); break;
-    case 4: FlowState17C_6ECC0(b, s); break;
+    case 4: ConnectSecondResult(b, s); break;
     case 5: s->OnMessage(b, 0, sel, b); break;
     }
 }

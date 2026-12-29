@@ -397,13 +397,13 @@ void CB3OnlineDupNameMenuPage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            w.SelectShift();
+            w.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectCapsLock();
+            w.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -415,7 +415,7 @@ void CB3OnlineDupNameMenuPage::Update()
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectSymbols();
+                w.PressSymbols();
                 return;
             }
         }
@@ -427,7 +427,7 @@ void CB3OnlineDupNameMenuPage::Update()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                w.PressAccents();
                 return;
             }
         }
@@ -514,8 +514,8 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
         account.m_parentMail = form->m_parentEmail;
         account.m_born = born;
         account.m_gender = gender;
-        account.m_spamA = *(bool *)&form->m_spamA;
-        account.m_spamB = *(bool *)&form->m_spamB;
+        account.m_contactMe = *(bool *)&form->m_contactMe;
+        account.m_shareInfo = *(bool *)&form->m_shareInfo;
         account.m_from = form->m_country;
         account.m_lang = form->m_language;
         g_netSession.m_lobby.RegisterAccount(&account);

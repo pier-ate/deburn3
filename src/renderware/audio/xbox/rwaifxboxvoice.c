@@ -57,7 +57,7 @@ static RwaInterfaceAttribute xboxVoiceSetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeReal),
-    RWAINTERFACEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C4200
@@ -88,7 +88,7 @@ static RwaInterfaceAttribute xboxVoiceGetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeReal),
-    RWAINTERFACEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x0041CC54

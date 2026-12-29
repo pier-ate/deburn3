@@ -84,7 +84,7 @@ extern const float krPanelTextRightA = krMenuPageRightEdge - krHeadingTextSize *
 extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x00570758 48: middle of the title and of the winner
 extern const float krBarTitleOutY = -krTitlePanelHeight;                 // 0x005707EC -176
 extern const float krBarTitleSlidePixels = krTitlePanelHeight;           // 0x005707B0 176
-const float krTitleTop = krScreenLeft;                                  // 0x00570748 0: left edge of the wide picture
+const float krWidePictureX = krScreenLeft;                                  // 0x00570748 0: left edge of the wide picture
 // krOutNameTopY and krHiddenArrowTop: where the wide picture and the menu's name stand while the band is out of sight.
 // The order of the two sums must stay (0x2A7860, 0x2A7890).
 const float krOutNameTopY = krBarTitleOutY + krHeadingTextInsetY - krMenuNameTextSize * 0.4f; // 0x00570798 -152
@@ -97,10 +97,10 @@ const float krPanelX = krMenuPageRightEdge;                             // 0x005
 extern const float krNameInnerFarX = krPanelX - krTitleLeftNoIcon;         // 0x00570760 450: how far a title without an icon slides
 const float krArrowRollFactorInPixels = 360.0f / (krMedalSize * krPi);  // 0x005707F0 1.14592 degrees the medal turns per pixel it rolls
 // the medal: x where it begins to roll, x where it rests, the way between them, y
-const float krArrowX = krMenuPageRightEdge - krMedalStartInset;                // 0x005707CC 510
-const float krLeftArrowX = krMenuNameTextSize * 0.5f;                      // 0x005707A4 30
-const float krArrowSlideDistanceB = krLeftArrowX - krArrowX;            // 0x00570808 -480
-extern const float krArrowsRowY = krRowIconWidth * 0.5f;                // 0x005707C0 22
+const float krMedalStartX = krMenuPageRightEdge - krMedalStartInset;                // 0x005707CC 510
+const float krMedalRestX = krMenuNameTextSize * 0.5f;                      // 0x005707A4 30
+const float krMedalWay = krMedalRestX - krMedalStartX;            // 0x00570808 -480
+extern const float krMedalY = krRowIconWidth * 0.5f;                // 0x005707C0 22
 // y and x of the icons (HEADING_ICON_1 to 4)
 const float krSecondArrowOriginYA = krRowIconWidth * 0.5f;              // 0x005707FC 22
 const float krHeadingSmallArrowSpanX = krMenuNameTextSize * 0.5f;          // 0x005707BC 30
@@ -594,7 +594,7 @@ void CB3HeadingComponent::ShowMedal(int medal, int textId)
             m_icon = g_frontEndShared.m_spritePool.Alloc(g_frontEndShared.m_spritePool.m_rootNode, m_layer + 2);
             CVec2 size(krMedalSize, krMedalSize);
             CVec2 pivot(0.0f, 0.0f);
-            CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
+            CVec2 anchor(krMenuTotalWidth, krMedalY);
             ((CFeTitleSprite *)m_icon)->SetupMedal(&anchor, &pivot, &size, &g_frontEndShared.m_white,
                                                  g_medalTextures[medal], 0.0f);
             HeadingMedalCue(medal);
@@ -765,7 +765,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 size(krWidePictureWidth, krWidePictureHeight);
         CVec2 iconPivot(0.0f, 0.0f);
         w->m_icon = spr;
-        CVec2 at(krTitleTop, krOutNameTopY + extra);
+        CVec2 at(krWidePictureX, krOutNameTopY + extra);
         ((CFeSprite *)spr)->SetImage(&at, &iconPivot, &size, &g_frontEndShared.m_white, g_feSharedIconTextures[2],
                                      &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         break;
@@ -778,7 +778,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         w->m_icon = spr;
         CVec2 size(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.0f, 0.0f);
-        CVec2 at(krMenuTotalWidth, krArrowsRowY);
+        CVec2 at(krMenuTotalWidth, krMedalY);
         ((CFeTitleSprite *)spr)->SetupMedal(&at, &iconPivot, &size, &g_frontEndShared.m_white,
                                             g_medalTextures[w->m_style], 0.0f);
         int medal = w->m_style;
@@ -895,7 +895,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
         if (m_medalToPlace) {
             CVec2 size(krMedalSize, krMedalSize);
             CVec2 iconPivot(0.0f, 0.0f);
-            CVec2 at(krLeftArrowX, krArrowsRowY);
+            CVec2 at(krMedalRestX, krMedalY);
             const CFeUVRect *uv = &g_iconRects[0];
             CTexture *tex = g_medalTextures[m_style];
             ((CFeSprite *) m_icon)->SetImage(&at, &iconPivot, &size, &g_frontEndShared.m_white, tex, &uv->uv0, &uv->uv1, 0);
@@ -952,9 +952,9 @@ void CB3HeadingComponent::UpdateFrame(int arg)
 apply :
     // the medal rolls to the left and appears
     if (slide >= 0.0f) {
-        float moved = krArrowSlideDistanceB * slide;
-        m_icon->invSize.y = (krArrowSlideDistanceB - moved) * krArrowRollFactorInPixels;
-        m_icon->pos = CVec2(krArrowX + moved, krArrowsRowY);
+        float moved = krMedalWay * slide;
+        m_icon->invSize.y = (krMedalWay - moved) * krArrowRollFactorInPixels;
+        m_icon->pos = CVec2(krMedalStartX + moved, krMedalY);
         CVec4 colour = m_icon->colour;
         colour.w = slide;
         m_icon->colour = colour;
@@ -989,7 +989,7 @@ void CB3HeadingComponent::Release()
     if (m_text) {
         int textLayer = m_layer + 1;
         g_frontEndShared.m_spritePool.m_layers[textLayer].m_clipNode = 0;
-        FeFreeRootSprite(m_textNode);
+        FeFreeNode(m_textNode);
         m_textNode = 0;
         g_frontEndShared.m_spritePool.Free(textLayer, m_text);
         m_text = 0;

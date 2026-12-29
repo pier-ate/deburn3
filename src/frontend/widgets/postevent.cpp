@@ -38,7 +38,7 @@
 #include "track/racetasks.h"            // g_turnBasedChallenge
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"           // Draw2DTextA / Draw2DTextOutlineA
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "hud/timerwidget.h"            // FormatTitleText
 #include "gamemodes/gamemode.h"
 #include "gamemodes/onlinemodeglobals.h"
@@ -52,16 +52,15 @@
 #include "cg1/twod.h"                   // g_2dCorners
 
 // The file's own constants, in the game's order. The names of the calculated ones must stay: they set the order in memory.
-// Several of those mislead: krIconRate, krIconZoom and krBeatSpeed are pulses a second, krRowStartInPixels is a time. Two others too:
-// krScoreColumnX and krRowEndIndent are heights. krRaceStatsRowsPitch and krRecordRowsPitch are the distances between rows, krResultNameX
-// the x of a name in the match standings, krTeamIconX and krResultIconX the x of the icons there (first and second of a team),
-// krSeriesIconX in the series; krFlashShadowShift is how far a shadow moves, krValuePulseTime the time of krValuePulseCount pulses.
+// krResultNameX is the x of a name in the match standings, krTeamIconX and krResultIconX the x of the icons there (first and second of a
+// team), krSeriesIconX in the series; krFlashShadowShift is how far a shadow moves, krValuePulseTime the time of krValuePulseCount pulses.
 #include "core/vec4init.h"
 const float krRowInset         = 40.0f;
 const float krWideRowWidth     = 480.0f;
 const float krMediumRowWidth   = 380.0f;
 extern const float g_k398378   = 340.0f;                 // 0x00398378 (the copy that all code reads)
-#define krRowEndIndent g_k398378
+#define krRowEndIndent g_k398378        // how much narrower a row's text is than the row
+#define krLowerRowsCentreY g_k398378    // the height about which a shorter list is centred
 const float krNarrowRowWidth   = 300.0f;
 const float krRowBarHeight     = 30.0f;
 const float krPromptIndent     = 30.0f;
@@ -79,7 +78,7 @@ const float krSeriesIconX        = 410.0f;
 const float krResultIconX    = 370.0f;
 const float krTeamIconX       = 270.0f;
 extern const float g_k3983BC   = 294.0f;                 // 0x003983BC (the copy that all code reads)
-#define krScoreColumnX g_k3983BC
+#define krRaceStatsCentreY g_k3983BC
 const float krResultNameX       = 60.0f;
 const float krUnusedColumn     = 0.0f;
 const float krRowSlideTime     = 0.4f;
@@ -141,13 +140,13 @@ extern const float krLeftRowsLeftX = -krRowPageDistanceDefault;         // 0x005
 const float krInvRowSpan = 1.0f / krRowSlideTime;                       // 0x005719CC 2.5
 const float krInvRowInSeconds = 1.0f / krRowFadeTime;                   // 0x005719BC 4
 const float krInvFlashLength = 1.0f / krRowFlashTime;                   // 0x00571A08 5
-const float krRowStartInPixels = krIconSwapTime;                        // 0x00571A0C 0.25
+const float krRowStartTime = krIconSwapTime;                        // 0x00571A0C 0.25
 const float krResultTurnRate = krTwoPi * 0.6f;                          // 0x00571AA4 3.76991
-const float krIconRate = 1.0f / krValuePulseTime;                       // 0x005719DC 1.25
+const float krValuePulseRate = 1.0f / krValuePulseTime;                       // 0x005719DC 1.25
 const float krLargeFactorValue = krValuePulseTime * krValuePulseCount;       // 0x00571A80 1.6
 const float krSwapFactor = 1.0f / krIconSwapTime;                       // 0x005719F0 4
-const float krIconZoom = krNextCarPulseRate;                                 // 0x00571998 1
-const float krBeatSpeed = krPulseRate;                                  // 0x00571990 1
+const float krNextCarPulsesPerSecond = krNextCarPulseRate;                                 // 0x00571998 1
+const float krPulsesPerSecond = krPulseRate;                                  // 0x00571990 1
 const CVec2 kRowEndPadding(40.0f, 0.0f);                                // 0x004083D8
 const CVec4F kRowColour(0.8f, 0.8f, 0.8f, 1.0f);                        // 0x004083E0
 const CVec4F kRowShadowColour(0.0f, 0.0f, 0.0f, 0.4f);                  // 0x004083F0
@@ -178,13 +177,13 @@ static __forceinline void FeAddFormatTime(unsigned short *out, float seconds)
 
 // The table's sounds. Must stay wrappers: direct calls change the registers of FindSound (0x1C9E50) in the whole program.
 static __forceinline void PostEventIntroCue() { g_sfx.PlayIntro(); }
-static __forceinline void PostEventCue1421A0() { g_sfx.PlayPointsCount(); }
-static __forceinline void PostEventCue141F90() { g_sfx.PlayTallySwoosh(0.75f, 1.25992f); }
+static __forceinline void PostEventPointsCountCue() { g_sfx.PlayPointsCount(); }
+static __forceinline void PostEventTallySwooshCue() { g_sfx.PlayTallySwoosh(0.75f, 1.25992f); }
 static __forceinline void PostEventMoveCue() { g_sfx.PlayVertical(); }
 static __forceinline void PostEventTallyCountCue() { g_sfx.PlayTallyCount(); }
 static __forceinline void PostEventSwooshCue() { g_sfx.PlaySwoosh(); }
 static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
-static __forceinline void PostEventCue1423C0() { g_sfx.PlayPointsMulti(); }
+static __forceinline void PostEventPointsMultiCue() { g_sfx.PlayPointsMulti(); }
 static __forceinline void PlayTallyPointsTotal() { g_sfx.PlayPointsTotal(); }
 static __forceinline void PostEventTakedownRowCue(int step) { g_sfx.PlayTakedownRow(step); }
 #define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
@@ -540,7 +539,7 @@ static __forceinline void FeRowLabel(const unsigned short *text, CB3PostEventCom
     FeRowSetLabel(w, index, text, slot, scale, offset);
 }
 
-#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawPlain
 
 // CHudSprite::SetPromptText (0x5AA60, src/hud/stylisedtext2d.cpp) as the game inlines it here: lays a
 // prompt string out in a font, `height` high, shrunk to maxWidth, placed at pos - pivot * size.
@@ -556,7 +555,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->type = (char)c;
     view->whiteness = 0;
     view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->letterWidth = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
@@ -571,7 +570,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
+        view->letterWidth *= ratio;
         f = ratio * f;
         size.x = maxWidth;
     }
@@ -579,7 +578,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     PFN_FeSpriteDraw fn = 0;
     switch (c) {
     case 0:
-    case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
+    case 1: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
     }
     CVec2 offset = *pivot * size;
     spr->pos = *pos - offset;
@@ -1098,7 +1097,7 @@ bool CB3PostEventComponent::PrepareRaceStats()
     Clear();
     m_page = PAGE_RACE_STATS;
     AddRecordRows();
-    LayoutRows(0, m_numItems, krScoreColumnX, krRaceStatsRowsPitch, krPulseRowOutAnchorX);  // centred on height 294 (no x), 60 apart
+    LayoutRows(0, m_numItems, krRaceStatsCentreY, krRaceStatsRowsPitch, krPulseRowOutAnchorX);  // centred on height 294 (no x), 60 apart
     return true;
 }
 void FeRowRefreshItem(int index, CB3PostEventComponent *widget);
@@ -1792,7 +1791,7 @@ bool ShowRaceResults(CB3PostEventComponent *comp)
         if (g_frontEndRequest.m_recordRows & RECORDROW_CRASH_CASH)
             comp->AddRecordRows();
         comp->AddRaceResultRows();
-        comp->LayoutRows(firstRow, comp->m_numItems, krRowEndIndent, 44.0f, colX);     // centred on height 340
+        comp->LayoutRows(firstRow, comp->m_numItems, krLowerRowsCentreY, 44.0f, colX);     // centred on height 340
         stackLastRow = g_frontEndRequest.m_crashParty;
     }
     if (stackLastRow && comp->m_numItems > 1) {
@@ -2230,7 +2229,7 @@ bool CB3PostEventComponent::PrepareSummary(int mode)
     m_items[n].m_bar->colour = g_zeroRowColour;
     AddMainIcon(n);
     m_numItems++;
-    LayoutRows(n, m_numItems, krRowEndIndent, 0.0f, krPulseRowOutAnchorX);
+    LayoutRows(n, m_numItems, krLowerRowsCentreY, 0.0f, krPulseRowOutAnchorX);
     return true;
 }
 #define g_netCarName IN_OBJECT(g_world, 0x13d744, unsigned short (*)[])  // 0x0074C144 (a racer-name-sized string slot after the race state)
@@ -2298,7 +2297,7 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
     UTF16 *text = m_valueTexts[index];
     if (t > 0.0f && one > t) {
         if (toCome > 1) {
-            PostEventCue1421A0();
+            PostEventPointsCountCue();
         }
     }
     if (m_page == PAGE_SERIES_STANDINGS) {
@@ -2351,7 +2350,7 @@ void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *angle
     float offset = ClampF(remaining, 0.0f, kFifth);
     float offsetScale = krInvFlashLength;
     *alpha = offset * offsetScale;
-    *slidePos += krRowStartInPixels;
+    *slidePos += krRowStartTime;
 }
 
 // FUNCTION: 0x000e7db0
@@ -2409,7 +2408,7 @@ void CB3PostEventComponent::SlideRowsIn(float dt)
                         CVec2 pos = ((CFeSpriteDef *)* spritePtr)->pos;
                         if ((prevTime - rowStart) <= 0.0f) {
                             if (m_clock - rowStart >= 0.0f) {
-                                PostEventCue141F90();
+                                PostEventTallySwooshCue();
                             }
                         }
                         if ((prevTime - rowStart) <= krRowSlideTime) {
@@ -2628,7 +2627,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
         float t = m_clock + dt;
         *(MATCH_VOLATILE float *)&m_clock = t;
         m_clock = t - (float)(int)t;
-        float angle = m_clock * krBeatSpeed;
+        float angle = m_clock * krPulsesPerSecond;
         angle = angle * kPulseDegrees;
         angle = angle * kDegToRad;
         wave = Cos(angle);
@@ -2643,7 +2642,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
         if (!(kIntroStart > dt) && m_introDone == 0) {
             float angle;
             if (krIntroSpan > dt) {
-                angle = (dt - (float)(int)dt) * krBeatSpeed;
+                angle = (dt - (float)(int)dt) * krPulsesPerSecond;
             } else {
                 m_introDone = 1;
                 angle = kIntroEndPhase;
@@ -2847,7 +2846,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             float t = clock + dt;
             *(MATCH_VOLATILE float *)&clock = t;
             clock = t - (float)(int)t;
-            float angle = clock * krIconZoom;
+            float angle = clock * krNextCarPulsesPerSecond;
             angle = angle * kSummaryDegrees;
             angle = angle * kDegToRad;
             float wave = Cos(angle);
@@ -2901,7 +2900,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                     if (shareBefore == 0.0f) {
                         if (m_page == PAGE_CRASH_SUMMARY) {
                             switch (prevType) {
-                            case ROW_MULTIPLIER: PostEventCue1423C0(); break;
+                            case ROW_MULTIPLIER: PostEventPointsMultiCue(); break;
                             case ROW_SCORE: case ROW_TOTAL: case ROW_GOAL: case ROW_NEXT_CAR: PostEventCashCue(); break;
                             default: PlayTallyPointsTotal(); break;
                             }
@@ -2918,7 +2917,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                     }
                 }
                 if (!body) {
-                    float pulse = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue) * krIconRate;
+                    float pulse = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue) * krValuePulseRate;
                     if (pulse > 0.0f && pulse < kSummaryPulseEnd) {
                         if (!fade) {
                             fade = g_feRowFadeA;
@@ -3011,7 +3010,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             SfxPlayInline(0, SOUND_SELECT, 1.0f, 1.5f, false, kFifth);
             g_sfx.m_busy = 5;
         }
-        pulse *= krIconRate;
+        pulse *= krValuePulseRate;
         cursor += krLargeFactorValue;
         if (pulse > 0.0f && pulse < kSummaryPulseEnd) {
             fade = g_feRowFadeB;

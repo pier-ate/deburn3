@@ -39,7 +39,7 @@ public:
     // players and m_rankLimit, and writes them back when it is accepted.
     SLobbyGameInfo m_game;
     unsigned short m_row;                // +0x40 the selected ERow
-    unsigned short m_numRows;                // +0x42 (m_row and this are the SMenuHeader)
+    unsigned short m_numRows;                // +0x42 (m_row and this are the CFeListPos)
     COption m_bodies[4];                 // +0x44 the menu's rows
     unsigned short m_minPlayers;                // +0x94 lowest value of the m_numPlayers list
     unsigned short m_maxPlayers;                // +0x96 highest value of the m_numPlayers list

@@ -49,12 +49,12 @@ public:
     int   m_padE4;                         // +0xE4
     CgsID m_track;                      // +0xE8 track of the first event
     CgsID m_events[5];                  // +0xF0 the crash events in order (m_numEvents)
-    struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo)
+    struct CChallengeInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo)
     int   m_pad11C[4];                     // +0x11C
-    struct CSeriesStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
+    struct CChallengeStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
     int   m_pad148;                        // +0x148
-    int   m_worldEnv;                   // +0x14C which of the shared sets of traffic a single race takes (CB3GameData::Configure); the menus always choose 0
+    int   m_trafficSet;                   // +0x14C which of the shared sets of traffic a single race takes (CB3GameData::Configure); the menus always choose 0
     char  pad150[0x164 - 0x150];        // +0x158 flow.h's g_flowFilm
     float m_unread[3];                  // +0x164 set to 1 by Reset, no reader found
     unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
@@ -70,7 +70,7 @@ public:
     int  &NumPlayers() { return m_numPlayers; }
     int  &NumEvents() { return m_numEvents; }
     int  &NumOpponents() { return m_numOpponents; }
-    int  &WorldEnvValue() { return m_worldEnv; }
+    int  &TrafficSet() { return m_trafficSet; }
     // A car's id as one number.
     __forceinline CgsID &CarId(int i) { return *(CgsID *)&m_cars[i]; }
 };
@@ -112,7 +112,7 @@ public:
 typedef char CheckOffset_CCarSlots_m_tex[(unsigned)&((CCarSlots *)0)->m_tex == 0x6BC ? 1 : -1];
 
 // Data/stagehed.bin (g_eventList 0x4D41D4 points at it): every event on every track, with the cars that take part.
-// The order is the track, then the event, as in CSeriesStage.
+// The order is the track, then the event, as in CChallengeStage.
 struct SEventEntry                      // 0x3E0 bytes
 {
     char  pad000[0x390];                // six cars, SCarPick in eventrecords.cpp
@@ -129,7 +129,7 @@ struct SEventList
     SEventEntry m_entries[1];           // +0x278
 };
 
-// The key FindEvent searches for: the start of a CSeriesStage.
+// The key FindEvent searches for: the start of a CChallengeStage.
 struct SEventKey
 {
     CgsID m_track;                      // +0x00

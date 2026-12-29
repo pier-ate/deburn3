@@ -38,7 +38,7 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "game/savegame.h"
 #include "core/textbank.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 #define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC the second row: impact time comes on by itself
 extern int   g_onOffTextIds[];             // 0x003EAFE4 the texts of the first row
 extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second
@@ -70,13 +70,13 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     v->m_body1.disabled = false;
     v->m_body1.choiceDisabled = 0;
     v->m_body1.shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, cameraRow);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&v->m_list, 240.0f, cameraRow);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TAKEDOWN_CAMERA].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TAKEDOWN_CAMERA, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TAKEDOWN_CAMERA, (int)((char *)&g_options)[0x3B], krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_IMPACT_TIME].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_IMPACT_TIME, (int)(*(char *)&g_autoImpactTime != 0), krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_IMPACT_TIME, (int)(*(char *)&g_autoImpactTime != 0), krValueColumnX[type]);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_GAMEPLAY]);    // +0x25F4
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE, PADARROW_ALL);

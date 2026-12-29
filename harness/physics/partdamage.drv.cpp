@@ -31,11 +31,11 @@ volatile int g_sinkI;
 CVec4 g_sinkV;
 volatile int g_sinkP;
 
-// PartPos's caller has an aligned frame (0x128d40: and esp,-16); keep that frame out of
+// PointPos's caller has an aligned frame (0x128d40: and esp,-16); keep that frame out of
 // HarnessEntry, or the alignment mode reaches the 0x14ECB0 call chain and EBX is lost (see report esc1).
 static __declspec(noinline) void CallPartPos(SCarPartFx *fx, int part, CVec4 *out)
 {
-    *out = fx->PartPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
+    *out = fx->PointPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
 }
 
 static __declspec(noinline) void CallAnchor(SCarPartFx *fx, bool wide, CVec4 *out)
@@ -72,7 +72,7 @@ static __declspec(noinline) void CallDyn(SCarPartFx *p, float t, CVec4 *bounds, 
 CMatrix g_p72m;
 static __declspec(noinline) void CallP72(SCarPartFx *fx, int part, CVec4 *dir, float t, CVec4 *bounds, CMatrix *ma, CMatrix *mb)
 {
-    fx->MovePartClamped(part, dir, t, bounds);      // 0x12b07b: esi = part, edi = fx
+    fx->MovePointClamped(part, dir, t, bounds);      // 0x12b07b: esi = part, edi = fx
     g_p72m = RotateAbout(ma, mb, dir);             // 0x12db24
 }
 

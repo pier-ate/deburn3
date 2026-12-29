@@ -3,7 +3,7 @@
 // - the music-player methods: harness/frontend/flow/training.music.cpp (game-shaped, also defines g_musicPlayer,
 //   g_musicOn, g_sfxScaleC/D);
 // - the other callees call out in the game, so opaque bodies with the game's `this` placement where it is a
-//   stack one (LoadMovie 0x14FB0, Open 0xB9620);
+//   stack one (OpenMovieSound 0x14FB0, Open 0xB9620);
 // - the globals as plain definitions.
 #include "core/conv.h"
 #include "common/conv.h"
@@ -24,10 +24,10 @@ static volatile int g_c6Sink[16];
 void DrawMovieSprite(CFeSpriteDef *spr, void *ctx) { g_c6Sink[0] = (int)spr + (int)ctx; }
 
 // 0x14FB0: this on the stack, ret 4.
-bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_c6Sink[1] = (int)this; g_c6Op(); return g_c6Sink[2] != 0; }
+bool CB3FrontEnd::OpenMovieSound() { CONV_STACK_THIS(); g_c6Sink[1] = (int)this; g_c6Op(); return g_c6Sink[2] != 0; }
 // 0x151D0: this=ESI, calls out.
 // esc357: this used after the call (was before it: EAX).
-bool CB3FrontEnd::StreamReady() { g_c6Op(); g_c6Sink[3] = (int)this; return ((char *)this)[6] != 0; }
+bool CB3FrontEnd::OpenMovieFile() { g_c6Op(); g_c6Sink[3] = (int)this; return ((char *)this)[6] != 0; }
 // 0x17790 / 0x179D0: this kept in ESI, call out (GetPads). esc357: player=EAX first (passed on to 0x17BB0),
 // this=ESI after the call, caller-pop (CB3MoviePage's esc355 form); StartButtonPressed edge=EBX.
 bool CInput::MenuAccept(char player) { g_c6Sink[5] = player; g_c6Op(); g_c6Sink[13] = (int)this; return pads[0].index != 0; }

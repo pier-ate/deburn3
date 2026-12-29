@@ -108,7 +108,7 @@ extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 
 // ---- p83_cg1 additions ----
 // 0x1B7450 (send hook; address stored in the link) and the CNetSession::ResetMessages callee (this=ESI).
-void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_state0; }
+void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_managerStep; }
 // 0x1B7240: player=EAX, id=ECX (tail-jumped from 0x1B88F0).
 PIN_FUNC(NATTestConnectionMessageDeliveredCallback);
 SNetMsgPair g_pairA;

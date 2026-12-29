@@ -61,7 +61,7 @@ bool CB3PassCodeComponent::Init()
     CVec2 size(k120, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(k320, 290.0f);
-    panel->SetupText(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
+    panel->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
 
     // Lay the text out at its widest, with a shadow two pixels off (textScale), then blank it.
     for (int i = 0; i < 4; i++)

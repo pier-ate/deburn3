@@ -27,8 +27,8 @@ void Set2DZTest(bool enable)
     g_clob(6);
 }
 // 0x1C72F0: NEED in the game (0x1AD00 and 0x20B30 pad for it; esc160).
-// esc676: HudBeginBatch = the real batch2d.cpp body (r2d6 case file).
-// esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: Begin2D = the real batch2d.cpp body (r2d6 case file).
+// esc676: End2D = the real batch2d.cpp body (r2d6 case file).
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 // 0x1C82E0 and 0x1C83D0: index=ESI.
 // esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).

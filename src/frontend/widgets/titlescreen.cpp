@@ -34,7 +34,7 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krPromptsY belongs to the copyright line at the bottom.
+// krCopyrightY belongs to the copyright line at the bottom.
 const float krCriterionLineY             = 26.0f;
 const float krEaTextSize   = 21.0f;
 const float krCriterionTextSize      = 26.0f;
@@ -48,7 +48,7 @@ const float krLogoHeight         = 146.0f;
 const float krTitleX = krMenuPageCentreX;                               // 0x00571F14 320
 const float krNamePositionX = krMenuPageCentreX;                        // 0x00571F40 320
 const float krSubtitlePivotX = krMenuPageCentreX;                       // 0x00571F3C 320
-const float krPromptsY = krLayoutBottomEdge - 11.5f;                    // 0x00571EC4 446.5
+const float krCopyrightY = krLayoutBottomEdge - 11.5f;                    // 0x00571EC4 446.5
 const float krGameLogoAnchorX = krMenuPageCentreX;                      // 0x00571F24 320
 const float krCreditsGameLogoCentrePosY = krLayoutCentreY;              // 0x00571F38 240
 
@@ -188,7 +188,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 anchor(labelX, krPromptsY);
+        CVec2 anchor(labelX, krCopyrightY);
         m_bottomTextLeft->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
@@ -198,7 +198,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 anchor(labelX, krPromptsY);
+        CVec2 anchor(labelX, krCopyrightY);
         m_bottomTextRight->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     CVec2 leftSize = m_bottomTextLeft->size;
@@ -211,7 +211,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(leftX, krPromptsY);
+        CVec2 anchor(leftX, krCopyrightY);
         m_bottomTextLeft->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
@@ -221,7 +221,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(leftSize.x + leftX, krPromptsY);
+        CVec2 anchor(leftSize.x + leftX, krCopyrightY);
         m_bottomTextRight->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
@@ -304,9 +304,9 @@ void CB3TitleScreenComponent::Release()
     m_bottomTextLeft = 0;
     m_bottomTextRight = 0;
     m_logo = 0;
-    FeFreeRootSprite(m_promptClip);
+    FeFreeNode(m_promptClip);
     m_promptClip = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 

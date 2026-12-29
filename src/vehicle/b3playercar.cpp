@@ -1,5 +1,5 @@
 // CB3PlayerCar::SetCar (0x18E670): gives a player's racer a car by its id. Its only callers are the menus' two show cars
-// (frontend/widgets/carstats.cpp), with all bits set for "no car".
+// (frontend/widgets/carview.cpp), with all bits set for "no car".
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,7 +46,7 @@
 #include "camera/cameratuning.h"
 #include "vehicle/crashdirector.h"
 #include "vehicle/collidingbody.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/b3game.h"

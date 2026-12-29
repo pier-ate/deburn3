@@ -60,7 +60,7 @@ void CInput::SetLargeHold(char player, float level, unsigned mask)
 
 // 0xBFB50 (dir=EAX, up=ECX, hidden return slot in EBX) and 0x40AE0 (ret 4), for RepositionCarInLane.
 #include "core/matrix.h"
-// h2c: the real body, copied from src/frontend/widgets/carstats.cpp (MATCH): the old stand-in had dir=ECX, up=EAX.
+// h2c: the real body, copied from src/frontend/widgets/carview.cpp (MATCH): the old stand-in had dir=ECX, up=EAX.
 // Including the whole file is no good (esc691: UpdateWobble 19 -> 97, it resolves another callee).
 #pragma inline_depth(0)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)

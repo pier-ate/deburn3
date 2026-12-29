@@ -103,7 +103,7 @@ void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_o
 // a stand-in that keeps the pointer puts Update's store of request.b one row early).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
-    g_onlSink[30] = request->carIdLow + request->carIdHigh + request->c + request->gameId + (int)request->name + (int)request->password +
+    g_onlSink[30] = request->carIdLow + request->carIdHigh + request->flagsAndColour + request->gameId + (int)request->name + (int)request->password +
                     (int)request->playersCallback + (int)request->userA + (int)request->eventCallback + (int)request->userB;
     g_onlClob();
     return m_loginState;

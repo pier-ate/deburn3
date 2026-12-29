@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/online/connecting.cpp's Activate2 (p243_fe; 0x96120).
+// Stand-ins for src/frontend/online/connecting.cpp's ActivateConnecting (p243_fe; 0x96120).
 #include "frontend/online/connecting.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"

@@ -14,7 +14,7 @@
 #include "app/racetask.h"
 #include "net/netsession.h"
 #include "frontend/screenmgr.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "game/eventrequest.h"
 #include "core/loadqueue.h"
 #include "common/conv.h"

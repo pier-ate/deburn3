@@ -193,7 +193,7 @@ void CB3ChampionshipChallenge::LoadStage(int stage)
 {
     SRaceSetupData *setup = &g_game.current->setup;
     m_stage = stage;
-    CSeriesStage *stageInfo = &m_info->stages[stage];
+    CChallengeStage *stageInfo = &m_info->stages[stage];
     setup->track = stageInfo->track;
     setup->event = stageInfo->event;
     g_game.trackList.GetTrackPath(setup->trackPath, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);

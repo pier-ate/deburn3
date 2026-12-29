@@ -19,11 +19,11 @@ const doc: Live = {
       landed: 'yes', started: now - 110, events: [], scores: [12, 0],
     },
     sv9_02: {
-      name: 'sv9_02', tu: 'frontend/widgets/carstats.cpp', vas: ['0xc07e0'], start_score: 20, score: 17, best: 17,
+      name: 'sv9_02', tu: 'frontend/widgets/carview.cpp', vas: ['0xc07e0'], start_score: 20, score: 17, best: 17,
       state: 'running', turns: 7, last: 'Bash: python tools/tryfn.py 0xc07e0', status: '', cache_read: 300000,
       seconds: 60, stopped: '', landed: '', started: now - 60, scores: [18, 17],
       events: [
-        { t: now - 50, text: 'Reading the source: frontend/widgets/carstats.cpp', kind: 'step' },
+        { t: now - 50, text: 'Reading the source: frontend/widgets/carview.cpp', kind: 'step' },
         { t: now - 30, text: 'Result: score 17, down from 18: a new best (lower is closer; 0 is a match)', kind: 'result' },
         { t: now - 5, text: 'Compiling the file and comparing the function with the original', kind: 'step' },
       ],

@@ -1,7 +1,7 @@
 // Harness driver for src/camera/tracktables.cpp.
 #include "camera/tracktables.h"
 
-const CgsID      g_bonusEvents[] = { 0x135D8070768040D4ui64, 0x135D807352EC3A95ui64, 0 };
+const CgsID      g_beginnerEvents[] = { 0x135D8070768040D4ui64, 0x135D807352EC3A95ui64, 0 };
 const CEventText g_eventTexts[4] = { { -1, 0xABF, 0xF7 }, { 0xC0C, 0xC01, 0xC25 } };
 const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };
 // The track tables are in the source (q7x).
@@ -19,10 +19,10 @@ int FindTrackIndex(CgsID id)
 int        g_sink;
 float      g_fsink;
 CgsID      g_id;
-CTrackInfo g_out[4];
+CTrackMapMarks g_out[4];
 extern "C" __declspec(dllexport) void HarnessEntry(int k)
 {
-    GetTrackInfo(g_id, &g_out[k]);      // 0xDB2EE: lea esi,[ebx+0x2D8]
-    g_fsink += GetTrackValue(g_id);
+    GetTrackMapMarks(g_id, &g_out[k]);      // 0xDB2EE: lea esi,[ebx+0x2D8]
+    g_fsink += GetStartFlagAngle(g_id);
     g_fsink += GetTrackPoint(g_id)->y;
 }

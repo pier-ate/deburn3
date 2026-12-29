@@ -38,7 +38,7 @@ void AlignedCaller(int n)
     g_screen.PollMessageKeyboard();
     g_screen.PollMailSent();
     g_screen.PollUnmutePrompt();
-    g_screen.PollMutePrompt();
+    g_screen.PollBlockMailPrompt();
     g_screen.PollInsertDisc();
     g_screen.PollFriendSearch();
     g_screen.OnKeyboardCancel();
@@ -99,7 +99,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ALIGN_UNTRUSTED_CALL(PlainCaller());
     PromptCaller();
     AlignedHelper(n);
-    ALIGN_TAKE((g_alignTaken = (void *)&LobbyMuteDone, g_alignTaken = (void *)&LobbyUnmuteDone,
+    ALIGN_TAKE((g_alignTaken = (void *)&LobbyBlockMailDone, g_alignTaken = (void *)&LobbyUnmuteDone,
                 g_alignTaken = (void *)&LobbyAcceptDone, g_alignTaken = (void *)&LobbyRejectDone,
                 g_alignTaken = (void *)&LobbyBlockDone, g_alignTaken = (void *)&LobbyInviteDone,
                 g_alignTaken = (void *)&LobbyRemoveDone, g_alignTaken = (void *)&LobbyFindDone, g_alignTaken = (void *)&LobbyAskDone));

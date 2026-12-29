@@ -32,7 +32,7 @@ extern const float g_k395E88;    // 0x00395E88
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "frontend/online/lobbypage.h"
 #include "game/eventrequest.h"
 #include "frontend/flow.h"
@@ -131,7 +131,7 @@ __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_aftermathTint (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape2[] = { &g_replayRunning, &g_replayPlaying, &g_worldTime, &g_padOfPlayer1,
-                                     g_pads, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
+                                     g_pads, g_playerCars, &g_game.splitScreenStage, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
 static volatile float g_padv;
 
 // 0x146E0: this and the id on the stack, arg=EDI, ret 0xC.

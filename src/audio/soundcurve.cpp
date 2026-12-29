@@ -48,7 +48,7 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include "game/b3game.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 #include "game/racers.h"

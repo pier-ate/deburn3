@@ -27,7 +27,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_frontEndShared.m_phase
 #include "frontend/widgetmgr.h"         // g_widgetMgr (the table of results at +0x6620)
-#include "frontend/loadscreen.h"        // g_frontEndRequest
+#include "frontend/raceresults.h"       // g_frontEndRequest
 #include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
 #include "hud/hudwidget.h"              // CHudSprite::SetPromptText
 #include "hud/timerwidget.h"            // FormatTitleText
@@ -223,7 +223,7 @@ void CB3EventFinishedComponent::Release()
         g_frontEndShared.m_spritePool.Free(layer, m_headingText);
         m_headingText = 0;
     }
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
     if (m_captionText) {
         g_frontEndShared.m_spritePool.Free(layer, m_captionText);

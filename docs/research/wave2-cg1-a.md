@@ -10,14 +10,14 @@ The string/wstring convention recipe was also applied.
 | `src/cg1/movie/xmvmovie.cpp` | **1/1** | `CXmvMovie::Close` 0x1C9480. Inlined `D3DResource_Release` (d3d8ltcg) via a force-inline + address-taken stand-in (`harness/cg1/movie/d3drelease.h`) |
 | `src/cg1/online/rankrequests.cpp` | **5/5** | `CLobbyClient` rank-query wrappers 0x1BD0E0-0x1BD2D0 |
 | `src/cg1/render2d/render2d_003.cpp` | **skipped: not a TU** | 0x1C01C0 is the tail of 0x1BF760 (see split corrections) |
-| `src/cg1/movie/viewfrustum.cpp` | 0/1 | `CLightRig::GetShaderLighting` 0x1C8F70 (not movie code). Scheduling only: the game hoists three loads of each colour before the stores into the temporary |
+| `src/cg1/render2d/viewfrustum.cpp` | 0/1 | `CLightRig::GetShaderLighting` 0x1C8F70 (not movie code). Scheduling only: the game hoists three loads of each colour before the stores into the temporary |
 | `src/cg1/online/rankresults.cpp` | **5/5** | rank fields, own entry, ranking submission, leave game, move to lobby |
 | `src/cg1/valuedb/cgsid.cpp` | 2/3 | `CgsIDFromString` and `CgsIDToTrimmedString` match; `CgsIDToString` differs only in which register holds id's high half |
 | `src/cg1/timer/raceclock.cpp` | 4/6 | `CRaceClock` Update/ApplyRate, `GetGameLanguage`, `CDateTime::ToLocalTime` match. Init has a constant-register swap; FromSeconds has `imul -c; add` where the game has `imul c; sub` |
 | `src/cg1/online/openrankquery.cpp` | **1/1** | `CLobbyClient::OpenRankQuery` 0x1BD0A0 (the CSV start 0x1BCDD0 is the tail of 0x1BCA20) |
 | `src/cg1/online/lobbyservices.cpp` | 4/5 | ReportPlayer, FreeWebText, Lock/UnlockGame match. ReceiveWebText: register allocation only |
 | `src/cg1/render2d/render2d_002.cpp` | **skipped: not a TU** | 0x1BFD00 starts mid-instruction inside 0x1BF760 |
-| `src/cg1/online/peerjoin.cpp` | 6/11 | buddy presence (2), `CPeerJoin` OnIdle/OnJoining/OnRestarting/QueueEvent match; 5 NONMATCHING (allocation or scheduling, noted per function) |
+| `src/cg1/online/networkheadset.cpp` | 6/11 | buddy presence (2), `CPeerJoin` OnIdle/OnJoining/OnRestarting/QueueEvent match; 5 NONMATCHING (allocation or scheduling, noted per function) |
 | `src/cg1/math/geometry.cpp` | not started | 0x1AF280 is one 1788-byte SSE frustum/plane builder (this=ECX, EDX, 4 stack args) |
 | `src/cg1/input/pad.cpp` | not started | |
 | `src/cg1/online/xnetlink.cpp` | not started | |
@@ -37,7 +37,7 @@ The session hit an API limit part-way, so the last five TUs weren't started.
 `{ const void *sizeAddr = &size; (void)sizeAddr; }`. The conv case's extra pins on `IntToWStr`
 (`minDigits`, `separator`) weren't part of the 2→4 gain, so I left them out. **Merge item:** once
 `include/core/conv.h` exists, replace the spelled-out pins (string/wstring, timer/raceclock FromSeconds,
-online/peerjoin OnPacket) with `CONV_STACK`.
+online/networkheadset OnPacket) with `CONV_STACK`.
 
 ## Names (proposed `config/symbols.csv` rows)
 
@@ -48,7 +48,7 @@ online/peerjoin OnPacket) with `CONV_STACK`.
 0x004D41D8,g_frontEndMovie,data,,likely,disasm,"CXmvMovie; app's is at app+0x1D0"
 0x0034C8A0,D3DResource_Release,func,"stdcall ret 4 (recursive)",likely,disasm,"d3d8ltcg; inlined into game code"
 0x0034C750,D3D_DestroyResource,func,"res=edi",likely,disasm,d3d8ltcg
-0x001C8F70,CLightRig::GetShaderLighting,func,"this=eax out=ecx",guess,src/cg1/movie/viewfrustum.cpp,"water constants (caller 0x40660)"
+0x001C8F70,CLightRig::GetShaderLighting,func,"this=eax out=ecx",guess,src/cg1/render2d/viewfrustum.cpp,"water constants (caller 0x40660)"
 0x001BD0A0,CLobbyClient::OpenRankQuery,func,"this=esi ret 4",matched,src/cg1/online/openrankquery.cpp,"'PS2.en'"
 0x001BD0E0,CLobbyClient::CloseRankQuery,func,"this=esi",matched,src/cg1/online/rankrequests.cpp,
 0x001BD150,CLobbyClient::RequestRankRange,func,"this=esi ret 0x14",matched,src/cg1/online/rankrequests.cpp,
@@ -108,17 +108,17 @@ online/peerjoin OnPacket) with `CONV_STACK`.
 0x001B5CE0,CDateTime::ToLocalTime,func,"this=esi",matched,src/cg1/timer/raceclock.cpp,
 0x004A1EB4,g_frameCount,data,,likely,disasm,
 0x0049C120,g_frameStep,data,,likely,disasm,"float seconds per frame"
-0x001BE940,CBuddyList::GetPresence,func,"this=ecx name=eax ret 4",matched,src/cg1/online/peerjoin.cpp,"object 0x57C1CC"
-0x001BE970,CBuddyList::IsJoinable,func,"this=ecx name=eax ret 4",matched,src/cg1/online/peerjoin.cpp,
-0x001BE9B0,ClearPendingSends,func,"stdcall ret 4",guess,src/cg1/online/peerjoin.cpp,
-0x001BEA60,JoinPacketCallback,func,cdecl,guess,src/cg1/online/peerjoin.cpp,"address taken at 0x100CD0"
-0x001BEA90,CPeerJoin::OnIdle,func,"this=edx type=ecx from=eax ret 4",matched,src/cg1/online/peerjoin.cpp,
-0x001BEAE0,CPeerJoin::OnHosting,func,"this=edx ret 4",guess,src/cg1/online/peerjoin.cpp,
-0x001BEC20,CPeerJoin::OnJoining,func,"this=edx ret 4",matched,src/cg1/online/peerjoin.cpp,
-0x001BEC90,CPeerJoin::OnRestarting,func,"this=edx type=eax from=ecx ret 4",matched,src/cg1/online/peerjoin.cpp,
-0x001BED00,CPeerJoin::OnPacket,func,"this=edx type=ecx from=esi port=eax ret 4",guess,src/cg1/online/peerjoin.cpp,
-0x001BED80,CPeerJoin::Restart,func,"this=esi host=eax ret 4",guess,src/cg1/online/peerjoin.cpp,
-0x001BEDF0,CPeerJoin::QueueEvent,func,"this=ebx ret 8",matched,src/cg1/online/peerjoin.cpp,"5-entry queue at +0x81DC/+0x81F0"
+0x001BE940,CBuddyList::GetPresence,func,"this=ecx name=eax ret 4",matched,src/cg1/online/networkheadset.cpp,"object 0x57C1CC"
+0x001BE970,CBuddyList::IsJoinable,func,"this=ecx name=eax ret 4",matched,src/cg1/online/networkheadset.cpp,
+0x001BE9B0,ClearPendingSends,func,"stdcall ret 4",guess,src/cg1/online/networkheadset.cpp,
+0x001BEA60,JoinPacketCallback,func,cdecl,guess,src/cg1/online/networkheadset.cpp,"address taken at 0x100CD0"
+0x001BEA90,CPeerJoin::OnIdle,func,"this=edx type=ecx from=eax ret 4",matched,src/cg1/online/networkheadset.cpp,
+0x001BEAE0,CPeerJoin::OnHosting,func,"this=edx ret 4",guess,src/cg1/online/networkheadset.cpp,
+0x001BEC20,CPeerJoin::OnJoining,func,"this=edx ret 4",matched,src/cg1/online/networkheadset.cpp,
+0x001BEC90,CPeerJoin::OnRestarting,func,"this=edx type=eax from=ecx ret 4",matched,src/cg1/online/networkheadset.cpp,
+0x001BED00,CPeerJoin::OnPacket,func,"this=edx type=ecx from=esi port=eax ret 4",guess,src/cg1/online/networkheadset.cpp,
+0x001BED80,CPeerJoin::Restart,func,"this=esi host=eax ret 4",guess,src/cg1/online/networkheadset.cpp,
+0x001BEDF0,CPeerJoin::QueueEvent,func,"this=ebx ret 8",matched,src/cg1/online/networkheadset.cpp,"5-entry queue at +0x81DC/+0x81F0"
 ```
 
 ## Split corrections
@@ -131,11 +131,11 @@ online/peerjoin OnPacket) with `CONV_STACK`.
 - **online/openrankquery (tu 535)** starts at 0x1BD0A0. 0x1BCDD0-0x1BD098 is the tail of 0x1BCA20 (a lobby
   error-code switch in C_vt_003AC6F8). Its only function, 0x1BD0A0, probably shares a file with
   tu 536.
-- **movie/viewfrustum (tu 556)** isn't movie code. It is the light-rig → shader-constant packer used by
+- **render2d/viewfrustum (tu 556)** isn't movie code. It is the light-rig → shader-constant packer used by
   the water renderer.
 - **timer/raceclock (tu 530)** holds two groups: the race clock (0x1B5A80-0x1B5BB2) and the date/language
   helpers (0x1B5BC0-0x1B5D88). They may be separate files.
-- **online/peerjoin (tu 541)** holds two groups: the buddy wrappers (object 0x57C1CC = session+0x984C)
+- **online/networkheadset (tu 541)** holds two groups: the buddy wrappers (object 0x57C1CC = session+0x984C)
   and the join handshake.
 
 ## Merge items
@@ -145,12 +145,12 @@ online/peerjoin OnPacket) with `CONV_STACK`.
   part 2's C_vt_003AC6F8 work should extend it rather than define another.
 - `include/cg1/xmvmovie.h` (`CXmvMovie`) should be shared with part 2's moviectl.cpp
   (0x1C9200-0x1C9480).
-- `include/cg1/peerjoin.h` has minimal session and player views (`SJoinSessionView`,
+- `include/cg1/networkheadset.h` has minimal session and player views (`SJoinSessionView`,
   `SJoinPlayerView`). They show the player's message slot as `{state, ?, msg*}` starting at +0x2C,
   so **`CNetPlayer::m_inSlots` in netsession.h is 8 bytes off** (the slot begins at +0x2C, not
   +0x34).
 - The new headers are `cg1/cgsid.h`, `cg1/raceclock.h`, `cg1/viewfrustum.h`, `cg1/lobbyclient.h`,
-  `cg1/peerjoin.h` and `cg1/xmvmovie.h`.
+  `cg1/networkheadset.h` and `cg1/xmvmovie.h`.
 
 ## New rules
 

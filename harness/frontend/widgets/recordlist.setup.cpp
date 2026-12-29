@@ -3,7 +3,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "cg1/fenode.h"
 #include "common/conv.h"
 #include "common/xmmparam.h"
@@ -26,16 +26,16 @@ struct CTextBank;
 void *volatile g_suEscape[] = { &g_frontEndRequest, &g_frontEndShared.m_strings.m_next, &g_textBank };
 
 // 0x1C1530 CGt2dFrame::AddChild, 0x1C1B20 SetupFontText: recordlist.r2d5.cpp (j1x: the real sprites.cpp).
-// 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
+// 0x627B0 NextNewTarget: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
+int __stdcall NextNewTarget(CFrontEndRequest *req, int cur, int key, bool plain)
 {
-    // The real body (src/frontend/loadscreen.cpp): a leaf that touches no XMM register, so callers keep
+    // The real body (src/frontend/raceresults.cpp): a leaf that touches no XMM register, so callers keep
     // constants in XMM across it (0xEA220).
     CONV_STACK(req);
     CONV_STACK(cur);
     if (plain) {
         for (int i = cur + 1; i < 20; i++)
-            if (g_goalGroupTable[i] == key || key == 4)
+            if (g_targetGroup[i] == key || key == 4)
                 return i;
     } else {
         int n = *(signed char *)((char *)req + 0x35C);
@@ -44,7 +44,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
             const int *p = (const int *)((char *)req + 0xE4);
             do {
                 int v = *p;
-                if (v != -1 && v > cur && (g_goalGroupTable[v] == key || key == 4))
+                if (v != -1 && v > cur && (g_targetGroup[v] == key || key == 4))
                     return ((const int *)((char *)req + 0xE4))[i];
                 i++; p++;
             } while (i < n);
@@ -52,7 +52,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
     }
     return -1;
 }
-extern const int g_goalGroupTable[20] = { 0 };
+extern const int g_targetGroup[20] = { 0 };
 // esc404: the game's Setup 0xE9DA0 reads g_2dTextDraw[1] from memory ([0x3A7AE0]); this /GL const definition folds
 // it to `mov edx,0`. Moving the table into recordlist.rdata.nogl.cpp (stub entries) gave the memory read but
 // Setup went 544 -> 574 in its current first-draft form: retry once Setup's body is closer.

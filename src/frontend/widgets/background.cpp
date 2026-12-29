@@ -459,11 +459,11 @@ void CB3BackgroundComponent::FadePatternTo(float alpha)
                edgeAlpha, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
 }
 
-// True once the movie has started. Must stay a wrapper: a direct call to StreamReady (0x151D0) from UpdateFrame changes the
+// True once the movie has started. Must stay a wrapper: a direct call to OpenMovieFile (0x151D0) from UpdateFrame changes the
 // registers of CMovieFrame::Create (0x1C9200).
 static __forceinline bool IconStreamReady()
 {
-    return g_frontEnd.StreamReady();
+    return g_frontEnd.OpenMovieFile();
 }
 
 // The strip in which the movie is seen: 352 high, from y = 64.
@@ -540,7 +540,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
 
     // the movie is read, then started; the picture over it goes when it runs
     if (!m_movieLoaded) {
-        m_movieLoaded = g_frontEnd.LoadMovie();
+        m_movieLoaded = g_frontEnd.OpenMovieSound();
         m_fade = 0.0f;
     } else if (!m_movieStarted) {
         m_movieStarted = IconStreamReady();

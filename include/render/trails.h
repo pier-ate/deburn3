@@ -55,11 +55,11 @@ struct CParticleRing
     int             next;               // +0x08 written backwards
     int             m_0c;               // +0x0C never used
     float           m_10;               // +0x10 set to 1; nothing reads it
-    float           life;               // +0x14 how long a particle lives; AddSegment does not overwrite a younger one
+    float           life;               // +0x14 how long a particle lives; AddParticle does not overwrite a younger one
     float           lastTime;           // +0x18 when the newest began
 };
 
-// The settings of a type of particle (g_streakDefs, 0x004182A0, stride 0x80; read by CParticleType::Init 0x35740).
+// The settings of a type of particle (g_particleDefs, 0x004182A0, stride 0x80; read by CParticleType::Init 0x35740).
 struct CParticleDef
 {
     const char   *name;                 // +0x00 the texture
@@ -84,7 +84,7 @@ struct CParticleDef
     float         f78, f7C;             // +0x78 f78 only goes into CParticleType::fF0, f7C has no reader
 };
 typedef char CheckSize_CStreakDef[sizeof(CParticleDef) == 0x80 ? 1 : -1];
-extern CParticleDef g_streakDefs[];       // 0x004182A0
+extern CParticleDef g_particleDefs[];       // 0x004182A0
 
 // One type of particle with all its live particles, 24 of them in g_effectsManager.streaks: 0, 1 debris; 2 gravel; 3 snow;
 // 4 glass, 5 orange glass of an indicator; 6 steam; 7, 8 tyre smoke; 9 to 12 smoke, dust and dirt in several colours;
@@ -115,7 +115,7 @@ struct CParticleType
     int         blend;                  // +0xF8 ETrailBlend
 
     // darkLight: brightness of the dark side; lightRange: how much brighter the light side is
-    bool AddSegment(const CVec4 &pos, const CVec4 &velocity, float time, float darkLight, float lightRange,
+    bool AddParticle(const CVec4 &pos, const CVec4 &velocity, float time, float darkLight, float lightRange,
                     float size, float opacity, float spin, bool force, bool second);    // 0x35C00
 
     void DrawList(CParticleRing *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
@@ -124,7 +124,7 @@ struct CParticleType
 };
 typedef char CheckOfs_CStreak[(offsetof(CParticleType, darkLight) == 0x70 && offsetof(CParticleType, accel) == 0xA0 && offsetof(CParticleType, time) == 0xBC && offsetof(CParticleType, dirY) == 0xE8 && offsetof(CParticleType, blend) == 0xF8 && sizeof(CParticleType) == 0x100) ? 1 : -1];
 
-// One spark: where it began and its velocity; the two w are for its bounce (CTrailSparkType::AddPoint).
+// One spark: where it began and its velocity; the two w are for its bounce (CTrailSparkType::AddSpark).
 struct CTrailSpark
 {
     CVec4 pos;                          // +0x00
@@ -148,7 +148,7 @@ struct CTrailSparkRing
     float        lastTime;              // +0x10
 };
 
-// The settings of one type of spark (g_trailDefs, 0x00418EA0, stride 0x7C): 0 the usual ones; 1 to 5 red, orange, yellow,
+// The settings of one type of spark (g_trailSparkDefs, 0x00418EA0, stride 0x7C): 0 the usual ones; 1 to 5 red, orange, yellow,
 // green and violet, for the pickups of the crash events.
 struct CTrailSparkDef
 {
@@ -186,16 +186,16 @@ struct __declspec(align(16)) CTrailSparkType
     void            *texture;           // +0xEC the def's texture, set by the owner (0x17EE00)
 
     void Init(int type);                // 0x36450 (this in ESI, type in EAX)
-    void AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big);   // 0x365D0
+    void AddSpark(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big);   // 0x365D0
 };
 
-extern CTrailSparkDef g_trailDefs[];         // 0x00418EA0
+extern CTrailSparkDef g_trailSparkDefs[];         // 0x00418EA0
 extern char g_trailMemory[];            // 0x0047A270
 extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
 
 // Allocated once by AllocTrailMemory (0x0045D194); none of our code reads it.
 extern void *g_trailBuffer;
-// How many entries of g_trailDefs AllocTrailMemory walks (its loop ends at 0x4191EC).
+// How many entries of g_trailSparkDefs AllocTrailMemory walks (its loop ends at 0x4191EC).
 enum { kNumTrailDefs = 6 };
 void AllocTrailMemory();                // 0x380D0 (cdecl, no arguments)
 

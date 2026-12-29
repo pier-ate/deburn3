@@ -47,7 +47,7 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/audioengine.h"
 #include "vehicle/snapshotbuffer.h"       // g_session
 #include "game/eventrequest.h"           // g_carViewer
@@ -57,7 +57,7 @@
 #include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 
 // The file's own constants, in the game's order.
-const float krListenerLevel     = 1.0f;     // the Doppler factor outside crash events
+const float krDopplerFactor     = 1.0f;     // the Doppler factor outside crash events
 const float krListenerMaxHeight = 500.0f;
 
 // Sets the Doppler factor of the sound hardware's listener and marks it changed. The word of flags must be read and written
@@ -86,7 +86,7 @@ bool CB3SoundListener::Reset(int player)
     }
     m_followsCamera = false;
     if (!g_game.IsCrashMode())
-        SetListenerDoppler(krListenerLevel);
+        SetListenerDoppler(krDopplerFactor);
     else
         SetListenerDoppler(0.0f);
     m_outroRise = 0.0f;

@@ -58,48 +58,48 @@ void CStaticWorld::Relocate()
                     objects[i]->Relocate();
                 }
             }
-            if (listsA) {
-                listsA = (CMeshGroupList *)((char *)listsA + base);
-                for (int i = 0; i < numListsA; i++)
-                    listsA[i].Relocate();
+            if (groupLists) {
+                groupLists = (CMeshGroupList *)((char *)groupLists + base);
+                for (int i = 0; i < numGroupLists; i++)
+                    groupLists[i].Relocate();
             }
-            if (listsB) {
-                listsB = (CMeshGroupList *)((char *)listsB + base);
-                for (int i = 0; i < numListsB; i++)
-                    listsB[i].Relocate();
+            if (waterLists) {
+                waterLists = (CMeshGroupList *)((char *)waterLists + base);
+                for (int i = 0; i < numWaterLists; i++)
+                    waterLists[i].Relocate();
             }
             int i_0;
-            if (listsC) {
-                listsC = (CMeshGroupList *)((char *)listsC + base);
+            if (reflectedLists) {
+                reflectedLists = (CMeshGroupList *)((char *)reflectedLists + base);
                 i_0 = 0;
-                while (i_0 < numListsC) {
-                    listsC[i_0].Relocate();
+                while (i_0 < numReflectedLists) {
+                    reflectedLists[i_0].Relocate();
                     i_0++;
                 }
             }
-            if (listsD) {
-                listsD = (CMeshGroupList *)((char *)listsD + base);
-                for (int i = 0; i < numListsD; i++)
-                    listsD[i].Relocate();
+            if (blurredLists) {
+                blurredLists = (CMeshGroupList *)((char *)blurredLists + base);
+                for (int i = 0; i < numBlurredLists; i++)
+                    blurredLists[i].Relocate();
             }
-            if (materialsA) {
-                materialsA = (CMaterial *)((char *)materialsA + base);
-                for (int i = 0; i < numMaterialsA; i++) {
-                    materialsA[i].slots[0].Relocate();
-                    if (materialsA[i].flags & MATERIAL_SLOT1)
-                        materialsA[i].slots[1].Relocate();
-                    if (materialsA[i].flags & MATERIAL_SLOT2)
-                        materialsA[i].slots[2].Relocate();
+            if (sceneryKinds) {
+                sceneryKinds = (CSceneryKind *)((char *)sceneryKinds + base);
+                for (int i = 0; i < numSceneryKinds; i++) {
+                    sceneryKinds[i].meshes[0].Relocate();
+                    if (sceneryKinds[i].flags & MATERIAL_SLOT1)
+                        sceneryKinds[i].meshes[1].Relocate();
+                    if (sceneryKinds[i].flags & MATERIAL_SLOT2)
+                        sceneryKinds[i].meshes[2].Relocate();
                 }
             }
-            if (materialsB) {
-                materialsB = (CMaterial *)((char *)materialsB + base);
-                for (int i = 0; i < numMaterialsB; i++) {
-                    materialsB[i].slots[0].Relocate();
-                    if (materialsB[i].flags & MATERIAL_SLOT1)
-                        materialsB[i].slots[1].Relocate();
-                    if (materialsB[i].flags & MATERIAL_SLOT2)
-                        materialsB[i].slots[2].Relocate();
+            if (propKinds) {
+                propKinds = (CSceneryKind *)((char *)propKinds + base);
+                for (int i = 0; i < numPropKinds; i++) {
+                    propKinds[i].meshes[0].Relocate();
+                    if (propKinds[i].flags & MATERIAL_SLOT1)
+                        propKinds[i].meshes[1].Relocate();
+                    if (propKinds[i].flags & MATERIAL_SLOT2)
+                        propKinds[i].meshes[2].Relocate();
                 }
             }
             if (tablesA) {
@@ -121,7 +121,7 @@ void CStaticWorld::Relocate()
                 if (tablesB[i_1]) {
                     char ***tmp8 = tablesB;
                     tmp8[i_1] = (char * *)((char *)tablesB[i_1] + base);
-                    for (int j = 0; j < numMaterialsB; j++) {
+                    for (int j = 0; j < numPropKinds; j++) {
                         if (tablesB[i_1][j])
                             tablesB[i_1][j] += base;
                     }

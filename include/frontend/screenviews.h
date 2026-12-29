@@ -31,12 +31,6 @@ void ShowRewardsPicture(int entry);
 
 // ---- CB3OnlineOptimatchOptionsPage (0xAB320-0xAB848): the game-filter options screen (g_screenMgr+0xAEA0) ----
 #include "frontend/menudesc.h"
-// The record passed by the flow state (0x6F0E0): the rows' starting values.
-struct SLobbyFilter
-{
-    int   language;                         // +0x00 one of the 11 values of the third row
-    short rankLimit;                            // +0x04 first value of the second row: 1..3 how far the rank may differ
-    short gameMode;                            // +0x06 value of the first row, 5 = any
-};
+#include "frontend/menuflow.h"          // SLobbyFilter, the rows' starting values
 
 #endif

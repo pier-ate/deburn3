@@ -22,7 +22,7 @@ extern const float g_k3A1234 = 115.0f;      // 0x003A1234 (rdataconst.h)
 #include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "score/crashmessage.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
@@ -241,7 +241,7 @@ bool CFeListPos::Next()
 }
 
 PIN_FUNC(CompareSortRecords);
-PIN_FUNC(PollConfirmPrompt);
+PIN_FUNC(PollLeavePagePrompt);
 
 // The callers of the mask update (0x87600 and the online flow) hold 8-aligned locals.
 void AlignedCaller1(unsigned __int64 mask)
@@ -262,8 +262,8 @@ static __declspec(noinline) void InitCallers(CPostEventView *v, const unsigned s
     v->OpenResults(0, a);
     v->OpenStats(0, a);
     v->OpenTotals(a, list);
-    v->PromptConfirm();
-    v->PromptSelect();
+    v->AskLeave();
+    v->AskQuit();
     v->PromptCountdownStart();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, bool a, unsigned __int64 mask)
@@ -274,8 +274,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     RefreshLateResults();
     InitCallers(v, list, a);
     LeavePostEventPage();
-    PollSelectPrompt(v);
-    PollConfirmPrompt(MaskViewArg(v));
+    PollQuitEventPrompt(v);
+    PollLeavePagePrompt(PostEventViewArg(v));
     { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_postEvent; s_vp->Update(); }   // esc675: vtable-only (0x87DE0)
     v->UpdateAutoLeave();
     v->UpdateInput(&g_pads[g_padOfPlayer1]);

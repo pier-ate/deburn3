@@ -27,6 +27,7 @@
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
 #include "frontend/barsprites.h"
+#include "frontend/textboxparams.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
@@ -39,17 +40,7 @@ const float krWindowRowTotalHeight = krTextSize + krLineGap;            // 0x005
 
 CVec2 s_border(16.0f, 16.0f);                   // 0x407B00 the margin; must not be static
 
-// How the 2D library shall set the text (0x570F10): the same layout as CFeTextBoxParams (frontend/textboxparams.h).
-struct CFeTextWindow
-{
-    CVec2          origin;              // +0x00
-    float          height;              // +0x08 (26)
-    float          scale;               // +0x0C the gap between two lines (1)
-    void          *font;                // +0x10
-    short          firstLine;           // +0x14 the first line that is drawn
-    short          numLines;            // +0x16 how many are drawn
-};
-static CFeTextWindow s_window;
+static CFeTextBoxParams s_window;       // 0x570F10 how the 2D library shall set the text
 
 struct CFont;
 struct CFrontEndShared;
@@ -122,15 +113,15 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
         m_clip->size = sz;
     }
     g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_clip;
-    s_window.scale = 1.0f;
-    s_window.height = krTextSize;
+    s_window.lineGap = 1.0f;
+    s_window.size = krTextSize;
     {
         CVec2 o(0.0f, 0.0f);
-        s_window.origin = o;
+        s_window.offset = o;
     }
     s_window.font = g_graphicsManager.m_fontSmall;
     s_window.firstLine = 0;
-    s_window.numLines = (short)(int)(size->y / krWindowRowTotalHeight + 2.0f);
+    s_window.lastLine = (short)(int)(size->y / krWindowRowTotalHeight + 2.0f);
     m_text = g_frontEndShared.m_spritePool.Alloc((int)root, m_layer + 1);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
@@ -157,7 +148,7 @@ void CB3PageTextComponent::Release()
     m_text = 0;
     m_cursor = 0;
     m_frame = 0;
-    FeFreeRootSprite(m_clip);
+    FeFreeNode(m_clip);
     m_clip = 0;
 }
 
@@ -233,5 +224,5 @@ void CB3PageTextComponent::PlaceCursor()
     CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // must not be krWindowRowTotalHeight: the game reads the number 27 at 0x3897A8 (0xD0667)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(frame->pos.x + s_border.x * 0.5f, m_cursorY);
-    m_cursor->SetupText(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
+    m_cursor->SetupBox(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
 }

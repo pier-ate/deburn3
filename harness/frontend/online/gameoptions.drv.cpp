@@ -76,7 +76,7 @@ extern CVec2 g_gameOptionsPanelPivot;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CFeTextBoxParams g_feTextBoxParams;
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 extern const int g_raceTypeTextIds[4];
 extern const int g_raceTypeTextIds[];
 void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_gameOptionsPanelPivot, &g_graphicsManager.m_font, &g_frontEndShared.m_spritePool,
@@ -125,12 +125,12 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_eccSink[6] = ((volatile int *)this)[2];
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ECC_FRAME();
     g_eccSink[3] = (int)header;
-    g_eccSink[4] = header->numRows;
+    g_eccSink[4] = header->count;
     g_eccF[0] = centreX;
     XmmBusy1();
     g_eccF[1] = centreX;

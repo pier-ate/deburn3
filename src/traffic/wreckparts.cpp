@@ -56,7 +56,7 @@ extern const float krSettleSpinSpeed = krHalfPoint * krHalfPoint;       // 0x005
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krWreckDragLow + r * krWreckDragHigh + r * krWreckSink + r * krPartEpsilon + r * krPartWear + r * krPartSpin + r * krPartReach + r * krPartFlip + r * krPartLift + r * krPartSpeed + r * krTwoPi + r * krOneOverTwoPi; }
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
@@ -156,7 +156,7 @@ static __forceinline void DotTo(float &out, const CVec4 &a, const CVec4 &b)
 }
 #include "cg1/intersection.h"
 #include "vehicle/crashdirector.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "vehicle/playercar.h"
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp), degrees
 #include "vehicle/collisionhull.h"

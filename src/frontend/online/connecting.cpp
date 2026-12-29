@@ -69,7 +69,7 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
 
 // FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
 // Makes this the current screen with "CONNECTING..." in a box; Update then starts the net session's manager first and connects
-// after that (Activate2 connects at once).
+// after that (ActivateConnecting connects at once).
 bool CB3OnlineConnectingPage::Activate()
 {
     if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -99,9 +99,9 @@ bool CB3OnlineConnectingPage::Activate()
     return true;
 }
 
-// FUNCTION: 0x00096120 ?Activate2@CB3OnlineConnectingPage@@
+// FUNCTION: 0x00096120 ?ActivateConnecting@CB3OnlineConnectingPage@@
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
-bool CB3OnlineConnectingPage::Activate2()
+bool CB3OnlineConnectingPage::ActivateConnecting()
 {
     if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
         g_frontEndShared.Reset();

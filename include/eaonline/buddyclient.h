@@ -38,7 +38,7 @@ typedef struct BuddyReqSlotT
 } BuddyReqSlotT;
 
 // the object the client holds at +0x08: the host-name lookup of BuddyClientConnect (EaLookupCreate 0x2262E0 ->
-// BuddyLookupCreate 0x221050, the same 0x5C-byte object as BuddyLookupT below); BuddyClientUpdate polls it
+// HostLookupCreate 0x221050, the same 0x5C-byte object as HostLookupT below); BuddyClientUpdate polls it
 typedef struct BuddyPeerT
 {
     int iStatus;                                // +0x00
@@ -115,10 +115,10 @@ typedef struct BuddyClientT
 } BuddyClientT;
 
 // one XDK socket wrapper node (list head 0x41CFE4, free chain 0x41CFE8)
-typedef struct BuddySockT
+typedef struct SocketT
 {
-    struct BuddySockT *pNext;       // +0x00
-    struct BuddySockT *pNextFree;   // +0x04
+    struct SocketT *pNext;       // +0x00
+    struct SocketT *pNextFree;   // +0x04
     int iFamily;                    // +0x08
     int iType;                      // +0x0C
     int iProto;                     // +0x10
@@ -129,11 +129,11 @@ typedef struct BuddySockT
     int iLastRun;                   // +0x40 time of the last pIdle call, -1 while it runs
     unsigned int uPeriod;           // +0x44 ms between two calls (0 = never)
     int iIdleArg;                   // +0x48
-    void (*pIdle)(struct BuddySockT *pSock, int iZero, int iArg);   // +0x4C called by the idle callback 0x220830
-} BuddySockT;
+    void (*pIdle)(struct SocketT *pSock, int iZero, int iArg);   // +0x4C called by the idle callback 0x220830
+} SocketT;
 
 // name-lookup object made by 0x221050 (0x5C bytes): handlers at +0x08 / +0x0C
-typedef struct BuddyLookupT
+typedef struct HostLookupT
 {
     int iStatus;                    // +0x00 0 busy, 1 resolved, -1 failed, -2 malformed address
     unsigned int uAddress;          // +0x04
@@ -143,7 +143,7 @@ typedef struct BuddyLookupT
     void *pHandle;                  // +0x50 the XDK's result block (XNDNS)
     int iTask;                      // +0x54 the event that is set when it is done
     int iUnk58;
-} BuddyLookupT;
+} HostLookupT;
 
 struct LobbyListT;
 
@@ -184,7 +184,7 @@ int BuddyClientRespondBuddy(BuddyClientT *pClient, struct BuddyRecT *pRec, int i
                        int iSeconds);                               // 0x2202C0
 int BuddyClientRespondGame(BuddyClientT *pClient, struct BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply,
                            void *pArg, int iSeconds, int iUnused);  // 0x220460 (reads only the first 3)
-BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout);   // 0x221050 (name or dotted quad; the timeout only must not be negative)
+HostLookupT *HostLookupCreate(const char *pName, int iTimeout);   // 0x221050 (name or dotted quad; the timeout only must not be negative)
 
 #ifdef __cplusplus
 }

@@ -120,7 +120,7 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
 
 // SetArrows(1) / SetArrows(2) of CB3TableComponent (table.cpp) written out: one of the two scroll arrows dimmed.
 // The colours must stand in these helpers, not in Update itself.
-static __forceinline void GoalArrowsLast()
+static __forceinline void StatArrowsLast()
 {
     CVec4 on;
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
@@ -132,7 +132,7 @@ static __forceinline void GoalArrowsLast()
     }
 }
 
-static __forceinline void GoalArrowsFirst()
+static __forceinline void StatArrowsFirst()
 {
     CVec4 on;
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
@@ -145,7 +145,7 @@ static __forceinline void GoalArrowsFirst()
 }
 
 // BuildStatList must call RefreshStatTexts through this helper.
-static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen)
+static __forceinline void RefreshStatTextsCall(CB3MyBurnoutRewardsStatsPage *screen)
 {
     RefreshStatTexts(screen);
 }
@@ -185,10 +185,10 @@ void CB3MyBurnoutRewardsStatsPage::Update()
         if (row < 25) {
             g_widgetMgr.m_table.SetArrows(0);
         } else {
-            GoalArrowsLast();
+            StatArrowsLast();
         }
     } else if (row < 25) {
-        GoalArrowsFirst();
+        StatArrowsFirst();
     }
 }
 extern const int g_carTextIds[];        // 0x0039FFB8
@@ -424,12 +424,12 @@ bool CB3MyBurnoutRewardsStatsPage::BuildStatList()
     CVec2 size(5.2e+02f, k240);
     CVec2 origin(4e+01f, k128);
     g_widgetMgr.m_table.PrepareRowBackgrounds(&origin, &size, 1, &zero, true, &v->m_grid, v->m_bars);
-    RefreshGoalTextsW(this);
+    RefreshStatTextsCall(this);
     return true;
 }
 
 // The empty row of RefreshStatTexts. CONV_ALIGN16_OBJ must stand here, not in RefreshStatTexts itself.
-static __forceinline void GoalRowClear(UTF16 *name, UTF16 *value)
+static __forceinline void ClearStatRow(UTF16 *name, UTF16 *value)
 {
     CONV_ALIGN16_OBJ();
     *name = 0;
@@ -446,7 +446,7 @@ void __stdcall RefreshStatTexts(CB3MyBurnoutRewardsStatsPage *screen)
     for (; row < 5; row++, value += 30, name += 44) {
         int line = screen->m_firstRow + row;
         if (line < 0 || line >= CStatsPage::NUM_STATS) {
-            GoalRowClear(name, value);
+            ClearStatRow(name, value);
         } else {
             const UTF16 *text = g_textBank->strings[g_statNameIds[line]];
             if (text) {
@@ -464,7 +464,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // Show must call SetHelp through this helper, with the text stored last.
-static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short *text, float width)
+static __forceinline void SetStatHelp(CFeHelpText *help, const unsigned short *text, float width)
 {
     help->list.pos = 0;
     help->list.count = 1;
@@ -544,7 +544,7 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     }
     m_group = 0;
     g_widgetMgr.m_imageRow.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
-    ExtrasSetHelp(&g_singleHelp, g_textBank->strings[TEXT_HELP_TROPHIES], 80.0f);
+    SetStatHelp(&g_singleHelp, g_textBank->strings[TEXT_HELP_TROPHIES], 80.0f);
     return true;
 }
 

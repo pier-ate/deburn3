@@ -47,7 +47,7 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/audioengine.h"
 #include "vehicle/snapshotbuffer.h"       // g_session
 #include "game/eventrequest.h"           // g_carViewer
@@ -513,7 +513,7 @@ void CAudioGame::UpdateTakeLoop()
             params.m_pan = 0.0f;
             params.m_channelPan = 0.0f;
             params.m_gain = 0.5f;
-            PlaceVoice((SVoice *)m_takeVoice, (const SEmitterPlace *)&params);
+            PlaceVoice((CPlayerChannel *)m_takeVoice, &params);
         }
         float v;
         if (*timer >= krTakePitchTurnTime)

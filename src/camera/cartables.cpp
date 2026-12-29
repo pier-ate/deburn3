@@ -25,10 +25,10 @@ extern const int g_carTextIds[NUM_CARS] = {         // 0x0039FFB8 text id of the
 extern const int g_hudCarText[NUM_CARS] = {         // 0x003A00C8 text id on the tag over a car (0x18EF10)
 #include "cartagids.inc"
 };
-extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8 how the car is unlocked: the kind (CARUNLOCK_) ..
+extern const int g_carUnlockKind[NUM_CARS] = {           // 0x003A01D8 how the car is unlocked: the kind (CARUNLOCK_) ..
 #include "carclass.inc"
 };
-extern const int g_carRank[NUM_CARS] = {            // 0x003A02E8 .. and its argument
+extern const int g_carUnlockArg[NUM_CARS] = {            // 0x003A02E8 .. and its argument
 #include "carrank.inc"
 };
 extern const int g_carEarnedTextIds[NUM_CARS] = {         // 0x003A03F8 text ids of the unlock screen: how the car is earned ..
@@ -106,15 +106,15 @@ int FindTrafficIndex(CgsID id)
 }
 
 // FUNCTION: 0x00158b10
-// Of the cars that are unlocked in the way `cls` (CARUNLOCK_, g_carClass) the number that one needs (g_carRank): the highest above
+// Of the cars that are unlocked in the way `cls` (CARUNLOCK_, g_carUnlockKind) the number that one needs (g_carUnlockArg): the highest above
 // `current` and up to `limit`, which has just been reached; failing that, the lowest above `limit`, the next goal; -1 if there is none.
 int FindNextCar(int current, int limit, int cls)
 {
     int best = -1;
     int over = INT_MAX;
     for (int i = 0; i < NUM_CARS; i++) {
-        if (g_carClass[i] == cls) {
-            int rank = g_carRank[i];
+        if (g_carUnlockKind[i] == cls) {
+            int rank = g_carUnlockArg[i];
             if (rank > current) {
                 if (rank <= limit) {
                     if (rank > best)

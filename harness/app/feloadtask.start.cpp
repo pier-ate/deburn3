@@ -11,7 +11,7 @@
 #include "audio/musicplayer.h"
 #include "render/graphicsmgr.h"
 #include "net/netsession.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "game/eventrequest.h"
 #include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
@@ -36,7 +36,7 @@ char g_loadQueueStorage[0x800];
 extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
-void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_frontEndShared.m_carSlotsWait, &g_player1Active, &g_player2Active,
+void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_frontEndShared.m_loadPictureWait, &g_player1Active, &g_player2Active,
                                           &g_rumbleStop, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_language, &g_frameTimerMode, &g_halfRateRequest,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };

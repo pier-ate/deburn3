@@ -129,7 +129,7 @@ void CSoundMgr::Init()
     config.m_numStreamVoices = 2;
     config.m_streamPieces = 4;
     IN_OBJECT(*this, 0x6910, CEngineDsp *).Init(m_effects);     // g_engineDsp
-    config.m_soundObject = g_soundEngineTable2;
+    config.m_soundObject = g_soundFilterOutputs;
     config.m_mode = 2;
     config.m_surround = m_surround;
     config.m_mix10 = 0x13;

@@ -43,7 +43,7 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 
 extern char g_vibrationTextIds[];              // 0x003EAFD8 two text numbers (as ints): vibration on, vibration off
 #define g_padOfPlayer1 IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The three fields every controller's entry sets first. The loop below must use this helper.
 static inline void SetPadMenuBody(COption *option, int count)
@@ -67,7 +67,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_accepted = false;
-    SMenuHeader *header;
+    CFeListPos *header;
     int player;                         // the rows must be used directly, not through a pointer local
     // The rows.
     if (inGame) {
@@ -87,8 +87,8 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
         m_options[0].disabled = false;
         m_options[0].choiceDisabled = 0;
         m_options[0].shortened = 0;
-        header = (SMenuHeader *)&m_cursor;
-        header->numRows = 1;
+        header = (CFeListPos *)&m_cursor;
+        header->count = 1;
     } else {
         for (player = 0; player < 4; player++) {
             m_options[player].label = g_textBank->strings[player + TEXT_CONTROLLER_1];
@@ -97,16 +97,16 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
             m_options[player].choiceDisabled = 0;
             m_options[player].shortened = 0;
         }
-        header = (SMenuHeader *)&m_cursor;
-        header->numRows = 4;
+        header = (CFeListPos *)&m_cursor;
+        header->count = 4;
     }
-    header->row = 0;
+    header->pos = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, m_options);
     // Their values, the title, the background and the prompts.
     if (inGame) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padRumble[player] == 0), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padRumble[player] == 0), krValueColumnX[type]);
         g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_CONTROLLERS]);
         // Open (0xB9620), written out. The two layers must be read from the widget itself, not through `fader`.
         CONV_ALIGN16_OBJ();
@@ -128,7 +128,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
         for (int i = 0; i < 4; i++) {
             unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
             if (type != OPTION_ACTION && type != OPTION_YES_NO)
-                g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padRumble[i] == 0), krItemTextCentreX[type]);
+                g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padRumble[i] == 0), krValueColumnX[type]);
         }
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONTROLLERS]);
         g_widgetMgr.m_background.Open(0);
@@ -178,7 +178,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         g_game.padRumble[slot] = !g_game.padRumble[slot];
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padRumble[slot], krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padRumble[slot], krValueColumnX[type]);
         g_sfx.PlayVertical();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFrontEndShared::RESULT_OPTIONS_CHANGED, 0);

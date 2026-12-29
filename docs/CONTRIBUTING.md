@@ -130,7 +130,7 @@ things: a 3 is `CFeFade::PHASE_FORWARD` only where it is compared with a phase.
 | `g_sfx.PlaySelect()`, `PlayBack()`, `PlayVertical()`, `PlayKbMove()` .. (`audio/sfxplayer.h`) | a sound of the menus |
 | `PlayFeStartSound()`, `PlayFeBackSound()` (`frontend/fescreen.h`) | the sound for going on or back, once for each screen |
 | `BeginScreenExit(flag)` (`frontend/fescreen.h`) | leaves the screen forwards with result 2 and its sound |
-| `FeStartScreenForward(&g_feFade, result, flag)` (`frontend/loadscreen.h`), `FeStartScreenBack(..)` (`frontend/online/signin.h`) | leaves the screen forwards or backwards with a result |
+| `FeStartScreenForward(&g_feFade, result, flag)` (`frontend/raceresults.h`), `FeStartScreenBack(..)` (`frontend/online/signin.h`) | leaves the screen forwards or backwards with a result |
 
 A block that is written out may be the same as a helper and still compile to other code: replace one at a time and check the file.
 

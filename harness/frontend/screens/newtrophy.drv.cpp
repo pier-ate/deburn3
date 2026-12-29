@@ -8,7 +8,7 @@
 #define SS_E9DA0
 #include "screen_standins.h"
 
-extern const int g_feStepTextIds[];
+extern const int g_targetGroupTitles[];
 volatile int g_drvSink;
 void *volatile g_drvEscape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_loading };
 

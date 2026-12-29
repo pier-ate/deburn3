@@ -35,16 +35,16 @@
 
 // 0xFE760: the text id for an event of the lobby link.
 int LobbyLoginErrorTextId(int kind);
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ec60
 // Result handler of sub-state 0.
-void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *state)
+void __stdcall ConnectFirstResult(int result, CB3OnlineOpenConnectionState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
     case CFrontEndShared::RESULT_LINK_FAILED:
-        FlowState17C_ShowEventPrompt(state);
+        ShowConnectLinkError(state);
         break;
     case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
@@ -54,11 +54,11 @@ void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *stat
         break;
     }
 }
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ecc0
 // Result handler of sub-state 1.
-void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
+void ConnectSecondResult(int result, CB3OnlineOpenConnectionState *state)
 {
     switch (result) {
     case CFrontEndShared::RESULT_DONE:
@@ -69,7 +69,7 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     case CFrontEndShared::RESULT_LINK_FAILED:
-        FlowState17C_ShowEventPrompt(state);
+        ShowConnectLinkError(state);
         break;
     case 0x1C:
         g_game.quit = true;
@@ -84,7 +84,7 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 
 // FUNCTION: 0x0006ed80
 // Result handler of sub-state 2, the event prompt.
-void ConnectEventPromptResult(int result)
+void ConnectLinkErrorResult(int result)
 {
     switch (result) {
     case CFrontEndShared::RESULT_BACK:
@@ -111,13 +111,13 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (m_mode) {
         case 0:
-            FlowState17C_6EC60(a, this);
+            ConnectFirstResult(a, this);
             break;
         case 1:
-            FlowState17C_6ECC0(a, this);
+            ConnectSecondResult(a, this);
             break;
         case MODE_LINK_ERROR:
-            ConnectEventPromptResult(a);
+            ConnectLinkErrorResult(a);
             break;
         case 3:
             return;     // this case must stay, with `return`
@@ -131,7 +131,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 
 // FUNCTION: 0x0006ee90
 // Shows what is wrong with the link (errors 3 to 5 as a question with YES and NO, else with OK).
-void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
+void ShowConnectLinkError(CB3OnlineOpenConnectionState *state)
 {
     state->m_mode = CB3OnlineOpenConnectionState::MODE_LINK_ERROR;
     int kind = g_xnetLink.m_errorKind;

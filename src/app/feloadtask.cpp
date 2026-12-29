@@ -42,7 +42,7 @@
 #include "cg1/audioengine.h"
 #include "core/valuedb.h"
 #include "game/eventrequest.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/menuflow.h"
 #include "audio/soundmgr.h"
 #include "audio/trackaudio.h"
@@ -257,7 +257,7 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 bool CB3FrontEnd::Prepare()
 {
     CB3FrontEnd *d = this;
-    if (g_frontEndShared.m_carSlotsWait)
+    if (g_frontEndShared.m_loadPictureWait)
         return false;
     int &state = d->m_loadState;
     switch (state) {
@@ -329,7 +329,7 @@ bool CB3FrontEnd::Prepare()
     if (g_netSession.m_link.m_connected)
         g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))PlayerListChangedCallback, &g_netSession,
                                          (void (*)(void *))LeftGameCallback, &g_netSession, g_language);
-    if (g_netSession.m_state0 == LOADSTEP_READY)
+    if (g_netSession.m_managerStep == LOADSTEP_READY)
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_firstMenuState, 0);
     CStageBase::Prepare();
@@ -391,7 +391,7 @@ void CB3FrontEnd::Release()
 {
     CB3FrontEnd *d = this;
     CloseMovie();
-    StopMovie();
+    StopMovieSound();
     g_memoryManager.m_moviePackets.busy = 2;
     d->m_moviePackets = 0;
     d->m_buffer.Release();
@@ -429,14 +429,14 @@ void CB3FrontEnd::Release()
     ResetAwardState(&g_frontEndRequest);
 }
 
-// FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@
+// FUNCTION: 0x00014fb0 ?OpenMovieSound@CB3FrontEnd@@
 // Opens the sound of the current movie, called until it returns true. The main menu's is a file of its own played by a
 // voice, the others are entries of ovid\movie.xwb, some films have none. Nothing is opened while the music player plays or the
 // voice does. The volume is the louder of the player's settings for music and sound effects. It is lowered to 0.7 of that for all
 // films of the bank but the title film, or, when the setting for the effects is the louder one or equal, the first ten (title and
 // logos). No movie has flag 2, so the first half of the branch on it never runs.
 // Each of the four calls must keep its own `if (!..) return false`.
-bool CB3FrontEnd::LoadMovie()
+bool CB3FrontEnd::OpenMovieSound()
 {
     CONV_STACK_THIS();
     CB3FrontEnd *d = this;
@@ -509,10 +509,10 @@ static __forceinline void FeBufInit(CFeStreamBuffer *b, unsigned base, int size)
     b->m_used = true;
 }
 
-// FUNCTION: 0x000151d0 ?StreamReady@CB3FrontEnd@@
+// FUNCTION: 0x000151d0 ?OpenMovieFile@CB3FrontEnd@@
 // Opens the file of the movie m_movieNumber, called until it returns true: takes the movie memory as an empty buffer, then tries
 // to open the file. True at once if a movie is open already. The first ten names get a 30 (Titles30.xmv).
-bool CB3FrontEnd::StreamReady()
+bool CB3FrontEnd::OpenMovieFile()
 {
     CB3FrontEnd *d = this;
     switch (d->m_movieState) {
@@ -565,7 +565,7 @@ static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 
 // FUNCTION: 0x000152e0
 // Stops the movie's sound and gives its stream or voice back; after a stream the music player goes on with the menu music (mode 1).
-void CB3FrontEnd::StopMovie()
+void CB3FrontEnd::StopMovieSound()
 {
     CONV_STACK_THIS();
     CB3FrontEnd *d = this;

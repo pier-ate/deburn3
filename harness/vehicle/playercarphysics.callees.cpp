@@ -192,8 +192,8 @@ void __stdcall AddHit(const float *dir, SCarPartFx *hits, const CVec4 *pos, floa
     g_pcrS ^= (int)dir;
     g_pcrS ^= (int)hits;
 }
-// 0x40AE0 InvertRigid (m on the stack, ret 4, aligned): rigid inverse in place (src/render/water.cpp).
-#include "render/water.h"
+// 0x40AE0 InvertRigid (m on the stack, ret 4, aligned): rigid inverse in place (src/render/viewrender.cpp).
+#include "render/viewrender.h"
 #include "../render/normaliselook_real.h"      // h18v: the real body (the stand-in stored m)
 // 0x12E4D0: this=EAX, no stack arguments, aligned.
 void SCarPartFx::WorkInHit()

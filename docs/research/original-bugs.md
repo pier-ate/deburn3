@@ -155,7 +155,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x98050 | CB3OnlineGameCreateOptionsPage::Activate | Takes the text for the password twice and loses the first | Once | Nothing: a little memory is lost until the screens are left | read in the code |
 | 0x8E8D0, 0x8EF30 | CB3CreateAccount1MenuPage::OnKeyboardDone, IsFormValid | The two passwords are compared without regard to capital letters | An exact comparison | A password mistyped only in its capitals is accepted | read in the code |
 | 0x7A6C0 | CB3MultiplayerNamesPage::Update | Gives back the list `m_vSelect`, but the screen uses `m_vOptionsSelect` | The list in use | Not known | read in the code |
-| 0x6B240 | CB3OnlineEndOfRaceState::StatusMaskA | For the pages 2 and 3 the buttons to show were never set | None | Not known; nobody may ask on these pages | read in the code |
+| 0x6B240 | CB3OnlineEndOfRaceState::ButtonsAllAtOnce | For the pages 2 and 3 the buttons to show were never set | None | Not known; nobody may ask on these pages | read in the code |
 | 0x6B380 | CB3PartyCrashSetupState::OnMessage | A loop over all places clears the same one (`m_index`) each time | `[i]` | Not known; perhaps an old choice left over | read in the code |
 | 0x9BF20 | SelectOnlineTrack | Opens the row of the laps where it should be closed and the other way round | The opposite | Nothing: the next step corrects it | read in the code |
 | 0x9A3A0, 0x9A8D0 | CB3OnlineGameOptionsPage::ChangeTrackOption, ChangeCrashOption | Read a byte as the mode before the change (`m_oldMode`) that nothing writes | The mode before the change | Not known | read in the code |
@@ -166,7 +166,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 |---|---|---|---|---|---|
 | 0xB6F90 | DrawTallySprite | Writes 5000, 10000 or 20000 into a text with room for four characters | A longer text | Nothing on the Xbox: the bytes behind it are free. **Fixed in the PC version** (12 characters, `port/src/frontend/widgets/crashtallysprites.cpp`), where it stopped the game | read in the code |
 | 0x526C0 | CB3HUDManager::Construct | Sets the upper left corner of each player's area twice and the lower right one never | Each once | Nothing: every mode sets the corners itself | read in the code |
-| 0x5B670 | PromptDrawB | Hands the number of corners (4) to the step that joins the strips of a text, not the number of strips (0x5BD36, 0x5C24E) | The number of strips | Small gaps or overlaps in large texts, if anything | read in the code |
+| 0x5B670 | PromptDrawArriving | Hands the number of corners (4) to the step that joins the strips of a text, not the number of strips (0x5BD36, 0x5C24E) | The number of strips | Small gaps or overlaps in large texts, if anything | read in the code |
 | 0x5CA10 | DrawGradientQuads | The second colour step is tested with 0.48 again and not with 0.51; on another way the last colour is never set | 0.51; the colour set | Not known; perhaps a wrong colour on single letters | read in the code |
 | 0x18F060 | the name tags of the cars | Remembers "near enough for a text" by the order of drawing, not by racer | By racer | A tag may change between text and triangle when two cars change their order | probably |
 
@@ -382,7 +382,7 @@ replaces the console's network functions below it. What decides whether a mistak
 | 0x222AE0 | EaSortCtx | The table of the sorted runs is one or two entries too short from 511 elements on | A larger table | Nothing: the lists are shorter | read in the code |
 | 0x222E60, 0x213DF0 | CryptStrCmpI, TagFieldGetFlags | Use a character with its sign as an index, so characters from 0x80 on read in front of the table. TagFieldGetFlags is reached in the PC version | Without the sign | Nothing: these texts are plain ASCII | read in the code |
 | 0x21C680 | EaCallbackAdd | Puts a function into a table of 32 without a test that there is room | A test | Nothing: there are never so many | read in the code |
-| 0x21C550 | NetTime | For the time zone's offset it works with the seconds of the month, so the result is wrong while the local date and the date in Greenwich are in different months | The full date | Times of messages off by a month, for some hours at the end of a month, if the game is started then | read in the code |
+| 0x21C550 | NetTimeZoneOffset | For the time zone's offset it works with the seconds of the month, so the result is wrong while the local date and the date in Greenwich are in different months | The full date | Times of messages off by a month, for some hours at the end of a month, if the game is started then | read in the code |
 | 0x213630 | TagFieldSetNumber | Writes "-0" for the smallest number there is | -2147483648 | Nothing | read in the code |
 | 0x2142B0 | TagFieldGetStruct | Called without an output (only to count) it takes its own memory, but works out the end from the missing one, and stops after the first item | From its own memory | Nothing: the game always gives an output | read in the code |
 

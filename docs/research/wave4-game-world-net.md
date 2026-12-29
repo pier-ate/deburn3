@@ -87,7 +87,7 @@ Totals: 20 MATCH of 35 attempted. Everything else in the assigned TUs was not st
 3. `include/net/netsession.h` (owned) gained fields (`m_state0`, `m_clockStart`, `m_slots`, tick/grid messages
    in CNetPlayer, `SNetSlot`, `CNetEventSink`, `m_phase` etc.) and pad splits. Another agent (W4C) edits the same
    file; writes can fail transiently with PermissionError, retry.
-4. New headers: `include/camera/emitterspec.h` (duplicates `audio/engineaudio.h`'s CEngineAudioSource: merge),
+4. New headers: `include/audio/engineemitter.h` (duplicates `audio/engineaudio.h`'s CEngineAudioSource: merge),
    `include/world/trafficsystem.h`, `include/world/environment.h`.
 5. `harness/net/snapshothandlers.recv.cpp` includes the real `src/net/netmsgpeers.cpp` as the Receive target.
 6. CLobbyClient slot 19 (`Vfn19`; 0xFD6B0 calls it with four ints and a callback) needs a signature before

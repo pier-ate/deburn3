@@ -31,7 +31,7 @@
 #include "core/maths.h"
 #include "core/rdataconst.h"
 #include "camera/pathcamera.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 // The file's own constants, in the game's order.
 const float krDebugCamMoveScale   = 0.3f;

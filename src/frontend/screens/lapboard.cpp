@@ -43,7 +43,7 @@ const float krWorstLapTime = 3.402823466e+38f;
 #include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "score/crashmessage.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
 #include "frontend/felist.h"
 #include "frontend/online/onlinefe.h"

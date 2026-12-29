@@ -24,7 +24,7 @@
 #include "core/maths.h"
 #include "rw/rwcore.h"
 #include "cg1/spheretree.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 
 extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
@@ -658,12 +658,11 @@ static inline int NextChannelSerial() { return g_channelSerial++; }
 // FUNCTION: 0x001ca9a0
 // Gives a playing channel new parameters: pitch, velocity, place in the recording, pan, the levels of the extra loudspeakers
 // and the volume, for both voices (the second one exists only in mode 2). m_gain is a volume of which 0.375 is played, and goes
-// before m_volume. (voice and place are the channel and its CSoundParams; the declaration is the emitter code's view of the
-// same two blocks.)
-void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
+// before m_volume.
+void __stdcall PlaceVoice(CPlayerChannel *channel, const CSoundParams *params)
 {
-    SChannelRaw *ch = (SChannelRaw *)voice;
-    const CSoundParams *p = (const CSoundParams *)place;
+    SChannelRaw *ch = (SChannelRaw *)channel;
+    const CSoundParams *p = params;
     bool gainSet = false;
     float groupVol = g_streamGroupLevels[ch->group].volume;
     float groupPitch = g_streamGroupLevels[ch->group].frequencyScale;

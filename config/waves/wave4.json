@@ -31,7 +31,7 @@
    "src/frontend/flow/signin.cpp",
    "src/frontend/flow/friends.cpp",
    "src/frontend/flow/rewards.cpp",
-   "src/frontend/loadscreen.cpp",
+   "src/frontend/raceresults.cpp",
    "src/frontend/flow/awards.cpp",
    "src/frontend/flow/afterrace.cpp",
    "src/frontend/flow/partycrash.cpp",
@@ -90,7 +90,7 @@
    "src/frontend/screens/records.cpp",
    "src/frontend/screens/mainmenuupdate.cpp",
    "src/frontend/screens/carselect.cpp",
-   "src/frontend/screens/moviegains.cpp",
+   "src/frontend/screens/caraward.cpp",
    "src/frontend/screens/resulttitle.cpp",
    "src/frontend/screens/worldmap.cpp",
    "src/frontend/screens/posteventpage.cpp",
@@ -152,7 +152,7 @@
    "src/frontend/widgets/globe.cpp",
    "src/frontend/widgets/profilemessagebox.cpp",
    "src/frontend/flow/connectionfailed.cpp",
-   "src/frontend/widgets/carstats.cpp",
+   "src/frontend/widgets/carview.cpp",
    "src/frontend/widgets/crashtallysprites.cpp",
    "src/frontend/widgets/satnav.cpp",
    "src/frontend/widgets/postevent.cpp"
@@ -266,7 +266,7 @@
    "src/fx/crashcount.cpp",
    "src/render/meshinstances.cpp",
    "src/render/carmeshdraw.cpp",
-   "src/render/water.cpp",
+   "src/render/viewrender.cpp",
    "src/render/lensflare.cpp"
   ]
  },

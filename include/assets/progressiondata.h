@@ -8,12 +8,14 @@
 #include "core/inobject.h"
 #include "core/defs.h"                // CgsID
 
-// The first half of a stage's record, enough to ask for a challenge's first stage. The whole record, 0x20 bytes, is CSeriesStage
-// (track/series.h): use that one to go from stage to stage.
-struct CChallengeStage
+// One race or crash event of a challenge.
+struct CChallengeStage                  // 0x20 bytes
 {
     CgsID track;                        // +0x00
-    CgsID id;                           // +0x08 the event: one of g_events or g_crashEventIds
+    CgsID event;                        // +0x08 one of g_events or g_crashEventIds
+    char  pad10[4];
+    int   kind;                         // +0x14 OFFLINETYPE_CRASH (game/gamemodes.h) = a crash event
+    char  pad18[8];
 };
 
 enum { CHALLENGEKIND_SERIES = 2 };      // CChallengeInfo::kind: a series for points
@@ -32,9 +34,11 @@ enum
 };
 enum { kNoChallengeKey = 0xFF };        // an unused entry of CChallengeInfo::keys
 
-struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesInfo is the same record
+struct CChallengeInfo                   // 0x40 bytes
 {
-    char          pad00[0x10];
+    CgsID         id;                   // +0x00
+    int           type;                 // +0x08 how many names the id is made of (0x66C40)
+    char          pad0C[0x10 - 0x0C];
     CgsID         m_carToWin;           // +0x10 the car that a gold medal wins, "COMPCAR4"; 0 = none. The code only asks whether there is one
     char          pad18[0x1C - 0x18];
     unsigned      flags;                // +0x1C what opens it, kChallengeAfterPrevious .. above
@@ -43,8 +47,9 @@ struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesI
     int           key;                  // +0x28 its own key (FindEventIdByKey)
     char          pad2C[0x30 - 0x2C];
     int           kind;                 // +0x30 EVENTTYPE_ (assets/events.h), 11 = a crash event; 2 = a Grand Prix, a series for points
-    CChallengeStage *stages;              // +0x34
-    char          pad38[0x40 - 0x38];
+    CChallengeStage *stages;            // +0x34
+    int           numStages;            // +0x38
+    char          pad3C[0x40 - 0x3C];
 };
 
 // Challenges that belong together: kChallengeSameGroup looks at the earlier ones of the group.
@@ -55,7 +60,8 @@ struct CChallengeGroup                  // 0x18 bytes
     int       numChallenges;              // +0x14
 };
 
-// Set 0 has the races, a group for each series of cars and one for the special events; set 1 has the crash events in five groups of 20.
+// Set 0 has the races in seven groups: one for each of the five series of cars, one for the special events and preview laps, and one of
+// five races that the game never offers: their events are not in g_events. Set 1 has the crash events in five groups of 20.
 struct CChallengeSet                    // 8 bytes
 {
     CChallengeGroup *groups;           // +0x00

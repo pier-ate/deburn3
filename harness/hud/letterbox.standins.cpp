@@ -38,7 +38,7 @@ void CB3HUDComponent::SetVisible(bool show)
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "../../src/hud/stylisedtext2d.cpp"
 extern const float krPromptSizeTable[3];  // stylisedtext2d.cpp
-void *volatile g_promptEsc[] = { (void *)krPromptSizeTable, &g_2dScratch, (void *)&PromptDrawA };
+void *volatile g_promptEsc[] = { (void *)krPromptSizeTable, &g_2dScratch, (void *)&PromptDrawPlain };
 
 // ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)
 static void (*volatile g_quadClob)();

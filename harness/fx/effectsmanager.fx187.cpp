@@ -1,6 +1,6 @@
 // Stand-ins for 0x187C70's callees.
 #include "fx/effectsmanager.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "common/conv.h"
 #include "common/align.h"
 // CVec4::NormaliseLength (0x2C0D0): the original's body as a COMDAT (esc175).

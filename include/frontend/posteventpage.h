@@ -21,7 +21,7 @@ bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 
 bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX) how many events each of two players has won
 bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX) the standings of a match
 #include "frontend/frontendrequest.h"
-void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/loadscreen.cpp)
+void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/raceresults.cpp)
 void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI) `value`: HEADING_ (widgetmgr.h)
 
 // The start of a row of the lap-time board (SOnlineBoardRow, frontend/online/crashboard.h: m_used and m_time), as its comparison
@@ -35,21 +35,21 @@ struct SSortRecord
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 
 // 0x88170 (this on the stack, ret 4): the answer to "are you sure you want to quit?" (PROMPT_QUIT).
-void __stdcall PollSelectPrompt(CPostEventView *view);
+void __stdcall PollQuitEventPrompt(CPostEventView *view);
 
 // 0x88230 (the view on the stack, ret 4; the argument is unused): the answer to "not all racers have finished" (PROMPT_LEAVE).
 // Must stay a one-member struct by value: a plain unused parameter would be dropped.
-struct SMaskViewArg
+struct SPostEventViewArg
 {
     CPostEventView *view;
 };
-static __forceinline SMaskViewArg MaskViewArg(CPostEventView *view)
+static __forceinline SPostEventViewArg PostEventViewArg(CPostEventView *view)
 {
-    SMaskViewArg arg;
+    SPostEventViewArg arg;
     arg.view = view;
     return arg;
 }
-void __stdcall PollConfirmPrompt(SMaskViewArg view);
+void __stdcall PollLeavePagePrompt(SPostEventViewArg view);
 
 // 0x88720: leaves the screen for the lobby (RESULT_TO_LOBBY).
 void LeavePostEventPage();

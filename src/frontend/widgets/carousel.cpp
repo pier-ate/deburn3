@@ -72,13 +72,13 @@ const float krCaptionTextSize   = 26.0f;
 const float krCaptionGap        = 8.0f;
 const float krCarNameY           = 380.0f;
 
-const float krSecondCaptionY = krPicturesPanelHeight - krCarsPanelX;      // 0x00570064 280: height of the visible part of the car list
+const float krCarsVisibleHeight = krPicturesPanelHeight - krCarsPanelX;      // 0x00570064 280: height of the visible part of the car list
 const float krRowPitch = krMenuRowPitch;                                // 0x0056FFD8 128: how far the cars slide when the class changes
 const float krItemMove = krSlideDistance;                               // 0x0056FFCC 96: the same for the pictures, which have no classes
 const float krArrowLastX = krMenuPageRightEdge - krTilePixels;          // 0x0056FFC4 594: right edge of the right arrow
 const float krIconCaptionIconCentreY = krCaptionY + krCaptionTextSize * 0.5f; // 0x0057004C 89: middle of the two side arrows
 const float krMenuPromptRightEdgeOnScreen = krMenuPageRightEdge - krTilePixels; // 0x0057005C 594: right edge of the car's name
-const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x00570014 26: size of the car's name
+const float krCarNameTextSize = krCaptionTextSize;             // 0x00570014 26: size of the car's name
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krHighlightY + r * krShortListY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
@@ -196,7 +196,7 @@ void CB3CarouselComponent::ShowCarName()
         {
             CVec2 pivot(1.0f, 1.0f);
             CVec2 pos(krMenuPromptRightEdgeOnScreen, krCarNameY);
-            m_carName->SetText(&pos, &pivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krIconHelpFontHeightPixels, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
+            m_carName->SetText(&pos, &pivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krCarNameTextSize, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
         }
     }
 }
@@ -277,7 +277,7 @@ bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
         h = krPicturesPanelHeight;
         y = h;
     } else {
-        float t = krSecondCaptionY;
+        float t = krCarsVisibleHeight;
         x = krCarsPanelX;
         w = 128.0f;
         h = krCarsPanelHeight;
@@ -289,7 +289,7 @@ bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
         CVec2 size(w, h);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(x, krPanelY);
-        spr->SetupText(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
+        spr->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
     }
     FillEntries(this);
     for (int i = 0; i < 2; i++)

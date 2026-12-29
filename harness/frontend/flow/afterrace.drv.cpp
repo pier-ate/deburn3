@@ -115,7 +115,7 @@ bool CPostEventView::OpenStats(const unsigned short *list, bool a)
     g_onlSink[13] = a;
     return g_onlSink[14] != 0;
 }
-// p49_hot stand-ins (callees of OnMessage / Enter1 / OnButton, not decompiled).
+// p49_hot stand-ins (callees of OnMessage / OpenSecondPage / OnButton, not decompiled).
 // 0x88890 / 0x8B210: mask=EAX, screen on the stack, ret 4.
 bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 {
@@ -201,13 +201,13 @@ void CB3Game::LeaveFor(CStageBase *t)
     }
 }
 // 0x87C30 / 0x87CB0: this=EAX, return al.
-bool CPostEventView::PromptConfirm()
+bool CPostEventView::AskLeave()
 {
     g_onlSink[28] = (int)this;
     g_onlClob();
     return g_onlSink[29] != 0;
 }
-bool CPostEventView::PromptSelect()
+bool CPostEventView::AskQuit()
 {
     g_onlSink[30] = (int)this;
     g_onlClob();
@@ -253,17 +253,17 @@ void OtherCaller1(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     if (n)
-        s->AdvanceMode();
-    SetPageButtons(&g_screenMgr.m_postEvent, FlowLobbyMask());
+        s->OpenReplay();
+    SetPageButtons(&g_screenMgr.m_postEvent, RoadRageButtons());
 }
 void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     CB3StageLogic *mode = g_game.current->mode;
-    SetPageButtons(&g_screenMgr.m_postEvent, s->StatusMaskA(mode));
-    SetPageButtons(&g_screenMgr.m_postEvent, s->StatusMaskB(mode));
+    SetPageButtons(&g_screenMgr.m_postEvent, s->ButtonsAllAtOnce(mode));
+    SetPageButtons(&g_screenMgr.m_postEvent, s->ButtonsTakingTurns(mode));
     if (n)
-        s->AdvanceMode();
+        s->OpenReplay();
 }
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
 static __declspec(noinline) void PlainCaller(CB3OnlineEndOfRaceState *s, int n)

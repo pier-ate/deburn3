@@ -104,13 +104,13 @@ void CB3PartyCrashSetupPage::Update()
     }
 }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 static __forceinline void SetRowItem(int row, int value)
 {
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(row, value, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, value, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x00085880 ?LayoutRows@CB3PartyCrashSetupPage@@QAEXH@Z
@@ -178,7 +178,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int selected)
     playersRow->choiceDisabled = 0;
     row->shortened = 0;
 
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, 240.0f, &m_options[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const CFeListPos *)list, 240.0f, &m_options[0]);
     SetRowItem(ROW_PARTY_TYPE, m_typeChoice);
     SetRowItem(ROW_PLAYERS, m_playersChoice);
     SetRowItem(ROW_ROUNDS, m_roundsChoice);

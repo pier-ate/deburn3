@@ -6,13 +6,13 @@ static volatile int g_gmR;
 
 extern "C" {
 int  RwEngineInit(void *a, unsigned b, unsigned c) { g_gmEsc[0] = a; g_gmFp(); return g_gmR + b + c; }
-void RwEngineFunc_1DD310(int a) { g_gmR = a; g_gmFp(); }
-void RwEngineFunc_1ED200() { g_gmFp(); }
+void RwFrameSetStaticPluginsSize(int a) { g_gmR = a; g_gmFp(); }
+void RpWorldPluginAttach() { g_gmFp(); }
 void _rwXbGetDefaultVideoMode(void *p) { g_gmEsc[1] = p; g_gmFp(); }
 int  RwEngineOpen(void *p) { g_gmEsc[2] = p; g_gmFp(); return g_gmR + 1; }
 int  RwEngineStart() { g_gmFp(); return g_gmR + 2; }
-void RwEngineFunc_1DADC0() { g_gmFp(); g_gmR = 3; }
-void RwEngineFunc_1DAE20() { g_gmFp(); g_gmR = 4; }
+void RwEngineClose() { g_gmFp(); g_gmR = 3; }
+void RwEngineTerm() { g_gmFp(); g_gmR = 4; }
 unsigned long __stdcall XGetVideoStandard() { g_gmFp(); return g_gmR; }
 unsigned long __stdcall XGetVideoFlags() { g_gmFp(); return g_gmR + 5; }
 unsigned long __stdcall XGetAVPack() { g_gmFp(); return g_gmR + 6; }

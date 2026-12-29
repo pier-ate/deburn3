@@ -17,7 +17,7 @@
 /* ---- references (core/rwaobjectref.c) ---------------------------------------------------------------------------------------------- */
 
 /* An object as seen through one interface. The object counts its references in the word behind its private data, so it must have been created
-   with rwaOBJECTFLAGUSERWORD. It outlives them: that the last one destroys it is provided for, but rwaOBJECTREFFLAGKEEPOBJECT, which every
+   with rwaOBJECTFLAGREFCOUNT. It outlives them: that the last one destroys it is provided for, but rwaOBJECTREFFLAGKEEPOBJECT, which every
    reference has, prevents it. The sound manager's voices are such references. */
 typedef struct RwaObjectRef {
     RwaObject         *object;          /* +0x00 */
@@ -262,7 +262,7 @@ extern const RwUUID rwaUUIDDeviceSetSpeakers;
 // GLOBAL: 0x0036DF3C
 extern const RwUUID rwaUUIDDeviceGetSpeakers;
 // GLOBAL: 0x0036DF4C
-extern const RwUUID rwaUUIDDeviceSet5;
+extern const RwUUID rwaUUIDDeviceSet4;
 // GLOBAL: 0x0036DF5C
 extern const RwUUID rwaUUIDDeviceSetVoices;
 // GLOBAL: 0x0036DF6C

@@ -38,8 +38,8 @@
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krMessageTextSize = 24.0f;
 
-const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320: width of the whole
-const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272: its height
+const float krMessageBoxWidth = krMenuCentreX;                      // 0x0056FF78 320: width of the whole
+const float krMessageBoxHeight = krTilePixels * 17.0f;                             // 0x0056FF00 272: its height
 extern SVec2Init g_readMailPositionData;  // 0x00406850 the upper left corner (288, 112)
 #define g_readMailPosition ((CVec2 &)g_readMailPositionData)
 extern CFeTextBoxParams g_readMailTextParams;    // 0x0056FF58 how the text is set
@@ -88,7 +88,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *sender, const char *date, co
     m_active = true;
     m_0B = false;
     CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
-    float width = krHintTextCentreLineX;
+    float width = krMessageBoxWidth;
     // room for the three texts
     unsigned short *senderText = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 0x10;
@@ -101,7 +101,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *sender, const char *date, co
     m_message = messageText;
     m_position = g_readMailPosition;
     m_pivot = CVec2(0.0f, 0.0f);
-    m_size = CVec2(width, krHintY);
+    m_size = CVec2(width, krMessageBoxHeight);
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     m_root->pos = m_position;
     m_panel = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
@@ -166,7 +166,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *sender, const char *date, co
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(16.0f, m_items[0]->pos.y + 25.0f);
-        messageSprite->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_frontEndShared, m_message, &g_readMailTextParams, 0x65, 0);
+        messageSprite->SetupTextBox(krMessageBoxWidth - 32.0f, &pos, &pivot, &g_frontEndShared, m_message, &g_readMailTextParams, 0x65, 0);
     }
     {
         CFeSpriteDef *box = m_items[4];
@@ -199,7 +199,7 @@ void CB3BuddyReadMailComponent::Release()
     m_items[2] = 0;
     m_items[3] = 0;
     m_items[4] = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 

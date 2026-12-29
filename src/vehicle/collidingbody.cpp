@@ -42,7 +42,7 @@ extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005
 // The original file has these constants too: where it reads the first four is not known, and the last two are read from another file
 // here (0x109EA0). This function only keeps them.
 inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRearProbe + r * krContactGap + r * krContactPull + r * krRestSpeed + r * krContactFriction; }
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "core/defs.h"
 #include "vehicle/collidingbody.h"
 #include "core/rdataconst.h"
@@ -50,7 +50,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "vehicle/vehiclesim.h"
 #include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/conv.h"
 #include "traffic/carview.h"

@@ -54,7 +54,7 @@ void __stdcall OnlineMenuStatisticsResult(int result, CB3OnlineMenuState *state)
     }
 }
 
-static inline CB3OnlinePlayersMenuPage *FriendsScreen()
+static inline CB3OnlinePlayersMenuPage *PlayersScreen()
 {
     return reinterpret_cast<CB3OnlinePlayersMenuPage *>(&g_screenMgr.m_onlinePlayersMenu);
 }
@@ -85,10 +85,10 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
                 return;
             case MODE_REPORT:
                 reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
-                    ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
+                    ->Activate(reinterpret_cast<const unsigned short *>(PlayersScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
                 return;
             case MODE_STATISTICS:
-                OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
+                OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, PlayersScreen()->m_name);
                 return;
             }
         } else if (from == kMenuStateOnlineOpenLobby) {
@@ -184,7 +184,7 @@ void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
     {
         // The chosen lobby is remembered in the flow and also passed on to the next state.
         int lobbyId = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_onlineLobbySelect) + 4);
-        g_menuFlow.m_onlineLoginToLobby.m_message = lobbyId;
+        g_menuFlow.m_onlineLoginToLobby.m_lobbyId = lobbyId;
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, lobbyId);
         break;
     }
@@ -208,17 +208,17 @@ void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
     case CFrontEndShared::RESULT_REPORT_PLAYER:
         state->m_mode = CB3OnlineMenuState::MODE_REPORT;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
-            ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
+            ->Activate(reinterpret_cast<const unsigned short *>(PlayersScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
         break;
     case CFrontEndShared::RESULT_PLAYER_STATS:
         state->m_mode = CB3OnlineMenuState::MODE_STATISTICS;
-        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, PlayersScreen()->m_name);
         break;
     case CFrontEndShared::RESULT_KEYBOARD_DONE:
-        FriendsScreen()->OnKeyboardDone();
+        PlayersScreen()->OnKeyboardDone();
         break;
     case CFrontEndShared::RESULT_KEYBOARD_LEFT:
-        FriendsScreen()->OnKeyboardCancel();
+        PlayersScreen()->OnKeyboardCancel();
         break;
     case CFrontEndShared::RESULT_OPEN_KEYBOARD:
         return;

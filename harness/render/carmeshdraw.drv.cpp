@@ -33,10 +33,10 @@ const void *volatile g_sinkP;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment };
 extern char g_modelDrawState[0x80];
-extern int g_blurTabB;  extern int g_blurTabA;
-extern float g_blurLevelMid[];  extern float g_blurLevelLo[];  extern float g_blurLevelHi[];
-extern float g_blurTabD;  extern float g_blurTabC;
-void *volatile g_pinTab[] = { &g_blurTabA, &g_blurTabB, g_blurLevelLo, g_blurLevelMid, g_blurLevelHi, &g_blurTabC, &g_blurTabD };
+extern int g_paintReflection1;  extern int g_paintReflection;
+extern float g_paintLevelMid[];  extern float g_paintLevelLo[];  extern float g_paintLevelHi[];
+extern float g_glassLevelHi;  extern float g_glassLevelLo;
+void *volatile g_pinTab[] = { &g_paintReflection, &g_paintReflection1, g_paintLevelLo, g_paintLevelMid, g_paintLevelHi, &g_glassLevelLo, &g_glassLevelHi };
 extern "C" {
 float D_003B18E8; float D_003B18E4; float D_003B18E0; float D_003B18DC; float D_003B18D8;
 float D_00386EF4; float D_0039CC08;
@@ -68,7 +68,7 @@ CVec4 g_dirOut[2];
 CVec4 g_dirIn[2];
 CMatrix g_view[2];
 SCarMesh *g_sets[4];
-SBlurFile *g_file;
+SCarModelMeshes *g_file;
 unsigned short g_passArg;   // the 16-bit pass byte the draw functions take (g15)
 
 void (*g_alignHook)(CVec4 *);
@@ -141,7 +141,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     InitViewsAndFonts(&g_graphicsManager);       // 0x3CB60: gm pushed
     DrawMeshPartsSkinned((SModelDrawState *)&g_graphicsManager, b, &g_view[0], 8, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
 }
-// 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
+// 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelDrawVars (0x4D6C90); ret 0xC.
 #include "app/racetask.h"
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 struct SModelDrawState;

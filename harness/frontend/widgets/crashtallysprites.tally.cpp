@@ -18,7 +18,7 @@
 #include "vehicle/snapshotbuffer.h"
 #include "world/entitymgr.h"
 #include "frontend/fetext.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
 #include "gamemodes/onlinemodeglobals.h"
 
@@ -33,7 +33,7 @@ char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
 #pragma comment(linker, "/alternatename:?g_helpBar@@3VCB3HelpBarComponent@@A=_g_wStorage550C38")
 #define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38
 // esc312: re-escaped g_frontEndShared.m_strings.m_next, g_engineDuckTime, g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_helpBar,
+void *volatile g_escapeTally[] = { &g_game.splitScreenStage, &g_worldTime, &g_game, &g_helpBar,
                                    &g_textBank, &g_crashScore, &g_raceState,
                                    &g_session, &g_frontEndShared.m_strings.m_next, &g_engineDuckTime, &g_localCrashScore };
 

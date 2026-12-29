@@ -1,5 +1,5 @@
 // CB3OnlineJoinGamePage, the online list of games ("ACTIVE RACES"): the games of the lobby that the player can join
-// (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20). The lobby's callback fills m_listA; m_listB holds the nine rows shown.
+// (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20). The lobby's callback fills m_received; m_shown holds the nine rows shown.
 #ifndef FRONTEND_ONLINE_JOINGAME_H
 #define FRONTEND_ONLINE_JOINGAME_H
 
@@ -16,7 +16,7 @@ extern const int g_joinGameCarClassTexts[];   // 0x003938C4 text ids of the colu
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
 
 // One game of the lobby list, as the callback 0x9C910 appends it to the screen's first table.
-struct SOnlineListEntry1                // 0x48 bytes
+struct SListedGame                // 0x48 bytes
 {
     CgsID id;                           // +0x00 the track's id
     int   m_crashEventLo;                         // +0x08
@@ -31,7 +31,7 @@ struct SOnlineListEntry1                // 0x48 bytes
     unsigned char valid;                // +0x45 the player's rank is within the game's limit
     char m_pad46[2];
 };
-typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
+typedef char CheckSize_SOnlineListEntry1[sizeof(SListedGame) == 0x48 ? 1 : -1];
 
 class CB3OnlineJoinGamePage : public CScreen
 {
@@ -88,22 +88,22 @@ public:
     STableCell        m_cells[1 + ROWS][COLS];      // +0x134C row 0 = the captions
     char              m_password[0x20]; // +0x15A4
     char              m_wantedGameName[0x20]; // +0x15C4 the name of the game chosen on another screen ("" = none)
-    SOnlineListEntry1 m_listA[ROWS];    // +0x15E8 filled by the lobby callback
-    SOnlineListEntry1 m_listB[ROWS];    // +0x1870 the entries shown
+    SListedGame m_received[ROWS];    // +0x15E8 filled by the lobby callback
+    SListedGame m_shown[ROWS];    // +0x1870 the entries shown
     CFeListPos        m_cursor;         // +0x1AF8
     CFeListPos        m_scroll;         // +0x1AFC the cursor's place in the whole result list, for the scroll bar
     int               m_ticks;          // +0x1B00 frames since the lobby was asked
     int               m_first;          // +0x1B04 number of the first game shown
-    int               m_count;          // +0x1B08 number of entries of m_listA
-    int               m_numShown;       // +0x1B0C number of games in m_listB
+    int               m_count;          // +0x1B08 number of entries of m_received
+    int               m_numShown;       // +0x1B0C number of games in m_shown
     int               m_wantedGameId;     // +0x1B10 the game chosen on another screen
-    bool              m_listChanged;    // +0x1B14 the callback has filled m_listA
+    bool              m_listChanged;    // +0x1B14 the callback has filled m_received
     char              m_state;          // +0x1B15 EState
 };
 typedef char CheckSize_CB3OnlineJoinGamePage[sizeof(CB3OnlineJoinGamePage) == 0x1B20 ? 1 : -1];
 typedef char CheckLayout_CB3OnlineJoinGamePage[offsetof(CB3OnlineJoinGamePage, m_lockIcons) == 0xFE0 &&
                                                offsetof(CB3OnlineJoinGamePage, m_table) == 0x1278 &&
-                                               offsetof(CB3OnlineJoinGamePage, m_listA) == 0x15E8 &&
+                                               offsetof(CB3OnlineJoinGamePage, m_received) == 0x15E8 &&
                                                offsetof(CB3OnlineJoinGamePage, m_state) == 0x1B15 ? 1 : -1];
 
 // 0x9C910: the game-list callback (LobbyGameListCb layout, cdecl, `user` = the screen): adds one lobby

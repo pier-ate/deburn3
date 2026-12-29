@@ -43,7 +43,7 @@ inline float UnplacedConstants217(float r) { return r * krPopupWidth; }
 #include "game/memoryblock.h"
 #include "game/b3game.h"
 #include "game/input.h"
-#include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
+#include "frontend/raceresults.h"               // FeStartScreenForward (0x63A80)
 #include "frontend/online/signin.h"                     // FeStartScreenBack (0x63B00)
 #include "audio/soundmgr.h"
 

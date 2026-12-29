@@ -139,7 +139,7 @@ bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen)
 
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
 
-// TallyStartRow 0xB5D80 (widgets/crashtallysprites) is declared in frontend/crashtally.h.
+// TallyStartRow 0xB5D80 (widgets/crashtally.cpp) is declared in frontend/crashtally.h.
 
 bool AftermathReached();                     // 0x167DC0
 struct CB3EffectsManager;
@@ -414,11 +414,6 @@ void CB3CrashAftermathPage::QueueCashBonusRows()
             }
         }
     }
-}
-
-static __forceinline unsigned char RacerFlags(int i)
-{
-    return g_raceState.racerPool[i].progress.finalScore.crashPickups;
 }
 
 // What a player's crash pickups do to the total, CRASHFACTOR_. In a cooperative game the pickups `partners` of the other

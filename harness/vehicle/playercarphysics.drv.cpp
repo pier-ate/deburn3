@@ -18,7 +18,7 @@ extern const float g_k39B260 = -0.9f;
 extern const float g_k39B258 = -1.5f;
 extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69C0 = 0.9f;
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "net/netsession.h"
@@ -165,7 +165,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4c(CPlayerCar *car, int dtBits
 // 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.
 extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 {
-    car->DoPhysicalEffects(type);
+    car->AddSurfaceDrag(type);
 }
 
 // 0x1204C0: this=EAX, t=XMM0 (callers 0x25656, 0x104AF4, ...).
@@ -210,7 +210,7 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceCarPhysicsMonitorId
-void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.crashSetup2P };
+void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.splitScreenStage };
 
 typedef int (CVehicle::*PFN_i)();
 PIN_METHOD(CVehicle, DoDrivingWorldCollision, PFN_i);       // w4c: this=ECX at both game call sites (0x11C490, 0x11D460)

@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "cg1/netconn.h"
@@ -241,7 +241,7 @@ static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, in
     SLobbyAccount acct;
     memset(&acct, 0, sizeof acct);
     acct.m_name = (const char *)size;
-    acct.m_spamA = a != 0;
+    acct.m_contactMe = a != 0;
     g_lobbyClient.RegisterAccount(&acct);
     SLobbyCreateParams cp;
     memset(&cp, 0, sizeof cp);

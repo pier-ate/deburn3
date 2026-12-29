@@ -51,7 +51,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "frontend/onscreenkeyboard.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 static __forceinline void FillBody(COption *row, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
@@ -151,9 +151,9 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
         s->m_texts[2][i] = '*';
     s->m_texts[2][i] = 0;
     Utf8ToUnicode(s->m_account->email, s->m_texts[3], 0x40);
-    SMenuHeader *header = (SMenuHeader *)&s->m_list;
-    header->row = 0;
-    header->numRows = 7;
+    CFeListPos *header = (CFeListPos *)&s->m_list;
+    header->pos = 0;
+    header->count = 7;
     FillBody(&s->m_rows[0], g_textBank->strings[TEXT_ACCOUNT_NAME], s->m_texts[0], 1, OPTION_FIELD, false);
     FillBody(&s->m_rows[1], g_textBank->strings[TEXT_ACCOUNT_PASSWORD], s->m_texts[1], 1, OPTION_FIELD, false);
     FillBody(&s->m_rows[2], g_textBank->strings[TEXT_CONFIRM_PASSWORD], s->m_texts[2], 1, OPTION_FIELD, false);
@@ -166,17 +166,17 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[4].kind == OPTION_YES_NO) {
-            if (s->m_account->spamA == 0)
+            if (s->m_account->contactMe == 0)
                 on = 1;
-            g_widgetMgr.m_vOptionsSelect.SetItem(4, on, krItemTextCentreX[OPTION_YES_NO]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(4, on, krValueColumnX[OPTION_YES_NO]);
         }
     }
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[5].kind == OPTION_YES_NO) {
-            if (s->m_account->spamB == 0)
+            if (s->m_account->shareInfo == 0)
                 on = 1;
-            g_widgetMgr.m_vOptionsSelect.SetItem(5, on, krItemTextCentreX[OPTION_YES_NO]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(5, on, krValueColumnX[OPTION_YES_NO]);
         }
     }
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, written out
@@ -261,12 +261,12 @@ void CB3CreateAccount1MenuPage::Update()
                 w.SetTextUtf8(s->m_account->email, false);
                 return;
             case ROW_CONTACT_ME:
-                s->m_account->spamA = s->m_account->spamA == 0;
-                g_widgetMgr.m_vOptionsSelect.SetYesNo(ROW_CONTACT_ME, s->m_account->spamA);
+                s->m_account->contactMe = s->m_account->contactMe == 0;
+                g_widgetMgr.m_vOptionsSelect.SetYesNo(ROW_CONTACT_ME, s->m_account->contactMe);
                 return;
             case ROW_SHARE_INFO:
-                s->m_account->spamB = s->m_account->spamB == 0;
-                g_widgetMgr.m_vOptionsSelect.SetYesNo(ROW_SHARE_INFO, s->m_account->spamB);
+                s->m_account->shareInfo = s->m_account->shareInfo == 0;
+                g_widgetMgr.m_vOptionsSelect.SetYesNo(ROW_SHARE_INFO, s->m_account->shareInfo);
                 return;
             }
             return;
@@ -326,13 +326,13 @@ void CB3CreateAccount1MenuPage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            w.SelectShift();
+            w.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectCapsLock();
+            w.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -344,7 +344,7 @@ void CB3CreateAccount1MenuPage::Update()
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectSymbols();
+                w.PressSymbols();
                 return;
             }
         }
@@ -356,7 +356,7 @@ void CB3CreateAccount1MenuPage::Update()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                w.PressAccents();
                 return;
             }
         }
@@ -441,7 +441,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         s->m_texts[ROW_PASSWORD][i] = 0;
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_PASSWORD].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_PASSWORD, false, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_PASSWORD, false, krValueColumnX[type]);
         g_widgetMgr.m_onScreenKeyboard.m_masked = false;
         if (strlen(s->m_account->password) <= 16 && strlen(s->m_account->password) >= 4) {
             g_widgetMgr.m_onScreenKeyboard.m_masked = false;
@@ -467,7 +467,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         s->m_texts[ROW_CONFIRM][i] = 0;
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CONFIRM].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CONFIRM, false, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CONFIRM, false, krValueColumnX[type]);
         if (strlen(s->m_confirm) <= 16 && strlen(s->m_confirm) >= 4) {
             g_widgetMgr.m_onScreenKeyboard.m_masked = false;
             if (strlen(s->m_account->password) == 0)

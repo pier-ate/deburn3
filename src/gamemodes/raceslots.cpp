@@ -42,7 +42,7 @@ const float krStartCountdown = 4.5f;
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "frontend/online/lobbypage.h"
 #include "game/eventrequest.h"
 #include "frontend/flow.h"

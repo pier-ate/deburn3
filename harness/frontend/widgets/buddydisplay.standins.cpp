@@ -81,7 +81,7 @@ CCarSlots g_carSlots;                                       // 0x464018
 void *volatile g_s560Esc3[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_black, g_iconRects, g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_carSlots,
                                 /* esc284: g_buddyPanelSize unescaped (game W0 A0) */ &g_buddyListPosition };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);

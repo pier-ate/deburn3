@@ -65,7 +65,7 @@ inline float UnplacedConstants401(float r) { return r * krHornShare + r * krEngi
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
 #include <stdlib.h>
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 #include "game/racers.h"

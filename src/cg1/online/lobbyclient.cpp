@@ -10,7 +10,7 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 #include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 #include "cg1/netconn.h"
 #include "cg1/netclock.h"
 #include "core/maths.h"
@@ -851,8 +851,8 @@ void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "LANG", account->m_lang);
     if (strlen(account->m_name) <= 15)
         TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "DEFPER", 1);
-    spam[0] = account->m_spamA ? 'Y' : 'N';
-    spam[1] = account->m_spamB ? 'Y' : 'N';
+    spam[0] = account->m_contactMe ? 'Y' : 'N';
+    spam[1] = account->m_shareInfo ? 'Y' : 'N';
     spam[2] = 0;
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "SPAM", spam);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ALTS", 5);
@@ -1152,7 +1152,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
     memset(values, 0, sizeof values);
     values[0] = request->carIdLow;
     values[1] = request->carIdHigh;
-    values[2] = request->c;
+    values[2] = request->flagsAndColour;
     LobbyFormatInts3(values, text);
     char *record = g_lobbyRecord;
     m_busy = true;

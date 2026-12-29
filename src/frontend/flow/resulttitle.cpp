@@ -23,7 +23,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "frontend/flowviews.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x000672c0
@@ -53,7 +53,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x00067330
 // What follows the title: the results; or, when there is a replay and its world is still being loaded, the loading screen, from
-// which CB3MenuFlowFSM::EnterFromGame opens the replay. (The name is misleading: no end of a session is looked for.)
+// which CB3MenuFlowFSM::EnterFromGame opens the replay.
 void FlowGoToResults()
 {
     if (g_frontEndRequest.m_canReplay && g_frontEndShared.m_loading) {

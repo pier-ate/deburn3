@@ -79,8 +79,8 @@ const float krGlobeFullWidth = krMenuTotalWidth;                        // 0x005
 const float krOnePerFlashPeriodInPixels = 1.0f / krFlashTime;           // 0x005706A0 2.5 no reader known
 const CVec2 kGlobeBorder(4.0f, 4.0f);                                   // 0x004070C0 no reader known, as the next
 const CVec2 kGlobeBoxSize(480.0f, 120.0f);                              // 0x004070C8
-const CVec4F kGlobeCamA(75.0f, -10.0f, 500.0f, 0.0f);                   // 0x004070D0 where the globe stands (not a camera)
-const CVec4F kGlobeCamB(0.0f, 0.0f, 101.0f, 0.0f);                      // 0x004070E0 and where it is when it has come very near
+const CVec4F kGlobePlace(75.0f, -10.0f, 500.0f, 0.0f);                   // 0x004070D0 where the globe stands (not a camera)
+const CVec4F kGlobeNearPlace(0.0f, 0.0f, 101.0f, 0.0f);                      // 0x004070E0 and where it is when it has come very near
 // Places on the strip. 5 and 6 are the picture and the gold tick of the totals, Label2 the middle of their numbers; 1, 2 and
 // Label1 are the same for the region.
 const CVec2 kIcon5Pos(410.0f, 343.0f);                                  // 0x004070F0
@@ -390,7 +390,7 @@ static inline void SetCamPos(CB3GlobeComponent *g, const CVec4 &v) { TGPOS(g) = 
 static __forceinline void TurnDoneSnap(CB3GlobeComponent *g, float &pitch, float &yaw)
 {
     g->m_region = g->m_targetRegion;
-    SetCamPos(g, kGlobeCamA);
+    SetCamPos(g, kGlobePlace);
     pitch = kGlobePitch[g->m_region];
     yaw = kGlobeYaw[g->m_region];
     { SGlobeData *d_ = TGD(g); const CVec4 &p_ = TGPOS(g); d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
@@ -495,7 +495,7 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitc
         else
             yaw = (kGlobeYaw[g->m_region] + 360.0f) * b + inv;
     }
-    SetCamPos(g, kGlobeCamA);
+    SetCamPos(g, kGlobePlace);
     { SGlobeData *d_ = TGD(g); const CVec4 &p_ = TGPOS(g); d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
     TG(g)->Sp()->SetAngles(pitch, yaw);
     TG(g)->globeAlpha = 0xff;
@@ -567,7 +567,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
     case STATE_ARRIVE: {
         // the globe and the strip appear, with the chosen region in front
         m_stateTime = m_stateTime + dt;
-        m_globePos = kGlobeCamA;
+        m_globePos = kGlobePlace;
         pitch = kGlobePitch[m_region];
         yaw = kGlobeYaw[m_region];
         if (m_stateTime > krArriveTime) {
@@ -663,7 +663,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         }
         m_stripTime = m_stripTime + dt;
         m_stateTime = m_stateTime + dt;
-        m_globePos = kGlobeCamA;
+        m_globePos = kGlobePlace;
         pitch = kGlobePitch[m_region];
         yaw = kGlobeYaw[m_region];
         { SGlobeData *d_ = GD; d_->pos.x = m_globePos.x; d_->pos.y = m_globePos.y; d_->pos.z = m_globePos.z; }
@@ -709,7 +709,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         if (m_stateTime > 0.25f) {
             m_stateTime = 0.0f;
             m_state = STATE_ZOOMED;
-            m_globePos = kGlobeCamB;
+            m_globePos = kGlobeNearPlace;
             { SGlobeData *d_ = GD; const CVec4 &p_ = m_globePos; d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
             GS->globeAlpha = 0;
             // (0, 1) here and in STATE_ZOOMED, (1, 0) everywhere else (0xC7828)
@@ -733,7 +733,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             done = m_stateTime * 4.0f;
         float deg = left * 180.0f;
         float wave = Cos((deg + 180.0f) * kDegToRad);
-        m_globePos = LerpCall(kGlobeCamA, kGlobeCamB, done * done);    // the result must not get a name
+        m_globePos = LerpCall(kGlobePlace, kGlobeNearPlace, done * done);    // the result must not get a name
         COPY_POS();
         GS->globeAlpha = (unsigned char)(alpha * 255.0f);
         GS->Sp()->SetScale((wave + 1.0f) * 0.5f, 0.0f);
@@ -749,7 +749,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         return;
     }
     case STATE_ZOOMED:
-        m_globePos = kGlobeCamB;
+        m_globePos = kGlobeNearPlace;
         pitch = kGlobePitch[m_region];
         yaw = kGlobeYaw[m_region];
         {

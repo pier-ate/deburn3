@@ -44,7 +44,7 @@ inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 
 extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // TrackIdRegion (trackregion.h), but with a buffer of 13 bytes; that size must stay.
 static __forceinline int TrackIdRegion13(CgsID id)
@@ -151,7 +151,7 @@ void CB3OnlineSelectTrackPage::Update()
             UpdateMenu();
             break;
         case STATE_CHANGE_VALUE:
-            UpdateScroll();
+            ChangeValue();
             break;
         }
     }
@@ -235,7 +235,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             goto moved;
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        UpdateScroll();
+        ChangeValue();
     return;
 moved:
     {
@@ -251,9 +251,9 @@ moved:
     }
 }
 
-// FUNCTION: 0x000b2b90 ?UpdateScroll@CB3OnlineSelectTrackPage@@QAEXXZ
+// FUNCTION: 0x000b2b90 ?ChangeValue@CB3OnlineSelectTrackPage@@QAEXXZ
 // Left/right: changes the value of the row under the cursor; another region also rebuilds the list of tracks.
-void CB3OnlineSelectTrackPage::UpdateScroll()
+void CB3OnlineSelectTrackPage::ChangeValue()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     // The value under the cursor and the number of its choices.
@@ -303,7 +303,7 @@ moved:
         return;
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor.pos].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor.pos, *cur, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor.pos, *cur, krValueColumnX[type]);
     if (row > ROW_REGION && row <= ROW_CRASH_EVENT)
         return;
     // Another region: its tracks, from the first one, and the two rows below shown again.
@@ -337,10 +337,10 @@ moved:
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_CRASH_EVENT, m_numCrashEvents > 0);
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, m_crashEventChoice, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, m_crashEventChoice, krValueColumnX[type]);
 }
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
@@ -378,20 +378,20 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short selected)
         InitRowChoice(eventRow, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)numEvents, 0, 0);
     else
         InitRowChoice(eventRow, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)numEvents, 1, 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)list, k240, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO) {
         int choice = m_region;
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, choice, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, choice, krValueColumnX[type]);
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO) {
         int choice = m_trackChoice;
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, choice, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, choice, krValueColumnX[type]);
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO) {
         int choice = m_crashEventChoice;
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, choice, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, choice, krValueColumnX[type]);
     }
 }

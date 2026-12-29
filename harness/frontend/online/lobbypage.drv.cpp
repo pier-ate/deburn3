@@ -197,7 +197,7 @@ bool CLobbyClient::SendChat(const char *text)
     return true;
 }
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
-void LobbyMuteDone(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
+void LobbyBlockMailDone(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 
 // The row helpers are `inline` in the game (ClearRow inlines them): keep every call below out of line.
 #pragma inline_depth(0)

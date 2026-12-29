@@ -51,7 +51,7 @@ va,name,from,to,row,confidence,kind
 0x036250,CTrailSparkPool::Init,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x0363C0,CTrailSparkPool::Clear,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x036450,CTrailSparkType::Init,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
-0x0365D0,CTrailSparkType::AddPoint,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
+0x0365D0,CTrailSparkType::AddSpark,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x0367C0,DrawLightTrails,src/render/lensflare.cpp,src/render/trails.cpp,71,low,split
 0x0380D0,AllocTrailMemory,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x038200,BeginTrailParticles,src/render/lensflare.cpp,src/render/trails.cpp,71,low,split
@@ -64,12 +64,12 @@ va,name,from,to,row,confidence,kind
 0x03BA10,DrawSkids,src/render/skids.cpp,src/render/drawskids.cpp,74,low,split
 0x03C0D0,CShapeParticlePool::AddParticle,src/render/addshape.cpp,src/render/shapeparticles.cpp,76,low,merge
 0x03C810,CGraphicsManager::PushRenderTarget,src/render/pushrendertarget.cpp,src/render/graphicsmgr.cpp,77,low,merge
-0x03D9E0,CGraphicsManager::StartView,src/render/water.cpp,src/render/viewpasses.cpp,78,low,split
-0x03DA90,CGraphicsManager::CompositeView,src/render/water.cpp,src/render/viewpasses.cpp,78,low,split
+0x03D9E0,CGraphicsManager::StartView,src/render/viewrender.cpp,src/render/viewpasses.cpp,78,low,split
+0x03DA90,CGraphicsManager::CompositeView,src/render/viewrender.cpp,src/render/viewpasses.cpp,78,low,split
 0x043BF0,BindDrawTexture,src/render/shadow.cpp,src/render/shadowtexture.cpp,83,low,split
 0x043D40,SetBlendMode,src/render/shadow.cpp,src/render/blendmode.cpp,84,low,split
 0x043DF0,DrawTriStrip,src/render/shadow.cpp,src/render/debugtristrip.cpp,85,low,split
-0x043EC0,DrawRibbonTriangles,src/track/roaddebug.cpp,src/track/shadowconst.cpp,86,low,inline copy
+0x043EC0,DrawRibbonTriangles,src/track/roaddebug.cpp,src/track/roaddebugconst.cpp,86,low,inline copy
 0x043EF0,DrawLines,src/render/shadow.cpp,src/render/debugvertexformat.cpp,87,low,split
 0x0458C0,CVec4::operator/=,src/render/blursetup.cpp,src/render/inchinmetres.cpp,91,low,split
 0x045EE0,SetScreenBlurStates,src/render/zoomblur.cpp,src/render/screenblurstates.cpp,93,low,split
@@ -102,7 +102,7 @@ va,name,from,to,row,confidence,kind
 0x0FF650,MatrixAxisAngle,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
 0x0FF830,MatrixSlerp,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
 0x0FFBF0,SetMasterMatrix,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
-0x0FFC50,SObjD0::GetRec,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
+0x0FFC50,SSpinningBody::GetSpin,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
 0x0FFC80,CVehicle::SetVelocity,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
 0x0FFD20,IsStampNewer,src/net/networkplayer.cpp,src/net/rotationmaths.cpp,358,low,split
 0x104670,CNetComms::SetVoiceMode,src/net/voicemode.cpp,src/net/voicepeers.cpp,362,low,merge
@@ -275,7 +275,7 @@ va,name,from,to,row,confidence,kind
 0x1C1480,FontEqualiseDigits,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
 0x1C1530,CGt2dFrame::AddChild,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
 0x1C15A0,CGt2dFrame::AddChildAt,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
-0x1C1610,FeFreeRootSprite,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
+0x1C1610,FeFreeNode,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
 0x1C1670,CGt2dFrame::Sync,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
 0x1C1740,CGt2dFrame::FreeChildren,src/cg1/render2d/sprites.cpp,src/cg1/render2d/framehierarchy.cpp,558,low,split
 0x1C17A0,CGt2dScene::SaveRect,src/cg1/render2d/sprites.cpp,src/cg1/render2d/basicsprites.cpp,559,low,split
@@ -286,10 +286,10 @@ va,name,from,to,row,confidence,kind
 0x1C1A60,Draw2DImage,src/cg1/render2d/sprites.cpp,src/cg1/render2d/basicsprites.cpp,559,low,split
 0x1C1B20,CFeSpriteDef::SetupFontText,src/cg1/render2d/sprites.cpp,src/cg1/render2d/basicsprites.cpp,559,low,split
 0x1C1BF0,CFeSpriteDef::SetupStyledText,src/cg1/render2d/sprites.cpp,src/cg1/render2d/basicsprites.cpp,559,low,split
-0x1C32C0,CFeSpriteDef::SetupAnchoredRect,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
+0x1C32C0,CFeSpriteDef::SetupGrid,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
 0x1C3380,FeGridLinePos,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
 0x1C34A0,FeGridLineSize,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
-0x1C35B0,FeDrawAnchoredRect,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
+0x1C35B0,DrawGrid,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
 0x1C3750,DrawFeCellFitB,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celldraw.cpp,562,low,split
 0x1C3A80,DrawFeCellFitA,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celldraw.cpp,562,low,split
 0x1C3DB0,DrawFeCellTextXformA,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celldraw.cpp,562,low,split

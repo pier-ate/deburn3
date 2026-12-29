@@ -2,12 +2,13 @@
 // assets/progressiondata.h. An event is one of the 73 entries of g_events. An entry is either the event's ID or, when below
 // kNumEventGroups, the index in g_eventGroups of the three or four races of a Grand Prix.
 //
-// An ID is a name of 12 characters in base 40 (CgsID, cg1/cgsid.h), here "0E0301EUC4V1":
+// An ID is a name of 12 characters in base 40 (CgsID, cg1/cgsid.h), here "0C0301EUC4V1", a road rage of the sports cars:
 //   [0]      0; 1 for a crash event
-//   [1]      the type: A race, B eliminator, C road rage, D face-off, E burning lap; a digit = that race of a Grand Prix (GetEventType)
-//   [2..3]   the series, 00 compact to 04 super, 05 special events and preview laps
-//   [4..5]   the number in the series, hexadecimal
-//   [6..11]  the track, EU_C4_V1: course 4 in Europe, first variant (GetEventTrack). A course is a place on the map
+//   [1]      the type: A race, B eliminator, C road rage, D face-off, E burning lap, G crash event; a digit = that race of a Grand
+//            Prix, counted from 0 (GetEventType)
+//   [2..3]   the series, 00 compact to 04 super, 05 special events, preview laps and the two special Grand Prix
+//   [4..5]   the number in the series, hexadecimal; that of a crash event goes from 00 to 0J
+//   [6..11]  the track, EU_C4_V1: course C4 in Europe, first variant (GetEventTrack). A course is a place on the map
 #ifndef ASSETS_EVENTS_H
 #define ASSETS_EVENTS_H
 
@@ -59,7 +60,9 @@ extern const CgsID  g_events[kNumEvents];              // 0x0039DF38
 extern const CgsID *g_eventGroups[kNumEventGroups]; // 0x003ED0F8
 extern const int    g_eventGroupSizes[kNumEventGroups]; // 0x0039E778
 extern const int    g_eventKinds[kNumEvents];           // 0x0039E180
-extern const signed char g_eventRank[kNumEvents];       // 0x0039E2F8 how far on in the tour, 0 to 33: the map marks open events of the highest rank "NEW" (IsNewRace)
+// How far on in the tour an event is, 0 to 33. The map marks as "NEW" the open events without a medal that have the highest rank of
+// all open ones, and those that the race just driven has opened (IsNewRace, profile/profile.cpp).
+extern const signed char g_eventRank[kNumEvents];       // 0x0039E2F8
 extern const CgsID  g_trackVariants[kNumTrackVariants]; // 0x0039EBC0 "US_C1_V1" ...
 extern const CgsID  g_courses[];                        // 0x0039E798 [kNumCourses] US (6), EU (8), AS (4)
 extern int          g_courseEventCount[kNumCourses];    // 0x0047A088 no reader found (and counted wrongly, see CountCourseEvents)

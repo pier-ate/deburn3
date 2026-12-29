@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static void (*volatile g_blurFp)();
 static volatile int g_blurSink;

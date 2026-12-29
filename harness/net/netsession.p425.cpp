@@ -43,7 +43,7 @@ void CNetSession::ResetMessages()
 {
     q_fp();
     q_sink[2] = m_numPlayers;
-    q_sink[3] = m_state0;
+    q_sink[3] = m_managerStep;
 }
 
 // 0x1B8D70: this on the stack (ret 4).

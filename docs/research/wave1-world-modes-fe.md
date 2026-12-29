@@ -182,7 +182,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 
 ## Merge items
 
-- **Racer layout.** `include/gamemodes/racer.h` unions the fields in `gamemode.h` (`CRacer`) and `hud/racestate.h` (`CRacer`/`CRaceProgress`). One shared racer header should replace all three.
+- **Racer layout.** `include/gamemodes/racer.h` unions the fields in `gamemode.h` (`CRacer`) and `hud/playercars.h` (`CRacer`/`CRaceProgress`). One shared racer header should replace all three.
 - **Game-mode base.** `include/gamemodes/moderules.h` re-declares `CB3GameMode` because it can't include `gamemode.h` (two different `CRacer`s). Fold the two into one header.
 - **`NormaliseLength`** belongs in `include/core/vec4.h` as a `CVec4` member next to `Normalise`. The src file would then keep only a `HEADER_INLINE` marker.
 - **Front-end widgets.**

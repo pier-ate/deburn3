@@ -2,7 +2,7 @@
 // widget calls it makes.
 #include "frontend/online/lobbypage.h"
 #include "frontend/onscreenkeyboard.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "game/b3game.h"
 #include "cg1/savedevice.h"
 #include "audio/sfxplayer.h"

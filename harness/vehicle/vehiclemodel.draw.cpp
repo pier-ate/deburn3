@@ -9,10 +9,10 @@
 
 struct SModelDrawState { char pad00[0x18]; bool m_blur; };
 extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
-void *volatile harness_escapeDraw[] = { &g_modelBlurState, &g_effectsManager, &g_graphicsManager, &g_graphicsManager.m_currentView };
+void *volatile harness_escapeDraw[] = { &g_modelDrawVars, &g_effectsManager, &g_graphicsManager, &g_graphicsManager.m_currentView };
 
 static void (*volatile g_fpDraw)();
 static volatile int g_sDraw;

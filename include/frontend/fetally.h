@@ -1,4 +1,4 @@
-// The rows of the tally at the end of an event (CB3AftermathComponent+0x10; crashtallysprites.cpp, 0xB5D80-0xB8850): its sprites.
+// The rows of the tally at the end of an event (CB3AftermathComponent+0x10; crashtallysprites.cpp, 0xB6ED0-0xB8850): its sprites.
 // The same object as CFeTally in crashtally.h.
 #ifndef FRONTEND_FETALLY_H
 #define FRONTEND_FETALLY_H

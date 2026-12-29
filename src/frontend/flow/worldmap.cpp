@@ -131,11 +131,11 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
         found:
             // The request gets the event with all its races.
             db = (char *)g_progressionData;
-            g_eventRequest.m_series = (CSeriesInfo *)(*(char **)(*(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18) + j * 0x40);
+            g_eventRequest.m_series = (CChallengeInfo *)(*(char **)(*(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18) + j * 0x40);
             for (int t = 0; t < g_eventRequest.m_series->numStages; t++)
                 // m_stages[t] = &m_series->stages[t]
                 *(char **)((char *)&g_eventRequest + 0x12C + t * 4) = *(char **)((char *)g_eventRequest.m_series + 0x34) + t * 0x20;
-            const CSeriesStage *first = g_eventRequest.m_stages[0];
+            const CChallengeStage *first = g_eventRequest.m_stages[0];
             const CgsID *key = &first->track;       // the stage's track, then its event
             g_eventRequest.m_track = key[0];
             g_eventRequest.m_firstEvent = key[1];

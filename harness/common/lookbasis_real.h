@@ -1,5 +1,5 @@
 // LookBasis 0xBFB50 (dir=EAX, up=ECX, return slot in EBX) for harnesses whose targets reach it, directly or through
-// CamLookAt 0xBFBE0: the real body. Keep in step with src/frontend/widgets/carstats.cpp (MATCH there).
+// CamLookAt 0xBFBE0: the real body. Keep in step with src/frontend/widgets/carview.cpp (MATCH there).
 // k1t: a stand-in that calls opaque code (`g_fp()`) while the result object is live makes LTCG assume that the
 // return slot's address is kept. Every caller up the chain then gives each by-value matrix result a slot of its own:
 // CB3's camera Setup 0x15BD10 had a frame of 0x138 for the game's 0xF8 (20 -> MATCH with this body, no source change).

@@ -26,7 +26,7 @@ public:
     void Update();                       // 0x964F0
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0x95F10 (this EAX)
-    bool Activate2();                   // 0x96120 (this EBX)
+    bool ActivateConnecting();                   // 0x96120 (this EBX)
     bool StartConnect();                // 0x962C0 (this on the stack)
     void PollStartNetwork();                    // 0x96520 (this EBX): STATE_STARTING_NETWORK; no signing in
     static void PollConnected();        // 0x966F0 (no this: tail-jumped from Update)

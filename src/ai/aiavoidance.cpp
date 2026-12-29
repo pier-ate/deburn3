@@ -28,7 +28,7 @@ extern const float krInvMoveTime;       // visible outside: aiavoidance.h's g_ai
 #include "vehicle/vehiclemodel.h"
 #include "core/maths.h"
 #include "core/conv.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "ai/airoad.h"
 #include "world/eventdata.h"
 #include "race/flowrecord.h"

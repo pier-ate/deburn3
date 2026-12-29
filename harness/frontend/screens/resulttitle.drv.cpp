@@ -11,7 +11,7 @@
 #include "screen_standins.h"
 #include "core/vec4.h"
 #include "p23_standins.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/posteventpage.h"
 #include "frontend/online/lobbypage.h"
 #include "gamemodes/onlinemodeglobals.h"

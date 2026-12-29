@@ -35,8 +35,8 @@ PIN_FUNC(EaUtf8Sink);
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was EaUtf8Sink + g_onlClob)
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Prepare() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
-void *volatile g_eaEsc[] = { (void *)krItemTextCentreX, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+void *volatile g_eaEsc[] = { (void *)krValueColumnX, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) };
 #include "common/xmmparam.h"
 static volatile float g_eaF[2];
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the only out-of-line form;
@@ -53,12 +53,12 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_onlClob();
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
     g_onlSink[3] = (int)header;
-    g_onlSink[11] = header->numRows;
+    g_onlSink[11] = header->count;
     g_eaF[0] = centreX;
     XmmBusy1();
     g_eaF[1] = centreX;

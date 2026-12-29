@@ -33,7 +33,7 @@ static RwaAttribute listenerGetTable[] = {
     {{&rwaUUIDListenerGetVelocity, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, _rwaListenerGetVelocity},
     {{&rwaUUIDListenerGetMatrix, NULL, 0}, {&rwaUUIDTypeMatrix, TRUE}, ListenerGetMatrix},
     {{&rwaUUIDListenerGetUp, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, _rwaListenerGetUp},
-    {{&rwaUUIDListenerGetAt, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, _rwaSoundGetAt},
+    {{&rwaUUIDListenerGetAt, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, _rwaSoundGetListenerRelativeVel},
     {{&rwaUUIDListenerGetRight, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, ListenerGetRight},
 };
 

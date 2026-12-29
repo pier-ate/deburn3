@@ -112,7 +112,7 @@ bool CB3LoadingScreenPage::Activate()
         g_widgetMgr.m_loadingBar.Prepare(0);
         break;
     case EVENTSTATE_STARTED:
-        g_frontEndShared.m_carSlotsWait = true;
+        g_frontEndShared.m_loadPictureWait = true;
         ShowLoadBackdrop(w, g_frontEndShared.m_loading);
         g_widgetMgr.m_loadingBar.Prepare(1);
         break;
@@ -126,9 +126,9 @@ bool CB3LoadingScreenPage::Activate()
 void CB3LoadingScreenPage::Update()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    if (g_frontEndShared.m_carSlotsWait) {
+    if (g_frontEndShared.m_loadPictureWait) {
         if (g_carSlots.UpdateLoadPicture()) {
-            g_frontEndShared.m_carSlotsWait = false;
+            g_frontEndShared.m_loadPictureWait = false;
             ShowLoadPicture();
         }
     }

@@ -25,7 +25,7 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/posteventpage.h"
 #include "frontend/feheap.h"
 #include "frontend/online/lobbypage.h"

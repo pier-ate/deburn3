@@ -318,33 +318,33 @@ void CB3OnePlayerStage::Render()
     g_graphicsManager.StartView(0);
     if (g_player1Crashing || takedownShown) {
         if (!g_frontEndShared.m_screen && !g_replayPlaying) {
-            HudBeginBatch();
+            Begin2D();
             HudFlush(0);
             if (g_app.pauseLatched)
                 DrawWorldTime();
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
             g_hudManager.Render();
         }
     } else if (!g_frontEndShared.m_screen) {
         if (g_replayPlaying) {
-            HudBeginBatch();
+            Begin2D();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
         } else {
             g_hudManager.Render();
-            HudBeginBatch();
+            Begin2D();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
             if (g_app.pauseLatched)
                 DrawWorldTime();
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
         }
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);

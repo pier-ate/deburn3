@@ -41,7 +41,7 @@ typedef struct RwaSubstream {
     RwUInt32       samplesPerBlock;     /* +0x0C, 64 for ADPCM */
     RwUInt32       pad10;               /* +0x10 */
     RwaWaveFormat *format;              /* +0x14 */
-    RwUInt16       pad18;               /* +0x18, bytes of one channel before the next one's follow, 4 for ADPCM; R 202700 */
+    RwUInt16       pieceSize;               /* +0x18, bytes of one channel before the next one's follow, 4 for ADPCM; R 202700 */
     RwUInt16       bytesPerBlock;       /* +0x1A, of one channel, 36 for ADPCM */
     RwUInt16       interleave;          /* +0x1C, how many such pieces of a channel are in a buffer */
     RwUInt16       pad1E;               /* +0x1E */
@@ -76,7 +76,7 @@ void             _rwaStreamHeaderInitialize(RwaStreamHeader *header);
 /* ---- a ring of what is to be read (stream/rwaringbuffer.c); it is read in the thread of the files, so it has a lock ----------------- */
 
 typedef union RwaRingEntry {
-    RwUInt32 pad00[5];                  /* stream/rwaringbuffer.c copies them by their numbers */
+    RwUInt32 words[5];                  /* stream/rwaringbuffer.c copies them by their numbers */
     struct {
         RwUInt32 unused;                /* +0x00, always 0 */
         void    *volatile dst;          /* +0x04, of a read */
@@ -122,7 +122,7 @@ struct RwaFileStream;
 typedef struct RwaFileStreamEntry {
     RwaStreamSegment *segment;          /* +0x00 */
     RwUInt32          buffer;           /* +0x04, how many buffers of the segment are in front of it */
-    RwUInt32          pad08;            /* +0x08, where in the buffer the wanted data begins, as a part of it: 0x80000000 = the middle */
+    RwUInt32          start;            /* +0x08, where in the buffer the wanted data begins, as a part of it: 0x80000000 = the middle */
     RwUInt32          position;         /* +0x0C, how much of it has been given on or copied, in the same way */
     volatile RwUInt32 flags;            /* +0x10, rwaFILESTREAMENTRY* */
 } RwaFileStreamEntry;                   /* 0x14 */
@@ -461,7 +461,7 @@ typedef struct RwaStreamEngine {
 
 #define rwaSTREAMRATEUNIT 48000
 
-/* the functions that a counter has as calls; stream/rwastreambuf.c */
+/* the functions that a counter has as calls; stream/rwacounter.c */
 // EXTERN: 0x00204710
 RwInt32         *_rwaCounterInitialize(volatile RwInt32 *counter, RwInt32 value);
 
@@ -628,7 +628,7 @@ extern const RwUUID rwaUUIDStreamGetSubstreamVolume;
 // GLOBAL: 0x0036E340
 extern const RwUUID rwaUUIDStreamSetPitch;
 // GLOBAL: 0x0036E350
-extern const RwUUID rwaUUIDStreamGetVolume;
+extern const RwUUID rwaUUIDStreamGetPitch;
 // GLOBAL: 0x0036E360
 extern const RwUUID rwaUUIDStreamGetNumSegments;
 // GLOBAL: 0x0036E370

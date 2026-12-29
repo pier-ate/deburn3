@@ -25,7 +25,7 @@
 #include "core/maths.h"
 #include "rw/rwcore.h"
 #include "cg1/spheretree.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool

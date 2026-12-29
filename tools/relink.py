@@ -234,7 +234,7 @@ def follow_icf(snap):
 
 def follow_libcmt(lines):
     """(m9l) B3_LINK_LIBCMT for the compiles as in the snapshot (its link.rsp names libcmt's sehprolg.obj or not),
-    unless $B3_LTCGFULL_LIBCMT says otherwise; before `import ltcgfull`, which reads it. A water.obj with the swizzle
+    unless $B3_LTCGFULL_LIBCMT says otherwise; before `import ltcgfull`, which reads it. A viewrender.obj with the swizzle
     calls in a link without sehprolg.obj ends in LNK1000."""
     if "B3_LTCGFULL_LIBCMT" not in os.environ:
         on = any("sehprolg.obj" in line_base(l).lower() for l in lines)

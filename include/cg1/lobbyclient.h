@@ -81,7 +81,7 @@ enum { LOBBY_RECORD_SIZE = 0x400 };
 // The buffer the lobby client builds its records in.
 extern char        *g_lobbyRecord;         // 0x49F548, LOBBY_RECORD_SIZE bytes
 
-struct SLobbyPlayer                        // a player in a lobby game, 0x64 bytes: EA's LobbyApiOppT (eaonline/lobbyroom.h)
+struct SLobbyPlayer                        // a player in a lobby game, 0x64 bytes: EA's LobbyApiOppT (eaonline/lobbygame.h)
 {
     int  m_id;                             // +0x00
     char m_name[0x10];                     // +0x04
@@ -194,8 +194,8 @@ struct SLobbyAccount
     const char *m_gender;               // +0x14 GEND
     const char *m_from;                 // +0x18 FROM
     const char *m_lang;                 // +0x1C LANG
-    bool        m_spamA;                // +0x20
-    bool        m_spamB;                // +0x21
+    bool        m_contactMe;                // +0x20
+    bool        m_shareInfo;                // +0x21
 };
 
 // The settings of a game: CLobbyClient::CreateGame (slot 11) makes it, ChangeGame (slot 43, 0x1BC480) changes it.
@@ -506,7 +506,7 @@ int  LobbyTrackerGetStatus(void *op, int which);                          // 0x2
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyRoomHasFlag8(void *ctx, void *list, const int *entry);
 int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
-extern struct LobbyApiGameT g_lobbyPlayInfo;    // 0x49F550 the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
+extern struct LobbyApiGameT g_lobbyPlayInfo;    // 0x49F550 the record of the game being played (eaonline/lobbygame.h, 0x4E0 bytes)
 extern int  g_lobbyMsgCount;            // 0x49FA30
 extern char g_lobbyMessages[8][0x80];   // 0x49F148 (the queue: 8 texts, up to g_lobbyRecord 0x49F548)
 

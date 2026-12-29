@@ -31,7 +31,7 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorymanagerxbox.h"
 #include "game/gameobj.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/entitytable.h"
 #include "fx/effectsmanager.h"
 
@@ -69,7 +69,7 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #include "physics/vehiclestats.h"
 #include "world/worldstream.h"
 #include "cg1/intersection.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include <stdlib.h>
 #include "cg1/viewcamera.h"
 #include "physics/cardamage.h"
@@ -79,7 +79,7 @@ struct SModelDrawState;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_viewRacerSlots IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
 extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 #include "race/playerflow.h"
 #include "core/vec4init.h"
 extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
@@ -116,8 +116,8 @@ template <class T, int N> struct SDrawList
     T              e[N];
     int            n;
 };
-// The batch the stream's blocks fill (AddStreamUnitToCache: which stream block a point lies in) and whether each block shows.
-// It is the part of a CDriverBatch from +0x7D0 on.
+// The batch the stream's blocks fill (AddBlockOutline: which stream block a point lies in) and whether each block shows.
+// It is the part of a CBlockOutlines from +0x7D0 on.
 struct SViewBatch
 {
     CMatrix3       matrices[9];         // +0x7D0
@@ -126,7 +126,7 @@ struct SViewBatch
     int            count;               // +0x9B0
 };
 
-// The draw lists sit in the 0x7D0 bytes in front of the batch, and the whole object is the CDriverBatch that the stream's
+// The draw lists sit in the 0x7D0 bytes in front of the batch, and the whole object is the CBlockOutlines that the stream's
 // blocks fill.
 struct SRenderFrame
 {
@@ -209,7 +209,7 @@ extern SVec4Init g_glowVecsData[5];
 // FUNCTION: 0x001a4420
 // Adds a stream block's outline (four edges, in rows) and its id to the batch; ForEachB calls it for each block.
 // ONLY-MATCHING: tmp2 and tmp0 are second names for dst.
-void AddStreamUnitToCache(SStreamBlock *block, int id, CDriverBatch *batch)
+void AddBlockOutline(SStreamBlock *block, int id, CBlockOutlines *batch)
 {
     CVec4 t;
     t.v = ((const CMatrix3 *)block->bounds)->row[0].v;
@@ -227,7 +227,7 @@ void AddStreamUnitToCache(SStreamBlock *block, int id, CDriverBatch *batch)
 
 // FUNCTION: 0x001a4490
 // The id of the batch entry whose four edges all have the point on their inner side, or -1.
-int FindStreamUnitAt(const float *pos, CDriverBatch *batch)
+int FindBlockAt(const float *pos, CBlockOutlines *batch)
 {
     int i = 0;
     if (batch->count > 0) {
@@ -325,8 +325,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         return;
     float lodDist2[2];                          // far, near
     // ONLY-MATCHING: the volatile reads.
-    lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodNear);
-    lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodFar);
+    lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodFar);
+    lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodNear);
     int racer = g_viewRacerSlots[view * 0x27E0];
 
     SRenderFrame frame;
@@ -334,11 +334,11 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     SDrawList<STrafficDraw, 64> &list = frame.list;
     SDrawList<STrafficDraw, 16> &vip = frame.vip;
     SDrawList<SFlowDraw, 64> &flow = frame.flow;
-    CDriverBatch *batch = (CDriverBatch *)&frame;
+    CBlockOutlines *batch = (CBlockOutlines *)&frame;
     sb.count = 0;
     list.n = 0; vip.n = 0; flow.n = 0;
     CWorldStream *stream = &g_worldStreams[view];
-    g_worldStreams[view].ForEachB((CWorldStream::BlockFn)AddStreamUnitToCache, &frame);
+    g_worldStreams[view].ForEachB((CWorldStream::BlockFn)AddBlockOutline, &frame);
     for (int i = 0; i < sb.count; i++) {
         unsigned char v;
         int id = sb.ids[i];
@@ -364,9 +364,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
         const float *at = &d->m_matrix.row[3].x;
         if (fl & TRAFFICFLAG_SPECIAL) {
-            d->m_streamSection = (signed char)FindStreamUnitAt(at, batch);
+            d->m_streamSection = (signed char)FindBlockAt(at, batch);
         } else {
-            signed char s = (signed char)FindStreamUnitAt(at, batch);
+            signed char s = (signed char)FindBlockAt(at, batch);
             d->m_streamSection = s;
             if (!BatchShows(sb, s))
                 continue;
@@ -425,7 +425,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         if (d2 > krCarRangeSq)
             continue;
         int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
-        signed char s = (signed char)FindStreamUnitAt(&car->m_ownDef.m.row[3].x, batch);
+        signed char s = (signed char)FindBlockAt(&car->m_ownDef.m.row[3].x, batch);
         car->m_ownDef.streamSection = s;
         if (!BatchShows(sb, s))
             continue;
@@ -480,7 +480,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         } while (f < nf);
     }
 
-    BeginVehicleRendering(&g_modelBlurState);
+    BeginVehicleRendering(&g_modelDrawVars);
     SCarDamage *pose = DRAW_POSE;
     memset(pose, 0, 0x410 * 4);
     for (i = n - 1; i >= 0; i--) {
@@ -520,10 +520,10 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             DRAW_POSE->payload = &model->payloads[d->m_payload];
         else
             DRAW_POSE->payload = 0;
-        DrawModelAtLod(&g_modelBlurState, DRIVER_DEF(d), pose, lods[i]);
+        DrawModelAtLod(&g_modelDrawVars, DRIVER_DEF(d), pose, lods[i]);
     }
     for (int i = nf - 1; i >= 0; i--)
-        DrawModelAtLod(&g_modelBlurState, &flowCars[i]->m_ownDef, &flowCars[i]->m_ownDamage, flowLods[i]);
+        DrawModelAtLod(&g_modelDrawVars, &flowCars[i]->m_ownDef, &flowCars[i]->m_ownDamage, flowLods[i]);
     EndVehicleRendering();
 
     for (i = 0; i < n; i++) {

@@ -1,4 +1,4 @@
-// Rotation matrices from two directions: LookBasis (src/frontend/widgets/carstats.cpp) and MakeBasis
+// Rotation matrices from two directions: LookBasis (src/frontend/widgets/carview.cpp) and MakeBasis
 // (src/traffic/carbody.cpp).
 //
 // Always call them through LookBasisCall and MakeBasisCall below, never directly: one direct call anywhere in the program

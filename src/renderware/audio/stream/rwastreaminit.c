@@ -22,7 +22,7 @@ void _rwaSubstreamInitialize(RwaSubstream *substream)
 {
     RwaUniqueIDInitialize(&substream->id);
     substream->bytesPerBlock = 0;
-    substream->pad18 = 0;
+    substream->pieceSize = 0;
     substream->bufferOffset = 0;
     substream->bufferSize = 0;
     substream->pad10 = 0;

@@ -54,10 +54,10 @@ bool CB3OnScreenKeyboardComponent::Prepare() { ONL_ALIGNED_FRAME(); ((COnlPinned
 bool ChatMessageCallback(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
 // The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
 // and the sound cues (this=EAX).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_onlSink[24] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_onlSink[25] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_onlSink[28] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_onlSink[29] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_onlSink[24] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_onlSink[25] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_onlSink[28] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_onlSink[29] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_onlSink[0] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_onlSink[1] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_onlSink[2] = (int)this; g_onlClob(); }
@@ -67,13 +67,13 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_onlSink[4] = (int)this;
     g_onlClob();
-    g_onlSink[5] = page.type + page.index;
+    g_onlSink[5] = page.row + page.column;
 }
 void CSfxPlayer::PlayKbMove() { g_onlSink[6] = (int)this; g_onlClob(); }
 void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
 void CB3OnlineOpenLobbyPage::Release() {}    // 0x20CD0, the shared empty function
-CB3OnlineOpenLobbyPage g_onlVtable;        // (b6x) g_screenBDF4 is a place in g_screenMgr now: this one keeps the class's vtable alive
+CB3OnlineOpenLobbyPage g_onlVtable;        // (b6x) g_lobbyRoomScreen is a place in g_screenMgr now: this one keeps the class's vtable alive
 void *volatile g_onlEscape4[] = { &g_widgetMgr.m_tableSelect.Raw<void *>(0x14) };
 
 // Callees in this TU that are not decompiled yet.
@@ -106,7 +106,7 @@ void (*volatile g_pinCloseEntry)() = &ClosePlayerList;
 void AlignedCaller(int n)
 {
     ONL_ALIGNED_FRAME();
-    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_lobbyRoomScreen;
     menu->PollFriendPrompt();
     menu->PollMailSentPrompt();
     menu->StartChat();
@@ -115,7 +115,7 @@ void AlignedCaller(int n)
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_lobbyRoomScreen;
     g_widgetMgr.m_prompts.Prepare((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollFriendPrompt();
@@ -129,7 +129,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
-    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_lobbyRoomScreen;
     CScreen *s = menu;
     s->Update();
     menu->ResetMenu();
@@ -160,5 +160,5 @@ extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt
 extern "C" __declspec(dllexport) void HarnessOpen()
 {
     ALIGN_PROVIDER();
-    g_screenBDF4.Open();
+    g_lobbyRoomScreen.Open();
 }

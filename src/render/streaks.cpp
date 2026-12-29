@@ -1,6 +1,6 @@
 // The particles of the effects: CParticleType, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera,
 // and the storage of the flying sparks (CTrailSparkType, CTrailSparkPool; lensflare.cpp draws them). render/trails.h explains
-// the older words in some names. The settings of the types are in lensflare.cpp (g_streakDefs) and trailstyles.cpp (g_trailDefs).
+// the older words in some names. The settings of the types are in lensflare.cpp (g_particleDefs) and trailstyles.cpp (g_trailSparkDefs).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -82,7 +82,7 @@ struct CParticleVertex
     CParticleVertex() {}                  // must stay: it decides where g_streakVerts lies in memory
 };
 struct CParticleUV { float u, v; };       // the vertex's texture coordinates as a pair (CVec2 is 8-aligned, +0x14 is not)
-// DrawList puts four vertices per segment here without checking for a limit; a list of g_streakDefs holds up to 540 segments.
+// DrawList puts four vertices per segment here without checking for a limit; a list of g_particleDefs holds up to 540 segments.
 // The array ends at 0x549230, where this file's constants begin: room for exactly 3,580 segments.
 CParticleVertex g_streakVerts[3580 * 4];  // 0x004D9430
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
@@ -452,13 +452,13 @@ void CParticleType::DrawList(CParticleRing *list)
 }
 
 // FUNCTION: 0x00035740
-// Sets up a type of particle from entry `defIndex` of g_streakDefs: allocates its two rings, copies the colours (times 0.5 if
+// Sets up a type of particle from entry `defIndex` of g_particleDefs: allocates its two rings, copies the colours (times 0.5 if
 // the entry is `brighter`, else 0.25) and the shape parameters, and picks the mode of DrawList from the entry's mode and
 // `spins`. The owner sets the texture.
 void CParticleType::Init(int defIndex)
 {
     CParticleType *streak = this;
-    streak->def = &g_streakDefs[defIndex];
+    streak->def = &g_particleDefs[defIndex];
     streak->texture = 0;
     int count0 = streak->def->count0;
     streak->lists[0].count = count0;
@@ -569,7 +569,7 @@ void CParticleType::Update(const CVec4 &colour, const CVec4 &dir)
 // Adds a particle to the first or the second ring. When the ring is full, that is when even the oldest particle is still
 // alive, it adds nothing and returns false, unless `force`. `darkLight` is the brightness of the
 // dark side, `lightRange` how much brighter the light side is; the others are as in CParticle (render/trails.h).
-bool CParticleType::AddSegment(const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
+bool CParticleType::AddParticle(const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
                          float lightRange, float size, float opacity, float spin, bool force, bool second)
 {
     CParticleRing *list = second ? &lists[1] : &lists[0];
@@ -748,10 +748,10 @@ static inline CVec4 ToVec4(float x, float y, float z, float w)
 }
 
 // FUNCTION: 0x00036450
-// Sets up a type of spark from entry `trailType` of g_trailDefs: its two pools and its colours, scaled from 1 to 128.
+// Sets up a type of spark from entry `trailType` of g_trailSparkDefs: its two pools and its colours, scaled from 1 to 128.
 void CTrailSparkType::Init(int trailType)
 {
-    def = &g_trailDefs[trailType];
+    def = &g_trailSparkDefs[trailType];
     pools[0].Init(false, def);
     pools[1].Init(true, def);
     colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * k128;
@@ -774,7 +774,7 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // bounce worked out now, as a second path that begins together with the first and meets it at the ground: w of the
 // position is that path's height at the start and w of the velocity its vertical speed at the start (def->restitution is the share
 // of the speed that is left after the bounce). TrailPointAt takes the higher path. Otherwise both w hold the plain y values.
-void CTrailSparkType::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
+void CTrailSparkType::AddSpark(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
     // These pins must stay for a caller, FxSpawnImpact 0x182920, not for this function.
     CONV_STACK_THIS();
@@ -833,14 +833,14 @@ static inline int RingPoints(float life, float scale)
 }
 
 // FUNCTION: 0x000380d0
-// Allocates 0x6C0 bytes for every spark that the types of g_trailDefs can have (counted as CTrailSparkPool::Init does). What the
+// Allocates 0x6C0 bytes for every spark that the types of g_trailSparkDefs can have (counted as CTrailSparkPool::Init does). What the
 // 0x6C0 bytes are for is not known; 0x24 bytes is a quarter of a CTrailSparkGroup.
 void AllocTrailMemory()
 {
     int totalPoints = 0;
     float bigPoolScale = kTwoThirds;    // 2/3 (0x386EF4). Must stay a named constant, not a literal
     for (int defIndex = 0; defIndex < kNumTrailDefs; defIndex++) {
-        const CTrailSparkDef *def = &g_trailDefs[defIndex];
+        const CTrailSparkDef *def = &g_trailSparkDefs[defIndex];
         float invLifeSum = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);
         if (def->points) {
             float pointsPerLife = def->points * invLifeSum;

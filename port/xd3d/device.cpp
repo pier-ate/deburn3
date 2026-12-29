@@ -196,7 +196,7 @@ extern "C" void WINAPI D3DDevice_SetRenderTarget(D3DSurface *rt, D3DSurface *z)
                 (unsigned long)(g_xd3d.renderTarget ? g_xd3d.renderTarget->Data : 0),
                 (unsigned long)(z ? z->Data : 0), (unsigned long)g_xd3d.backBuffer.Data);
     // the Xbox resets the viewport to the whole new target, and the scissors with it: the race's blur passes
-    // (render/water.cpp 0x3F... SetScissors(1, ..) on the 160x120 targets) never clear theirs, and the composite
+    // (render/viewrender.cpp 0x3F... SetScissors(1, ..) on the 160x120 targets) never clear theirs, and the composite
     // into the back buffer that follows was cut to 160x120 without this
     g_xd3d.scissorOn = false;
     g_xd3d.viewport.X = g_xd3d.viewport.Y = 0;

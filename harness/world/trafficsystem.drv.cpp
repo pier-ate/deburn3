@@ -62,7 +62,7 @@ void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
 }
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
-void (*volatile g_addfn)(SStreamBlock *, int, CDriverBatch *) = AddStreamUnitToCache;
+void (*volatile g_addfn)(SStreamBlock *, int, CBlockOutlines *) = AddBlockOutline;
 int (*volatile g_cmp)(const void *, const void *);
 
 // A CMatrix temporary: its own noinline helper, so HarnessEntry keeps an unaligned frame.
@@ -130,9 +130,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     {
     }
     node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
-    UpdateLaneLink((CPathLanes *)node, side, c);
-    AddStreamUnitToCache((SStreamBlock *)d, side, (CDriverBatch *)c);
-    g_sink += FindStreamUnitAt((const float *)c, (CDriverBatch *)d);
+    UpdateLaneLink((CTrafficPath *)node, side, c);
+    AddBlockOutline((SStreamBlock *)d, side, (CBlockOutlines *)c);
+    g_sink += FindBlockAt((const float *)c, (CBlockOutlines *)d);
     ((CB3TrafficSystem *)c)->DrawLightGlow(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);

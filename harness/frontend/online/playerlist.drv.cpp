@@ -108,7 +108,7 @@ PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyRosterFreeMsgs);
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
-void LobbyMuteDone(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
+void LobbyBlockMailDone(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsAsked);
 PIN_FUNC(BuddyRosterIsFriend);
 PIN_FUNC(BuddyRosterIsMuted);
@@ -149,23 +149,23 @@ void AlignedCallerA(int n)
 {
     ONL_ALIGNED_FRAME();
     g_screenC0F0.PollMailSent();
-    g_screenC0F0.PollFriendPrompt();
-    g_screenC0F0.CloseWidgets();
+    g_screenC0F0.PollAddingFriend();
+    g_screenC0F0.ShowPlayers();
 }
 void AlignedCallerB(int n)
 {
     ONL_ALIGNED_FRAME();
     g_screenC0F0.PollMailSent();
-    g_screenC0F0.PollFriendPrompt();
-    g_screenC0F0.CloseWidgets();
+    g_screenC0F0.PollAddingFriend();
+    g_screenC0F0.ShowPlayers();
 }
 __declspec(noinline) void AlignedRest(int arg)
 {
     ONL_ALIGNED_FRAME();
     CB3OnlinePlayersMenuPage *s = &g_screenC0F0;
     s->PollMailSent();
-    s->CloseWidgets();
-    s->PollFriendPrompt();
+    s->ShowPlayers();
+    s->PollAddingFriend();
     s->AddItem(arg, true, 0x4e);
     OnlinePlayersActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
     g_screenC0F0.OnKeyboardCancel();

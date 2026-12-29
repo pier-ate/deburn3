@@ -45,7 +45,7 @@ class Difftest(unittest.TestCase):
     def test_injected(self):
         same = caught = 0
         missed = []         # a zero stored at the wrong offset of a zeroed global leaves no trace (0x1049A0): a known blind spot
-        for tu, va in matches(60):
+        for tu, va in matches(150):     # few of them begin with a store that fits; it ends at the fifth error caught
             if caught >= 5:
                 break
             try:

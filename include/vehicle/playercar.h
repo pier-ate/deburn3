@@ -14,7 +14,7 @@ struct CRacerAI;
 struct CPlayerInput
 {
     char          pad0000[0x18FD];
-    unsigned char m_hornFlash;           // +0x18FD it sounds the horn (CRaceProgress::hornOn)
+    unsigned char m_hornOn;           // +0x18FD it sounds the horn (CRaceProgress::hornOn)
     char          pad18FE[0x19C0 - 0x18FE];
     CMatrix       m_netMatrix;           // +0x19C0 where the car is
     CVec4         m_netVelocity;           // +0x1A00
@@ -37,7 +37,7 @@ struct CPlayerInput
     bool          m_predictUpdate;           // +0x1A94 a state has arrived that is used at once, run on by its age
     bool          m_hasUpdate;           // +0x1A95 at least one state has arrived in this race
     char          m_stampsBehind[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
-    CRacerAI     *m_ai;           // +0x1A98 (sic) no AI: the player's connection, a CNetPlayer (net/netsession.h); `disabled` is its m_dropped
+    CRacerAI     *m_player;           // +0x1A98 (sic) no AI: the player's connection, a CNetPlayer (net/netsession.h); `disabled` is its m_dropped
     char          pad1A9C[4];
     bool          m_localPhysics;           // +0x1AA0 the car is near enough for its physics to run here (WeWantToDoPhysics 0x10EFB0)
 };

@@ -4,7 +4,7 @@
 // dspfilter.cpp also defines 0x1528E0 (p77_aud), which uses these; audio/enginedspupdate never calls it.
 #include "camera/enginedsp.h"
 #include "audio/soundmgr.h"
-extern int g_soundEngineTable2[];
+extern int g_soundFilterOutputs[];
 static void (*volatile g_c8dspfp)();
 // SDspFilterSlot::Create 0x152800 is now built from dspfilter.cpp everywhere (esc469); its RenderWare
 // callees stay unresolved here (audio/enginedspupdate never calls it).

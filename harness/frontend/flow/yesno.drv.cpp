@@ -53,7 +53,7 @@ void *volatile g_escape7[] = { &g_textBank, &g_frontEndShared.m_spritePool.m_lay
 
 // 0x63670 CFrontEndShared::Reset: this=EAX.
 void CFrontEndShared::Reset() { g_s7[0] = (int)this; g_clob(); }
-// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovieSound: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI.
 void CB3FrontEnd::CloseMovie()
 {
@@ -65,7 +65,7 @@ void CB3FrontEnd::CloseMovie()
     g_s7[2] = (int)this;
     g_s7[22] = v;
 }
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 LayPattern: this=ESI.
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
 void CB3BackgroundComponent::LayPattern() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }

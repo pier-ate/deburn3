@@ -33,7 +33,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "core/matrix.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"

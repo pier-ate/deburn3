@@ -60,7 +60,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants247(float r) { return r * krPopupWidth; }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 static __forceinline void FillBody(COption *row, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
@@ -145,26 +145,26 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     FillBody(&s->m_rows[6], g_textBank->strings[TEXT_VIEW_AGREEMENT], 0, 0, OPTION_ACTION, false);
     FillBody(&s->m_rows[7], g_textBank->strings[TEXT_ASK_ACCEPT_AGREEMENT], 0, 0, OPTION_YES_NO, false);
     FillBody(&s->m_rows[8], g_textBank->strings[TEXT_SUBMIT], 0, 0, OPTION_ACTION, s->m_account->termsAccepted == 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&s->m_list, 240.0f, &s->m_rows[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&s->m_list, 240.0f, &s->m_rows[0]);
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)s->m_account->month - 1, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)s->m_account->month - 1, krValueColumnX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)s->m_account->day, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)s->m_account->day, krValueColumnX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, s->m_account->year, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, s->m_account->year, krValueColumnX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, (int)(s->m_account->male == 0), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, (int)(s->m_account->male == 0), krValueColumnX[type]);
     }
     for (int i = 0; i < 11; i++) {
         if (_stricmp(s->m_account->country, s_countryCodes[i]) == 0) {
@@ -181,19 +181,19 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[4].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(4, s->m_country, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(4, s->m_country, krValueColumnX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[5].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(5, s->m_language, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(5, s->m_language, krValueColumnX[type]);
     }
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[7].kind == OPTION_YES_NO) {
             if (s->m_account->termsAccepted == 0)
                 on = 1;
-            g_widgetMgr.m_vOptionsSelect.SetItem(7, on, krItemTextCentreX[OPTION_YES_NO]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(7, on, krValueColumnX[OPTION_YES_NO]);
         }
     }
     // The terms are fetched while the player fills in the form.
@@ -209,7 +209,7 @@ char *SkipBlockHeader(char *text);                      // 0x00104800
 // Rewrites the menu's rows from the entered date (0xF0170 lays the bodies out again).
 static __forceinline void RefreshDobMenu(CB3CreateAccount2MenuPage *s)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&s->m_list, 240.0f, &s->m_rows[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&s->m_list, 240.0f, &s->m_rows[0]);
     g_widgetMgr.m_vOptionsSelect.SetItemValue(0, (int)s->m_account->month - 1);
     g_widgetMgr.m_vOptionsSelect.SetItemValue(1, (int)s->m_account->day);
     g_widgetMgr.m_vOptionsSelect.SetItemValue(2, s->m_account->year);
@@ -260,8 +260,8 @@ static __forceinline void RegisterEaAccount(CB3CreateAccount2MenuPage *s, SLobby
     account.m_gender = gender;
     account.m_from = s->m_account->country;
     account.m_lang = s->m_account->language;
-    account.m_spamA = s->m_account->spamA;
-    account.m_spamB = s->m_account->spamB;
+    account.m_contactMe = s->m_account->contactMe;
+    account.m_shareInfo = s->m_account->shareInfo;
     g_netSession.m_lobby.RegisterAccount(&account);
 }
 
@@ -622,13 +622,13 @@ void CB3CreateAccount2MenuPage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            w.SelectShift();
+            w.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectCapsLock();
+            w.PressCapsLock();
             return;
         }
         g_game.input.GetPads(pads, 0);
@@ -639,7 +639,7 @@ void CB3CreateAccount2MenuPage::Update()
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectSymbols();
+                w.PressSymbols();
                 return;
             }
         }
@@ -651,7 +651,7 @@ void CB3CreateAccount2MenuPage::Update()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                w.PressAccents();
                 return;
             }
         }
@@ -776,7 +776,7 @@ void CB3CreateAccount2MenuPage::OnKeyboardDone()
         // SetItemValue(0, false), written out
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(0, false, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(0, false, krValueColumnX[type]);
     }
     if (strlen(m_account->parentEmail) < 6) {
         m_state = STATE_MESSAGE;

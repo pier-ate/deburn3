@@ -109,8 +109,8 @@ int FindCarIndex(CgsID id)
 PIN_FUNC(FindCarIndex);
 // IsCarEarned 0x1CBC0 is real (src); its data:
 extern const CgsID g_carUnlockEvents[8] = { 0 };
-extern const int g_carClass[NUM_CARS] = { 1, 2, 3 };
-extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
+extern const int g_carUnlockKind[NUM_CARS] = { 1, 2, 3 };
+extern const int g_carUnlockArg[NUM_CARS] = { 1, 2, 3 };
 
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
@@ -140,7 +140,7 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 int  g_profileResets;
-extern const int g_goalGroupTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
+extern const int g_targetGroup[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const char g_eventSelectable[kNumEvents] = { 1 };
 extern const int g_eventGroupSizes[7] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
 extern const CgsID g_events[kNumEvents] = { 5 };

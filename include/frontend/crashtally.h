@@ -92,8 +92,8 @@ public:
 
 typedef char CheckSize_CB3AftermathComponent[sizeof(CB3AftermathComponent) == 0xe0 ? 1 : -1];
 
-// 0xB5D80 (widgets/crashtallysprites): starts a tally row of type `type` on w (type=EAX, arg=ECX, w=EDX, extra
-// on the stack, ret 4). The parameters must stay in this order.
+// 0xB5D80 (widgets/crashtally.cpp): starts step `type` (ETallyStep) on w; `arg` and `extra` are ETallyAward (type=EAX, arg=ECX, w=EDX,
+// extra on the stack, ret 4). The parameters must stay in this order.
 void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra);
 
 #endif

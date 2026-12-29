@@ -23,7 +23,7 @@ void VoipSetEffects(int a, int b, int c)
     s_xvoiceCfgC = c;
 }
 
-// ---- the DirtySock voice library (0x241FE0-0x243215, include/net/dirtysock_min.h): not ported (on3) ----
+// ---- the DirtySock voice library (0x241FE0-0x243215, include/net/dirtysock.h): not ported (on3) ----
 // CNetComms::VoiceInit 0x104440 starts it when an online session starts, and the lobby and race screens poll it.
 // The stub is a voice object with no headset (VoipLocal: VOIP_LOCAL_NOHEADSET, so GetVoiceIcon shows none) whose
 // connections carry nothing; the game's voice port 6000 is never opened.

@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/fesprite.h"
 #include "hud/hudwidget.h"
 #include "game/savegame.h"
@@ -406,7 +406,7 @@ void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
     }
 }
 
-// ==== data this file owns (from loadscreen.cpp, q10x) ====
+// ==== data this file owns (from raceresults.cpp, q10x) ====
 char g_feSpriteViewMemory[12288];                           // 0x00464730
 CFrontEndShared g_frontEndShared;                                        // 0x00557880 (0x1A00 bytes)
 // ==== end of data ====

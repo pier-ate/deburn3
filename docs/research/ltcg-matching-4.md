@@ -2134,7 +2134,7 @@ Report: docs/research/batches/esc607.md. Three stand-in convention fixes, no MAT
   0xE59A0 72).
 - **A callee-saved register parameter arrives direct only if the callee never writes that register.** The game's
   SubmitRaceRecords 0x1EE80 takes flags in EBX and never pushes EBX (it only tests `bl`); records arrives in EAX
-  and is copied to EDI because EDI is reused after records' last use. The stand-in (loadscreen.profile.cpp) got
+  and is copied to EDI because EDI is reused after records' last use. The stand-in (raceresults.profile.cpp) got
   flags=ECX, then EDI, ESI, then EAX copied to EBX (EBX written by the final `and bl,0x30; sbb`), and only the
   form with flags read-only to the end (tested, byte-stored, never modified) plus a second pointer that reuses
   records' register gave records=EAX/flags=EBX (conv SAME): Func_61FC0 0x61FC0 182 -> 126, everything before
@@ -2889,7 +2889,7 @@ cmp8.py (probe 8), mk.py (tryfn --variants file from the current src function pl
 whose diff is only `!o` rows plus up to N `!r`, storescan plumbing; build/agent_esc633/onlyo.tsv). New shared header
 include/core/assign.h: `AssignRef(dst, v)` (template, v not deduced), the esc631 helper for every TU.
 
-0 MATCH; CB3CarViewComponent::Func_BFCB0 0xBFCB0 40 -> 18 (no MATCH lost in frontend/widgets/carstats.cpp, 14/14).
+0 MATCH; CB3CarViewComponent::Func_BFCB0 0xBFCB0 40 -> 18 (no MATCH lost in frontend/widgets/carview.cpp, 14/14).
 About 200 variants over 10 functions.
 
 1. **Probe 8: the lever moves ordinary stores, not only pops.** gen8.py `mix`: one block of 10 mixed int/float/byte

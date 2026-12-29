@@ -32,7 +32,7 @@
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"

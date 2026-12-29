@@ -107,8 +107,8 @@ public:
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[3];
     float       m_carLodDistances[3];           // +0x068 15, 30, 60: up to here a car has its finest, second, third model
-    float       m_trafficLodFar;                // +0x074 20: up to here a traffic car has its finest model (level 2). The two names are exchanged
-    float       m_trafficLodNear;               // +0x078 80: up to here the second (1), beyond it the coarsest (0)
+    float       m_trafficLodNear;                // +0x074 20: up to here a traffic car has its finest model (level 2). The two names are exchanged
+    float       m_trafficLodFar;               // +0x078 80: up to here the second (1), beyond it the coarsest (0)
     int         m_7c;                           // +0x07C cleared by InitCarTexturesAndSwitches, no reader found
     int         m_setupStage;                           // +0x080 1, then 0x17 (InitCarTexturesAndSwitches)
     char        _pad084[0x90 - 0x84];
@@ -177,8 +177,8 @@ public:
     DWORD       m_bloomBlurHPS;                 // +0x4A0
     DWORD       m_compositePS;                  // +0x4A4 (CompositeView)
     struct CTexture *m_waterTextures[18];       // +0x4A8 "WaterFresnel" and the 17 bump maps (LoadWaterTextures 0x40820)
-    int         m_texAnimPhase;                 // +0x4F0 0..16, the bump map of this moment
-    int         m_texAnimTick;                  // +0x4F4
+    int         m_waterFrame;                 // +0x4F0 0..16, the bump map of this moment
+    int         m_waterTick;                  // +0x4F4
     int         m_blurSourceWidth;              // +0x4F8 640 (the blur passes draw into half of this)
     int         m_blurSourceHeight;             // +0x4FC 480
     // The view block: matrices and constants of the view being drawn (UpdateViewBlock 0x40660).
@@ -198,7 +198,7 @@ public:
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
     D3DSurface *m_bootDepthStencil;             // +0x868 (0x3D690: the depth-stencil surface after RwEngineStart)
-    D3DTexture *m_blurTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5). Only [1] is used: the mirrored sky that
+    D3DTexture *m_targetTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5). Only [1] is used: the mirrored sky that
                                                 //        the water shows, not a blur
     D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each of these textures, for PushRenderTarget
     int         m_renderTargetCount;            // +0x88C
@@ -230,7 +230,7 @@ typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_mirroredSkyVS =
 typedef char CheckOff_gm_eye[(int)&((CGraphicsManager *)0)->m_eye == 0x660 ? 1 : -1];
 typedef char CheckOff_gm_viewWidth[(int)&((CGraphicsManager *)0)->m_viewWidth == 0x998 ? 1 : -1];
 typedef char CheckOff_gm_shadow[(int)&((CGraphicsManager *)0)->m_viewProjMatrix == 0x580 ? 1 : -1];
-typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_blurTextures == 0x86C ? 1 : -1];
+typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_targetTextures == 0x86C ? 1 : -1];
 typedef char CheckOff_gm_bloomPS[(int)&((CGraphicsManager *)0)->m_bloomBrightPS == 0x498 ? 1 : -1];
 typedef char CheckOff_gm_viewport[(int)&((CGraphicsManager *)0)->m_viewport == 0x600 ? 1 : -1];
 

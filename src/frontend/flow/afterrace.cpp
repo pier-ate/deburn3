@@ -236,7 +236,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CResultBoardBase
         }
     }
 }
-void FlowStartStep(int result, CB3OnlineEndOfRaceState *self);
+void ReplayDone(int result, CB3OnlineEndOfRaceState *self);
 
 // FUNCTION: 0x0006a7c0 ?OnMessage@CB3OnlineEndOfRaceState@@
 // Entering opens the first page of the results. A screen's result goes to the handler of m_mode. Every frame: the time limits,
@@ -254,7 +254,7 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
             g_frontEndShared.Reset();
         m_timer = 0.0f;
         m_28 = false;
-        Enter0();
+        OpenFirstPage();
         break;
     }
     case STATEMSG_LEAVE:
@@ -264,52 +264,52 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (m_mode) {
         case MODE_FIRST_PAGE:
-            OnResultButton(a);
+            OnFirstPageResult(a);
             break;
         case MODE_SECOND_PAGE:
-            OnButton(a);
+            OnSecondPageResult(a);
             break;
         case MODE_REPLAY_FROM_FIRST:
         case MODE_REPLAY_FROM_SECOND:
-            FlowStartStep(a, this);
+            ReplayDone(a, this);
             break;
         }
         break;
     case STATEMSG_UPDATE:
         Tick();
         if (m_mode == MODE_FIRST_PAGE)
-            UpdateSessionScreen();
+            UpdateFirstPage();
         else if (m_mode == MODE_SECOND_PAGE)
-            UpdateResultScreen();
+            UpdateSecondPage();
         break;
     }
 }
 
-// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006a8f0 ?UpdateFirstPage@CB3OnlineEndOfRaceState@@
 // The first page's update per frame, in a crash game only (kind of online game 3: players take turns, 4: all at once): the
 // button prompts and, in kind 4, the results (0x6A130) once everyone has finished. The kinds of online game used below: 0
 // race, 2 Road Rage, 3 and 4 as here, 5 crash as a team of two.
-void CB3OnlineEndOfRaceState::UpdateSessionScreen()
+void CB3OnlineEndOfRaceState::UpdateFirstPage()
 {
     CB3StageLogic *mode = g_game.current->mode;
     switch (mode->GetOnlineGameModeType()) {
     case ONLINETYPE_CRASH_COMPETITIVE:
-        SetPageButtons(&g_screenMgr.m_postEvent, StatusMaskA(mode));
+        SetPageButtons(&g_screenMgr.m_postEvent, ButtonsAllAtOnce(mode));
         if (NetAllPlayersFinished() && ((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_TURNS:
-        SetPageButtons(&g_screenMgr.m_postEvent, StatusMaskB(mode));
+        SetPageButtons(&g_screenMgr.m_postEvent, ButtonsTakingTurns(mode));
         break;
     }
 }
 
-unsigned __int64 FlowLobbyMask();
+unsigned __int64 RoadRageButtons();
 
-// FUNCTION: 0x0006a970 ?UpdateResultScreen@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006a970 ?UpdateSecondPage@CB3OnlineEndOfRaceState@@
 // The second page's update per frame (m_mode 1): sets the button prompts and adds the results that have arrived (0x6A130 /
 // 0x6A480) on the screen of the kind of online game (0: race results, 2: Road Rage results, 3 to 5: the post-event screen).
-void CB3OnlineEndOfRaceState::UpdateResultScreen()
+void CB3OnlineEndOfRaceState::UpdateSecondPage()
 {
     CB3StageLogic *flowMode = g_game.current->mode;
     switch (flowMode->GetOnlineGameModeType()) {
@@ -318,15 +318,15 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
         AddRaceTimes(&g_screenMgr.m_raceResults, flowMode->IsTurnBased());
         break;
     case ONLINETYPE_ROAD_RAGE:
-        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_roadRageResults)->SetMask(FlowLobbyMask());
+        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_roadRageResults)->SetMask(RoadRageButtons());
         AddRaceTimes(&g_screenMgr.m_roadRageResults, (CB3OnlineTurnBasedCrashLogic *)flowMode == &g_onlineTurnCrash);
         break;
     case ONLINETYPE_CRASH_TURNS:
-        SetPageButtons(&g_screenMgr.m_postEvent, StatusMaskB(flowMode));
+        SetPageButtons(&g_screenMgr.m_postEvent, ButtonsTakingTurns(flowMode));
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_COMPETITIVE:
-        SetPageButtons(&g_screenMgr.m_postEvent, StatusMaskA(flowMode));
+        SetPageButtons(&g_screenMgr.m_postEvent, ButtonsAllAtOnce(flowMode));
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_COOPERATIVE: {
@@ -344,10 +344,10 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
     }
 }
 
-// FUNCTION: 0x0006aac0 ?Enter0@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006aac0 ?OpenFirstPage@CB3OnlineEndOfRaceState@@
 // Opens the first page: the title of the result after a race or a Road Rage (kinds 0 and 2), the statistics page of the
 // post-event screen after a crash game (3 to 5; kind 5 has no second page, so it counts as that one).
-void CB3OnlineEndOfRaceState::Enter0()
+void CB3OnlineEndOfRaceState::OpenFirstPage()
 {
     CB3StageLogic *mode = g_game.current->mode;
     for (int k = 0; k < 8; k++)
@@ -365,13 +365,13 @@ void CB3OnlineEndOfRaceState::Enter0()
         break;
     case ONLINETYPE_CRASH_TURNS:
         m_mode = MODE_FIRST_PAGE;
-        StatusMaskB(mode);
+        ButtonsTakingTurns(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_COMPETITIVE:
         m_mode = MODE_FIRST_PAGE;
-        StatusMaskA(mode);
+        ButtonsAllAtOnce(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         if (NetAllPlayersFinished() && ((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
@@ -394,10 +394,10 @@ static __forceinline void ShowMask(CB3OnlineEndOfRaceState *self, CB3StageLogic 
 }
 void AddMissingPlayers();
 
-// FUNCTION: 0x0006ac10 ?Enter1@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006ac10 ?OpenSecondPage@CB3OnlineEndOfRaceState@@
 // Opens the second page, everybody's results: the race results (kind 0), the Road Rage results (2) or the results page of
 // the post-event screen (3 and 4).
-void CB3OnlineEndOfRaceState::Enter1()
+void CB3OnlineEndOfRaceState::OpenSecondPage()
 {
     CB3StageLogic *mode = g_game.current->mode;
     unsigned __int64 statusMask;
@@ -423,20 +423,20 @@ void CB3OnlineEndOfRaceState::Enter1()
     case ONLINETYPE_CRASH_TURNS:
         AddMissingPlayers();
         m_mode = MODE_SECOND_PAGE;
-        statusMask = StatusMaskB(mode);
+        statusMask = ButtonsTakingTurns(mode);
         ShowMask(this, mode, statusMask);
         break;
     case ONLINETYPE_CRASH_COMPETITIVE:
         m_mode = MODE_SECOND_PAGE;
-        statusMask = StatusMaskA(mode);
+        statusMask = ButtonsAllAtOnce(mode);
         ShowMask(this, mode, statusMask);
         break;
     }
 }
 
-// FUNCTION: 0x0006adb0 ?AdvanceMode@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006adb0 ?OpenReplay@CB3OnlineEndOfRaceState@@
 // Opens the replay and remembers which page it was opened from.
-void CB3OnlineEndOfRaceState::AdvanceMode()
+void CB3OnlineEndOfRaceState::OpenReplay()
 {
     if (m_mode == MODE_FIRST_PAGE) {
         ScreenRefresh(true, &g_screenMgr.m_replay);
@@ -465,7 +465,7 @@ void CB3OnlineEndOfRaceState::Tick()
             if (g_frontEndShared.m_screen)
                 g_frontEndShared.Reset();
             mode->SetFirstResultsPageContinuePressed();
-            Enter1();
+            OpenSecondPage();
         }
         break;
     case MODE_SECOND_PAGE:
@@ -476,10 +476,10 @@ void CB3OnlineEndOfRaceState::Tick()
     }
 }
 
-// FUNCTION: 0x0006ae80 ?OnResultButton@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006ae80 ?OnFirstPageResult@CB3OnlineEndOfRaceState@@
 // A result of the first page: accept opens the second page, back the replay; the others leave for the front-end, one of them
 // to come back into the game's lobby.
-void CB3OnlineEndOfRaceState::OnResultButton(int result)
+void CB3OnlineEndOfRaceState::OnFirstPageResult(int result)
 {
     CB3StageLogic *modeView = g_game.current->mode;
     switch (result) {
@@ -491,11 +491,11 @@ void CB3OnlineEndOfRaceState::OnResultButton(int result)
         for (int i = 0; i < g_netSession.m_numResults; i++)
             g_netSession.m_results[i].resultShown = 0;
         modeView->SetFirstResultsPageContinuePressed();
-        Enter1();
+        OpenSecondPage();
         break;
     }
     case CFrontEndShared::RESULT_BACK:
-        AdvanceMode();
+        OpenReplay();
         break;
     case CFrontEndShared::RESULT_TO_LOBBY:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
@@ -516,16 +516,16 @@ void CB3OnlineEndOfRaceState::OnResultButton(int result)
     }
 }
 
-// FUNCTION: 0x0006af90 ?OnButton@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006af90 ?OnSecondPageResult@CB3OnlineEndOfRaceState@@
 // A result of the second page: the questions of the post-event screen, or leaving for the front-end or the game's lobby.
 // Accept and back depend on the kind of online game: after a race or a Road Rage both leave; in a crash game accept says that
 // this player is ready to go on, and back goes to the first page (all crash at once), the replay (players take turns) or the
 // front-end (a team of two).
-void CB3OnlineEndOfRaceState::OnButton(int result)
+void CB3OnlineEndOfRaceState::OnSecondPageResult(int result)
 {
     switch (result) {
     case CFrontEndShared::RESULT_ASK_LEAVE:
-        View(&g_screenMgr.m_postEvent)->PromptConfirm();
+        View(&g_screenMgr.m_postEvent)->AskLeave();
         break;
     case CFrontEndShared::RESULT_COUNTDOWN:
         View(&g_screenMgr.m_postEvent)->PromptCountdownStart();
@@ -535,7 +535,7 @@ void CB3OnlineEndOfRaceState::OnButton(int result)
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         break;
     case CFrontEndShared::RESULT_ASK_QUIT:
-        View(&g_screenMgr.m_postEvent)->PromptSelect();
+        View(&g_screenMgr.m_postEvent)->AskQuit();
         break;
     case CFrontEndShared::RESULT_DONE_0:
     case CFrontEndShared::RESULT_DONE:
@@ -562,10 +562,10 @@ void CB3OnlineEndOfRaceState::OnButton(int result)
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         case ONLINETYPE_CRASH_COMPETITIVE:
-            Enter0();
+            OpenFirstPage();
             break;
         case ONLINETYPE_CRASH_TURNS:
-            AdvanceMode();
+            OpenReplay();
             break;
         case ONLINETYPE_CRASH_COOPERATIVE:
             g_game.LeaveFor(&g_frontEnd);
@@ -588,13 +588,13 @@ void CB3OnlineEndOfRaceState::OnButton(int result)
 
 // FUNCTION: 0x0006b110
 // The replay is over: back to the page it was opened from.
-void FlowStartStep(int result, CB3OnlineEndOfRaceState *self)
+void ReplayDone(int result, CB3OnlineEndOfRaceState *self)
 {
     if (result >= CFrontEndShared::RESULT_DONE_0 && result <= CFrontEndShared::RESULT_DONE_2) {
         if (self->m_mode == CB3OnlineEndOfRaceState::MODE_REPLAY_FROM_FIRST)
-            self->Enter0();
+            self->OpenFirstPage();
         else
-            self->Enter1();
+            self->OpenSecondPage();
     }
 }
 
@@ -631,7 +631,7 @@ void AddMissingPlayers()
 }
 
 // FUNCTION: 0x0006b200
-unsigned __int64 FlowLobbyMask()
+unsigned __int64 RoadRageButtons()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
@@ -639,9 +639,9 @@ unsigned __int64 FlowLobbyMask()
     return HINT_CONTINUE_TO_LOBBY | HINT_QUIT;
 }
 
-// FUNCTION: 0x0006b240 ?StatusMaskA@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006b240 ?ButtonsAllAtOnce@CB3OnlineEndOfRaceState@@
 // The button prompts of the current page when all crash at once. For any other m_mode the result is unset, in the original too.
-unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CB3StageLogic *mode)
+unsigned __int64 CB3OnlineEndOfRaceState::ButtonsAllAtOnce(CB3StageLogic *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
@@ -666,9 +666,9 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CB3StageLogic *mode)
     return result;
 }
 
-// FUNCTION: 0x0006b2d0 ?StatusMaskB@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006b2d0 ?ButtonsTakingTurns@CB3OnlineEndOfRaceState@@
 // The same when the players take turns; no prompts while g_worldReady is clear.
-unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CB3StageLogic *mode)
+unsigned __int64 CB3OnlineEndOfRaceState::ButtonsTakingTurns(CB3StageLogic *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {

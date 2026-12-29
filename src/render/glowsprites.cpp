@@ -25,7 +25,7 @@
 #include "cg1/viewcamera.h"
 #include "cg1/twod.h"
 #include "app/racetask.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.

@@ -52,21 +52,21 @@ static inline CB3OnlineConnectingPage *ServerScreen()
 {
     return reinterpret_cast<CB3OnlineConnectingPage *>(&g_screenMgr.m_onlineConnecting);
 }
-void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state);
-void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state);
+void ShowSignInLinkError(CB3OnlineLoginToLobbyState *state);
+void ShowSignInLobbyError(CB3OnlineLoginToLobbyState *state);
 
 // FUNCTION: 0x0006e0c0
 // The connecting screen: on to the terms screen, an error, or back.
-void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
+void SignInConnectingResult(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
     case CFrontEndShared::RESULT_LINK_FAILED:
-        FlowState170_ShowEventPrompt(state);
+        ShowSignInLinkError(state);
         break;
 
     case CFrontEndShared::RESULT_CONNECT_FAILED:
-        FlowState170_ShowLobbyError(state);
+        ShowSignInLobbyError(state);
         break;
 
     case CFrontEndShared::RESULT_DONE:
@@ -100,7 +100,7 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
 // FUNCTION: 0x0006e1b0
 // The sign-in screen: connect with the chosen account, or back. The test is of the entry chosen in its list (m_list.pos): entry 0
 // "create new account" would lead to the game's own form. It never does: that entry leaves for the Dashboard and ends with "back".
-void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
+void __stdcall SignInAccountResult(int result, CB3OnlineLoginToLobbyState *state)
 {
     CONV_STACK(state);
     switch (result) {
@@ -121,7 +121,7 @@ void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
 // FUNCTION: 0x0006e220
 // The terms screen, which also logs the player in: shows why that failed, or goes on to the online menu (first sends the results
 // that are waiting).
-void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
+void SignInTermsResult(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
@@ -163,7 +163,7 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
 
 // FUNCTION: 0x0006e340
 // The message about a failed login: back to the sign-in screen.
-void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state)
+void SignInLoginFailedResult(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
@@ -193,7 +193,7 @@ static inline bool FlowState170_LinkDown()
 // FUNCTION: 0x0006e370
 // The link error prompt. For the link's errors 3 to 6 accept leaves the game (probably for the dashboard), otherwise it goes
 // back. Both arms of the first case must call Release themselves.
-void FlowState170_Mode4(int result)
+void SignInLinkErrorResult(int result)
 {
     switch (result) {
     case CFrontEndShared::RESULT_DONE: {
@@ -217,7 +217,7 @@ void FlowState170_Mode4(int result)
 
 // FUNCTION: 0x0006e3e0
 // The lobby error message.
-void FlowState170_Mode5(int result)
+void SignInLobbyErrorResult(int result)
 {
     switch (result) {
     case CFrontEndShared::RESULT_DONE:
@@ -231,7 +231,7 @@ void FlowState170_Mode5(int result)
 
 // FUNCTION: 0x0006e410
 // The results were sent to the rankings (FeUploadResultsStart): on to a waiting game or to the list of lobbies.
-void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
+void SignInUploadResult(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
@@ -242,14 +242,14 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
             return;
         }
         s->m_sub = CB3OnlineLoginToLobbyState::SUB_LOBBIES;
-        OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, s->m_message, 0);
+        OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, s->m_lobbyId, 0);
         break;
     }
 }
 
 // FUNCTION: 0x0006e480
 // The list of lobbies.
-void FlowState170_Mode7(int result)
+void SignInLobbiesResult(int result)
 {
     switch (result) {
     case CFrontEndShared::RESULT_DONE:
@@ -291,9 +291,9 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
         } else {
             // The link and the session are up already: only the log-in to the lobby is left. ONLY-MATCHING: volatile
             char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // 0x57BC68 m_link.m_connected
-            if (g_netSession.m_state0 == LOADSTEP_READY && srv) {
+            if (g_netSession.m_managerStep == LOADSTEP_READY && srv) {
                 s->m_sub = SUB_CONNECTING;
-                ServerScreen()->Activate2();
+                ServerScreen()->ActivateConnecting();
                 return;
             }
         }
@@ -303,14 +303,14 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
     }
     case STATEMSG_NOTIFY:
         switch (s->m_sub) {             // the order of the cases must stay
-        case SUB_CONNECTING:   FlowState170_Mode0(a, this); break;
-        case SUB_SIGN_IN:      FlowState170_Mode1(a, this); break;
-        case SUB_TERMS:        FlowState170_Mode2(a, this); break;
-        case SUB_LOGIN_FAILED: FlowState170_Mode3(a, this); break;
-        case SUB_LINK_ERROR:   FlowState170_Mode4(a); break;
-        case SUB_LOBBY_ERROR:  FlowState170_Mode5(a); break;
-        case SUB_UPLOADING:    FlowState170_Mode6(a, this); break;
-        case SUB_LOBBIES:      FlowState170_Mode7(a); break;
+        case SUB_CONNECTING:   SignInConnectingResult(a, this); break;
+        case SUB_SIGN_IN:      SignInAccountResult(a, this); break;
+        case SUB_TERMS:        SignInTermsResult(a, this); break;
+        case SUB_LOGIN_FAILED: SignInLoginFailedResult(a, this); break;
+        case SUB_LINK_ERROR:   SignInLinkErrorResult(a); break;
+        case SUB_LOBBY_ERROR:  SignInLobbyErrorResult(a); break;
+        case SUB_UPLOADING:    SignInUploadResult(a, this); break;
+        case SUB_LOBBIES:      SignInLobbiesResult(a); break;
         }
         break;
     }
@@ -318,7 +318,7 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
 
 // FUNCTION: 0x0006e680
 // Clears the lobby request flags and shows the lobby error text.
-void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
+void ShowSignInLobbyError(CB3OnlineLoginToLobbyState *state)
 {
     state->m_sub = CB3OnlineLoginToLobbyState::SUB_LOBBY_ERROR;
     g_netSession.m_lobby.m_failed = false;
@@ -330,7 +330,7 @@ void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
 
 // FUNCTION: 0x0006e6d0
 // Shows what is wrong with the link (for the errors 3 to 6 as a question with YES and NO, else with OK).
-void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
+void ShowSignInLinkError(CB3OnlineLoginToLobbyState *state)
 {
     state->m_sub = CB3OnlineLoginToLobbyState::SUB_LINK_ERROR;
     int kind = g_xnetLink.m_errorKind;

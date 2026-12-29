@@ -61,7 +61,7 @@ bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)thi
 static volatile int g_plSink[32];
 // 0x63670 CFrontEndShared::Reset: this=EAX.
 void CFrontEndShared::Reset() { g_plSink[0] = (int)this; g_ssClob(); }
-// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovieSound: this on the stack (ret 4).
 // esc359: the game's shape (state test at entry, movie block pointer across the calls) still gave this=ESI
 // (same caller cause as Refresh below); measured with it reverted.
 // esc522: the real body's register shape (src/app/feloadtask.cpp, MATCH): the movie block pointer is passed in
@@ -88,7 +88,7 @@ void CB3FrontEnd::CloseMovie()
     }
     *(int *)(p + 0x23C) = 0x18;
 }
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_plSink[3] = (int)this; g_ssClob(); }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_plSink[3] = (int)this; g_ssClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
 void CB3BackgroundComponent::Start(int mode)
 {

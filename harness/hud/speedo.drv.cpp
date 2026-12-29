@@ -1,7 +1,7 @@
 // Harness driver for src/hud/speedo.cpp (speedometer).
 #include "hud/speedwidget.h"
 #include "render/graphicsmgr.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "hud/scorelist.h"
 #include "common/conv.h"
 #include "common/leafclob.h"

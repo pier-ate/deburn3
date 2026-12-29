@@ -40,7 +40,7 @@
 #include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "score/crashmessage.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/helpbar.h"
 #include "frontend/felist.h"
 #include "frontend/online/onlinefe.h"
@@ -186,7 +186,7 @@ void CPostEventView::RefreshButtons()
     } else {
         if (m_canGoBack) {
             mask = HINT_REPLAY;
-            if (!m_backKeepsMenus)
+            if (!m_backToReplay)
                 mask = HINT_BACK;
         }
         if (g_widgetMgr.m_vSelect.m_active) {
@@ -230,18 +230,18 @@ void CPostEventView::Init(bool slideIn, const unsigned short *list, int id)
     if (list) {
         if (list[0] > 0) {
             m_canGoBack = true;
-            m_backKeepsMenus = false;
+            m_backToReplay = false;
         } else if (g_frontEndRequest.m_canReplay) {
             m_canGoBack = true;
-            m_backKeepsMenus = true;
+            m_backToReplay = true;
         } else {
             m_canGoBack = false;
-            m_backKeepsMenus = true;
+            m_backToReplay = true;
         }
         m_lastPage = (list[0] + 1 == list[1]);
     } else {
         m_canGoBack = false;
-        m_backKeepsMenus = false;
+        m_backToReplay = false;
         m_lastPage = false;
     }
     // The heading has the medal beside it, or says who won.
@@ -350,7 +350,7 @@ bool CPostEventView::OpenTotals(bool a, const unsigned short *list)
 }
 
 // FUNCTION: 0x00087c30
-bool CPostEventView::PromptConfirm()
+bool CPostEventView::AskLeave()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_LEAVE;
@@ -359,7 +359,7 @@ bool CPostEventView::PromptConfirm()
 }
 
 // FUNCTION: 0x00087cb0
-bool CPostEventView::PromptSelect()
+bool CPostEventView::AskQuit()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_QUIT;
@@ -468,11 +468,11 @@ void CPostEventView::UpdateInput(CPad *player)
             UpdateAutoLeave();
             return;
         case PROMPT_QUIT:
-            PollSelectPrompt(this);
+            PollQuitEventPrompt(this);
             UpdateAutoLeave();
             return;
         case PROMPT_LEAVE:
-            PollConfirmPrompt(MaskViewArg(this));
+            PollLeavePagePrompt(PostEventViewArg(this));
             UpdateAutoLeave();
             return;
         case PROMPT_COUNTDOWN:
@@ -484,7 +484,7 @@ void CPostEventView::UpdateInput(CPad *player)
     }
     if (m_canGoBack && g_game.input.MenuBack(0)) {
         float timer = g_feFadeDuration;
-        bool flag = m_backKeepsMenus;
+        bool flag = m_backToReplay;
         g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
         g_frontEndShared.m_timer = timer;
         g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
@@ -516,7 +516,7 @@ void LeavePostEventPage();
 
 // FUNCTION: 0x00088170
 // "Are you sure you want to quit?": NO goes back to the results, YES leaves.
-void __stdcall PollSelectPrompt(CPostEventView *view)
+void __stdcall PollQuitEventPrompt(CPostEventView *view)
 {
     if (g_quitRequested)
         LeavePostEventPage();
@@ -537,7 +537,7 @@ void LeavePostEventPage();
 // FUNCTION: 0x00088230
 // "Are you sure you want to leave? Not all racers have finished" (`view` is not used): the question answers itself when the
 // mode ends the event or everyone has finished; else NO goes back to the results and YES on to the countdown.
-void __stdcall PollConfirmPrompt(SMaskViewArg view)
+void __stdcall PollLeavePagePrompt(SPostEventViewArg view)
 {
     if (g_quitRequested)
         LeavePostEventPage();

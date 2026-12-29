@@ -41,7 +41,7 @@ inline float UnplacedConstants516(float r) { return r * krSpawnJitter + r * krJu
 #define g_roadNet IN_OBJECT(g_world, 0x4de0, CRoadNetwork *)  // 0x006137E0, the traffic system; CRoadNetwork's functions do not use it
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 #include "game/gameobj.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/entitytable.h"
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
@@ -79,7 +79,7 @@ static __forceinline bool NodeCanUse(const CRoadNode *node, int link, int side, 
     CTrafficPath *path = (node->m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[node->m_links->path[link]];
     if (point >= path->curve.m_table->count)
         return false;
-    if (point == 0 && node->m_scripted)
+    if (point == 0 && node->m_alwaysFree)
         return true;
     if (EdgeBitSet(side, (unsigned short)(path->laneBase + point)))
         return false;
@@ -133,7 +133,7 @@ static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficC
 #include "world/trafficaxle.h"
 #include "world/worldstream.h"
 #include "cg1/intersection.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include <stdlib.h>
 #include "core/vec4init.h"
 #include "world/trafficjunction.h"
@@ -152,7 +152,7 @@ bool CRoadNode::Init(const CNodeLinks *links)
         for (int slot = 0; slot < 7; slot++)
             m_nextTimes[group][slot] = 0;
     m_links = (CNodeLinks *)links;
-    m_scripted = LinksScripted(links);
+    m_alwaysFree = LinksScripted(links);
     memset(m_pad94, 0, sizeof(m_pad94));
     for (int link = 0; link < links->numLinks; link++) {
         m_ring[link].count = 0;
@@ -171,7 +171,7 @@ bool CRoadNode::Init(const CNodeLinks *links)
 // `cell` must stay local to the onlyDue arm.
 void CRoadNode::RefreshTimes(float t, bool onlyDue)
 {
-    if (m_scripted || !g_trafficTimedSections) {
+    if (m_alwaysFree || !g_trafficTimedSections) {
         for (int g = 0; g < m_links->numLinks; g++) {
             for (int slot = 1; slot < 7; slot++) {
                 if (m_flows[g][slot] > 0.0f) {
@@ -193,7 +193,7 @@ void CRoadNode::RefreshTimes(float t, bool onlyDue)
 }
 
 // Each frame: starts the traffic that is due at the node. With `scripted` the planned traffic (StartScheduled; while a crash scene runs
-// as if 45 seconds had passed), else the free traffic (StartDueCars; with timed sections only at nodes with m_scripted).
+// as if 45 seconds had passed), else the free traffic (StartDueCars; with timed sections only at nodes with m_alwaysFree).
 // FUNCTION: 0x001a5880
 // The two StartScheduled calls must stay, not one call with a ?: argument.
 void CRoadNode::UpdateLinks(bool scripted, int side, unsigned short offset, float now, bool timedSections)
@@ -206,7 +206,7 @@ void CRoadNode::UpdateLinks(bool scripted, int side, unsigned short offset, floa
                 StartScheduled(this, i, now);
             }
         }
-    } else if (m_scripted || !timedSections) {
+    } else if (m_alwaysFree || !timedSections) {
         for (int i = 0; i < m_links->numLinks; i++) {
             StartDueCars(i, side, offset, now);
         }
@@ -617,7 +617,7 @@ bool CRoadNode::CanUse(int link, int side, int point)
     CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
     if (point >= path->curve.m_table->count)
         return false;
-    if (point == 0 && m_scripted)
+    if (point == 0 && m_alwaysFree)
         return true;
     if (g_trafficSystem.TestEdgeBit(side, (unsigned short)(path->laneBase + point)))
         return false;
@@ -634,7 +634,7 @@ int CRoadNode::PickOffset(unsigned char *dir, int type, int link, float *flow)
     float rest = *flow;
     float own = m_flows[link][type];
     int k = 0;
-    if (m_links->numLinks == 1 || m_scripted || own >= *flow) {
+    if (m_links->numLinks == 1 || m_alwaysFree || own >= *flow) {
         *flow = own;
     } else if (g_trafficRandom.Float() * rest <= own) {
         *flow = own;

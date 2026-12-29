@@ -8,7 +8,7 @@
 #include "app/feloadtask.h"
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "physics/physicsdebug.h"
 #include "cg1/viewcamera.h"
 #include "world/entitymgr.h"

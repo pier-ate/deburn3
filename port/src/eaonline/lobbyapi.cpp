@@ -20,7 +20,7 @@
 #include <port/online.h>
 #include <stdio.h>
 #include <string.h>
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 #include "eaonline/tagfield.h"
 
 static const char *PortLobbyFind(const char *pRecord, const char *pName);

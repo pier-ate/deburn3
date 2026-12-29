@@ -12,22 +12,13 @@
 #include "frontend/screenmgr.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "fx/fxtypes.h"
 #include "gamemodes/onlinemodeglobals.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
 #include "vehicle/snapshotbuffer.h"
 #include <string.h>
-
-// How the sender's console reaches the players (type 9, src/net/netmsgpeers.cpp).
-struct CNetMsgNATData : CNetMsgHeader
-{
-    int ids[8];                   // +0x10
-    int states[8];                   // +0x30
-
-    bool Receive(int *outIds, int *outStates);
-};
 
 static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 {
@@ -40,16 +31,6 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 }
 
 #include "game/snapshotin.h"        // g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
-
-// Message whose payload sits in a variable-length block (src/net/netmsgsnapshot.cpp).
-struct CNetMsgData : CNetMsgHeader
-{
-    int  size;                  // +0x10
-    int  offset;                // +0x14 where the payload goes in the snapshot buffer
-    char data[1];               // +0x18
-
-    bool Receive(void *out);
-};
 
 // FUNCTION: 0x000fe170
 // Copies a block of the snapshot (the recording of the best crash, sent by the player who had it) into the shared buffer. Only a
@@ -117,7 +98,7 @@ void HandleSnapBlockDelivered(int delivered, CNetMsgHeader *msg, CNetSession *se
 
 // FUNCTION: 0x000fe2c0
 // A player tells which other consoles he can reach; the lobby reads it from his record.
-void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session)
+void NATDataMessageArrivedCallback(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
     if (msg->senderId != session->m_localPlayerId) {
         for (int i = 0; i < session->m_numPlayers; i++) {

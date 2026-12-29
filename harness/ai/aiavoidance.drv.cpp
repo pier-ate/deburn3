@@ -14,7 +14,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "vehicle/vehiclemodel.h"
 #include "race/flowrecord.h"
 #include "ai/airoad.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "common/align.h"
 #include "common/conv.h"
 #include "common/pin.h"

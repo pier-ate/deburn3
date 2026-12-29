@@ -38,12 +38,12 @@ extern float        g_2dTextSlant;      // 0x00752F70 (slant factor of the glyph
 extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)
 
 extern unsigned     g_2dVSConst[8];     // 0x004A1AE0, vertex shader constants 94 and 95 of the 2D shader
-#define g_2dTexelBias (*(CVec2 *)&g_2dVSConst[6])       // 0x004A1AF8, z and w of all vertices, no texel bias (Set2DTexelBias)
+#define g_2dDepth (*(CVec2 *)&g_2dVSConst[6])       // 0x004A1AF8, z and w of all vertices, no texel bias (Set2DDepth)
 void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
-void Set2DTexelBias(float x, float y);                              // 0x001C8650
+void Set2DDepth(float x, float y);                              // 0x001C8650
 
 void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
-void Set2DTexelBias(float x, float y);                              // 0x001C8650
+void Set2DDepth(float x, float y);                              // 0x001C8650
 void Flush2D();                                                     // 0x001C69C0
 // 0x001C7430: count axis-aligned rectangles, corners corners[2i]/[2i+1], offset by origin.
 // For this and the next two functions: colour=ECX, the corners=EAX, origin/count/uvs on the stack. Must keep the order of the

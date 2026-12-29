@@ -215,7 +215,7 @@ struct CEventMarkers
     CTrackData     *m_trackData;        // +0x574
     CEventDataReader *m_file;           // +0x578
     int             m_rivalSet;             // +0x57C 0..5 (see CB3GameData::Configure)
-    int             m_value;            // +0x580 which of the shared sets of traffic, 3 = none (CEventRequest::m_worldEnv; always 0)
+    int             m_trafficSet;            // +0x580 which of the shared sets of traffic, 3 = none (CEventRequest::m_trafficSet; always 0)
     int             m_loadStep;         // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
     bool            m_588;              // +0x588 written, never read
     bool            m_trackSet;         // +0x589

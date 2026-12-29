@@ -19,7 +19,7 @@ struct SBlurParams
 
 // The screen effects of one player's view, with the defaults InitBlurView gives them (0xA0 bytes at graphics manager +0x1D0 and
 // +0x270; g_graphicsManager.m_currentBlurView is the one of the current view). The part up to the mask is the speed blur: in the race
-// SetupBoostFx (score/boostfx.cpp) works it out each frame, in the menus FeEndView sets it; DrawSpeedBlur (render/water.cpp) draws it.
+// SetupBoostFx (score/boostfx.cpp) works it out each frame, in the menus FeEndView sets it; DrawSpeedBlur (render/viewrender.cpp) draws it.
 struct SBlurView
 {
     float          centreX, centreY;    // +0x00 centre of the mask, 0.5 = middle of the screen; a car that turns shifts the first
@@ -34,7 +34,7 @@ struct SBlurView
     char           pad31[0x40 - 0x31];
     CTexture      *mask;                // +0x40 "radialblurmask"
     char           pad44[0x50 - 0x44];
-    float          bloom[4];            // +0x50 the `view` of RenderBloom and CompositeView (render/water.cpp), set by SetupBoostFx:
+    float          bloom[4];            // +0x50 the `view` of RenderBloom and CompositeView (render/viewrender.cpp), set by SetupBoostFx:
                                         // [0] the track's threshold, which nothing reads (RenderBloom always takes 0.75), [1] the
                                         // track's intensity, [2] how much of the last frame's bloom stays, more at speed
     SBlurParams    blur;                // +0x60

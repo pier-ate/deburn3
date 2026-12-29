@@ -276,27 +276,27 @@ void LobbyListSetFilter(LobbyListT *pList, int iFilterA, int iFilterB, LobbyList
     pList->pFilter = pFilter;
 }
 
-// bAdvance: asks for the list to be filtered and sorted again. Returns 1 when that is still to be done
+// bMark: asks for the list to be filtered and sorted again. Returns 1 when that is still to be done
 // FUNCTION: 0x0021C2D0 _LobbyListChange
-int LobbyListChange(LobbyListT *pList, int bAdvance)
+int LobbyListChange(LobbyListT *pList, int bMark)
 {
-    if (bAdvance)
+    if (bMark)
     {
         pList->iSortPass++;
     }
     return pList->iSortPass > 0;
 }
 
-// bAdvance: says that a record has changed, but not so that the list has to be sorted. Returns 1 when LobbyListUpdate has
+// bMark: says that a record has changed, but not so that the list has to be sorted. Returns 1 when LobbyListUpdate has
 // yet to report a change of that kind
 // FUNCTION: 0x0021C2F0 _LobbyListDirty
-int LobbyListDirty(LobbyListT *pList, int bAdvance)
+int LobbyListDirty(LobbyListT *pList, int bMark)
 {
-    if (bAdvance)
+    if (bMark)
     {
-        pList->iFilterPass++;
+        pList->iDirty++;
     }
-    return pList->iFilterPass > 0;
+    return pList->iDirty > 0;
 }
 
 // FUNCTION: 0x0021C310 _LobbyListUpdate
@@ -309,13 +309,13 @@ int LobbyListUpdate(LobbyListT *pList)
     void ***pHide;
     void ***pEnd;
 
-    if (pList->iSortPass + pList->iFilterPass == 0)
+    if (pList->iSortPass + pList->iDirty == 0)
     {
         return 0;
     }
     if (pList->iSortPass == 0)
     {
-        pList->iFilterPass = 0;
+        pList->iDirty = 0;
         return 1;
     }
     pShow = pList->pTable;
@@ -342,7 +342,7 @@ int LobbyListUpdate(LobbyListT *pList)
         EaSortCtx(pList, pList->pTable, pList->iCount, 4, LobbyListCompare);
     }
     pList->iSortPass = 0;
-    pList->iFilterPass = 0;
+    pList->iDirty = 0;
     return 2;
 }
 

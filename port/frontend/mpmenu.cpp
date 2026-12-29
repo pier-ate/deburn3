@@ -140,7 +140,7 @@ void OpenMergedMainMenu()
     g_widgetMgr.m_prompts.Prepare(0x104, 3);
     g_widgetMgr.m_promptBar.Refresh();
     v->state = 1;
-    g_frontEnd.StopMovie();
+    g_frontEnd.StopMovieSound();
     g_musicPlayer.SetMode(1);
 }
 
@@ -191,7 +191,7 @@ void CMpChoiceScreen::Open(int cursor)
     g_widgetMgr.m_prompts.Prepare(0x105, 3);                            // Back / Select
     g_widgetMgr.m_promptBar.Refresh();
     m_state = 1;
-    g_frontEnd.StopMovie();
+    g_frontEnd.StopMovieSound();
     g_musicPlayer.SetMode(1);
 }
 

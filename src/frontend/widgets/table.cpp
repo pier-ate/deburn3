@@ -41,7 +41,7 @@ const float krRowIconHeight = 12.0f;
 #include "cg1/fenode.h"
 #include "cg1/wstring.h"
 #include "audio/sfxplayer.h"
-#include "frontend/loadscreen.h"       // g_frontEndRequest, FindGoalSlot
+#include "frontend/raceresults.h"      // g_frontEndRequest, NextNewTarget
 #include "frontend/fesprite.h"
 #include "frontend/scrollbar.h"
 #include "track/texdict.h"
@@ -92,7 +92,7 @@ bool CB3TableComponent::PrepareSplitBackground(const CVec2 *anchorArg, const CVe
     m_headingPanel = 0;
     int layer = m_layer + 1;
     m_text = g_frontEndShared.m_spritePool.Alloc(root, layer);
-    m_text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivotArg, size);
+    m_text->SetupGrid(grid, anchor, &g_frontEndShared.m_black, pivotArg, size);
     CVec2 lineSize;
     CVec2 back;
     {
@@ -158,7 +158,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
     m_headingPanel = 0;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivot, size);
+    text->SetupGrid(grid, anchor, &g_frontEndShared.m_black, pivot, size);
     m_bars = bars;
     // a bar behind each line, as high as the line
     int i = first;
@@ -232,7 +232,7 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *grid, const CVec2 *anchor
     m_flags = PANEL | BARS | BARS_FROM_FIRST;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivot, size);
+    text->SetupGrid(grid, anchor, &g_frontEndShared.m_black, pivot, size);
     m_bars = sprites;
     m_headingPanel = (CFeSpriteDef *)rows;      // the panel of line 0 takes its place below
     m_table = (CFeGrid *)grid;
@@ -298,7 +298,7 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     m_headingPanel = 0;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivot, size);
+    text->SetupGrid(grid, anchor, &g_frontEndShared.m_black, pivot, size);
     if (m_flags & PANEL) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_panel = back;

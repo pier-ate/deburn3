@@ -35,7 +35,7 @@ void CB3TableComponent::FitToText()
     g_d20Sink[3] = (int)m_text;
 }
 
-// 0x1C32C0 CFeSpriteDef::SetupAnchoredRect: the real body (profilemessagebox.r2d5.cpp, w49t); the clobber-set stand-in
+// 0x1C32C0 CFeSpriteDef::SetupGrid: the real body (profilemessagebox.r2d5.cpp, w49t); the clobber-set stand-in
 // took pivot/size in EAX/EDX (the game ECX/EAX; t10's shift-count form got the registers but 0xD2020 550 -> 611).
 
 // 0xED090 CB3TableComponent::Prepare: the real body (copy of src/frontend/widgets/recordlist.cpp, MATCH
@@ -60,7 +60,7 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     m_headingPanel = 0;
     CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(data, anchor, &g_frontEndShared.m_black, pivot, size);
+    text->SetupGrid(data, anchor, &g_frontEndShared.m_black, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_panel = back;

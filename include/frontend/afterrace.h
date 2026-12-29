@@ -13,11 +13,11 @@
 // The class CB3OnlineEndOfRaceState itself lives in menuflow.h (it is a member of CB3MenuFlowFSM).
 
 // 0x6B110: the replay was left (kind = its result, 0..2): opens the page again it was started from, the first (m_mode 2,
-// Enter0) or the second (Enter1). this in ECX, kind in EAX.
-void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
+// OpenFirstPage) or the second (OpenSecondPage). this in ECX, kind in EAX.
+void ReplayDone(int kind, CB3OnlineEndOfRaceState *self);
 // 0x6B200: the button prompts of the Road Rage results, always the same: whether the player owns the game is asked, but the
 // answer isn't used.
-unsigned __int64 FlowLobbyMask();
+unsigned __int64 RoadRageButtons();
 
 // 0x877D0 (screens/posteventpage): sets the button prompts of a screen (screen=EAX, mask on the stack, ret 8).
 // 0x89DC0 (screens/recordsselect): flag=AL, screen on the stack (ret 4).

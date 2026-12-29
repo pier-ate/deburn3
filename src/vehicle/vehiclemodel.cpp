@@ -35,7 +35,7 @@
 #include "camera/cameratuning.h"
 #include "vehicle/crashdirector.h"
 #include "vehicle/collidingbody.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/b3game.h"
@@ -105,7 +105,7 @@ bool CB3PlayerCar::Prepare()
 
 // 0x10A960 (src/vehicle/collidingbody.cpp): stops the car where it is.
 extern void StopImmediately(CPlayerCar *car);
-#include "hud/racestate.h"              // g_carMgr, GetPlayerCar (0x1A8F0)
+#include "hud/playercars.h"             // g_carMgr, GetPlayerCar (0x1A8F0)
 extern void UpdateCrashCombo(SFxObj *fx);                        // 0x17AF50 (crashrecorder.cpp)
 extern void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool roadDirection);   // 0x18C940
 
@@ -958,7 +958,7 @@ void CB3RaceCar::Release()
 }
 
 extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 // 0x303D0 (render/carmodel.cpp)
 void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarDamage *damage, int lod);
@@ -1005,12 +1005,12 @@ void DrawModel(CRacer *r)
     }
     bool prevBlur;
     if (r->progress.keepBlur) {
-        prevBlur = g_modelBlurState.m_blur;
-        g_modelBlurState.m_blur = true;
+        prevBlur = g_modelDrawVars.m_blur;
+        g_modelDrawVars.m_blur = true;
     }
-    DrawModelAtLod(&g_modelBlurState, &r->Definition(), &r->Damage(), lod);
+    DrawModelAtLod(&g_modelDrawVars, &r->Definition(), &r->Damage(), lod);
     if (r->progress.keepBlur)
-        g_modelBlurState.m_blur = prevBlur;
+        g_modelDrawVars.m_blur = prevBlur;
     if (!r->progress.crashing)
         DrawModelCarEffects(r);
     if (r->progress.atReplayPlace)

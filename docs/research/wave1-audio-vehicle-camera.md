@@ -154,7 +154,7 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 
 - **CVec4 helpers**: `Vec4Add`/`Vec4Sub`/`Vec4Cross` are in `include/vehicle/carentity.h` and
   belong in `include/core/vec4.h`. Keep `Vec4Add` as a by-value inline helper (rule 2).
-- **`include/hud/racestate.h`**: `CRaceState::racers` is really `racers[6]`, followed by the local
+- **`include/hud/playercars.h`**: `CRaceState::racers` is really `racers[6]`, followed by the local
   and remote counts at `0x73A1C0`/`0x73A1C4`. `vehicle/snapshotbuffer` uses its own view (`CSnapRaceState`).
   The flags case `research/phase1/harness/flags/flags_memcpy.cpp` has a second copy of
   `CSnapshotBuffer`, which now lives in `include/vehicle/snapshotbuffer.h`.

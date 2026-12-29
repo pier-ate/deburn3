@@ -72,7 +72,7 @@ inline float UnplacedConstants373(float r)
 {
     return r * krFullShare + r * krMinSpeed + r * krTravelShare + r * krSteerGain + r * krFullAmount + r * krFullLevel;
 }
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "race/placement.h"
@@ -252,7 +252,7 @@ CRandom g_playerCarRandom;                                  // 0x00478A40
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "gamemodes/carparts.h"
 #include "vehicle/crashdirector.h"
 #include "audio/trackaudio.h"
@@ -627,7 +627,7 @@ void CVehicle::GetDrivingControls()
 // The per-frame control update of a crashed player car: pad -> CCarControls (or the recorded packet of a replay), slow motion
 // ("impact time") with the sounds at a lower pitch, the Crashbreaker (the B button, once it is ready), then aftertouch: the wreck's
 // velocity is turned towards the direction the player holds (as seen by the camera), less with every second since the crash
-// (m_boost holds that time now) and only when it is more than 8 degrees off; and after a crash ramp (m_usedRamp) the car rolls
+// (m_crashTime) and only when it is more than 8 degrees off; and after a crash ramp (m_usedRamp) the car rolls
 // with it, up to 17 degrees.
 void __stdcall GetCrashingDrivingControls(CVehicle *car)
 {
@@ -644,7 +644,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     // 0.9 s after an explosion. m_buttons still has the buttons of the frame before.
     bool crashSlowMo;
     if (crashMode) {
-        if (car->m_boost < krCrashSlowMoTime) {      // must stay nested ifs
+        if (car->m_crashTime < krCrashSlowMoTime) {      // must stay nested ifs
             if ((car->m_buttons & CARBUTTON_BOOST) || g_autoImpactTime)
                 crashSlowMo = true;
             else
@@ -766,7 +766,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     } else {
         aftertouchOn = car->m_aftertouchAllowed;
     }
-    if (aftertouchOn && (car->m_boost < krAftertouchTime || crashSlowMo) && 1.0f < car->m_speed &&
+    if (aftertouchOn && (car->m_crashTime < krAftertouchTime || crashSlowMo) && 1.0f < car->m_speed &&
         0.5f < Abs(car->m_steer) + Abs(car->m_stickY)) {
         q.v = UnpackQuat(car->Controls().packedCamera).v;
         CMatrix m;                      // must be a copy of the whole matrix
@@ -799,7 +799,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         if (0.0f < s)
             ang = ang * -1.0f;
         if (Abs(ang) > krSteerDeadAngle) {
-            float div = car->m_boost + 1.0f;
+            float div = car->m_crashTime + 1.0f;
             float cap = (twoPlayerCrash ? 0.75f : krMaxAftertouch) / div;
             ang = ClampF(ang, 0.0f - cap, cap);
             rot = CMatrix::Rotation(up, ang);

@@ -14,7 +14,7 @@
 #include "audio/sfxplayer.h"
 #include "score/boostbar.h"
 #include "cg1/intersection.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include "gamemodes/offlinemodes.h"
@@ -24,7 +24,7 @@
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netStorage@@3PADA")
 
 CB3CrashPickup g_envSlot;
-void *volatile harness_escape_envslot[] = { &g_sfx, &g_crashActionDirector, &g_onlineStage, &g_worldTime, &g_game.crashSetup2P, &g_envSlot };
+void *volatile harness_escape_envslot[] = { &g_sfx, &g_crashActionDirector, &g_onlineStage, &g_worldTime, &g_game.splitScreenStage, &g_envSlot };
 
 static void (*volatile g_esOp)();
 static volatile int g_esSink;

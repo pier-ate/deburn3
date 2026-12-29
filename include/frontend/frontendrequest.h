@@ -149,7 +149,7 @@ struct CFrontEndRequest
     signed char m_count[12];            // +0x35C one entry count per list
     int  m_used[12];                    // +0x368 the counts before this race: more in m_count means that the race opened something
     int  m_regionMovie;                         // +0x398 another region that has a new event, for its movie (-1 = none)
-    bool m_dirty;                       // +0x39C online crash for two: the money is still to be credited to the profile
+    bool m_creditPending;                       // +0x39C online crash for two: the money is still to be credited to the profile
     bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Construct sets it, ResetAwardState clears)
     char pad39E[2];
 };

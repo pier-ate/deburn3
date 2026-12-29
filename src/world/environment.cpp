@@ -258,9 +258,9 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
     sunDir = o.sunDir;
     flareSize = o.flareSize;
     f94 = o.f94;
-    sunTexA = o.sunTexA;
-    sunTexB = o.sunTexB;
-    sunTexC = o.sunTexC;
+    skyBackdropTex = o.skyBackdropTex;
+    skyViewTex = o.skyViewTex;
+    skyCubeTex = o.skyCubeTex;
     flareTex = o.flareTex;
     fA8 = o.fA8;
     fAC = o.fAC;
@@ -364,8 +364,8 @@ void CEnvironment::DrawReflectedSun()
         sunColour.z = m_sunColour[2];
         sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
         CVec4 sunDir = m_entries[m_entry].m_sunDir;
-        static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
-        sunDir.y = g_flareGreenLift + sunDir.y;
+        static float g_reflectedSunLift = 0.3f;       // 0x0041A55C (.data)
+        sunDir.y = g_reflectedSunLift + sunDir.y;
         SetupSunFlare(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
         DrawSunForReflections();
     }
@@ -426,8 +426,8 @@ void CEnvironment::SpawnSunFlare()
 }
 // From the Direct3D library: D3DDevice_SetRenderTarget 0x0034CBF0, D3DResource_Release 0x0034C8A0.
 void PushEffectTarget();                                         // 0x00032810 (src/render/skydome.cpp)
-void HudBeginBatch();                                               // 0x001C72F0
-void HudEndBatch();                                                 // 0x001C6F30
+void Begin2D();                                               // 0x001C72F0
+void End2D();                                                 // 0x001C6F30
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (below)
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
@@ -455,7 +455,7 @@ void CEnvironment::RenderBackdropTexture()
     } else {
         g_2dBoundTexture = 0;
     }
-    HudBeginBatch();
+    Begin2D();
     Set2DTextureAddress(3);
     Set2DMode(3);
     // u of the time-of-day column: how much of the track the first racer has done.
@@ -522,7 +522,7 @@ void CEnvironment::RenderBackdropTexture()
     Draw2DRects(&colour, &origin, corners, 1, uvs);
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
     D3DDevice_SetRenderTarget(g_effectSavedTarget, g_effectSavedDepth);
     D3DResource_Release((D3DResource *)g_effectSavedTarget);
     if (g_effectSavedDepth)

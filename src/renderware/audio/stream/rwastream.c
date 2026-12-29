@@ -23,7 +23,7 @@ static void *StreamAttrGetVoiceState(RwaObject *object, RwInt32 index, void *val
 static void *StreamAttrSetSubstreamVolume(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSubstreamVolume(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrSetPitch(RwaObject *object, RwInt32 index, void *value);
-static void *StreamAttrGetVolume(RwaObject *object, RwInt32 index, void *value);
+static void *StreamAttrGetPitch(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetNumSegments(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSegmentInfo(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSubstreamInfo(RwaObject *object, RwInt32 index, void *value);
@@ -60,7 +60,7 @@ static RwaAttribute streamGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDStreamGetSourceState, rwaUUIDTypeUInt32, StreamAttrGetSourceState),
     RWAATTRIBUTEROW(rwaUUIDStreamGetVoiceState, rwaUUIDTypeUInt32, StreamAttrGetVoiceState),
     RWAATTRIBUTEROW(rwaUUIDStreamGetSubstreamVolume, rwaUUIDTypePointer, StreamAttrGetSubstreamVolume),
-    RWAATTRIBUTEROW(rwaUUIDStreamGetVolume, rwaUUIDTypeReal, StreamAttrGetVolume),
+    RWAATTRIBUTEROW(rwaUUIDStreamGetPitch, rwaUUIDTypeReal, StreamAttrGetPitch),
     RWAATTRIBUTEROW(rwaUUIDStreamGetNumSegments, rwaUUIDTypeUInt32, StreamAttrGetNumSegments),
     RWAATTRIBUTEROW(rwaUUIDStreamGetSegmentInfo, rwaUUIDTypePointer, StreamAttrGetSegmentInfo),
     RWAATTRIBUTEROW(rwaUUIDStreamGetSubstreamInfo, rwaUUIDTypePointer, StreamAttrGetSubstreamInfo),
@@ -422,7 +422,7 @@ static void *StreamAttrSetPitch(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x001F9890
-static void *StreamAttrGetVolume(RwaObject *object, RwInt32 index, void *value)
+static void *StreamAttrGetPitch(RwaObject *object, RwInt32 index, void *value)
 {
     *(RwReal *)value = ((RwaStream *)object)->data.engine.pitch;
     return object;

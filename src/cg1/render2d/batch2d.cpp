@@ -17,7 +17,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
-#include "app/racetask.h"               // HudBeginBatch / HudEndBatch
+#include "app/racetask.h"               // Begin2D / End2D
 #include "frontend/fecommon.h"
 #include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
@@ -251,25 +251,25 @@ void Set2DTextureOutOfLine(C2DTexture *tex)
 
 // The 2D library's mode / state tables (placeholder names; defined further down).
 extern int g_2dMode;                    // 0x004A1B5C
-extern int g_2dModeTab0[];              // 0x004A1A90
-extern int g_2dModeTab1[];              // 0x004A1AB0
-extern int g_2dModeTab2[];              // 0x004A1B00
-extern int g_2dModeTab3[];              // 0x004A1B34
+extern int g_2dSourceBlends[];              // 0x004A1A90
+extern int g_2dTargetBlends[];              // 0x004A1AB0
+extern int g_2dBlendOps[];              // 0x004A1B00
+extern int g_2dColourMasks[];              // 0x004A1B34
 extern unsigned long g_2dVSHandle;      // 0x004A1B94
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib. It must be
 // declared under the library's own name, or the linker does not find it.
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
-// 0x004A1B5C.. : the 2D library's current-state mirrors, reset by HudBeginBatch (placeholder names).
+// 0x004A1B5C.. : the 2D library's current-state mirrors, reset by Begin2D (placeholder names).
 extern int            g_2dMode;                 // 0x004A1B5C
 
 // The 2D mode tables (placeholder names) and the queued render-state arrays Set2DMode and Set2DPrimitive feed
 // (one array each in the game, indexed by render-state id).
 extern int g_2dMode;                    // 0x004A1B5C
-extern int g_2dModeTab0[];              // 0x004A1A90
-extern int g_2dModeTab1[];              // 0x004A1AB0
-extern int g_2dModeTab2[];              // 0x004A1B00
-extern int g_2dModeTab3[];              // 0x004A1B34
+extern int g_2dSourceBlends[];              // 0x004A1A90
+extern int g_2dTargetBlends[];              // 0x004A1AB0
+extern int g_2dBlendOps[];              // 0x004A1B00
+extern int g_2dColourMasks[];              // 0x004A1B34
 extern unsigned long       g_2dVSHandle;        // 0x004A1B94
 
 // FUNCTION: 0x001c6b30
@@ -316,28 +316,28 @@ void Set2DRenderStates()
         g_stageStateCount[0]++;
     }
     g_stageStateValue[D3DTSS_ALPHAARG2 * 4] = D3DTA_TEXTURE;
-    int v0 = g_2dModeTab0[g_2dMode];
+    int v0 = g_2dSourceBlends[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
         g_rsList[g_rsCount] = D3DRS_SRCBLEND;
         g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
         g_rsCount++;
     }
     g_rsValueTab[D3DRS_SRCBLEND] = v0;
-    int v1 = g_2dModeTab1[g_2dMode];
+    int v1 = g_2dTargetBlends[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
         g_rsList[g_rsCount] = D3DRS_DESTBLEND;
         g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
         g_rsCount++;
     }
     g_rsValueTab[D3DRS_DESTBLEND] = v1;
-    int v2 = g_2dModeTab2[g_2dMode];
+    int v2 = g_2dBlendOps[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
         g_rsList[g_rsCount] = D3DRS_BLENDOP;
         g_rsQueuedTab[D3DRS_BLENDOP] = 1;
         g_rsCount++;
     }
     g_rsValueTab[D3DRS_BLENDOP] = v2;
-    int v3 = g_2dModeTab3[g_2dMode];
+    int v3 = g_2dColourMasks[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
         g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
         g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
@@ -427,7 +427,7 @@ void Set2DRenderStates()
 // FUNCTION: 0x001c6f30
 // Ends a 2D batch: queues the default states back (blending, colour mask, repeated and filtered textures, culling, z test, smooth
 // shading) and switches the scissors off. The vertices still in the batch are not drawn: Flush2D goes first.
-void HudEndBatch()
+void End2D()
 {
     if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
         g_rsList[g_rsCount] = D3DRS_SRCBLEND;
@@ -527,21 +527,21 @@ void Init2DState()
     g_2dPrim = 10;
     // The modes: 0 blended by the source's alpha, 1 added, 2 subtracted, 3 opaque; 4 to 6 as 0 to 2 but with the alpha that is
     // already in the target; 7 opaque, into the target's alpha only.
-    g_2dModeTab0[0] = D3DBLEND_SRCALPHA; g_2dModeTab0[1] = D3DBLEND_SRCALPHA;
-    g_2dModeTab0[2] = D3DBLEND_SRCALPHA; g_2dModeTab0[3] = D3DBLEND_ONE;
-    g_2dModeTab0[4] = D3DBLEND_DESTALPHA; g_2dModeTab0[5] = D3DBLEND_DESTALPHA;
-    g_2dModeTab0[6] = D3DBLEND_DESTALPHA; g_2dModeTab0[7] = D3DBLEND_ONE;
-    g_2dModeTab1[0] = D3DBLEND_INVSRCALPHA; g_2dModeTab1[1] = D3DBLEND_ONE;
-    g_2dModeTab1[2] = D3DBLEND_ONE; g_2dModeTab1[3] = D3DBLEND_ZERO;
-    g_2dModeTab1[4] = D3DBLEND_INVDESTALPHA; g_2dModeTab1[5] = D3DBLEND_ONE;
-    g_2dModeTab1[6] = D3DBLEND_ONE; g_2dModeTab1[7] = D3DBLEND_ZERO;
-    g_2dModeTab2[0] = D3DBLENDOP_ADD; g_2dModeTab2[1] = D3DBLENDOP_ADD;
-    g_2dModeTab2[2] = D3DBLENDOP_REVSUBTRACT; g_2dModeTab2[3] = D3DBLENDOP_ADD;
-    g_2dModeTab2[4] = D3DBLENDOP_ADD; g_2dModeTab2[5] = D3DBLENDOP_ADD;
-    g_2dModeTab2[6] = D3DBLENDOP_REVSUBTRACT; g_2dModeTab2[7] = D3DBLENDOP_ADD;
+    g_2dSourceBlends[0] = D3DBLEND_SRCALPHA; g_2dSourceBlends[1] = D3DBLEND_SRCALPHA;
+    g_2dSourceBlends[2] = D3DBLEND_SRCALPHA; g_2dSourceBlends[3] = D3DBLEND_ONE;
+    g_2dSourceBlends[4] = D3DBLEND_DESTALPHA; g_2dSourceBlends[5] = D3DBLEND_DESTALPHA;
+    g_2dSourceBlends[6] = D3DBLEND_DESTALPHA; g_2dSourceBlends[7] = D3DBLEND_ONE;
+    g_2dTargetBlends[0] = D3DBLEND_INVSRCALPHA; g_2dTargetBlends[1] = D3DBLEND_ONE;
+    g_2dTargetBlends[2] = D3DBLEND_ONE; g_2dTargetBlends[3] = D3DBLEND_ZERO;
+    g_2dTargetBlends[4] = D3DBLEND_INVDESTALPHA; g_2dTargetBlends[5] = D3DBLEND_ONE;
+    g_2dTargetBlends[6] = D3DBLEND_ONE; g_2dTargetBlends[7] = D3DBLEND_ZERO;
+    g_2dBlendOps[0] = D3DBLENDOP_ADD; g_2dBlendOps[1] = D3DBLENDOP_ADD;
+    g_2dBlendOps[2] = D3DBLENDOP_REVSUBTRACT; g_2dBlendOps[3] = D3DBLENDOP_ADD;
+    g_2dBlendOps[4] = D3DBLENDOP_ADD; g_2dBlendOps[5] = D3DBLENDOP_ADD;
+    g_2dBlendOps[6] = D3DBLENDOP_REVSUBTRACT; g_2dBlendOps[7] = D3DBLENDOP_ADD;
     for (int i = 0; i < 7; i++)
-        g_2dModeTab3[i] = COLOUR_CHANNELS;
-    g_2dModeTab3[7] = D3DCOLORWRITEENABLE_ALPHA;
+        g_2dColourMasks[i] = COLOUR_CHANNELS;
+    g_2dColourMasks[7] = D3DCOLORWRITEENABLE_ALPHA;
     g_2dFilterTable[0] = D3DTEXF_LINEAR;
     g_2dFilterTable[1] = D3DTEXF_POINT;
     // Where the texture is clamped: 0 in both directions, 1 in none (it repeats), 2 in u only, 3 in v only.
@@ -557,8 +557,8 @@ D3DVIEWPORT8 g_2dViewport;                               // 0x004A1B7C
 
 // FUNCTION: 0x001c72f0
 // Starts a 2D batch: resets the state mirrors, reads the viewport and sets the shader constants: 94 is the scale from pixels to clip
-// space (2/w, -2/h), which the shader does not use, 95 the place of the viewport and behind it z and w (Set2DTexelBias).
-void HudBeginBatch()
+// space (2/w, -2/h), which the shader does not use, 95 the place of the viewport and behind it z and w (Set2DDepth).
+void Begin2D()
 {
     g_2dBatchCount = 0;
     g_2dPrim = 10;
@@ -933,28 +933,28 @@ void Set2DMode(int mode)
     if (mode != g_2dMode) {
         if (g_2dBatchCount > 0)
             Flush2D();
-        int v0 = g_2dModeTab0[mode];
+        int v0 = g_2dSourceBlends[mode];
         if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
             g_rsList[g_rsCount] = D3DRS_SRCBLEND;
             g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
             g_rsCount++;
         }
         g_rsValueTab[D3DRS_SRCBLEND] = v0;
-        int v1 = g_2dModeTab1[mode];
+        int v1 = g_2dTargetBlends[mode];
         if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
             g_rsList[g_rsCount] = D3DRS_DESTBLEND;
             g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
             g_rsCount++;
         }
         g_rsValueTab[D3DRS_DESTBLEND] = v1;
-        int v2 = g_2dModeTab2[mode];
+        int v2 = g_2dBlendOps[mode];
         if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
             g_rsList[g_rsCount] = D3DRS_BLENDOP;
             g_rsQueuedTab[D3DRS_BLENDOP] = 1;
             g_rsCount++;
         }
         g_rsValueTab[D3DRS_BLENDOP] = v2;
-        int v3 = g_2dModeTab3[mode];
+        int v3 = g_2dColourMasks[mode];
         if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
             g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
             g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
@@ -1067,13 +1067,13 @@ extern const int g_2dPrimTable[10][3] = {                // 0x003A7C28
     { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
     { 5, 7425, 4 }, { 5, 7424, 2 }, { 5, 7425, 2 },
 };
-int g_2dModeTab0[8];                                     // 0x004A1A90
-int g_2dModeTab1[8];                                     // 0x004A1AB0
+int g_2dSourceBlends[8];                                     // 0x004A1A90
+int g_2dTargetBlends[8];                                     // 0x004A1AB0
 int g_2dPrim;                                            // 0x004A1AD0
 unsigned g_2dVSConst[8];                                 // 0x004A1AE0
-int g_2dModeTab2[8];                                     // 0x004A1B00
+int g_2dBlendOps[8];                                     // 0x004A1B00
 int g_2dAddressUTable[4];                                   // 0x004A1B24
-int g_2dModeTab3[8];                                     // 0x004A1B34
+int g_2dColourMasks[8];                                     // 0x004A1B34
 int g_2dFilterTable[2];                                    // 0x004A1B54
 int g_2dMode;                                            // 0x004A1B5C
 int g_2dScissorMode;                                           // 0x004A1B60

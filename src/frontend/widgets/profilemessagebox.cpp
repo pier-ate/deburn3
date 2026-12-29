@@ -47,9 +47,8 @@ const float krBarGapShare = 0.6f;
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// Some say something else than what they are used for: krBoxStatGap is the margin inside the box, krOpenWindow the time an
-// answer takes to slide in (a share of the whole slide) and krSlideRateInPixels one over it, krBoxBarBoxHeightPixels how much
-// wider than its label the gap between the bar's two arrows is.
+// krBoxInnerMargin is the margin inside the box, krAnswerSlideShare the time an answer takes to slide in (a share of the whole
+// slide) and krAnswerSlideRate one over it, krBarGapExtra how much wider than its label the gap between the bar's two arrows is.
 const float krBoxMargin     = 16.0f;
 const float krStatTextInset  = 30.0f;
 const float krStatLineGap    = 2.0f;
@@ -63,13 +62,13 @@ const CVec2 kUpperBoxSize(513.0f, 241.0f);                              // 0x004
 const CVec2 kUpperBoxCentre(320.0f, 240.0f);                            // 0x00407C60
 const CVec2 kScreenCentre(320.0f, 240.0f);                              // 0x00407C68
 const float krMessageTotalWidth = kUpperBoxSize.x - krBoxMargin * 2.0f; // 0x00571074 481
-const float krBoxStatGap = krBoxMargin;                                // 0x005710B8 16
-extern const float krOpenWindow = 1.0f - krBarGapShare;               // 0x00571124 0.4
-extern const float krSlideRateInPixels = 1.0f / krOpenWindow;           // 0x005710F0 2.5
+const float krBoxInnerMargin = krBoxMargin;                                // 0x005710B8 16
+extern const float krAnswerSlideShare = 1.0f - krBarGapShare;               // 0x00571124 0.4
+extern const float krAnswerSlideRate = 1.0f / krAnswerSlideShare;           // 0x005710F0 2.5
 const float krSaveLabelShare = krBarGapShare;                         // 0x005710C0 0.6
 CVec2 kPromptPadding(4.0f, 4.0f);                                       // 0x00407C70
 const CVec2 kPromptIconSize(42.0f, 32.0f);                              // 0x00407C78
-const float krBoxBarBoxHeightPixels = krSaveLabelShare * 40.0f + kPromptPadding.x; // 0x00571118 28
+const float krBarGapExtra = krSaveLabelShare * 40.0f + kPromptPadding.x; // 0x00571118 28
 const int kStatSize = (int)(krStatTextSize + krStatLineGap);            // 0x005710B0 26
 const CVec2 kStatLabelPivot(0.0f, 0.5f);                                // 0x00407C80
 const CVec2 kStatValuePivot(1.0f, 0.5f);                                // 0x00407C88
@@ -198,12 +197,12 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
 static __forceinline void MsgBoxSelBar(CB3ProfileMessageBoxComponent *self, float t)
 {
     CFeSpriteDef *sel = self->m_labels[self->m_list.pos];
-    float gap = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
+    float gap = ((sel->size.x + krBarGapExtra) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y = self->m_panel->pos.y + self->m_itemsTop + 15.0f;
     y += (float)self->m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_frontEndShared.m_white);
+    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBarGapExtra * 0.5f) * 0.5f, gap, &g_frontEndShared.m_white);
 }
 
 // FUNCTION: 0x000d0890 ?Open@CB3ProfileMessageBoxComponent@@
@@ -260,7 +259,7 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
             CVec2 tpos;
             tpivot.x = 0.5f;
             tpos.x = 320.0f;
-            tpos.y = m_panel->pos.y + krBoxStatGap;
+            tpos.y = m_panel->pos.y + krBoxInnerMargin;
             m_text->SetupTextBox(krMessageTotalWidth, &tpos, &tpivot, &g_frontEndShared, text, &m_textParams, 3, 0);
         }
     }
@@ -309,8 +308,8 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         float step = 0.6f / (float)n;
         float t = g_frontEndShared.m_progress;
         for (int i = 0; i < n; i++) {
-            float slide = krOpenWindow;
-            float rate = krSlideRateInPixels;
+            float slide = krAnswerSlideShare;
+            float rate = krAnswerSlideRate;
             float start = (float)i * step;
             float at = ClampF(t, start, start + slide);
             CFeSpriteDef *spr = m_labels[i];
@@ -534,12 +533,12 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
 void CB3ProfileMessageBoxComponent::MoveBar(float t)
 {
     CFeSpriteDef *sel = m_labels[m_list.pos];
-    float gap = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
+    float gap = ((sel->size.x + krBarGapExtra) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y = m_panel->pos.y + m_itemsTop + 15.0f;
     y += (float)m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_frontEndShared.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBarGapExtra * 0.5f) * 0.5f, gap, &g_frontEndShared.m_white);
 }
 
 static __forceinline void SetListPos(CFeListPos &list, int cur, int count)
@@ -715,13 +714,13 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         CVec2 pos(0.0f, 0.0f);
         boxOff = 0x8C;
         m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFrontEndShared *)&colour, text, &m_textParams, 3, 0);
-        y = (krBoxStatGap * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;
+        y = (krBoxInnerMargin * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;
         m_itemsTop = y;
         break;
     }
     // only items: the selected one 40 high, the others 30 with a gap of 2
     case PROFILEBOX_PROFILE_MENU: {
-        m_itemsTop = y = krBoxStatGap;     // must be one statement
+        m_itemsTop = y = krBoxInnerMargin;     // must be one statement
         float others = (float)(n - 1);
         y += 40.0f;
         y += others * kThirty;
@@ -730,10 +729,10 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
     }
     // the five lines of the statistics, then the items
     case PROFILEBOX_SAVE_SLOTS: {
-        float itemsTop = (krBoxStatGap * 2.0f);
+        float itemsTop = (krBoxInnerMargin * 2.0f);
         itemsTop += 5 * kStatSize;
         float others = (float)(n - 1);
-        y = krBoxStatGap + 40.0f;
+        y = krBoxInnerMargin + 40.0f;
         y += others * kThirty;
         y += others * 2.0f;
         y += itemsTop;
@@ -747,8 +746,8 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
         m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFrontEndShared *)&colour, text, &m_textParams, 3, 0);
-        float itemsTop = (krBoxStatGap * 2.0f) + m_text->size.y;
-        y = krBoxStatGap + 40.0f;
+        float itemsTop = (krBoxInnerMargin * 2.0f) + m_text->size.y;
+        y = krBoxInnerMargin + 40.0f;
         y += (n - 1) * kThirty;
         y += 2.0f * (n - 1);
         y += itemsTop;
@@ -821,7 +820,7 @@ static __forceinline void PrepareTableInline(CB3TableComponent &t, bool panel, c
     int root = g_frontEndShared.m_spritePool.m_rootNode;
     CFeSpriteDef *text = AllocInline(root, g_frontEndShared.m_spritePool.m_layers + t.m_layer + 1);
     t.m_text = text;
-    text->SetupAnchoredRect(data, anchor, &g_frontEndShared.m_black, pivot, size);
+    text->SetupGrid(data, anchor, &g_frontEndShared.m_black, pivot, size);
     if (t.m_flags & CB3TableComponent::PANEL) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_frontEndShared.m_spritePool.m_layers + t.m_layer);
         t.m_panel = back;

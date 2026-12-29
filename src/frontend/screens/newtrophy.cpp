@@ -40,12 +40,12 @@ bool CB3AwardPresentationPage::Show(int index)
     g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_NEW_TROPHIES, 0, 0, index, 1, 1);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
-    g_widgetMgr.m_heading.SetText(HEADING_ICON_4, g_textBank->strings[g_feStepTextIds[index]]);
+    g_widgetMgr.m_heading.SetText(HEADING_ICON_4, g_textBank->strings[g_targetGroupTitles[index]]);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const int g_feStepTextIds[4] = { TEXT_EASY_TAKEDOWN_ACHIEVED, TEXT_ADVANCED_TAKEDOWN_ACHIEVED,
+extern const int g_targetGroupTitles[4] = { TEXT_EASY_TAKEDOWN_ACHIEVED, TEXT_ADVANCED_TAKEDOWN_ACHIEVED,
                                         TEXT_EXPERT_TAKEDOWN_ACHIEVED, TEXT_CHAMPION_TAKEDOWN_ACHIEVED }; // 0x0038E9BC
 // ==== end of data ====

@@ -87,15 +87,15 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 85,src/render/shapeparticles.cpp,0x03C2A0,0x03C810,3,1375,65,,rendering + effects,medium,row 76
 86,src/render/pushrendertarget.cpp,0x03C810,0x03C8A0,1,134,,,rendering + effects,low,row 77; goes to src/render/graphicsmgr.cpp; start low 0.47
 87,src/render/graphicsmgr.cpp,0x03C8A0,0x03D9E0,6,4373,66,,rendering + effects,low,row 77
-88,src/render/water.cpp,0x03D9E0,0x03E520,2,2869,67,,rendering + effects,low,row 78; goes to src/render/viewpasses.cpp; start low 0.37
-89,src/render/water.cpp,0x03E520,0x042B00,18,17737,68,,rendering + effects,low,row 79; a file of the game; start low 0.32
+88,src/render/viewrender.cpp,0x03D9E0,0x03E520,2,2869,67,,rendering + effects,low,row 78; goes to src/render/viewpasses.cpp; start low 0.37
+89,src/render/viewrender.cpp,0x03E520,0x042B00,18,17737,68,,rendering + effects,low,row 79; a file of the game; start low 0.32
 90,src/render/glowsprites.cpp,0x042B00,0x043020,2,1302,69,,rendering + effects,low,row 80; a file of the game; start low 0.43
 91,src/render/glowstates.cpp,0x043020,0x043350,2,811,,,rendering + effects,low,row 81; a file of the game; start low 0.44
 92,src/render/shadow.cpp,0x043350,0x043BF0,5,2168,70,,rendering + effects,low,row 82; a file of the game; start low 0.31
 93,src/render/shadow.cpp,0x043BF0,0x043D40,1,322,71,,rendering + effects,low,row 83; goes to src/render/shadowtexture.cpp; start low 0.35
 94,src/render/shadow.cpp,0x043D40,0x043DF0,1,176,72,,rendering + effects,low,row 84; goes to src/render/blendmode.cpp; start low 0.35
 95,src/render/shadow.cpp,0x043DF0,0x043EC0,1,199,73,,rendering + effects,low,row 85; goes to src/render/debugtristrip.cpp; start low 0.35
-96,src/track/roaddebug.cpp,0x043EC0,0x043EF0,1,38,74,,rendering + effects,medium,row 86; goes to src/track/shadowconst.cpp; start medium 0.63: header-inline copies start
+96,src/track/roaddebug.cpp,0x043EC0,0x043EF0,1,38,74,,rendering + effects,medium,row 86; goes to src/track/roaddebugconst.cpp; start medium 0.63: header-inline copies start
 97,src/render/shadow.cpp,0x043EF0,0x043FC0,1,199,75,,rendering + effects,low,row 87; goes to src/render/debugvertexformat.cpp; start low 0.31
 98,src/render/addspark.cpp,0x043FC0,0x044170,1,426,,,rendering + effects,low,row 88; a file of the game; start low 0.51
 99,src/render/sparkpool.cpp,0x044170,0x044BF0,4,2661,76,,rendering + effects,low,row 89; a file of the game; start low 0.51
@@ -135,8 +135,8 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 133,src/hud/stylisedtext2d.cpp,0x05E6C0,0x05E8C0,1,508,,,event records / track data (Gamedata.bgd),low,row 121; goes to src/game/eventrecords.cpp; start low 0.43
 134,src/game/eventrecords.cpp,0x05E8C0,0x05FFD0,11,5806,108,,event records / track data (Gamedata.bgd),low,row 121
 135,src/frontend/eventcars.cpp,0x05FFD0,0x0603A0,2,955,,,"frontend framework (widget/screen factories, load screens)",low,row 121; goes to src/game/eventrecords.cpp
-136,src/frontend/loadscreen.cpp,0x0603A0,0x0627B0,23,9096,109,i:3a9aec i:3ab478 i:3ab480 i:3ab488 i:3ab490 i:3ab498 i:3ab4a0 i:3ab4a8 i:3ab4b0 i:3ab4b8 i:3ab4c0 i:3ab4c8 +34,"frontend framework (widget/screen factories, load screens)",low,row 122; a file of the game; start low 0.44: another class
-137,src/frontend/goalslot.cpp,0x0627B0,0x062830,1,126,110,,"frontend framework (widget/screen factories, load screens)",medium,row 123; a file of the game; start medium 0.89: no call or data joins the two sides
+136,src/frontend/raceresults.cpp,0x0603A0,0x0627B0,23,9096,109,i:3a9aec i:3ab478 i:3ab480 i:3ab488 i:3ab490 i:3ab498 i:3ab4a0 i:3ab4a8 i:3ab4b0 i:3ab4b8 i:3ab4c0 i:3ab4c8 +34,"frontend framework (widget/screen factories, load screens)",low,row 122; a file of the game; start low 0.44: another class
+137,src/frontend/newtarget.cpp,0x0627B0,0x062830,1,126,110,,"frontend framework (widget/screen factories, load screens)",medium,row 123; a file of the game; start medium 0.89: no call or data joins the two sides
 138,src/frontend/carslots.cpp,0x062830,0x063050,15,1957,111,,"frontend framework (widget/screen factories, load screens)",low,row 124; a file of the game; start low 0.25: no call or data joins the two sides
 139,src/frontend/fefade.cpp,0x063050,0x063B80,6,2830,112,,"frontend framework (widget/screen factories, load screens)",high,row 125; a file of the game; start high 0.91: another class
 140,src/frontend/screenmgr.cpp,0x063B80,0x063F50,1,962,113,i:3abde4 i:3abdec i:3abdf4 i:3abdfc i:3abe04 i:3abe0c i:3abe14 i:3abe1c i:3abe24 i:3abe2c i:3abe34 i:3abe3c +79,"frontend framework (widget/screen factories, load screens)",low,row 126; a file of the game; start low 0.46
@@ -203,7 +203,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 201,src/frontend/screens/autosave.cpp,0x06FCF0,0x070B40,5,3632,173,m:3abe4c,"frontend screens (offline menus, options, debug cheats)",high,row 186; a file of the game; start high 0.98: another vtable class (0x3ABE4C); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
 202,src/frontend/screens/newtrophy.cpp,0x070B40,0x070BF0,1,171,174,,"frontend screens (offline menus, options, debug cheats)",high,row 187; a file of the game; start high 1.00: another vtable class (0x3AC064); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
 203,src/frontend/screens/savesearch.cpp,0x070BF0,0x071000,4,1004,175,m:3ac0e8,"frontend screens (offline menus, options, debug cheats)",high,row 188; a file of the game; start high 0.99: another vtable class (0x3AC0E8); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
-204,src/frontend/screens/moviegains.cpp,0x071000,0x0717B0,3,1951,176,m:3abff4,"frontend screens (offline menus, options, debug cheats)",high,row 189; a file of the game; start high 0.99: another vtable class (0x3ABFF4); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
+204,src/frontend/screens/caraward.cpp,0x071000,0x0717B0,3,1951,176,m:3abff4,"frontend screens (offline menus, options, debug cheats)",high,row 189; a file of the game; start high 0.99: another vtable class (0x3ABFF4); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
 205,src/frontend/screens/carselect.cpp,0x0717B0,0x0722C0,6,2792,177,m:3ac044,"frontend screens (offline menus, options, debug cheats)",high,row 190; a file of the game; start high 0.99: another vtable class (0x3AC044); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
 206,src/frontend/screens/raceintro.cpp,0x0722C0,0x072600,3,814,178,m:3ac054,"frontend screens (offline menus, options, debug cheats)",high,row 191; a file of the game; start high 0.98: another vtable class (0x3AC054); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
 207,src/frontend/screens/messagescreen.cpp,0x072600,0x072A30,2,1045,179,m:3abedc,"frontend screens (offline menus, options, debug cheats)",high,row 192; a file of the game; start high 0.98: another vtable class (0x3ABEDC); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table
@@ -303,7 +303,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 301,src/frontend/widgets/buddyreadmail.cpp,0x0BC4F0,0x0BCA70,2,1393,272,m:3ab508,frontend widgets / presentation,high,row 286; a file of the game; PS2 B3BuddyReadMailComponent.cpp (medium); start high 0.99: another vtable class (0x3AB508)
 302,src/frontend/widgets/carousel.cpp,0x0BCA70,0x0BEB10,29,8154,273,m:3ab4e0,frontend widgets / presentation,high,row 287; a file of the game; PS2 B3CarouselComponent.cpp (high); start high 0.97: another vtable class (0x3AB4E0)
 303,src/frontend/widgets/carstatbars.cpp,0x0BEB10,0x0BFAE0,7,3981,274,m:3ab578,frontend widgets / presentation,high,row 288; a file of the game; start high 0.93: another vtable class (0x3AB578)
-304,src/frontend/widgets/carstats.cpp,0x0BFAE0,0x0C1630,18,6889,275,m:3ab4e8,frontend widgets / presentation,high,row 289; a file of the game; PS2 B3CarViewComponent.cpp (high); start high 0.96: another vtable class (0x3AB4E8); header-inline copies start
+304,src/frontend/widgets/carview.cpp,0x0BFAE0,0x0C1630,18,6889,275,m:3ab4e8,frontend widgets / presentation,high,row 289; a file of the game; PS2 B3CarViewComponent.cpp (high); start high 0.96: another vtable class (0x3AB4E8); header-inline copies start
 305,src/frontend/widgets/chatdisplay.cpp,0x0C1630,0x0C2360,6,3329,276,m:3ab540,frontend widgets / presentation,high,row 290; a file of the game; PS2 B3ChatDisplayComponent.cpp (high); start high 1.00: another vtable class (0x3AB540); another PS2 file
 306,src/frontend/widgets/connectionanimation.cpp,0x0C2360,0x0C2D90,3,2585,277,m:3ab5b8,frontend widgets / presentation,high,row 291; a file of the game; PS2 B3ConnectionAnimationComponent.cpp (high); start high 0.99: another vtable class (0x3AB5B8); another PS2 file
 307,src/frontend/widgets/controllerremoved.cpp,0x0C2D90,0x0C3370,6,1466,278,m:3ab4b8,frontend widgets / presentation,high,row 292; a file of the game; start high 0.98: another vtable class (0x3AB4B8)
@@ -609,9 +609,9 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 607,src/cg1/online/buddycompare.cpp,0x1BE780,0x1BE940,1,441,,,online: Xbox Live + EA lobby client,low,row 545; a file of the game; start low 0.59: no call or data joins the two sides
 608,src/cg1/online/buddypresence.cpp,0x1BE940,0x1BE9B0,2,101,,,online: Xbox Live + EA lobby client,high,row 546; a file of the game; start high 0.94: no call or data joins the two sides
 609,src/cg1/online/pendingsends.cpp,0x1BE9B0,0x1BEA60,1,167,,,online: Xbox Live + EA lobby client,medium,row 547; a file of the game; start medium 0.62: no call or data joins the two sides
-610,src/cg1/online/peerjoin.cpp,0x1BEA60,0x1BEEF0,8,1143,,,online: Xbox Live + EA lobby client,low,row 548; a file of the game; start low 0.48: no call or data joins the two sides
-611,src/cg1/online/packedtable.cpp,0x1BEEF0,0x1BEF30,1,50,,,online: Xbox Live + EA lobby client,medium,row 549; a file of the game; start medium 0.78: another class
-612,src/cg1/online/pool.cpp,0x1BEF30,0x1BF040,2,256,,,online: Xbox Live + EA lobby client,medium,row 550; a file of the game; start medium 0.78: another class
+610,src/cg1/online/networkheadset.cpp,0x1BEA60,0x1BEEF0,8,1143,,,online: Xbox Live + EA lobby client,low,row 548; a file of the game; start low 0.48: no call or data joins the two sides
+611,src/core/packedtable.cpp,0x1BEEF0,0x1BEF30,1,50,,,online: Xbox Live + EA lobby client,medium,row 549; a file of the game; start medium 0.78: another class
+612,src/core/pool.cpp,0x1BEF30,0x1BF040,2,256,,,online: Xbox Live + EA lobby client,medium,row 550; a file of the game; start medium 0.78: another class
 613,src/cg1/math/spheretree.cpp,0x1BF040,0x1BF640,5,1507,,,online: Xbox Live + EA lobby client,medium,row 551; a file of the game; start medium 0.76: another class
 614,src/cg1/math/spherequery.cpp,0x1BF640,0x1BF760,2,271,,,2D / UI rendering library,medium,row 552; a file of the game; start medium 0.76: another class
 615,src/cg1/render2d/reset2dstate.cpp,0x1BF760,0x1C0430,1,3277,,,2D / UI rendering library,low,row 553; a file of the game; start low 0.59: no call or data joins the two sides
@@ -629,13 +629,13 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 627,src/cg1/render2d/moviesprite.cpp,0x1C57C0,0x1C6020,5,2101,,,2D / UI rendering library,low,row 565; a file of the game; start low 0.44
 628,src/cg1/render2d/spriteview.cpp,0x1C6020,0x1C6850,8,2031,,,2D / UI rendering library,low,row 566; a file of the game; start low 0.36
 629,src/cg1/render2d/batch2d.cpp,0x1C6850,0x1C8650,21,7507,,,2D / UI rendering library,low,row 567; a file of the game; start low 0.49: another class
-630,src/cg1/render2d/texelbias.cpp,0x1C8650,0x1C8690,1,50,,,2D / UI rendering library,low,row 568; a file of the game; start low 0.48: no call or data joins the two sides
+630,src/cg1/render2d/depth2d.cpp,0x1C8650,0x1C8690,1,50,,,2D / UI rendering library,low,row 568; a file of the game; start low 0.48: no call or data joins the two sides
 631,src/cg1/render2d/state2d.cpp,0x1C8690,0x1C8720,1,142,507,,2D / UI rendering library,medium,row 569; a file of the game; start medium 0.63: no call or data joins the two sides
-632,src/cg1/render2d/childgroup.cpp,0x1C8720,0x1C8870,6,288,508,m:3a9aec,2D / UI rendering library,medium,row 570; a file of the game; start medium 0.66: another vtable class (0x3A9AEC)
+632,src/cg1/render2d/gtcamera.cpp,0x1C8720,0x1C8870,6,288,508,m:3a9aec,2D / UI rendering library,medium,row 570; a file of the game; start medium 0.66: another vtable class (0x3A9AEC)
 633,src/cg1/render2d/viewcamera.cpp,0x1C8870,0x1C8C10,2,908,509,,2D / UI rendering library,high,row 571; a file of the game; start high 0.95: no call or data joins the two sides
-634,src/cg1/movie/rendertarget.cpp,0x1C8C10,0x1C8DA0,2,385,510,,movie playback (XMV) + misc,medium,row 572; a file of the game; start medium 0.80: another class
-635,src/cg1/movie/packedtexture.cpp,0x1C8DA0,0x1C8F70,4,445,511,,movie playback (XMV) + misc,medium,row 573; a file of the game; start medium 0.75: another class
-636,src/cg1/movie/viewfrustum.cpp,0x1C8F70,0x1C9200,1,642,512,,movie playback (XMV) + misc,medium,row 574; a file of the game; start medium 0.75: another class
+634,src/cg1/render2d/rendertarget.cpp,0x1C8C10,0x1C8DA0,2,385,510,,movie playback (XMV) + misc,medium,row 572; a file of the game; start medium 0.80: another class
+635,src/cg1/render2d/packedtexture.cpp,0x1C8DA0,0x1C8F70,4,445,511,,movie playback (XMV) + misc,medium,row 573; a file of the game; start medium 0.75: another class
+636,src/cg1/render2d/viewfrustum.cpp,0x1C8F70,0x1C9200,1,642,512,,movie playback (XMV) + misc,medium,row 574; a file of the game; start medium 0.75: another class
 637,src/cg1/movie/movieframe.cpp,0x1C9200,0x1C92C0,1,189,513,,movie playback (XMV) + misc,medium,row 575; a file of the game; start medium 0.75: another class
 638,src/cg1/movie/moviectl.cpp,0x1C92C0,0x1C9480,2,429,514,,movie playback (XMV) + misc,medium,row 576; start medium 0.64: another class
 639,src/cg1/movie/xmvmovie.cpp,0x1C9480,0x1C9500,1,119,,,movie playback (XMV) + misc,medium,row 576; goes to src/cg1/movie/moviectl.cpp

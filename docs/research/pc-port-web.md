@@ -334,7 +334,7 @@ the native exe headless (596 frames/s): **about 86 % of native**. The native bui
   memory twice, so a physical address is the linear address of a 112 MB .bss arena. The game's `& 0x7FFFFFFF` /
   `& 0x0FFFFFFF` (resource Register, moviectl, radialblur, staticworld) leave such addresses as they are because all
   memory is below 0x10000000; the two places that add an alias are web substitutions (graphicsmgr.cpp
-  `Data | 0x80000000`, water.cpp `pBits | 0xF0000000` -> the address itself).
+  `Data | 0x80000000`, viewrender.cpp `pBits | 0xF0000000` -> the address itself).
 - **Code pointers in the data image**: tools/webdata.py rebuilds portcode's table for the wasm objects (wasm symbol
   tables read by tools/wasmobj.py, names demangled with llvm-cxxfilt, bound by qualified name as portcode.py does; each
   function referenced with its exact `.functype`). The table is the native one entry for entry (1,118 targets, same
@@ -399,7 +399,7 @@ the native exe headless (596 frames/s): **about 86 % of native**. The native bui
    parameters are locals): `(const CFeIdPair *)&type` in CB3OnScreenKeyboardComponent::Func_CF2E0 (the name keyboard's
    Done key did nothing: the boot scene stopped there), FormatBankText's `&out + 1` varargs. Web substitutions; 
    tools/webparamaddr.py lists the candidates (22, these two real).
-7. MSVC extensions clang rejects: `__m128::m128_f32` (movie/viewfrustum), the address of a returned temporary's member
+7. MSVC extensions clang rejects: `__m128::m128_f32` (render2d/viewfrustum), the address of a returned temporary's member
    (physics/partdamage `&PartMatrix(3).row[3]`), a string literal passed as `void *` (buddyclient), Emscripten's xmmintrin.h
    naming a struct `__unaligned` (an MS keyword under -fms-extensions: renamed in the prelude), em_asm.h specialising
    both `wchar_t` and `unsigned short` (pre-included with wchar_t standing for its own type).

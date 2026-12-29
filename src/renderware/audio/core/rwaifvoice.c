@@ -24,8 +24,8 @@ const RwUUID rwaUUIDVoiceGetPan          = {0x2F735BBF, 0xAA49, 0x4246, {0xAB, 0
 const RwUUID rwaUUIDVoiceGet2D           = {0x2764EED2, 0xC735, 0x4F45, {0xA8, 0x21, 0x78, 0xC9, 0x8F, 0x4E, 0xFA, 0xDA}};
 const RwUUID rwaUUIDVoiceSetSendLevel    = {0x7D22CD47, 0xE9A0, 0x4FAA, {0x94, 0xB1, 0xA5, 0xA0, 0x98, 0xB3, 0x9C, 0x9A}};
 const RwUUID rwaUUIDVoiceGetSendLevel    = {0x405334F6, 0xDA25, 0x4C29, {0x9B, 0x1F, 0x6E, 0xB3, 0x61, 0xD4, 0xBB, 0x49}};
-const RwUUID rwaUUIDVoiceSetOutput    = {0x74662441, 0x6C33, 0x4A8A, {0xAF, 0x9C, 0xD0, 0x7D, 0xFC, 0xE0, 0xBE, 0x2D}};
-const RwUUID rwaUUIDVoiceGetOutput    = {0xE8C483A3, 0x7471, 0x4E9A, {0x82, 0x5B, 0xF7, 0x0D, 0x66, 0x6B, 0x19, 0xCD}};
+const RwUUID rwaUUIDVoiceSetMixLevels    = {0x74662441, 0x6C33, 0x4A8A, {0xAF, 0x9C, 0xD0, 0x7D, 0xFC, 0xE0, 0xBE, 0x2D}};
+const RwUUID rwaUUIDVoiceGetMixLevels    = {0xE8C483A3, 0x7471, 0x4E9A, {0x82, 0x5B, 0xF7, 0x0D, 0x66, 0x6B, 0x19, 0xCD}};
 
 // GLOBAL: 0x003C1B70
 static RwaInterfaceAttribute voiceSetTable[] = {
@@ -37,7 +37,7 @@ static RwaInterfaceAttribute voiceSetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeReal),
-    RWAINTERFACEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C1C28
@@ -51,7 +51,7 @@ static RwaInterfaceAttribute voiceGetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeReal),
     RWAINTERFACEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeReal),
-    RWAINTERFACEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x0041B90C

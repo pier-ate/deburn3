@@ -52,8 +52,6 @@ struct SContactWorld { void *table; };
 void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair);
 // 0x00112E70 (ret 8): a car against a driving traffic car.
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair);
-// The small tests IsRacerSlot 0x0010C550, HitSideOfHeavy 0x0010C570 and BothHitAtCorners 0x0010C590 (crashdirector.cpp) are
-// declared in physics/carphyscallees.h.
 struct CRaceProgress;
 // 0x00197A20 (progress=EDI; src/score/score.cpp): a racer's car has hit a prop at the roadside.
 void HandlePropHit(CRaceProgress *p);

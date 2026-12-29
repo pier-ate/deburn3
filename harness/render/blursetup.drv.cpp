@@ -7,8 +7,8 @@
 #include "world/entitymgr.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
-#include "hud/racestate.h"
-#include "render/water.h"
+#include "hud/playercars.h"
+#include "render/viewrender.h"
 #include "common/conv.h"
 #include "common/align.h"
 #pragma inline_depth(0)

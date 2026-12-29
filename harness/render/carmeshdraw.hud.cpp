@@ -8,4 +8,4 @@
 static void (*volatile g_hudFp)();
 static volatile int g_hudSink;
 unsigned int g_2dBatchCount;
-// esc676: HudBeginBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: Begin2D = the real batch2d.cpp body (r2d6 case file).

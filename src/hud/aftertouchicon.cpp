@@ -1,4 +1,4 @@
-// The icon of the aftertouch prompt (the texture "Aftertouch"; kBoostUV has nothing to do with the boost).
+// The icon of the aftertouch prompt (the texture "Aftertouch").
 // One function: the custom draw callback that hud/buttonprompt installs on its icon sprite. The icon is
 // four polygons (the up, down, left and right arrow) that light up as the player moves the stick, pulsing
 // twice a second; the lit ones are then drawn a second time, added to the picture, from the other half of the texture: their glow.
@@ -23,7 +23,7 @@
 #include "core/consts/screen.h"
 #include "core/consts/fifty.h"
 #include "hud/hudwidget.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone. The ones with U and V in their names are places in the icon's 128x128 texture.
@@ -39,7 +39,7 @@ const float krAftertouchIconU1 = (krAftertouchIconTexels * 2.0f - 1.0f) / (krAft
 const float krAftertouchIconV0 = 1.0f / (krAftertouchIconLines * 2.0f);           // 0x0054F664 0.0078125
 const float krAftertouchIconV1 = (krAftertouchIconLines * 2.0f - 1.0f) / (krAftertouchIconLines * 2.0f); // 0x0054F6E0 0.992188
 const float krIconVMid = (krAftertouchIconV1 - krAftertouchIconV0) * krAftertouchMiddle + krAftertouchIconV0; // 0x0054F6BC 0.450781
-const CVec2 kBoostUV[7] = {                                             // 0x0054F680
+const CVec2 kAftertouchUV[7] = {                                             // 0x0054F680
     CVec2(krAftertouchIconU1, krAftertouchIconV0), CVec2(krIconU0, krAftertouchIconV0), CVec2(krAftertouchIconU1, krAftertouchIconV0), CVec2(krIconU0, krIconVMid),
     CVec2(krAftertouchIconU1, krAftertouchIconV1), CVec2(krIconU0, krAftertouchIconV1), CVec2(krAftertouchIconU1, krAftertouchIconV1),
 };
@@ -95,7 +95,7 @@ void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
         do {
             unsigned at = kDPadPolys[k][j] * sizeof(CVec2);   // must stay a byte offset into both tables
             *p++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(verts) + at);
-            *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(kBoostUV) + at);
+            *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(kAftertouchUV) + at);
         } while (--j);
         fade[k] *= pulse;                   // must be kept in the array each time
         fade[k] = fade[k] * 2.0f - fade[k] * fade[k];

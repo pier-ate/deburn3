@@ -45,8 +45,8 @@ const float krArrowHeight = 21.0f;
 #include "core/vec2init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krBarSpace is how much wider than its label the gap between the bar's two arrows is; krItemTextCentreX and
-// krStartItemCentre are the left edge of a value box, not its middle.
+// krBarSpace is how much wider than its label the gap between the bar's two arrows is; krValueColumnX and
+// krValueStartX are the left edge of a value box, not its middle.
 static const float kOptionLabelX = 68.0f;       // 0x398DE0 the labels' column; must be named
 const float krFlashTime      = 0.4f;
 const float krValueInset30   = 30.0f;
@@ -71,8 +71,8 @@ extern const float krBarSpace = krItemOverlapB * 13.5f + kSelectBorder.x; // 0x0
 const float krItemOptionTimeDefault = 1.0f - krSlideShare;            // 0x005720FC 0.1
 const float krOneOverRowWindow = 1.0f / krItemOptionTimeDefault;        // 0x00572060 10
 extern const float krFreshItemX = kOptionLabelX - krSlideDistance;      // 0x00572044 -252
-extern const float krItemTextCentreX[9] = { krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 209.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f }; // 0x00572104 321 321 321 321 321 321 529 321 321 the value column per item type
-const float krStartItemCentre = krItemTextCentreX[0] + 320.0f;          // 0x005720F0 641
+extern const float krValueColumnX[9] = { krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 209.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f }; // 0x00572104 321 321 321 321 321 321 529 321 321 the value column per item type
+const float krValueStartX = krValueColumnX[0] + 320.0f;          // 0x005720F0 641
 const float krLevelPerStepValue = StartValue(248.0f / 20.0f);           // 0x005720D0 12.4 the frame's width in 20 steps
 const float krLevelSpacing = StartValue(248.0f / 19.0f);                // 0x005720A4 13.0526
 const CVec2 kItemBoxSize(256.0f, 24.0f);                                // 0x00408A28
@@ -194,10 +194,10 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUCOption@@@Z
+// FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUCFeListPos@@MPBUCOption@@@Z
 // Opens the menu, centred on the height `centreY`: the node whose rectangle clips the values' texts (m_valueClip), the
 // parent of all its sprites (m_root), the label and value of each row, and the bar of the selected row (m_bar).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreY, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreY, const COption *body)
 {
     m_active = true;
     m_0B = false;
@@ -207,11 +207,11 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     m_list = (CFeListPos *)header;
     m_items = (COption *)body;
     m_shown = -1;
-    float h = (float)header->numRows * 32.0f;
+    float h = (float)header->count * 32.0f;
     m_top = centreY - h * 0.5f;
     m_valueClip = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_valueClip);
-    FeSetPos(m_valueClip, krItemTextCentreX[0], m_top - 48.0f);
+    FeSetPos(m_valueClip, krValueColumnX[0], m_top - 48.0f);
     FeSetSize(m_valueClip, kItemBoxSize.x - krBoxInset, h + 64.0f);
     g_frontEndShared.m_spritePool.m_layers[m_layer + 3].m_clipNode = (CGt2dFrame *)m_valueClip;
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
@@ -231,7 +231,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
                     m_numbers[i] = text;
                     *text = 0;
                 }
-                SetItem(i, false, krStartItemCentre);
+                SetItem(i, false, krValueStartX);
             }
             LayoutLabel(i, *(const int *)&krFreshItemX, false);    // the x of the label, passed as an int
             i++;
@@ -261,9 +261,9 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int xBits, bool selected)
         style = (selected != 0);
     float maxW;
     if (it->kind == OPTION_ACTION)
-        maxW = krItemTextCentreX[1] + kItemBoxSize.x - kOptionLabelX;
+        maxW = krValueColumnX[1] + kItemBoxSize.x - kOptionLabelX;
     else
-        maxW = krItemTextCentreX[it->kind] - kOptionLabelX - 40.0f;
+        maxW = krValueColumnX[it->kind] - kOptionLabelX - 40.0f;
     float height;
     if (selected) {
         height = 40.0f;
@@ -363,13 +363,13 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         pos.y = 0.5f;
         uv0.x = x;                      // the anchor
         uv0.y = y;
-        m_boxes[item]->SetupText(&uv0, &pos, &kSwitchBoxSize, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
+        m_boxes[item]->SetupBox(&uv0, &pos, &kSwitchBoxSize, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
     } else {
         uv0.x = 0.0f;                   // the pivot
         uv0.y = 0.5f;
         pos.x = x;
         pos.y = y;
-        m_boxes[item]->SetupText(&pos, &uv0, &kItemBoxSize, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
+        m_boxes[item]->SetupBox(&pos, &uv0, &kItemBoxSize, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
     }
     int style = Items()[item].disabled ? 2 : (m_shown == item);
     COption *it = &Items()[item];
@@ -576,9 +576,9 @@ static __forceinline void SetPosX(CFeSpriteDef *const &s, float x, CVec2 &p)
 
 // Slides the value column of item i (value box, value text, volume level) at its column x plus the offset x0, on the way
 // out (PHASE_FORWARD, PHASE_BACK). The selected item's arrows follow. The caller must pass the box.
-static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSpriteDef *box, int i, float x0, CVec2 &bp)
+static __forceinline void SlideValue(CB3VOptionsSelectComponent *w, CFeSpriteDef *box, int i, float x0, CVec2 &bp)
 {
-    const float &col = krItemTextCentreX[w->Items()[i].kind];     // must be a reference
+    const float &col = krValueColumnX[w->Items()[i].kind];     // must be a reference
     float x = col + x0;                 // must stand before the copy
     bp = box->pos;
     bp.x = x;
@@ -605,11 +605,11 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
 }
 
 // Places the value column of item i at rest (PHASE_SHOWN).
-static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, CVec2 &bp)
+static __forceinline void PlaceValue(CB3VOptionsSelectComponent *w, int i, CVec2 &bp)
 {
     CFeSpriteDef *box = w->m_boxes[i];
     bp = box->pos;
-    float x = krItemTextCentreX[w->Items()[i].kind];
+    float x = krValueColumnX[w->Items()[i].kind];
     bp.x = x;
     box->pos = bp;
     CFeSpriteDef *val = w->m_values[i];
@@ -632,11 +632,11 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
 }
 
 // The same for the slide-in (PHASE_FADE_IN); here the offset must be added to the pair's x directly.
-static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i, float x0, CVec2 &bp)
+static __forceinline void SlideValueIn(CB3VOptionsSelectComponent *w, int i, float x0, CVec2 &bp)
 {
     CFeSpriteDef *box = w->m_boxes[i];
     bp = box->pos;
-    bp.x = krItemTextCentreX[w->Items()[i].kind] + x0;
+    bp.x = krValueColumnX[w->Items()[i].kind] + x0;
     w->m_boxes[i]->pos = bp;       // must not be `box`
     if (w->m_list->pos == i)
         w->UpdateArrows(w->m_list->pos, bp.x);
@@ -663,7 +663,7 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
 // Moves the clip rectangle of the values with them.
 static __forceinline void PlaceValueClip(CFeSpriteDef *clip, float x0, float top)
 {
-    clip->pos = CVec2(x0 + krItemTextCentreX[0], top - 48.0f);
+    clip->pos = CVec2(x0 + krValueColumnX[0], top - 48.0f);
 }
 
 // The label flash: `timer` counts up to 0.4 s; -1 switches the flash off.
@@ -714,7 +714,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             SetPosX(label, kOptionLabelX - (1.0f - (own - off) * krOneOverRowWindow) * 320.0f, tmp);
             PlaceValueClip(m_valueClip, (1.0f - t) * 320.0f, m_top);
             if (m_boxes[i])
-                C4C8SlideValueIn(this, i, x0, tmp);
+                SlideValueIn(this, i, x0, tmp);
         }
         MoveBar(t);
         return;
@@ -728,7 +728,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
                     CFeSpriteDef *label = m_labels[i];
                     SetPosX(label, kOptionLabelX, tmp);
                     if (m_boxes[i])
-                        C4C8PlaceValue(this, i, tmp);
+                        PlaceValue(this, i, tmp);
                 }
             } else {
                 LayoutLabel(sel, labelBits, false);
@@ -750,7 +750,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             if (level)
                 SetShade(level, Items()[sel].disabled, g_frontEndShared.m_white);
             LayoutLabel(sel, labelBits, true);
-            UpdateArrows(sel, krItemTextCentreX[Items()[sel].kind]);
+            UpdateArrows(sel, krValueColumnX[Items()[sel].kind]);
             MoveBar(1.0f);
         }
         // its label flashes once
@@ -808,12 +808,12 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         float x0 = (1.0f - t) * 320.0f;
         CFeSpriteDef *clip = m_valueClip;
         // the offset must be written out here and in the loop; only labelX uses x0
-        clip->pos = CVec2((1.0f - t) * 320.0f + krItemTextCentreX[0], m_top - 48.0f);
+        clip->pos = CVec2((1.0f - t) * 320.0f + krValueColumnX[0], m_top - 48.0f);
         float labelX = kOptionLabelX - x0;
         for (i = 0; i < ListOf(this)->count; i++) {
             CFeSpriteDef *box = m_boxes[i];
             if (box)
-                C4C8SlideValue(this, box, i, (1.0f - t) * 320.0f, tmp);
+                SlideValue(this, box, i, (1.0f - t) * 320.0f, tmp);
             if (i != keep) {
                 CFeSpriteDef *label = m_labels[i];
                 SetPosX(label, labelX, tmp);
@@ -895,7 +895,7 @@ void CB3VOptionsSelectComponent::SetItemValue(int item, int value)
 {
     unsigned char kind = Items()[item].kind;
     if (kind != OPTION_ACTION && kind != OPTION_YES_NO)
-        SetItem(item, value, krItemTextCentreX[kind]);
+        SetItem(item, value, krValueColumnX[kind]);
 }
 
 // FUNCTION: 0x000f0cf0
@@ -907,7 +907,7 @@ void CB3VOptionsSelectComponent::SetYesNo(int item, bool value)
     if (kind == OPTION_YES_NO) {
         if (!value)
             choice = 1;
-        SetItem(item, choice,krItemTextCentreX[OPTION_YES_NO]);
+        SetItem(item, choice,krValueColumnX[OPTION_YES_NO]);
     }
 }
 

@@ -9,7 +9,7 @@
 // 0x1C9200, FindSound 0x1C9E50, StartButtonPressed 0x179D0) take their parameters in other registers.
 static __forceinline bool MovieStreamReady()
 {
-    return g_frontEnd.StreamReady();
+    return g_frontEnd.OpenMovieFile();
 }
 
 static __forceinline void MovieSkipSound()
@@ -41,7 +41,7 @@ void CB3MoviePage::Update()
         if (!m_keepMusic)
             g_musicPlayer.SetModeReread(MUSICMODE_SILENT);
         if (!m_movieReady)
-            m_movieReady = g_frontEnd.LoadMovie();
+            m_movieReady = g_frontEnd.OpenMovieSound();
         else if (!m_streamReady)
             m_streamReady = MovieStreamReady();
         if (m_streamReady && m_movieReady)
@@ -102,7 +102,7 @@ void CB3MoviePage::Update()
         fader.m_active = false;
         fader.Close();
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
         g_musicPlayer.SetMode(MUSICMODE_MENU);
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;

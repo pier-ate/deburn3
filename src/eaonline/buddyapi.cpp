@@ -22,7 +22,7 @@ char *BuddyUtf8ToAnsi(char *pOut, int iSize, const char *pText, int iLen, int iA
 const char *TagFieldFind(const char *pRecord, const char *pName);   // 0x2134B0
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault); // 0x214040
 void LobbyListSetSort(void *pList, void *pSortA, int iSortB, void *pSort); // 0x21C270
-int LobbyListChange(void *pList, int bAdvance);                    // 0x21C2D0
+int LobbyListChange(void *pList, int bMark);                    // 0x21C2D0
 int LobbyListUpdate(void *pList);                                   // 0x21C310
 void *LobbyListRemoveAt(void *pList, int iIndex);                   // 0x21C190
 void *LobbyListAdd(void *pList, void *pData);                       // 0x21C0C0
@@ -73,7 +73,7 @@ static __inline BuddyEntryT *BuddyApiFindEntry(BuddyApiT *pApi, const char *pNam
     return pEntry;
 }
 
-// inline copy of BuddyApiFindEx 0x211920: sets the pending callback, returns pName's record or 0
+// inline copy of BuddyApiFindSetCallback 0x211920: sets the pending callback, returns pName's record or 0
 static __inline BuddyRecT *BuddyApiFindRec(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser)
 {
     BuddyEntryT *pEntry = 0;
@@ -661,8 +661,8 @@ int BuddyApiRosterCount(BuddyApiT *pApi)
 }
 
 // clears mark bits of the entry of pName; event 5 if one was set
-// FUNCTION: 0x00211610 _BuddyApiSetFlags
-int BuddyApiSetFlags(BuddyApiT *pApi, const char *pName, unsigned int uMask)
+// FUNCTION: 0x00211610 _BuddyApiClearMarks
+int BuddyApiClearMarks(BuddyApiT *pApi, const char *pName, unsigned int uMask)
 {
     BuddyRecT *pRec;
     BuddyEntryT *pEntry;
@@ -857,8 +857,8 @@ void BuddyApiRosterCb(void *pClient, int iUnused, BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00211920 _BuddyApiFindEx
-const char *BuddyApiFindEx(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser)
+// FUNCTION: 0x00211920 _BuddyApiFindSetCallback
+const char *BuddyApiFindSetCallback(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser)
 {
     BuddyEntryT *pEntry = 0;
     BuddyRecT *pRec;
@@ -880,10 +880,10 @@ const char *BuddyApiFindEx(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT
     return (const char *)pEntry->pRec;
 }
 
-// FUNCTION: 0x00211960 _BuddyApiRequest
+// FUNCTION: 0x00211960 _BuddyApiDropFlag
 // clears the flag iFlags of buddy pName: takes the name off that list, or out of the roster (BUDDY_TEMP); 0 also when it was
 // not set, -1 while another request runs
-int BuddyApiRequest(BuddyApiT *pApi, const char *pName, int iFlags, BuddyApiCallbackT pCb, void *pUser)
+int BuddyApiDropFlag(BuddyApiT *pApi, const char *pName, int iFlags, BuddyApiCallbackT pCb, void *pUser)
 {
     int iResult = 0;
     BuddyRecT *pFound;
@@ -1064,7 +1064,7 @@ int BuddyRosterJoinGame(BuddyEntryT *pEntry, BuddyApiCallbackT pCb, void *pUser)
     {
         return -110;
     }
-    if (BuddyApiFindEx(pApi, pEntry->pRec->aName, pCb, pUser) == 0)
+    if (BuddyApiFindSetCallback(pApi, pEntry->pRec->aName, pCb, pUser) == 0)
     {
         return -8;
     }
@@ -1082,7 +1082,7 @@ int BuddyRosterJoinGame(BuddyEntryT *pEntry, BuddyApiCallbackT pCb, void *pUser)
 // unblocks the messages of pName
 int BuddyApiUnmute(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser)
 {
-    return BuddyApiRequest(pApi, pName, BUDDY_MUTED, pCb, pUser);
+    return BuddyApiDropFlag(pApi, pName, BUDDY_MUTED, pCb, pUser);
 }
 
 // FUNCTION: 0x00211DA0 _BuddyApiAskFriend
@@ -1192,7 +1192,7 @@ int BuddyApiInviteToGame(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT p
     {
         return -1;
     }
-    pRecName = BuddyApiFindEx(pApi, pName, pCb, pUser);
+    pRecName = BuddyApiFindSetCallback(pApi, pName, pCb, pUser);
     if (pRecName == 0)
     {
         return -8;
@@ -1220,7 +1220,7 @@ int BuddyApiInviteToGame(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT p
 // FUNCTION: 0x002120A0 _BuddyApiRemove
 int BuddyApiRemove(BuddyApiT *pApi, const char *pName)
 {
-    return BuddyApiRequest(pApi, pName, BUDDY_TEMP, 0, 0);
+    return BuddyApiDropFlag(pApi, pName, BUDDY_TEMP, 0, 0);
 }
 
 // FUNCTION: 0x002120C0 _BuddyApiSendText
@@ -1328,7 +1328,7 @@ int BuddyApiRemoveFirstTemp(BuddyApiT *pApi)
             }
             if (BuddyEntryIsTemp(pEntry))
             {
-                BuddyApiRequest(pApi, pEntry->pRec->aName, BUDDY_TEMP, 0, 0);
+                BuddyApiDropFlag(pApi, pEntry->pRec->aName, BUDDY_TEMP, 0, 0);
                 return 0;
             }
         }
@@ -1440,10 +1440,10 @@ int BuddyApiJettisonOldMsg(BuddyApiT *pApi)
     return iRet;
 }
 
-// FUNCTION: 0x002125F0 _BuddyApiRequestEx
+// FUNCTION: 0x002125F0 _BuddyApiAddFlag
 // sets the flag iFlags of buddy pName: puts the name on that list, or only into the roster (BUDDY_TEMP; iMarks = its
 // mark bits, and without a connection the name also waits for one)
-int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iMarks, BuddyApiCallbackT pCb, void *pUser)
+int BuddyApiAddFlag(BuddyApiT *pApi, const char *pName, int iFlags, int iMarks, BuddyApiCallbackT pCb, void *pUser)
 {
     BuddyRecT *pFound;
     BuddyEntryT *pEntry;
@@ -1649,15 +1649,15 @@ int BuddyApiMute(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void
             }
         }
     }
-    return BuddyApiRequestEx(pApi, pName, BUDDY_MUTED, 0, pCb, pUser);
+    return BuddyApiAddFlag(pApi, pName, BUDDY_MUTED, 0, pCb, pUser);
 }
 
 // FUNCTION: 0x00212A50 _BuddyApiRemoveFriend
 // removes the friend pName (also when he is only in the roster)
 int BuddyApiRemoveFriend(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser)
 {
-    BuddyApiRequest(pApi, pName, BUDDY_TEMP, 0, 0);
-    return BuddyApiRequest(pApi, pName, BUDDY_FRIEND, pCb, pUser);
+    BuddyApiDropFlag(pApi, pName, BUDDY_TEMP, 0, 0);
+    return BuddyApiDropFlag(pApi, pName, BUDDY_FRIEND, pCb, pUser);
 }
 
 // FUNCTION: 0x00212A90 _BuddyApiAddWaiting
@@ -1674,7 +1674,7 @@ void BuddyApiAddWaiting(BuddyApiT *pApi)
             pWait = (BuddyWaitT *)LobbyListGet(pApi->pWaiting, iIndex);
             if (pWait != 0)
             {
-                BuddyApiRequestEx(pApi, pWait->aName, BUDDY_TEMP, pWait->iMarks, 0, 0);
+                BuddyApiAddFlag(pApi, pWait->aName, BUDDY_TEMP, pWait->iMarks, 0, 0);
                 LobbyListRemoveAt(pApi->pWaiting, iIndex);
                 pApi->pFree(pWait);
             }
@@ -1798,7 +1798,7 @@ void BuddyApiChatDispatch(BuddyApiT *pApi, const char *pUser, BuddyMsgT *pMsg)
     BuddyMsgT *pNew;
 
     iNoReply = TagFieldGetNumber(TagFieldFind(pMsg->pText, "NOREPLY"), 0);
-    BuddyApiRequestEx(pApi, pUser, BUDDY_TEMP, 1, 0, 0);
+    BuddyApiAddFlag(pApi, pUser, BUDDY_TEMP, 1, 0, 0);
     if (pApi->pRoster == 0 || (pFound = BuddyClientFind(pApi->pClient, pUser)) == 0 || (pEntry = pFound->pEntry) == 0
         || pEntry->pMsgs == 0)
     {

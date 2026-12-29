@@ -23,15 +23,15 @@
 #include "core/consts/distances.h"
 #include <stddef.h>                     // wchar_t
 
-// The file's own constants, in the game's order. krBlurTime0 to 4 are no times and have nothing to do with blur: they are the distances of
-// the levels of detail, in the order in which SetLodDistances stores them.
+// The file's own constants, in the game's order. krLodDistance0 to 4 are the distances of the levels of
+// detail, in the order in which SetLodDistances stores them.
 const float krViewNearClip = 0.5f;
 const float krViewFarClip  = 10000.0f;
-const float krBlurTime0    = 15.0f;
-const float krBlurTime1    = 30.0f;
-const float krBlurTime2    = 60.0f;
-const float krBlurTime3    = 20.0f;
-const float krBlurTime4    = 80.0f;
+const float krLodDistance0    = 15.0f;
+const float krLodDistance1    = 30.0f;
+const float krLodDistance2    = 60.0f;
+const float krLodDistance3    = 20.0f;
+const float krLodDistance4    = 80.0f;
 const float krBlurStart    = 0.0f;
 extern const wchar_t kLoadingText[] = L"LOADING";                       // 0x00386720
 const float krLoadingLeft  = 0.0f;                                      // nothing is known to read these two
@@ -40,7 +40,7 @@ const float krLoadingTop   = 0.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants59(float r)
 {
-    return r * krViewNearClip * krHalfFrame + krViewFarClip * krBlurTime0 - krBlurTime1 * r + krBlurTime2 * krBlurTime3 + krBlurTime4 * krBlurStart + krLoadingLeft - krLoadingTop;
+    return r * krViewNearClip * krHalfFrame + krViewFarClip * krLodDistance0 - krLodDistance1 * r + krLodDistance2 * krLodDistance3 + krLodDistance4 * krBlurStart + krLoadingLeft - krLoadingTop;
 }
 #include "core/inobject.h"
 #include "core/rdataconst.h"
@@ -64,8 +64,8 @@ inline float UnplacedConstants59(float r)
 #include <xmmintrin.h>
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 char g_modelDrawState[0x350];                             // 0x004D6C90
-void HudBeginBatch();                                                           // 0x1C72F0
-void HudEndBatch();                                                             // 0x1C6F30
+void Begin2D();                                                           // 0x1C72F0
+void End2D();                                                             // 0x1C6F30
 void Set2DMode(int mode);                                                       // 0x1C82E0
 void Flush2D();                                                                 // 0x1C69C0
 extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
@@ -203,8 +203,8 @@ extern DWORD g_debugVertexShader;                                               
 extern const DWORD g_debugVSDecl[];                                              // 0x00387CD4
 extern DWORD g_debugVSProgram[];                                                 // 0x003EAD60 (graphicsmgr.cpp)
 extern bool g_blurEffectsOn;                                                    // 0x004A1D28
-SBlurTune g_reflectionTune;                                  // 0x004D6FE0
-#define g_modelBlurResetState IN_OBJECT(g_modelDrawState, 0, int (*)[6])  // 0x004D6C90
+SReflectionConsts g_reflectionTune;                                  // 0x004D6FE0
+#define g_modelDrawResetState IN_OBJECT(g_modelDrawState, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480
 
@@ -216,8 +216,8 @@ static __forceinline void SetLodDistances(CGraphicsManager *v)
     v->m_carLodDistances[0] = 15.0f;
     v->m_carLodDistances[1] = kThirty;
     v->m_carLodDistances[2] = 60.0f;
-    v->m_trafficLodFar = kTwenty;           // 20. Must be the named constant, not a literal
-    v->m_trafficLodNear = 80.0f;
+    v->m_trafficLodNear = kTwenty;           // 20. Must be the named constant, not a literal
+    v->m_trafficLodFar = 80.0f;
 }
 
 // The last part of InitBlurView's defaults (+0x90, +0x94, +0x98).
@@ -289,7 +289,7 @@ void __stdcall InitViewsAndFonts(CGraphicsManager *gm)
     {
         int i = 0;
         while (i < 6) {
-            g_modelBlurResetState[i] = -1;
+            g_modelDrawResetState[i] = -1;
             i++;
         }
     }
@@ -544,7 +544,7 @@ void __stdcall RenderLoadingFrame(float progress)
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
     g_graphicsManager.StartView(0);
-    HudBeginBatch();
+    Begin2D();
 
     // "LOADING", centred between the two rules.
     dark.x = 0.36f;
@@ -655,7 +655,7 @@ void __stdcall RenderLoadingFrame(float progress)
 
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
     RwCameraEndUpdate(((SRenderView *)g_graphicsManager.m_currentView)->camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentBlurView = 0;
@@ -679,14 +679,14 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     rect[0].y = 0.0f;
     rect[1].x = (float)view->width;
     rect[1].y = (float)view->height;
-    HudBeginBatch();
+    Begin2D();
     Set2DMode(kScreenQuadModes[mode]);
     CVec4 tint = *colour * scale;
     Draw2DFlatRects(&tint, rect, rect, 1);
     Set2DMode(0);
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
 }
 extern const DWORD g_debugVSDecl[7];
 extern const char *g_globalFontName;

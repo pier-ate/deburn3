@@ -379,7 +379,7 @@ extern CVec2 g_signInWaitPanelPivot;               // 0x004A30F8 (0, 0)
 extern CVec2 g_passcodePanelPivot;               // 0x004A30F0 (0, 0)
 
 // The vector must be made in this helper, not in OnlineEnterWait itself: else functions further down (AddHint 0xD3F30,
-// AddFlagBoxHint 0xD45E0) take their parameters in other registers.
+// AddDpadHint 0xD45E0) take their parameters in other registers.
 static __forceinline void WaitTextBoxOffset()
 {
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);

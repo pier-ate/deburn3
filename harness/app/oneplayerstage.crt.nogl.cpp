@@ -1,7 +1,7 @@
 // CRT stand-ins for DrawRaceMessages (0x1A1E0), compiled without /GL so the caller treats them as opaque
 // (callers must assume they clobber the SSE registers, like the original):
 //  - ceil (0x243373): cdecl, the double argument on the stack, result in ST0;
-//  - _ftol2 (0x244DF0): ST0 -> EDX:EAX (same stand-in as water.ftol2.nogl.cpp).
+//  - _ftol2 (0x244DF0): ST0 -> EDX:EAX (same stand-in as viewrender.ftol2.nogl.cpp).
 extern "C" __declspec(naked) double ceil(double x)
 {
     __asm

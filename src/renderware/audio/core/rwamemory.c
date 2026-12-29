@@ -56,7 +56,7 @@ static void *MallocNoHint(size_t size, RwUInt32 hint)
 }
 
 // FUNCTION: 0x001FEDF0
-static void *RwaCallocNoHint(size_t numObj, size_t sizeObj, RwUInt32 hint)
+static void *CallocNoHint(size_t numObj, size_t sizeObj, RwUInt32 hint)
 {
     size_t size = numObj * sizeObj;
     void  *mem = malloc(size);
@@ -86,7 +86,7 @@ RwBool _rwaMemoryOpen(const RwMemoryFunctions *memFuncs)
         _rwaMallocFn = MallocNoHint;
         _rwaFreeFn = free;
         _rwaReallocFn = ReallocNoHint;
-        _rwaCallocFn = RwaCallocNoHint;
+        _rwaCallocFn = CallocNoHint;
     }
     return TRUE;
 }

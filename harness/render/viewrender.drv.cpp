@@ -1,0 +1,120 @@
+#include "core/inobject.h"
+#include "common/align.h"
+// Real xgraphicsltcg.lib for XGMatrixReflect/XGMatrixMultiply (RULES 17); h1f: and d3d8ltcg.lib (viewrender.d3d.cpp).
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// Harness driver for src/render/viewrender.cpp (run with viewrender.d3d.cpp).
+// Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
+// (EndReflectView: view pushed), 0x42C85 and 40 others (InvertRigid: matrix pushed),
+// 0x1AE6B9 (DrawSpeedBlur: record in EAX).
+#include <xtl.h>
+#include "core/conv.h"
+#include "common/pin.h"
+#include "core/matrix.h"
+#include "game/eventrequest.h"
+#include "render/graphicsmgr.h"
+#include "render/viewrender.h"
+#include "vehicle/snapshotbuffer.h"
+#include "world/environment.h"
+#include "game/racers.h"
+#include "game/b3game.h"                // g_race.splitScreenStage
+#include "vehicle/vehiclesim.h"
+
+// 0x1C8F70 (real callee, this=EAX, out=ECX)
+#include "../../src/cg1/render2d/viewfrustum.cpp"
+
+CGraphicsManager g_graphicsManager;
+CB3Game g_game;
+#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentBlurView, 0, SBlurView **)  // 0x004D6524
+void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_game.splitScreenStage, &g_feViewRecord,
+                                &g_graphicsManager.m_screenBlurOn };
+
+static void (*volatile g_fp)();
+static volatile int g_sink;
+const void *volatile g_sinkP;
+
+
+// SpeedBlurPassA 0x41480 (record in EBX) and SpeedBlurPassB 0x41EC0 (record in ESI) are the real functions
+// (src/render/viewrender.cpp; esc485 removed the SpeedBlurPassA stand-in: the body is built everywhere now).
+
+// 0x2F330 BeginView (radialblur TU): this=EAX, view=ECX.
+static int g_beginSink;
+void CGraphicsManager::BeginView(int view)
+{
+    g_sink = (int)this;
+    g_beginSink <<= view;
+    g_fp();
+}
+
+CGraphicsManager g_views[2];
+CMatrix g_mats[4];
+
+// The game's caller (0x1AE340) is an aligned context: a provider of four aligned callees (R7b).
+static __declspec(noinline) void DrawPassesAligned()
+{
+    ALIGN_PROVIDER();
+    DrawSpeedBlur(g_feViewRecord);
+}
+
+// 0x3FBCE: the caller (StartView side) is an aligned context.
+CVec4 g_cubePos;
+static __declspec(noinline) void CubeFaceAligned(int i)
+{
+    ALIGN_PROVIDER();
+    SetCubeFaceView((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0), &g_cubePos, i);
+}
+
+// 0x3FEE0: the caller 0x1AE6F0 holds a zeroed aligned CVec4 (`xorps; movaps [esp+0x10]`) and pushes
+// (g_graphicsManager, &zero).
+struct CMeshRenderer { char pad[0x100]; };
+CEnvironment g_environment;             // 0x0060E040
+void *volatile g_pinCubeGlobals[] = { &g_raceState, g_worldStreams };
+static __declspec(noinline) void LobbyCubeAligned()
+{
+    ALIGN_PROVIDER();
+    CVec4 zero;
+    zero.v = _mm_setzero_ps();
+    RenderLobbyCube(&g_graphicsManager, &zero);
+}
+
+// 0x3FA20: the caller 0x1AE340 (RenderWorldView) is a realign8 context and pushes (gm, racer+0x12B810, view).
+static __declspec(noinline) void EnvCubeAligned(int view)
+{
+    ALIGN_PROVIDER();
+    RenderEnvCube(&g_graphicsManager, &g_cubePos, view);
+}
+
+float g_compositeView[8];
+float g_bloomView[8];                       // 0x1AE340 pushes (gm, current view + 0x50, the racer's flag byte)
+unsigned char g_bloomFlag;                  // 0x004D0766 (g_playerFlows[0] + 0xC46)
+// UpdateViewBlock 0x40660 has three game sites: 0x3DA87 (inlined RefreshViewBlock in src) and
+// 0x135C7 / 0x1AE7AB (`push 0x4D6170; mov edx, 0x4D6670`: the global manager and its +0x500 block).
+// A second driver site with the constant manager (esc156).
+static __declspec(noinline) void ViewBlockSiteGlobal(const char *target)
+{
+    *(int *)((char *)&g_graphicsManager + 0x998) = *(const int *)(target + 0x78);
+    *(int *)((char *)&g_graphicsManager + 0x99C) = *(const int *)(target + 0x7C);
+    UpdateViewBlock(&g_graphicsManager, (char *)&g_graphicsManager + 0x500);
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+    ViewBlockSiteGlobal((const char *)&g_views[i]);
+    LoadWaterTextures((CTexture **)((char *)&g_graphicsManager + 0x4A8));     // 0x161AA: `push 0x4D6618; call`
+    LobbyCubeAligned();
+    EnvCubeAligned(i);
+
+    CubeFaceAligned(i);
+    SetSpeedBlurPassStates();               // 0x41D2D (SpeedBlurPassA)
+    EndScreenBlurStates();           // 0x42A8E, 0x42ABF, 0x48085: plain calls
+    RestoreBackBuffer(&g_graphicsManager);
+    InitCubeProbe((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0));
+    EndReflectView(&g_views[i]);
+    EndReflectView(&g_views[1]);
+    InvertRigid(&g_mats[i]);
+    InvertRigid(&g_mats[1]);
+    DrawPassesAligned();
+    g_graphicsManager.StartView(i);
+    g_graphicsManager.ReflectView(g_sink * 0.5f);
+    g_graphicsManager.CompositeView(g_compositeView);   // 0x1AE610 / 0x1AEA6B: view record pushed, manager in EAX
+    RenderBloom(&g_graphicsManager, g_bloomView, g_bloomFlag);
+}

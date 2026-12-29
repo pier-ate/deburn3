@@ -199,10 +199,10 @@ void CB3OnlineRoadRageRaceLogic::Update()
             int kind = racer->progress.kind;
             bool notDisabled = true;
             if (kind == RACERKIND_NETWORK && racer->progress.time > kTen)
-                notDisabled = !racer->progress.ai->disabled;
+                notDisabled = !racer->progress.netPlayer->disabled;
             bool isOut = racer->progress.finalScore.finishReason == FINISH_OUT;
             if (notDisabled && !racer->progress.retired) {
-                if (!(kind == RACERKIND_NETWORK && racer->progress.ai->disabled) && !isOut)
+                if (!(kind == RACERKIND_NETWORK && racer->progress.netPlayer->disabled) && !isOut)
                     allSettled = false;
             }
         }
@@ -534,7 +534,7 @@ int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int racerIndex)
     if (racer->progress.kind != RACERKIND_NETWORK)
         key = &g_localPlayerKey;
     else
-        key = (const CPlayerKey *)((CNetPlayer *)racer->progress.ai)->LobbyName();
+        key = (const CPlayerKey *)((CNetPlayer *)racer->progress.netPlayer)->LobbyName();
     if (key->m_onRedTeam)
         return order[5 - m_numPursuersPlaced++];
     return order[m_numRunnersPlaced++];

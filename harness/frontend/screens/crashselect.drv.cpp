@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/screens/crashselect.cpp.
 #define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "frontend/randomunlock.h"
 #include "assets/progressiondata.h"
 #include "cg1/wstring.h"

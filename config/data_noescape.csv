@@ -94,11 +94,11 @@ address,name,evidence
 0x003F7B04,g_decimalPoint,esc687: never address-taken (5 references: 3 word stores + 2 loads); deny relink of the three g_minusSign siblings 3294 -> 3296 (+0x63F50 +0x640B0) 0 lost
 0x003F7B08,g_plusSign,esc687: never address-taken (1 load); same relink as g_decimalPoint
 0x003F7B00,g_thousandSep,esc687: never address-taken (27 references: 24 loads + 3 word stores); same relink as g_decimalPoint
-0x004A1B9C,g_2dBatchCount,esc693: not address-taken; deny-all relink blame G=[0x1c72f0 0x1c7960] L=[] (HudBeginBatch / Draw2DColouredVerts)
+0x004A1B9C,g_2dBatchCount,esc693: not address-taken; deny-all relink blame G=[0x1c72f0 0x1c7960] L=[] (Begin2D / Draw2DColouredVerts)
 0x004A1B20,g_2dTextureAddress,esc693: not address-taken; blame G=[0x1c72f0] L=[]
 0x004A1B64,g_2dTextureFilter,esc693: not address-taken; blame G=[0x1c72f0] L=[]
 0x004A1B98,g_2dZTest,esc693: not address-taken; blame G=[0x1c72f0] L=[]
-0x004A1C70,g_bootKeepView,esc693: not address-taken; blame G=[0x12790] L=[]
+0x004A1C70,g_viewerKeepView,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004CFB14,g_player2Active,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004A1D2A,g_texturedFlag,g1: not address-taken; the game stores it after the matrix load of the next call; relink gains 0x131a80 0x131e30 (+4 -0 with the two g1 cppescape rows)
 0x003EC254,g_reverbRoomApplied,g2: not address-taken; the game loads this->m_04 above its store; relink r3 gains 0x13ea20 (+5 -0 with the other g2 rows)

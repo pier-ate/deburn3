@@ -36,7 +36,7 @@ struct CEventText                                       // camera/tracktables.h
     int listText;                       // its name in the map's list, "RACE 1", "BURNING LAP"
 };
 extern const CEventText g_eventTexts[kNumEvents];
-extern const CgsID g_bonusEvents[];
+extern const CgsID g_beginnerEvents[];
 
 // The file's own constants, in the game's order: tables of the career events; the index is the event's place in g_events.
 // tools/gentables.py writes the long ones from the game's executable.
@@ -95,14 +95,14 @@ extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the course
     0x67E639F50D200000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64, 0x5053416A67800000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-// The events with more hints (IsBonusEvent), 0-terminated. Must stay defined in this file: IsBonusEvent has the first value in its code.
-extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
+// The events with more hints (IsBeginnerEvent), 0-terminated. Must stay defined in this file: IsBeginnerEvent has the first value in its code.
+extern const CgsID g_beginnerEvents[] = {                  // 0x0039E828
 #include "bonusevents.inc"
 };
 // The line drawn on the map (frontend/widgets/satnav.cpp) for each location, not for each event: the USA's 6 courses and 3 crash
 // courses, then Europe's 8 and 4, then Asia's 4 and 3.
-extern SEventPath g_eventPaths[28];
-SEventPath g_eventPaths[28] = {                          // 0x0041A360
+extern SLocationPath g_locationPaths[28];
+SLocationPath g_locationPaths[28] = {                          // 0x0041A360
 #include "eventpaths.inc"
 };
 #endif
@@ -191,7 +191,7 @@ CChallengeInfo *FindEventChallenge(int event)
             CChallengeGroup *group = &challengeSet->groups[c];
             for (int v = 0; v < group->numChallenges; v++) {
                 CChallengeInfo *challenge = &group->challenges[v];
-                if (FindEvent(challenge->stages->id) == event)
+                if (FindEvent(challenge->stages->event) == event)
                     return challenge;
             }
         }
@@ -208,7 +208,7 @@ CChallengeGroup *FindEventChallengeGroup(int event)
         for (int c = 0; c < challengeSet->numGroups; c++) {
             CChallengeGroup *group = &challengeSet->groups[c];
             for (int v = 0; v < group->numChallenges; v++) {
-                if (FindEvent(group->challenges[v].stages->id) == event)
+                if (FindEvent(group->challenges[v].stages->event) == event)
                     return group;
             }
         }
@@ -394,11 +394,11 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 
 // FUNCTION: 0x001585a0
 // Whether it is one of two early races (entries 0 and 4 of g_events) in which the display gives a beginner more hints ("HOLD A TO
-// BOOST", "STEER INTO RIVALS ..": hud/hudscore.cpp, hud/buttonprompt.cpp). The name misleads: they give no bonus.
-bool IsBonusEvent(CgsID id)
+// BOOST", "STEER INTO RIVALS ..": hud/hudscore.cpp, hud/buttonprompt.cpp).
+bool IsBeginnerEvent(CgsID id)
 {
-    for (int i = 0; g_bonusEvents[i]; i++) {
-        if (g_bonusEvents[i] == id)
+    for (int i = 0; g_beginnerEvents[i]; i++) {
+        if (g_beginnerEvents[i] == id)
             return true;
     }
     return false;

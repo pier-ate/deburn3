@@ -22,21 +22,21 @@ extern const SAwardRow g_awardRowTab[NUM_AWARD_ROWS];     // 0x00389160
 #define g_awardRows (g_awardRowTab - 1)                 // the lookup counts from 1
 
 // The sprite of the points: what AwardScoreDraw needs for the white copy that it adds over the digits.
-struct CStrikeText
+struct CAwardText
 {
     char  pad00[0x2C];
-    float timer;                        // +0x2C strength of the white copy, 0 = none
+    float flash;                        // +0x2C strength of the white copy, 0 = none
     float scale;                        // +0x30 its size, 1 = that of the digits
 };
 
 // The fields of the title's and the icon's sprite (a node from CFeSpritePool::Alloc) that the award stages touch. For the title
-// they lie over CPromptTextView, for the icon over CStrikePip.
-struct CStrikeSprite
+// they lie over CPromptTextView, for the icon over CAwardIcon.
+struct CAwardSprite
 {
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    float        m_pad20, time, m_pad28;      // +0x20; time = the icon's CStrikePip::time
+    float        m_pad20, time, m_pad28;      // +0x20; time = the icon's CAwardIcon::time
     float        progress;                 // +0x2C the title's CPromptTextView::progress, the angle while it spins in, else 0 to 1
     char         m_pad30;                  // +0x30
     unsigned char type;                 // +0x31 the title's PROMPTTYPE_ (3 = dissolving)
@@ -44,22 +44,22 @@ struct CStrikeSprite
     char         pad33[0x3C - 0x33];
     HudDrawFn    draw;                  // +0x3C
 };
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx);      // 0x0005C380 (draw callback, cdecl)
+void PromptDrawDissolving(CHudSprite *spr, void *ctx);      // 0x0005C380 (draw callback, cdecl)
 
 // The two draw callbacks of an award's icon. The names say nothing about distance:
-void StrikePipDrawNear(CHudSprite *spr, void *ctx);     // 0x00055150 (cdecl) a row of icons
-void StrikePipDrawFar(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl) one icon, which comes in with a trail
-// Their ctx: the sprite's block from +0x20 on, the same fields as in CStrikePip.
-struct CStrikePipCtx
+void DrawAwardIconRow(CHudSprite *spr, void *ctx);     // 0x00055150 (cdecl) a row of icons
+void DrawAwardIconTrail(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl) one icon, which comes in with a trail
+// Their ctx: the sprite's block from +0x20 on, the same fields as in CAwardIcon.
+struct CAwardIconCtx
 {
     struct CTexture *tex;               // +0x00 (C2DTexture)
     float        time;                  // +0x04
     int          count;                 // +0x08
-    bool         struckOut;                  // +0x0C (StrikePipDrawFar: draw "HUD_Strikeout" over the icon)
+    bool         struckOut;                  // +0x0C (DrawAwardIconTrail: draw "HUD_Strikeout" over the icon)
 };
 // The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail. `time` drives how it comes in. It is not in
 // seconds: while the title spins in it goes from 0 to 1 in 1.5 s, and in a message that slides in it is 1 from the start.
-struct CStrikePip
+struct CAwardIcon
 {
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
@@ -83,7 +83,7 @@ struct CB3HUDPrimaryMessageHandler
     int         textPool;                 // +0x04 the pool of the title and the points
     int         iconPool;                 // +0x08 the pool of the icon, drawn before them
     void       *titleSprite;                   // +0x0C the title's sprite
-    void       *iconSprite;                   // +0x10 the icon's sprite (a CStrikePip; iconPool), 0 for an award without one
+    void       *iconSprite;                   // +0x10 the icon's sprite (a CAwardIcon; iconPool), 0 for an award without one
     void       *pointsSprite;                   // +0x14 the points' sprite
     CVec2       base;                   // +0x18 the title's centre
     float       width;                  // +0x20 the title's full size

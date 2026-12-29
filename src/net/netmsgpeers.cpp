@@ -1,5 +1,6 @@
-// The message NETMSGTYPE_PEERS: which players the sending console can reach (+0x10, eight ids) and how (+0x30, eight
-// states). The handler 0xFE2C0 finds the sender and lets Receive copy both lists into his record (player+0x580, +0x5A0).
+// The message NETMSGTYPE_PEERS: how far the sending console has come with reaching each of the other players' consoles: eight player ids
+// (+0x10) and a state for each (+0x30, ENatState in net/netsession.h; it can also say that the attempt has failed). The handler 0xFE2C0
+// finds the sender and lets Receive copy both lists into his record (player+0x580, +0x5A0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -18,17 +19,8 @@
 #include "core/consts/fadelevel.h"
 #include "net/netmsg.h"
 
-// Type 9: which of the other players the sender's console can reach, as player ids (-1 = none) and a state for each.
-struct CNetMsgNATData : CNetMsgHeader
-{
-    int ids[8];                   // +0x10
-    int states[8];                   // +0x30
-
-    bool Receive(int *outIds, int *outStates);
-};
-
 // FUNCTION: 0x000FBCE0
-bool CNetMsgNATData::Receive(int *outIds, int *outStates)
+bool CNetMsgPeers::Receive(int *outIds, int *outStates)
 {
     if (flags & NETMSG_PENDING) {
         for (int i = 0; i < 8; i++) {

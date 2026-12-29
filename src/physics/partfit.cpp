@@ -30,7 +30,7 @@
 #include "vehicle/collisionhull.h"
 #include "game/b3game.h"
 #include "traffic/carview.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/vec4init.h"
 
 // The file's own constants, in the original's order.
@@ -88,8 +88,8 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     def = def_;
     model = def_->model;
     PartProbeExtents((const SPartMesh *)def_->model->hull, this, meshExtents);
-    CopyAnchorRow(&part2Pos, ModelPartMatrix((CMatrix *)&sidePlus, POINT_SIDE_PLUS_X)->row[3]);
-    CopyAnchorRow(&part3Pos, ModelPartMatrix((CMatrix *)&sideMinus, POINT_SIDE_MINUS_X)->row[3]);
+    CopyAnchorRow(&sidePlusRest, ModelPartMatrix((CMatrix *)&sidePlus, POINT_SIDE_PLUS_X)->row[3]);
+    CopyAnchorRow(&sideMinusRest, ModelPartMatrix((CMatrix *)&sideMinus, POINT_SIDE_MINUS_X)->row[3]);
     def = 0;
     model = 0;
     roofCrushed = 0;

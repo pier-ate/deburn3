@@ -294,7 +294,7 @@ and pc-port.md "Silver Lake soft-lock against the original (agent 44)".
 the "LTCG" in text-regions.md's table is wrong). It is C, plain cdecl throughout, and allocates through the
 title-supplied hooks DirtyMemAlloc 0x1B9070 / DirtyMemFree 0x1B9050; its tick source is the 5-byte
 `jmp GetTickCount` at 0x243210. The game calls it from 681 sites (include/cg1/netconn.h, buddyclient.h,
-lobbyclient.h, peerjoin.h).
+lobbyclient.h, networkheadset.h).
 
 **Module map** (provisional object files, `config/tu_split_eaonline.csv`, kept apart from tu_split.csv, which
 datadefs.py and finallink.py read as the game's objects). Boundaries come from the call graph (cuts no short call
@@ -318,8 +318,8 @@ cryptstrcmp.cpp); the csv has the exact limits:
 | 0x21AFE0-0x21B830 | lobbysession.cpp | LobbySession (XUID, PURCHBAN, GTAG) | 11 | low |
 | 0x21B830-0x21BEC0 | lobbytracker.cpp | LobbyTracker stats views | 10 | low |
 | 0x21BEC0-0x21C3E0 | lobbylist.cpp | LobbyList room / user lists | 16 | high |
-| 0x21C3E0-0x21C5C0 | eaonline_21c3e0.cpp | NetTime and a hash user | 6 | low |
-| 0x21C5C0-0x21C930 | eaonline_21c5c0.cpp | the network lock and the thread that runs the idle callbacks (0x41CE70-0x41CFC4) | 9 | medium |
+| 0x21C3E0-0x21C5C0 | netutil.cpp | NetTimeZoneOffset and a hash user | 6 | low |
+| 0x21C5C0-0x21C930 | netthread.cpp | the network lock and the thread that runs the idle callbacks (0x41CE70-0x41CFC4) | 9 | medium |
 | 0x21C930-0x221320 | buddyclient.cpp | buddy protocol client ("BuddyApi: Doing %s Action", presence) | 73 | low |
 | 0x221320-0x221E80 | protoaries.cpp | message transport shared by lobby and buddy | 12 | low |
 | 0x221E80-0x222820 | hashtable.cpp | small containers / allocators | 19 | low |
@@ -347,7 +347,7 @@ calls the pump once per frame and keeps the returned clock).
 stores host / port / timeout, builds the login record at +0x5B0 (PROD = product title, VERS, PRES = product name,
 then either USER = resource + LKEY = user when the user has no ':', or USER = "name" + resource and PASS = password /
 LKEY = the text after '$'), copies the resource (cut at '/') to +0x6B0, starts a host-name lookup (EaLookupCreate ->
-BuddyLookupCreate 0x221050; a leading '*' on the host means "secure"), enters state 1 and arms the connect deadline
+HostLookupCreate 0x221050; a leading '*' on the host means "secure"), enters state 1 and arms the connect deadline
 +0x14. States (+0x10): 0 idle, 1 looking up, 2 lookup failed, 3 timed out, 5 online, 6 dropped, 7 waiting to
 reconnect; each change fires a 'conn' event (BuddyClientSetState 0x21D230; 7 fires none).
 

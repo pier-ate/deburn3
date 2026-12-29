@@ -23,7 +23,7 @@ struct CDataRef                         // 8 bytes
 };
 
 // A texture slot of a material (0x14 bytes).
-struct CTexSlot
+struct CSceneryMesh
 {
     CDataRef ref;                       // +0x00
     int      pad08[2];
@@ -44,12 +44,12 @@ enum
 };
 
 // A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The names
-// CMaterial and CTexSlot are ours and wrong: a slot is a vertex buffer with the arguments of its draw
+// CSceneryKind and CSceneryMesh are ours and wrong: a slot is a vertex buffer with the arguments of its draw
 // (SMeshBuffer, render/instancedmesh.h), and the materials are the CStaticInstance records.
-struct CMaterial                        // 0x70 bytes
+struct CSceneryKind                        // 0x70 bytes
 {
     float         box[8];               // +0x00 a SMeshBox: max, min
-    CTexSlot      slots[3];             // +0x20 near mesh, +0x34 far mesh, +0x48 mesh in reflections
+    CSceneryMesh      meshes[3];             // +0x20 near mesh, +0x34 far mesh, +0x48 mesh in reflections
     short         meshMaterial[3];      // +0x5C the material of each mesh (index into CStaticWorld::instances)
     union
     {
@@ -63,11 +63,11 @@ struct CMaterial                        // 0x70 bytes
 
     void Relocate()
     {
-        slots[0].Relocate();
+        meshes[0].Relocate();
         if (flags & MATERIAL_SLOT1)
-            slots[1].Relocate();
+            meshes[1].Relocate();
         if (flags & MATERIAL_SLOT2)
-            slots[2].Relocate();
+            meshes[2].Relocate();
     }
 };
 
@@ -150,7 +150,7 @@ struct CStaticInstance                  // 0x28 bytes
 };
 
 // A packed texture block (cg1/packedtexture.h): Relocate is CPackedTexture::Fixup (0x001C8E20,
-// this=ECX, src/cg1/movie/packedtexture.cpp).
+// this=ECX, src/cg1/render2d/packedtexture.cpp).
 struct CWorldObject
 {
     void Relocate() { ((CPackedTexture *)this)->Fixup(); }
@@ -164,27 +164,27 @@ struct CStaticWorld
     short            numInstances;      // +0x0C
     short            pad0E;
     char            *data10;            // +0x10
-    signed char      firstListMode1;    // +0x14 DrawTrackMeshLists: mode 0 draws listsA below this one,
+    signed char      firstListMode1;    // +0x14 DrawTrackMeshLists: mode 0 draws groupLists below this one,
     signed char      firstListMode2;    // +0x15 mode 1 the ones below this, mode 2 the rest
     short            numObjects;        // +0x16
     CWorldObject   **objects;           // +0x18
-    short            numListsA;         // +0x1C
-    short            numListsD;         // +0x1E
-    short            numListsB;         // +0x20
-    short            numListsC;         // +0x22
-    CMeshGroupList  *listsA;            // +0x24
-    CMeshGroupList  *listsD;            // +0x28
-    CMeshGroupList  *listsB;            // +0x2C
-    CMeshGroupList  *listsC;            // +0x30
-    short            numMaterialsA;     // +0x34
-    short            numMaterialsB;     // +0x36
-    CMaterial       *materialsA;        // +0x38
-    CMaterial       *materialsB;        // +0x3C
+    short            numGroupLists;         // +0x1C
+    short            numBlurredLists;         // +0x1E
+    short            numWaterLists;         // +0x20
+    short            numReflectedLists;         // +0x22
+    CMeshGroupList  *groupLists;            // +0x24
+    CMeshGroupList  *blurredLists;            // +0x28
+    CMeshGroupList  *waterLists;            // +0x2C
+    CMeshGroupList  *reflectedLists;            // +0x30
+    short            numSceneryKinds;     // +0x34
+    short            numPropKinds;     // +0x36
+    CSceneryKind       *sceneryKinds;        // +0x38
+    CSceneryKind       *propKinds;        // +0x3C
     char             pad40[4];
     char            *data44;            // +0x44
     char            *data48;            // +0x48
     char           **tablesA;           // +0x4C numTables entries (0 = none)
-    char          ***tablesB;           // +0x50 numTables tables of numMaterialsB entries
+    char          ***tablesB;           // +0x50 numTables tables of numPropKinds entries
     short            numTables;         // +0x54
     short            pad56;
     char            *data58;            // +0x58

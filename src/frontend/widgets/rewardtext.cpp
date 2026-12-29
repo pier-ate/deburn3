@@ -165,7 +165,7 @@ void CB3AwardTextComponent::Release()
     }
 }
 
-#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawPlain
 
 // CHudSprite::SetPromptText (0x5AA60), inline: sets up a text with effects, `height` high and at most `maxWidth` wide.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
@@ -180,7 +180,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->type = (char)type;
     view->whiteness = 0;
     view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
-    view->tableValue = krPromptSizeTable[sizeIndex];
+    view->letterWidth = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int corners = MeasurePromptText(&unit, view);
@@ -195,7 +195,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     size.y = sizeY;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
+        view->letterWidth *= ratio;
         widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
@@ -203,7 +203,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     PFN_FeSpriteDraw fn = 0;
     switch (type) {
     case 0:
-    case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
+    case 1: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
     }
     CVec2 offset = pivot * size;
     spr->pos = *pos - offset;

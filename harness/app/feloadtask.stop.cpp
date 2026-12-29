@@ -9,7 +9,7 @@
 #include "world/environment.h"
 #include "world/statictrack.h"
 #include "net/netsession.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_stFp)();

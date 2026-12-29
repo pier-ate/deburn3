@@ -10,17 +10,17 @@ Agent A_cg1. TUs from `build/wave1.json` "A_cg1". Flags `/O2 /Ob1 /G6 /GF /Gy /a
 |---|---|---|
 | `src/cg1/fs/statemachine.cpp` | **6/6** | F03 owner base: Init, Shutdown, Notify, FindState, OnLeave, OnEnter |
 | `src/cg1/movie/movie_002.cpp` | **1/1** | `CRenderTarget::CreateFromRasters` |
-| `src/cg1/movie/rendertarget.cpp` | 0/1 | `CRenderTarget::Create`: only the aligned frame differs |
-| `src/cg1/movie/packedtexture.cpp` | 2/3 | `CPackedTexture` GetMipChainSize and GetDataSize match; Fixup has an ESI/EDX swap |
+| `src/cg1/render2d/rendertarget.cpp` | 0/1 | `CRenderTarget::Create`: only the aligned frame differs |
+| `src/cg1/render2d/packedtexture.cpp` | 2/3 | `CPackedTexture` GetMipChainSize and GetDataSize match; Fixup has an ESI/EDX swap |
 | `src/cg1/movie/movie_003.cpp` | 0/1 | `CPackedTexture::Unfixup`: the D3D callee convention (ECX) can't be reproduced |
 | `src/cg1/string/unicode.cpp` | 1/3 | `UnicodeToUtf8` matches; the two decoders differ only in register allocation |
 | `src/cg1/string/wstring.cpp` | 2/7 | WStrCat and WStrFormat match; the rest are convention or register issues |
 | `src/cg1/timer/timer.cpp` | 1/2 | `CFrameTimer::Init` matches; Update is a first draft |
 
-These weren't started (the session ran out): movie/viewfrustum, movie/xmvmovie, online_003/004/005/006/008/009,
+These weren't started (the session ran out): render2d/viewfrustum, movie/xmvmovie, online_003/004/005/006/008/009,
 C_vt_003AC7CC, render2d_002/003, valuedb/cgsid, timer/raceclock, geometry, pad, filedevice and savedevice.
 Leads for the next agent:
-- **movie/viewfrustum** (`0x1C8F70`, this/src=EAX, dst=ECX): copies two vec4 rows (src+0x94/+0xA8) and
+- **render2d/viewfrustum** (`0x1C8F70`, this/src=EAX, dst=ECX): copies two vec4 rows (src+0x94/+0xA8) and
   transposes four 0x14-stride rows (src+0xBC…0xF8) into a 4x4 at dst+0x20. Its frame is 16-aligned,
   with CVec4 temporaries.
 - **movie/xmvmovie** (`0x1C9480`): XMV decoder close plus an inlined `D3DResource_Release` on two textures.
@@ -142,12 +142,12 @@ or is an out-of-line copy of a header virtual. My driver carries stand-ins for b
 0x001B42E0,CStateMachine::OnEnter,func,"thiscall ret 8",matched,src/cg1/fs/statemachine.cpp,"F03 slot 5; msg 3 (a=prev)"
 0x000146E0,CStateMachine::SetState,func,"this=stack id=stack arg=edi ret 0xC",likely,disasm,
 0x004AE1E0,g_stateClock,data,,likely,disasm,"clock passed to every F03 Init; +0x20 float time"
-0x001C8C10,CRenderTarget::Create,func,"this=esi w=ebx h=edi depth=stack ret 4",guess,src/cg1/movie/rendertarget.cpp,"RW camera + raster + z-raster"
+0x001C8C10,CRenderTarget::Create,func,"this=esi w=ebx h=edi depth=stack ret 4",guess,src/cg1/render2d/rendertarget.cpp,"RW camera + raster + z-raster"
 0x001C8CF0,CRenderTarget::CreateFromRasters,func,"this=esi raster=edi z=ebx",matched,src/cg1/movie/movie_002.cpp,
 0x001C8DA0,CPackedTexture::Unfixup,func,"this=edi",guess,src/cg1/movie/movie_003.cpp,"addresses -> offsets"
-0x001C8E20,CPackedTexture::Fixup,func,"this=ecx",guess,src/cg1/movie/packedtexture.cpp,"offsets -> addresses via D3DResource::Register"
-0x001C8E90,CPackedTexture::GetMipChainSize,func,"this=ecx",matched,src/cg1/movie/packedtexture.cpp,"P8 / DXT1 / DXTn sizes"
-0x001C8F20,CPackedTexture::GetDataSize,func,"this=edi",matched,src/cg1/movie/packedtexture.cpp,
+0x001C8E20,CPackedTexture::Fixup,func,"this=ecx",guess,src/cg1/render2d/packedtexture.cpp,"offsets -> addresses via D3DResource::Register"
+0x001C8E90,CPackedTexture::GetMipChainSize,func,"this=ecx",matched,src/cg1/render2d/packedtexture.cpp,"P8 / DXT1 / DXTn sizes"
+0x001C8F20,CPackedTexture::GetDataSize,func,"this=edi",matched,src/cg1/render2d/packedtexture.cpp,
 0x001B2B90,UnicodeToUtf8,func,"src=eax dst=ecx size=stack",matched,src/cg1/string/unicode.cpp,"ConvertUTF-style"
 0x001B2C60,Utf8ToUnicode,func,"dst=eax src=edx size=stack",guess,src/cg1/string/unicode.cpp,"100 callers"
 0x001B2CE0,Utf8ToUnicodeChecked,func,"dst=eax src=edx size=stack",guess,src/cg1/string/unicode.cpp,"returns ConversionResult"

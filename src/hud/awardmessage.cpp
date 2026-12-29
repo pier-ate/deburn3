@@ -107,19 +107,19 @@ inline float UnplacedConstants112(float r) { return r * krSpiralTurnsX + r * krS
 
 // Must stay: with it the callers' static floats are set at the first call, as in the game, and not at compile time.
 static inline float StaticInit(float v) { return v; }
-void StrikePipDrawNear(CHudSprite *spr, void *vctx);
-void StrikePipDrawFar(CHudSprite *spr, void *vctx);
+void DrawAwardIconRow(CHudSprite *spr, void *vctx);
+void DrawAwardIconTrail(CHudSprite *spr, void *vctx);
 
-// FUNCTION: 0x00054cb0 ?Setup@CStrikePip@@QAEXPBUCVec2@@HH_N@Z
+// FUNCTION: 0x00054cb0 ?Setup@CAwardIcon@@QAEXPBUCVec2@@HH_N@Z
 // Sets up the award's icon, 72 x 72 around `origin`: numIcons icons in a row, or with 0 one icon with a trail.
-void CStrikePip::Setup(const CVec2 *origin, int numIcons, int iconTexture, bool crossedOut)
+void CAwardIcon::Setup(const CVec2 *origin, int numIcons, int iconTexture, bool crossedOut)
 {
     CVec2 box(krPipSize, krPipSize);
     texture = (CTexture *)iconTexture;
     time = 0.0f;
     count = numIcons;
     struckOut = crossedOut;
-    HudDrawFn fn = numIcons > 0 ? StrikePipDrawNear : StrikePipDrawFar;
+    HudDrawFn fn = numIcons > 0 ? DrawAwardIconRow : DrawAwardIconTrail;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -138,7 +138,7 @@ void CStrikePip::Setup(const CVec2 *origin, int numIcons, int iconTexture, bool 
 // copies comes in from both sides, then the icon itself and one more copy that grows while it fades; at the end the
 // "HUD_Strikeout" icon over it, if the award is struck out (no award of the game is). All this takes 0.525 s (krIconPipPeriod):
 // ctx->time is a share of 1.5 s, and `t` below counts in units of 0.525 s.
-void StrikePipDrawFar(CHudSprite *spr, void *vctx)
+void DrawAwardIconTrail(CHudSprite *spr, void *vctx)
 {
     // ONLY-MATCHING: every literal of the function has a name here, and the names must stay inside the function.
     static const float kPipFull = 1.0f;
@@ -156,7 +156,7 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
     static const float kPipIconTime = 0.95f;        // from here on the finishing icon is drawn
     static float sideA = StaticInit(-kPipSideA);
     static float sideB = StaticInit(kPipSideB);
-    CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
+    CAwardIconCtx *ctx = (CAwardIconCtx *)vctx;
     Set2DTexture(ctx->tex);
     CVec2 uv[2];
     uv[1].x = kPipFull;
@@ -215,10 +215,10 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 // Draw callback of an icon with count > 0 (ctx = the sprite's +0x20 block): the icon `count` times in a row, each half a width
 // from the next. They come in one after the other from the left: each shrinks from 2.5 times its size, turns once about its upright
 // axis and fades in. ctx->time and the times here are shares of 1.5 s, so that takes 0.375 s, and the next one starts after 0.28 s.
-void StrikePipDrawNear(CHudSprite *spr, void *vctx)
+void DrawAwardIconRow(CHudSprite *spr, void *vctx)
 {
     static float step = StaticInit(0.1875f);
-    CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
+    CAwardIconCtx *ctx = (CAwardIconCtx *)vctx;
     Set2DTexture(ctx->tex);
     CVec2 corners[2];
     CVec2 uv[2];
@@ -263,13 +263,13 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
 
 extern int            g_hudIconTextures[];     // 0x004608F0 (indexed by type)
 
-// The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CStrikeText's timer and scale).
-struct CStrikeTextCtx
+// The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CAwardText's timer and scale).
+struct CAwardTextCtx
 {
     CFont *font;                        // +0x00
     const unsigned short *text;         // +0x04
     float  invWidth;                    // +0x08
-    float  timer;                       // +0x0C
+    float  flash;                       // +0x0C
     float  scale;                       // +0x10
 };
 
@@ -279,7 +279,7 @@ struct CStrikeTextCtx
 void AwardScoreDraw(CHudSprite *vspr, void *vctx)
 {
     CFeSpriteDef *spr = (CFeSpriteDef *)vspr;
-    CStrikeTextCtx *ctx = (CStrikeTextCtx *)vctx;
+    CAwardTextCtx *ctx = (CAwardTextCtx *)vctx;
     int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
     if (!n)
         return;
@@ -312,7 +312,7 @@ void AwardScoreDraw(CHudSprite *vspr, void *vctx)
     col.x = 1.0f;
     col.y = 1.0f;
     col.z = 1.0f;
-    col.w = ctx->timer * col.w;
+    col.w = ctx->flash * col.w;
     Set2DMode(1);
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     Set2DMode(0);
@@ -390,7 +390,7 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
         CVec2 offset = *(CVec2 *)&icon->width * iconPlace;
         CVec2 centre = offset + icon->base;
         centre.x = centre.x + iconShift;
-        CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->iconPool);
+        CAwardIcon *pip = (CAwardIcon *)icon->dict->Alloc((int)root, icon->iconPool);
         icon->iconSprite = pip;
         pip->Setup(&centre, extra, iconTexture, struckOut);
         CHudSprite *iconSpr = (CHudSprite *)icon->iconSprite;
@@ -504,8 +504,8 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
     ((CFeSpriteDef *)spr)->SetupFontText(krScoreTextHeight, g_graphicsManager.m_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text, (PFN_FeSpriteDraw)AwardScoreDraw);
-    CStrikeText *t = (CStrikeText *)spr;
-    t->timer = 0.0f;
+    CAwardText *t = (CAwardText *)spr;
+    t->flash = 0.0f;
     t->scale = 1.0f;
 }
 
@@ -532,17 +532,17 @@ bool AwardMessageSpinIn(CB3HUDPrimaryMessageHandler *icon)
         angle = krSpinAngle * kSpinRiseRate;
         angle *= krSpinRiseTime - t;
     }
-    CStrikeSprite *front = (CStrikeSprite *)icon->titleSprite;
+    CAwardSprite *front = (CAwardSprite *)icon->titleSprite;
     front->progress = angle;
     float fade = kSpinFull;
     if (t < krSpinFadeTime)
         fade = t * kSpinFadeRate;
     CVec4 c;
-    front = (CStrikeSprite *)icon->titleSprite;
+    front = (CAwardSprite *)icon->titleSprite;
     c = front->colour;
     c.w = fade;
     front->colour = c;
-    CStrikeSprite *back = (CStrikeSprite *)icon->iconSprite;
+    CAwardSprite *back = (CAwardSprite *)icon->iconSprite;
     if (back) {
         float scale = kSpinFull;
         if (t < krPlateGrowTime)
@@ -558,14 +558,14 @@ bool AwardMessageSpinIn(CB3HUDPrimaryMessageHandler *icon)
         pos.x += sc.x;
         pos.y += sc.z;
     }
-    ((CStrikeSprite *)icon->titleSprite)->pos = pos;
+    ((CAwardSprite *)icon->titleSprite)->pos = pos;
     if (icon->score && t > krSpinScoreStart) {
         if (!icon->pointsSprite)
             icon->CreateScoreObject(icon->score);
         float f = kSpinFull;
         if (t < kSpinScoreEnd)
             f = (t - krSpinScoreStart) * kSpinRiseRate;
-        CStrikeSprite *text = (CStrikeSprite *)icon->pointsSprite;
+        CAwardSprite *text = (CAwardSprite *)icon->pointsSprite;
         c = text->colour;
         c.w = f;
         text->colour = c;
@@ -608,7 +608,7 @@ bool AwardMessageSquashOut(CB3HUDPrimaryMessageHandler *icon)
             if (ramp > 1.0f)
                 ramp = 1.0f;
         }
-        ((CStrikeSprite *)icon->titleSprite)->whiteness = (unsigned char)(int)(ramp * 255.99f);
+        ((CAwardSprite *)icon->titleSprite)->whiteness = (unsigned char)(int)(ramp * 255.99f);
         if (krSquashFrom + krSquashStretchTime > d)
             scale.y = (krBurstTotal - d) * 4.5f + krSquashHeightEnd;
         else
@@ -616,14 +616,14 @@ bool AwardMessageSquashOut(CB3HUDPrimaryMessageHandler *icon)
         size = CVec2(icon->width * scale.x, icon->height * scale.y);
         CVec2 half = size * 0.5f;
         CVec2 pos = icon->base - half;
-        ((CStrikeSprite *)icon->titleSprite)->pos = pos;
-        ((CStrikeSprite *)icon->titleSprite)->size = size;
+        ((CAwardSprite *)icon->titleSprite)->pos = pos;
+        ((CAwardSprite *)icon->titleSprite)->size = size;
         if (icon->iconSprite) {
             size = CVec2(icon->extent.x * scale.x, icon->extent.y * scale.y);
             CVec2 half2 = size * 0.5f;
             CVec2 pos2 = icon->center - half2;
-            ((CStrikeSprite *)icon->iconSprite)->pos = pos2;
-            ((CStrikeSprite *)icon->iconSprite)->size = size;
+            ((CAwardSprite *)icon->iconSprite)->pos = pos2;
+            ((CAwardSprite *)icon->iconSprite)->size = size;
         }
     }
     if (icon->pointsSprite) {
@@ -636,13 +636,13 @@ bool AwardMessageSquashOut(CB3HUDPrimaryMessageHandler *icon)
             flash = 1.0f - share;
             scale = share * 2.0f + 1.0f;
         }
-        CStrikeText *text = (CStrikeText *)icon->pointsSprite;
+        CAwardText *text = (CAwardText *)icon->pointsSprite;
         text->scale = scale;
-        text->timer = flash;
+        text->flash = flash;
         if (d > krScoreOutEnd) {
             float end = krScoreOutEnd + 0.25f;
             if (end > d) {
-                CStrikeSprite *spr = (CStrikeSprite *)icon->pointsSprite;
+                CAwardSprite *spr = (CAwardSprite *)icon->pointsSprite;
                 c = spr->colour;
                 c.w = (end - d) * 4.0f;
                 spr->colour = c;
@@ -673,9 +673,9 @@ bool AwardMessageBurstOut(CB3HUDPrimaryMessageHandler *icon)
         size = *(CVec2 *)&icon->width * scale;
         CVec2 half = size * 0.5f;
         CVec2 pos = icon->base - half;
-        ((CStrikeSprite *)icon->titleSprite)->pos = pos;
-        ((CStrikeSprite *)icon->titleSprite)->size = size;
-        CStrikeSprite *front = (CStrikeSprite *)icon->titleSprite;
+        ((CAwardSprite *)icon->titleSprite)->pos = pos;
+        ((CAwardSprite *)icon->titleSprite)->size = size;
+        CAwardSprite *front = (CAwardSprite *)icon->titleSprite;
         c = front->colour;
         c.w = fade;
         front->colour = c;
@@ -683,9 +683,9 @@ bool AwardMessageBurstOut(CB3HUDPrimaryMessageHandler *icon)
             size = icon->extent * scale;
             CVec2 half2 = size * 0.5f;
             CVec2 pos2 = icon->center - half2;
-            ((CStrikeSprite *)icon->iconSprite)->pos = pos2;
-            ((CStrikeSprite *)icon->iconSprite)->size = size;
-            CStrikeSprite *back = (CStrikeSprite *)icon->iconSprite;
+            ((CAwardSprite *)icon->iconSprite)->pos = pos2;
+            ((CAwardSprite *)icon->iconSprite)->size = size;
+            CAwardSprite *back = (CAwardSprite *)icon->iconSprite;
             c = back->colour;
             c.w = fade;
             back->colour = c;
@@ -701,13 +701,13 @@ bool AwardMessageBurstOut(CB3HUDPrimaryMessageHandler *icon)
             flash = 1.0f - share;
             scale = share * 2.0f + 1.0f;
         }
-        CStrikeText *text = (CStrikeText *)icon->pointsSprite;
+        CAwardText *text = (CAwardText *)icon->pointsSprite;
         text->scale = scale;
-        text->timer = flash;
+        text->flash = flash;
         if (d > krScoreOutEnd) {
             float end = krScoreOutEnd + 0.25f;
             if (end > d) {
-                CStrikeSprite *spr = (CStrikeSprite *)icon->pointsSprite;
+                CAwardSprite *spr = (CAwardSprite *)icon->pointsSprite;
                 c = spr->colour;
                 c.w = (end - d) * 4.0f;
                 spr->colour = c;
@@ -730,7 +730,7 @@ bool AwardMessageSlideIn(CB3HUDPrimaryMessageHandler *icon)
     CVec4 c;
     float t = icon->time;
     if (icon->iconSprite) {
-        CStrikeSprite *back = (CStrikeSprite *)icon->iconSprite;
+        CAwardSprite *back = (CAwardSprite *)icon->iconSprite;
         back->time = 1.0f;
         float alpha = 1.0f;
         float scale = 1.0f;
@@ -743,27 +743,27 @@ bool AwardMessageSlideIn(CB3HUDPrimaryMessageHandler *icon)
                 scale = slope * (t - krPopInEnd) + 1.5f;
             }
         }
-        back = (CStrikeSprite *)icon->iconSprite;
+        back = (CAwardSprite *)icon->iconSprite;
         c = back->colour;
         c.w = alpha;
         back->colour = c;
         CVec2 size = icon->extent * scale;
         CVec2 half = size * 0.5f;
         CVec2 pos = icon->center - half;
-        ((CStrikeSprite *)icon->iconSprite)->pos = pos;
-        ((CStrikeSprite *)icon->iconSprite)->size = size;
+        ((CAwardSprite *)icon->iconSprite)->pos = pos;
+        ((CAwardSprite *)icon->iconSprite)->size = size;
     }
     float fade = 1.0f;
     if (t < kTwentieth)
         fade = t * 20.0f;       // must be a literal, not kTwenty
-    CStrikeSprite *front = (CStrikeSprite *)icon->titleSprite;
+    CAwardSprite *front = (CAwardSprite *)icon->titleSprite;
     c = front->colour;
     c.w = fade;
     front->colour = c;
     float grow = 1.0f;
     if (t < 0.75f)
         grow = t * 1.3333334f;
-    ((CStrikeSprite *)icon->titleSprite)->progress = grow;
+    ((CAwardSprite *)icon->titleSprite)->progress = grow;
     if (t >= krPlateEnd)
         return false;
     return true;
@@ -774,17 +774,17 @@ bool AwardMessageSlideIn(CB3HUDPrimaryMessageHandler *icon)
 // fades out from 0.25 to 0.65 s.
 bool AwardMessageFadeOut(CB3HUDPrimaryMessageHandler *icon)
 {
-    CStrikeSprite *spr = (CStrikeSprite *)icon->titleSprite;
+    CAwardSprite *spr = (CAwardSprite *)icon->titleSprite;
     float t = icon->time - icon->duration;
     if (spr->type != PROMPTTYPE_DISSOLVING) {
         spr->type = PROMPTTYPE_DISSOLVING;
         spr->progress = 1.0f;
         __m128 keep = _mm_load_ps(&spr->colour.x);      // a self-copy of the colour: only an explicit load/store
         _mm_store_ps(&spr->colour.x, keep);             // keeps its place after the stores above
-        spr->draw = StrikeSpriteDraw;
+        spr->draw = PromptDrawDissolving;
     }
     spr->progress = 1.0f - t;
-    CStrikeSprite *back = (CStrikeSprite *)icon->iconSprite;
+    CAwardSprite *back = (CAwardSprite *)icon->iconSprite;
     if (back && t > krFadeOutBackStart) {
         if (t < 0.65f) {
             CVec4 c;

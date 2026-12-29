@@ -55,8 +55,8 @@ address,size,file,name,confidence,evidence
 0x001DAC40,36,src/badevice.c,RwEngineRegisterPlugin,exact,name known from RenderWare 3.7
 0x001DAC70,114,src/badevice.c,RwEngineStop,exact,"name known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
 0x001DACF0,195,src/badevice.c,RwEngineStart,exact,"name known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
-0x001DADC0,91,src/badevice.c,RwEngineClose,exact,"name known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw); RwEngineFunc_1DADC0 in config/symbols.csv"
-0x001DAE20,49,src/badevice.c,RwEngineTerm,exact,name known from RenderWare 3.7; RwEngineFunc_1DAE20 in config/symbols.csv
+0x001DADC0,91,src/badevice.c,RwEngineClose,exact,"name known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
+0x001DAE20,49,src/badevice.c,RwEngineTerm,exact,name known from RenderWare 3.7
 0x001DAE60,560,src/badevice.c,_rwRegisterCorePlugins,guess,"name made up from the role or public knowledge; not known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
 0x001DB090,191,src/badevice.c,_rwDeviceOpen,guess,"name made up from the role or public knowledge; not known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
 0x001DB150,170,src/badevice.c,RwEngineOpen,exact,"name known from RenderWare 3.7; public API; identified from its callers in the game and its body (docs/research/pc-port.md, port/rw)"
@@ -104,7 +104,7 @@ address,size,file,name,confidence,evidence
 0x001DD220,93,src/baframe.c,RwFrameUpdateObjects,exact,name known from RenderWare 3.7
 0x001DD280,31,src/baframe.c,RwFrameGetLTM,exact,name known from RenderWare 3.7
 0x001DD2A0,105,src/baframe.c,RwFrameRemoveChild,exact,name known from RenderWare 3.7
-0x001DD310,25,src/baframe.c,RwFrameSetStaticPluginsSize,guess,name made up from the role or public knowledge; not known from RenderWare 3.7; RwEngineFunc_1DD310 in config/symbols.csv
+0x001DD310,25,src/baframe.c,RwFrameSetStaticPluginsSize,guess,name made up from the role or public knowledge; not known from RenderWare 3.7
 0x001DD330,98,src/baframe.c,_rwFrameDeInit,guess,name made up from the role or public knowledge; not known from RenderWare 3.7
 0x001DD3A0,40,src/baframe.c,RwFrameDestroy,exact,name known from RenderWare 3.7
 0x001DD3D0,80,driver/xbox/xbdevice.c,getFormatDepth,guess,name made up from the role or public knowledge; not known from RenderWare 3.7
@@ -412,7 +412,7 @@ address,size,file,name,confidence,evidence
 0x001ED140,89,world/baworld.c,RpWorldForAllWorldSectors,exact,name known from RenderWare 3.7
 0x001ED1A0,39,world/baworld.c,RpWorldRegisterPlugin,exact,name known from RenderWare 3.7
 0x001ED1D0,34,world/baworld.c,RpWorldRegisterPluginStream,exact,name known from RenderWare 3.7
-0x001ED200,235,world/baworld.c,RpWorldPluginAttach,exact,name known from RenderWare 3.7; RwEngineFunc_1ED200 in config/symbols.csv
+0x001ED200,235,world/baworld.c,RpWorldPluginAttach,exact,name known from RenderWare 3.7
 0x001ED2F0,118,world/baworld.c,RpWorldSectorGetWorld,exact,name known from RenderWare 3.7
 0x001ED370,60,world/baclump.c,_rpReadAtomicRights,exact,name known from RenderWare 3.7
 0x001ED3B0,27,world/baclump.c,_rpSizeAtomicRights,exact,name known from RenderWare 3.7

@@ -31,7 +31,7 @@ struct CGt2dFrame
 };
 
 struct CFeSpriteDef;
-void FeFreeRootSprite(CFeSpriteDef *node);  // 0x001C1610 (node=EAX)
+void FeFreeNode(CFeSpriteDef *node);  // 0x001C1610 (node=EAX)
 
 // The owner of a root node (+0x14): 0x1C17A0 saves the node's rectangle and places its children in it.
 struct CGt2dScene

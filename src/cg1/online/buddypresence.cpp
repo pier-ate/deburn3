@@ -3,7 +3,7 @@
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
 #include <string.h>
-#include "cg1/peerjoin.h"
+#include "cg1/networkheadset.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x001be940

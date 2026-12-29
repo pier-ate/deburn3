@@ -36,7 +36,7 @@ int BuddyApiRemoveFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT c
 { g_plEsc[5] = n; g_plEsc[6] = u; g_plSink[10] = (int)r + 13 + (int)cb; g_plClob(); return g_plSink[10]; }
 int BuddyApiFindUser(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_plEsc[5] = n; g_plEsc[6] = u; g_plSink[10] = (int)r + 17 + (int)cb; g_plClob(); return g_plSink[10]; }
-void BuddyApiSetFlags(BuddyApiRefT *r, const char *n, int flags) { g_plEsc[5] = n; g_plSink[12] = (int)r + flags; g_plClob(); }
+void BuddyApiClearMarks(BuddyApiRefT *r, const char *n, int flags) { g_plEsc[5] = n; g_plSink[12] = (int)r + flags; g_plClob(); }
 int BuddyApiRemove(BuddyApiRefT *r, const char *n) { g_plEsc[5] = n; g_plSink[12] = (int)r; g_plClob(); return g_plSink[10]; }
 int __cdecl _stricmp(const char *a, const char *b) { g_plEsc[7] = (void *)a; g_plEsc[7] = (void *)b; g_plClob(); return *a - *b; }
 }
@@ -48,7 +48,7 @@ PIN_FUNC(BuddyRosterIsFriend);
 PIN_FUNC(BuddyRosterIsSameProduct);
 PIN_FUNC(BuddyApiRemoveFriend);
 PIN_FUNC(BuddyApiFindUser);
-PIN_FUNC(BuddyApiSetFlags);
+PIN_FUNC(BuddyApiClearMarks);
 PIN_FUNC(BuddyApiRemove);
 PIN_FUNC(_stricmp);
 void BuddyRemoveCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_plClob(); g_plSink[13] = error; }
@@ -121,7 +121,7 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
         bool *out = &inGame;
         *out = BuddyRosterIsTemp(entry) == 1;
         if (inGame) {
-            BuddyApiSetFlags(m_ref, name, 2);
+            BuddyApiClearMarks(m_ref, name, 2);
             int result = BuddyTranslateError(BuddyApiRemove(m_ref, name));
             if (m_removeDone) {
                 m_removeDone(result == 0, m_removeUser);

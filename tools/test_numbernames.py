@@ -44,8 +44,10 @@ new("g_sfx.Play(b, 0xB701A7E2A9E00000ui64, 1.0f);\nconst CgsID kA = 0xB701A7E2A9
     "g_sfx.Play(b, SOUND_SELECT, 1.0f);\nconst CgsID kA = 0xB701A7E2A9E00000ui64;  // 0x0039CB28\nflow->SetState(kMenuStateGame, 0);")
 
 # members; a file without the header keeps its number
-new("if (g_feFade.m_phase == 2 || m_phase == 2) g_feFade.m_phase = 1;", "if (g_feFade.m_phase == CFeFade::PHASE_FADE_IN || m_phase == 2) g_feFade.m_phase = CFeFade::PHASE_END;")
-new("switch (g_feFade.m_phase) {\ncase 0:\n    switch (x) { case 1: y(); }\ncase 1: case 9:\n}", "switch (g_feFade.m_phase) {\ncase CFeFade::PHASE_START:\n    switch (x) { case 1: y(); }\ncase CFeFade::PHASE_END: case 9:\n}")
+new("if (g_frontEndShared.m_phase == 2 || m_phase == 2) g_frontEndShared.m_phase = 1;",
+    "if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_FADE_IN || m_phase == 2) g_frontEndShared.m_phase = CFrontEndShared::PHASE_END;")
+new("switch (g_frontEndShared.m_phase) {\ncase 0:\n    switch (x) { case 1: y(); }\ncase 1: case 9:\n}",
+    "switch (g_frontEndShared.m_phase) {\ncase CFrontEndShared::PHASE_START:\n    switch (x) { case 1: y(); }\ncase CFrontEndShared::PHASE_END: case 9:\n}")
 new("if (c->m_driverKind == 1 && t->m_car->m_driverKind != 0 && m_driverKind == 1) g.m_driverKind = 1.0f;",
     "if (c->m_driverKind == DRIVERKIND_LOCAL && t->m_car->m_driverKind != DRIVERKIND_NONE && m_driverKind == DRIVERKIND_LOCAL) g.m_driverKind = 1.0f;")
 new("x = mode->GetOnlineGameModeType() == 5 ? 1 : 0;", "x = mode->GetOnlineGameModeType() == ONLINETYPE_X ? 1 : 0;")

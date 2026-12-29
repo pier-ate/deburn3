@@ -44,14 +44,14 @@ const float krNearContactSq = 256.0f;
 #include "gamemodes/offlinemodes.h"
 #include "vehicle/collidingbody.h"
 #include "vehicle/playercar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "vehicle/snapshotbuffer.h"
 #include "vehicle/carentity.h"
 #include "world/eventmarkers.h"         // CStartPlace
 #include "vehicle/crashdirector.h"
 #include "world/trafficlight.h"
 #include "gamemodes/onlinemodeglobals.h"
-#include "physics/carphyscallees.h"
+#include "physics/cardamage.h"
 #include "game/b3game.h"
 
 // The file's own constants, in the original's order; keep the names. Both tables go by CEntitySlot::Category. The first:
@@ -65,11 +65,11 @@ inline float UnplacedConstants371(float r) { return r * krContactSlack; }
 
 #include "physics/impactbody.h"
 
-// FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
-HEADER_INLINE(bool CEntitySlot::IsCar() const)
+// FUNCTION: 0x0010fb20 ?IsBody@CEntitySlot@@QBE_NXZ
+HEADER_INLINE(bool CEntitySlot::IsBody() const)
 
-// FUNCTION: 0x0010fb50 ?IsPlainCar@CEntitySlot@@QBE_NXZ
-HEADER_INLINE(bool CEntitySlot::IsPlainCar() const)
+// FUNCTION: 0x0010fb50 ?IsCar@CEntitySlot@@QBE_NXZ
+HEADER_INLINE(bool CEntitySlot::IsCar() const)
 
 // FUNCTION: 0x0010fb70 ?GetShape@CEntitySlot@@QBEPAUCDebugShape@@XZ
 CDebugShape *CEntitySlot::GetShape() const
@@ -78,7 +78,7 @@ CDebugShape *CEntitySlot::GetShape() const
     if (type == SLOTTYPE_TRAFFIC) {
         if (obj->body)
             return &obj->body->shape;
-    } else if (IsCar()) {
+    } else if (IsBody()) {
         shape = obj->shape;
     }
     return shape;
@@ -263,7 +263,7 @@ struct SPropRecord { unsigned short m_id; unsigned char m_type; unsigned char pa
 // The net racer slots at 0x0074A7C0 (right after the AI drivers, g_raceState.aiDrivers[5]), counted by g_raceState+0x44.
 #define NetRacerSlots() ((CNetRacerSlot *)&g_raceState.aiDrivers[5])
 extern int g_physicsMonitorIds[28];                 // 0x003EBDCC (image: all -1)
-#define NetClockSinceBaseInline(i) (g_physicsMonitorIds[(i) - 3])  // i counts from 0x003EBDC0
+#define PhysicsMonitorId(i) (g_physicsMonitorIds[(i) - 3])  // i counts from 0x003EBDC0
 bool PrepareVehiclePhysics(CVehicle *car);                // 0x00122710 (src/traffic/carbody.cpp)
 
 static __forceinline void Clear6(int *p)
@@ -293,62 +293,62 @@ bool ResetEntityTable(CVehicleBank *bank)
 {
     EntityTableAlign16();
     // Monitor numbers that are still -1 become 0 (what is left of a performance monitor that the retail game does not have).
-    if (NetClockSinceBaseInline(3) == -1)
-        NetClockSinceBaseInline(3) = 0;
-    if (NetClockSinceBaseInline(5) == -1)
-        NetClockSinceBaseInline(5) = 0;
-    if (NetClockSinceBaseInline(4) == -1)
-        NetClockSinceBaseInline(4) = 0;
-    if (NetClockSinceBaseInline(6) == -1)
-        NetClockSinceBaseInline(6) = 0;
-    if (NetClockSinceBaseInline(7) == -1)
-        NetClockSinceBaseInline(7) = 0;
-    if (NetClockSinceBaseInline(30) == -1)
-        NetClockSinceBaseInline(30) = 0;
-    if (NetClockSinceBaseInline(18) == -1)
-        NetClockSinceBaseInline(18) = 0;
-    if (NetClockSinceBaseInline(20) == -1)
-        NetClockSinceBaseInline(20) = 0;
-    if (NetClockSinceBaseInline(8) == -1)
-        NetClockSinceBaseInline(8) = 0;
-    if (NetClockSinceBaseInline(19) == -1)
-        NetClockSinceBaseInline(19) = 0;
-    if (NetClockSinceBaseInline(21) == -1)
-        NetClockSinceBaseInline(21) = 0;
-    if (NetClockSinceBaseInline(9) == -1)
-        NetClockSinceBaseInline(9) = 0;
-    if (NetClockSinceBaseInline(13) == -1)
-        NetClockSinceBaseInline(13) = 0;
-    if (NetClockSinceBaseInline(14) == -1)
-        NetClockSinceBaseInline(14) = 0;
-    if (NetClockSinceBaseInline(15) == -1)
-        NetClockSinceBaseInline(15) = 0;
-    if (NetClockSinceBaseInline(17) == -1)
-        NetClockSinceBaseInline(17) = 0;
-    if (NetClockSinceBaseInline(16) == -1)
-        NetClockSinceBaseInline(16) = 0;
-    if (NetClockSinceBaseInline(10) == -1)
-        NetClockSinceBaseInline(10) = 0;
-    if (NetClockSinceBaseInline(11) == -1)
-        NetClockSinceBaseInline(11) = 0;
-    if (NetClockSinceBaseInline(12) == -1)
-        NetClockSinceBaseInline(12) = 0;
-    if (NetClockSinceBaseInline(25) == -1)
-        NetClockSinceBaseInline(25) = 0;
-    if (NetClockSinceBaseInline(22) == -1)
-        NetClockSinceBaseInline(22) = 0;
-    if (NetClockSinceBaseInline(23) == -1)
-        NetClockSinceBaseInline(23) = 0;
-    if (NetClockSinceBaseInline(24) == -1)
-        NetClockSinceBaseInline(24) = 0;
-    if (NetClockSinceBaseInline(26) == -1)
-        NetClockSinceBaseInline(26) = 0;
-    if (NetClockSinceBaseInline(29) == -1)
-        NetClockSinceBaseInline(29) = 0;
-    if (NetClockSinceBaseInline(27) == -1)
-        NetClockSinceBaseInline(27) = 0;
-    if (NetClockSinceBaseInline(28) == -1)
-        NetClockSinceBaseInline(28) = 0;
+    if (PhysicsMonitorId(3) == -1)
+        PhysicsMonitorId(3) = 0;
+    if (PhysicsMonitorId(5) == -1)
+        PhysicsMonitorId(5) = 0;
+    if (PhysicsMonitorId(4) == -1)
+        PhysicsMonitorId(4) = 0;
+    if (PhysicsMonitorId(6) == -1)
+        PhysicsMonitorId(6) = 0;
+    if (PhysicsMonitorId(7) == -1)
+        PhysicsMonitorId(7) = 0;
+    if (PhysicsMonitorId(30) == -1)
+        PhysicsMonitorId(30) = 0;
+    if (PhysicsMonitorId(18) == -1)
+        PhysicsMonitorId(18) = 0;
+    if (PhysicsMonitorId(20) == -1)
+        PhysicsMonitorId(20) = 0;
+    if (PhysicsMonitorId(8) == -1)
+        PhysicsMonitorId(8) = 0;
+    if (PhysicsMonitorId(19) == -1)
+        PhysicsMonitorId(19) = 0;
+    if (PhysicsMonitorId(21) == -1)
+        PhysicsMonitorId(21) = 0;
+    if (PhysicsMonitorId(9) == -1)
+        PhysicsMonitorId(9) = 0;
+    if (PhysicsMonitorId(13) == -1)
+        PhysicsMonitorId(13) = 0;
+    if (PhysicsMonitorId(14) == -1)
+        PhysicsMonitorId(14) = 0;
+    if (PhysicsMonitorId(15) == -1)
+        PhysicsMonitorId(15) = 0;
+    if (PhysicsMonitorId(17) == -1)
+        PhysicsMonitorId(17) = 0;
+    if (PhysicsMonitorId(16) == -1)
+        PhysicsMonitorId(16) = 0;
+    if (PhysicsMonitorId(10) == -1)
+        PhysicsMonitorId(10) = 0;
+    if (PhysicsMonitorId(11) == -1)
+        PhysicsMonitorId(11) = 0;
+    if (PhysicsMonitorId(12) == -1)
+        PhysicsMonitorId(12) = 0;
+    if (PhysicsMonitorId(25) == -1)
+        PhysicsMonitorId(25) = 0;
+    if (PhysicsMonitorId(22) == -1)
+        PhysicsMonitorId(22) = 0;
+    if (PhysicsMonitorId(23) == -1)
+        PhysicsMonitorId(23) = 0;
+    if (PhysicsMonitorId(24) == -1)
+        PhysicsMonitorId(24) = 0;
+    if (PhysicsMonitorId(26) == -1)
+        PhysicsMonitorId(26) = 0;
+    if (PhysicsMonitorId(29) == -1)
+        PhysicsMonitorId(29) = 0;
+    if (PhysicsMonitorId(27) == -1)
+        PhysicsMonitorId(27) = 0;
+    if (PhysicsMonitorId(28) == -1)
+        PhysicsMonitorId(28) = 0;
     {
         int *p = (int *)((CVehicle *)bank->m_localCars)->m_wheelMounts;
         int n = 2;
@@ -926,7 +926,7 @@ CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRace
     }
     CEntitySlot *otherSlot = (CEntitySlot *) ((CB3TrafficVehicle *) other)->m_entitySlot;
     for (int i = 0; i < table->Count(); i++) {
-        if (table->slots[i].IsPlainCar()) {
+        if (table->slots[i].IsCar()) {
             if ((void *)(table->slots[i]).obj == (void *) racer) {
                 found = &table->slots[i];
                 break;
@@ -971,16 +971,6 @@ struct CHullPairBlock
     CVec4         point;                // +0x200
 };
 
-// The slot pair (entitycontacts.h CSlotContact) seen as the contact result; depth is the strength of the hit.
-struct CHitResult
-{
-    CVec4         point;                // +0x00
-    CVec4         normal;               // +0x10
-    float         depth;                // +0x20
-    char          pad24[0x2C - 0x24];
-    bool          hit;                  // +0x2C
-};
-
 // 0x0010ABC0 GenerateContacts (hullcollision.cpp), called with this file's view of its pair.
 struct CCollisionPair;
 bool GenerateContacts(CCollisionPair *pair);
@@ -1011,12 +1001,12 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
     if (slotB->type == SLOTTYPE_TRAFFIC) {
         if (slotB->obj->body)
             hull = &slotB->obj->body->shape;
-    } else if (slotB->IsCar()) {
+    } else if (slotB->IsBody()) {
         hull = slotB->obj->shape;
     }
     c.hullB = hull;
     c.flag = 1;
-    CHitResult *res = (CHitResult *)pair;
+    CSlotContact *res = (CSlotContact *)pair;
     res->hit = GenerateContactsCall(&c);
     if (!res->hit)
         return;
@@ -1045,9 +1035,9 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
     float strength = ContactImpulseBox(carB, carA, &res->point, &vel, &res->normal, g_looseTrafficRestitution, &force);
     if (strength > 0.0f) {
         carA->ApplyImpulse(force, res->point);
-        res->depth = strength;
+        res->strength = strength;
     } else {
-        res->depth = 0.0f;
+        res->strength = 0.0f;
     }
 }
 
@@ -1150,8 +1140,8 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
         if (Abs(pair->a->model->row[3].y - pair->b->model->row[3].y) > 2.0f)
             return;
     }
-    CHitResult *res = (CHitResult *)pair;
-    res->depth = 0.0f;
+    CSlotContact *res = (CSlotContact *)pair;
+    res->strength = 0.0f;
     CHullPairBlock c;
     c.matrixA = *car->m_matrix;
     c.invMatrixA = car->m_invMatrix;
@@ -1209,7 +1199,7 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
             CVec4 rel(_mm_sub_ps(vB.v, vA.v));
             float mph = Abs(rel.Dot(res->normal) * 2.2369363f);
             float speed = mph, limit;
-            res->depth = (((car->m_mass * 2.0f) * mph) * g_carTrafficDepthScale) * 0.5f;
+            res->strength = (((car->m_mass * 2.0f) * mph) * g_carTrafficDepthScale) * 0.5f;
             if (g_game.IsCrashMode()) {
                 speed = rel.Length() * 2.2369363f;
                 limit = car->m_crashResistance * g_carTrafficCrashMphRep;
@@ -1772,19 +1762,19 @@ bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
         return false;
     if (slotA->type == SLOTTYPE_PROP && slotB->type == slotA->type)
         return false;
-    if (slotA->IsCar() && OBJ(slotA)->m_atRest == 1 && slotB->IsCar() && OBJ(slotB)->m_atRest == 1)
+    if (slotA->IsBody() && OBJ(slotA)->m_atRest == 1 && slotB->IsBody() && OBJ(slotB)->m_atRest == 1)
         return false;
-    if (slotA->IsPlainCar() && (OBJ(slotA)->m_collisionOff & 4))
+    if (slotA->IsCar() && (OBJ(slotA)->m_collisionOff & 4))
         return false;
-    if (slotB->IsPlainCar() && (OBJ(slotB)->m_collisionOff & 4))
+    if (slotB->IsCar() && (OBJ(slotB)->m_collisionOff & 4))
         return false;
     if (slotA->type == SLOTTYPE_PROP && slotB->type == SLOTTYPE_TRAFFIC)
         return false;
     if (slotB->type == SLOTTYPE_PROP && slotA->type == SLOTTYPE_TRAFFIC)
         return false;
-    if (slotA->IsCar() && OBJ(slotA)->m_streamSection == -1)
+    if (slotA->IsBody() && OBJ(slotA)->m_streamSection == -1)
         return false;
-    if (slotB->IsCar() && OBJ(slotB)->m_streamSection == -1)
+    if (slotB->IsBody() && OBJ(slotB)->m_streamSection == -1)
         return false;
     return true;
 }
@@ -2064,7 +2054,7 @@ void __stdcall ClearCrashingBodies(CEntityTable *table, int racerIndex)
     if (mode->ClearUpCrash(racerIndex)) {
         for (int j = 0; j < table->Count(); j++) {
             CEntitySlot *slot = &table->slots[j];
-            if (table->slots[j].IsCar()) {
+            if (table->slots[j].IsBody()) {
                 CCarObject *car = slot->obj;
                 if (((CPlayerCar *)car)->m_racerIndex == racerIndex) {
                     if (slot->type == SLOTTYPE_WRECK || slot->type == SLOTTYPE_LOOSE_PROP || slot->type == SLOTTYPE_PART) {
@@ -2431,7 +2421,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     }
 }
 
-// IsCar and IsPlainCar (0x10FB20 / 0x10FB50) for the places in 0x111CD0 where they are expanded. They must take the slot,
+// IsBody and IsCar (0x10FB20 / 0x10FB50) for the places in 0x111CD0 where they are expanded. They must take the slot,
 // not its type.
 static __forceinline bool SlotIsCar(const CEntitySlot *s)
 {
@@ -2442,9 +2432,9 @@ static __forceinline bool SlotIsPlain(const CEntitySlot *s)
 {
     return s->type == SLOTTYPE_PLAYER_CAR || s->type == SLOTTYPE_AI_CAR || s->type == SLOTTYPE_NETWORK_CAR || s->type == SLOTTYPE_WRECK;
 }
-// IsCar where it must be a call (0x10FB20).
+// IsBody where it must be a call (0x10FB20).
 #pragma inline_depth(0)
-static __forceinline bool SlotIsCarCall(const CEntitySlot *s) { return s->IsCar(); }
+static __forceinline bool SlotIsCarCall(const CEntitySlot *s) { return s->IsBody(); }
 #pragma inline_depth()
 static __forceinline void SwapSlots(CSlotContact *c)
 {
@@ -2515,7 +2505,7 @@ void CSlotContact::CollideAndRespond(void *world)
     }
     if (!hit)
         return;
-    if (!SlotIsPlain(a) || !b->IsPlainCar())
+    if (!SlotIsPlain(a) || !b->IsCar())
         return;
     if (!OBJ(a)->m_crashed || !OBJ(b)->m_crashed)
         return;
@@ -2658,7 +2648,7 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
     for (int i = 0; i < BANK->m_numSlots; i++) {
         CEntitySlot *s = &BANK_SLOTS[i];
         char t = s->type;
-        if (s->IsCar()) {
+        if (s->IsBody()) {
             CVehicle *obj = OBJ(s);
             if ((!obj->m_atRest || t == SLOTTYPE_PART) && !s->dirty)
                 ((CBodySlots *)obj)->CollideWithWorld();

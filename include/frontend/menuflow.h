@@ -188,17 +188,17 @@ class CB3OnlineEndOfRaceState : public CState       // +0x178, size 0x30
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x6A7C0
 
-    void UpdateSessionScreen();         // 0x6A8F0 (this=EDI)
+    void UpdateFirstPage();         // 0x6A8F0 (this=EDI)
     void Tick();                        // 0x6ADE0 (this=EAX)
-    void AdvanceMode();                 // 0x6ADB0 (this=ESI)
-    unsigned __int64 StatusMaskA(CB3StageLogic *mode);  // 0x6B240 (this=EAX, mode=ESI; returns EDX:EAX)
-    unsigned __int64 StatusMaskB(CB3StageLogic *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
+    void OpenReplay();                 // 0x6ADB0 (this=ESI)
+    unsigned __int64 ButtonsAllAtOnce(CB3StageLogic *mode);  // 0x6B240 (this=EAX, mode=ESI; returns EDX:EAX)
+    unsigned __int64 ButtonsTakingTurns(CB3StageLogic *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
     void AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, bool turnBased); // 0x6A130 (this on the stack, ret 0xC)
-    void Enter0();                      // 0x6AAC0 (this=EDI)
-    void Enter1();                      // 0x6AC10 (this=EDI)
-    void OnButton(int result);          // 0x6AF90 (result=EAX, this=ECX)
-    void UpdateResultScreen();                  // 0x6A970 (this=EBX)
-    void OnResultButton(int result);    // 0x6AE80 (result=EAX, this=ECX)
+    void OpenFirstPage();                      // 0x6AAC0 (this=EDI)
+    void OpenSecondPage();                      // 0x6AC10 (this=EDI)
+    void OnSecondPageResult(int result);          // 0x6AF90 (result=EAX, this=ECX)
+    void UpdateSecondPage();                  // 0x6A970 (this=EBX)
+    void OnFirstPageResult(int result);    // 0x6AE80 (result=EAX, this=ECX)
     void AddRaceTimes(class CResultBoardBase *screen, bool turnBased);  // 0x6A480 (this on the stack, ret 0xC)
 
     enum                                // m_mode
@@ -556,14 +556,33 @@ public:
     int   m_pad20, m_pad24;
 };
 
-// The lobby of an online game the player made or joined: the players, their cars, the options and the start of the race. Its
-// members are in CLobbyFlowState (frontend/online/lobbyflow.h).
+// The lobby of an online game the player made or joined: the players, their cars, the options and the start of the race.
 class CB3OnlineLobbyState : public CState       // +0x590, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-private:
-    char m_data[0x8];
+
+    // m_openScreen.
+    enum
+    {
+        SCREEN_CAR,                     // the car choice
+        SCREEN_LOBBY,
+        SCREEN_GAME_OPTIONS,
+        SCREEN_MESSAGE,                 // why the game is gone
+        SCREEN_PLAYER,                  // a report on a player, or a player's statistics
+        SCREEN_PLAYER_5                 // the same; nobody sets it
+    };
+
+    // The results of the lobby page and of the screens opened from it (src/frontend/flow/gamelobby.cpp).
+    void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
+    void PlayerScreenResult(int result);    // 0x6E060 (result EAX, this on the stack, ret 4)
+    void PlayerScreenResult2(int result);   // also 0x6E060: does the same as PlayerScreenResult, but must stay a function of its own (OnMessage 0x6D4C0)
+    void ShowLobbyCar();                // 0x6DE50 (this on the stack, ret 4): shows the lobby car pick for the game's class
+    void ApplyCarResult(int result);    // 0x6D9C0 (this ESI, result EAX)
+    void HandleResult(int result);      // 0x6DAC0 (this EAX, result ECX): acts on a lobby screen result code (0..0x2C)
+
+    char m_openScreen;                  // +0x18
+    char m_pad19[7];
 };
 
 class CB3OnlineMenuState : public CState       // +0x5b0, size <= 0x20: online sub-screens
@@ -619,7 +638,7 @@ public:
 
     char m_name[0x32];                  // +0x18 the account's name (the gamertag), shown on the terms screen
     char m_password[0x32];              // +0x4A
-    int  m_message;                     // +0x7C (0x56781C) also the id of the lobby that was chosen
+    int  m_lobbyId;                     // +0x7C (0x56781C) also the id of the lobby that was chosen
     bool m_gamertagCopied;                          // +0x80 (0x567820) the gamertag was copied
     bool m_uploadResults;                          // +0x81 (0x567821)
     bool m_returnToLobby;                          // +0x82 (0x567822)
@@ -672,7 +691,7 @@ public:
     enum { ENTRY_CRASH, ENTRY_TEAM_CRUSH };
 
     char m_mode;                        // +0x18
-    char m_pick;                        // +0x19 the table to return to from the statistics
+    char m_returnMode;                        // +0x19 the table to return to from the statistics
     char m_data1A[0x6];
 };
 
@@ -691,12 +710,25 @@ public:
     char          m_date[0x12];         // +0xFE the message date
 };
 
+// The player's wishes for an online game: the values of the three rows of CB3OnlineOptimatchOptionsPage.
+struct SLobbyFilter
+{
+    int   language;                     // +0x00 one of the 11 values of the third row
+    short rankLimit;                    // +0x04 first value of the second row: 1..3 how far the rank may differ
+    short gameMode;                     // +0x06 value of the first row, 5 = any
+};
+
 class CB3OnlineOptimatchState : public CState       // +0x808, size <= 0x28: the filter for the list of online games
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-private:
-    char m_data[0x10];
+
+    enum { SCREEN_GAMES, SCREEN_FILTER };
+    enum { SEARCH_QUICK_MATCH = 1 };    // any game at once, without the filter
+
+    int          m_screen;              // +0x18 the screen that is up
+    int          m_searchMode;          // +0x1C SetState's argument
+    SLobbyFilter m_filter;              // +0x20 the filter screen edits it
 };
 
 class CB3OnlineCreateAccountState : public CState       // +0x830, size <= 0xf8: creating an EA online account
@@ -713,8 +745,8 @@ public:
     char m_parentEmail[0x40];           // +0xA4
     char m_country[3];                  // +0xE4 e.g. "us"
     char m_language[3];                 // +0xE7 e.g. "en"
-    char m_spamA;                       // +0xEA
-    char m_spamB;                       // +0xEB
+    char m_contactMe;                       // +0xEA
+    char m_shareInfo;                       // +0xEB
     char m_male;                        // +0xEC
     char m_termsAccepted;               // +0xED
     char m_pad_ee[2];

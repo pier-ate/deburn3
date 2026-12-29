@@ -185,7 +185,7 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case CFrontEndShared::RESULT_PLAYER_STATS:
-        state->m_pick = CB3OnlineRankingsState::MODE_TRACK_TABLE;
+        state->m_returnMode = CB3OnlineRankingsState::MODE_TRACK_TABLE;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
@@ -206,7 +206,7 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case CFrontEndShared::RESULT_PLAYER_STATS:
-        state->m_pick = CB3OnlineRankingsState::MODE_CRASH_TABLE;
+        state->m_returnMode = CB3OnlineRankingsState::MODE_CRASH_TABLE;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
@@ -227,7 +227,7 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case CFrontEndShared::RESULT_PLAYER_STATS:
-        state->m_pick = CB3OnlineRankingsState::MODE_TABLE;
+        state->m_returnMode = CB3OnlineRankingsState::MODE_TABLE;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
@@ -258,8 +258,8 @@ bool RankingsErrorResult(int result)
 bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 {
     if (result != CFrontEndShared::RESULT_FRIENDS_LIST) {
-        state->m_mode = state->m_pick;
-        switch (state->m_pick) {
+        state->m_mode = state->m_returnMode;
+        switch (state->m_returnMode) {
         case CB3OnlineRankingsState::MODE_CRASH_TABLE: {
             CgsID crashEvent = SelectionScreen()->m_crashEvent;
             switch (CrashMenuScreen()->m_list.pos) {

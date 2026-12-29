@@ -61,8 +61,8 @@ extern const float krHelpMidX = krMenuTotalWidth * 0.5f;                // 0x005
 extern const float krHelpBarBaseY = krLayoutSizeY - 80.0f;              // 0x00570848 400
 extern const float krHelpBarSizeX = krMenuTotalWidth - 32.0f;           // 0x0057087C 608
 const CVec2 kInvBarExtent(1.0f / krHelpBarSizeX, 1.0f / krHelpBoxHeight); // 0x00407300 0.00164474
-const float krIconScaleX = krHelpTextSlant;                                 // 0x005708C4 0.6: a factor of the letters' slant too
-const float krHelpSlideDuration = krFontScaleX;                         // 0x00570814 0.4 s: half of an amount's pulse
+const float krIconSlant = krHelpTextSlant;                                 // 0x005708C4 0.6: a factor of the letters' slant too
+const float krHelpHalfPulse = krFontScaleX;                         // 0x00570814 0.4 s: half of an amount's pulse
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants298(float r) { return r * krHelpIconGap + r * krHelpTextGap + r * krHelpBoxMargin + r * krHelpBarHeight + r * krFullScale; }
@@ -160,7 +160,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
     const CFontGlyph *g = g_graphicsManager.m_font->Find(*t);
     CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
     float baseline = spr->size.y + spr->pos.y;
-    float slant = krIconScaleX * scale->x * krHelpTextSlant;
+    float slant = krIconSlant * scale->x * krHelpTextSlant;
     CVec2 *c = g_2dCorners;
     unsigned n = 0;
     CVec2 texSize = g_graphicsManager.m_font->texSize;
@@ -676,9 +676,9 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *bar, float dt)
 
 // FUNCTION: 0x000ca8f0 ?UpdateFrame@CB3HelpBarComponent@@
 // Slot 0, the per-frame update. While the screen opens or closes the bar slides in and out. While it is shown an amount
-// pulses for 0.8 s after it was set (only during the aftermath of a crash event, g_crashSceneActive), the two amounts
-// slide to each other's label (SwapAmounts), and the help text scrolls or changes. `pos` must be one variable for the
-// whole function.
+// pulses for 0.8 s after it was set (only while g_crashSceneActive says that a crash event shows its opening flight or its
+// aftermath; amounts are set in the aftermath), the two amounts slide to each other's label (SwapAmounts), and the help text scrolls or
+// changes. `pos` must be one variable for the whole function.
 void CB3HelpBarComponent::UpdateFrame(int arg)
 {
     CVec2 pos;
@@ -689,7 +689,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
         if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
             return;
         // the pulse: an amount grows for the first half and shrinks for the second, around its middle
-        float half = krHelpSlideDuration;
+        float half = krHelpHalfPulse;
         CB3HelpBarComponent *bar = this;    // must go through a pointer
         for (int i = 0; i < 2; i++) {
             if (!bar->m_pulsing[i] || !g_crashSceneActive)
@@ -802,7 +802,7 @@ void CB3HelpBarComponent::Release()
     }
     g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = 0;
     if (m_root) {
-        FeFreeRootSprite(m_root);
+        FeFreeNode(m_root);
         m_root = 0;
     }
 }

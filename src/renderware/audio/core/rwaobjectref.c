@@ -164,7 +164,7 @@ RwaObjectRef *RwaObjectRefCreate(RwaObject *object, RwaInterface *interfaceDef, 
         defaults.mallocFn = NULL;
         defaults.pad08 = NULL;
         defaults.pad04 = NULL;
-        defaults.objectFlags = rwaOBJECTFLAGUSERWORD;
+        defaults.objectFlags = rwaOBJECTFLAGREFCOUNT;
         defaults.inPlace = NULL;
         params = &defaults;
     }

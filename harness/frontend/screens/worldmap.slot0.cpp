@@ -84,7 +84,7 @@ void CB3BackgroundComponent::Start(int mode)
 }
 void CB3BackgroundComponent::LayPattern() { ALIGN_NEED(); g_s0Clob(); g_s0Sink[25] = (int)this; g_s0Sink[26] = (int)this; }
 
-// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovieSound: this on the stack (ret 4).
 // esc77 (as flow/awards's stand-in): a later-created callee-saved local takes ESI, so `this` keeps EDI.
 void CB3FrontEnd::CloseMovie()
 {
@@ -96,7 +96,7 @@ void CB3FrontEnd::CloseMovie()
     g_s0Sink[28] = (int)this;
     g_s0Sink[45] = v;
 }
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s0Sink[29] = (int)this; g_s0Clob(); }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_s0Sink[29] = (int)this; g_s0Clob(); }
 
 // CB3SatNavComponent (this=EAX): 0xE0CA0, MovePrev/MoveNext.
 void CB3SatNavComponent::OpenLocation() { g_s0Sink[30] = (int)this + 3; g_s0Clob(); }

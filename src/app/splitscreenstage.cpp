@@ -146,12 +146,12 @@ void CB3TwoPlayerSplitScreenStage::Render()
     g_graphicsManager.StartView(0);
     if (!g_frontEndShared.m_screen || CurrentStateId(&g_menuFlow) == kEventFinishedStateId) {
         g_hudManager.Render();
-        HudBeginBatch();
+        Begin2D();
         HudFlush(0);
         DrawRaceMessages(g_raceState.racerPool);
         if (g_2dBatchCount > 0)
             Flush2D();
-        HudEndBatch();
+        End2D();
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;

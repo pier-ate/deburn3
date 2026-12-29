@@ -1,6 +1,6 @@
 // Stand-ins for src/frontend/widgets/resultheading.cpp's Prepare (own file: hud/hudwidget.h's
 // CFont clashes with render/eatrax.h that widget_standins.h pulls in).
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/feicons.h"
 #include "hud/hudwidget.h"
 #include "hud/timerwidget.h"

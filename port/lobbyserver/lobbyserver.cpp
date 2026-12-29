@@ -1154,7 +1154,7 @@ private:
 
     // on5: a player kept away in a started game (it closed its lobby connection for the race) signs in again: the
     // race is over for it, and the server takes it out of the game. The client sends its results and then enters its
-    // last room again (FlowState170_Mode6 0x6E410), where the host creates a new game. A '+who' G naming the old game made a
+    // last room again (SignInUploadResult 0x6E410), where the host creates a new game. A '+who' G naming the old game made a
     // joiner's CNetSession crash on 2026-11-29 (RegisterNATMessageTypes 0x1B6BF0 on a torn-down session); not tried
     // again since the way back was corrected in 022216b9c. The last one out deletes the game.
     void drop_away_member(Game &g, int user, const std::string &name)

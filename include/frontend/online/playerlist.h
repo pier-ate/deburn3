@@ -36,9 +36,9 @@ public:
     void Update();                       // 0xAB9C0 (this ECX): state dispatcher
     void Release();                       // 0x20CD0 (the shared empty function)
     void AddItem(int value, bool disabled, int textId);  // 0xADF90 (this EAX, textId ESI, ret 8)
-    void CloseWidgets();                // 0xABD70 (this EAX)
+    void ShowPlayers();                // 0xABD70 (this EAX)
     void PollMailSent();                 // 0xABB20 (this on the stack, ret 4)
-    void PollFriendPrompt();                    // 0xAC720 (this on the stack, ret 4)
+    void PollAddingFriend();                    // 0xAC720 (this on the stack, ret 4)
     void OnKeyboardCancel();            // 0xADEE0 (this EAX)
     void OnKeyboardDone();                  // 0xADD60 (this EAX): sends the message typed in state 3
     void BuildMenu();                   // 0xABE10 (this EAX)
@@ -46,8 +46,8 @@ public:
     void UpdatePlayerList();                  // 0xAC170 (this EAX), state 0
     void UpdatePlayerMenu();                  // 0xAC440 (this EAX), state 1
     void UpdateKeyboard();                  // 0xABB90 (this ESI), state 3
-    void PollMutePrompt();                  // 0xAC9A0 (this EAX), state 5
-    void PollFriendRequestPrompt();                  // 0xAC760 (this on the stack, ret 4), state 7
+    void PollBlockMailPrompt();                  // 0xAC9A0 (this EAX), state 5
+    void PollRevokeQuestion();                  // 0xAC760 (this on the stack, ret 4), state 7
     void LayoutTable();                  // 0xACB90 (this ESI)
 
     char       m_name[0x14];            // +0x04 the chosen player (at most 0x10 characters)

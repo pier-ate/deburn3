@@ -1,5 +1,5 @@
 // The speed blur of a player's view, worked out from the car's speed (boostfx.cpp). The stages of a race (one player, split screen,
-// online) call SetupBoostFx once a frame and view, before they draw; DrawSpeedBlur (render/water.cpp) draws the blur.
+// online) call SetupBoostFx once a frame and view, before they draw; DrawSpeedBlur (render/viewrender.cpp) draws the blur.
 #ifndef SCORE_BOOSTFX_H
 #define SCORE_BOOSTFX_H
 

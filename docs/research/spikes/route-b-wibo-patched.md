@@ -69,7 +69,7 @@ wibo's own fixture tests (`ctest`) need `i686-w64-mingw32-gcc`, which isn't inst
 | render/graphicsmgr | 7 | HARNESS-LINK d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED | equal (.XBLD, D3D equal too) | 2 bytes | timestamp only |
 | ai/b3aicar | 5 | HARNESS-LINK /d2:"-inlT56 -inlfcsw20" | equal | 2 bytes | timestamp only |
 | cg1/online/netpeers | 4 | 66 KB | equal | 2 bytes | timestamp only |
-| render/water | 12 | HARNESS-LINK xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED | equal | 2 bytes | timestamp only |
+| render/viewrender | 12 | HARNESS-LINK xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED | equal | 2 bytes | timestamp only |
 | audio/trafficaudio | 14 | 152 KB, the largest | equal | 4 bytes | timestamp only |
 
 - The differing bytes are the PE header link timestamp and the debug-directory timestamp; the sizes are the same on

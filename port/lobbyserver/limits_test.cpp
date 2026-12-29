@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <string>
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 
 extern "C" void LobbyApiGameDecode(LobbyApiGameT *pRoom, const char *pRecord);
 extern "C" unsigned int NetTimeGetSeconds(void) { return 1; }       // for a record without WHEN

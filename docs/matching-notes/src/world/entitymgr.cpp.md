@@ -83,7 +83,7 @@ Light chains, instanced scenery and crash props of the stream's second pass; see
 
 ## 0x001AE2F0 CB3World::BeginReplayFrame
 
-(esc230) The B3_MVP forwarders SetVSConstant4/1 that were here are gone: their callers (water.cpp,
+(esc230) The B3_MVP forwarders SetVSConstant4/1 that were here are gone: their callers (viewrender.cpp,
 debugdisplay.cpp, environment.cpp, this file) call D3DDevice_SetVertexShaderConstant4/1 by name.
 
 Prepare's frame is aligned (esp,-8) in the game; the call into the lit-stream subtree goes through a wrapper so its

@@ -56,7 +56,7 @@ const float krLargePointStep  = 20000.0f;
 #include "vehicle/snapshotbuffer.h"     // g_session
 #include "world/entitymgr.h"            // g_worldTime
 #include "frontend/fetext.h"            // FormatMoney
-#include "frontend/loadscreen.h"        // FormatWithText
+#include "frontend/raceresults.h"       // FormatWithText
 #include "frontend/helpbar.h"
 #include "gamemodes/onlinemodeglobals.h" // g_localCrashScore
 #include "core/rdataconst.h"
@@ -135,7 +135,7 @@ static __forceinline void FeSetSize(CGt2dFrame *n, float x, float y)
     n->size = CVec2(x, y);
 }
 
-// FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
+// FeFreeNode (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -238,7 +238,7 @@ void CB3AftermathComponent::UpdateFrame(int arg)
 void CB3AftermathComponent::Release()
 {
     int layer = m_layer;
-    FeFreeRootSprite((CFeSpriteDef *)m_root);
+    FeFreeNode((CFeSpriteDef *)m_root);
     CGt2dFrame **nodes = m_rowNodes;
     for (int row = 0; row < 2; nodes++, row++) {
         FeFreeNodeInline(*nodes);
@@ -306,11 +306,11 @@ static __forceinline void PlayModeCue(int mode)
     }
 }
 
-static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
+static __forceinline void ShowBanner(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
 
 // The tally sub-object of the widget (+0x10), and the node its sprites go under (w+0x70; not a layer).
 static __forceinline CFeTallyObj *TallyOf(CB3AftermathComponent *w) { return (CFeTallyObj *)&w->m_tally; }
-static __forceinline int TallyLayer(CB3AftermathComponent *w) { return TallyOf(w)->m_root; }
+static __forceinline int TallyRoot(CB3AftermathComponent *w) { return TallyOf(w)->m_root; }
 
 // The tally's sprites go under `parent`; its own sprite is allocated on first use.
 static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
@@ -369,7 +369,7 @@ static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wcha
 {
     TallySetParent(t, parent);
     t->FreeTexts();
-    ShowPrompt(t, text, 4, &kTallyWhite);
+    ShowBanner(t, text, 4, &kTallyWhite);
 }
 
 // The total, or both players' total, as a money amount in the middle. Must be called in both cases, not once after the switch.
@@ -378,7 +378,7 @@ static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
     unsigned short *text = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 0x10;
     FormatMoney(text, points);
-    FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, TALLYMODE_POINTS, 0, 0);
+    FeTallySetMode(TallyOf(w), TallyRoot(w), text, 0, TALLYMODE_POINTS, 0, 0);
     g_sfx.PlayTallySwoosh(1.0f, 1.0f);
     g_sfx.PlayCashBonus();
 }
@@ -403,7 +403,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     switch (type) {
     // The cash bonuses: their banner, the small icons, then the points of one after the other.
     case TALLYSTEP_CASH_BONUS:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_BONUS], 0, TALLYMODE_BANNER, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), g_textBank->strings[TEXT_CASH_BONUS], 0, TALLYMODE_BANNER, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case TALLYSTEP_ADD_ICONS:
@@ -477,11 +477,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     }
     // The multipliers: their banner, then a big icon of each player's.
     case TALLYSTEP_MULTIPLIER:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_MULTIPLIER], 0, TALLYMODE_BANNER, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), g_textBank->strings[TEXT_CASH_MULTIPLIER], 0, TALLYMODE_BANNER, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case TALLYSTEP_HEARTBREAKER:
-        TallyShowPrompt(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_HEARTBREAKER]);
+        TallyShowPrompt(TallyOf(w), TallyRoot(w), g_textBank->strings[TEXT_HEARTBREAKER]);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case TALLYSTEP_ICON: {
@@ -514,7 +514,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         TallySetParent(t, parent);
         t->FreeTexts();
         t->ShowIconPair(leftTexture, parent, rightTexture);
-        TallySetParent(t, TallyLayer(w));
+        TallySetParent(t, TallyRoot(w));
         t->m_pairMeeting = 1;
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
@@ -583,12 +583,12 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     }
     // A stolen score: the banner with the icon, the icon drops, and the two amounts change places.
     case TALLYSTEP_STEALER:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_STEALER_ACTIVATED], 0, TALLYMODE_ICON_BANNER,
+        FeTallySetMode(TallyOf(w), TallyRoot(w), g_textBank->strings[TEXT_STEALER_ACTIVATED], 0, TALLYMODE_ICON_BANNER,
                        (int)w->m_textures[7], 0);
         g_sfx.PlaySteal();
         return;
     case TALLYSTEP_STEALER_DROPS:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), 0, 0, TALLYMODE_DROP, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), 0, 0, TALLYMODE_DROP, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case TALLYSTEP_SWAP_SCORES:
@@ -622,7 +622,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             g_sfx.PlayMedal(2, false);
             break;
         }
-        FeTallySetMode(TallyOf(w), TallyLayer(w), textL, 0, mode, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), textL, 0, mode, 0, 0);
         return;
     }
     case TALLYSTEP_WINNER: {
@@ -642,16 +642,16 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             CUniText name(g_raceState.racerPool[1].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         }
-        FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, TALLYMODE_BANNER, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), text, 0, TALLYMODE_BANNER, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     }
     case TALLYSTEP_TOTAL:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_TOTAL_SCORE], 0, TALLYMODE_BANNER, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), g_textBank->strings[TEXT_TOTAL_SCORE], 0, TALLYMODE_BANNER, 0, 0);
         TallyShowPoints(w, g_localCrashScore);
         return;
     case TALLYSTEP_COMBINED_TOTAL:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_COMBINED_SCORE], 0, TALLYMODE_BANNER, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyRoot(w), g_textBank->strings[TEXT_COMBINED_SCORE], 0, TALLYMODE_BANNER, 0, 0);
         TallyShowPoints(w, g_localCrashScore + g_raceState.racerPool[1].progress.finalScore.crashTotal);
         return;
     default:
@@ -824,7 +824,7 @@ int CB3AftermathComponent::AddPoints(int mode, int idx)
 }
 
 // Shows `text` as the banner (sprite m_bannerText), centred at the top; `style` picks the colours.
-static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
+static __forceinline void ShowBanner(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
     CVec2 pivot(kHalf, 0.0f);               // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);

@@ -21,7 +21,7 @@ struct CPromptTextView
     char           type;                // +0x11 PROMPTTYPE_, selects the draw callback
     unsigned char  whiteness;           // +0x12 0 = the style's colours, 255 = white
     unsigned char  ignoreSizeCodes;     // +0x13 1 = a backslash is an ordinary letter
-    float          tableValue;          // +0x14 how much the letters are widened: krPromptSizeTable[index], less if the text had to fit a width
+    float          letterWidth;          // +0x14 how much the letters are widened: krPromptSizeTable[index], less if the text had to fit a width
 };
 
 extern const float krPromptSizeTable[3];                            // 0x0054FE20 1 1.25 1.5
@@ -31,6 +31,6 @@ extern const float krPromptSizeTable[3];                            // 0x0054FE2
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);
 
 // The draw callback of types 0 and 1.
-void PromptDrawA(CHudSprite *spr, void *ctx);                       // 0x5AC20
+void PromptDrawPlain(CHudSprite *spr, void *ctx);                       // 0x5AC20
 
 #endif

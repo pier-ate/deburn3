@@ -54,8 +54,8 @@ extern const CVec2 kHalfPivot(0.5f, 0.5f);                              // 0x004
 const float krInvBlinkWindow = 1.0f / krFadeTime;                       // 0x00570B44 2.5
 const float krBarPosY = krLayoutBottomEdge - 20.0f;                     // 0x00570B18 438
 const float krPictureBaseX = krPictureHeight;                           // 0x00570AE8 90: the left picture's first place
-const float krTextColumnX = krPictureWidth + krIconHeight;              // 0x00570B10 220: its last one before the middle
-const float krIconMiddleAxisX = (krTextColumnX - krPictureBaseX) * 0.5f; // 0x00570B1C 65: from one place to the next
+const float krPictureLastX = krPictureWidth + krIconHeight;              // 0x00570B10 220: its last one before the middle
+const float krPictureStepX = (krPictureLastX - krPictureBaseX) * 0.5f; // 0x00570B1C 65: from one place to the next
 const float krPictureY = krBarPosY - krPanelHeight * 0.5f;              // 0x00570B3C 413: the middle of text and pictures
 
 // (0x570B20 is this file's krMenuTotalWidth, 640.)
@@ -128,7 +128,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         int flags = 0;
         if (arg == 1)
             flags = FEBOX_FILL;
-        sp->SetupText(&anchor, &pivot, &size, flags, 0.0f);
+        sp->SetupBox(&anchor, &pivot, &size, flags, 0.0f);
     }
     m_picture = g_frontEndShared.m_spritePool.Alloc((int)m_root, textLayer);
     m_mirrorPicture = g_frontEndShared.m_spritePool.Alloc((int)m_root, textLayer);
@@ -199,7 +199,7 @@ void CB3LoadingBarComponent::Release()
         m_panel = 0;
     }
     if (m_root) {
-        FeFreeRootSprite(m_root);
+        FeFreeNode(m_root);
         m_root = 0;
     }
     m_active = false;
@@ -285,7 +285,7 @@ void CB3LoadingBarComponent::UpdateFrame(int arg)
             m_picture->size = sz;
         }
         // both pictures, as far from the left as from the right
-        float x = (m_place == PLACE_MIDDLE) ? 320.0f : krTextColumnX - (float)(m_place - 1) * krIconMiddleAxisX;
+        float x = (m_place == PLACE_MIDDLE) ? 320.0f : krPictureLastX - (float)(m_place - 1) * krPictureStepX;
         CFeSpriteDef *picture = m_picture;
         CVec2 middle(x, krPictureY);
         picture->pos = middle - picture->size * kHalfPivot;

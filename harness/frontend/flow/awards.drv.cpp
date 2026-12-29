@@ -18,7 +18,7 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 
 #include "frontend/flowscreens.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/online/gameoptions.h"
 #include "core/vec4.h"
 #include "common/align.h"
@@ -89,14 +89,14 @@ void CB3PromptsComponent::UpdateFrame(int arg) {}
 void *volatile g_flowEscape[] = { &g_profileCopyB, &g_frontEndRequest };
 
 void FlowPickNext();
-void FlowRequestState(CB3AwardPresentationState *state);
+void LeaveAwards(CB3AwardPresentationState *state);
 
 // (q10x) The movie screen's tables and lengths (screens/mainmenuupdate.cpp); the lengths are filled at start-up, as in the game.
-extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
-extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };
-extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };
-extern const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };
-extern const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };
+extern const int kSeriesFilms[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
+extern const int kSeriesTitles[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };
+extern const int kUnlockedFilms[3] = { 0x20, 0x21, 0x22 };
+extern const int kUnlockedTitles[3] = { 0xF90, 0xF90, 0xD3E };
+extern const int kUnlockedHelps[3] = { 0xC38, 0xC39, 0xF90 };
 static volatile float s_movieSeconds[2];
 extern const float krEventMovieSeconds = s_movieSeconds[0];
 extern const float krIntroMovieSeconds = s_movieSeconds[1];
@@ -104,7 +104,7 @@ extern const float krIntroMovieSeconds = s_movieSeconds[1];
 extern "C" __declspec(dllexport) void HarnessEntry(CB3AwardPresentationState *state, const int *args)
 {
     FlowPickNext();
-    FlowRequestState(state);
+    LeaveAwards(state);
     CState *st = &g_state260;
     st->OnMessage(args[0], 0, args[1], 0);
     CState *st2 = &g_state4D8;

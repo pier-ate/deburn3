@@ -42,7 +42,7 @@
 #include "game/b3game.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 #include "game/racers.h"

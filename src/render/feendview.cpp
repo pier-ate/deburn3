@@ -37,7 +37,7 @@ void FeEndView(int unused, const CSpeedBlurSettings *settings)
     SBlurView *rec = g_feViewRecord;
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
     *(CVec2 *)&rec->centreX = g_feBlurCentre;
     rec->sizeW = settings->v[0];
     rec->sizeH = settings->v[1];
@@ -53,7 +53,7 @@ void FeEndView(int unused, const CSpeedBlurSettings *settings)
         SpeedBlurPassA(rec);
         SpeedBlurPassB(rec);
     }
-    RwObjectRelease((int)g_feView->m_camera);
+    RwCameraEndUpdate(g_feView->m_camera);
     g_feView = 0;
     g_feViewRecord = 0;
     g_graphicsManager.StartView(0);

@@ -4,7 +4,7 @@
 #include "core/conv.h"
 #include "vehicle/collidingbody.h"
 #include "vehicle/vehiclesim.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }

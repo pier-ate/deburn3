@@ -28,7 +28,7 @@
 #include "game/eventrequest.h"
 #include "assets/idlist.h"              // GetVehicleClass
 #include "game/input.h"
-#include "track/series.h"               // CSeriesInfo
+#include "track/series.h"               // CChallengeInfo
 
 // The cars of the request as whole ids.
 static inline CgsID *RequestCars(CEventRequest &request) { return (CgsID *)request.m_cars; }

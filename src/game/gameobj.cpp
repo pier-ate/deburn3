@@ -50,7 +50,7 @@
 #include "race/flowstates.h"
 #include "race/incamerastate.h"
 #include "race/rollingstartcamerastate.h"
-#include "cg1/childgroup.h"
+#include "cg1/gtcamera.h"
 #include "cg1/xinputpad.h"
 #include "track/series.h"
 #include "camera/placedcamera.h"
@@ -79,13 +79,13 @@
 #include "render/eatrax.h"
 #include "cg1/twod.h"
 #include "cg1/frametimer.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/screenmgr.h"
 #include "game/memoryblock.h"
 #include "frontend/screenload.h"
 #include "app/feloadtask.h"
 #include "assets/progressiondata.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "render/carmeshdraw.h"
 #include "cg1/viewcamera.h"
 #include "ai/aituning.h"
@@ -345,9 +345,9 @@ CB3Game *ConstructGame(CB3Game *self)
     }
     CONSTRUCT_PART(frontEnd, CB3FrontEnd);              // with its CFeStreamBuffer at +0x264
     CONSTRUCT_PART(carViewer, CCarViewer);              // with its CGtCamera at +0x1D0
-    CONSTRUCT_PART(crashSetup1P, CB3OnePlayerStage);
-    CONSTRUCT_PART(crashSetup2P, CB3TwoPlayerSplitScreenStage);
-    CONSTRUCT_PART(onlineSetup, CB3OnlineStage);
+    CONSTRUCT_PART(onePlayerStage, CB3OnePlayerStage);
+    CONSTRUCT_PART(splitScreenStage, CB3TwoPlayerSplitScreenStage);
+    CONSTRUCT_PART(onlineStage, CB3OnlineStage);
     CONSTRUCT_PART(singleRaceLogic, CB3OfflineSingleRaceLogic);
     CONSTRUCT_PART(burningLapLogic, CB3OfflineBurningLapLogic);
     CONSTRUCT_PART(lapEliminatorLogic, CB3OfflineLapEliminatorLogic);
@@ -573,9 +573,9 @@ void CB3Game::Init()
     // the stages, the rules of the game modes and the challenges (game/b3game.h)
     RESET_PART(frontEnd);
     RESET_PART(carViewer);
-    RESET_PART(crashSetup1P);
-    RESET_PART(crashSetup2P);
-    RESET_PART(onlineSetup);
+    RESET_PART(onePlayerStage);
+    RESET_PART(splitScreenStage);
+    RESET_PART(onlineStage);
     RESET_PART(singleRaceLogic);
     RESET_PART(burningLapLogic);
     RESET_PART(lapEliminatorLogic);
@@ -628,7 +628,6 @@ extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 bool  InitPadsFilesAndSound(CB3Game *race);                // 0x00021790
 void  ReleaseWorld(CB3World *mgr);           // 0x001AA990
 bool  __stdcall PrepareWorld(CB3World *mgr); // 0x001AA100 (CB3World::Prepare)
-void  RwObjectRelease(int obj);                     // 0x001D9280
 void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420
 void  RegisterScoreTuning();                        // 0x00190430 (src/score/score.cpp)
 
@@ -1074,7 +1073,7 @@ void CB3Game::Update()
     if (g_frontEndShared.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_frontEndShared.m_spritePool)->Render(0, g_frontEndShared.m_numPools);
     g_eaTraxDisplay.Render();
-    RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;

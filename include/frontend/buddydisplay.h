@@ -1,4 +1,5 @@
-// CB3BuddyDisplayComponent: the table of online friends with icon, name and state (g_widgetMgr+0x4BF0, size 0xE90).
+// CB3BuddyDisplayComponent: the table of the player's friends in the online menus, offline ones too: two icons, the name and what
+// the friend is doing (g_widgetMgr+0x4BF0, size 0xE90).
 #ifndef FRONTEND_BUDDYDISPLAY_H
 #define FRONTEND_BUDDYDISPLAY_H
 
@@ -43,7 +44,7 @@ public:
     SBuddyRowSlot m_hdrRow;             // +0xE0 header row (cells 2 and 3 used)
     SBuddyRowSlot m_rows[9];            // +0x110
     SBuddyIcon    m_icons[9];           // +0x2C0 first icon of each row
-    SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row: the friend has a headset
+    SBuddyIcon    m_headsetIcons[9];          // +0x500 second icon of each row: the friend has a headset
     CFeStyledCell m_states[9];           // +0x740 the column with what the friend does
     CFeStyledCell m_names[9];          // +0xA10 the column with the friend's name
     char          m_padCE0[0xD80 - 0xCE0];
@@ -68,7 +69,7 @@ extern CVec2 g_buddyListPosition;               // 0x00406790 (.data, 48.0, 112.
 #define BUDDY_OFF(m) ((int)&((CB3BuddyDisplayComponent *)0)->m)
 typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];
 typedef char CheckOff_BuddyRows[BUDDY_OFF(m_rows) == 0x110 ? 1 : -1];
-typedef char CheckOff_BuddyIcons2[BUDDY_OFF(m_icons2) == 0x500 ? 1 : -1];
+typedef char CheckOff_BuddyIcons2[BUDDY_OFF(m_headsetIcons) == 0x500 ? 1 : -1];
 typedef char CheckOff_BuddyNames[BUDDY_OFF(m_states) == 0x740 ? 1 : -1];
 typedef char CheckOff_BuddyNameA[BUDDY_OFF(m_stateText) == 0xE20 ? 1 : -1];
 typedef char CheckOff_BuddyTable[BUDDY_OFF(m_table) == 0x18 ? 1 : -1];

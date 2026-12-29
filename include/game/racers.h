@@ -257,7 +257,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     lastDriveDir[4];          // 0x900 (racer+0x19D0) and in the last frame
     float     checkpointTimes[8];       // 0x910 (racer+0x19E0) AI drivers: seconds from the checkpoint before to this one
     char      planner[0x9C8 - 0x930];   // 0x930 (racer+0x1A00) the start of the AI's planner (Planner())
-    CRacerAI *ai;                       // 0x9C8 (racer+0x1A98)
+    CRacerAI *netPlayer;                       // 0x9C8 (racer+0x1A98)
     char      pad9CC[0xAA0 - 0x9CC];
     char      behaviour[0xAFC - 0xAA0]; // 0xAA0 (racer+0x1B70) the planner's behaviour (Behaviour())
     char      padAFC[0x1310 - 0xAFC];

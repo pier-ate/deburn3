@@ -85,7 +85,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
     SetCurrentScreen(this);
     if (g_movieState != MOVIESTATE_CLOSED && g_movieState != MOVIESTATE_OPENING) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
     }
     g_movieNumber = film;
     s->m_step = STEP_LOAD;
@@ -119,11 +119,11 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
     return true;
 }
 
-// Update must call StreamReady (0x151D0) through this helper: called directly, CMovieFrame::Create (0x1C9200) below it
+// Update must call OpenMovieFile (0x151D0) through this helper: called directly, CMovieFrame::Create (0x1C9200) below it
 // takes its parameters in other registers.
 static __forceinline bool VideoStreamReady()
 {
-    return g_frontEnd.StreamReady();
+    return g_frontEnd.OpenMovieFile();
 }
 
 static __forceinline void NoticeAcceptCue()
@@ -147,7 +147,7 @@ void CB3PlayVideoPage::Update()
     case STEP_LOAD:
         g_musicPlayer.SetModeReread(MUSICMODE_NONE);
         if (!s->m_loaded)
-            s->m_loaded = g_frontEnd.LoadMovie();
+            s->m_loaded = g_frontEnd.OpenMovieSound();
         else if (!s->m_streaming)
             s->m_streaming = VideoStreamReady();
         if (s->m_streaming && s->m_loaded)
@@ -197,7 +197,7 @@ void CB3PlayVideoPage::Update()
         w->m_active = false;
         w->Close();
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
         w->Open(CB3BackgroundComponent::STYLE_BLACK);
         if (s->m_step == STEP_ENDED) {
             g_frontEndShared.m_startFlag = false;

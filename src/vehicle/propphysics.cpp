@@ -54,7 +54,7 @@ const float krPropThrowSpeed  = 5.0f;                       // m/s
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropMinSlope; }
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "race/placement.h"
@@ -90,7 +90,7 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 }
 #include "traffic/carview.h"
 #include "physics/partfx.h"
-#include "render/water.h"               // InvertRigid 0x40AE0
+#include "render/viewrender.h"          // InvertRigid 0x40AE0
 #include "core/vec4init.h"
 #include "gamemodes/carparts.h"
 #include "vehicle/crashdirector.h"

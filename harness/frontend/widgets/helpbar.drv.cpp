@@ -5,7 +5,7 @@
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
 // esc678: FE_W3B_SET without its CFeSpritePool::Alloc / Free stand-ins (the real batch2d.cpp bodies come from
-// helpbar.r2d6.cpp): only the FeFreeRootSprite stand-in and the globals.
+// helpbar.r2d6.cpp): only the FeFreeNode stand-in and the globals.
 #define FE_FREEROOT_FUNC
 #include "frontend/widgets/widget_standins.h"
 #include "render/graphicsmgr.h"

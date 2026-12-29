@@ -18,7 +18,7 @@ static RwaInterfaceAttribute xboxDeviceSetTable[] = {
     RWAINTERFACEROW(rwaUUIDDeviceSetListener, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceSetReverb, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceSetSpeakers, rwaUUIDTypeInt32),
-    RWAINTERFACEROW(rwaUUIDDeviceSet5, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDDeviceSet4, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceSetVoices, rwaUUIDTypePointer),
 };
 

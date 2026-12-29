@@ -51,7 +51,7 @@ int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 // 0x2DDF0: this=ESI, name on the stack (ret 4).
-// esc355: the real body (texdict.cpp) over a naked _stricmp (loadscreen.wstring.cpp's); the opaque form
+// esc355: the real body (texdict.cpp) over a naked _stricmp (raceresults.wstring.cpp's); the opaque form
 // came out this on the stack, ret 8 (standinaudit DIFF:regs+ret).
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 {

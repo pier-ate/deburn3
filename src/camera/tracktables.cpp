@@ -45,10 +45,10 @@ extern const unsigned char g_trackTrailerLoads[NUM_TRACKS][3] = {       // 0x003
     { 3, 5, 7 }, { 3, 5, 7 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 },
     { 1, 4, 6 }, { 0, 4, 6 }, { 0, 4, 6 }, { 0, 1, 4 }, { 0, 1, 4 }, { 0, 1, 2 }, { 0, 1, 2 }, { 0, 4, 6 }, { 0, 4, 6 },
 };
-extern const CTrackInfo g_trackInfo[NUM_TRACKS] = {     // 0x0039EF00 the start flag and up to four takedown icons on the map, GetTrackInfo
+extern const CTrackMapMarks g_trackInfo[NUM_TRACKS] = {     // 0x0039EF00 the start flag and up to four takedown icons on the map, GetTrackMapMarks
 #include "trackinfo.inc"
 };
-extern const float g_startFlagAngle[NUM_TRACKS] = {        // 0x0039F4A0 the direction of the start flag on the map, degrees, GetTrackValue
+extern const float g_startFlagAngle[NUM_TRACKS] = {        // 0x0039F4A0 the direction of the start flag on the map, degrees, GetStartFlagAngle
     0.0f, 0.0f, 75.0f, 75.0f, 65.0f, 65.0f, 15.0f, 15.0f, -20.0f, 85.0f, 15.0f, -15.0f, 10.0f, 10.0f, -30.0f, -30.0f,
     45.0f, 45.0f, 0.0f, 105.0f, -15.0f, 15.0f, 80.0f, 80.0f, 45.0f, 45.0f, -45.0f, -60.0f, -60.0f, -60.0f, 80.0f, 80.0f,
     -50.0f, 35.0f, -55.0f, 45.0f,
@@ -66,8 +66,8 @@ extern const STrackPoint g_trackPointTable[NUM_TRACKS] = {      // 0x0039F5C0 ma
 #pragma comment(linker, "/alternatename:?g_trackPoints@@3QBUCVec2@@B=?g_trackPointTable@@3QBUSTrackPoint@@B")
 
 // FUNCTION: 0x001586f0
-// The five marks of a track on the map (CTrackInfo).
-void GetTrackInfo(CgsID id, CTrackInfo *out)
+// The five marks of a track on the map (CTrackMapMarks).
+void GetTrackMapMarks(CgsID id, CTrackMapMarks *out)
 {
     int i = FindTrackIndex(id);
     out->data[0] = g_trackInfo[i].data[0];
@@ -84,7 +84,7 @@ void GetTrackInfo(CgsID id, CTrackInfo *out)
 
 // FUNCTION: 0x00158770
 // The direction of the start flag on the map. Must stay written through a pointer, or the compiler moves the call in its only caller 0xDB4E0.
-float GetTrackValue(CgsID id)
+float GetStartFlagAngle(CgsID id)
 {
     float value;
     float *result = &value;

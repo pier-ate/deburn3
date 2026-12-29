@@ -103,7 +103,7 @@ headers were 0.5-150 KB after trimming, and a job of 8 variants took 0.0-1.1 s. 
   (`CB3HUDComponent::Init(` in hud/crashstyle 0x4F020, strikeout 0x54630: 0 of 8 spliced). It now takes the top-level
   definition.
 - permuter_gen's `type_names` took a parameter `T (*q)[4]` for a call of a function named `T`, so `T` got no
-  typedef (render/water 0x41480, a syntax error).
+  typedef (render/viewrender 0x41480, a syntax error).
 
 Still unread:
 - a `VT(...)` macro statement at file level (gameobj 0x15790);

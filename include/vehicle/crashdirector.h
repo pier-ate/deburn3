@@ -83,6 +83,11 @@ struct SCrashRecord
 };
 typedef char CheckSize_SCrashRecord[sizeof(SCrashRecord) == 0x3C ? 1 : -1];
 
+// Whether a slot, by its first byte (CEntitySlot::type), is that of a racer's car: 0, 1 or 2.
+bool IsRacerSlot(const unsigned char *kind);            // 0x0010C550 (EAX)
+bool HitSideOfHeavy(const SCrashRecord *record);        // 0x0010C570 (EAX): hard && side
+bool BothHitAtCorners(const SCrashRecord *record);      // 0x0010C590 (EAX): cornerA && cornerB
+
 // The mark of a crashed traffic car (12 bytes, in the order of g_crashedTraffic).
 struct SCrashedTrafficMark
 {

@@ -74,8 +74,8 @@ const float krTagMaxZCrash = krTagFadeZCrash + krTagFadeRange;          // 0x006
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants492(float r) { return r * krTagFadeInScale + r * krTagGrowth + r * krTagFullHeight; }
 
-void HudBeginBatch();               // 0x001C72F0 (2D library)
-void HudEndBatch();                     // 0x001C6F30
+void Begin2D();               // 0x001C72F0 (2D library)
+void End2D();                     // 0x001C6F30
 void Set2DMode(int mode);               // 0x001C82E0 (batch2d.cpp)
 
 // A car that gets a money tag. g_flowCarTags lists the crashed traffic cars (CPoolCar, vehicle/poolcar.h); CB3CrashScore::Draw
@@ -180,7 +180,7 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
                 pos.y = car->m_def->model->boxMax.y + pos.y;       // the top of its body
                 if (!begun) {
                     begun = true;
-                    HudBeginBatch();
+                    Begin2D();
                     Set2DMode(0);
                     Set2DTextureFilter(0);
                     Set2DZTest(true);
@@ -191,7 +191,7 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
             if (begun) {
                 if (g_2dBatchCount > 0)
                     Flush2D();
-                HudEndBatch();
+                End2D();
             }
         }
     }
@@ -209,7 +209,7 @@ void __stdcall DrawTrafficValues(void *tags)
             int money = CrashedCarValue(&g_crashScore, (int)car);
             if (!begun) {
                 begun = true;
-                HudBeginBatch();
+                Begin2D();
                 Set2DMode(0);
                 Set2DTextureFilter(0);
                 Set2DZTestOff();
@@ -219,7 +219,7 @@ void __stdcall DrawTrafficValues(void *tags)
         if (begun) {
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
         }
     }
 }
@@ -483,7 +483,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
     halfBar = bar * krTagHalf;
     if (halfBar + h < sy)
         return;
-    Set2DTexelBias(clip.z, clip.w);
+    Set2DDepth(clip.z, clip.w);
 
     CVec4 col1, col2;
     CFeSpriteDef spr;           // every text and rectangle sprite of the tag

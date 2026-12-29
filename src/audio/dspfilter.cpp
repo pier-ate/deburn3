@@ -46,13 +46,13 @@ extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
 
 // Sets up the filter, the effect `index` of the DSP's program: every value at full scale but the drive. It tells the DSP three
-// things: from which mix bin the filter reads (`idArg`) and to which it writes (`id`), both as addresses in the DSP's memory, where
+// things: from which mix bin the filter reads (`inputBin`) and to which it writes (`outputBin`), both as addresses in the DSP's memory, where
 // the bin n has its 32 samples at (n + 0x60) * 32; and the value at 0x3C, probably the mix, 1. Commit sends nothing yet, as m_mode is
-// 0 until CVehicleSoundBank::Start. Then it creates the voice through which the bin `id` is heard. Its one mix level goes to output
+// 0 until CVehicleSoundBank::Start. Then it creates the voice through which the bin `outputBin` is heard. Its one mix level goes to output
 // 0x15 of RenderWare Audio, the mix bin 24, which CSoundMgr::LoadEffects names for the low frequencies. Returns the voice.
 // The pushed value must stay a local of its own, not a member of a struct with `p`.
 // FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@
-int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
+int SDspFilterSlot::Create(int index, void *effects, int outputBin, int inputBin)
 {
     int dsp = (int)effects;
     m_index = index;
@@ -69,16 +69,16 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     int value;
     SDspParam p;
     p.data = &value;
-    p.mode = m_index;
+    p.effect = m_index;
     p.size = 4;
-    value = (idArg + 0x60) << 5;
-    p.id = 0x14;
+    value = (inputBin + 0x60) << 5;
+    p.offset = 0x14;
     RwDspPushParam(m_effects, &p);
-    value = (id + 0x60) << 5;
-    p.id = 0x18;
+    value = (outputBin + 0x60) << 5;
+    p.offset = 0x18;
     RwDspPushParam(m_effects, &p);
     value = m_filter.ToFixed(1.0f);
-    p.id = 0x3C;
+    p.offset = 0x3C;
     RwDspPushParam(m_effects, &p);
     m_filter.Commit();
     int desc[5];                        // RwaVoiceParams (renderware/audio/rwavoice.h): flags, output voice, input bin, mix bins, headroom
@@ -86,7 +86,7 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     desc[1] = 0;
     desc[3] = 0;
     ((float *)desc)[4] = 0.5f;
-    desc[2] = id;
+    desc[2] = outputBin;
     m_voice = RwaVoiceCreate(dsp, desc, 4, 0, 0);
     RwaVoiceSetMaxDistance(m_voice, 50.0f);
     RwaVoiceSetMinDistance(m_voice, 10.0f);
@@ -145,7 +145,7 @@ void CDspFilter::SetParam(int id, float value)
 static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int value)
 {
     *slot = value;
-    p->id = id;
+    p->offset = id;
     RwDspPushParam(handle, p);
 }
 
@@ -162,27 +162,27 @@ void CDspFilter::Commit()
         return;
     struct { int value; SDspParam p; } b;
     b.p.data = &b.value;
-    b.p.mode = v->m_index;
+    b.p.effect = v->m_index;
     b.p.size = 4;
     unsigned phase = v->m_count % v->m_period;
     if (phase == 0) {
         b.value = *(MATCH_VOLATILE int *)&m_param[4];   // MATCH_VOLATILE: see above
-        b.p.id = 0x20;
+        b.p.offset = 0x20;
         RwDspPushParam(v->m_effects, &b.p);
         b.value = m_gainA;
-        b.p.id = 0x24;
+        b.p.offset = 0x24;
         RwDspPushParam(v->m_effects, &b.p);
         b.value = m_gainB;
-        b.p.id = 0x28;
+        b.p.offset = 0x28;
         RwDspPushParam(v->m_effects, &b.p);
         b.value = *(MATCH_VOLATILE int *)&m_param[0];   // MATCH_VOLATILE: see above
-        b.p.id = 0x2C;
+        b.p.offset = 0x2C;
         RwDspPushParam(*(MATCH_VOLATILE int *)&v->m_effects, &b.p);
         b.value = m_driveFixed;
-        b.p.id = 0x34;
+        b.p.offset = 0x34;
         RwDspPushParam(v->m_effects, &b.p);
         b.value = m_param[3];
-        b.p.id = 0x1C;
+        b.p.offset = 0x1C;
         RwDspPushParam(v->m_effects, &b.p);
         v->m_period = g_dspJitterBase;
         v->m_period += g_dspJitterRandom.Int() % g_dspJitterRange;

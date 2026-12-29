@@ -35,7 +35,7 @@ enum ECarBone
     BONE_NONE = 8
 };
 
-// The points of the body that a hit pushes: SCarPartFx::nearestPartA / nearestPartB. g_pointBone gives the bone of each.
+// The points of the body that a hit pushes: SCarPartFx::nearestPointA / nearestPointB. g_pointBone gives the bone of each.
 enum EBodyPoint
 {
     POINT_FRONT_PLUS_X = 0,
@@ -270,8 +270,8 @@ struct SCarPartFx
     unsigned char   fragile;            // +0x046 hits count one and a half times, hard landings not at all; no place that sets it was found
     unsigned char   roofCrushed;        // +0x047 DentBody was here: from then on the wheels do not follow the bones (0x12B390)
     char            pad048[0x50 - 0x48];
-    CVec4           part2Pos;              // +0x050 the two sides of the undamaged car, points 2 and 3
-    CVec4           part3Pos;              // +0x060
+    CVec4           sidePlusRest;              // +0x050 the two sides of the undamaged car, points 2 and 3
+    CVec4           sideMinusRest;              // +0x060
     float           totalWear;              // +0x070 how crushed the body is, 0..1 (UpdateWearLevel 0x12EBA0)
     char            pad074[0x80 - 0x74];
     SCarPartHit     hits[4];            // +0x080 the hits still being worked in (AddHit 0x12F9B0)
@@ -279,17 +279,17 @@ struct SCarPartFx
     float           hitDir[3];           // +0x150 (.y +0x154: 0x12AD60, 0x12D640, 0x12E450)
     char            pad15c[4];
     float           wearBefore[6];           // +0x160 partWear before the hit
-    float           nearestShare;              // +0x178 no distance: the share of nearestPartA in the hit, 0..1
+    float           nearestShare;              // +0x178 no distance: the share of nearestPointA in the hit, 0..1
     float           hitStrength;              // +0x17C what is worked in this frame
     float           fullHitStrength;              // +0x180 the whole hit, 0 in its later frames: the loudness of the sounds
-    signed char     nearestPartA;              // +0x184 the point nearest to the hit, 0..6 (0x12BEB0, 0x12D640)
-    signed char     nearestPartB;              // +0x185 the second nearest
+    signed char     nearestPointA;              // +0x184 the point nearest to the hit, 0..6 (0x12BEB0, 0x12D640)
+    signed char     nearestPointB;              // +0x185 the second nearest
     char            pad186[2];
     int             m_188;              // +0x188 no reader found
     int             m_18c;              // +0x18C no reader found
 
     // 0x1318F0 (physics/partdamage; this=EAX, def and damage on the stack, ret 8): bind to the definition's model,
-    // measure meshExtents, part2Pos and part3Pos, then Reset (0x12FEE0). Returns true.
+    // measure meshExtents, sidePlusRest and sideMinusRest, then Reset (0x12FEE0). Returns true.
     bool Prepare(SCarDefinition *def, SCarDamage *damage);
     // 0x12FEE0 (this=EAX, ret 8): makes the car whole again.
     void Reset(SCarDefinition *def, SCarDamage *damage);
@@ -317,10 +317,10 @@ struct SCarPartFx
     // -- the points and bones, and the parts that bend with them --
     void  MarkPart(int id);                                     // 0x128830 (this=ESI, id=EDI)
     CMatrix *ModelPartMatrix(CMatrix *out, int part);           // 0x128680 (this=EAX, part=ECX, out=EBX, returns out)
-    CMatrix PartMatrix(int part);                               // 0x128860 (this=EAX, part=ECX, slot on the stack, ret 4)
-    void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4)
-    void  MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
-    CVec4 PartPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
+    CMatrix PointMatrix(int part);                               // 0x128860 (this=EAX, part=ECX, slot on the stack, ret 4)
+    void  SetPointMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4)
+    void  MovePointClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
+    CVec4 PointPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
     void  BendBoot(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
     void  BendRear6(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
     void  BendRear3(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
@@ -371,7 +371,7 @@ struct SCarPartFx
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, def, 0x10);
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, hits, 0x80);
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, hitPos, 0x140);
-CARDAMAGE_OFFSET_CHECK(SCarPartFx, nearestPartA, 0x184);
+CARDAMAGE_OFFSET_CHECK(SCarPartFx, nearestPointA, 0x184);
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, m_18c, 0x18C);
 typedef char CheckSize_SCarPartFx[sizeof(SCarPartFx) == 0x190 ? 1 : -1];
 

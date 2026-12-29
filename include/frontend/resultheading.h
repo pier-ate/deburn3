@@ -17,7 +17,7 @@ public:
 
     CFeSpriteDef *m_headingText;            // +0x0C the heading, or 0
     CFeSpriteDef *m_captionText;            // +0x10 the line below it, or 0
-    CFeSpriteDef *m_root;               // +0x14 root node (freed with FeFreeRootSprite)
+    CFeSpriteDef *m_root;               // +0x14 root node (freed with FeFreeNode)
     float         m_time;               // +0x18
 };
 

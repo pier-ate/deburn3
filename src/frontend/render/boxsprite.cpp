@@ -1,4 +1,4 @@
-// The front-end's box sprite: a filled rectangle with bevelled edges and a drop shadow. The names call it a "text sprite".
+// The front-end's box sprite: a filled rectangle with bevelled edges and a drop shadow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,13 +30,13 @@ const float krBoxBevelBlend  = 0.2f;
 const float krBoxBevelThickness = krBoxBevelPixels * 0.5f;              // 0x005726C8 1
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// It stands in DrawFeTextSprite as a plain number (0.2f) and must stay so.
+// It stands in DrawFeBoxSprite as a plain number (0.2f) and must stay so.
 inline float UnplacedConstants338(float r) { return r * krBoxBevelBlend; }
 
 // FUNCTION: 0x000f9c00
 // Makes this sprite a box of `size` with `pivot` (0..1) at `anchor`. `flags` = FEBOX_, `shadow` = the shadow's offset in
 // pixels (one is added).
-void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags,
+void CFeSpriteDef::SetupBox(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags,
                              float shadow)
 {
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
@@ -45,7 +45,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = g_frontEndShared.m_white;
-    draw = DrawFeTextSprite;
+    draw = DrawFeBoxSprite;
 }
 
 #include "cg1/twod.h"
@@ -65,7 +65,7 @@ extern struct S2dScratch g_2dScratch;  // 0x0049FAD0
 #define g_feBoxPts IN_OBJECT(g_2dScratch, 0x80, CVec2 (*)[8])  // 0x0049FB50
 #define g_feBoxRect IN_OBJECT(g_2dScratch, 0xc0, CVec2 (*)[4])  // 0x0049FB90 (strip order: x0y0 x0y1 x1y0 x1y1)
 
-// A corner from its components. DrawFeTextSprite must use it exactly where it does.
+// A corner from its components. DrawFeBoxSprite must use it exactly where it does.
 static __forceinline void SetXY(CVec2 &q, float x, float y)
 {
     q.x = x;
@@ -80,10 +80,10 @@ struct SFeBoxTail
     float    shadow;                    // +0x2C the shadow's offset in pixels
 };
 
-// FUNCTION: 0x000f9ce0 DrawFeTextSprite
+// FUNCTION: 0x000f9ce0 DrawFeBoxSprite
 // Draws the box of a menu: its area, its shadow and its four edges, as the FEBOX_ flags say (ctx = spr+0x20).
 // ONLY-MATCHING: the order of the statements and of the operands, and which values go through references, must stay.
-void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
+void DrawFeBoxSprite(CFeSpriteDef *spr, void *ctx)
 {
     const SFeBoxTail *t = (const SFeBoxTail *)ctx;
     const CVec4 &panelA = g_frontEndShared.m_panelA;    // must be a reference

@@ -6,7 +6,7 @@
 
 #include "eaonline/buddyclient.h"
 #include "eaonline/dirtynetxbox.h"
-#include "eaonline/eaonline_21c5c0.h"
+#include "eaonline/netthread.h"
 #include "eaonline/lobbytracker.h"
 
 #include <winsock2.h>
@@ -71,7 +71,7 @@ void *PortImpRtlInit = (void *)PortRtlInit;
 void *PortImpKeWait = (void *)PortKeWait;
 static_assert(sizeof(EaCritSecT) >= sizeof(CRITICAL_SECTION), "critical section");
 
-// BuddySockControl 0x220DF0, its idle callback 0x220830, BuddyLookupResolve 0x220FC0 and LobbyTrackerOnColumn 0x21BA90
+// SocketInfo 0x220DF0, its idle callback 0x220830, HostLookupResolve 0x220FC0 and LobbyTrackerOnColumn 0x21BA90
 // are the game's own since l4t (src/eaonline/); the socket calls they need are in xonline.cpp
 
 }   // extern "C"

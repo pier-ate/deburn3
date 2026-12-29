@@ -685,7 +685,7 @@ is a body or allocation difference, not an unexplained convention.
   game doesn't, although it exploits scratch preservation elsewhere (R6). One hypothesis: the
   `.CRT$XCU` initialisers and constructors are compiled in an order where the sub-constructor's clobber
   set isn't known yet. Untested.
-- **Callers that ignore a callee's small clobber set (p69_rend, 2026-10-04).** `CopyViewBlock` 0x3FE10 (render/water.cpp)
+- **Callers that ignore a callee's small clobber set (p69_rend, 2026-10-04).** `CopyViewBlock` 0x3FE10 (render/viewrender.cpp)
   is a leaf of member-wise copies that never writes EAX, and its body matches. Compiled in the same program, LTCG
   keeps the caller 0x405F0's pointer in EAX across the call (R6), but the game keeps it in EBP as if the callee
   clobbered EAX. Both match only when the caller sees an opaque stand-in. This is the same pattern as the container

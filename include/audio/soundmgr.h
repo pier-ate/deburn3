@@ -60,7 +60,7 @@ extern const char *g_sfxBankPath;       // 0x003EBFC8 ("sound\generic.awd")
 extern const char *g_sfxVolumeCfg;      // 0x003EBFD4 ("../export/ValueDB/Sound/Voice.cfg")
 extern const char *g_sfxVolumeGroup;    // 0x003EBFD8 ("Sound/Voice")
 extern int g_soundEngineTable[];        // 0x003EBFE0
-extern int g_soundEngineTable2[];       // 0x0047A064
+extern int g_soundFilterOutputs[];       // 0x0047A064
 
 // The engine's parts of the manager.
 // CSoundMgr+0x8 is the stream pool (cg1/audiostream.h, src/cg1/audio/audiostream.cpp): StopAll
@@ -190,9 +190,9 @@ public:
     char          m_pad6374[0x63A4 - 0x6374];
     unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10 = MUSICF_HELD: the music player has paused it)
     char          m_pad63A8[0x68D4 - 0x63A8];
-    int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
+    int           m_djMenuMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
     char          m_pad68D8[0x6905 - 0x68D8];
-    char          m_songChosen;               // +0x6905 (0x00411C15) cleared when m_musicMode changes
+    char          m_djDone;               // +0x6905 (0x00411C15) cleared when m_djMenuMode changes
     char          m_pad6906[0x6B38 - 0x6906];
     void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
     char          m_pad6B3C[0x6B4D - 0x6B3C];

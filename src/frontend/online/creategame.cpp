@@ -51,7 +51,7 @@ const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants254(float r) { return r * krPopupWidth; }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // One menu entry's fields; the order of the stores must stay.
 static inline void SetMenuBody(COption *body, const unsigned short *label, const void *choices, unsigned char count,
@@ -146,9 +146,9 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     }
     Utf8ToUnicode(m_nameUtf8, m_nameText, 0x20);
     Utf8ToUnicode(m_passwordUtf8, m_passwordText, 0x11);
-    SMenuHeader *header = (SMenuHeader *) & m_row;
-    header->row = 0;
-    header->numRows = 4;
+    CFeListPos *header = (CFeListPos *) & m_row;
+    header->pos = 0;
+    header->count = 4;
     SetMenuBody(&m_bodies[0], g_textBank->strings[TEXT_GAME_NAME], m_nameText, 1, OPTION_FIELD);
     m_bodies[0].shortened = m_nameItemText;
     SetMenuBody(&m_bodies[1], g_textBank->strings[TEXT_GAME_PASSWORD], m_passwordText, 1, OPTION_FIELD);
@@ -159,13 +159,13 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != OPTION_ACTION) {
         if (type != OPTION_YES_NO) {
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_rankLimit, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_rankLimit, krValueColumnX[type]);
         }
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
     if (type != OPTION_ACTION) {
         if (type != OPTION_YES_NO) {
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krValueColumnX[type]);
         }
     }
     RefreshHelpText();
@@ -313,10 +313,10 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
         keyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        keyboard.SelectShift();
+        keyboard.PressShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        keyboard.SelectCapsLock();
+        keyboard.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
@@ -326,7 +326,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
             if (pad)
                 pressed = pad->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                keyboard.SelectSymbols();
+                keyboard.PressSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
@@ -339,7 +339,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
                 pressed = pad->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                keyboard.SelectAccents();
+                keyboard.PressAccents();
                 return;
             }
         }
@@ -390,7 +390,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     if (*cursor != old) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krValueColumnX[type]);
         RefreshHelpText();
     }
 }
@@ -436,7 +436,7 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
     }
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x00098b70 ?CloseKeyboard@CB3OnlineGameCreateOptionsPage@@

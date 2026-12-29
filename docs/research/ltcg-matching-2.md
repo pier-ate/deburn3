@@ -4172,7 +4172,7 @@ argument is EDI in the game and ESI in our stand-in. Two stand-in bodies (the re
 before and after the calls: c on the stack, 30; path kept live to the end: 2) were worse. The real body passes c on in EAX to 0x1CBD50,
 so a real-body copy with stand-ins for its callees is the next step.
 
-**A shared format call that drifted back in.** Func_615D0 (0x615D0, loadscreen.cpp): esc170 had measured per-arm
+**A shared format call that drifted back in.** Func_615D0 (0x615D0, raceresults.cpp): esc170 had measured per-arm
 WStrFormat calls at 104. The source later went back to one shared call after `if (flagB) fmt = ..; else fmt = ..;`,
 which hoists the common `fmt = block->m_04` above the branch (`mov ebx,[esi+4]` before the test). With
 the later fixes in place, per-arm calls with a fmt local in each arm give 91 -> 60. The game pushes each arm's

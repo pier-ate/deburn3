@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 
 // FUNCTION: 0x001bd370
 // One column of a row of the leaderboard as text. LOBBYREQ_DONE, or LOBBYREQ_FAILED when there is no such row or column.

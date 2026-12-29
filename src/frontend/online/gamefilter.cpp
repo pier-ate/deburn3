@@ -36,7 +36,7 @@ inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/online/lobbypage.h"               // g_pads
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The text ids of the three rows' choices and the language numbers of the third row's (0 = any).
 // kRowChoices0 the game modes, kRowChoices1 the rank limits, kRowChoices2 and kRowValues2 the languages.
@@ -89,7 +89,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     view->m_rows[2].disabled = false;
     view->m_rows[2].choiceDisabled = 0;
     view->m_rows[2].shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&view->m_list, k240, body);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&view->m_list, k240, body);
     view->m_rankLimit = view->m_filter->rankLimit;
     view->m_languageRow = 0;
     view->m_gameMode = view->m_filter->gameMode;
@@ -101,13 +101,13 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     }
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_gameMode, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_gameMode, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_rankLimit, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_rankLimit, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_languageRow, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_languageRow, krValueColumnX[type]);
     return true;
 }
 
@@ -158,12 +158,12 @@ void CB3OnlineOptimatchOptionsPage::Update()
         return;
     if (g_game.input.MenuDown(0) && view->m_list.Next())
         return;
-    UpdateScroll();
+    ChangeValue();
 }
 
-// FUNCTION: 0x000ab750 ?UpdateScroll@CB3OnlineOptimatchOptionsPage@@QAEXXZ
+// FUNCTION: 0x000ab750 ?ChangeValue@CB3OnlineOptimatchOptionsPage@@QAEXXZ
 // Left / right changes the value of the selected row (wrapping) and refreshes that item.
-void CB3OnlineOptimatchOptionsPage::UpdateScroll()
+void CB3OnlineOptimatchOptionsPage::ChangeValue()
 {
     CB3OnlineOptimatchOptionsPage *view = this;
     int *value;
@@ -205,6 +205,6 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     if (now != old) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_list.pos].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_list.pos, now, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_list.pos, now, krValueColumnX[type]);
     }
 }

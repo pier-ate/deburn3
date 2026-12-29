@@ -157,7 +157,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
     CScreen *vs = &g_screen;
     vs->Update();
     g_screen.PollExitPrompt();
-    g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
+    g_screen.Activate();           // 0x6E361 (SignInLoginFailedResult), 0x6E62E
     return AlignedHelper(kind);
 }
 

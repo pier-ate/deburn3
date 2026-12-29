@@ -26,7 +26,7 @@ enum EMedalKindRow
     MEDALKIND_AS_CRASH = 5
 };
 
-// g_carClass (camera/cartables.h), what a car is earned with. Its g_carRank says how much of it, or which.
+// g_carUnlockKind (camera/cartables.h), what a car is earned with. Its g_carUnlockArg says how much of it, or which.
 enum ECarUnlock
 {
     CARUNLOCK_ALWAYS          = 0,

@@ -221,7 +221,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, krListAnchorY);
-        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_frontEndShared.m_black, &listPivot, &g_buddyTableSize);
+        m_tableSprite->SetupGrid(&m_table, &listAnchor, &g_frontEndShared.m_black, &listPivot, &g_buddyTableSize);
     }
 
     m_table.rowMetrics = &m_rowDims[0];
@@ -282,12 +282,12 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_icons[i].uv0 = g_iconRects[0].uv0;
         m_icons[i].uv1 = g_iconRects[0].uv1;
         m_icons[i].pivot = CVec2(0.5f, 0.5f);
-        m_icons2[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
-        m_icons2[i].colour = White();
-        m_icons2[i].texture = (int)g_lobbyIconsTexture;
-        m_icons2[i].uv0 = g_iconRects[4].uv0;
-        m_icons2[i].uv1 = g_iconRects[4].uv1;
-        m_icons2[i].pivot = CVec2(0.0f, 0.5f);
+        m_headsetIcons[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
+        m_headsetIcons[i].colour = White();
+        m_headsetIcons[i].texture = (int)g_lobbyIconsTexture;
+        m_headsetIcons[i].uv0 = g_iconRects[4].uv0;
+        m_headsetIcons[i].uv1 = g_iconRects[4].uv1;
+        m_headsetIcons[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].colour = g_frontEndShared.colour;
         m_states[i].height = krFriendStateTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
@@ -318,7 +318,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
             } else if (j == 1) {
                 m_rows[i].cell[j].draw = 0;
                 m_rows[i].cell[j].measure = (void *)FeGetIconSize;
-                m_rows[i].cell[j].data = &m_icons2[i];
+                m_rows[i].cell[j].data = &m_headsetIcons[i];
             }
         }
     }
@@ -461,7 +461,7 @@ void CB3BuddyDisplayComponent::Release()
     m_tableSprite = 0;
     m_cursorBar = 0;
     m_panel = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 
@@ -691,7 +691,7 @@ void CB3BuddyDisplayComponent::PlaceCursorBar()
     CVec2 size = *FeGridLineSize(m_tableSprite, &tmp, m_list.pos + 1);
     size.x = g_buddyTableSize.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
-    m_cursorBar->SetupText(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
+    m_cursorBar->SetupBox(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
 }
 
 // FUNCTION: 0x000bc490

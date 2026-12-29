@@ -4,9 +4,9 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## 0x0018C470 CB3PlayerCar::Slot0
 
-hud/racestate.h redefines CPlayerCar (clashes with vehicle/playercar.h): the CCarMgr view it declares,
+hud/playercars.h redefines CPlayerCar (clashes with vehicle/playercar.h): the CCarMgr view it declares,
 same layout, with the out-of-line GetPlayerCar at 0x1A8F0 (this=ECX, player=EAX).
-esc681 (behaviour fix): the two cars are 0x4AD0 apart (racestate.h's CPlayerCar). This TU sees
+esc681 (behaviour fix): the two cars are 0x4AD0 apart (playercars.h's CPlayerCar). This TU sees
 vehicle/playercar.h's shorter CPlayerCar, so `&cars[player]` had the wrong stride here, and the whole-program
 link kept THIS copy of ?GetPlayerCar@CCarMgr@@ (one COMDAT per name): 0x1A8F0 differed by `imul eax,eax,0x1560`
 for the game's 0x4AD0, and player 2's car would have been wrong. The stride is written out so both copies agree.

@@ -3,7 +3,7 @@
 #define EAONLINE_LOBBYAPI_H
 
 #include "eaonline/lobbylist.h"
-#include "eaonline/lobbyroom.h"         // LobbyApiGameT
+#include "eaonline/lobbygame.h"         // LobbyApiGameT
 #include "eaonline/hashtable.h"         // EaTableT, PingManagerT
 #include "eaonline/protoaries.h"        // ProtoAriesT
 
@@ -69,7 +69,7 @@ typedef struct LobbyApiUserT
     char aName[0x10];           // +0x008 N ('pers' = +0xD60)
     char aPing[8];              // +0x018 P: the ping in ms as text, LobbyApiUpdatePing writes the measured one
     unsigned int uAddr;         // +0x020 A
-    int iRoom;                  // +0x024 R, probably not the room but the rank: the game shows it so (GetPlayerRank)
+    int iRank;                  // +0x024 R, probably not the room but the rank: the game shows it so (GetPlayerRank)
     char aStats[0x84];          // +0x028 S
     char aExtra[0x84];          // +0x0AC X
     int iG;                     // +0x130 G: the game he is in, 0 = none
@@ -83,7 +83,7 @@ typedef struct LobbyApiUserT
     int iHW;                    // +0x18C HW
     int iRP;                    // +0x190 RP
     char aRP[4];                // +0x194 "%03d" of RP
-    char aMAddr[0x14];          // +0x198 MA: "$" and the user id in hex (else the 8 bytes of uAddr and iRoom in hex)
+    char aMAddr[0x14];          // +0x198 MA: "$" and the user id in hex (else the 8 bytes of uAddr and iRank in hex)
     unsigned int uLAddr;        // +0x1AC LA
 } LobbyApiUserT;
 
@@ -134,7 +134,7 @@ typedef struct LobbyApiT
                                             //        sets (+uss), 11-14 members of our user sets (+usm); 3 and 15 not used
     int iPort;                              // +0x10A0 lobby server port (redirector '@dir' PORT)
     unsigned int uServAddr;                 // +0x10A4 lobby server address ('@dir' ADDR)
-    int iPort2;                             // +0x10A8 redirector port (LobbyApiConnect; +1 for a '*' secure name)
+    int iRedirPort;                             // +0x10A8 redirector port (LobbyApiConnect; +1 for a '*' secure name)
     int iSess;                              // +0x10AC '@dir' SESS (sent back as MASK when aMask was used)
     char aMask[0x40];                       // +0x10B0 '@dir' MASK: the key for PASS while aKey is empty (TagFieldSetCrypt)
     unsigned int uAddr;                     // +0x10F0 'auth' reply ADDR (our address as the server sees it)

@@ -16,7 +16,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "vehicle/collidingbody.h"
 #include "vehicle/playercar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "vehicle/snapshotbuffer.h"
 #include "vehicle/carentity.h"
 #include "vehicle/crashdirector.h"
@@ -151,11 +151,11 @@ void __stdcall ClearCrashingBodies(CEntityTable *mgr, int index);
 extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CB3TrafficVehicle *car, CCarView *cv, SCarDamage *dmg, char *player, bool hit)
 {
     cv->ReleasePayloads(hit, dmg, player);
-    if (s->IsPlainCar())
-        g_sink = 1;
     if (s->IsCar())
+        g_sink = 1;
+    if (s->IsBody())
         g_sink = 2;
-    if (t->IsCar())
+    if (t->IsBody())
         g_sink = 3;
     g_shapeOut = s->GetShape();
     if (s->CanCollide(t->obj ? t : s))

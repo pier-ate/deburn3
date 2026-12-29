@@ -4,7 +4,7 @@
 va,symbol,rule,note
 0x2AEA0,?ReceiveSnapshot@@,2a<28,g_snapshot alone (k2x)
 0x303D0,?DrawModelAtLod@@,,no pair of first numbers explains its harness row (bad at 8 of 64 pads); good in every link so far
-0x5C380,?StrikeSpriteDraw@@,1<5 5<2,g_2dScratch and g_colourWhiteData (o1x)
+0x5C380,?PromptDrawDissolving@@,1<5 5<2,g_2dScratch and g_colourWhiteData (o1x)
 0x5F0A0,?SetupTourStage@@,5<6,
 0x5F4A0,?SetupSingleEvent@@,1ec<1eb,the narrowest: 4 of 64 in the harness; two loads in front of the last loop
 0x5FD30,?SetupOnlineRace@@,1ad<1ac,the same two loads as in 0x5F4A0

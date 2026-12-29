@@ -16,7 +16,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
-#include "app/racetask.h"               // HudBeginBatch / HudEndBatch
+#include "app/racetask.h"               // Begin2D / End2D
 #include "frontend/fecommon.h"          // CXmvMovie
 #include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
@@ -36,7 +36,7 @@ extern PFN_FeSpriteDraw const g_2dRectDraw[] = {            // 0x003A7BCC
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants565(float r) { return r * krColourScale; }
 void Set2DRenderStates();
-void HudEndBatch();
+void End2D();
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs);
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);
 
@@ -109,13 +109,13 @@ static __forceinline void Flush2DInline()
     g_2dBatchCount = 0;
 }
 
-// Set2DTexelBias (0x1C8650) and Set2DZTest (0x1C8690, state2d.cpp) expanded in place.
+// Set2DDepth (0x1C8650) and Set2DZTest (0x1C8690, state2d.cpp) expanded in place.
 static __forceinline void SetTexelBiasInline(float x, float y)
 {
     if (g_2dBatchCount > 0)
         Flush2D();
-    g_2dTexelBias.x = x;
-    g_2dTexelBias.y = y;
+    g_2dDepth.x = x;
+    g_2dDepth.y = y;
 }
 
 static __forceinline void Set2DZTestInline(bool enable)
@@ -207,7 +207,7 @@ extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 
 // FUNCTION: 0x001c59a0
 // Draws the movie's picture as a textured rectangle over the sprite's area (optionally on a flat, larger rectangle
-// first) with the z test on and at the far end of the depth (0.1 / 0.1, Set2DTexelBias), so that everything drawn before stays in front
+// first) with the z test on and at the far end of the depth (0.1 / 0.1, Set2DDepth), so that everything drawn before stays in front
 // of it; then the z test goes off again. Draws nothing once the movie has ended.
 // The order of the locals and the blocks around the products must stay.
 void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
@@ -250,7 +250,7 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
     const CVec2 *uvsP = uvs;            // this copy must stay
     if (g_2dBatchCount > 0)
         Flush2DInline();
-    HudEndBatch();
+    End2D();
     g_2dBoundTexture = (C2DTexture *)frame;
     Set2DRenderStates();
     Draw2DRects(col, &origin, corners, 1, uvsP);

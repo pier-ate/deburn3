@@ -15,7 +15,7 @@ extern const float g_k395D58;     // 0x00395D58 (rdataconst.h)
 #include "app/feloadtask.h"
 #include <xtl.h>
 #include "cg1/audiostream.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "camera/enginedsp.h"
 
 static void (*volatile g_fp)();
@@ -308,7 +308,7 @@ __declspec(noinline) void UnloadSiteMember(char *owner, void **slot)
     ((CSoundBankList *)(owner + 0x4E4))->Unload(*slot);
 }
 
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "vehicle/carentity.h"
 
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
@@ -352,8 +352,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     // 0x1CA9A0: the game calls it from 0x13F3F0 and 0x159060 with a stack CSoundParams (both args pushed);
     // one call site with a computed pointer let LTCG pass `place` in EBX (esc388). k1t: both sites, the second one real
     // (audioengine.emitter.cpp); its address is no longer taken, see there.
-    case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((SVoice *)out, (const SEmitterPlace *)&sp); return 0; }
-    case 72: ((SBalance *)out)->PlaceEmitter((SVoice *)id, (const CEngineEmitterPlayer *)out, f, f + 1.0f); return 0;
+    case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((CPlayerChannel *)out, &sp); return 0; }
+    case 72: ((SEngineVoiceLevels *)out)->PlaceEmitter((CPlayerChannel *)id, (const CEngineEmitterPlayer *)out, f, f + 1.0f); return 0;
     case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp, 0); return 0; }   // 0x1CAE30
     case 36: return ((CSoundMgr *)g_mgr)->ReleaseSlots();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Close();

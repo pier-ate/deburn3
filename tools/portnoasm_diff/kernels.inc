@@ -161,7 +161,7 @@ K(k_TransformPointsSSE)
     for (int i = 0; i < 3; i++) PV(out + 4 * i, dst[i]);
 }
 namespace wat {
-@FUNC src/render/water.cpp ^extern inline void __stdcall InvertRigid@
+@FUNC src/render/viewrender.cpp ^extern inline void __stdcall InvertRigid@
 }
 K(k_InvertRigid) { CMatrix m = M(in); wat::InvertRigid(&m); PM(out, m); }
 namespace v1108 {

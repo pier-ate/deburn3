@@ -626,7 +626,7 @@ void CWorldStream::Link()
     }
 }
 
-// Whether the line from a[0] to a[1] (CVec4) hits the collision triangles of lighting block `slot`; `b` receives the hit (SLightHit).
+// Whether the line from a[0] to a[1] (CVec4) hits the collision triangles of lighting block `slot`; `b` receives the hit (SMeshHit).
 // FUNCTION: 0x0019d360 ?QueryB@CWorldStream@@
 bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
@@ -650,16 +650,16 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
-// Result of CCollMesh::Query used by SampleLight: barycentric weights, the hit triangle's light
-// indices and whether it is the second triangle of a quad. The same record as the one CCollMesh::Query fills (cg1/intersection.h).
+// The hit as SampleLight reads it, a SMeshHit (cg1/intersection.h): barycentric weights, the hit triangle's light indices and whether
+// it is the second triangle of a quad. Must stay a struct of its own without constructors: with SMeshHit the function differs.
 struct SLightHit
 {
     char                  pad00[0x54];
     float                 u;            // +0x54
     float                 v;            // +0x58
     char                  pad5C[4];
-    const unsigned short *tri;          // +0x60 light indices at +6 +8 +0xA +0xC
-    int                   flip;         // +0x64
+    const unsigned short *indices;      // +0x60 light indices at +6 +8 +0xA +0xC
+    int                   triIndex;     // +0x64
     char                  pad68[8];
 };  // 0x70 bytes
 
@@ -691,9 +691,9 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
         return;
     int lights = block->lightTable;
     const SPackedLight *table = (const SPackedLight *)lights;
-    const unsigned short *tri = hit.tri;
+    const unsigned short *tri = hit.indices;
     SLight a, b, c;
-    int flip = hit.flip;
+    int flip = hit.triIndex;
     if (flip == 0) {
         UnpackCorner(table, tri[3], &a);
         UnpackCorner(table, tri[4], &b);

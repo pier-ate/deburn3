@@ -15,7 +15,7 @@ nothing that matched before regressed). This agent's files: **46 / 53**.
 | `src/cg1/render2d/viewcamera.cpp` | 0/2 | Not movie code: `CViewCamera` (0x4D6200) update + texture-projection matrix. Both NONMATCHING (SSE scheduling; ToMatrix inlined in the harness) |
 | `src/cg1/online/online_007.cpp` | **12/12** | `CBuddyClient` (0x57C1CC), EA buddy API wrapper and its callbacks |
 | `src/cg1/render2d/state2d.cpp` | **1/1** | `Set2DState8F(bool)`: RW Xbox render state 0x8F with 2D batch flush |
-| `src/cg1/render2d/childgroup.cpp` | **5/6** | `CChildGroup` (vtable 0x3A9AEC). Activate: only the two arg set-ups before `GetQuat` swap (same as app/mathcopies 0x13E50) |
+| `src/cg1/render2d/gtcamera.cpp` | **5/6** | `CChildGroup` (vtable 0x3A9AEC). Activate: only the two arg set-ups before `GetQuat` swap (same as app/mathcopies 0x13E50) |
 | `src/cg1/valuedb/valuedb.cpp` | **12/12** | The whole ValueDB registry (Register, RegisterFloat, MakeKey, Crc, Find, Apply, ReapplyAll, IsFileEnabled, Load) |
 | `src/cg1/audio/audiostream.cpp` | not started | 26 funcs, DirectSound streams; analysed only (see below) |
 | `src/cg1/online/netpeers.cpp` | not started | 44 funcs |
@@ -114,12 +114,12 @@ before audiostream, to get matches per effort.
 0x0057C1CC,g_buddyClient,data,,likely,disasm,"net session; right after the lobby client 0x57BCFC"
 0x001C8690,Set2DState8F,func,"bool on stack, cdecl",matched,src/cg1/render2d/state2d.cpp,"RW Xbox render state 0x8F"
 0x004A1B98,s_2dState8F,data,,likely,src/cg1/render2d/state2d.cpp,
-0x001C8720,CChildGroup::Init,func,thiscall,matched,src/cg1/render2d/childgroup.cpp,"vtable 0x3A9AEC"
-0x001C8730,CChildGroup::Deactivate,func,thiscall,matched,src/cg1/render2d/childgroup.cpp,
-0x001C8740,CChildGroup::Notify,func,"thiscall ret 4",matched,src/cg1/render2d/childgroup.cpp,
-0x001C8770,CChildGroup::Activate,func,thiscall,guess,src/cg1/render2d/childgroup.cpp,
-0x001C8810,CChildGroup::Stop,func,thiscall,matched,src/cg1/render2d/childgroup.cpp,
-0x001C8850,CChildGroup::SetChildren,func,"thiscall ret 8",matched,src/cg1/render2d/childgroup.cpp,
+0x001C8720,CChildGroup::Init,func,thiscall,matched,src/cg1/render2d/gtcamera.cpp,"vtable 0x3A9AEC"
+0x001C8730,CChildGroup::Deactivate,func,thiscall,matched,src/cg1/render2d/gtcamera.cpp,
+0x001C8740,CChildGroup::Notify,func,"thiscall ret 4",matched,src/cg1/render2d/gtcamera.cpp,
+0x001C8770,CChildGroup::Activate,func,thiscall,guess,src/cg1/render2d/gtcamera.cpp,
+0x001C8810,CChildGroup::Stop,func,thiscall,matched,src/cg1/render2d/gtcamera.cpp,
+0x001C8850,CChildGroup::SetChildren,func,"thiscall ret 8",matched,src/cg1/render2d/gtcamera.cpp,
 0x001AED70,CValueRegistry::FindFreeSlot,func,"this=ecx",matched,src/cg1/valuedb/valuedb.cpp,
 0x001AEDB0,CValueRegistry::Register,func,"this=edi cfg=ebx ret 0xc",matched,src/cg1/valuedb/valuedb.cpp,"sprintf GtCommVa%04d (unused)"
 0x001AEE20,CValueRegistry::RegisterFloat,func,"flags=eax group=ecx name=edx this+5 on stack ret 0x18",matched,src/cg1/valuedb/valuedb.cpp,
@@ -156,7 +156,7 @@ before audiostream, to get matches per effort.
 - `include/cg1/viewcamera.h`: `RwV2d`, `RwMatrix`, `RwMatrixUpdate`, `RwFrameUpdateObjects`,
   `RwCameraSetViewWindow`, `RwCameraGetFrame`/`RwFrameGetMatrix` → `include/rw/rwcore.h`; `Tan()`
   (x87 `fptan`) → `include/core/maths.h`.
-- `include/cg1/childgroup.h`: `QuatPosFromMatrix` → a `CQuatPos` member in `core/matrix.h`;
+- `include/cg1/gtcamera.h`: `QuatPosFromMatrix` → a `CQuatPos` member in `core/matrix.h`;
   `g_vecX/Y/Z/Origin` are also declared in `assets/skin.h` → move to core.
 - `include/cg1/buddyclient.h`: EA buddy-API externs (placeholder names) sit next to W2A's
   `lobbyclient.h` EA externs; a shared `include/cg1/eaonline.h` would hold both.

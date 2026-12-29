@@ -1124,8 +1124,8 @@ esc431.txt). Kept: 7 copies in 5 TUs; reverted: 6; no MATCH changed.
    this case.
 2. **A library stand-in (d3d8ltcg.lib, RenderWare) gets register parameters from LTCG** like any of our
    functions. Where the game pushes every argument, take the stand-in's address (esc429's SetPalette line):
-   water.cube.cpp's CreateTexture2 / CreateSurface2 / GetCubeMapSurface2 / LockRect, `void *volatile
-   g_pinCube[] = { (void *)&.. }`, 0x40B90 292 -> 270; water.blur.cpp's RwXbDrawWithState (cdecl), 0x41EC0
+   viewrender.cube.cpp's CreateTexture2 / CreateSurface2 / GetCubeMapSurface2 / LockRect, `void *volatile
+   g_pinCube[] = { (void *)&.. }`, 0x40B90 292 -> 270; viewrender.blur.cpp's RwXbDrawWithState (cdecl), 0x41EC0
    914 -> 877. A game function whose arguments are all pushed and caller-popped can also take CONV_STACK on
    each parameter (track/roaddebug's DrawShadowConst5 0x43EC0: 0x2C640 1413 -> 1409). The address pin is not free
    for game functions: OpenCarShow 0x717B0 pinned in flow/gamelobby cost 0x6DE50 217 -> 229 (reverted).
@@ -2372,11 +2372,11 @@ g_screenMgr, g_widgetMgr, g_menuFlow, g_vehicleAudioMgr, g_tagsHidden; all MVP g
   stand-in against the game function (FeViewPassA 0x41480 "differs" before esc469 was the stand-in). Such scores
   mean nothing; scores.tsv rows for 0x41480, 0x187E40, 0x1989A0, 0xEF600, 0xD2020, 0x10DD20, 0x1659A0, 0x1662A0,
   0x118E60 are stand-in scores.
-- **`#if defined(B3_MVP)` alone drops the code from the final link too.** water.cpp LoadWaterTextures 0x40820's
+- **`#if defined(B3_MVP)` alone drops the code from the final link too.** viewrender.cpp LoadWaterTextures 0x40820's
   XGBytesPerPixelFromFormat/malloc/memcpy/XGSwizzleRect/free block was B3_MVP-only, so a B3_FINAL_DRAFTS link
   would have left the bump maps unswizzled. Now `B3_MVP || B3_FINAL_DRAFTS`; it can't go into the harness:
   referencing the XG calls pulls xgraphicsltcg.lib's CIL objects into the link (unresolved _finite, _CIacos, SEH
-  helpers, D3DDevice_SetScissors) even with the stand-ins in water.load.cpp.
+  helpers, D3DDevice_SetScissors) even with the stand-ins in viewrender.load.cpp.
 - **Unscored annotations.** `// FUNCTION: 0x00152800 (NONMATCHING ... (sub esp,0x30 ...` gave the target
   `?too@@`; 0x40820 likewise: "symbol not found", never scored. Both now carry the map symbol. (0x40820 stays
   unscored: no driver calls it, and its d3d8ltcg inlines need the real lib.)
@@ -3067,7 +3067,7 @@ Report build/reports/esc488.txt; scratch build/agent_esc488/ (t.py: TU build + p
 2. **d3d8ltcg calls the game does not inline.** The game calls D3DDevice_End 0x350320 from exactly four sites,
    RenderBloom 0x3E520 (x3) and CompositeView 0x3DA90 (0x3E3FA); every other game function inlines it (SetFence
    0x351490 visible, e.g. DrawLightTrails). harness/render/d3d.standins.cpp force-inlines End for every render
-   TU; a `D3D_END_OUTOFLINE` switch (noinline WINAPI body, set in harness/render/water.d3d.cpp only): RenderBloom
+   TU; a `D3D_END_OUTOFLINE` switch (noinline WINAPI body, set in harness/render/viewrender.d3d.cpp only): RenderBloom
    933 -> 623, CompositeView 1466 -> 1383, no other water score moved. CompositeView's SetVertexData2f mix (inline at
    0x3DD70, called at 0x3DDD8, ...) did not follow from a plain `inline` stand-in (no change); left open.
 3. **Call-set scan false positives.** (a) 0x119C00: the game extent ran through `ret` at 0x119C8F into
@@ -3179,18 +3179,18 @@ Report build/reports/esc492.txt; scratch build/agent_esc492/ (t.py: TU build + p
 `[esp+N]` pair tally from a `--full` diff; calls.py: direct call targets of one function in a harness DLL).
 
 1. **The water harness did not compile at HEAD.** esc488's edit put `#include "render/d3d.standins.cpp"` on the end of a
-   `//` comment line in harness/render/water.d3d.cpp (`... call End 0x350320#include ...`), so the whole TU failed
+   `//` comment line in harness/render/viewrender.d3d.cpp (`... call End 0x350320#include ...`), so the whole TU failed
    (100+ errors; progress.json still showed the cached 10/20). Split back onto its own line: 10/20 again.
 2. **CompositeView 0x3DA90's SetVertexData2f mix is the inliner's per-site choice (1383 -> 999).** The game calls
    0x3502E0 from 15 sites and expands it at 20: every call of the non-split quad (the `!split` branch at 0x3E0D0,
    computed floats included) and, in the two split halves, exactly the calls whose two floats are constants
    ((9,0,0), (10,160,0), (9,640,480), ...; 0x3DD70, 0x3DDA3, 0x3DF84, ...). The shared stand-in is `__forceinline`, so
    ours expanded all 35, and a plain `inline` alone (esc488's test) still expanded all 35 at the water harness's default
-   threshold. With a plain `inline` stand-in with the library body (water.d3d.cpp shadows the shared one:
+   threshold. With a plain `inline` stand-in with the library body (viewrender.d3d.cpp shadows the shared one:
    `#define D3DDevice_SetVertexData2f D3DDevice_SetVertexData2fShared` around the include) the tsweep over -inlT gave
    T44 1288 (loses 0x40500), T46-50 1118, **T52-55 999**, T56 1226, T64/74/default 1383, with no other water score
    moving at T46-74. At T55 our copy has exactly 15 SetVertexData2f calls and 21 inline push-buffer reserves (20 + Begin),
-   the game's counts. Kept: `// HARNESS-LINK: /d2:"-inlT55 -inlfcsw20"` in water.d3d.cpp. Constant arguments make
+   the game's counts. Kept: `// HARNESS-LINK: /d2:"-inlT55 -inlfcsw20"` in viewrender.d3d.cpp. Constant arguments make
    an inline expansion cheaper, so the inliner takes those sites first; when a library function the game both expands
    and calls shows up in a NONMATCHING function, try a plain `inline` stand-in plus a tsweep before anything else. What is
    left in 0x3DA90 is the RenderWare state-cache scheduling (431 moved rows).
@@ -3298,7 +3298,7 @@ the TU with `--show --only <va>` into a numbered file).
    writes that register, and the game's first 1300 instructions do not: the write is at the very end, the
    expanded AddRef of the source surface, `mov edi,[esi]; push 0; inc edi; push ..; mov [esi],edi` (0x47481).
    The read before it is `mov esi,[edx+0x1A14]` (0x47459) with no null test: D3DDevice_GetBackBuffer2(0)
-   (water.d3d.cpp's body), not GetRenderTarget2 (device +0x1A04, null-tested). With GetBackBuffer2(0) in the
+   (viewrender.d3d.cpp's body), not GetRenderTarget2 (device +0x1A04, null-tested). With GetBackBuffer2(0) in the
    source (and the stand-in in harness/render/zoomblur.d3d.cpp) conv is SAME, the frame is the game's 0x184
    and the prologue matches; 1702 -> 1643. Moving `hw/hh` to the top gives the game's order up to +0x53 (1559);
    `CVec2 c(p[4], p[5]); c.x *= w; c.y *= h;` 1556 (`*(CVec2 *)&p[4] * CVec2(w, h)` with s as a CVec2 copy: 1691).
@@ -3769,7 +3769,7 @@ after).
 
 Re-attack of ten 106-114 near-misses (0x53ED0, 0x175390, 0x1C8510, 0x19AAC0, 0x393C0, 0x13F840, 0x4F220,
 0x1C8F70, 0x21A50, 0x720B0). 0x21A50 already matched at the start (someone matched it before this round). Four
-moved; no MATCH changed (hud/crashstyle 3/6, hud_010 5/7, world/markerboard 0/1, C_vt_003AC044 2/6, movie/viewfrustum 0/1 before and
+moved; no MATCH changed (hud/crashstyle 3/6, hud_010 5/7, world/markerboard 0/1, C_vt_003AC044 2/6, render2d/viewfrustum 0/1 before and
 after; sibling NONMATCHING scores 0x542D0 23, 0x4F520 11, 0x4F020 115, 0x717B0 426 unchanged).
 
 - **The game loads a global AFTER a run of stores through `this`, ours hoists the load above them = the global's
@@ -4309,7 +4309,7 @@ Report build/reports/esc519.txt; scratch build/agent_esc519/ (spill2.tsv = `spil
   Before acting on a row, list the spilling callers' TUs and look at what their harness defines for the callee.
 - **Applied (kept; `extern inline` in the owner, `extern inline __declspec(noinline)` for small bodies / stand-ins):**
   VelocityAt stand-in in playercarrumble (esc516 merge item): 0x11FFA0 27 -> MATCH, 0x123FD0 1119 -> 1105.
-  NormaliseLook 0x40AE0 (water.cpp + harness/render/normaliselook_real.h): water 0x40CF0 216 -> 159, six includer TUs
+  NormaliseLook 0x40AE0 (viewrender.cpp + harness/render/normaliselook_real.h): water 0x40CF0 216 -> 159, six includer TUs
   unchanged; race/crashcamera's NORMALISELOOK_XMM_CLOBBER asm clobbers are no longer needed (0 change without them).
   FindListener stand-in (audio/trafficaudio, LEAF_CLOBBER -> COMDAT): 0x1481A0 19 -> 6. TransformVec4 0x1622C0 (cameratuning
   + render2d/uilist's copy): 0x1C09E0 13 -> MATCH. ApplyForce 0x106500 (vehicle/applyforce): 0x109EA0 187 -> 176, 0x123FD0

@@ -29,8 +29,8 @@ static int g_initNames = InitNames();
 CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 void *volatile g_feEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets, &g_frontEndShared.m_spritePool };
-// 0x1C1610 FeFreeRootSprite: node=EAX (copied to ESI), calls out.
-void FeFreeRootSprite(CFeSpriteDef *node)
+// 0x1C1610 FeFreeNode: node=EAX (copied to ESI), calls out.
+void FeFreeNode(CFeSpriteDef *node)
 {
     g_sk[0] = (int)node;
     g_clob();

@@ -59,7 +59,7 @@ static RwaAttribute soundSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer, SoundAttrSetWave),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeReal, SoundAttrSetPan),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeReal, SoundAttrSetSendLevel),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer, SoundAttrSetMixLevels),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer, SoundAttrSetMixLevels),
 };
 
 // GLOBAL: 0x003C1750
@@ -69,7 +69,7 @@ static RwaAttribute soundGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPosition, rwaUUIDTypeV3d, _rwaSoundGetPosition),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetVelocity, rwaUUIDTypeV3d, _rwaListenerGetVelocity),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativePos, rwaUUIDTypeV3d, _rwaListenerGetUp),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativeVel, rwaUUIDTypeV3d, _rwaSoundGetAt),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativeVel, rwaUUIDTypeV3d, _rwaSoundGetListenerRelativeVel),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetMinDistance, rwaUUIDTypeReal, SoundAttrGetMinDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetMaxDistance, rwaUUIDTypeReal, SoundAttrGetMaxDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetFrequency, rwaUUIDTypeReal, SoundAttrGetFrequency),
@@ -81,7 +81,7 @@ static RwaAttribute soundGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeReal, SoundAttrGetPan),
     RWAATTRIBUTEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool, SoundAttrGet2D),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeReal, SoundAttrGetSendLevel),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer, _rwaPhysListenerGetDopplerFactor),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer, _rwaPhysListenerGetDopplerFactor),
 };
 
 // GLOBAL: 0x0041B7A0
@@ -292,7 +292,7 @@ static void *SoundAttrSetListenerRelativeVel(RwaObject *object, RwInt32 index, v
 }
 
 // FUNCTION: 0x001FB370
-void *_rwaSoundGetAt(RwaObject *object, RwInt32 index, void *value)
+void *_rwaSoundGetListenerRelativeVel(RwaObject *object, RwInt32 index, void *value)
 {
     *(RwV3d *)value = ((RwaSound *)object)->source.listenerRelativeVel;
     return object;

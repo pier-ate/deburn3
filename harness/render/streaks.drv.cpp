@@ -12,8 +12,8 @@ CParticleType *g_style;
 bool g_flagA, g_flagB;
 void (*g_hook)();
 
-CTrailSparkDef g_trailDefs[6];           // (q25x) defined in src/render/trailstyles.cpp and filled at start-up
-CParticleDef g_streakDefs[24];
+CTrailSparkDef g_trailSparkDefs[6];           // (q25x) defined in src/render/trailstyles.cpp and filled at start-up
+CParticleDef g_particleDefs[24];
 char *g_streakObjs;
 extern void *g_trailBuffer;
 void *(*g_onlineAlloc)(int size, int flags);
@@ -54,13 +54,13 @@ static __declspec(noinline) void CallUpdate()
 }
 
 // 0x182072 / 0x18249B / 0x182909: the three game callers build pos in an aligned CVec4 local
-// (`addps; movaps [esp+..]`), which limits AddSegment to two register params (R11): this=EAX, pos=EDX,
+// (`addps; movaps [esp+..]`), which limits AddParticle to two register params (R11): this=EAX, pos=EDX,
 // colour on the stack (esc532).
 static __declspec(noinline) void CallAddSegment()
 {
     CVec4 p;
     p.v = _mm_add_ps(g_sp.v, g_sc.v);
-    if (g_streak->AddSegment(p, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
+    if (g_streak->AddParticle(p, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
         g_sOut++;
 }
 
@@ -91,11 +91,11 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     for (int i = 0; i < g_trailCount; i++, t++)
         t->Init(i);
     // 0x180384: big=false, height in XMM5, this/pos/vel/time pushed.
-    g_trails[0].AddPoint(g_pos, g_vel, g_height, g_time, g_flagA);
+    g_trails[0].AddSpark(g_pos, g_vel, g_height, g_time, g_flagA);
     // The game has three callers (SpawnWreckedSparkTrail+0x394, FxSpawnImpact+0x340, SpawnSparkBurst+0x37A): with one call
-    // site LTCG specialises AddPoint (pos/vel in registers), so give it the other two.
-    g_trails[1].AddPoint(g_vel, g_pos, g_time, g_height, false);
-    g_trails[2].AddPoint(g_pos, g_pos, g_height, g_time, g_flagB);
+    // site LTCG specialises AddSpark (pos/vel in registers), so give it the other two.
+    g_trails[1].AddSpark(g_vel, g_pos, g_time, g_height, false);
+    g_trails[2].AddSpark(g_pos, g_pos, g_height, g_time, g_flagB);
     // 0x17F224: Clear on both pools of an item.
     char *item = (char *)g_trailItems;
     ((CTrailSparkPool *)(item + 0x40))->Clear();

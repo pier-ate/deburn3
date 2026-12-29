@@ -24,10 +24,10 @@ CB3Game *volatile g_s1RaceEsc = &g_game;
 
 
 // The 0xF40 widget's page selectors (this=EAX, call out) and CF2E0 (type/index on the stack, ret 8).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s1Sink[0] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s1Sink[1] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_s1Sink[2] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_s1Sink[3] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_s1Sink[0] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_s1Sink[1] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_s1Sink[2] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_s1Sink[3] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s1Sink[4] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s1Sink[5] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s1Sink[6] = (int)this; g_s1Clob(); }
@@ -37,7 +37,7 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_s1Sink[8] = (int)this;
     g_s1Clob();
-    g_s1Sink[9] = page.type + page.index;
+    g_s1Sink[9] = page.row + page.column;
 }
 // 0xCD7F0: this=ECX (kept), calls out.
 struct CS1Pinned { __declspec(noinline) void Touch() { g_s1Sink[11] = (int)this; g_s1Clob(); } };

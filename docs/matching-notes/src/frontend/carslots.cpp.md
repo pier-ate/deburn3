@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-carslots. Part of loadscreen.cpp until q2x (tools/filesplit.py; the evidence is in
+carslots. Part of raceresults.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 `CFeUVRect g_iconRects[21] = {`

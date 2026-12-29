@@ -217,7 +217,7 @@ void CheckProgressionData()
     for (int c = 0; c < crashSet->numGroups; c++) {
         CChallengeGroup *group = &crashSet->groups[c];
         for (int v = 0; v < group->numChallenges; v++) {
-            CgsID id = group->challenges[v].stages->id;
+            CgsID id = group->challenges[v].stages->event;
             for (const CgsID *p = g_crashEventIds; (int)p < (int)(g_crashEventIds + kNumCrashEventIds); p++)
                 if (*p == id)
                     break;
@@ -245,7 +245,7 @@ CChallengeInfo *FindCrashEventChallenge(int index)
             CChallengeGroup *group = &challengeSet->groups[c];
             for (int v = 0; v < group->numChallenges; v++) {
                 CChallengeInfo *challenge = &group->challenges[v];
-                CgsID id = challenge->stages->id;
+                CgsID id = challenge->stages->event;
                 if (CrashEventIndexOf(id) == index)
                     return challenge;
             }
@@ -263,7 +263,7 @@ CChallengeGroup *FindCrashEventChallengeGroup(int index)
         for (int c = 0; c < challengeSet->numGroups; c++) {
             CChallengeGroup *group = &challengeSet->groups[c];
             for (int v = 0; v < group->numChallenges; v++) {
-                CgsID id = group->challenges[v].stages->id;
+                CgsID id = group->challenges[v].stages->event;
                 if (CrashEventIndexOf(id) == index)
                     return group;
             }
@@ -293,8 +293,8 @@ extern const int g_courseCrashEvents[10] = {                // 0x0039DD88 the nu
 };
 #ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths
 #include "assets/uipaths.h"
-extern SEventPath g_satNavPaths[46];
-SEventPath g_satNavPaths[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
+extern SLocationPath g_satNavPaths[46];
+SLocationPath g_satNavPaths[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
 #include "uipathlist.inc"
 };
 extern SCrashEventPath g_crashEventPaths[kNumCrashEventIds];

@@ -88,7 +88,7 @@ void CloseChatKeyboard();                      // 0xA8BA0
 // Closes the list of players: the table, its cursor bar and the scroll bar (0xA8D70).
 void ClosePlayerList();
 
-#define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
+#define g_lobbyRoomScreen IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
 
 // Callback of CLobbyClient::GetPlayerInLobby (0x1BB4B0): remembers the name of the picked player.
 bool OnlineMenuNameCallback(const char *name, int id, int self, int unused1, int unused2, int unused3, int noText,

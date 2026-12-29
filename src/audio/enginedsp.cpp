@@ -27,10 +27,10 @@ inline float UnplacedConstants408(float r) { return r * krDspGain + r * krDspLev
 void CEngineDsp::Init(void *effects)
 {
     m_effects = effects;
-    g_soundEngineTable2[0] = 0xE;
-    g_soundEngineTable2[1] = m_filters[0].Create(1, effects, 0x11, 0x11);
-    g_soundEngineTable2[2] = 0xF;
-    g_soundEngineTable2[3] = m_filters[1].Create(2, effects, 0x12, 0x12);
+    g_soundFilterOutputs[0] = 0xE;
+    g_soundFilterOutputs[1] = m_filters[0].Create(1, effects, 0x11, 0x11);
+    g_soundFilterOutputs[2] = 0xF;
+    g_soundFilterOutputs[3] = m_filters[1].Create(2, effects, 0x12, 0x12);
     m_filters[0].m_filter.m_mode = 0;
     m_filters[1].m_filter.m_mode = 0;
     m_active = false;
@@ -63,4 +63,4 @@ void CEngineDsp::Update()
     }
     RwDspSetValue(m_filters[1].m_voice, *(int *)&m_filters[1].m_filter.m_mix);
 }
-int g_soundEngineTable2[5];                              // 0x0047A064
+int g_soundFilterOutputs[5];                              // 0x0047A064

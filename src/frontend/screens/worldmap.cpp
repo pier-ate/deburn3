@@ -217,12 +217,12 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 // The screen's per-frame update. The pages: the globe with the list of regions, the map of a region with its places
 // (g_widgetMgr.m_satNav), and the events of the chosen place, a crash junction or a race track.
 // Each page answers accept, back, the directions and Y, which leaves the map for the driver details.
-// Each page also tells the music player what is shown, for the DJ (EDjMenuMode, audio/musicplayerdata.h): g_soundMgr.m_musicMode,
-// which is the player's m_djMenuMode, becomes 1 (globe), 2 (map) or 3 (events; 4 on the car selection). He talks from 3 on.
-// g_soundMgr.m_songChosen is really the player's m_djDone: cleared by the globe and the map, so that he talks about the next track.
+// Each page also tells the music player what is shown, for the DJ (EDjMenuMode, audio/musicplayerdata.h): g_soundMgr.m_djMenuMode
+// becomes 1 (globe), 2 (map) or 3 (events; 4 on the car selection). He talks from 3 on. The globe and the map clear
+// g_soundMgr.m_djDone, so that he talks about the next track.
 void CB3CrashNavPage::Update()
 {
-    // The hint bits 0x800000105 and 0x800000101: see Prepare. g_soundMgr.m_musicMode is 0x411BE4, m_songChosen 0x411C15.
+    // The hint bits 0x800000105 and 0x800000101: see Prepare. g_soundMgr.m_djMenuMode is 0x411BE4, m_djDone 0x411C15.
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
     if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
@@ -232,9 +232,9 @@ void CB3CrashNavPage::Update()
     case PAGE_GLOBE:
         if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(0))
             g_mapBackgroundPending = false;
-        if (g_soundMgr.m_musicMode != 1) {
-            g_soundMgr.m_songChosen = 0;
-            g_soundMgr.m_musicMode = 1;
+        if (g_soundMgr.m_djMenuMode != 1) {
+            g_soundMgr.m_djDone = 0;
+            g_soundMgr.m_djMenuMode = 1;
         }
         // The globe has arrived: the list of regions opens. It has come near: the map of the region opens.
         switch (g_widgetMgr.m_globe.m_state) {
@@ -330,9 +330,9 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_background.LayPattern();
             g_mapBackgroundPending = false;
         }
-        if (g_soundMgr.m_musicMode != 2) {
-            g_soundMgr.m_songChosen = 0;
-            g_soundMgr.m_musicMode = 2;
+        if (g_soundMgr.m_djMenuMode != 2) {
+            g_soundMgr.m_djDone = 0;
+            g_soundMgr.m_djMenuMode = 2;
         }
         {
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
@@ -388,7 +388,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
             g_frontEnd.CloseMovie();
-            g_frontEnd.StopMovie();
+            g_frontEnd.StopMovieSound();
             g_mapBackgroundPending = true;
             g_sfx.PlayGSweep();
             g_sfx.PlayBack();
@@ -426,8 +426,8 @@ void CB3CrashNavPage::Update()
                     g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, picker);
             }
             m_mapState = picker;
-            if (g_soundMgr.m_musicMode != 3)
-                g_soundMgr.m_musicMode = 3;
+            if (g_soundMgr.m_djMenuMode != 3)
+                g_soundMgr.m_djMenuMode = 3;
             if (*(signed char *)&g_widgetMgr.m_satNav.m_viewState != CB3SatNavComponent::VIEW_EVENT_LIST)
                 return;
         }

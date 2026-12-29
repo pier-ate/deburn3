@@ -12,7 +12,7 @@
 #include "vehicle/carentity.h"
 
 struct CB3EffectsManager;               // fx/effectsmanager.h
-struct SFxPoints;                       // fx/effectsmanager.h
+struct SFxLighting;                       // fx/effectsmanager.h
 
 // A car as the driving simulation sees it. The members up to +0x1580 are CCarEntity's.
 struct CVehicle : public CCarEntity
@@ -85,7 +85,7 @@ struct CVehicle : public CCarEntity
     // (+0x1D0 / +0x1E0) and mass (+0x1F0), via SetInertia.
     void SetRealisticMomentsOfInertia();
 
-    void DoPhysicalEffects(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to m_force
+    void AddSurfaceDrag(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to m_force
     bool ResetOnTrack(bool atSpeed, int leader);       // 0x0011F890 (this=EDI, two stack arguments, ret 8)
     void StopCrashing();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
@@ -115,9 +115,9 @@ struct CVehicle : public CCarEntity
 
     // The effects of a car (src/fx/effectsmanager.cpp).
     void UpdateEffects(CB3EffectsManager *fx);                     // 0x001803C0 (this=ESI, ret 4)
-    void DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting);   // 0x00181610 (this=ECX, ret 0xC)
+    void DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxLighting *lighting);   // 0x00181610 (this=ECX, ret 0xC)
     void DoVehicleFire(CB3EffectsManager *fx, float intensity);    // 0x00181780 (this=ECX, ret 8)
-    void DoRamSmoke(CB3EffectsManager *fx, SFxPoints pts);         // 0x00184BE0 (this=ECX, ret 0xC)
+    void DoRamSmoke(CB3EffectsManager *fx, SFxLighting pts);         // 0x00184BE0 (this=ECX, ret 0xC)
 };
 typedef char CheckSize_CVehicle[sizeof(CVehicle) == 0x4AD0 ? 1 : -1];
 

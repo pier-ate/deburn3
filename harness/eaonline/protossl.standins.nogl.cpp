@@ -20,11 +20,11 @@ void OnlineFree(void *pMem)                                                     
 {
     s_iSink += (int)pMem + 1;
 }
-void BuddySockClose(int iSock)                                                      // 0x2209B0
+void SocketClose(int iSock)                                                      // 0x2209B0
 {
     s_iSink += iSock + 2;
 }
-int BuddySockAccept(int iSock, const void *pAddr, int *pAddrLen)                    // 0x220AD0
+int SocketAccept(int iSock, const void *pAddr, int *pAddrLen)                    // 0x220AD0
 {
     s_iSink += iSock + (int)pAddr + *pAddrLen;
     return s_iSink;
@@ -61,29 +61,29 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)                       
 {
     s_iSink += (int)pCtx + (int)pOut + iLen + 9;
 }
-int BuddySockCreate(int iFamily, int iType, int iProto)                              // 0x220900
+int SocketOpen(int iFamily, int iType, int iProto)                              // 0x220900
 {
     s_iSink += iFamily + iType + iProto + 10;
     return s_iSink;
 }
-int BuddySockSend(int iSock, const void *pData, int iLen, int iA, int iB, int iC)    // 0x220B90
+int SocketSend(int iSock, const void *pData, int iLen, int iA, int iB, int iC)    // 0x220B90
 {
     s_iSink += iSock + (int)pData + iLen + iA + iB + iC + 11;
     return s_iSink;
 }
-int BuddySockRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC)          // 0x220C70
+int SocketRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC)          // 0x220C70
 {
     s_iSink += iSock + (int)pData + iLen + iA + iB + iC + 12;
     *(char *)pData = 1;
     return s_iSink;
 }
-int BuddySockControl(int iSock, int iSelect, void *pBuf, int iLen)                   // 0x220DF0
+int SocketInfo(int iSock, int iSelect, void *pBuf, int iLen)                   // 0x220DF0
 {
     s_iSink += iSock + iSelect + iLen + (int)pBuf + 13;
     *(int *)pBuf = 2;
     return s_iSink;
 }
-void *BuddyLookupCreate(const char *pName, int iTimeout)                             // 0x221050
+void *HostLookupCreate(const char *pName, int iTimeout)                             // 0x221050
 {
     s_iSink += (int)pName + iTimeout + 14;
     *(int *)pName = 3;
@@ -100,7 +100,7 @@ int SocketTextToAddr(void *pAddr, const char *pText)                            
     *(int *)pAddr = 4;
     return s_iSink;
 }
-int BuddySockConnect(int iSock, const void *pAddr, int iAddrLen)                    // 0x220A40
+int SocketConnect(int iSock, const void *pAddr, int iAddrLen)                    // 0x220A40
 {
     s_iSink += iSock + (int)pAddr + iAddrLen + 17;
     return s_iSink;

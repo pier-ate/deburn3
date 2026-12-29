@@ -306,10 +306,10 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         keyboard.PressKey(keyboard.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        keyboard.SelectShift();
+        keyboard.PressShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        keyboard.SelectCapsLock();
+        keyboard.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
     g_game.input.GetPads(pads, 0);
@@ -319,7 +319,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         if (pad)
             pressed = pad->menu.rep[kMenuBlack].pressed != 0;
         if (pressed) {
-            keyboard.SelectSymbols();
+            keyboard.PressSymbols();
             g_sfx.PlayKbSelect();
             return;
         }
@@ -332,7 +332,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
             pressed = pad->menu.rep[kMenuWhite].pressed != 0;
         if (pressed) {
             g_sfx.PlayKbSelect();
-            keyboard.SelectAccents();
+            keyboard.PressAccents();
             return;
         }
     }

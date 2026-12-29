@@ -40,7 +40,7 @@ const float krBrowseScrollSpanY = krTilePixels * 17.0f;                 // 0x005
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants249(float r) { return r * krPopupWidth; }
-// The roster view of g_buddyClient (cg1/peerjoin.h's CBuddyList, which cannot be included next to buddyclient.h).
+// The roster view of g_buddyClient (cg1/networkheadset.h's CBuddyList, which cannot be included next to buddyclient.h).
 class CBuddyList
 {
 public:
@@ -132,7 +132,7 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     return true;
 }
 
-int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; sessionresults.cpp)
+int FriendsErrorTextId(int code);                 // 0x000FECE0 (code=EAX; sessionresults.cpp)
 
 // Leaves the screen with the back sound.
 static __forceinline void LeaveWithBackCue()
@@ -206,7 +206,7 @@ void CB3OnlineBuddiesMenuPage::Update()
             m_state = STATE_SIGN_IN_FAILED;
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[LobbyErrorTextId(g_buddyClient.m_error)];
+            const unsigned short *text = strings[FriendsErrorTextId(g_buddyClient.m_error)];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             if (g_promptButtons[MSGBOX_OK].first <= 9)
@@ -265,12 +265,12 @@ void CB3OnlineBuddiesMenuPage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            g_widgetMgr.m_onScreenKeyboard.SelectShift();
+            g_widgetMgr.m_onScreenKeyboard.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
-            g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
+            g_widgetMgr.m_onScreenKeyboard.PressCapsLock();
             g_sfx.PlayKbSelect();
             return;
         }
@@ -283,7 +283,7 @@ void CB3OnlineBuddiesMenuPage::Update()
                 if (p)
                     pressed = p->menu.rep[kMenuBlack].pressed != 0;
                 if (pressed) {
-                    g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
+                    g_widgetMgr.m_onScreenKeyboard.PressSymbols();
                     g_sfx.PlayKbSelect();
                     return;
                 }
@@ -299,7 +299,7 @@ void CB3OnlineBuddiesMenuPage::Update()
                     pressed = p->menu.rep[kMenuWhite].pressed != 0;
                 if (pressed) {
                     g_sfx.PlayKbSelect();
-                    g_widgetMgr.m_onScreenKeyboard.SelectAccents();
+                    g_widgetMgr.m_onScreenKeyboard.PressAccents();
                     return;
                 }
             }
@@ -336,7 +336,7 @@ void CB3OnlineBuddiesMenuPage::Update()
         PollFriendRequestMessage();
         return;
     case STATE_ASK_BLOCK_MAIL:
-        PollMutePrompt();
+        PollBlockMailPrompt();
         return;
     case STATE_ASK_UNBLOCK_MAIL:
         PollUnmutePrompt();
@@ -782,10 +782,10 @@ void CB3OnlineBuddiesMenuPage::PollMessageKeyboard()
         w.PressKey(w.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        w.SelectShift();
+        w.PressShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        w.SelectCapsLock();
+        w.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
@@ -795,7 +795,7 @@ void CB3OnlineBuddiesMenuPage::PollMessageKeyboard()
             if (p)
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                w.SelectSymbols();
+                w.PressSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
@@ -808,7 +808,7 @@ void CB3OnlineBuddiesMenuPage::PollMessageKeyboard()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                w.PressAccents();
                 return;
             }
         }
@@ -906,10 +906,10 @@ void CB3OnlineBuddiesMenuPage::PollFriendSearch()
         keyboard.PressKey(keyboard.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        keyboard.SelectShift();
+        keyboard.PressShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        keyboard.SelectCapsLock();
+        keyboard.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
@@ -919,7 +919,7 @@ void CB3OnlineBuddiesMenuPage::PollFriendSearch()
             if (pad)
                 pressed = pad->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                keyboard.SelectSymbols();
+                keyboard.PressSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
@@ -932,7 +932,7 @@ void CB3OnlineBuddiesMenuPage::PollFriendSearch()
                 pressed = pad->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                keyboard.SelectAccents();
+                keyboard.PressAccents();
                 return;
             }
         }
@@ -1058,10 +1058,10 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
     }
 }
 
-// FUNCTION: 0x000942b0 ?PollMutePrompt@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x000942b0 ?PollBlockMailPrompt@CB3OnlineBuddiesMenuPage@@
 // "Block this player's mail?": yes sends the request, unless the mail is blocked already. OK on the result goes back to the list,
 // no to the menu of the friend. The next five questions work the same way.
-void CB3OnlineBuddiesMenuPage::PollMutePrompt()
+void CB3OnlineBuddiesMenuPage::PollBlockMailPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == ANSWER_YES) {
@@ -1079,7 +1079,7 @@ void CB3OnlineBuddiesMenuPage::PollMutePrompt()
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         if (!muted) {
-            g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
+            g_buddyClient.m_muteDone = (BuddyDoneT)LobbyBlockMailDone;
             g_buddyClient.m_muteUser = this;
             if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient)) == 0) {
                 entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
@@ -1371,8 +1371,8 @@ void LobbyRemoveDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 
 // The callbacks of the requests: close the prompt that is shown meanwhile and say whether it worked.
 // Each branch must make its own FeSetPrompt call.
-// FUNCTION: 0x00094e90 ?LobbyMuteDone@@YAX_NPAX@Z
-void LobbyMuteDone(bool ok, void *user)
+// FUNCTION: 0x00094e90 ?LobbyBlockMailDone@@YAX_NPAX@Z
+void LobbyBlockMailDone(bool ok, void *user)
 {
     if (ok) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -1553,7 +1553,7 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
     g_widgetMgr.m_prompts.Prepare(flags, PADARROW_UP_DOWN);
 }
 
-extern "C" int BuddyRosterIsSameProduct(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
+extern "C" int BuddyRosterIsSameProduct(BuddyRosterT *entry);   // 0x002113D0 (networkheadset.h declares it over BuddyT)
 extern const float krOnlineDownArrowAnchorX;  // 0x00571968
 extern const float krLobbyLabelPivotX;  // 0x00571920
 extern const float krScrollLobbyAnchorY;  // 0x005718A4

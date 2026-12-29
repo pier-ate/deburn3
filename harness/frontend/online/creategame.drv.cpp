@@ -40,11 +40,11 @@ void CB3OnScreenKeyboardComponent::SetTextUtf8(const char *text, bool flag)
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
 PIN_FUNC(MenuSink);
 CB3Game *volatile g_raceEsc = &g_game;
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[8];
 void *volatile g_promptEsc[] = { g_promptButtons };
-void *volatile g_fe572104Esc = (void *)krItemTextCentreX;
+void *volatile g_fe572104Esc = (void *)krValueColumnX;
 void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
@@ -68,12 +68,12 @@ void *volatile g_be54Esc[] = { &g_frontEndShared.m_strings.m_next, g_netSessionS
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Prepare() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     SS_ALIGNED_FRAME();
     g_ssSink[3] = (int)header;
-    g_ssSink[11] = header->numRows;
+    g_ssSink[11] = header->count;
     g_ssF[0] = centreX;
     XmmBusy1();
     g_ssF[1] = centreX;

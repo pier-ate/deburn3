@@ -77,7 +77,7 @@ void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] 
 // `edi = 0x5579D0` across the calls where the game reloads it before every one.
 void *volatile g_flEscape[] = { &g_frontEndShared.m_panelWide };
 
-// HudFontTextWidth 0x1C0F50, SetupAnchoredRect 0x1C32C0, FeGridLinePos 0x1C3380, FeGridLineSize 0x1C34A0 and the image
+// HudFontTextWidth 0x1C0F50, SetupGrid 0x1C32C0, FeGridLinePos 0x1C3380, FeGridLineSize 0x1C34A0 and the image
 // and text draws: recordlist.r2d5.cpp (j1x: the real sprites.cpp).
 
 // esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0xEAC60 437 -> 478 here; esc514's `extern inline`

@@ -15,10 +15,10 @@ extern const char *g_headFontName;
 extern DWORD g_debugVertexShader;
 extern const DWORD g_debugVSDecl[];
 extern DWORD g_debugVSProgram[4];
-bool g_blurEffectsOn;                   // 0x004A1D28 (render/water.cpp)
-struct SBlurTune { float f[8]; char pad20[5]; unsigned char b25; };
-extern SBlurTune g_reflectionTune;
-extern char g_modelDrawState[];          // 0x004D6C90 (b7x: g_modelBlurResetState is its start)
+bool g_blurEffectsOn;                   // 0x004A1D28 (render/viewrender.cpp)
+struct SReflectionConsts { float f[8]; char pad20[5]; unsigned char b25; };
+extern SReflectionConsts g_reflectionTune;
+extern char g_modelDrawState[];          // 0x004D6C90 (b7x: g_modelDrawResetState is its start)
 // esc336: g_blurEffectsOn and g_reflectionTune escaped again (esc305 had removed them as DIRECT-RW): un-escaped,
 // 0x2EF90 InitGraphicsManager went 56 -> 142 (the tune stores stand for reads in other TUs the harness lacks).
 void *volatile g_pinInit[] = { &g_debugVertexShader,

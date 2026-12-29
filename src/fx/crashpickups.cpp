@@ -33,7 +33,7 @@
 #include "score/combo.h"
 #include "cg1/intersection.h"
 #include "core/maths.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include <string.h>

@@ -31,9 +31,9 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     g_d63Clob();
     return g_d63Sink;
 }
-void PromptDrawA(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
-void PromptDrawB(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr - (int)ctx; g_d63Clob(); }
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr ^ (int)ctx; g_d63Clob(); }
+void PromptDrawPlain(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
+void PromptDrawArriving(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr - (int)ctx; g_d63Clob(); }
+void PromptDrawDissolving(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr ^ (int)ctx; g_d63Clob(); }
 void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     CONV_STACK(c);                      // the game keeps it on the stack (byte store first)
@@ -46,7 +46,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->type = (char)c;
     view->whiteness = 0;
     view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->letterWidth = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
@@ -61,7 +61,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
+        view->letterWidth *= ratio;
         f = ratio * f;
         size.x = maxWidth;
     }
@@ -69,9 +69,9 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     HudDrawFn fn;
     switch (c) {
     case 0:
-    case 1: fn = PromptDrawA; break;
-    case 2: fn = PromptDrawB; break;
-    case 3: fn = StrikeSpriteDraw; break;
+    case 1: fn = PromptDrawPlain; break;
+    case 2: fn = PromptDrawArriving; break;
+    case 3: fn = PromptDrawDissolving; break;
     }
     CVec2 offset = *pivot * size;
     this->pos = *pos - offset;

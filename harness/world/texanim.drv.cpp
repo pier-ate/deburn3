@@ -9,7 +9,7 @@ int   g_sink;
 // g_worldTime lives inside the object at 0x60EA00, whose address escapes. Escaping the tick
 // counters too reproduces the game's reload of owner->set (esc433: with FrameHold __forceinline it also
 // keeps `owner` in EDX as the game; the old EBX move was the out-of-line FrameHold call).
-void *volatile harness_escape[] = { &g_worldTime, &g_graphicsManager.m_texAnimTick, &g_graphicsManager.m_texAnimPhase };
+void *volatile harness_escape[] = { &g_worldTime, &g_graphicsManager.m_waterTick, &g_graphicsManager.m_waterFrame };
 
 // The CRT atoi (0x243A41 = `jmp atol 0x2439E9`; esc666: the game calls atoi, not atol) is outside LTCG: keep it
 // cdecl, and call through a pointer so LTCG assumes it clobbers every caller-saved register (including XMM),

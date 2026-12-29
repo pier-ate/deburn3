@@ -46,7 +46,7 @@ SBlurView  g_effectsManager[2];
 CViewCamera g_viewCamera;                // 0x004D6200
 SBlurView  g_boostEffectView;          // 0x004D6340
 // The renderer also keeps the fx block's address in a global pointer (g_graphicsManager.m_currentBlurView,
-// render/water.cpp): an address escape, as in the game.
+// render/viewrender.cpp): an address escape, as in the game.
 void *volatile g_escapeBoostFx[] = { &g_boostEffectView };
 extern "C" __declspec(dllexport) void HarnessBoostFx(const CViewCamera *view)
 {

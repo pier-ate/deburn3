@@ -1,4 +1,4 @@
-// CFeGrid: a table of texts and pictures. A sprite set up with CFeSpriteDef::SetupAnchoredRect draws one (0x1C35B0) and
+// CFeGrid: a table of texts and pictures. A sprite set up with CFeSpriteDef::SetupGrid draws one (0x1C35B0) and
 // MeasureSpriteGrid (0x1C4A60) works out its size.
 #ifndef FRONTEND_FEGRID_H
 #define FRONTEND_FEGRID_H

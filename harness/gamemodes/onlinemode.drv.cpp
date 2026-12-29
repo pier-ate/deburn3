@@ -586,7 +586,7 @@ void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
-    // esc356: the loadscreen.drv.cpp form (SAME there: profile=ESI, delta=EDI). Tried first: delta first read
+    // esc356: the raceresults.drv.cpp form (SAME there: profile=ESI, delta=EDI). Tried first: delta first read
     // after the call sent it to the stack (ret 0xC), 0x2A720 112 -> 116.
     g_fp();
     g_sink13 = a + b;

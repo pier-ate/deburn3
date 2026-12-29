@@ -33,7 +33,7 @@ static RwaInterfaceAttribute soundSetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeInt8),
     RWAINTERFACEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeUInt8),
-    RWAINTERFACEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C2E20
@@ -55,7 +55,7 @@ static RwaInterfaceAttribute soundGetTable[] = {
     RWAINTERFACEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeInt8),
     RWAINTERFACEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool),
     RWAINTERFACEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeUInt8),
-    RWAINTERFACEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x0041C7C8

@@ -462,7 +462,7 @@ void CB3TrafficSystem::SetModelCrashValue(SVehicleKey key, int slot)
 // ---------------------------------------------------------------------------------------------
 // Spawning (0x1A2B20)
 #include "game/gameobj.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/entitytable.h"
 
 // ONLY-MATCHING: SpawnOnLink must call ReleaseCar through this wrapper.
@@ -1444,7 +1444,7 @@ void __stdcall ReleaseTrafficSystem(void *traffic)
 // Drawing the traffic (0x1A4710) is in trafficdraw.cpp.
 #include "world/worldstream.h"
 #include "cg1/intersection.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include <stdlib.h>
 #include "core/vec4init.h"
 

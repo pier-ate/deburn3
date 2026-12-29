@@ -39,7 +39,7 @@ const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004
 // The types of particles: smoke, fire, dust, glass, debris (read by CParticleType::Init; render/trails.h lists them). The
 // compiler does not fold a product with krUnitScale, so everything behind the first one is filled at start-up (0x25EE20).
 #include "render/trails.h"
-CParticleDef g_streakDefs[24] = {                                         // 0x004182A0
+CParticleDef g_particleDefs[24] = {                                         // 0x004182A0
 #include "streakdefs.inc"
 };
 
@@ -66,7 +66,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 #include "core/normaliseone.h"
 #define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/offlinemodes.h; a blue screen tint when set)
 
-// ---- the flying sparks (CTrailSparkType, six types in CB3EffectsManager::trails; type 0 gets those of SpawnSparkBurst) ----
+// ---- the flying sparks (CTrailSparkType, six types in CB3EffectsManager::sparkTypes; type 0 gets those of SpawnSparkBurst) ----
 // Per view a history of 18 camera matrices (g_graphicsManager.m_viewMatrix) with the time each was taken. BeginTrailParticles shifts it
 // every 1/96 s; DrawLightTrails draws each spark as quads between its places at two times of the history, each seen through that time's
 // camera, so that it looks like a line drawn by its movement.
@@ -595,7 +595,7 @@ static int  s_trailView;                // 0x0045D198
 #define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
 #define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 CB3PlayerCameraManager::m_flags of a view, 0xC50 bytes each: bit n = camera state n (ECameraView) is active; [0x26] = m_cutThisFrame
-extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
+extern const CVec4 g_trailZeroVec;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
 
 // 0x38200 (its address line stands at the declaration above CoronaFxDraw). Brings the view's camera history up to date and sets the
 // states for the sparks. A cut of the camera fills the history with the new camera, so that no spark is drawn across the cut. In a
@@ -612,7 +612,7 @@ void BeginTrailParticles(int view, bool crashing)
     __m128 c1 = cam[1].v;
     __m128 c3 = cam[3].v;
     char reset = (char)g_flowFlagsC20[view * 0xC50 + 0x26];
-    float facing = g_549280.Dot(cam[2]);
+    float facing = g_trailZeroVec.Dot(cam[2]);
     (void)facing;
     s_trailCrashing = crashing;
     s_trailView = view;
@@ -923,7 +923,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     }
     BeginTrails(crashing, lookingBack);
     for (int i = 0; i < 0x18; i++) {
-        CParticleType *s = &fx->streaks[i];
+        CParticleType *s = &fx->particleTypes[i];
         CVec4 dir;
         {
             CVec4 env = g_environment.m_entries[g_environment.m_entry].m_sunDir;
@@ -945,7 +945,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     EndGlowSprites();
     BeginTrailParticles(view, crashing);
     for (int i = 0; i < 6; i++)
-        DrawLightTrails(&fx->trails[i]);
+        DrawLightTrails(&fx->sparkTypes[i]);
     ResetEffectStates();
     if (crashing && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
         // The explosion's time must be read twice, not kept in a local.
@@ -988,7 +988,7 @@ SFlareUVSet g_flareGhostUV[4] = {                        // 0x003FB9E0
     { CVec2(0.0f, 0.75f), CVec2(0.5f, 0.75f), CVec2(0.5f, 1.0f), CVec2(0.0f, 1.0f) },
     { CVec2(0.5f, 0.75f), CVec2(1.0f, 0.75f), CVec2(1.0f, 1.0f), CVec2(0.5f, 1.0f) },
 };
-const CVec4 g_549280;                                    // 0x00549280
+const CVec4 g_trailZeroVec;                                    // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
 C2DTexture *g_sunBlobTexture;                                  // 0x0045D128
 int g_flareWidth;                                        // 0x0045D12C

@@ -51,7 +51,7 @@ inline float UnplacedConstants484(float r) { return r * krPickupFull + r * krPic
 
 
 // Empties the marker of a start or finish line, as CLineMarker::Reset does in another order. (Nothing here is a timer.)
-static inline void ClearTimer(CLineMarker *t)
+static inline void ClearLineMarker(CLineMarker *t)
 {
     t->m_checkTexture = 0;
     t->m_place = 0;
@@ -71,12 +71,12 @@ struct CEventIndex
 };
 typedef char CheckSize_CEventIndex[sizeof(CEventIndex) == 0x800 ? 1 : -1];
 // Behind it in the file: what the single races and the multiplayer races of the track share, which have no such data of their own: the
-// rivals for each class of the player's car (CB3GameData::m_rivalSet) and the traffic (by m_value, which is always 0).
+// rivals for each class of the player's car (CB3GameData::m_rivalSet) and the traffic (by m_trafficSet, which is always 0).
 struct CEventShared
 {
     char profiles[9][0x390];            // +0x0000 per class, 0 to 5 used: as CEventHeader::profiles
     int  numProfiles[9];                // +0x2010
-    int  trafficSize[3];                // +0x2034 per m_value
+    int  trafficSize[3];                // +0x2034 per m_trafficSet
     int  trafficOffset[3];              // +0x2040
     char pad204C[0x2800 - 0x204C];
 };
@@ -106,7 +106,7 @@ static __forceinline void AddSlot(CB3GameData *e, CB3CrashModePickupStruct *rec)
 // FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@
 // One step of loading the event's data; true once everything is there (or nothing is to be loaded). The file starts with a table
 // of event ids and offsets; the event's own header then gives the size and offset of each part. Each case waits until the read
-// before it is done. With m_sharedTraffic the AI rivals' profiles (by m_rivalSet) and the traffic (by m_value) come from the shared table
+// before it is done. With m_sharedTraffic the AI rivals' profiles (by m_rivalSet) and the traffic (by m_trafficSet) come from the shared table
 // instead of the event's own.
 // The last step hands out the grid, the checkpoint and finish markers, the pickups of this mode and the ramps.
 bool CB3GameData::Prepare()
@@ -194,7 +194,7 @@ bool CB3GameData::Prepare()
         *(int *)&g_trafficSystem = e->m_header->dataSize + (int)e->m_places;
         // Here and in the next step each arm must keep its own whole call.
         if (e->m_sharedTraffic)
-            e->m_file->Seek(e->m_shared->trafficOffset[e->m_value], 0);
+            e->m_file->Seek(e->m_shared->trafficOffset[e->m_trafficSet], 0);
         else
             e->m_file->Seek(e->m_header->trafficOffset, 0);
         e->m_loadStep = EVENTSTEP_READ_TRAFFIC;
@@ -202,7 +202,7 @@ bool CB3GameData::Prepare()
         if (!IsIdle())
             return false;
         if (e->m_sharedTraffic)
-            e->m_file->Read((void *)*(int *)&g_trafficSystem, e->m_shared->trafficSize[e->m_value]);
+            e->m_file->Read((void *)*(int *)&g_trafficSystem, e->m_shared->trafficSize[e->m_trafficSet]);
         else
             e->m_file->Read((void *)*(int *)&g_trafficSystem, e->m_header->trafficSize);
         e->m_loadStep = EVENTSTEP_SEEK_SPLINES;
@@ -213,7 +213,7 @@ bool CB3GameData::Prepare()
         {
             char *end = (char *)*(int *)&g_trafficSystem;   // must stay a local, stored once below
             if (e->m_sharedTraffic)
-                end += e->m_shared->trafficSize[e->m_value];
+                end += e->m_shared->trafficSize[e->m_trafficSet];
             else
                 end += e->m_header->trafficSize;
             e->m_splines = (CTrackSplines *)end;
@@ -394,7 +394,7 @@ void CB3GameData::Shutdown()
     m_startPlaces[4] = 0;
     m_startPlaces[5] = 0;
     for (int i = 0; i < 4; i++)
-        ClearTimer(&m_lineMarkers[i]);
+        ClearLineMarker(&m_lineMarkers[i]);
     for (int i = 0; i < 12; i++) {
         m_splitMarkers[i].m_texture = 0;
         m_splitMarkers[i].m_place = 0;
@@ -419,7 +419,7 @@ void CB3GameData::Shutdown()
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
 {
-    m_value = value;
+    m_trafficSet = value;
     m_sharedTraffic = flag;
     switch (kind) {
     case 0:

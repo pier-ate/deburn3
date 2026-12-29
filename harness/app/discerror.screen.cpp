@@ -42,8 +42,8 @@ void CGraphicsManager::StartView(int pass)
     g_dsSink = pass + m_screenBlurPS2;
 }
 
-void HudBeginBatch() { g_dsOp(); }
-void HudEndBatch() { g_dsOp(); g_dsSink++; }
+void Begin2D() { g_dsOp(); }
+void End2D() { g_dsOp(); g_dsSink++; }
 void Flush2D() { g_dsOp(); g_2dBatchCount = 0; }
 // 0x1C82E0: mode=ESI.
 void Set2DMode(int mode)
@@ -76,8 +76,8 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
 }
 
 // 0x1D9280 (cdecl, one stack argument)
-void RwObjectRelease(int handle) { g_dsPtr = (void *)handle; g_dsOp(); }     // esc230: was FeReleaseHandle
-PIN_FUNC(RwObjectRelease);
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_dsPtr = camera; g_dsOp(); return (RwCamera *)g_dsPtr; }
+PIN_FUNC(RwCameraEndUpdate);
 
 // 0x1D9420 (cdecl)
 void RwCameraSetup(int gm, int a, int b) { g_dsSink = gm + a + b; g_dsOp(); }

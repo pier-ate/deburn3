@@ -44,15 +44,15 @@ for which no matching version is available), and our build tool, not the linker,
 <!-- quality: written by tools/readmestatus.py -->
 | Check | Files where it finds nothing |
 |---|---|
-| The file is named after what is in it | 1,281 of 1,281 (100.0%) |
-| No functions, classes or globals named by address | 1,258 of 1,281 (98.2%) |
-| No fields named by offset | 1,067 of 1,281 (83.2%) |
-| No memory read through a cast and a number | 1,274 of 1,281 (99.4%) |
-| No bare number for a state, a `case` or a text | 1,138 of 1,281 (88.8%) |
-| No function with five or more names of one letter | 1,213 of 1,281 (94.6%) |
-| No matching diary in the comments | 1,280 of 1,281 (99.9%) |
-| **All of them** | **930 of 1,281 (72.5%)** |
-| **Read in full, with a recorded review** | **562 of 1,281 (43.8%)** |
+| The file is named after what is in it | 1,278 of 1,278 (100.0%) |
+| No functions, classes or globals named by address | 1,256 of 1,278 (98.2%) |
+| No fields named by offset | 1,064 of 1,278 (83.2%) |
+| No memory read through a cast and a number | 1,271 of 1,278 (99.4%) |
+| No bare number for a state, a `case` or a text | 1,138 of 1,278 (89.0%) |
+| No function with five or more names of one letter | 1,211 of 1,278 (94.7%) |
+| No matching diary in the comments | 1,275 of 1,278 (99.7%) |
+| **All of them** | **928 of 1,278 (72.6%)** |
+| **Read in full, with a recorded review** | **916 of 1,278 (71.6%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

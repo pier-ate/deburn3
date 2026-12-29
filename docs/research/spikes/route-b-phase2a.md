@@ -54,7 +54,7 @@ U.dll + U.map + functions.json  --dll2coff-->  build/V/src/auto/U.obj (objdiff's
 importing Burnout 3 now gives 908 source files instead of 981):
 1. **An in-image immediate inside code is a constant, not a relocation, unless it's a function start or one of the
    function's own labels.** Xbox images load at 0x10000, so masks like `and edx, 0x70000` / `cmp edx, 0x20000`
-   (movie/packedtexture 0x1C8E20, graphicsmgr 0x3D500/0x3D620) became target-only DIR32s: objdiff read 99.5% where the harness
+   (render2d/packedtexture 0x1C8E20, graphicsmgr 0x3D500/0x3D620) became target-only DIR32s: objdiff read 99.5% where the harness
    said MATCH.
 2. **A body cut inside its last instruction is extended to that instruction's end.** Ghidra ended vehicle/aicarphysics
    0x104D30 one byte before the end of its tail-call `jmp`.
@@ -68,7 +68,7 @@ importing Burnout 3 now gives 908 source files instead of 981):
 | game/game_004 | 3 | 3 | 3 | 0 | 3 | 3/3 | small, all MATCH |
 | camera/tracklookup | 6 | 6 | 6 | 0 | 6 | 6/6 | one-past-the-end table pointer |
 | race/replaycamerastate | 2 | 1 | 1 | 0 | 1 | 2/2 | jump table |
-| cg1/movie/packedtexture | 3 | 3 | 3 | 0 | 3 | 3/3 | HARNESS-LINK d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED |
+| cg1/render2d/packedtexture | 3 | 3 | 3 | 0 | 3 | 3/3 | HARNESS-LINK d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED |
 | physics/vehicledamage | 3 | 2 | 2 | 0 | 2 | 3/3 | HARNESS-LINK |
 | ai/ai_004 | 3 | 3 | 3 | 0 | 3 | 3/3 | base of the planted cases |
 | ai/aiarbitrator | 7 | 6 | 6 | 0 | 6 | 7/7 | mixed |

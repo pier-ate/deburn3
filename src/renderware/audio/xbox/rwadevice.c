@@ -71,7 +71,7 @@ static RwaAttribute deviceSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDDeviceSetListener, rwaUUIDTypePointer, DeviceAttrSetListener),
     RWAATTRIBUTEROW(rwaUUIDDeviceSetReverb, rwaUUIDTypePointer, DeviceAttrSetI3DL2),
     RWAATTRIBUTEROW(rwaUUIDDeviceSetSpeakers, rwaUUIDTypeInt32, RwaNop),
-    RWAATTRIBUTEROW(rwaUUIDDeviceSet5, rwaUUIDTypePointer, RwaNop),
+    RWAATTRIBUTEROW(rwaUUIDDeviceSet4, rwaUUIDTypePointer, RwaNop),
     RWAATTRIBUTEROW(rwaUUIDDeviceSetVoices, rwaUUIDTypePointer, DeviceAttrSetVoices),
 };
 

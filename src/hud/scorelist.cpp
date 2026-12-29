@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "hud/scorelist.h"
 #include "core/textbank.h"
 #include <float.h>
@@ -300,7 +300,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
         }
         float y = (float)slot * krScoreListRowPitch + krScoreListTop;
 
-        bool showIcon = r->progress.retired || (r->progress.kind == RACERKIND_NETWORK && r->progress.ai->disabled);
+        bool showIcon = r->progress.retired || (r->progress.kind == RACERKIND_NETWORK && r->progress.netPlayer->disabled);
         if (showIcon) {
             // The skull in the distance's place.
             if (w->m_sprites[slot * 2 + 1]) {

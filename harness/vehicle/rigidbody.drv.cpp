@@ -10,7 +10,7 @@ extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 #include "vehicle/vehiclesim.h"
 #include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
-#include "game/b3game.h"                // g_race.crashSetup2P
+#include "game/b3game.h"                // g_race.splitScreenStage
 #include "vehicle/playercar.h"
 #include "traffic/carview.h"
 
@@ -41,7 +41,7 @@ volatile float g_f1, g_f2, g_f3;
 const CVec4 *volatile g_axis;
 const COrientedBox *volatile g_boxA, *volatile g_boxB;
 const CMatrix *volatile g_matB;
-void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_game.crashSetup2P };
+void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_game.splitScreenStage };
 
 CVec4 DeepestCorner(const COrientedBox *box, const CVec4 *p);
 COrientedBox *volatile g_obox;

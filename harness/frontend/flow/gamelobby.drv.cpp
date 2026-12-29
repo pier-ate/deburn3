@@ -217,7 +217,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag)
     return true;
 }
 
-// ---- 0x6DAC0 (CLobbyFlowState::HandleResult) callees ----
+// ---- 0x6DAC0 (CB3OnlineLobbyState::HandleResult) callees ----
 #include "game/eventrequest.h"
 #include "frontend/onlineflowscreens.h"
 #include "frontend/online/reportplayer.h"
@@ -348,14 +348,14 @@ CB3OnlineLobbyState g_state590;
 // esc312: re-escaped g_onlineMenus, g_tourTrack, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourCarColours, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_leaveLobbyPending, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
 
-CLobbyFlowState g_state;
+CB3OnlineLobbyState g_state;
 CB3OnlineJoinGameState g_state144;
 CB3OnlineGameCreateState g_state1A8;
 extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
     g_state.ApplyResult(result);
     LobbyFlowBackToLobby(result);
-    g_state.PlayerCardResult(result);
+    g_state.PlayerScreenResult(result);
     g_state.ApplyCarResult(result);
     g_state.HandleResult(result);
     g_state.ShowLobbyCar();

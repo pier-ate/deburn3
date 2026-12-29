@@ -37,11 +37,11 @@ RwBool _rwaRingPut(RwaRing *ring, RwUInt32 word1, RwUInt32 word2, RwUInt32 word3
         return FALSE;
     }
     entry = &ring->entries[ring->write];
-    entry->pad00[1] = word1;
-    entry->pad00[2] = word2;
-    entry->pad00[4] = word4;
-    entry->pad00[3] = word3;
-    entry->pad00[0] = word0;
+    entry->words[1] = word1;
+    entry->words[2] = word2;
+    entry->words[4] = word4;
+    entry->words[3] = word3;
+    entry->words[0] = word0;
     next = ring->write + 1;
     if (next == ring->size) {
         next = 0;
@@ -66,11 +66,11 @@ RwBool _rwaRingGet(RwaRing *ring, RwaRingEntry *entry)
         return FALSE;
     }
     source = &ring->entries[ring->read];
-    entry->pad00[1] = source->pad00[1];
-    entry->pad00[0] = source->pad00[0];
-    entry->pad00[4] = source->pad00[4];
-    entry->pad00[3] = source->pad00[3];
-    entry->pad00[2] = source->pad00[2];
+    entry->words[1] = source->words[1];
+    entry->words[0] = source->words[0];
+    entry->words[4] = source->words[4];
+    entry->words[3] = source->words[3];
+    entry->words[2] = source->words[2];
     ring->full = FALSE;
     next = ring->read + 1;
     if (next == ring->size) {

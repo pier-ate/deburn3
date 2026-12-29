@@ -27,7 +27,7 @@
 // The file's own constants, in the game's order: the twenty takedown goals, five each of four kinds (the
 // texts of g_goalGroupTextIds: "EASY TAKEDOWNS" ..), for example "2 WALL TAKEDOWNS IN A RACE". g_goalTypes says what is counted
 // (EGoalType, gamemodes/racestats.h) and g_goalTargets how many it takes.
-extern const int g_goalGroupTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
+extern const int g_targetGroup[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const int g_goalGroupTextIds[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/mainmenuupdate.cpp)
 extern const int g_takedownTargetTextIds[20] = {                  // 0x0039FB60
     2877, 2878, 2879, 2880, 2881, 2882, 2883, 2884, 2885, 2886, 2887, 2888, 2889, 2890, 2891, 2892, 2893, 2894, 2895,

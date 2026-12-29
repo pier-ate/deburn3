@@ -131,7 +131,7 @@ bool CPlayerCar::WeWantToDoPhysics()
             return false;
         }
     }
-    if (m_input->m_ai->disabled) {
+    if (m_input->m_player->disabled) {
         return false;
     }
     if (m_input->m_hasUpdate) {
@@ -237,7 +237,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int dtBits)
     if (!m_racer->progress.active) {
         return;
     }
-    m_atRest = *(char *) & m_input->m_ai->disabled != 0;
+    m_atRest = *(char *) & m_input->m_player->disabled != 0;
     CMatrix tmp;
     CPlayerInput *in;
     if (m_input->m_predictUpdate) {
@@ -339,7 +339,7 @@ __forceinline void CPlayerCar::UnpackControls()
     m_throttle = m_accelMultiplier * m_pedal;
     if (m_throttle > 1.0f)
         m_throttle = 1.0f;
-    in->m_hornFlash = (m_buttons >> 3) & 1;
+    in->m_hornOn = (m_buttons >> 3) & 1;
     ((CCarSlot9Base *)this)->CCarSlot9Base::GetDrivingControls();     // 0x11ECF0: the base's slot 9
 }
 

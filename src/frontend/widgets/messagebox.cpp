@@ -155,7 +155,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
         // The choice by `rows` must be written out in both arms.
         if (prompts.m_active) {
             m_oldPrompts = prompts.m_prompts;
-            m_oldFlagBox = prompts.m_flagBoxFlags;
+            m_oldFlagBox = prompts.m_dpadArrows;
             if (rows > 1) {
                 if (prompts.m_active)
                     promptsBase->Release();

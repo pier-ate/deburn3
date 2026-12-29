@@ -56,7 +56,7 @@ bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (reco
 void ResetProfileRecord(SProfileRecord *record);         // 0x1AF70 (record=EDX)
 bool ClearUnlocks(SProfileUnlocks *dst);           // 0x1B2B0 (dst=EDX)
 extern int  g_profileResets;                        // 0x0044CFC0 (g_profile+4)
-extern const int g_goalGroupTable[20];                // 0x0039FB00
+extern const int g_targetGroup[20];                // 0x0039FB00
 bool ResetCalculatedData(CB3ProfileCalculatedData *data); // 0x1B3A0 (data=EDX)
 void UpdateSeriesOpen();                              // 0x1CED0
 
@@ -331,7 +331,7 @@ CgsID __stdcall FindEventIdByKey(int key)
             for (int i = 0; i < count; i++) {
                 CChallengeInfo *challenge = &challengeGroup->challenges[i];
                 if (challenge->key == key)
-                    return challenge->stages->id;
+                    return challenge->stages->event;
             }
         }
     }
@@ -622,7 +622,7 @@ int __fastcall FindNewTargetGroup(int group, int unusedEdx, int unusedStack)
             continue;
         int count = 0;
         for (int i = 0; i < 20; i++) {
-            if (g_goalGroupTable[i] == group && g_profileCopyB.m_targetMet[i])
+            if (g_targetGroup[i] == group && g_profileCopyB.m_targetMet[i])
                 count++;
         }
         if (count < 5)
@@ -814,7 +814,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)
             challengeGroup = &challengeSet->groups[c];
             for (i = 0; i < challengeGroup->numChallenges; i++) {
                 challenge = &challengeGroup->challenges[i];
-                int race = FindEvent(challenge->stages->id);
+                int race = FindEvent(challenge->stages->event);
                 if (race == -1)
                     continue;
                 if (challenge->flags & kChallengeGivenGold)
@@ -883,7 +883,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)
                     flags = challenge->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int otherRace = FindEvent(challengeGroup->challenges[j].stages->id);
+                        int otherRace = FindEvent(challengeGroup->challenges[j].stages->event);
                         if (otherRace == -1)
                             continue;
                         level = record->raceMedal[otherRace];
@@ -911,7 +911,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)
             challengeGroup = &challengeSet->groups[c];
             for (i = 0; i < challengeGroup->numChallenges; i++) {
                 challenge = &challengeGroup->challenges[i];
-                int crashEvent = CrashEventSlot(challenge->stages->id);
+                int crashEvent = CrashEventSlot(challenge->stages->event);
                 if (crashEvent == -1)
                     continue;
                 if (challenge->flags & kChallengeGivenGold)
@@ -978,7 +978,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)
                     flags = challenge->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int otherCrashEvent = CrashEventSlot(challengeGroup->challenges[j].stages->id);
+                        int otherCrashEvent = CrashEventSlot(challengeGroup->challenges[j].stages->event);
                         if (otherCrashEvent == -1)
                             continue;
                         level = record->crashMedal[otherCrashEvent];
@@ -1052,13 +1052,13 @@ void __stdcall EvaluateTrackUnlocking(SProfileRecord *record)
 
 extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
 
-// The unlock argument of car `car`: the event index for kinds 1/2, else its g_carRank value (0 for no car).
+// The unlock argument of car `car`: the event index for kinds 1/2, else its g_carUnlockArg value (0 for no car).
 static inline int CarUnlockArg(int car)
 {
     if (car == -1 || car >= NUM_CARS)
         return 0;
-    int kind = g_carClass[car];
-    int arg = (kind == CARUNLOCK_RACE_GOLD || kind == CARUNLOCK_RACE_OPEN) ? FindEvent(g_carUnlockEvents[g_carRank[car]]) : g_carRank[car];
+    int kind = g_carUnlockKind[car];
+    int arg = (kind == CARUNLOCK_RACE_GOLD || kind == CARUNLOCK_RACE_OPEN) ? FindEvent(g_carUnlockEvents[g_carUnlockArg[car]]) : g_carUnlockArg[car];
     return arg;
 }
 
@@ -1067,7 +1067,7 @@ static inline unsigned CarUnlockKind(int car)
 {
     if (car == -1 || car >= NUM_CARS)
         return 0;
-    return g_carClass[car];
+    return g_carUnlockKind[car];
 }
 
 // FUNCTION: 0x0001cbc0 IsCarEarned
@@ -1275,7 +1275,7 @@ bool AllGoalsDoneFor(int key)
 {
     int count = 0;
     for (int i = 0; i < 20; i++) {
-        if (g_goalGroupTable[i] == key && g_calculatedData.m_targetMet[i])
+        if (g_targetGroup[i] == key && g_calculatedData.m_targetMet[i])
             count++;
     }
     if (count >= 5)
@@ -1478,7 +1478,7 @@ void __stdcall EvaluateMedals(SProfileRecord *record)
             CChallengeGroup *challengeGroup = &challengeSet->groups[c];
             for (i = 0; i < challengeGroup->numChallenges; i++) {
                 CChallengeInfo *challenge = &challengeGroup->challenges[i];
-                int race = FindEvent(challenge->stages->id);
+                int race = FindEvent(challenge->stages->event);
                 if (race == -1)
                     continue;
                 int t = TrackIndexOf(challenge->stages->track);
@@ -1543,7 +1543,7 @@ void __stdcall EvaluateMedals(SProfileRecord *record)
             CChallengeGroup *challengeGroup = &challengeSet->groups[c];
             for (i = 0; i < challengeGroup->numChallenges; i++) {
                 CChallengeInfo *challenge = &challengeGroup->challenges[i];
-                int crashEvent = CrashEventSlot(challenge->stages->id);
+                int crashEvent = CrashEventSlot(challenge->stages->event);
                 if (crashEvent == -1)
                     continue;
                 int t = TrackIndexOf(challenge->stages->track);
@@ -1655,7 +1655,7 @@ void EvaluateGameCounts(SProfileRecord *record)
 // `crashEvent` and `index` must stay three variables.
 void SetChallengeMedalPending(int level, SProfileRecord *record)
 {
-    CgsID id = ((CChallengeInfo *)g_eventRequest.m_series)->stages->id;
+    CgsID id = g_eventRequest.m_series->stages->event;
     int index;
     int event = FindEvent(id);
     char isRace;

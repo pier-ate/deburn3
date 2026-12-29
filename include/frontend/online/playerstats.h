@@ -6,42 +6,11 @@
 
 #include "frontend/online/onlinescreens.h"
 #include "cg1/wstring.h"
-#include "frontend/fegrid.h"            // CFeGrid
+#include "frontend/fegrid.h"            // CFeGrid, CFeStyledCell, CFeTextCell
+#include "frontend/textboxparams.h"
 
 struct CFont;
 
-// A styled text cell of a row (0x50 bytes; the same record as CFeStyledCell in cg1/render2d).
-struct CListCell
-{
-    char                  m_pad[0x20];
-    CVec4                 colour;       // +0x20
-    CVec2                 pivot;        // +0x30 (0, 0.5) left or (1, 0.5) right aligned
-    CVec2                 scale;        // +0x38
-    float                 height;       // +0x40
-    CFont                *font;         // +0x44
-    const UTF16          *text;         // +0x48
-    unsigned int          style;        // +0x4C
-};
-typedef char CheckSize_CListCell[sizeof(CListCell) == 0x50 ? 1 : -1];
-
-struct CTitleMark                       // 0x18, how the title cell's text is drawn: the same record as CFeTextBoxParams (frontend/textboxparams.h)
-{
-    CVec2        pos;                   // +0x00 the offset of the shadow
-    float        height;                // +0x08
-    float        lineGap;                 // +0x0C the room between two lines
-    CFont       *font;                  // +0x10
-    short        firstLine, lastLine;                  // +0x14
-};
-struct CTitleCell                       // 0x30: the cell with the caption "favorite car", drawn by 0x1C4030
-{
-    CVec4        colour;                // +0x00
-    CVec2        pivot;                 // +0x10
-    float        w, h;                  // +0x18
-    const UTF16 *text;                  // +0x20
-    CTitleMark  *mark;                  // +0x24
-    int          flags, drawKind;            // +0x28
-};
-typedef char CheckSize_CTitleCell[sizeof(CTitleCell) == 0x30 ? 1 : -1];
 struct CIconCell                        // 0x30: the car icon drawn by 0x1C4320
 {
     CVec4        colour;                // +0x00
@@ -91,11 +60,11 @@ public:
     const UTF16 *m_caption[6];          // +0x44 text bank strings
     UTF16  *m_summaryTexts[6];                   // +0x5C the values of the summary
     char    m_pad74[0x80 - 0x74];
-    CListCell m_cells[12];              // +0x80 two cells per row
+    CFeStyledCell m_cells[12];              // +0x80 two cells per row
     UTF16  *m_workText;                 // +0x440 room for a text that is cut to its column; nothing sets it, so no text is cut
     char    m_pad444[0x450 - 0x444];
-    CTitleCell m_title;                 // +0x450
-    CTitleMark m_titleMark;             // +0x480
+    CFeTextCell m_title;                 // +0x450
+    CFeTextBoxParams m_titleMark;             // +0x480
     char    m_pad498[0x4a0 - 0x498];
     CIconCell m_icon;                   // +0x4A0
     CTexture *m_iconTex;                // +0x4D0
@@ -108,10 +77,10 @@ public:
     int     m_numRows;                      // +0x608 handed to OpenHeadingAndBars, which has no use for it; nothing sets it
     UTF16  *m_valueTexts[7];                 // +0x60C the values of the seven rows
     char    m_pad628[0x630 - 0x628];
-    CListCell m_cellB[7];               // +0x630 the value cells
+    CFeStyledCell m_valueCells[7];               // +0x630 the value cells
     UTF16  *m_captionTexts[7];                  // +0x860 the captions of the seven rows
     char    m_pad87c[0x880 - 0x87c];
-    CListCell m_cellA[7];               // +0x880 the caption cells
+    CFeStyledCell m_captionCells[7];               // +0x880 the caption cells
     CFeGrid m_listGrid;                 // +0xAB0 the table of the whole list
     CFeGridMetric m_listRowSizes[7];    // +0xAD0
     CFeGridMetric m_listColSizes[2];    // +0xB24

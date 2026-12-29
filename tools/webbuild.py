@@ -65,14 +65,14 @@ WEB_EXCLUDE = {
 # out differently (tools/weblayout.py). src/ and include/ themselves are never edited.
 WEB_SUBST = {
     # MSVC's __m128 is a union with m128_f32[]; on WebAssembly __m128 is a vector type, indexed directly
-    "src/cg1/movie/viewfrustum.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
+    "src/cg1/render2d/viewfrustum.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
     # the address of a member of a returned temporary (MSVC accepts it; the temporary's storage lives to the end of
     # the statement there): a named local with the same lifetime as the pointer's use
     "src/physics/partdamage.cpp": [
-        ("            const CVec4 *pp = &PartMatrix(3).row[3];",
-         "            CMatrix pm_ = PartMatrix(3); const CVec4 *pp = &pm_.row[3];"),
-        ("            const CVec4 *pp = &PartMatrix(2).row[3];",
-         "            CMatrix pm_ = PartMatrix(2); const CVec4 *pp = &pm_.row[3];"),
+        ("            const CVec4 *pp = &PointMatrix(3).row[3];",
+         "            CMatrix pm_ = PointMatrix(3); const CVec4 *pp = &pm_.row[3];"),
+        ("            const CVec4 *pp = &PointMatrix(2).row[3];",
+         "            CMatrix pm_ = PointMatrix(2); const CVec4 *pp = &pm_.row[3];"),
         # (wb4) PF_ROWS keeps a pointer to the rows of Func_129640's returned temporary past the end of its
         # full-expression and copies from it afterwards (src bug: -Wdangling, tools/webscan.py --warn). MSVC leaves
         # the temporary's stack slot alone; clang reused it, so the debris parts' hinge rotations came out as the
@@ -87,7 +87,7 @@ WEB_SUBST = {
     # the contiguous-memory aliases (port/web/include/port/contiguous.h): a physical address is the linear address
     "src/render/graphicsmgr.cpp": [("    tile.pMemory = (void *)(surface->Data | 0x80000000);",
                                     "    tile.pMemory = (void *)(surface->Data);")],
-    # (src/render/water.cpp's `| 0xF0000000` went with h9b: the XDK library does it for D3DLOCK_TILED, the port's does not)
+    # (src/render/viewrender.cpp's `| 0xF0000000` went with h9b: the XDK library does it for D3DLOCK_TILED, the port's does not)
     # the stack arguments read as one block through a parameter's address (x86 passes them consecutively on the
     # stack; WebAssembly parameters are locals): tools/webparamaddr.py lists the candidates
     "src/frontend/widgets/onscreenkeyboard.cpp": [

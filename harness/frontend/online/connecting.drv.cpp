@@ -153,7 +153,7 @@ CB3OnlineConnectingPage g_screen6840;
 static __declspec(noinline) void ActivateCaller()
 {
     ALIGN_PROVIDER();
-    g_screen6840.Activate2();
+    g_screen6840.ActivateConnecting();
     g_screen6840.Activate();
 }
 

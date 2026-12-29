@@ -137,7 +137,7 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 }
 #include "game/input.h"
 #include "audio/sfxplayer.h"
-#include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
+#include "frontend/raceresults.h"                   // FeStartScreenForward (0x63A80)
 #include "audio/sfxplayer.h"
 void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp)
 

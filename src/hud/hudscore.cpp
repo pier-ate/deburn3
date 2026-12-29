@@ -57,11 +57,11 @@
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename or
 // move them alone.
-const float krRankBarX           = 0.0f;
-const float krRankTextInset      = 7.0f;
-const float krRankBarSizeY       = 110.0f;
-const float krRankBarOffsetX     = 36.0f;
-const float krRankTextSizeX      = 80.0f;
+const float krCounterBarX           = 0.0f;
+const float krCounterTextInset      = 7.0f;
+const float krCounterBarHeight       = 110.0f;
+const float krCounterBarOffsetX     = 36.0f;
+const float krCounterTextWidth      = 80.0f;
 const float krBarMessageHeight   = 28.0f;
 const float krMessageFadeInTime  = 0.07f;
 const float krMessageFlashTime   = 0.1f;
@@ -70,16 +70,16 @@ const float krMessageHoldTime    = 1.0f;
 const float krMessageShrinkTime  = 0.3f;
 const float krMessageFadeOutTime = 0.1f;
 const float krMessageEndDelay    = 0.0f;
-const float krGaugeSlideInTime   = 0.2f;
-const float krGaugeSettleTime    = 0.1f;
-const float krGaugeStayTime      = 4.5f;
-const float krGaugeSlideOutTime  = 0.2f;
-const float krGaugeEndDelay      = 0.0f;
-const float krSlotStartDelay     = 0.0f;
-const float krSlotFadeInTime     = 0.1f;
-const float krSlotFadeOutTime    = 0.1f;
-const float krSlotEndDelay       = 0.0f;
-const float krRankBarSizeX       = 190.0f;
+const float krInfoLineLeaveTime   = 0.2f;
+const float krInfoLineStepBackTime    = 0.1f;
+const float krInfoLineStayTime      = 4.5f;
+const float krInfoLineEnterTime  = 0.2f;
+const float krInfoLineEndDelay      = 0.0f;
+const float krCounterStartDelay     = 0.0f;
+const float krCounterLeaveTime     = 0.1f;
+const float krCounterEnterTime    = 0.1f;
+const float krCounterEndDelay       = 0.0f;
+const float krCounterBarWidth       = 190.0f;
 const float krGapMessageTime     = 5.0f;
 const float krLongMessageTime    = 30.0f;
 const float krTakedownMessageDelay    = 4.0f;
@@ -90,13 +90,13 @@ const float krGapBehindLimit     = -300.0f;
 const float krGapAheadLimit      = 500.0f;
 const float krNoGapMessage       = -5.0f;
 
-const float krBarBoxRim = krRankTextInset * 3.0f;                       // 0x0054FBC4 21
-const float krRankRowTop = krHudTextTop;                                // 0x0054FC38 36
-const float krRankTextTime = krMessageShrinkTime;                       // 0x0054FBE4 0.3
+const float krBarBoxRim = krCounterTextInset * 3.0f;                       // 0x0054FBC4 21
+const float krCounterTop = krHudTextTop;                                // 0x0054FC38 36
+const float krCounterTextTime = krMessageShrinkTime;                       // 0x0054FBE4 0.3
 const float krMessageOpenAt = krMessageFadeInTime;                      // 0x0054FBC0 0.07
 const float krMessageFlashed = krMessageOpenAt + krMessageFlashTime;    // 0x0054FBC8 0.17
 const float krMessageBig = krMessageFlashed + krMessageGrowLength;      // 0x0054FBF8 0.37
-// The zero vectors here and in front of krSlotInSeconds stand for objects of the original that left only a gap in the compiler's
+// The zero vectors here and in front of krCounterStayFrom stand for objects of the original that left only a gap in the compiler's
 // numbering. How many there were, and their names, are guesses.
 const CVec2 kMessagePosA(0.0f, 0.0f), kMessagePosB(0.0f, 0.0f), kMessagePosC(0.0f, 0.0f), kMessagePosD(0.0f, 0.0f), kMessagePosE(0.0f, 0.0f), kMessagePosF(0.0f, 0.0f);
 const CVec2 kMessageSizeA(0.0f, 0.0f), kMessageSizeB(0.0f, 0.0f), kMessageSizeC(0.0f, 0.0f), kMessageSizeD(0.0f, 0.0f), kMessageSizeE(0.0f, 0.0f), kMessageSizeF(0.0f, 0.0f);
@@ -105,31 +105,31 @@ const float krMessageShrinkEnd = krMessageStayMoment + krMessageShrinkTime; // 0
 const float krMessageDim = krMessageShrinkEnd + krMessageFadeOutTime;   // 0x0054FC24 1.77
 const float krMessageFinish = krMessageDim;                             // 0x0054FBD4 1.77
 // These are compared with the time left (CBarGauge::slide), so the first of them belong to the way out, not to the way in.
-const float krGaugeApproachTime = krGaugeSlideInTime;                  // 0x0054FC10 0.2
-const float krGaugeSettledAtValue = krGaugeApproachTime + krGaugeSettleTime; // 0x0054FC20 0.3
-const float krGaugeHold = krGaugeSettledAtValue + krGaugeStayTime;      // 0x0054FBD0 4.8
-const float krGaugeOut = krGaugeHold + krGaugeSlideOutTime;             // 0x0054FBA0 5
-const float krGaugeTotal = krGaugeOut;                                  // 0x0054FBEC 5
-const float krGaugeEndLeft = krScreenWidth;                             // 0x0054FC34 640
-const float krGaugeHalfX = krScreenWidth * 0.5f;                        // 0x0054FBD8 320
-const float krGaugeEndWidth = krGaugeEndLeft - krGaugeHalfX;            // 0x0054FC50 320
-const float krGaugeInPos = krGaugeHalfX + krFifty;                      // 0x0054FBB0 370
-const float krGaugeBackX = krGaugeHalfX;                                // 0x0054FBCC 320
-const float krGaugeOvershootWidth = krGaugeInPos - krGaugeBackX; // 0x0054FC28 50
-const float krGaugeSwingX = krGaugeInPos;                               // 0x0054FBBC 370
-const float krGaugeEntryPath = 0.0f - krGaugeSwingX;                    // 0x0054FC08 -370
-const float krGaugeLabelRoom = 128.0f - (krBarBoxRim + 15.0f);          // 0x0054FBF4 92
+const float krInfoLineLeaveFrom = krInfoLineLeaveTime;                  // 0x0054FC10 0.2
+const float krInfoLineStepBackFrom = krInfoLineLeaveFrom + krInfoLineStepBackTime; // 0x0054FC20 0.3
+const float krInfoLineStayFrom = krInfoLineStepBackFrom + krInfoLineStayTime;      // 0x0054FBD0 4.8
+const float krInfoLineEnterFrom = krInfoLineStayFrom + krInfoLineEnterTime;             // 0x0054FBA0 5
+const float krInfoLineTotalTime = krInfoLineEnterFrom;                                  // 0x0054FBEC 5
+const float krInfoLineStartX = krScreenWidth;                             // 0x0054FC34 640
+const float krInfoLineMiddleX = krScreenWidth * 0.5f;                        // 0x0054FBD8 320
+const float krInfoLineEnterWay = krInfoLineStartX - krInfoLineMiddleX;            // 0x0054FC50 320
+const float krInfoLineBackX = krInfoLineMiddleX + krFifty;                      // 0x0054FBB0 370
+const float krInfoLineRestX = krInfoLineMiddleX;                                // 0x0054FBCC 320
+const float krInfoLineBackWay = krInfoLineBackX - krInfoLineRestX; // 0x0054FC28 50
+const float krInfoLineLeaveX = krInfoLineBackX;                               // 0x0054FBBC 370
+const float krInfoLineLeaveWay = 0.0f - krInfoLineLeaveX;                    // 0x0054FC08 -370
+const float krInfoLineLabelRoom = 128.0f - (krBarBoxRim + 15.0f);          // 0x0054FBF4 92
 const float krBarInnerTop = 94.0f - (krBarBoxRim + 15.0f);              // 0x0054FBDC 58
-const float krRankDelay = krMessageFinish + 2.0f;                       // 0x0054FC44 3.77
-const float krSlotSwapSeconds = krSlotFadeInTime;                       // 0x0054FC0C 0.1
+const float krCounterStayTime = krMessageFinish + 2.0f;                       // 0x0054FC44 3.77
+const float krCounterLeaveFrom = krCounterLeaveTime;                       // 0x0054FC0C 0.1
 const CVec2 kSlotPosA(0.0f, 0.0f), kSlotPosB(0.0f, 0.0f), kSlotPosC(0.0f, 0.0f), kSlotPosD(0.0f, 0.0f), kSlotPosE(0.0f, 0.0f), kSlotPosF(0.0f, 0.0f);
-const float krSlotInSeconds = krSlotSwapSeconds + krRankDelay;          // 0x0054FC30 3.87 (the order of the terms must stay)
-const float krRankEmptyAt = krSlotInSeconds + krSlotFadeOutTime;        // 0x0054FC04 3.97
-const float krRankLastDone = krRankEmptyAt;                             // 0x0054FC14 3.97
+const float krCounterStayFrom = krCounterLeaveFrom + krCounterStayTime;          // 0x0054FC30 3.87 (the order of the terms must stay)
+const float krCounterTotalTime = krCounterStayFrom + krCounterEnterTime;        // 0x0054FC04 3.97
+const float krCounterStartTime = krCounterTotalTime;                             // 0x0054FC14 3.97
 const float krBarFitWidth = krScreenRight - 30.0f;                      // 0x0054FBB8 580
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants113(float r) { return r * krRankBarX + r * krRankBarSizeY + r * krRankBarOffsetX + r * krRankTextSizeX + r * krMessageEndDelay + r * krGaugeEndDelay + r * krSlotStartDelay + r * krSlotEndDelay + r * krGapMessageTime + r * krLongMessageTime + r * krGapBehindLimit + r * krNoGapMessage; }
+inline float UnplacedConstants113(float r) { return r * krCounterBarX + r * krCounterBarHeight + r * krCounterBarOffsetX + r * krCounterTextWidth + r * krMessageEndDelay + r * krInfoLineEndDelay + r * krCounterStartDelay + r * krCounterEndDelay + r * krGapMessageTime + r * krLongMessageTime + r * krGapBehindLimit + r * krNoGapMessage; }
 
 // CGt2dFrame::AddChild (0x1C1530) in the form in which the game expands it in Prepare: a new child frame of `parent`.
 static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
@@ -194,7 +194,7 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_142 = (mask & 8) == 8;
     m_bonus = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CChallenge *>(&g_game.series) && g_game.series.event)
-        m_bonus = IsBonusEvent(g_game.series.event->id);
+        m_bonus = IsBeginnerEvent(g_game.series.event->id);
     int laps = g_game.current->GetNumLaps();   // must be called before the test of pointToPoint
     if (g_raceState.pointToPoint || laps <= 1)
         m_showFinalLap = false;
@@ -292,7 +292,7 @@ static __forceinline int BarSplit(CRaceProgress *p)
 // True while a message that started at `start` is due: after the entry's last one and not yet too old.
 static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float start)
 {
-    if (start > entry->endTime && start + krGaugeTotal > widget->m_progress->time)
+    if (start > entry->endTime && start + krInfoLineTotalTime > widget->m_progress->time)
         return true;
     return false;
 }
@@ -487,7 +487,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
 afterRank:
 
     // The car has less than a tenth of its health left: say so once.
-    if (!g_game.current || g_game.current != (CStageBase *)&g_game.crashSetup2P ||
+    if (!g_game.current || g_game.current != (CStageBase *)&g_game.splitScreenStage ||
         g_game.current->mode == &g_roadRage2PLogic) {
         bool low = widget->m_progress->carHealth < 0.1f;
         if (low != widget->m_messageShown[3]) {
@@ -546,7 +546,7 @@ afterRank:
             if (!r->progress.isPursuer && *gap < krGapAheadLimit)
                 allEscaping = false;
             {
-                if (!r->progress.isPursuer && !r->progress.retired && (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
+                if (!r->progress.isPursuer && !r->progress.retired && (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.netPlayer)->m_dropped)) {
                     CRaceProgress *rp = &r->progress;
                     float d;
                     if (g_raceState.pointToPoint) {
@@ -576,7 +576,7 @@ afterRank:
                 }
             }
             if (!r->progress.isPursuer && !r->progress.retired &&
-                (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped) &&
+                (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.netPlayer)->m_dropped) &&
                 r->progress.finalScore.finishReason == FINISH_NONE)
                 n++;
         }
@@ -769,9 +769,9 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
     if (text) {
         CFeSpritePool *dict = (CFeSpritePool *)&owner->m_owner->players[owner->m_player].view;
         UTF16 *buf = e->string;
-        e->endTime = owner->m_progress->time + krGaugeTotal;
+        e->endTime = owner->m_progress->time + krInfoLineTotalTime;
         WStrNCpy(buf, text, 0x40);
-        e->slide = krGaugeTotal;
+        e->slide = krInfoLineTotalTime;
         if (!e->text)
             e->text = (int)((CTexDictNodes *)dict)->AllocNode(e->layer, (int)e->sprite);
         {
@@ -846,7 +846,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
     }
     if (e->text) {
         if (hold) {
-            e->slide = krGaugeSettledAtValue;
+            e->slide = krInfoLineStepBackFrom;
             PlaceBarGauge(e, owner);
         } else {
             e->slide = e->slide - dt;
@@ -875,16 +875,16 @@ void CB3HUDScore::Update(float dt)
 void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
 {
     float x;
-    if (g->slide < krGaugeApproachTime) {
-        float d = (krGaugeApproachTime - g->slide) * 5.0f;
-        x = d * krGaugeEntryPath + krGaugeSwingX;
-    } else if (g->slide < krGaugeSettledAtValue) {
-        float d = (krGaugeSettledAtValue - g->slide) * kTen;
-        x = d * krGaugeOvershootWidth + krGaugeBackX;
-    } else if (g->slide < krGaugeHold)
-        x = krGaugeHalfX;
-    else if (g->slide < krGaugeOut)
-        x = (1.0f - (krGaugeTotal - g->slide) * 5.0f) * krGaugeEndWidth + krGaugeHalfX;
+    if (g->slide < krInfoLineLeaveFrom) {
+        float d = (krInfoLineLeaveFrom - g->slide) * 5.0f;
+        x = d * krInfoLineLeaveWay + krInfoLineLeaveX;
+    } else if (g->slide < krInfoLineStepBackFrom) {
+        float d = (krInfoLineStepBackFrom - g->slide) * kTen;
+        x = d * krInfoLineBackWay + krInfoLineRestX;
+    } else if (g->slide < krInfoLineStayFrom)
+        x = krInfoLineMiddleX;
+    else if (g->slide < krInfoLineEnterFrom)
+        x = (1.0f - (krInfoLineTotalTime - g->slide) * 5.0f) * krInfoLineEnterWay + krInfoLineMiddleX;
     CVec2 pos;
     pos.x = x - krScreenWidth * 0.5f;
     pos.y = w->m_on ? 55.0f : 0.0f;
@@ -902,12 +902,12 @@ void __fastcall SetHeldPoints(int idx, int value, CB3HUDScore *w)
     CONV_STACK(w);
     if (w->m_on && w->m_heldPoints[idx] != value) {
         if (w->m_scoreTimeLeft < 0.0f)
-            w->m_scoreTimeLeft = krRankLastDone;
-        else if (w->m_scoreTimeLeft < krSlotSwapSeconds) {
-            float t = (krSlotSwapSeconds - w->m_scoreTimeLeft) * kTen;
-            w->m_scoreTimeLeft = t * kTenth + krSlotInSeconds;
-        } else if (w->m_scoreTimeLeft < krSlotInSeconds)
-            w->m_scoreTimeLeft = krSlotInSeconds;
+            w->m_scoreTimeLeft = krCounterStartTime;
+        else if (w->m_scoreTimeLeft < krCounterLeaveFrom) {
+            float t = (krCounterLeaveFrom - w->m_scoreTimeLeft) * kTen;
+            w->m_scoreTimeLeft = t * kTenth + krCounterStayFrom;
+        } else if (w->m_scoreTimeLeft < krCounterStayFrom)
+            w->m_scoreTimeLeft = krCounterStayFrom;
         w->m_heldPoints[idx] = value;
         int total = 0;
         w->m_heldTotal = 0;
@@ -945,23 +945,23 @@ void CB3HUDScore::UpdateScoreObject(float dt)
         return;
     }
     float a;
-    if (krSlotSwapSeconds > p)
-        a = 1.0f - (krSlotSwapSeconds - p) * kTen;
-    else if (krSlotInSeconds > p)
+    if (krCounterLeaveFrom > p)
+        a = 1.0f - (krCounterLeaveFrom - p) * kTen;
+    else if (krCounterStayFrom > p)
         a = 1.0f;
     else
-        a = (krRankEmptyAt - p) * kTen;
+        a = (krCounterTotalTime - p) * kTen;
     if (!m_scoreLabel) {
         CHudView *view = &m_owner->players[m_player].view;
         m_scoreLabel = (int)view->AllocSprite(m_poolId + 1, m_root);
         m_scoreText = (int)view->AllocSprite(m_poolId + 1, m_root);
         {
             CVec2 pivot(1.0f, 0.5f);
-            CVec2 pos(krRankTextInset, krRankRowTop - 22.0f);
+            CVec2 pos(krCounterTextInset, krCounterTop - 22.0f);
             ((CHudSprite *)m_scoreLabel)->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krHudPanelGap, 1.0f, g_textBank->strings[TEXT_SCORE], 9, FLT_MAX);
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
-        CVec2 size(krRankBarSizeX, krSafeMarginHeight);     // krRankBarSizeX is at 0x003897A8
+        CVec2 size(krCounterBarWidth, krSafeMarginHeight);     // krCounterBarWidth is at 0x003897A8
         CVec2 anchor(0.0f, krSafeBorderX - 22.0f);
         float inv = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
         m_scoreBar = (int)bar;
@@ -980,7 +980,7 @@ void CB3HUDScore::UpdateScoreObject(float dt)
     FormatInt(m_scoreDigits, m_shownPoints);
     {
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 pos(14.0f, krRankRowTop - 22.0f);
+        CVec2 pos(14.0f, krCounterTop - 22.0f);
         ((CHudSprite *)m_scoreText)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.yellow, 30.0f, 1.0f, m_scoreDigits, 0x41, FLT_MAX);
     }
     {

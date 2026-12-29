@@ -211,7 +211,7 @@ void CB3OnlineGameCreatePage::Update()
             request.gameId = -1;
             request.carIdLow = g_onlineCarId;
             request.carIdHigh = g_onlineCarIdHi;
-            request.c = 0;
+            request.flagsAndColour = 0;
             request.password = "password";
             request.playersCallback = NetSessionLobbyCallbackA;
             request.userA = &g_netSession;

@@ -10,7 +10,7 @@
 #include "core/matrix.h"
 #include "core/conv.h"
 #include "common/align.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "render/graphicsmgr.h"
 
 class CViewCamera;
@@ -23,13 +23,13 @@ static void *volatile g_pR;
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 extern float g_trafficDrawDist2;                         // 0x0060E944
 CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
 CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 CVec4 g_glowVecs[6];                              // 0x00417620
-void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_graphicsManager.m_viewFrustum, &g_numCrashedTraffic };
+void *volatile harness_escape_render[] = { g_worldStreams, &g_modelDrawVars, &g_effectsManager, g_graphicsManager.m_viewFrustum, &g_numCrashedTraffic };
 
 // 0x19D710: this=EDI, callback and context on the stack (ret 8).
 // esc355: the real body (worldstream.cpp, MATCH); the opaque form came out this=ESI (standinaudit DIFF:regs).

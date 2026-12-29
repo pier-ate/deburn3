@@ -45,7 +45,7 @@ inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "assets/trackregion.h"         // inline twins (Start expands Find/FindTrackIndex/GetRegion)
 #include "game/input.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 #include "profile/calculateddata.h"
 
@@ -66,7 +66,7 @@ static __forceinline void InitChoiceInl(COption *o, const unsigned short *label,
 // Opens the menu. The menu builders must keep both arguments in locals.
 static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const CFeListPos *)list, k240, rows);
 }
 
 // The menu for a road rage: the same body as a burning lap's, ShowBurningLapMenu. Start keeps two separate arms that both call
@@ -88,10 +88,10 @@ void CB3SingleEventGameOptionsPage::ShowRoadRageMenu(unsigned short selected)
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
 }
 extern const int g_trackTextIds[];    // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();               // 0x9AC40 (CB3OnlineGameOptionsPage)
@@ -405,7 +405,7 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
     int row = m_cursor.pos;
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(row, *value, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, *value, krValueColumnX[type]);
     if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::PlayVertical inlined
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_inGame)
@@ -445,7 +445,7 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, m_numTracks > 1);
         type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
     }
 }
 
@@ -481,13 +481,13 @@ void CB3SingleEventGameOptionsPage::ShowRaceMenu(unsigned short selected)
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x0008d490 ?ShowBurningLapMenu@CB3SingleEventGameOptionsPage@@
@@ -508,10 +508,10 @@ void CB3SingleEventGameOptionsPage::ShowBurningLapMenu(unsigned short selected)
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krValueColumnX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x0008d590
@@ -527,7 +527,7 @@ void CB3SingleEventGameOptionsPage::ShowCrashMenu(unsigned short selected)
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krValueColumnX[type]);
 }
 
 // FUNCTION: 0x0008d630

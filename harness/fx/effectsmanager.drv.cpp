@@ -168,15 +168,15 @@ static __declspec(noinline) void XmmBusy8()
 CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);     // 0x004A3830
 void *volatile harness_escape_steam[] = {&g_carVecZero};
 // FxSpawnSteam (0x1820D0) / FxSpawnGlass (0x1824C0) are the real bodies in src/fx/effectsmanager.cpp; callees in effectsmanager.streak.cpp.
-SFxSteamKind g_fxSteamKinds[16];                // 0x003A3648
-void *volatile harness_escape_kinds[] = {g_fxSteamKinds};
+SFxParticleKind g_fxParticleKinds[16];                // 0x003A3648
+void *volatile harness_escape_kinds[] = {g_fxParticleKinds};
 typedef void (CVehicle::*PFN_181780)(CB3EffectsManager *, float);
 PIN_METHOD(CVehicle, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
 extern SFxFireSys g_fxFireSys;
 void *volatile harness_escape_fire[] = {&g_fxFireSys};
 // h15b: SFxFireSys::Spawn (0x189D50) and SFxCarRows::StartExplosionFire (0x18A170) are the real bodies (effectsmanager.fire.cpp)
 // 0x184BE0 is the real body in src/fx/effectsmanager.cpp (p379_phys).
-typedef void (CVehicle::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
+typedef void (CVehicle::*PFN_184BE0)(CB3EffectsManager *, SFxLighting);
 PIN_METHOD(CVehicle, DoRamSmoke, PFN_184BE0);   // 0x184BE0: this=ECX
 // SFxFireSys::SpawnFireBurst (0x18AB50) is the real body in src/fx/effectsmanager.cpp (mvploop92); its .data inputs:
 // SpawnBits (0x183140) is the real body in src/fx/effectsmanager.cpp (p407_phys).
@@ -280,7 +280,7 @@ static __declspec(noinline) void CallPlacePos(CVehicle *car, const CVec4 *pos)
 // no driver call (ddc).
 
 static void CallInit17EE00();
-static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *pos, const CVec4 *start, float count, const SFxPoints *pts, bool flag)
+static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *pos, const CVec4 *start, float count, const SFxLighting *pts, bool flag)
 {
     FxBodyPartBurst(&g_effectsManager, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
 }
@@ -320,11 +320,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CScreenFlash *t, CRacer *car,
     CallCrashSparks((CVehicle *)hc, &g_effectsManager, (const CVec2 *)b);
     CallTrail((CLooseBodyPart *)hc, &g_effectsManager);
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
-    CallBurst1834E0(a, b, vel, size, (const SFxPoints *)o, arg != 0);   // 0x1840f6
+    CallBurst1834E0(a, b, vel, size, (const SFxLighting *)o, arg != 0);   // 0x1840f6
     // FxDoVehicleGlass: its one call site is FxUpdatePoints' (0x181a5c: push pts; push car; push fx), reached
     // through UpdateEffects below (esc248: a driver call is a second site; ddc).
     ((CVehicle *)e)->UpdateEffects(&g_effectsManager);
-    ((CVehicle *)e)->DoVehicleSteam(&g_effectsManager, size, (const SFxPoints *)a);   // 0x181971: ecx = car
+    ((CVehicle *)e)->DoVehicleSteam(&g_effectsManager, size, (const SFxLighting *)a);   // 0x181971: ecx = car
     ((CVehicle *)e)->DoVehicleFire(&g_effectsManager, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
     FxCrashUpdate(&g_effectsManager, (CVehicle *)e);    // 0x1aa8b7: eax = g_effectsManager, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1

@@ -28,7 +28,7 @@ extern const float g_k38994C;
 
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "hud/scorelist.h"
 #include "core/textbank.h"
 

@@ -935,7 +935,7 @@
    "n_funcs": 10
   },
   {
-   "tu": "src/frontend/widgets/carstats.cpp",
+   "tu": "src/frontend/widgets/carview.cpp",
    "level": 16,
    "code_bytes": 6889,
    "n_funcs": 18
@@ -1013,7 +1013,7 @@
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/screens/moviegains.cpp",
+   "tu": "src/frontend/screens/caraward.cpp",
    "level": 18,
    "code_bytes": 1951,
    "n_funcs": 3
@@ -1037,7 +1037,7 @@
    "n_funcs": 4
   },
   {
-   "tu": "src/frontend/loadscreen.cpp",
+   "tu": "src/frontend/raceresults.cpp",
    "level": 19,
    "code_bytes": 13555,
    "n_funcs": 44
@@ -1497,7 +1497,7 @@
    "n_funcs": 30
   },
   {
-   "tu": "src/render/water.cpp",
+   "tu": "src/render/viewrender.cpp",
    "level": 16,
    "code_bytes": 20605,
    "n_funcs": 21

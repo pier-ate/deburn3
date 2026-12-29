@@ -29,7 +29,7 @@ struct CFeUvRect { float u0, v0, u1, v1; };                     // frontend/feic
 struct SFxFireSys { };                                          // fx/effectsmanager.h
 struct SFxGlassKind { int pool; float spread, rise; };
 struct C2DVertex { float raw[6]; C2DVertex() {} };   // cg1/render2d/batch2d.cpp; the constructor must stay, it decides where g_2dVerts lies in memory
-struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; unsigned char b25; };  // render/carmeshdraw.cpp
+struct SReflectionConsts { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; unsigned char b25; };  // render/carmeshdraw.cpp
 
 // ==== data this file owns (order from the XBE) ====
 #include "core/startvalue.h"

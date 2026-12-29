@@ -31,7 +31,7 @@
 #include "app/feloadtask.h"
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "physics/physicsdebug.h"
 #include "cg1/viewcamera.h"
 #include "rw/rwcore.h"
@@ -42,22 +42,22 @@
 #include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order.
-const float krBootStartDistance = 5.0f;
-const float krBootStartFov   = 40.0f;
-const float krBootStartWheelSpin   = 0.0f;
-const float krBootTurnRate    = 2.5f;
-const float krBootZoomRate    = 0.05f;
-const float krBootMinDistance   = 0.5f;
-const float krBootMaxDistance   = 200.0f;
-const float krBootDeadZone    = 0.3f;
-const float krBootSpinRate    = 10.0f;
-const float krBootWheelRate   = 6.0f;
-const float krBootAxisLimit   = 0.5f;
-const float krBootValue30     = 0.3f;
-const float krBootLengthScale = 1.6f;
+const float krViewerStartDistance = 5.0f;
+const float krViewerStartFov   = 40.0f;
+const float krViewerStartWheelSpin   = 0.0f;
+const float krViewerTurnRate    = 2.5f;
+const float krViewerZoomRate    = 0.05f;
+const float krViewerMinDistance   = 0.5f;
+const float krViewerMaxDistance   = 200.0f;
+const float krViewerDeadZone    = 0.3f;
+const float krViewerSpinRate    = 10.0f;
+const float krViewerWheelRate   = 6.0f;
+const float krViewerAxisLimit   = 0.5f;
+const float krViewerValue30     = 0.3f;
+const float krViewerLengthScale = 1.6f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants2(float r) { return r * krBootValue30; }
+inline float UnplacedConstants2(float r) { return r * krViewerValue30; }
 
 // The pad of player 1.
 static __forceinline CPad *Player1Pad()
@@ -69,12 +69,12 @@ static __forceinline CPad *Player1Pad()
 // viewer, which keeps the "is held" flags.
 
 // FUNCTION: 0x00011FB0
-bool OnlinePadLeftThumbPressed(char *obj)
+bool ViewerPadLeftThumbPressed(char *obj)
 {
     CPad *pad = Player1Pad();
     char *latch = obj + 0x24C;
     float v = pad->Value(kPadLeftThumb);
-    if (Abs(v) < krBootDeadZone) {
+    if (Abs(v) < krViewerDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -88,12 +88,12 @@ bool OnlinePadLeftThumbPressed(char *obj)
 }
 
 // FUNCTION: 0x00012040
-bool OnlinePadDownPressed(char *obj)
+bool ViewerPadDownPressed(char *obj)
 {
     CPad *pad = Player1Pad();
     char *latch = obj + 0x230;
     float v = pad->Value(kPadDown);
-    if (Abs(v) < krBootDeadZone) {
+    if (Abs(v) < krViewerDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -107,12 +107,12 @@ bool OnlinePadDownPressed(char *obj)
 }
 
 // FUNCTION: 0x000120D0
-bool OnlinePadRightThumbPressed(char *obj)
+bool ViewerPadRightThumbPressed(char *obj)
 {
     CPad *pad = Player1Pad();
     char *latch = obj + 0x231;
     float v = pad->Value(kPadRightThumb);
-    if (Abs(v) < krBootDeadZone) {
+    if (Abs(v) < krViewerDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -126,12 +126,12 @@ bool OnlinePadRightThumbPressed(char *obj)
 }
 
 // FUNCTION: 0x00012170
-bool OnlinePadStartPressed(char *obj)
+bool ViewerPadStartPressed(char *obj)
 {
     CPad *pad = Player1Pad();
     char *latch = obj + 0x232;
     float v = pad->Value(kPadStart);
-    if (Abs(v) < krBootDeadZone) {
+    if (Abs(v) < krViewerDeadZone) {
         if (latch)
             *latch = 0;
         return false;
@@ -145,98 +145,98 @@ bool OnlinePadStartPressed(char *obj)
 }
 
 // FUNCTION: 0x00012200
-bool OnlinePadUpHeld()
+bool ViewerPadUpHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadUp);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012280
-bool OnlinePadWhiteHeld()
+bool ViewerPadWhiteHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadWhite);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012300
-bool OnlinePadBlackHeld()
+bool ViewerPadBlackHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadBlack);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012380
-bool OnlinePadYHeld()
+bool ViewerPadYHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadY);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012400
-bool OnlinePadAHeld()
+bool ViewerPadAHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadA);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012480
-bool OnlinePadXHeld()
+bool ViewerPadXHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadX);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012500
-bool OnlinePadBHeld()
+bool ViewerPadBHeld()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadB);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00012580
-float OnlinePadRightStickX()
+float ViewerPadRightStickX()
 {
     CPad *pad = Player1Pad();
     return pad->Value(kPadRightStickX);
 }
 
 // FUNCTION: 0x000125E0
-float OnlinePadLeftStickX()
+float ViewerPadLeftStickX()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadLeftStickX);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return 0.0f;
     return ClampF(v, -1.0f, 1.0f);
 }
 
 // FUNCTION: 0x000126A0
-float OnlinePadLeftStickY()
+float ViewerPadLeftStickY()
 {
     CPad *pad = Player1Pad();
     float v = pad->Value(kPadLeftStickY);
-    if (Abs(v) < krBootDeadZone)
+    if (Abs(v) < krViewerDeadZone)
         return 0.0f;
     return ClampF(v, -1.0f, 1.0f);
 }
@@ -252,7 +252,7 @@ void CCarViewer::Construct()
 }
 
 // The viewer's own fields. m_cameraPitch / m_cameraYaw are the camera's angles, m_cameraDistance its distance, m_wheelSpin the turning of the wheels.
-struct SBootState
+struct SViewerState
 {
     char  m_pad000[0x1E0];
     float m_viewFov, m_view14;          // +0x1E0 m_camera as the view camera's CViewTarget
@@ -283,7 +283,7 @@ struct SBootState
 // Starts the viewer once the memory manager lets go of what ran before. The `return false` must stay the else arm.
 bool CCarViewer::Prepare()
 {
-    SBootState *d = (SBootState *)this;
+    SViewerState *d = (SViewerState *)this;
     switch (d->m_step) {
     case LOADSTEP_BEGIN:
     case LOADSTEP_RELEASED:
@@ -293,12 +293,12 @@ bool CCarViewer::Prepare()
         d->m_step = VIEWERSTEP_STAGE;
         g_player1Active = false;
         g_player2Active = false;
-        if (g_bootKeepView == 0) {
+        if (g_viewerKeepView == 0) {
             d->m_cameraPitch = kTwenty;
             d->m_cameraYaw = -135.0f;
         }
-        d->m_wheelSpin = krBootStartWheelSpin;
-        d->m_cameraDistance = krBootStartDistance;
+        d->m_wheelSpin = krViewerStartWheelSpin;
+        d->m_cameraDistance = krViewerStartDistance;
         d->m_payload = 0;
         d->m_needsSetup = 1;
         d->m_hitStrength = 1.0f;
@@ -341,9 +341,9 @@ bool CCarViewer::Prepare()
 // Update turns the parts by these angles.
 void CCarViewer::UpdateMovingParts(SCarDefinition *car, SCarDamage *damage)
 {
-    SBootState *d = (SBootState *)this;
+    SViewerState *d = (SViewerState *)this;
     SCarPartModel *model = car->model;
-    if (OnlinePadUpHeld()) {
+    if (ViewerPadUpHeld()) {
         switch (d->m_partsState) {
         case PARTS_SHUT:
             d->m_partsState = PARTS_OPENING;
@@ -387,9 +387,9 @@ static inline CVec4 BtSplat(float f)
 
 #include "core/vec4init.h"
 extern SVec4Init g_bootAxisYData;  // 0x003F7F80
-#define g_bootAxisY ((CVec4 &)g_bootAxisYData)
+#define g_viewerAxisY ((CVec4 &)g_bootAxisYData)
 extern SVec4Init g_bootAxisXData;  // 0x003F7F70
-#define g_bootAxisX ((CVec4 &)g_bootAxisXData)
+#define g_viewerAxisX ((CVec4 &)g_bootAxisXData)
 
 // 0x12FA40 (physics/partdamage.cpp): dents the car's body with one hit at `pos` in the direction `dir`; `dist` is the strength of
 // the hit. A hitKind of 3 is the car viewer's.
@@ -398,7 +398,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
                                 float dist, bool atOnce);
 
 // The lights of the first racer's car (SCarDefinition::lights at racer+0x68), which Update switches by the pad.
-struct SBootPadBits
+struct SViewerPadBits
 {
     char          pad00[0x68];
     // CARLIGHT_ON, FLASH, FRONT (Y), REAR (A), BRAKE (X), LEFT (White), RIGHT (Black), REVERSE (B)
@@ -416,7 +416,7 @@ struct SBootPadBits
 void CCarViewer::Update()
 {
     CVec4 pos;                          // where either hit comes from (one variable, `dir` is one per block)
-    SBootState *d = (SBootState *)this;
+    SViewerState *d = (SViewerState *)this;
     if (mode)
         mode->Update();
     if (owner)
@@ -428,10 +428,10 @@ void CCarViewer::Update()
         damage->payload = &payloads[d->m_payload];
     SCarPartModel *model = car->model;
     if (d->m_needsSetup) {
-        d->m_cameraDistance = (model->boxMax.z - model->boxMin.z) * krBootLengthScale;
+        d->m_cameraDistance = (model->boxMax.z - model->boxMin.z) * krViewerLengthScale;
         CGtCamera *camera = &m_camera;
         if (m_camera.Prepare()) {
-            d->m_viewFov = krBootStartFov;
+            d->m_viewFov = krViewerStartFov;
             d->m_view14 = 0.0f;
             g_viewCamera.m_target = (CViewTarget *)camera;
             camera->m_viewCamera = (int)&g_viewCamera;
@@ -439,15 +439,15 @@ void CCarViewer::Update()
         d->m_needsSetup = 0;
     }
     damage->fx.Update();
-    d->m_cameraYaw += OnlinePadLeftStickX() * krBootTurnRate;
-    d->m_cameraPitch += OnlinePadLeftStickY() * krBootTurnRate;
+    d->m_cameraYaw += ViewerPadLeftStickX() * krViewerTurnRate;
+    d->m_cameraPitch += ViewerPadLeftStickY() * krViewerTurnRate;
     float zoom = Player1Pad()->Value(kPadRightStickY);
-    d->m_cameraDistance -= zoom * krBootZoomRate;
-    d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinDistance, krBootMaxDistance);
-    d->m_wheelSpin = Player1Pad()->Value(kPadRightTrigger) * krBootSpinRate;
-    if (OnlinePadLeftThumbPressed((char *)this))
+    d->m_cameraDistance -= zoom * krViewerZoomRate;
+    d->m_cameraDistance = ClampF(d->m_cameraDistance, krViewerMinDistance, krViewerMaxDistance);
+    d->m_wheelSpin = Player1Pad()->Value(kPadRightTrigger) * krViewerSpinRate;
+    if (ViewerPadLeftThumbPressed((char *)this))
         d->m_showOverlay = !d->m_showOverlay;
-    if (OnlinePadDownPressed((char *)this)) {
+    if (ViewerPadDownPressed((char *)this)) {
         CVec4 left;
         left.v = QuatLeft(d->m_viewRotation).v;
         CVec4 dir;
@@ -462,7 +462,7 @@ void CCarViewer::Update()
         if (d->m_hitStrength == 1.0f)
             d->m_hitStrength = 0.333f;
     }
-    if (OnlinePadRightThumbPressed((char *)this)) {
+    if (ViewerPadRightThumbPressed((char *)this)) {
         CVec4 up;
         up.v = QuatUp(d->m_viewRotation).v;
         CVec4 dir;
@@ -477,12 +477,12 @@ void CCarViewer::Update()
     }
     if (car->model->payloads) {
         float stickX = Player1Pad()->Value(kPadRightStickX);
-        if (stickX > krBootAxisLimit) {
+        if (stickX > krViewerAxisLimit) {
             if (!d->m_payloadButton) {
                 d->m_payload = Min(d->m_payload + 1, car->model->numPayloads - 1);
                 d->m_payloadButton = true;
             }
-        } else if (-0.5f > OnlinePadRightStickX()) {
+        } else if (-0.5f > ViewerPadRightStickX()) {
             if (!d->m_payloadButton) {
                 d->m_payload = Max(d->m_payload - 1, 0);
                 d->m_payloadButton = true;
@@ -492,30 +492,30 @@ void CCarViewer::Update()
         }
     }
     UpdateMovingParts(car, damage);
-    if (OnlinePadYHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_front = 1;
+    if (ViewerPadYHeld())
+        ((SViewerPadBits *)g_raceState.racers[0])->m_front = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_front = 0;
-    if (OnlinePadAHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_rear = 1;
+        ((SViewerPadBits *)g_raceState.racers[0])->m_front = 0;
+    if (ViewerPadAHeld())
+        ((SViewerPadBits *)g_raceState.racers[0])->m_rear = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_rear = 0;
-    if (OnlinePadXHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_brake = 1;
+        ((SViewerPadBits *)g_raceState.racers[0])->m_rear = 0;
+    if (ViewerPadXHeld())
+        ((SViewerPadBits *)g_raceState.racers[0])->m_brake = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_brake = 0;
-    if (OnlinePadWhiteHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_left = 1;
+        ((SViewerPadBits *)g_raceState.racers[0])->m_brake = 0;
+    if (ViewerPadWhiteHeld())
+        ((SViewerPadBits *)g_raceState.racers[0])->m_left = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_left = 0;
-    if (OnlinePadBlackHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_right = 1;
+        ((SViewerPadBits *)g_raceState.racers[0])->m_left = 0;
+    if (ViewerPadBlackHeld())
+        ((SViewerPadBits *)g_raceState.racers[0])->m_right = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_right = 0;
-    if (OnlinePadBHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_reverse = 1;
+        ((SViewerPadBits *)g_raceState.racers[0])->m_right = 0;
+    if (ViewerPadBHeld())
+        ((SViewerPadBits *)g_raceState.racers[0])->m_reverse = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_reverse = 0;
+        ((SViewerPadBits *)g_raceState.racers[0])->m_reverse = 0;
     {
         CMatrix *wheel = damage->wheelMatrix;
         for (int i = 0; i < car->model->numWheels; i++) {
@@ -527,14 +527,14 @@ void CCarViewer::Update()
             CMatrix turned = wheel[i] * rot;
             wheel[i] = turned;
             wheel[i].row[3] = keep;
-            damage->wheelSpinRate[i] = d->m_wheelSpin * krBootWheelRate;
+            damage->wheelSpinRate[i] = d->m_wheelSpin * krViewerWheelRate;
         }
     }
     {
         CMatrix rot;
-        rot = CMatrix::Rotation(g_bootAxisX, d->m_cameraPitch);
+        rot = CMatrix::Rotation(g_viewerAxisX, d->m_cameraPitch);
         CMatrix rotY;
-        rotY = CMatrix::Rotation(g_bootAxisY, d->m_cameraYaw);
+        rotY = CMatrix::Rotation(g_viewerAxisY, d->m_cameraYaw);
         CMatrix both = rot * rotY;
         CMatrix orient;
         orient = both;
@@ -557,7 +557,7 @@ void CCarViewer::Update()
             d->m_partAngle[j] = damage->hingeAngle[j];
         }
     }
-    if (OnlinePadStartPressed((char *)this)) {
+    if (ViewerPadStartPressed((char *)this)) {
         SCarPartModel *mdl = car->model;
         if (mdl->colourTexture) {
             car->colour++;
@@ -610,7 +610,7 @@ void CCarViewer::Render()
     SCarDefinition *car = (SCarDefinition *)racer->matrix;
     SCarDamage *damage = &racer->Damage();
     SCarPartModel *model = car->model;
-    if (((SBootState *)this)->m_showOverlay) {
+    if (((SViewerState *)this)->m_showOverlay) {
         g_graphicsManager.m_currentView = &g_viewCamera;
         g_graphicsManager.m_currentBlurView = &g_boostEffectView;
         RwCameraBeginUpdate(g_graphicsManager.m_currentView->m_camera);
@@ -621,7 +621,7 @@ void CCarViewer::Render()
         g_graphicsManager.m_viewWidth = g_graphicsManager.m_currentView->m_width;
         g_graphicsManager.m_viewHeight = g_graphicsManager.m_currentView->m_height;
         UpdateViewBlock(&g_graphicsManager, g_graphicsManager.m_viewMatrix);
-        if (((SBootState *)this)->m_viewerMode == VIEWERMODE_BODY) {
+        if (((SViewerState *)this)->m_viewerMode == VIEWERMODE_BODY) {
             damage->DrawOverlay(&damage->fx, car);
         } else {
             SBtVertex verts[120];
@@ -694,7 +694,7 @@ void CCarViewer::Release()
 #include "core/vec4init.h"
 SVec4Init g_bootAxisXData(1.0f, 0.0f, 0.0f, 0.0f);       // 0x003F7F70
 SVec4Init g_bootAxisYData(0.0f, 1.0f, 0.0f, 0.0f);       // 0x003F7F80
-int g_bootKeepView = 0;                                  // 0x004A1C70 (`= 0` must stay: it decides where this lies in memory)
+int g_viewerKeepView = 0;                                  // 0x004A1C70 (`= 0` must stay: it decides where this lies in memory)
 // ==== end of data ====
 
 // The 1.0 of CVec4::Normalise must be written first in this file, the first one that uses it. Only for the linker, which drops the pointer.

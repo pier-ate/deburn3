@@ -1,4 +1,4 @@
-// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car on its stage (src/frontend/widgets/carstats.cpp). A
+// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car on its stage (src/frontend/widgets/carview.cpp). A
 // camera (+0x20), the picture of noise that covers a change of car (+0xB0), a flash (+0xF0), and two show cars that take
 // turns. It also fetches the weight and top speed of the cars, which the widget CB3CarStatsComponent shows.
 #ifndef FRONTEND_CARVIEW_H
@@ -6,7 +6,7 @@
 
 #include "core/inobject.h"
 #include "frontend/feheap.h"
-#include "frontend/component.h"
+#include "cg1/gtcamera.h"
 #include "frontend/scrollbar.h"         // CFeSprite
 #include "core/vec4.h"
 #include "core/defs.h"             // CgsID

@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "game/gameobj.h"
 #include "game/b3game.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static void (*volatile g_e685fp)();
 static int g_e685sink;

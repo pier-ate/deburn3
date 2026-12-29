@@ -38,7 +38,7 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
@@ -82,12 +82,12 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
                     g_eventRequest.m_numOpponents = 0;
-                    g_eventRequest.m_worldEnv = 0;
+                    g_eventRequest.m_trafficSet = 0;
                 } else {
                     g_tourTrack = g_screenMgr.m_multiplayerGameOptions.m_trackId;
                     g_tourEvent = g_screenMgr.m_multiplayerGameOptions.m_crashEventId;
                     g_eventRequest.m_numOpponents = g_screenMgr.m_multiplayerGameOptions.m_numOpponents;
-                    g_eventRequest.m_worldEnv = 0;
+                    g_eventRequest.m_trafficSet = 0;
                 }
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = VCLASS_NONE;       // any car
@@ -173,7 +173,7 @@ void OpenKindMenu(CB3TwoPlayerModeSelectState *self)
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_eventRequest.m_numOpponents = 4;
-    g_eventRequest.m_worldEnv = 0;
+    g_eventRequest.m_trafficSet = 0;
     g_screenMgr.m_multiplayerGameOptions.m_region = 0;
     g_screenMgr.m_multiplayerGameOptions.m_track = 0;
     g_screenMgr.m_multiplayerGameOptions.m_crashEvent = 0;
@@ -229,7 +229,7 @@ void OpenKindMenu(CB3TwoPlayerModeSelectState *self)
 }
 
 // The same body as OpenKindMenu, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
-// FlowState130_PromptResult2 0x6F0C0 and OnlineMenuStatisticsResult 0x6EBA0). Keep the two bodies identical.
+// OpenLobbyStatisticsResult 0x6F0C0 and OnlineMenuStatisticsResult 0x6EBA0). Keep the two bodies identical.
 void OpenKindMenuOnEnter(CB3TwoPlayerModeSelectState *self)
 {
     self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;
@@ -237,7 +237,7 @@ void OpenKindMenuOnEnter(CB3TwoPlayerModeSelectState *self)
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_eventRequest.m_numOpponents = 4;
-    g_eventRequest.m_worldEnv = 0;
+    g_eventRequest.m_trafficSet = 0;
     g_screenMgr.m_multiplayerGameOptions.m_region = 0;
     g_screenMgr.m_multiplayerGameOptions.m_track = 0;
     g_screenMgr.m_multiplayerGameOptions.m_crashEvent = 0;

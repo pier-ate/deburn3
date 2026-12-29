@@ -7,6 +7,7 @@
 #include "cg1/twod.h"
 #include "render/graphicsmgr.h"
 #include "render/blurview.h"
+#include "rw/rwcore.h"                  // RwCameraEndUpdate
 #include "game/b3game.h"
 
 // What FeEndView puts into the record: the settings of the speed blur (mask size, distances of the samples, strength), not a
@@ -20,14 +21,11 @@ struct CSpeedBlurSettings
 #define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentBlurView, 0, SBlurView **)  // 0x004D6524 its effects (render/blurview.h)
 extern CVec2 g_feBlurCentre;                    // 0x00409710 (0.5, 0.5)
 
-// 0x1C6F30 HudEndBatch (render2d/batch2d, app/racetask.h): closes the 2D batch.
-void HudEndBatch();
+// 0x1C6F30 End2D (render2d/batch2d, app/racetask.h): closes the 2D batch.
+void End2D();
 // 0x41480 (record in EBX) and 0x41EC0 (record in ESI): the two passes of the speed blur over a view.
 void SpeedBlurPassA(SBlurView *rec);
 void SpeedBlurPassB(SBlurView *rec);
-// 0x1D9280 is RenderWare's RwCameraEndUpdate (rw/rwcore.h): it ends the drawing through a camera and releases nothing, whatever
-// this name says. `obj` is the RwCamera * (cdecl, on the stack; game/gameobj.cpp declares it too).
-void RwObjectRelease(int obj);
 // 0x1C6B30: puts the device into the 2D library's state.
 void Set2DRenderStates();
 

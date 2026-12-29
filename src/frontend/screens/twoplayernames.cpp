@@ -114,13 +114,13 @@ bool __stdcall NameEntryActivate(void *screen)
     g_widgetMgr.m_promptBar.Refresh();
     CopyName(view->m_names[0], g_playerNames[0], 9);
     CopyName(view->m_names[1], g_playerNames[1], 9);
-    SMenuHeader *header = (SMenuHeader *)&((CB3MultiplayerNamesPage *)screen)->m_list;  // ONLY-MATCHING: through `screen`, not `view`
-    header->row = 0;
-    header->numRows = CB3MultiplayerNamesPage::NUM_ROWS;
+    CFeListPos *header = (CFeListPos *)&((CB3MultiplayerNamesPage *)screen)->m_list;  // ONLY-MATCHING: through `screen`, not `view`
+    header->pos = 0;
+    header->count = CB3MultiplayerNamesPage::NUM_ROWS;
     SetMenuBody(&view->m_rows[CB3MultiplayerNamesPage::ROW_NAME_1], g_textBank->strings[TEXT_P1], view->m_names[0], 1, OPTION_TEXT);
     SetMenuBody(&view->m_rows[CB3MultiplayerNamesPage::ROW_NAME_2], g_textBank->strings[TEXT_P2], view->m_names[1], 1, OPTION_TEXT);
     SetMenuBody(&view->m_rows[CB3MultiplayerNamesPage::ROW_CONTINUE], g_textBank->strings[TEXT_CONTINUE], 0, 0, OPTION_ACTION);
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&view->m_list, 240.0f, &view->m_rows[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&view->m_list, 240.0f, &view->m_rows[0]);
     view->m_keyboard = CB3MultiplayerNamesPage::KEYBOARD_HIDDEN;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
@@ -171,13 +171,13 @@ void CB3MultiplayerNamesPage::Update()
         }
         // The triggers: shift and caps lock. Black: symbols, White: accents.
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            keyboard.SelectShift();
+            keyboard.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            keyboard.SelectCapsLock();
+            keyboard.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -189,7 +189,7 @@ void CB3MultiplayerNamesPage::Update()
                 pressed = pad->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                keyboard.SelectSymbols();
+                keyboard.PressSymbols();
                 return;
             }
         }
@@ -201,7 +201,7 @@ void CB3MultiplayerNamesPage::Update()
                 pressed = pad->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                keyboard.SelectAccents();
+                keyboard.PressAccents();
                 return;
             }
         }

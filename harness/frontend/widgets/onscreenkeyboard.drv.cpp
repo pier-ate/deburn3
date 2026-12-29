@@ -78,7 +78,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { 
 void *volatile g_escapeMore[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_phase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);
@@ -206,12 +206,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     CB3OnScreenKeyboardComponent *x = &g_w5A8;
     CVec4 *pv = (CVec4 *)g_escape5A8;
     g_feSink[1] = FeVec4Equal(pv[1], pv[0]);
-    x->SelectShift();
+    x->PressShift();
     x->SelectNextUp();
     x->SelectNextDown();
-    x->SelectCapsLock();
-    x->SelectSymbols();
-    x->SelectAccents();
+    x->PressCapsLock();
+    x->PressSymbols();
+    x->PressAccents();
     x->SetAllowableCharacters(v);
     x->SetTextUtf8(text, v != 0);
     x->SelectNextLeft();
@@ -220,9 +220,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->MoveCursorRight();
     x->AddCharToString((unsigned short)v);
     ALIGN_UNTRUSTED_CALL(g_w5A8.UpdateFrame(g_feSink[0]));
-    { CFeIdPair q, r; q.type = v; q.index = v + 1; r.type = v; r.index = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
+    { CFeIdPair q, r; q.row = v; q.column = v + 1; r.row = v; r.column = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
     ProviderCDDD0(v);
     ProviderCD7F0();
     x->SetupKeys((unsigned char)v, v > 1, v > 2);
-    { CFeIdPair pg; pg.type = v; pg.index = v + 1; x->PressKey(pg); }
+    { CFeIdPair pg; pg.row = v; pg.column = v + 1; x->PressKey(pg); }
 }

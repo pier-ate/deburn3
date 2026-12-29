@@ -1,18 +1,18 @@
 // Shared stand-ins for the front-end widget harnesses: the 2D library's sprite pool (0x1C6850
-// CFeSpritePool::Alloc, 0x1C68C0 CFeSpritePool::Free, 0x1C1610 FeFreeRootSprite), the sprite text
+// CFeSpritePool::Alloc, 0x1C68C0 CFeSpritePool::Free, 0x1C1610 FeFreeNode), the sprite text
 // set-up and the widget manager. Each is shaped to the original's convention
 // (docs/research/ltcg-conventions.md). Merged from wave 3's w3a_standins.h and w3b_standins.h
 // (docs/research/consolidation-3.md).
 //
 // Include from ONE file per harness case and select the pieces first:
-//   FE_W3B_SET       the heap globals (address-taken), a leaf Free, Alloc, FeFreeRootSprite
+//   FE_W3B_SET       the heap globals (address-taken), a leaf Free, Alloc, FeFreeNode
 //                    (W3B's widget set)
 //   FE_INLINE_FEFREE with FE_W3B_SET: leave Free out (the case defines it inline)
 //   FE_WIDGETMGR     g_widgetMgr as raw storage, and _purecall
 //   FE_FEFREE        g_frontEndShared.m_spritePool and Free with the real body (this on the stack)
-//   FE_FREEROOT      g_feHeapLayers (address-taken) and FeFreeRootSprite
+//   FE_FREEROOT      g_feHeapLayers (address-taken) and FeFreeNode
 //   FE_ALLOC         Alloc
-//   FE_SETUPTEXT     CFeSpriteDef::SetupText with the real body
+//   FE_SETUPTEXT     CFeSpriteDef::SetupBox with the real body
 //   FE_FONTTEXT      CFeSpriteDef::SetupFontText with the real body, g_graphicsManager.m_font, g_2dTextDraw
 #ifndef HARNESS_WIDGET_STANDINS_H
 #define HARNESS_WIDGET_STANDINS_H
@@ -92,8 +92,8 @@ void *volatile g_feEscapeLayers[] = { &g_frontEndShared.m_spritePool.m_layers };
 #endif
 
 #ifdef FE_FREEROOT_FUNC
-// 0x1C1610 FeFreeRootSprite: node=EAX (copied to ESI), calls out.
-void FeFreeRootSprite(CFeSpriteDef *node)
+// 0x1C1610 FeFreeNode: node=EAX (copied to ESI), calls out.
+void FeFreeNode(CFeSpriteDef *node)
 {
     g_feSink[8] = (int)node;
     g_feClob();
@@ -108,7 +108,7 @@ void FeFreeRootSprite(CFeSpriteDef *node)
 
 #ifdef FE_REAL_FREEROOT
 // 0x1C1740 (this=ECX, ret): frees the child nodes of a node; recursive (the second child list
-// walk is the pool splice). 0x1C1610 FeFreeRootSprite (node=EAX) frees the children, then the node
+// walk is the pool splice). 0x1C1610 FeFreeNode (node=EAX) frees the children, then the node
 // itself from its parent's child list into the parent's pool. Real bodies; `inline` because the
 // game inlines the latter into some Release functions (0xBF860) and calls it out of line from
 // others. A node keeps {pool, children} (a CFeBlockList) at +0x40 and its parent at +0x48.
@@ -150,13 +150,13 @@ inline void FeListFree(CFeBlockList *list, CFeBlock *block)
         block->next->prev = block;
     list->heap->freeList = block;
 }
-inline void FeFreeRootSprite(CFeSpriteDef *node)
+inline void FeFreeNode(CFeSpriteDef *node)
 {
     CFeNodeView *n = (CFeNodeView *)node;
     n->FreeChildren();
     FeListFree(&n->parent->kids, (CFeBlock *)node - 1);
 }
-void *volatile g_keepFreeRoot = (void *)&FeFreeRootSprite;
+void *volatile g_keepFreeRoot = (void *)&FeFreeNode;
 void (CFeNodeView::*volatile g_keepFreeKids)() = &CFeNodeView::FreeChildren;
 #endif
 
@@ -183,10 +183,10 @@ CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 #endif
 
 #ifdef FE_SETUPTEXT
-// 0xF9C00 CFeSpriteDef::SetupText (render/boxsprite, matched): this on the stack, anchor=ESI,
+// 0xF9C00 CFeSpriteDef::SetupBox (render/boxsprite, matched): this on the stack, anchor=ESI,
 // pivot=EDX, size=ECX, ret 0xC. The real body.
-void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx) { g_feSink[1] = (int)spr; }
-void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
+void DrawFeBoxSprite(CFeSpriteDef *spr, void *ctx) { g_feSink[1] = (int)spr; }
+void CFeSpriteDef::SetupBox(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
                              float b)
 {
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
@@ -195,7 +195,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = g_frontEndShared.m_white;
-    draw = DrawFeTextSprite;
+    draw = DrawFeBoxSprite;
 }
 #endif
 

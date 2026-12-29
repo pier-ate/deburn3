@@ -538,7 +538,7 @@ int LobbyErrorTextIdLow(int code)
 
 // FUNCTION: 0x000fece0
 // Text id for an error of the friends list (ONLINEERROR_, cg1/buddyclient.h), not of the lobby server as in ErrorTextId.
-int LobbyErrorTextId(int code)
+int FriendsErrorTextId(int code)
 {
     switch (code) {
     case 0:

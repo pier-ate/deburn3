@@ -179,19 +179,19 @@ static __declspec(noinline) void ArrowCaller(int item, float x)
     g_w4C8.UpdateArrows(item, x);
 }
 
-static __declspec(noinline) void MenuOpenCaller(const SMenuHeader *h, float cx, const COption *b)
+static __declspec(noinline) void MenuOpenCaller(const CFeListPos *h, float cx, const COption *b)
 {
     FE_ALIGNED_FRAME();
     g_w4C8.OpenList(h, cx, b);
 }
 // esc158: a second site (the game has 22: 0x79965, 0x79AB2, 0x79BB7, ...).
-static __declspec(noinline) void MenuOpenCaller2(const SMenuHeader *h, const COption *b)
+static __declspec(noinline) void MenuOpenCaller2(const CFeListPos *h, const COption *b)
 {
     FE_ALIGNED_FRAME();
     g_w4C8.OpenList(h, 320.0f, b);
     g_feSink[2] = 1;
 }
-const SMenuHeader *volatile g_menuHdr;
+const CFeListPos *volatile g_menuHdr;
 const COption *volatile g_menuBody;
 
 extern "C" __declspec(dllexport) int HarnessEntry_C_vt_003AB4C8_F0DF0(int item, bool on, float t)

@@ -111,7 +111,7 @@ void            *_rwaListenerGetUp(RwaObject *object, RwInt32 index, void *value
 // EXTERN: 0x001FB290
 void            *_rwaSoundGetPosition(RwaObject *object, RwInt32 index, void *value);
 // EXTERN: 0x001FB370
-void            *_rwaSoundGetAt(RwaObject *object, RwInt32 index, void *value);
+void            *_rwaSoundGetListenerRelativeVel(RwaObject *object, RwInt32 index, void *value);
 
 // EXTERN: 0x001F7A90
 RwaPhysListener *RwaPhysListenerCreate(RwUInt32 flags, RwaObjectAllocFn alloc, void *data);

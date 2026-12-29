@@ -191,6 +191,6 @@ void CB3PromptBarComponent::Release()
         g_frontEndShared.m_spritePool.Free(frontLayer, m_upperPanelCopy);
         m_upperPanelCopy = 0;
     }
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }

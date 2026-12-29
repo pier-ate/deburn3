@@ -197,8 +197,8 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         s->m_month = 1;
         s->m_day = 1;
         s->m_year = 1992;
-        s->m_spamA = 0;
-        s->m_spamB = 0;
+        s->m_contactMe = 0;
+        s->m_shareInfo = 0;
         s->m_male = 1;
         s->m_termsAccepted = 0;
         EaFormShow(FORMSCREEN, false);

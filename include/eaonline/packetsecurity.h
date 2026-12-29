@@ -25,9 +25,9 @@ typedef struct EaSecretT
     EaSecretHalfBT halfB;   // +0x20
 } EaSecretT;
 
-struct BuddyLookupT;   // include/eaonline/buddyclient.h
+struct HostLookupT;   // include/eaonline/buddyclient.h
 // host name or dotted quad, timeout in ms -> the lookup object (0 on failure)
-struct BuddyLookupT *EaLookupCreate(const char *pName, int iTimeoutMs);                    // 0x2262E0 (tail jump to BuddyLookupCreate 0x221050)
+struct HostLookupT *EaLookupCreate(const char *pName, int iTimeoutMs);                    // 0x2262E0 (tail jump to HostLookupCreate 0x221050)
 int   EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT *pHalfB); // 0x2262F0
 int   EaSecInit(EaSecT *pSec, const unsigned char *pKey);                                   // 0x226330
 void  EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x226380

@@ -463,7 +463,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     }
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
 
     int n = (int)(lon0 * 0.17777778f);
     lon0 = lon0 - (float)n * 5.625f;

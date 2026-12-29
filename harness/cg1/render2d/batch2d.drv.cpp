@@ -21,7 +21,7 @@ void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-// g_2dTexelBias: defined in src/cg1/render2d/batch2d.cpp (tools/datadefs.py)
+// g_2dDepth: defined in src/cg1/render2d/batch2d.cpp (tools/datadefs.py)
 static void (*volatile g_hook)();
 static volatile int g_sink;
 static void *volatile g_pal;
@@ -171,7 +171,7 @@ void CPool::RebuildFreeList()
 void Flush2D();
 // InitSpriteView 0x1C6660: not pinned (esc293): an LTCG-custom __stdcall(nodeCount, totalSize, ...), as in the
 // final link (the old PIN_FUNC of the __fastcall form kept ECX/EDX here only; the final link dropped totalSize).
-extern int g_2dModeTab3[];  extern int g_2dModeTab2[];  extern int g_2dModeTab1[];  extern int g_2dModeTab0[];  extern int g_2dMode;
+extern int g_2dColourMasks[];  extern int g_2dBlendOps[];  extern int g_2dTargetBlends[];  extern int g_2dSourceBlends[];  extern int g_2dMode;
 int g_rsQueuedTab[256], g_rsValueTab[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 static void (*volatile g_primHook)();
@@ -276,8 +276,8 @@ static __declspec(noinline) void AllocSitePtr(CFeSpritePool *dict, const short *
 }
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
-// esc329: re-escaped g_2dTexelBias (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_2dTexture, &g_2dTexelBias };
+// esc329: re-escaped g_2dDepth (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_2dTexture, &g_2dDepth };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
                                                    CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,
@@ -286,7 +286,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     switch (which) {
     case 0: Set2DTextureOutOfLine(tex); break;
     case 1: g_frontEndShared.m_spritePool.Free(layer, mem); break;
-    case 2: Set2DTexelBias(x, y); break;
+    case 2: Set2DDepth(x, y); break;
     case 3: Flush2D(); break;
     case 4: AllocSiteConst(count); AllocSitePtr((CFeSpritePool *)mem, &layer, count); break;
     case 5: RenderSiteGlobal(); RenderSiteView(view); break;
@@ -301,7 +301,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 16: view->Reset(); break;
     case 17: SetupMovieSpriteWithBorder(spr, v2 + 2, col, v2 + 1, v2, v2 + 3, &g_frontEnd.m_movie); break;
     case 18: Set2DMode(count); break;
-    case 20: HudBeginBatch(); break;
+    case 20: Begin2D(); break;
     case 19: Draw2DTriangles(col, count, v2, v2 + 1, v2 + 2); break;
     case 13: Set2DPrimitive(count); break;
     case 21: Set2DScissor(v2 + 1, v2); break;

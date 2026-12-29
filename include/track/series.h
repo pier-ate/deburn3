@@ -7,29 +7,9 @@
 #include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
 #include "frontend/menuflow.h"
+#include "assets/progressiondata.h"     // CChallengeInfo, CChallengeStage
 
 enum { kSeriesRacers = 6 };
-
-// One race of a series.
-struct CSeriesStage                     // 0x20 bytes
-{
-    CgsID track;                        // +0x00
-    CgsID event;                        // +0x08
-    char  pad10[4];
-    int   kind;                         // +0x14 OFFLINETYPE_CRASH (game/gamemodes.h) = a crash event
-    char  pad18[8];
-};
-
-// An event as the game's data lists it, with the races it is made of. The same record as CChallengeInfo in assets/progressiondata.h.
-struct CSeriesInfo
-{
-    CgsID         id;                   // +0x00
-    int           type;                 // +0x08 how many names the id is made of (0x66C40)
-    char          pad0C[0x30 - 0x0C];
-    int           kind;                 // +0x30 (2 = points series)
-    CSeriesStage *stages;               // +0x34
-    int           numStages;            // +0x38
-};
 
 struct CRacer;
 
@@ -63,14 +43,14 @@ public:
     void Score();                       // 0x0002D6C0 (this on the stack, ret 4)
 
     int          m_type;                  // +0x04 CHALLENGETYPE_SERIES (gamemodes/challenge.h)
-    CSeriesInfo *m_info;                // +0x08 the event picked on the map
-    CSeriesStage *m_firstStage;         // +0x0C the stage at the start, one of g_seriesTable
+    CChallengeInfo *m_info;                // +0x08 the event picked on the map
+    CChallengeStage *m_firstStage;         // +0x0C the stage at the start, one of g_seriesTable
     int          m_stage;               // +0x10 the stage being played, from 0; -1 = none
     int          m_points[kSeriesRacers];       // +0x14 by racer index
     int          m_lastPoints[kSeriesRacers];   // +0x2C
     char         m_order[kSeriesRacers];        // +0x44 racer index by position
     char         m_lastOrder[kSeriesRacers];    // +0x4A
-    int          m_totalPoints;                  // +0x50 the player's burnout points in all stages (added up in frontend/loadscreen.cpp)
+    int          m_totalPoints;                  // +0x50 the player's burnout points in all stages (added up in frontend/raceresults.cpp)
     int          m_totalTakedowns;                  // +0x54 the same for the takedowns
     bool         m_started;             // +0x58 Prepare has run since the start of the event
 };
@@ -83,8 +63,8 @@ void SeriesFinish();
 void SeriesRestart();
 
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_seriesInfo IN_OBJECT(g_eventRequest, 0x118, CSeriesInfo **)  // 0x00463C08
-#define g_seriesTable IN_OBJECT(g_eventRequest, 0x12c, CSeriesStage *(*)[])  // 0x00463C1C
+#define g_seriesInfo IN_OBJECT(g_eventRequest, 0x118, CChallengeInfo **)  // 0x00463C08
+#define g_seriesTable IN_OBJECT(g_eventRequest, 0x12c, CChallengeStage *(*)[])  // 0x00463C1C
 
 
 #endif

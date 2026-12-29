@@ -5,13 +5,6 @@
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
 
-struct CNetMsgData : CNetMsgHeader
-{
-    int  size;
-    int  offset;
-    char data[1];
-    bool Receive(void *out);
-};
 
 struct SActivePad { char pad; char unk; bool valid; };
 

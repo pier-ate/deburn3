@@ -480,7 +480,7 @@ extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.
 // ---- The contact of a hinged part (PART_DETACHED: it swings, and can be knocked off). ----
 #include "cg1/intersection.h"
 #include "vehicle/crashdirector.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "vehicle/playercar.h"
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)
 #include <math.h>

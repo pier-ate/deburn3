@@ -8,7 +8,7 @@
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "core/matrix.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "common/xmmparam.h"
 
 #include "core/vec4.h"

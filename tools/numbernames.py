@@ -37,7 +37,7 @@ TEXT_ARGS = {"BarText": [0], "RowText": [0], "GoalBankText": [0], "FormatTextNum
              "SetAllowableCharacters": [0], "FeGoalRow": [3], "AddUnlockRow": [1, 2], "BadEntry": [1], "OnlineAddItem": [1], "AddItemInline": [3], "FeSummaryRow": [2],
              "StoreEntryHere": [1], "SetPromptBar": [0], "AddCountingRow": [4], "FeRowCarItem": [5], "StartStep": [2]}
 TEXT_VARS = r"(?:\w*[tT]extId|(?:m_)?titleId|headingId|captionId|nameId|descId|g_flowFilm\.heading|m_acceptText|\w+CaptionId)"
-TEXT_TABLES = ("g_onlineRowTexts|g_raceTypeTextIds|g_categoryTextIds|g_fe_modeTextIds|g_fe_limitTextIds|s_captionIds|g_statNameIds|kRowChoices[012]|kPlayTextA|kPlayTextB|kPlayHelpA|"
+TEXT_TABLES = ("g_onlineRowTexts|g_raceTypeTextIds|g_categoryTextIds|g_fe_modeTextIds|g_fe_limitTextIds|s_captionIds|g_statNameIds|kRowChoices[012]|kUnlockedTitles|kSeriesTitles|kUnlockedHelps|"
                "g_buttonTextIds|kRankText|kRankGainText|kRowString|g_awardNames|s_genderTexts|kRankLimitTextIds|g_joinGameCarClassTexts|g_onlineColCaptions|g_rankingsCaptionIds|"
                "g_onOffTextIds|g_manualAutomaticTextIds|kBoardHeadingTexts|kModeTextIds|kThirdTextIds|kFourthTextIds|g_soundMenuTexts|g_songChoiceTextIds|g_tourCompletedTexts")
 # what is compared -> the prefix of its names; the class name goes in front of the names of a class

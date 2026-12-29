@@ -64,12 +64,14 @@ typedef struct NetConnRefT
     int iBpsUp;                 // +0x780 'bpsu'
     int iBpsDown;               // +0x784 'bpsd'
     int iRttMed;                  // +0x788 'mrtt'
-    int aXmap[6];               // +0x78C the address rule for the sockets (BuddyXmapT, buddyclient.cpp): any address becomes
+    int aXmap[6];               // +0x78C the address rule for the sockets (SocketXmapT, buddyclient.cpp): any address becomes
                                 //        [2], the address of EA's server in host order; [3] to [5] = 0 end the list
     unsigned char bSecure;        // +0x7A4 'secu': 1 = the Xbox's secure sockets are used
     unsigned char bConn;        // +0x7A5 1 = the network has a gateway or a DNS server
     unsigned char bOnline;      // +0x7A6 'onln': 1 = signed in to Xbox Live
-    char aUnk07A7[5];           // +0x7A7 [0] = '-msg' has been reported, [1] = the QoS probe is still to be made
+    char bMsgReported;          // +0x7A7 1 = '-msg' (a message waits) has been reported once
+    char bQosWanted;            // +0x7A8 1 = the QoS probe is still to be made
+    char aUnk07A9[3];
 } NetConnRefT;
 
 // .bss 0x41CD54
@@ -222,11 +224,11 @@ static unsigned int NetConnXblStatus(NetConnRefT *pRef)
     iStatus = ((const NetConnUserT *)pUser)->iResult;
     if (iStatus == 0x1512F0)        // XONLINE_S_LOGON_USER_HAS_MESSAGE
     {
-        if (pRef->aUnk07A7[0] == 1)     // '-msg' has been reported
+        if (pRef->bMsgReported == 1)
         {
             goto signedIn;
         }
-        pRef->aUnk07A7[0] = 1;
+        pRef->bMsgReported = 1;
         return '-msg';
     }
     if (iStatus == 0)
@@ -403,10 +405,10 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
                         pRef->pQos = 0;
                     }
                 }
-                else if (pRef->aUnk07A7[1] == 1)     // the QoS probe is still to be made
+                else if (pRef->bQosWanted == 1)
                 {
                     XNetQosServiceLookup(0, 0, &pRef->pQos);
-                    pRef->aUnk07A7[1] = 0;
+                    pRef->bQosWanted = 0;
                 }
             }
         }
@@ -514,7 +516,7 @@ int NetConnConnect(const void *pConfig, const char *pParams)
 
     pRef->iBpsDown = pRef->iBpsUp = pRef->iRttMed - 1;      // probably meant: all three = -1, not measured yet. iRttMed is 0 here at first
     pRef->iConn = 0;
-    pRef->aUnk07A7[1] = 1;
+    pRef->bQosWanted = 1;
     if (!pRef->bConn)
     {
         return -1;

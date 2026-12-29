@@ -1,6 +1,5 @@
 // Two things: the radial blur of the screen at speed and in a crash (SBlurView; blursetup.cpp, zoomblur.cpp), and the meshes
-// of a car model (carmeshdraw.cpp, carmodel.cpp). For the second the names with "Blur" are ours and mislead: a "blur file" is
-// one level of detail of the model.
+// of a car model (carmeshdraw.cpp, carmodel.cpp): a SCarModelMeshes is one level of detail of the model.
 #ifndef RENDER_CARMESHDRAW_H
 #define RENDER_CARMESHDRAW_H
 
@@ -61,18 +60,18 @@ struct SCarMesh
 
 // The meshes of one level of detail: the body without its panels, the 6 panels, the wheel at 3 speeds and 8 pieces of load.
 // All are file offsets until RelocateModelLod (0x31010, file in EBX) turns them into pointers.
-struct SBlurFile
+struct SCarModelMeshes
 {
-    union { int mainOff; SCarMesh *mainSet; };      // +0x00
-    union { int offA[6]; SCarMesh *setsA[6]; };     // +0x04
-    union { int offB[3]; SCarMesh *setsB[3]; };     // +0x1C
-    union { int offC[8]; SCarMesh *setsC[8]; };     // +0x28
+    union { int bodyOff; SCarMesh *body; };      // +0x00
+    union { int panelOffs[6]; SCarMesh *panels[6]; };     // +0x04
+    union { int wheelOffs[3]; SCarMesh *wheels[3]; };     // +0x1C
+    union { int loadOffs[8]; SCarMesh *load[8]; };     // +0x28
 };
-void RelocateModelLod(SBlurFile *file);                     // 0x31010 (file in EBX)
+void RelocateModelLod(SCarModelMeshes *file);                     // 0x31010 (file in EBX)
 
-// One level of detail of a car model as loaded: SBlurFile, its two vertex buffers and the whole undamaged body as
+// One level of detail of a car model as loaded: SCarModelMeshes, its two vertex buffers and the whole undamaged body as
 // one mesh.
-struct SCarModelLod : SBlurFile
+struct SCarModelLod : SCarModelMeshes
 {
     struct SData                        // a D3DVertexBuffer
     {
@@ -104,7 +103,7 @@ struct SLoadedModel
     int             m_pad10;               // +0x10
     float           radius;             // +0x14 of the bounding sphere (PrepareTrafficView 0x314F0)
     char            pad18[0x4C - 0x18];
-    SCarModelLod *blur[5];            // +0x4C by level of detail; 0 = the model has none
+    SCarModelLod *lods[5];            // +0x4C by level of detail; 0 = the model has none
     CPackedTexture *tex;                // +0x60
     SCarMesh       *setA;               // +0x64
     SCarMesh       *setB;               // +0x68
@@ -121,13 +120,13 @@ struct SLoadedModel
 };
 
 // The levels of the reflection on a car's paint (0x45BB20, written by ResetModelDrawState).
-struct SBlurTuneTab
+struct SPaintReflection
 {
     int   m_pad00, m_pad04;
-    float c[8];                         // +0x08 per palette
-    float a[8];                         // +0x28
-    float b[8];                         // +0x48
-    float f68, f6c;                     // +0x68, +0x6C the same two for glass
+    float levelLo[8];                         // +0x08 per palette
+    float levelMid[8];                         // +0x28
+    float levelHi[8];                         // +0x48
+    float glassLo, glassHi;                     // +0x68, +0x6C the same two for glass
 };
 
 // The state shared by the draws of all cars (0x4D6C90 g_modelDrawState).
@@ -140,7 +139,7 @@ struct SModelDrawState
     char          pad348[0x350 - 0x348];
     float         glassConst[4];        // +0x350 vertex shader constant 0x6F for glass (g_reflectionTune)
     float         paintConst[4];        // +0x360 ... and for everything else
-    SBlurTuneTab *tune;                 // +0x370
+    SPaintReflection *reflection;                 // +0x370
     signed char   palette;              // +0x374 SCarDefinition::colour
     bool          cullCCW;              // +0x375 cull the counter-clockwise faces instead of the clockwise ones
 };
@@ -181,13 +180,13 @@ CMatrix BuildAxisRotation(const CVec4 *axis, float sine, float cosine);   // 0x3
 // The constants for the reflection on a car's paint at 0x4D6FE0: the end of the SModelDrawState at 0x4D6C90, from its +0x350.
 // The first number of each group is the share of the light that is reflected at a right angle, ((n - air) / (n + air))^2 with the
 // refractive index n of carmeshdraw.cpp: 1.5 for glass, 2.5 for paint. The second is what is left of 1 (Schlick's approximation).
-struct SBlurTune
+struct SReflectionConsts
 {
     float f00, f04, f08, f0c;           // +0x00 SModelDrawState::glassConst
     float f10, f14, f18, f1c;           // +0x10 SModelDrawState::paintConst
     char pad20[5];
     unsigned char cullCCW;              // +0x25 SModelDrawState::cullCCW
-    SBlurTune() {}                      // must stay: it decides where the object lies in memory
+    SReflectionConsts() {}                      // must stay: it decides where the object lies in memory
 };
 
 #include "render/blurview.h"            // SBlurView, the screen effects of one view

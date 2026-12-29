@@ -92,7 +92,7 @@ struct SLobbyRequest                    // 0x28 bytes
     const char *password;               // +0x08 its password; neither is read with gameId -1
     int         carIdLow;                      // +0x0C the first two of the player's three numbers in the game: the id of his car,
     int         carIdHigh;                      // +0x10 low and high half
-    int         c;                      // +0x14 the third number (PARAM_ flags, the car's colour in the top byte); always 0 here
+    int         flagsAndColour;                      // +0x14 the third number (PARAM_ flags, the car's colour in the top byte); always 0 here
     void      (*playersCallback)(void *user); // +0x18
     void       *userA;                  // +0x1C
     void      (*eventCallback)(void *user); // +0x20

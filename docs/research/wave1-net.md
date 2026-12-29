@@ -30,7 +30,7 @@ the harness with the fixed flags.
   - `include/net/netmsg.h`: the 16-byte message header `CNetMsgHeader`, with an inline `Reset()`, and `g_netClock`.
   - `include/net/netvoice.h`: `CNetComms`, the voice fields, and the inline `HasHeadset`.
   - `include/net/netsession.h`: a minimal `CNetSession`, `CNetPlayer`, `CLobbyClient` (vtable `0x3AC6F8`) and `CNetTransport`.
-  - `include/net/dirtysock_min.h`: EA SDK entry points (cdecl).
+  - `include/net/dirtysock.h`: EA SDK entry points (cdecl).
 
 ## Structure findings
 

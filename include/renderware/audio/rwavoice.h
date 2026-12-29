@@ -366,7 +366,7 @@ extern const RwUUID rwaUUIDDeviceSetSpeakers;
 // GLOBAL: 0x0036DF3C
 extern const RwUUID rwaUUIDDeviceGetSpeakers;
 // GLOBAL: 0x0036DF4C
-extern const RwUUID rwaUUIDDeviceSet5;          /* the Xbox device does nothing for it */
+extern const RwUUID rwaUUIDDeviceSet4;          /* the Xbox device does nothing for it */
 // GLOBAL: 0x0036DF5C
 extern const RwUUID rwaUUIDDeviceSetVoices;
 // GLOBAL: 0x0036DF6C

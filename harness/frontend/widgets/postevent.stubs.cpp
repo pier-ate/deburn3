@@ -68,7 +68,7 @@ void CSfxPlayer::PlayPointsCount()
     }
 }
 
-// 0x5DFD0 MeasurePromptText and PromptDrawA: the real bodies (postevent.prompt.cpp, h8w).
+// 0x5DFD0 MeasurePromptText and PromptDrawPlain: the real bodies (postevent.prompt.cpp, h8w).
 
 #ifdef FE_TITLETEXT_GAMEBODY
 // esc282: the game's body is shared in widget_standins.h; the copy below is disabled.

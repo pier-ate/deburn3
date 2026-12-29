@@ -28,7 +28,7 @@
 #include "core/vec4init.h"
 #include "core/matrix.h"
 #include "core/anglebetween.h"  // AngleBetween 0xFF160 (header inline, out of line here)
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "audio/trackaudio.h"
 #include "audio/sound3d.h"   // g_slotCars, CSlotCar
 #include "vehicle/vehiclesim.h"
@@ -37,12 +37,12 @@
 #include "race/flowrecord.h"
 #include "app/racetask.h"
 #include "cg1/netclock.h"
-#include "cg1/peerjoin.h"
+#include "cg1/networkheadset.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficsystem.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/crashdirector.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"

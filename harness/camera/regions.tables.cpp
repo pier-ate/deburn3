@@ -2,12 +2,12 @@
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
-const CgsID      g_bonusEvents[] = { 0x135D8070768040D4ui64, 0x135D807352EC3A95ui64, 0 };
+const CgsID      g_beginnerEvents[] = { 0x135D8070768040D4ui64, 0x135D807352EC3A95ui64, 0 };
 const CEventText g_eventTexts[4] = { { -1, 0xABF, 0xF7 }, { 0xC0C, 0xC01, 0xC25 } };
 const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };
 const CgsID      g_trackVariants[NUM_TRACKS] = { 3, 4 };
 const int        g_trackNameIds[NUM_TRACKS] = { 0x4EB, 0x4EB, 0x4EC };
-const CTrackInfo g_trackInfo[NUM_TRACKS] = { { 1 } };
+const CTrackMapMarks g_trackInfo[NUM_TRACKS] = { { 1 } };
 const float      g_startFlagAngle[NUM_TRACKS] = { 0.0f, 0.0f, 75.0f };
 const CVec2      g_trackPoints[NUM_TRACKS] = { CVec2(1.0f, 2.0f) };
 

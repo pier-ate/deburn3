@@ -51,13 +51,13 @@ extern const CVec2 kRoomBoxSize(305.0f, 241.0f);                      // 0x00406
 const CVec2 kChatBoxPosition(0.0f, 158.0f);                             // 0x00406C90
 const CVec2 kChatBoxPivot(0.0f, 1.0f);                                  // 0x00406C98
 const CVec2 kChatBoxSize(krMenuTotalWidth, 80.0f);                      // 0x00406CA0 640
-const float krWrapFontScale = krTilePixels * 5.0f;                      // 0x005701F0 80: left margin of the texts
-const CVec2 kChatTextSize(krWrapFontScale + 448.0f, 240.0f);            // 0x00406CA8 528
+const float krChatTextMargin = krTilePixels * 5.0f;                      // 0x005701F0 80: left margin of the texts
+const CVec2 kChatTextSize(krChatTextMargin + 448.0f, 240.0f);            // 0x00406CA8 528
 const CVec2 kTallChatBoxPosition(0.0f, 174.0f);                         // 0x00406CB0
 const CVec2 kTallChatBoxPivot(0.0f, 1.0f);                              // 0x00406CB8
 const CVec2 kTallChatBoxSize(krMenuTotalWidth, 96.0f);                  // 0x00406CC0 640
-const float krLargeBoxFontScale = krTilePixels * 5.0f;                  // 0x005701FC 80: the same for the taller box
-const CVec2 kTallChatTextSize(krLargeBoxFontScale + 448.0f, 240.0f);    // 0x00406CC8 528
+const float krTallChatTextMargin = krTilePixels * 5.0f;                  // 0x005701FC 80: the same for the taller box
+const CVec2 kTallChatTextSize(krTallChatTextMargin + 448.0f, 240.0f);    // 0x00406CC8 528
 void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 
 struct CFont;
@@ -95,7 +95,7 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
         break;
     case STYLE_LOBBY_HOST:
         m_position = kChatBoxPosition;
-        margin = krWrapFontScale;
+        margin = krChatTextMargin;
         m_pivot = kChatBoxPivot;
         m_boxSize = kChatBoxSize;
         m_textSize = kChatTextSize;
@@ -104,7 +104,7 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
         break;
     case STYLE_LOBBY_GUEST:
         m_position = kTallChatBoxPosition;
-        margin = krLargeBoxFontScale;
+        margin = krTallChatTextMargin;
         m_pivot = kTallChatBoxPivot;
         m_boxSize = kTallChatBoxSize;
         m_textSize = kTallChatTextSize;
@@ -114,7 +114,7 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
     }
     {
         CVec2 anchor(m_position.x, m_position.y - krAnchorLift);
-        m_tableSprite->SetupAnchoredRect(&m_table.maxSize, &anchor, &g_frontEndShared.m_black, &m_pivot, &m_textSize);
+        m_tableSprite->SetupGrid(&m_table.maxSize, &anchor, &g_frontEndShared.m_black, &m_pivot, &m_textSize);
     }
     const CVec2 &size = m_boxSize;
     corner = m_position - m_pivot * size;
@@ -283,7 +283,7 @@ void CB3ChatDisplayComponent::Release()
     g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = 0;
     m_tableSprite = 0;
     m_panel = 0;
-    FeFreeRootSprite(m_root);
+    FeFreeNode(m_root);
     m_root = 0;
 }
 

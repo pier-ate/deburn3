@@ -236,7 +236,7 @@ void LayoutChoicePage(CB3RecordsSelectPage *self)
 
 // ONLY-MATCHING: 16-aligns Prepare's stack. Must stay a helper: in the function itself it changes the registers
 // Prepare takes its parameters in.
-static __forceinline void FeFaderAlign89DC0()
+static __forceinline void AlignStack()
 {
     CONV_ALIGN16_OBJ();
 }
@@ -248,7 +248,7 @@ static __forceinline void FeFaderAlign89DC0()
 bool CB3ReplayPage::Prepare(bool showText)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    FeFaderAlign89DC0();
+    AlignStack();
     CB3ReplayPage *view = this;
     view->m_showText = showText;
     if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {

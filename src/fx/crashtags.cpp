@@ -24,7 +24,7 @@ void CB3CrashScore::Render()
         if (Draw()) {
             if (g_2dBatchCount > 0)
                 Flush2D();
-            HudEndBatch();
+            End2D();
         }
     }
 }
@@ -134,7 +134,7 @@ bool CB3CrashScore::Draw()
         if (ents[i].value >= 100) {
             if (!drew) {
                 drew = true;
-                HudBeginBatch();
+                Begin2D();
                 Set2DMode(0);
                 Set2DTextureFilter(0);
             }

@@ -1434,7 +1434,7 @@ functions harness MATCH but differ in the whole-program link.
 **The largest fixable class was one aligned ancestor.** CStateMachine::SetState 0x146E0 (game: arg in EDI) and
 FindState 0x1B4260 (game: this in EBX) were both all-stack in ltcgfull, so the 28+ src callers of SetState pushed
 the argument and tail-jumped (`jmp SetState`) where the game pushes, sets EDI and calls. `ebxhunt hunt
-0x1b4260:ebx` named feloadtask.obj + loadscreen.obj; a three-object sublink (feloadtask, statemachine,
+0x1b4260:ebx` named feloadtask.obj + raceresults.obj; a three-object sublink (feloadtask, statemachine,
 loadscreen) reproduced it. CFeObject::Func_636D0 0x636D0 (loadscreen, NONMATCHING 44) holds a CVec2 `scale`
 (esc556 put it back for its EBP frame), which in the whole program gives it `and esp,-8` (the game's 0x636D0 has a
 plain EBP frame), and it calls SetState directly. Fix: that one call through a `static __forceinline` helper
@@ -2163,7 +2163,7 @@ Snapshot build/ltcgfull_f41 + HEAD's f41a / f41b files (null relink f41c_null2).
 - **Other stand-in names still unresolved in the link** (list: `grep "unresolved external symbol" link.log`, the
   `@@Y` rows): `D3D_SetVSConstNotInlineFast` 0x34F9A0 = `@D3DDevice_SetVertexShaderConstantNotInlineFast@12`
   (batch2d.cpp x3, fe3d.cpp, render/hudboostbar.cpp; fastcall on both sides, every caller that harness-matches
-  also link-matches, so no MATCH to gain: tidy-up only), `SetScreenSpaceOffsetCall` 0x34E4E0 (water.cpp
+  also link-matches, so no MATCH to gain: tidy-up only), `SetScreenSpaceOffsetCall` 0x34E4E0 (viewrender.cpp
   RenderEnvCube, NONMATCHING), `Vec4LengthPlain` / `Vec4NegPlain` 0x13C10 (camera/blendcamera.cpp CFlowTimer::Update,
   NONMATCHING: the real CVec4::Length exists, the stand-in name hides it in the link).
 - **Mod/ref class (0x15BEF0 Retarget after 0x13E50, 0x74C60 after 0x158920): three more refutations.**
@@ -2571,7 +2571,7 @@ XPP -0x554, XON_RD +0x58, .XTLID -0x20. DOLBY and .data1 equal. XNET comes befor
 | 0xA59A0 | differs | two addresses of the game (0x56ED58, 0x405660) are one object in ours |
 
 The relink with /OPT:REF alone (tools/relink.py; 4,242 of 4,257 match) no longer emits nine functions: 0xA66A0, the six above that no call
-reaches, and 0x1ADA40, which water.cpp calls under the name Mvp_RenderStreamCube_1ADA40, with 0x1AD5E0, which only 0x1ADA40 calls.
+reaches, and 0x1ADA40, which viewrender.cpp calls under the name Mvp_RenderStreamCube_1ADA40, with 0x1AD5E0, which only 0x1ADA40 calls.
 
 **p5x (2026-12-26), items 1 (second names), 8 and 9:** 0xA66A0, 0x43EC0, 0x16C370, 0x16C390, 0x1ADA40 and 0x1AD5E0 are emitted in a relink with
 /OPT:REF; only 0xFC3D0, 0x1A9930 and 0x1A99F0 (start-up code calls them) are still missing there. All 342 slots of the screen, widget, camera and
@@ -3012,7 +3012,7 @@ differ, but 3,530 equal: 154 functions read 32.0, 40.0, 60.0, 28.0, 128, 27.0, -
    128 gave the value its address). So when a whole group of functions reads a value at the wrong place, change the FIRST reader, not the group:
    - the game reads the pool, we a named constant: write the literal there and keep the constant in the file's run with `UnplacedConstantsN` (32.0 HelpDropY, 40.0 0x197EA0, 60.0 TruncateTimeToHundredths, 1/2pi EnvDirToAngle 0x189660,
      -0.3 0x12EBA0, 0.707 0x1868A0, 8000 0x10ED30, 170 0xB5770: 181 functions);
-   - the game reads another file's constant: an inline function's constant is that of the first file that USES the function (not of one that only includes it). 180/pi is carstats.cpp's through AtanDeg, so roadsidecamera.cpp's
+   - the game reads another file's constant: an inline function's constant is that of the first file that USES the function (not of one that only includes it). 180/pi is carview.cpp's through AtanDeg, so roadsidecamera.cpp's
      conversions go through the same function, core/anglesdeg.h (19 functions).
    Still open, homes in files whose known code does not read the value first: 28.0 (C_vt_003AB4C0, 13 functions), 27.0 (hud/hudscore, 11), 0.0254 (render/blursetup, 4), 0.45 (score/boostfx, 3), 330, 148, 56, 44, 380, 2.4 (1 or 2 each).
 4. **Two `extern const` tables of one name in two files are one object in the link** (LNK4006 in link.log: kBoardRankIds, kEllipsisText). `static` in one of them. A wide literal that the game has once per file is a constant of

@@ -32,7 +32,7 @@ unsigned int   g_2dBatchCount;
 C2DTexture    *g_2dBoundTexture;
 void *volatile harness_escape_view[] = { &g_graphicsManager.m_screenBlurOn, &g_feViewRecord, &g_feView };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
-// esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).
+// esc676: End2D = the real batch2d.cpp body (r2d6 case file).
 // 0x41480: record in EBX (used twice after the opaque call, so it arrives in a callee-saved register)
 static int g_passArr[8];
 static int g_passN;
@@ -48,8 +48,8 @@ void SpeedBlurPassA(SBlurView *rec)
 // 0x41EC0: record in ESI
 // esc160: 0x41480 and 0x41EC0 are NEED in the game (0x42AD0 pads for them), so FeEndView is NEED too.
 void SpeedBlurPassB(SBlurView *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += *(int *)&rec->dir.w; }
-void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
-PIN_FUNC(RwObjectRelease);
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_sink2 = (int)camera; g_clob(); return (RwCamera *)g_sink2; }
+PIN_FUNC(RwCameraEndUpdate);
 // esc676: Set2DRenderStates = the real batch2d.cpp body (r2d6 case file).
 // 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/oneplayerstage.standins.cpp
 void CGraphicsManager::StartView(int pass)

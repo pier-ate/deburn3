@@ -282,7 +282,7 @@ CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *pos, const CVec2 *size, const CV
 
 // FUNCTION: 0x001c1610
 // Frees a node (not a root: it must have a parent): its children first, then the node itself from its parent's list into the pool.
-void FeFreeRootSprite(CFeSpriteDef *def)
+void FeFreeNode(CFeSpriteDef *def)
 {
     CGt2dFrame *node = (CGt2dFrame *)def;
     node->FreeChildren();
@@ -974,12 +974,12 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
+void DrawGrid(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
 void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x001c32c0
 // Sets the sprite up as the grid `data` (CFeGrid) at anchor - pivot * size.
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+void CFeSpriteDef::SetupGrid(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     source = data;
     sourceArg = *(int *)&nodeBytes[0];
@@ -989,7 +989,7 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     pos = *anchor - off;
     this->size = *size;
     this->colour = *colour;
-    draw = FeDrawAnchoredRect;
+    draw = DrawGrid;
     MeasureSpriteGrid(this);
 }
 
@@ -1059,10 +1059,10 @@ struct SFeGrid
     CFeIconXform  *view;                // +0x14 how places on the screen are turned into places in the table
 };
 
-// FUNCTION: 0x001c35b0 FeDrawAnchoredRect
-// Draw callback of SetupAnchoredRect: walks the grid and calls each cell's draw function with its position
+// FUNCTION: 0x001c35b0 DrawGrid
+// Draw callback of SetupGrid: walks the grid and calls each cell's draw function with its position
 // and size. `spr` is really the CVec2 position, `ctx` the grid.
-void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
+void DrawGrid(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *p = (const CVec2 *)spr;
     SFeGrid *g = (SFeGrid *)ctx;

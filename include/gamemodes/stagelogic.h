@@ -108,7 +108,7 @@ public:
     virtual bool StartReplay();                         // slot 9, 0x23C10 (base): sets the mode up for the replay; false = there is none
     virtual int  GetHUDType() = 0;                      // slot 10: which set of widgets CB3HUDManager shows (its hudLayout)
     virtual int  GetRacePositionType();                 // slot 11 (+0x2C): how the tags over the rivals' cars look, ETagStyle (vehicle/raceposition.h); not how they are ranked
-    virtual int  GetResultsPageType();                  // slot 12: how OnRaceFinished (frontend/loadscreen.cpp) fills the results page
+    virtual int  GetResultsPageType();                  // slot 12: how OnRaceFinished (frontend/raceresults.cpp) fills the results page
     virtual int  GetTitleType() = 0;                    // slot 13 (+0x34): the name of the event the front end shows
     virtual int  GetAIMode();                           // slot 14, 0x24B90 (base: 0): how the AI drives; 1 in road rage
     virtual int  GetCheckpointMarkerFlags();            // slot 15, 0x17740 (base: 3): which markers over the road are shown (vehicle/eventmarkers.cpp)

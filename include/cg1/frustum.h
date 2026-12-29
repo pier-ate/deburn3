@@ -1,7 +1,7 @@
 // View-frustum planes built from a camera matrix (src/cg1/math/geometry.cpp).
 //
 // 0x1AF280 fills a CFrustumPlanes from the camera's world matrix, its view window and the near and
-// far distances. The drawing of the cars' reflections (render/water.cpp, 0x3FC28 and 0x400CC) passes 0.1f and 200.0f; the crash
+// far distances. The drawing of the cars' reflections (render/viewrender.cpp, 0x3FC28 and 0x400CC) passes 0.1f and 200.0f; the crash
 // camera (race/crashcamera.cpp, 0x166311, 0x166671 and 0x166E53), which looks for the crashed cars that a shot would show, passes
 // the near and far clip of the view.
 #ifndef CG1_FRUSTUM_H

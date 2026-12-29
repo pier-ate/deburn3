@@ -8,7 +8,7 @@ extern const float g_k396EB0 = 320.0f;
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
-#include "hud/racestate.h"              // g_carMgr
+#include "hud/playercars.h"             // g_carMgr
 #include "gamemodes/memorymanagerxbox.h"
 
 // Globals owned by other TUs.

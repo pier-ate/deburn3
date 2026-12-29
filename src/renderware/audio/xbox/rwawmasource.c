@@ -763,9 +763,9 @@ static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void 
         RwaUniqueIDSetName(&substream->id, source->description);
         substream->format = &source->format;
         substream->bytesPerBlock = (RwUInt16)RwaWaveFormatGetBlockSize(&source->format);
-        substream->pad18 = source->substream.bytesPerBlock;
+        substream->pieceSize = source->substream.bytesPerBlock;
         substream->bufferSize = source->header.bufferSize;
-        substream->interleave = (RwUInt16)(source->substream.bufferSize / source->substream.pad18);
+        substream->interleave = (RwUInt16)(source->substream.bufferSize / source->substream.pieceSize);
         substream->samplesPerBlock = RwaWaveFormatGetSamplesPerBlock(&source->format);
         substream->pad10 = source->substream.bufferSize;
         *source->segment.substreamSizes = waveFormat.nChannels * source->duration * waveFormat.nSamplesPerSec / substream->samplesPerBlock *

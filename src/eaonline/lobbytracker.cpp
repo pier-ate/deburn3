@@ -35,7 +35,7 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
 // the original had there is not known)
 void LobbyTrackerOnView(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView)
 {
-    LobbyTrackerRowT *pCol;
+    LobbyTrackerRowT *pRow;
     const char *pNames;
     const char *pDescs;
     const char *pParams;
@@ -79,26 +79,26 @@ void LobbyTrackerOnView(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView)
     {
         DirtyMemFree(pView->pRows);
     }
-    pCol = (LobbyTrackerRowT *)DirtyMemAlloc(iSize);
-    if (pCol == 0)
+    pRow = (LobbyTrackerRowT *)DirtyMemAlloc(iSize);
+    if (pRow == 0)
     {
         pView->iStatus = -1;
         return;
     }
-    pView->pRows = pCol;
-    LobbyTrackerSetCells(pView, (char *)(pCol + iCount));
+    pView->pRows = pRow;
+    LobbyTrackerSetCells(pView, (char *)(pRow + iCount));
     pNames = TagFieldFind((const char *)pMsg->pData, "NAMES");
     pDescs = TagFieldFind((const char *)pMsg->pData, "DESCS");
     pParams = TagFieldFind((const char *)pMsg->pData, "PARAMS");
     pWidths = TagFieldFind((const char *)pMsg->pData, "WIDTHS");
     for (i = 0; i != iCount; i++)
     {
-        pCol = &pView->pRows[i];
-        if (TagFieldGetListItem(pNames, pCol->aName, 0x30, "", i, ',') <= 0 || pCol->aName[0] == 0)
+        pRow = &pView->pRows[i];
+        if (TagFieldGetListItem(pNames, pRow->aName, 0x30, "", i, ',') <= 0 || pRow->aName[0] == 0)
         {
             break;
         }
-        if (TagFieldGetListItem(pDescs, pCol->aDesc, 0x30, "", i, ',') <= 0 || pCol->aDesc[0] == 0)
+        if (TagFieldGetListItem(pDescs, pRow->aDesc, 0x30, "", i, ',') <= 0 || pRow->aDesc[0] == 0)
         {
             break;
         }
@@ -106,12 +106,12 @@ void LobbyTrackerOnView(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView)
         {
             break;
         }
-        pCol->iParam = atoi(aTmp);
+        pRow->iParam = atoi(aTmp);
         if (TagFieldGetListItem(pWidths, aTmp, 0x14, "", i, ',') <= 0 || aTmp[0] == 0)
         {
             break;
         }
-        pCol->iWidth = atoi(aTmp);
+        pRow->iWidth = atoi(aTmp);
     }
     pView->uRows = (unsigned short)i;
     pView->iStatus = 0;

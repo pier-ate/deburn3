@@ -18,7 +18,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 #include "cg1/viewcamera.h"
 #include "render/graphicsmgr.h"
 #include "app/racetask.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "common/pin.h"
 #include "core/conv.h"
 

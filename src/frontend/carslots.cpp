@@ -52,7 +52,7 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
     CFeUVRect(0.5f,         0.0f,        0.3125f,      0.65625f),
 };
 #include "core/inobject.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/fesprite.h"
 #include "hud/hudwidget.h"
 #include "game/savegame.h"
@@ -232,7 +232,7 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
     CONV_STACK(cur);        // ONLY-MATCHING
     if (plain) {
         for (int i = cur + 1; i < NUM_CARS; i++) {
-            int earnedWith = (i == -1 || i >= NUM_CARS) ? CARUNLOCK_ALWAYS : g_carClass[i];
+            int earnedWith = (i == -1 || i >= NUM_CARS) ? CARUNLOCK_ALWAYS : g_carUnlockKind[i];
             if (earnedWith == cls || cls == 0xF || cls == CARUNLOCK_ALWAYS)
                 return i;
         }
@@ -244,7 +244,7 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
             do {
                 int car = *newCar;
                 if (car != -1 && car > cur) {
-                    int earnedWith = (car < NUM_CARS) ? g_carClass[car] : CARUNLOCK_ALWAYS;
+                    int earnedWith = (car < NUM_CARS) ? g_carUnlockKind[car] : CARUNLOCK_ALWAYS;
                     if (earnedWith == cls || cls == 0xF || cls == CARUNLOCK_ALWAYS)
                         return req->m_newCars[entry];
                 }

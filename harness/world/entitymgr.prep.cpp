@@ -9,7 +9,7 @@
 #include "app/racetask.h"
 #include "game/b3game.h"
 #include "render/graphicsmgr.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "world/environment.h"
 #include "world/worldstream.h"
 #include "world/trafficsystem.h"

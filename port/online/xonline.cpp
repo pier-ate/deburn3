@@ -673,7 +673,7 @@ int __stdcall XnetRecvFrom(int s, void *buf, int len, int flags, void *from, int
     return r;
 }
 
-// 0x339374 getsockname, 0x33937F getpeername, 0x3393AB select: BuddySockControl 0x220DF0 (src/eaonline/buddyclient.cpp)
+// 0x339374 getsockname, 0x33937F getpeername, 0x3393AB select: SocketInfo 0x220DF0 (src/eaonline/buddyclient.cpp)
 int __stdcall XnetGetSockName(int s, void *addr, int *len)
 {
     socklen_type l = (socklen_type)*len;

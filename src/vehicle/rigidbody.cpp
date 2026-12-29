@@ -20,7 +20,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include "vehicle/vehiclesim.h"
 #include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/conv.h"
 #include "traffic/carview.h"

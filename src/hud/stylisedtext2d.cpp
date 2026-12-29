@@ -59,10 +59,10 @@ const float krStrikeShiftByFadeSquaredPart = krStrikeSlideTotal - krStrikeShiftF
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants120(float r) { return r * krPromptShearShare + r * krPromptHalfA + r * krPromptSpaceShare + r * krPromptShadowDistance + r * krPromptFarShadow + r * krPromptHalfB + r * krPromptGlyphScaleA + r * krPromptGlyphScaleB + r * krPromptGlyphScaleC + r * krPromptGlyphScaleD + r * krPromptGlyphRaiseA + r * krPromptGlyphRaiseB + r * krPromptGlyphRaiseC + r * krPromptGlyphRaiseD + r * krPromptHalfC + r * krGradientBand1 + r * krPromptSwellRadius + r * krPromptSwellScale + r * krPromptHalfD + r * krPromptQuarter; }
 
-#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawPlain
 // The other two draw callbacks.
-void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/awardmessage.h)
+void PromptDrawArriving(CHudSprite *spr, void *ctx);       // 0x5B670
+void PromptDrawDissolving(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/awardmessage.h)
 
 // FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@
 // Sets up a text sprite from a string: positions it by its pivot, makes the letters narrower if it is wider than maxWidth and
@@ -80,7 +80,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->type = (char)type;
     view->whiteness = 0;
     view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
-    view->tableValue = krPromptSizeTable[sizeIndex];
+    view->letterWidth = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
@@ -95,7 +95,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
+        view->letterWidth *= ratio;
         widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
@@ -103,9 +103,9 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     HudDrawFn fn;
     switch (type) {
     case PROMPTTYPE_STILL:
-    case PROMPTTYPE_TURNING:    fn = PromptDrawA; break;
-    case PROMPTTYPE_ARRIVING:   fn = PromptDrawB; break;
-    case PROMPTTYPE_DISSOLVING: fn = StrikeSpriteDraw; break;
+    case PROMPTTYPE_TURNING:    fn = PromptDrawPlain; break;
+    case PROMPTTYPE_ARRIVING:   fn = PromptDrawArriving; break;
+    case PROMPTTYPE_DISSOLVING: fn = PromptDrawDissolving; break;
     }
     CVec2 offset = *pivot * size;
     this->pos = *pos - offset;
@@ -134,14 +134,14 @@ static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, cons
 }
 
 // The three draw callbacks read krPromptShadowDistance (0x389D9C) and krPromptSwellScale by name; the other constants of the list
-// that they use must stay literals: one more file-scope name used in this file changes the code of StrikeSpriteDraw.
+// that they use must stay literals: one more file-scope name used in this file changes the code of PromptDrawDissolving.
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw
+// FUNCTION: 0x0005c380 PromptDrawDissolving
 // Draw callback of the text sprites that dissolve (prompt type 3): the glyph quads from MeasurePromptText are
 // drawn six times (a drop-shadow ring in black, then the text in its fading colour pair). Each letter leaves at a random
 // moment while `progress` falls from 1 to 0: it hops up a little, falls and fades, and is then no longer drawn.
 // Do not add or remove a local here: the number of locals decides where all of them lie.
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
+void PromptDrawDissolving(CHudSprite *spr, void *ctx)
 {
     CPromptTextView *view = (CPromptTextView *)ctx;
     float inv = 0.5f / spr->size.x;
@@ -149,7 +149,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     if (count == 0)
         return;
     if (view->progress >= 1.0f) {
-        PromptDrawA(spr, ctx);
+        PromptDrawPlain(spr, ctx);
         return;
     }
     CVec4 mid, lo;                          // must stay two vectors, not a struct
@@ -528,7 +528,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
         CVec2 texSize = view->font->texSize;
         size = texSize * *scale;
     }
-    size.x = view->tableValue * size.x * view->scale;
+    size.x = view->letterWidth * size.x * view->scale;
     int idx = 3;
     float one = kPromptUnit;            // the pen's step below must stay a product of three factors
     if (*text == 0x5c && view->ignoreSizeCodes == 0) {
@@ -603,7 +603,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     }
 }
 
-// ONLY-MATCHING: PromptDrawA must call DrawGradientQuads through this wrapper.
+// ONLY-MATCHING: PromptDrawPlain must call DrawGradientQuads through this wrapper.
 static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs,
                                               const CVec4 *base, const CVec2 *origin, const CVec2 *corners,
                                               int count, int style, float fade)
@@ -650,14 +650,14 @@ static __forceinline void PromptAxes(const CVec4 &sc, float k, CVec2 &xAxis, CVe
     yAxis.y = sc.y;
 }
 
-// FUNCTION: 0x0005ac20 PromptDrawA
+// FUNCTION: 0x0005ac20 PromptDrawPlain
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
 // four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: the HUD's red to yellow,
 // 5: kInfoColourLeft/Right; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
 // sprite centre first.
-void PromptDrawA(CHudSprite *spr, void *ctx)
+void PromptDrawPlain(CHudSprite *spr, void *ctx)
 {
     int count = MeasurePromptText(&spr->size, (CPromptTextView *)ctx);
     if (count == 0)
@@ -817,7 +817,7 @@ static __forceinline float SquaredLength(const CVec2 &a)
     return a.x * a.x + a.y * a.y;
 }
 
-// ONLY-MATCHING: accessors for the components of a vector. PromptDrawB must reach the components of edgeRight, inv and uv through
+// ONLY-MATCHING: accessors for the components of a vector. PromptDrawArriving must reach the components of edgeRight, inv and uv through
 // these and not name them itself.
 static __forceinline float XOf(const CVec2 &v) { return v.x; }
 static __forceinline float YOf(const CVec2 &v) { return v.y; }
@@ -825,24 +825,24 @@ static __forceinline void AddX(CVec2 &v, float f) { v.x += f; }
 static __forceinline void DivX(CVec2 &v, float f) { v.x /= f; }
 static __forceinline void DivY(CVec2 &v, float f) { v.y /= f; }
 
-// FUNCTION: 0x0005b670 PromptDrawB
+// FUNCTION: 0x0005b670 PromptDrawArriving
 // Draw callback of prompt type 2 (the title of a crash or of bad news, red to yellow; it has no code for gold, silver and
 // bronze): while the sprite's animation value t (view +0x0C) is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
-// PromptDrawA's drop shadow, then a growing (1 + t) ghost copy fading out (alpha 1 - t) in 2D mode 1.
-// The colours fade in from white (Lerp(white, c, t)). At t >= 1 it is PromptDrawA.
+// PromptDrawPlain's drop shadow, then a growing (1 + t) ghost copy fading out (alpha 1 - t) in 2D mode 1.
+// The colours fade in from white (Lerp(white, c, t)). At t >= 1 it is PromptDrawPlain.
 // ONLY-MATCHING: do not add or remove a local, a named constant or an inlined call; the code of the whole function hangs on them.
-void PromptDrawB(CHudSprite *spr, void *ctx)
+void PromptDrawArriving(CHudSprite *spr, void *ctx)
 {
     CPromptTextView *view = (CPromptTextView *)ctx;
     int count = MeasurePromptText(&spr->size, view);
     if (count == 0)
         return;
     if (view->progress >= 1.0f) {
-        PromptDrawA(spr, ctx);
+        PromptDrawPlain(spr, ctx);
         return;
     }
-    CVec4 mid, lo;                          // must stay two vectors, as in StrikeSpriteDraw
+    CVec4 mid, lo;                          // must stay two vectors, as in PromptDrawDissolving
     switch (view->colourStyle) {
     case PROMPTSTYLE_PLAIN:
         mid.v = g_colourWhite.v;
@@ -948,7 +948,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             float fade = (float)view->whiteness * 0.003921569f;
-            // dir and span in this order, as in PromptDrawA (0x5BFCA)
+            // dir and span in this order, as in PromptDrawPlain (0x5BFCA)
             DrawFadeQuads(&spr->colour, &mid, &lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, fade);
         }
     } else {
@@ -1018,7 +1018,7 @@ bool CEventRequest::Reset()
     m_padE4 = 0;
     w[0xe8 / 4] = 0;                    // m_track
     w[0xec / 4] = 0;
-    m_worldEnv = 0;
+    m_trafficSet = 0;
     for (int i = 0; i < 5; i++) {
         w[0x118 / 4 + i] = 0;           // m_series and m_pad11C
         m_stages[i] = 0;

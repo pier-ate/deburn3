@@ -4,7 +4,7 @@
 #include "cg1/online/lobbystubs.h"
 
 char        *g_lobbyRecord;
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 LobbyApiGameT g_lobbyPlayInfo;          // 0x49F550 (p8x)
 int g_sink;
 // The lobby state block (0x49F548-0x49FA00) is passed around by address in the lobby client's file.

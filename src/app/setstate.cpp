@@ -42,7 +42,7 @@ extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F812
 #include "cg1/audioengine.h"
 #include "core/valuedb.h"
 #include "game/eventrequest.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/menuflow.h"
 #include "audio/soundmgr.h"
 #include "audio/trackaudio.h"

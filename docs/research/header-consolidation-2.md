@@ -51,7 +51,7 @@ file is back at 0/1 (0x1354A0, 2 diff lines).
   its minimal 31-slot view is gone. `QueryPlayers` (0x1BB6B0) moved into the cg1 class, and a
   size check pins the class at 0x4D0 bytes (the buddy client follows at session+0x984C).
 - `CNetPlayer::m_inSlots` starts at **+0x2C**, not +0x34. `SNetMsgSlot` is now
-  `{state, m_04, msg, pad[3]}`, the layout of `cg1/peerjoin.h`'s `SJoinMsgSlot`, so `msg` keeps
+  `{state, m_04, msg, pad[3]}`, the layout of `cg1/networkheadset.h`'s `SJoinMsgSlot`, so `msg` keeps
   its offset (+0x34 / +0x274) and the code is unchanged. The out-table starts at +0x26C.
 - The net drivers that instantiate `CNetSession` share `harness/net/lobby_vstubs.h` for the
   lobby client's virtual slots.
@@ -60,11 +60,11 @@ file is back at 0/1 (0x1354A0, 2 diff lines).
 - `include/race/quat.h` was deleted. `CQuat` (with `ToMatrix`, 0x13D10) replaces the free
   `QuatToMatrix` at the same place in `core/matrix.h`, so header order still follows address
   order. `CQuatPos::rot` is a `CQuat`.
-- `cg1/childgroup.h`'s `QuatPosFromMatrix` is now `CQuatPos::FromMatrix`. 0x1C8770
+- `cg1/gtcamera.h`'s `QuatPosFromMatrix` is now `CQuatPos::FromMatrix`. 0x1C8770
   (`CChildGroup::Activate`) is unchanged at 2 diff lines: the game sets up `lea eax,[m]` (the
   matrix, `this` of `GetQuat`) before `mov ecx,edi`. Seven shapes were tried (member of `CQuat`,
   local references, inlined in the caller); none changed the order.
-- Into core, from `cg1/viewcamera.h` and the duplicates in `assets/skin.h`/`cg1/childgroup.h`:
+- Into core, from `cg1/viewcamera.h` and the duplicates in `assets/skin.h`/`cg1/gtcamera.h`:
   `Tan()` (x87 `fptan`) in `core/maths.h` after `Cos`; `g_vecX/Y/Z` and `g_vecOrigin` in
   `core/vec4.h`.
 

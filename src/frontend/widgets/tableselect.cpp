@@ -61,7 +61,7 @@ void CB3TableSelectComponent::UpdateFrame(int arg)
                 m_bar = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
             pivot.x = 0.0f;
             pivot.y = 0.0f;
-            m_bar->SetupText(&pos, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
+            m_bar->SetupBox(&pos, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
         }
     }
 }

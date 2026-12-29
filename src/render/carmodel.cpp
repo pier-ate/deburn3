@@ -1,5 +1,5 @@
 // Car models: DrawModelAtLod draws a car with its panels, wheels and load; the rest turns the file offsets of a loaded
-// model into pointers. The remaining names with "Blur" are ours and mislead: a "blur file" (SBlurFile) is one level of detail.
+// model into pointers. The meshes of one level of detail are a SCarModelMeshes.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -70,34 +70,34 @@ inline float UnplacedConstants62(float r)
 #include "vehicle/carentity.h"              // CCarEntity
 void SetPartMode(SCarMesh *s, int mode);
 
-// 0x45BB20..0x45BB8C: one object, SBlurTuneTab (render/carmeshdraw.h): the levels of the reflection on a car's paint.
-extern int   g_blurTabA;                                // 0x0045BB20
-extern int   g_blurTabB;                                // 0x0045BB24
-extern float g_blurLevelLo[8];                          // 0x0045BB28
-extern float g_blurLevelMid[8];                         // 0x0045BB48
-extern float g_blurLevelHi[8];                          // 0x0045BB68
-extern float g_blurTabC;                                // 0x0045BB88
-extern float g_blurTabD;                                // 0x0045BB8C
+// 0x45BB20..0x45BB8C: one object, SPaintReflection (render/carmeshdraw.h): the levels of the reflection on a car's paint.
+extern int   g_paintReflection;                                // 0x0045BB20
+extern int   g_paintReflection1;                                // 0x0045BB24
+extern float g_paintLevelLo[8];                          // 0x0045BB28
+extern float g_paintLevelMid[8];                         // 0x0045BB48
+extern float g_paintLevelHi[8];                          // 0x0045BB68
+extern float g_glassLevelLo;                                // 0x0045BB88
+extern float g_glassLevelHi;                                // 0x0045BB8C
 void __stdcall DrawMeshParts(SModelDrawState *state, int unused1, const CMatrix *placement, SCarMesh *set, float unused2, unsigned short mask, unsigned short lampsOn);
 void __stdcall DrawMeshPartsSkinned(SModelDrawState *state, int unused1, const CMatrix *placement, int matrixCount, SCarMesh *set, float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices);
 
 // FUNCTION: 0x00030150
 // Sets up what the draws of all cars share: the state's slots of -1 become 0, and the levels of the reflection on the paint
-// get their defaults. It has nothing to do with blur.
+// get their defaults.
 bool ResetModelDrawState(SModelDrawState *state)
 {
     int *slots = state->m_slots;
     for (int slot = 0; slot < 6; slot++)
         if (slots[slot] == -1)
             slots[slot] = 0;
-    g_blurTabC = 0.225f;
-    g_blurTabD = 0.925f;
-    g_blurTabA = 0;
-    g_blurTabB = 0;
+    g_glassLevelLo = 0.225f;
+    g_glassLevelHi = 0.925f;
+    g_paintReflection = 0;
+    g_paintReflection1 = 0;
     for (int level = 0; level < 8; level++) {
-        g_blurLevelLo[level] = kTenth;
-        g_blurLevelMid[level] = kPoint35;
-        g_blurLevelHi[level] = 0.7f;
+        g_paintLevelLo[level] = kTenth;
+        g_paintLevelMid[level] = kPoint35;
+        g_paintLevelHi[level] = 0.7f;
     }
     state->m_blur = false;
     return true;
@@ -178,13 +178,13 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
     SLoadedModel *model = (SLoadedModel *)car->model;
     int i = 0;
     unsigned short lampsOn = (unsigned char)(car->lights & 0xFC);
-    state->tune = (SBlurTuneTab *)&g_blurTabA;
+    state->reflection = (SPaintReflection *)&g_paintReflection;
     state->palette = car->colour;
     CMatrix M;
     M = car->m;
     if (!car->visible && !damage->somethingGone)
         return;
-    SCarModelLod **lods = model->blur;                            // find a level of detail that the model has
+    SCarModelLod **lods = model->lods;                            // find a level of detail that the model has
     SCarModelLod **slot = &lods[lod];
     SCarModelLod *lo = *slot;
     while (!lo && lod < 4) {
@@ -228,7 +228,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
     } else {
         state->textures[0] = 0;
     }
-    SetPartMode(lo->mainSet, damage->level);                           // whole, cracked or smashed glass
+    SetPartMode(lo->body, damage->level);                           // whole, cracked or smashed glass
     // The body leans on its suspension: roll, then pitch.
     CMatrix rot;
     rot = BuildAxisRotation((const CVec4 *)&kTiltAxisZ, car->rollSin, car->rollCos);
@@ -247,7 +247,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
             SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_CW);
 #endif
         if (damage->deformed)
-            SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, lampsOn, damage->partResult);
+            SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->body, 1.0f, 0xFF, lampsOn, damage->partResult);
         else
             Mvp_DrawParts(&M, &lo->set60, state, car->visible, 0x3FF, lampsOn);
     }
@@ -297,22 +297,22 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
                 pass = car->visible;
                 break;
             }
-            SetPartMode(sets->setsA[idx], damage->level);
+            SetPartMode(sets->panels[idx], damage->level);
             if (!pass)
                 continue;
             if (damage->partFlags[idx])
-                SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->setsA[idx], 1.0f, 0x3FF, lampsOn,
+                SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->panels[idx], 1.0f, 0x3FF, lampsOn,
                             ((const SMatrixPair *)damage->partPairA)[idx].m);
             else
-                Mvp_DrawParts(&parts[idx], sets->setsA[idx], state, pass, 0x3FF, lampsOn);
+                Mvp_DrawParts(&parts[idx], sets->panels[idx], state, pass, 0x3FF, lampsOn);
         }
         // The body's glass last (pass mask 0x300; the body itself was 0xFF).
         if (car->visible) {
             M = T;
             if (damage->deformed)
-                SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0x300, lampsOn, damage->partResult);
+                SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->body, 1.0f, 0x300, lampsOn, damage->partResult);
             else
-                Mvp_DrawParts(&M, lo->mainSet, state, car->visible, 0x300, lampsOn);
+                Mvp_DrawParts(&M, lo->body, state, car->visible, 0x300, lampsOn);
         }
     }
     // The wheels, which do not lean with the body; above 25 and 50 rad/s a wheel has a mesh that looks blurred.
@@ -327,12 +327,12 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
         else
             W = MatMul(W, M);
         const float *spin = &damage->wheelSpinRate[i];
-        if (Abs(*spin) > 50.0f && lo->setsB[2])
+        if (Abs(*spin) > 50.0f && lo->wheels[2])
             sel = 2;
-        else if (Abs(*spin) > 25.0f && lo->setsB[1])
+        else if (Abs(*spin) > 25.0f && lo->wheels[1])
             sel = 1;
         if (pass)
-            Mvp_DrawParts(&W, sets->setsB[sel], state, pass, 0x3FF, lampsOn);
+            Mvp_DrawParts(&W, sets->wheels[sel], state, pass, 0x3FF, lampsOn);
     }
     // The load: on the car, or once it has dropped the pieces of it in the pool of loose parts.
     if (!model->attachedParts)
@@ -344,7 +344,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
             return;
         for (i = 0; i < damage->payload->count; i++) {
             W = MatMul(damage->payload->parts[i].matrix, M);
-            Mvp_DrawParts(&W, sets->setsC[damage->payload->parts[i].box], state, attPass, 0x3FF, lampsOn);
+            Mvp_DrawParts(&W, sets->load[damage->payload->parts[i].box], state, attPass, 0x3FF, lampsOn);
         }
     } else {
         CVehicleBank *bank = &g_carMgr;
@@ -353,14 +353,14 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
             if (((1ULL << i) & bank->m_usedParts) != 0 && part && part->m_ownerCar->m_damage == damage
                 && part->m_partKind == LOOSEPART_PAYLOAD) {
                 W = *part->m_matrix;
-                Mvp_DrawParts(&W, sets->setsC[damage->payload->parts[part->m_partIndex].box], state, 1, 0x3FF, lampsOn);
+                Mvp_DrawParts(&W, sets->load[damage->payload->parts[part->m_partIndex].box], state, 1, 0x3FF, lampsOn);
             }
         }
     }
 }
 
 // SCarMesh::Relocate's body for one table entry, inlined three times by RelocateModelLod.
-static __forceinline void RelocateEntry(SBlurFile *file, SCarMesh **slot)
+static __forceinline void RelocateEntry(SCarModelMeshes *file, SCarMesh **slot)
 {
     if (*slot) {
         SCarMesh *set = (SCarMesh *)((char *)*slot + (int)file);
@@ -375,18 +375,18 @@ static __forceinline void RelocateEntry(SBlurFile *file, SCarMesh **slot)
 
 // FUNCTION: 0x00031010
 // Turns the file offsets of one level of detail of a freshly loaded model into pointers.
-void RelocateModelLod(SBlurFile *file)
+void RelocateModelLod(SCarModelMeshes *file)
 {
-    if (file->mainOff) {
-        file->mainSet = (SCarMesh *)((char *)file->mainOff + (int)file);
-        file->mainSet->Relocate();
+    if (file->bodyOff) {
+        file->body = (SCarMesh *)((char *)file->bodyOff + (int)file);
+        file->body->Relocate();
     }
     for (int n = 6; n; n--)
-        RelocateEntry(file, &file->setsA[6 - n]);
+        RelocateEntry(file, &file->panels[6 - n]);
     for (int n = 3; n; n--)
-        RelocateEntry(file, &file->setsB[3 - n]);
+        RelocateEntry(file, &file->wheels[3 - n]);
     for (int n = 8; n; n--)
-        RelocateEntry(file, &file->setsC[8 - n]);
+        RelocateEntry(file, &file->load[8 - n]);
 }
 
 // SCarMesh::Relocate expanded in place (FixupLoadedModel inlines it three times).
@@ -420,9 +420,9 @@ bool FixupLoadedModel(void *buffer)
         model->tex->Fixup();
     }
     for (int n = 0; n < 5; n++) {
-        if (model->blur[n]) {
-            SCarModelLod *blurFile = (SCarModelLod *)((char *)model->blur[n] + (int)model);
-            model->blur[n] = blurFile;
+        if (model->lods[n]) {
+            SCarModelLod *blurFile = (SCarModelLod *)((char *)model->lods[n] + (int)model);
+            model->lods[n] = blurFile;
             RelocateModelLod(blurFile);
             RelocBlob(&blurFile->blob[0], blurFile);
             RelocBlob(&blurFile->blob[1], blurFile);
@@ -462,11 +462,11 @@ bool FixupLoadedModel(void *buffer)
     }
     return true;
 }
-extern int g_blurTabA;
-extern int g_blurTabB;
-extern float g_blurLevelLo[8];
-extern float g_blurLevelMid[8];
-extern float g_blurLevelHi[8];
-extern float g_blurTabC;
-extern float g_blurTabD;
+extern int g_paintReflection;
+extern int g_paintReflection1;
+extern float g_paintLevelLo[8];
+extern float g_paintLevelMid[8];
+extern float g_paintLevelHi[8];
+extern float g_glassLevelLo;
+extern float g_glassLevelHi;
 extern CGraphicsManager g_graphicsManager;

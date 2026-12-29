@@ -79,9 +79,9 @@ const float krGoalPosY = krRowCarRowY + krTargetTextSize;                // 0x00
 const float krRowX = krMenuTotalWidth * 0.5f;                           // 0x005705A0 320
 const float krRowGroupHeight = krTwoRowsHeight;                        // 0x00570600 120
 const float krTitleEntryStepYPixels = krRowGroupHeight * 0.5f;          // 0x005705F8 60: from one row to the next
-const float krRowsX = krSummaryLeft + krMedalSize;                      // 0x00570604 220: right edge of the medal's name
-const float krNameX = krRowsX;                                          // 0x005705B8 220: middle of the medal
-const float krLinePosX = krNameX;                                       // 0x00570638 220: left end of the bar
+const float krMedalNameRightX = krSummaryLeft + krMedalSize;                      // 0x00570604 220: right edge of the medal's name
+const float krMedalCentreX = krMedalNameRightX;                                          // 0x005705B8 220: middle of the medal
+const float krLinePosX = krMedalCentreX;                                       // 0x00570638 220: left end of the bar
 const float krTextX = krLinePosX + krTargetTextSize * 2.0f;              // 0x005705CC 300: left edge of the target
 
 // Never called: it only keeps constants in the file that the game's file has too.
@@ -193,7 +193,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     {
         CVec2 iconSize(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.5f, 0.5f);
-        CVec2 iconAnchor(krNameX, y);
+        CVec2 iconAnchor(krMedalCentreX, y);
         CVec2 *size = (CVec2 *)&icon->size;     // ONLY-MATCHING: size[-1] is icon->pos
         size[-1] = iconAnchor - iconPivot * iconSize;
         size[0] = iconSize;
@@ -204,11 +204,11 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     // the name of the medal, right-aligned
     {
         const wchar_t **label = (const wchar_t **)&g_textBank->strings[kRowString[index]];
-        ((CHudSprite *)item->medalName)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krRowsX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_frontEndShared.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
+        ((CHudSprite *)item->medalName)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMedalNameRightX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_frontEndShared.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
     }
 }
 
-#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawPlain
 
 // CHudSprite::SetPromptText (0x5AA60), inline: sets up a text with effects, `height` high and at most `maxWidth` wide.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
@@ -223,7 +223,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->type = (char)type;
     view->whiteness = 0;
     view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
-    view->tableValue = krPromptSizeTable[sizeIndex];
+    view->letterWidth = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int corners = MeasurePromptText(&unit, view);
@@ -238,7 +238,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
-        view->tableValue *= ratio;
+        view->letterWidth *= ratio;
         widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
@@ -246,7 +246,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     PFN_FeSpriteDraw fn = 0;
     switch (type) {
     case 0:
-    case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
+    case 1: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
     }
     CVec2 offset = *pivot * size;
     spr->pos = *pos - offset;

@@ -414,7 +414,7 @@ poke 0x1693A6/4 0x9090D233
 """
 # - the car-select turntable (CB3CarViewComponent g_widgetMgr+0x60C0, UpdateTurntable 0xC07E0: angle m_88 0x556078 +=
 #   20 deg/s): the store at 0xC0822 (F3 0F 11 86 88 00 00 00) -> eight nops, so the angle stays at the 180 deg the car
-#   load sets (src/frontend/widgets/carstats.cpp). The port pins it (turntable_hold) instead.
+#   load sets (src/frontend/widgets/carview.cpp). The port pins it (turntable_hold) instead.
 xemu_turntable_hold = """
 poke 0xC0822/4 0x90909090
 poke 0xC0826/4 0x90909090
@@ -1577,7 +1577,7 @@ use save_refused
 
 [[scene]]
 name = "x_tour_complete"
-desc = "repro (agent 46): every event gold, a Crash event, NO at SAVE PROFILE, A through the WORLD TOUR completion trophy: the port hangs at frame 10710 (CCarUnlockScreen::Show's stream loop)"
+desc = "repro (agent 46): every event gold, a Crash event, NO at SAVE PROFILE, A through the WORLD TOUR completion trophy: the port hangs at frame 10710 (CB3CarAwardPage::Show's stream loop)"
 suite = ["explore"]
 # Diagnosis (port-testing.md "A hang that was the test aids'"): add env B3_HANGMEM = "40B33C:8,40B55C:4,40B5A8:8,
 # 55CB60:16" (stream pool g_audioStreamPool 0x40B318: two CAudioStream of 0x26C, m_state +0x24, m_file +0x244; the

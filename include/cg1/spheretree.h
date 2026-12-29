@@ -1,4 +1,4 @@
-// Bounding-sphere hierarchy (src/cg1/math/spheretree.cpp) and fixed-size pools (src/cg1/online/pool.cpp).
+// Bounding-sphere hierarchy (src/cg1/math/spheretree.cpp) and fixed-size pools (src/core/pool.cpp).
 // Nothing here is online code: the pool is used by the 2D and audio libraries (callers
 // 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32). The game's one sphere tree holds the crashed cars for the crash camera
 // (CB3CrashAnalyser, include/race/flowrecord.h); race/movetreeleaf.cpp moves the cars in it.

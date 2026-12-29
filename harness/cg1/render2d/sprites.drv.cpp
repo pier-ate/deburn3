@@ -117,7 +117,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
 {
     FE_ALIGNED_FRAME();
     switch (which) {
-    case 0: FeFreeRootSprite(node); break;
+    case 0: FeFreeNode(node); break;
     case 1: g_owner.SaveRect(); break;
     case 2: FeGetIconSize(out, 0, data); break;
     case 3: g_sink = (int)parent->AddChild(); break;
@@ -139,7 +139,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
-    case 21: node->SetupAnchoredRect(out, v2 + 2, col, v2 + 1, v2); break;    case 24: FeGetCellTextSize(out, 0, (CFeStyledCell *)data); break;
+    case 21: node->SetupGrid(out, v2 + 2, col, v2 + 1, v2); break;    case 24: FeGetCellTextSize(out, 0, (CFeStyledCell *)data); break;
     case 25: FeGetCellTextSizeA(out, 0, (CFeStyledCell *)data); break;
     case 22: g_sink = (int)FeGridLinePos(node, out, style); break;
     case 23: g_sink = (int)FeGridLineSize(node, out, style); break;

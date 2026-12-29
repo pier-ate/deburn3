@@ -464,9 +464,9 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 }
 #endif
 
-// ---- 0x1585A0 IsBonusEvent (cdecl)
+// ---- 0x1585A0 IsBeginnerEvent (cdecl)
 static const unsigned __int64 s_bonusEvents[] = { 0x135D8070768040D4ui64, 0 };
-bool IsBonusEvent(unsigned __int64 id)
+bool IsBeginnerEvent(unsigned __int64 id)
 {
     for (const unsigned __int64 *p = s_bonusEvents; *p; p++)
         if (*p == id)

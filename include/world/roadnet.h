@@ -11,7 +11,7 @@ struct CNodeLinks
     int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
     int           *point;               // +0x04 per link: the point of that path at which the node lies
     int            numLinks;            // +0x08
-    char           m_specialFlags;             // +0x0C flags: 2 = the node starts one special vehicle (m_flags says which), 1 or 2 = CRoadNode::m_scripted
+    char           m_specialFlags;             // +0x0C flags: 2 = the node starts one special vehicle (m_flags says which), 1 or 2 = CRoadNode::m_alwaysFree
     unsigned char  m_flags;             // +0x0D bit n selects CTrafficData::fixedKeys[n]
 };
 
@@ -61,7 +61,7 @@ struct CRoadNode                        // 0x118 bytes
     int             m_nextTimes[4][7];         // +0x9C per link and kind: when the next one is due (floats)
     unsigned char   m_cursor[4];        // +0x10C per link: the set of gaps that the next car gets
     unsigned char   m_nextEvent[4];           // +0x110 per link: the next event of its schedule
-    unsigned char   m_scripted;         // +0x114 from CNodeLinks::m_specialFlags; not the same as g_trafficScripted. Such a node starts free
+    unsigned char   m_alwaysFree;         // +0x114 from CNodeLinks::m_specialFlags; not the same as g_trafficScripted. Such a node starts free
                                         // traffic even with timed sections, also at point 0 of a lane in the other player's
                                         // stretch, and its cars stay on their lane
     char            m_pad115[3];

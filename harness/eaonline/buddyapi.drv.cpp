@@ -43,7 +43,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyApiFind(&g_eaApi, "a");
     BuddyApiRemoveFriend(&g_eaApi, "a", 0, 0);
     BuddyApiUpdate(&g_eaApi);
-    BuddyApiFindEx(&g_eaApi, "a", 0, 0);
+    BuddyApiFindSetCallback(&g_eaApi, "a", 0, 0);
     BuddyApiDestroy(&g_eaApi);
     BuddyApiCreate("a", "b");
     BuddyApiSetPresence(&g_eaApi, 1);
@@ -57,7 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyApiEventCode(1);
     BuddyApiCanRequest(&g_eaApi, 4);
     BuddyApiCountFlag(&g_eaApi, 4);
-    BuddyApiSetFlags(&g_eaApi, "a", 1);
+    BuddyApiClearMarks(&g_eaApi, "a", 1);
     BuddyApiFindUser(&g_eaApi, "a", 0, 0);
     BuddyApiMute(&g_eaApi, "a", 0, 0);
     BuddyApiMakeEntry(&g_eaApi, (BuddyRecT *)g_eaBuf);
@@ -68,13 +68,13 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // ea11e
     BuddyApiAddCb(0, &g_eaMsg, &g_eaApi);
     BuddyApiRosterCb(0, 0, &g_eaApi);
-    BuddyApiRequest(&g_eaApi, "a", 4, 0, 0);
+    BuddyApiDropFlag(&g_eaApi, "a", 4, 0, 0);
     BuddyRosterJoinGame(&g_eaEntry, 0, 0);
     BuddyApiAskFriend(&g_eaApi, "a", 0, 0);
     BuddyApiRespond(&g_eaApi, "a", 1, 0, 0);
     BuddyApiInviteToGame(&g_eaApi, "a", 0, 0);
     BuddyApiSendText(&g_eaApi, "a", "b", 0, 0);
-    BuddyApiRequestEx(&g_eaApi, "a", 4, 0, 0, 0);
+    BuddyApiAddFlag(&g_eaApi, "a", 4, 0, 0, 0);
     BuddyApiRosterEventCb(0, g_eaEntry.pRec, 1, 2, &g_eaApi);
     BuddyApiFlush(&g_eaApi);
     BuddyApiConnectCb(0, &g_eaMsg, &g_eaApi);

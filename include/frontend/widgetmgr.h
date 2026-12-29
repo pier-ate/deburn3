@@ -5,7 +5,7 @@
 #ifndef FRONTEND_WIDGETMGR_H
 #define FRONTEND_WIDGETMGR_H
 
-#include "frontend/component.h"
+#include "cg1/gtcamera.h"
 #include "frontend/feheap.h"            // CFeWidget, the base class
 #include "frontend/rewardtext.h"
 #include "frontend/eventsummary.h"
@@ -858,19 +858,19 @@ public:
     // Helpers of Prepare.
     void AddHint(int textId, int slot, float place);        // 0xD3F30 (this=EBX, slot=EDI, place=XMM1, ret 4)
     void CreateTalkPrompt(bool inBar);                            // 0xD4180 (this=EDI, ret 4)
-    void AddFlagBoxHint(int textId, bool rightOfMiddle);        // 0xD45E0 (this=EBX, rightOfMiddle=CL, ret 4)
+    void AddDpadHint(int textId, bool rightOfMiddle);        // 0xD45E0 (this=EBX, rightOfMiddle=CL, ret 4)
     void FitTexts();                                      // 0xD4C80 (this=ECX, keeps ECX)
     void Init();                                            // 0xD3EA0 (this=EAX)
 
     char                 m_pad0C[0x10 - 0x0C];
     unsigned __int64     m_prompts;             // +0x10 the mask
-    int                  m_flagBoxFlags;        // +0x18 the bright arrows of the direction pad, PADARROW_
+    int                  m_dpadArrows;        // +0x18 the bright arrows of the direction pad, PADARROW_
     struct CFeSpriteDef *m_texts[11];           // +0x1C per slot (a number of g_feButtonSizes)
     struct CFeSpriteDef *m_buttons[11];         // +0x48
     struct CFeSpriteDef *m_upperTexts[5];       // +0x74 the prompts above the bar (one of them can be in it)
     struct CFeSpriteDef *m_upperButtons[5];     // +0x88
-    struct CFeSpriteDef *m_flagBoxText;         // +0x9C "Change"
-    struct CFeSpriteDef *m_flagBox;             // +0xA0 the direction pad
+    struct CFeSpriteDef *m_dpadText;         // +0x9C "Change"
+    struct CFeSpriteDef *m_dpad;             // +0xA0 the direction pad
     struct CFeSpriteDef *m_notifyIcon;          // +0xA4 a message, an invitation or a friend request has come
     float                m_slideTime;           // +0xA8 0 to 0.4
     bool                 m_hidden;              // +0xAC slides out

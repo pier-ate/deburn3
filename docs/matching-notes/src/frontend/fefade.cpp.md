@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-fefade. Part of loadscreen.cpp until q2x (tools/filesplit.py; the evidence is in
+fefade. Part of raceresults.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 g21: the __m128 product lives in an inline helper. Written in Func_63050's own body it is an aligned
@@ -55,7 +55,7 @@ esc391 BEHAVIOUR FIX: the game stores to 0x4D5380 (g_game.fe2E1E0, mov [0x4D5380
 
 ## 0x00063B00 FeStartScreenBack
 
-==== data this file owns (from loadscreen.cpp, q10x) ====
+==== data this file owns (from raceresults.cpp, q10x) ====
 
 `CFeFade g_feFade;`
 0x00557880 (p8x: one object of 0x1A00 bytes, 31 globals before)

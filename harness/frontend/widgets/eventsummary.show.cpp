@@ -29,7 +29,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     dst[0] = fmt[0];
 }
 
-// 0x5DFD0 MeasurePromptText, PromptDrawA and SetPromptText: the real bodies (eventsummary.prompt.cpp, h8w).
+// 0x5DFD0 MeasurePromptText, PromptDrawPlain and SetPromptText: the real bodies (eventsummary.prompt.cpp, h8w).
 // g_onlineStage escapes in the whole-program link (Show 148 -> 141 with it).
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 void *volatile g_show480Esc[] = { &g_onlineStage };

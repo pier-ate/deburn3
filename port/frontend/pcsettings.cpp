@@ -45,7 +45,7 @@
 #include <stdio.h>
 #include <string.h>
 
-extern const float krItemTextCentreX[9]; // 0x00572104 the value column x per item type
+extern const float krValueColumnX[9]; // 0x00572104 the value column x per item type
 void PortWideViewsFrame();              // port/render/wideviews.cpp
 
 namespace {
@@ -185,7 +185,7 @@ public:
     void Leave(int code, bool accept);
     void OpenPage(int page, bool accept);   // leaves with the code that opens `page` (remembering this page's row)
 
-    CFeListPos m_list;                  // the cursor and row count (also the SMenuHeader the widget takes)
+    CFeListPos m_list;                  // the cursor and row count (also the CFeListPos the widget takes)
     COption m_before;                 // always zero: the widget's first tick reads the row in front of the table
                                         // (0xF0372 with selection -1) and recolours row 9 from its disabled
     COption m_body[9];
@@ -389,7 +389,7 @@ void CPcSettingsScreen::ShowRow(int i)
         if (v < 0)
             v = 0;
         g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)v;  // the bar's level, as the AUDIO screen keeps it
-        g_widgetMgr.m_vOptionsSelect.SetItem(i, v, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(i, v, krValueColumnX[type]);
         return;
     }
     char text[64];
@@ -398,7 +398,7 @@ void CPcSettingsScreen::ShowRow(int i)
     else
         FormatValue(m_page, i, text, sizeof text);
     Widen(m_value[i], 64, text);
-    g_widgetMgr.m_vOptionsSelect.SetItem(i, 0, krItemTextCentreX[type]);
+    g_widgetMgr.m_vOptionsSelect.SetItem(i, 0, krValueColumnX[type]);
 }
 
 void CPcSettingsScreen::Open(int page, int cursor)
@@ -429,7 +429,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
     // centred lower than the game's 240 when the page is long: the widget's panel starts 48 above the first row and
     // would cover the DRIVER DETAILS heading with 9 rows
     float centre = count > 7 ? 240.0f + (float)(count - 7) * 16.0f : 240.0f;
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)&m_list, centre, m_body);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const CFeListPos *)&m_list, centre, m_body);
     for (int i = 0; i < count; i++)
         ShowRow(i);
     Widen(m_caption, 24, kPages[page].caption);

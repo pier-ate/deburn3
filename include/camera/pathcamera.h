@@ -21,10 +21,10 @@ struct CCamPathObj
 // 0x1637C0: path=EAX, p=EDX, caller-pop.
 void AddPoint(CCamPathObj *path, const CVec4 *p);
 
-// 0x0BFBE0 (carstats.cpp): aim matrix at `from` row 3 (EAX) looking at *to (ECX), with
+// 0x0BFBE0 (carview.cpp): aim matrix at `from` row 3 (EAX) looking at *to (ECX), with
 // the given up vector; the matrix is returned through a hidden slot on the stack (caller-pop).
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up);
-// 0x0BFB50 LookBasis (carstats.cpp; dir=EAX, up=ECX, return slot in EBX): call it as LookBasisCall (core/basis.h).
+// 0x0BFB50 LookBasis (carview.cpp; dir=EAX, up=ECX, return slot in EBX): call it as LookBasisCall (core/basis.h).
 #include "core/basis.h"
 
 extern float g_camScanSpeed0;           // 0x3F7104 (30.0)

@@ -9,18 +9,18 @@ extern "C" {
 unsigned int NetTick(void);                       // 0x243210
 void *DirtyMemAlloc(int iSize);                  // 0x1B9070 (game allocator)
 void  OnlineFree(void *pMem);                    // 0x1FEDC0
-// BuddySock* and BuddyLookup* are the sockets and the name lookup of the whole library (buddyclient.cpp)
-void  BuddySockClose(int iSock);                 // 0x2209B0
-int   BuddySockAccept(int iSock, const void *pAddr, int *pAddrLen);   // 0x220AD0
+// Socket* and HostLookup* are the sockets and the name lookup of the whole library (buddyclient.cpp)
+void  SocketClose(int iSock);                 // 0x2209B0
+int   SocketAccept(int iSock, const void *pAddr, int *pAddrLen);   // 0x220AD0
 
-int   BuddySockCreate(int iFamily, int iType, int iProto);            // 0x220900
-int   BuddySockSend(int iSock, const void *pData, int iLen, int iA, int iB, int iC);   // 0x220B90
-int   BuddySockRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC);          // 0x220C70
-int   BuddySockControl(int iSock, int iSelect, void *pBuf, int iLen);                   // 0x220DF0 (memsets pBuf by iLen)
-void *BuddyLookupCreate(const char *pName, int iTimeout);             // 0x221050
+int   SocketOpen(int iFamily, int iType, int iProto);            // 0x220900
+int   SocketSend(int iSock, const void *pData, int iLen, int iA, int iB, int iC);   // 0x220B90
+int   SocketRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC);          // 0x220C70
+int   SocketInfo(int iSock, int iSelect, void *pBuf, int iLen);                   // 0x220DF0 (memsets pBuf by iLen)
+void *HostLookupCreate(const char *pName, int iTimeout);             // 0x221050
 int   atoi(const char *pText);                                        // 0x243A41 (CRT)
 int   SocketTextToAddr(void *pAddr, const char *pText);               // 0x214A30
-int   BuddySockConnect(int iSock, const void *pAddr, int iAddrLen);   // 0x220A40
+int   SocketConnect(int iSock, const void *pAddr, int iAddrLen);   // 0x220A40
 
 // ---- the module's tables; their order here is their order in memory and must stay ----
 
@@ -126,7 +126,7 @@ int SslReset(SslT *pSsl, int iKeepRec)
 
     if (pSsl->iSock != 0)
     {
-        BuddySockClose(pSsl->iSock);
+        SocketClose(pSsl->iSock);
         pSsl->iSock = 0;
     }
     if (pSsl->pObj != 0)
@@ -748,7 +748,7 @@ SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen)
     {
         return 0;
     }
-    iSock = BuddySockAccept(pListen->iSock, pAddr, pAddrLen);
+    iSock = SocketAccept(pListen->iSock, pAddr, pAddrLen);
     if (iSock == 0)
     {
         return 0;
@@ -762,7 +762,7 @@ SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen)
         pNew->iState = 0x14;
         return pNew;
     }
-    BuddySockClose(iSock);
+    SocketClose(iSock);
     return 0;
 }
 
@@ -781,7 +781,7 @@ int SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, i
     {
         return iResult;
     }
-    pSsl->iSock = BuddySockCreate(2, 1, 0);
+    pSsl->iSock = SocketOpen(2, 1, 0);
     if (pSsl->iSock == 0)
     {
         return -9;
@@ -828,7 +828,7 @@ int SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, i
     pSsl->aAddr[3] = (unsigned char)iNum;
     if (((pSsl->aAddr[4] << 24) | (pSsl->aAddr[5] << 16) | (pSsl->aAddr[6] << 8) | pSsl->aAddr[7]) == 0)
     {
-        pSsl->pObj = (SslObjT *)BuddyLookupCreate(pSsl->aName, 30000);
+        pSsl->pObj = (SslObjT *)HostLookupCreate(pSsl->aName, 30000);
         pSsl->iState = 1;
         return 0;
     }
@@ -848,7 +848,7 @@ int SslDisconnect(SslT *pSsl)
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
 // 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 0x10 open (0x14 = plain and open).
 // Failed: 0x1001 no such name, 0x1002 the socket is closed, 0x1003 certificate refused. A refused connection stays in state 3,
-// because BuddySockControl answers 0 to it as well
+// because SocketInfo answers 0 to it as well
 void SslUpdate(SslT *pSsl)
 {
     SslRecT *pRec = pSsl->pRec;
@@ -875,7 +875,7 @@ void SslUpdate(SslT *pSsl)
     {
         if (pRec->iOutPos < pRec->iOutEnd)
         {
-            iResult = BuddySockSend(pSsl->iSock, pRec->aOut + pRec->iOutPos, pRec->iOutEnd - pRec->iOutPos, 0, 0, 0);
+            iResult = SocketSend(pSsl->iSock, pRec->aOut + pRec->iOutPos, pRec->iOutEnd - pRec->iOutPos, 0, 0, 0);
             if (iResult > 0)
             {
                 pRec->iOutPos += iResult;
@@ -888,7 +888,7 @@ void SslUpdate(SslT *pSsl)
         }
         if (pRec->iRdEnd < 4)
         {
-            iResult = BuddySockRecv(pSsl->iSock, pRec->aIn + pRec->iRdEnd, 4 - pRec->iRdEnd, 0, 0, 0);
+            iResult = SocketRecv(pSsl->iSock, pRec->aIn + pRec->iRdEnd, 4 - pRec->iRdEnd, 0, 0, 0);
             if (iResult > 0)
             {
                 pRec->iRdEnd += iResult;
@@ -915,7 +915,7 @@ void SslUpdate(SslT *pSsl)
         }
         if (pRec->iRdPos < pRec->iRdEnd)
         {
-            iResult = BuddySockRecv(pSsl->iSock, pRec->aIn + pRec->iRdPos, pRec->iRdEnd - pRec->iRdPos, 0, 0, 0);
+            iResult = SocketRecv(pSsl->iSock, pRec->aIn + pRec->iRdPos, pRec->iRdEnd - pRec->iRdPos, 0, 0, 0);
             if (iResult > 0)
             {
                 pRec->iRdPos += iResult;
@@ -954,12 +954,12 @@ void SslUpdate(SslT *pSsl)
     }
     if (pSsl->iState == 2)
     {
-        BuddySockConnect(pSsl->iSock, pSsl->aAddr, 0x10);
+        SocketConnect(pSsl->iSock, pSsl->aAddr, 0x10);
         pSsl->iState = 3;
     }
     if (pSsl->iState == 3)
     {
-        iResult = BuddySockControl(pSsl->iSock, 0x73746174, 0, 0);
+        iResult = SocketInfo(pSsl->iSock, 0x73746174, 0, 0);
         if (iResult > 0)
         {
             pSsl->iState = (pRec != 0) ? 10 : 0x14;
@@ -1123,7 +1123,7 @@ int SslSend(SslT *pSsl, const char *pData, int iLen)
     }
     if (pSsl->iState == 0x14)
     {
-        iResult = BuddySockSend(pSsl->iSock, pData, iLen, 0, 0, 0);
+        iResult = SocketSend(pSsl->iSock, pData, iLen, 0, 0, 0);
     }
     return iResult;
 }
@@ -1174,7 +1174,7 @@ int SslRecv(SslT *pSsl, char *pBuf, int iLen)
     }
     if (pSsl->iState == 0x14)
     {
-        iResult = BuddySockRecv(pSsl->iSock, pBuf, iLen, 0, 0, 0);
+        iResult = SocketRecv(pSsl->iSock, pBuf, iLen, 0, 0, 0);
     }
     if (iResult > 0)
     {
@@ -1195,7 +1195,7 @@ int SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen)
 
     if (pSsl->iSock != 0)
     {
-        iResult = BuddySockControl(pSsl->iSock, iSelect, pBuf, iLen);
+        iResult = SocketInfo(pSsl->iSock, iSelect, pBuf, iLen);
         if (iSelect == 0x73746174)
         {
             if (pSsl->iState != 1)

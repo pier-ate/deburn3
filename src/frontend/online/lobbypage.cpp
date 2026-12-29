@@ -51,11 +51,11 @@ const float krRowTextHeight    = 24.0f;
 #include "game/input.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"             // g_timeStep
-#include "frontend/loadscreen.h"        // FeStartScreenForward
+#include "frontend/raceresults.h"       // FeStartScreenForward
 #include "core/textbank.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/friendslist.h"               // LobbyMuteDone
+#include "frontend/online/friendslist.h"               // LobbyBlockMailDone
 #include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/boardinput.h"                // RawAt, g_frontEndShared.m_strings.m_next
 #include "render/graphicsmgr.h"
@@ -548,10 +548,10 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
         w.PressKey(w.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (in->menu.rep[kMenuLeftTrigger].pressed) {
-        g_widgetMgr.m_onScreenKeyboard.SelectShift();
+        g_widgetMgr.m_onScreenKeyboard.PressShift();
         g_sfx.PlayKbSelect();
     } else if (in->menu.rep[kMenuRightTrigger].pressed) {
-        g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
+        g_widgetMgr.m_onScreenKeyboard.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         CPad *pads[kNumPads];
@@ -563,7 +563,7 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
                 hit = p->menu.rep[kMenuWhite].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
-                g_widgetMgr.m_onScreenKeyboard.SelectAccents();
+                g_widgetMgr.m_onScreenKeyboard.PressAccents();
                 return;
             }
         }
@@ -1297,7 +1297,7 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyBlockMailDone;
         g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
             BuddyApiMute(g_buddyClient.m_ref, m_playerName, BuddyMuteCallback, &g_buddyClient));
@@ -2130,7 +2130,7 @@ void CB3OnlineLobbyPage::UpdateHints()
     {
         CB3PromptsComponent *hint = &g_widgetMgr.m_prompts;
         if (hint->m_active) {
-            if (hint->m_prompts == mask && hint->m_flagBoxFlags == arrows)
+            if (hint->m_prompts == mask && hint->m_dpadArrows == arrows)
                 return;
         } else {
             hint->Prepare(0, PADARROW_UP_DOWN);

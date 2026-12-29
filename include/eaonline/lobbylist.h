@@ -21,7 +21,7 @@ typedef struct LobbyListT
     int iGrowA;                 // +0x00 how many nodes the next block gets (LobbyListCreate: first iInitial, then iGrowA)
     int iGrowB;                 // +0x04 > 0: averaged with entries * 100 / iGrowB, so that a long list grows faster
     int iSortPass;              // +0x08 > 0: the list has to be filtered and sorted again
-    int iFilterPass;            // +0x0C > 0: a record has changed, but not so that its place changes; no filter is involved
+    int iDirty;            // +0x0C > 0: a record has changed, but not so that its place changes; no filter is involved
     int iSpare;                 // +0x10 free nodes / table slots left
     int iCount;                 // +0x14 entries shown (LobbyListCount)
     int iEntries;               // +0x18 entries held (LobbyListGet's bound)
@@ -43,8 +43,8 @@ int   LobbyListCount(LobbyListT *pList);                                        
 void *LobbyListGet(LobbyListT *pList, int iIndex);                                                 // 0x21C240
 void  LobbyListSetSort(LobbyListT *pList, int iSortA, int iSortB, LobbyListSortT pSort);           // 0x21C270
 void  LobbyListSetFilter(LobbyListT *pList, int iFilterA, int iFilterB, LobbyListFilterT pFilter); // 0x21C2A0
-int   LobbyListChange(LobbyListT *pList, int bAdvance);                                           // 0x21C2D0 (marks for sorting)
-int   LobbyListDirty(LobbyListT *pList, int bAdvance);                                           // 0x21C2F0 (marks as changed)
+int   LobbyListChange(LobbyListT *pList, int bMark);                                           // 0x21C2D0 (marks for sorting)
+int   LobbyListDirty(LobbyListT *pList, int bMark);                                           // 0x21C2F0 (marks as changed)
 
 int   LobbyListCompare(LobbyListT *pList, void ***ppA, void ***ppB);                                // 0x21BFC0
 LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB);                                  // 0x21BFF0
@@ -55,7 +55,7 @@ void  LobbyListNotify(LobbyListT *pList, int *pPrev, int iNew);                 
 void *LobbyListRemoveAt(LobbyListT *pList, int iIndex);                                             // 0x21C190
 void *LobbyListRemove(LobbyListT *pList, void **pNode);                                             // 0x21C200
 int   LobbyListUpdate(LobbyListT *pList);                                                           // 0x21C310
-// the next two sit in src/eaonline/eaonline_21c3e0.cpp (after LobbyList's .text, before NetTime)
+// the next two sit in src/eaonline/netutil.cpp (after LobbyList's .text, before NetTimeZoneOffset)
 void  LobbyListSetUser(LobbyListT *pList, void *pUser);                                             // 0x21C3E0
 void *LobbyListGetUser(LobbyListT *pList);                                                          // 0x21C3F0
 

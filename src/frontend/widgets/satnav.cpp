@@ -291,7 +291,7 @@ inline float UnplacedConstants315(float r) { return r * krSixTenths + r * krZoom
 // Must stay a wrapper: a direct call from UpdateFrame, OpenEntryView or UpdateEntryView changes the registers of CMovieFrame::Create (0x1C9200).
 static __forceinline void WidgetStreamPoll()
 {
-    g_frontEnd.StreamReady();
+    g_frontEnd.OpenMovieFile();
 }
 #include "hud/timerwidget.h"         // FormatTitleText (PrepareTrackIcons)
 #include <float.h>                   // FLT_MAX
@@ -420,7 +420,7 @@ void FeOpenNamePanel(CPickSlot *slot, const CVec2 *p, float u)
     CVec2 to(textWidth + kTwenty, height);
     CVec2 size = from + (to - from) * opened;
     CVec2 pivot(toLeft, 0.0f);
-    slot->spr0->SetupText(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_SHADOW | FEBOX_FLAT_EDGES, 8.0f);
+    slot->spr0->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_SHADOW | FEBOX_FLAT_EDGES, 8.0f);
     slot->spr1->pos = CVec2(slot->spr0->pos.x + kFollowerOffsetA.x, slot->spr0->pos.y + kFollowerOffsetA.y);
     CVec4 textColour = g_frontEndShared.m_selected;
     textColour.w = textAlpha;
@@ -462,7 +462,7 @@ void __stdcall FeOpenCountPanel(const CVec2 *p, CPickSlot *slot, float u, bool f
     CVec2 to(50.0f, flag ? krSlotShownY : krSlotHiddenY);
     CVec2 size = from + (to - from) * opened;
     CVec2 pivot(toLeft, 0.0f);
-    countSlot->panel->SetupText(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_SHADOW | FEBOX_FLAT_EDGES, 8.0f);
+    countSlot->panel->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_SHADOW | FEBOX_FLAT_EDGES, 8.0f);
     // "won / unlocked"
     if (countSlot->won) {
         CFeSpriteDef *label = countSlot->won;
@@ -601,7 +601,7 @@ static __forceinline bool ChallengeExists(CgsID id, int &count)
             int v = 0;
             if (group->numChallenges > 0) {
                 do {
-                    if (group->challenges[v].stages->id == id)
+                    if (group->challenges[v].stages->event == id)
                         return true;
                 } while (++v < group->numChallenges);
             }
@@ -1616,9 +1616,9 @@ bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
     {
         // The outline of the starting location's track. ONLY-MATCHING: a byte offset, and equal arms on the id.
         int location = m_id;
-        int off = (PickRegionBase(m_region) + (location ? location : location)) * sizeof(g_eventPaths[0]);
-        m_outlineList.m_items = ((SEventPath *)((char *)g_eventPaths + off))->items;
-        m_outlineList.m_count = ((SEventPath *)((char *)g_eventPaths + off))->count;
+        int off = (PickRegionBase(m_region) + (location ? location : location)) * sizeof(g_locationPaths[0]);
+        m_outlineList.m_items = ((SLocationPath *)((char *)g_locationPaths + off))->items;
+        m_outlineList.m_count = ((SLocationPath *)((char *)g_locationPaths + off))->count;
         m_outlineList.m_flatness = 1.0f;
         m_outlineList.m_thickness = 10.0f;
         m_outline = (SUiPanel *)PickAlloc((int)m_root, outlineLayer);
@@ -1713,7 +1713,7 @@ void CB3SatNavComponent::UpdateFrame(int arg)
                 g_junctionMovieSprite = 0;
             }
             g_frontEnd.CloseMovie();
-            g_frontEnd.StopMovie();
+            g_frontEnd.StopMovieSound();
             g_frontEnd.m_movieNumber = FEMOVIE_MENU_BACKGROUND;
             bool idle = false;          // must stay a loop on a flag, not `while (state != 0x17)`
             while (!idle) {
@@ -1869,7 +1869,7 @@ void CB3SatNavComponent::Release()
             buf->m_used = 0;
         }
         frontEnd->m_movieState = MOVIESTATE_CLOSED;
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
         frontEnd->m_movieNumber = FEMOVIE_MENU_BACKGROUND;
         bool idle = false;
         while (!idle) {
@@ -2283,7 +2283,7 @@ void CB3SatNavComponent::OpenEntryView()
         g_entryViewTime = 0.0f;
         g_junctionChanging = false;
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
         // A locked entry shows static noise, any other its own (the game re-reads the selection here).
         if (!IsCrashEventLocked(m_entries[g_widgetMgr.m_satNav.m_sel].index))
             g_movieNumber = junctionPath->movie;
@@ -2313,7 +2313,7 @@ void CB3SatNavComponent::OpenEntryView()
     int ev = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     m_shownEvent = ev;
     CgsID track = GetEventTrack(EventFirstId(ev));
-    GetTrackInfo(track, (CTrackInfo *)m_trackPoints);
+    GetTrackMapMarks(track, (CTrackMapMarks *)m_trackPoints);
     for (int i = 0; i < 5; i++) {
         if (m_trackPoints[i].x >= 0.0f) {
             CFeFlashSprite *&slot = m_trackSprites[i];
@@ -2385,7 +2385,7 @@ static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
     sc = CVec2(0.0f, 0.0f);
     if (g_movieState == MOVIESTATE_DONE) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
         g_movieNumber = mode;
     }
     bool idle = false;          // must stay a loop on a flag
@@ -2573,14 +2573,14 @@ void CB3SatNavComponent::UpdateEntryView()
         FreeSlots();
         if (track != prev) {
             CVec2 old = m_trackPoints[0];
-            GetTrackInfo(track, (CTrackInfo *)m_trackPoints);
+            GetTrackMapMarks(track, (CTrackMapMarks *)m_trackPoints);
             CVec2 &row0 = m_trackPoints[0];
             do {                            // one flag store for "same point" and "freed", its own in the first arm
             if (!(old == row0)) {
                 if (row0.x >= 0.0f) {
                     if (!m_trackSprites[0])
                         m_trackSprites[0] = (CFeFlashSprite *)g_frontEndShared.m_spritePool.Alloc((int)m_root, iconLayer);
-                    float angle = GetTrackValue(track) + 90.0f;
+                    float angle = GetStartFlagAngle(track) + 90.0f;
                     CVec2 zero(0.0f, 0.0f);
                     CVec2 half(0.5f, 0.5f);
                     m_trackSprites[0]->Init(&anchor, &half, &zero, &g_frontEndShared.m_white, angle, id,
@@ -2603,9 +2603,9 @@ void CB3SatNavComponent::UpdateEntryView()
         CgsID firstId = eventId < kNumEventGroups ? g_eventGroups[eventId][0] : eventId;
         CgsID shownTrack = GetEventTrack(firstId);
         int index = m_id;
-        int off = (PickRegionBase(m_region) + index) * sizeof(SEventPath);      // must stay a byte offset
-        m_outlineList.m_items = ((SEventPath *)((char *)g_eventPaths + off))->items;
-        m_outlineList.m_count = ((SEventPath *)((char *)g_eventPaths + off))->count;
+        int off = (PickRegionBase(m_region) + index) * sizeof(SLocationPath);      // must stay a byte offset
+        m_outlineList.m_items = ((SLocationPath *)((char *)g_locationPaths + off))->items;
+        m_outlineList.m_count = ((SLocationPath *)((char *)g_locationPaths + off))->count;
         m_outlineList.m_thickness = 10.0f;
         m_outlineList.m_flatness = 1.0f;
         CVec4 tint;
@@ -3030,7 +3030,7 @@ void CB3SatNavComponent::CloseEventList()
     int edgeShadeLayer = m_layer + 0xA;
     g_frontEndShared.m_spritePool.m_layers[listImageLayer].mode = 0;
     g_frontEndShared.m_spritePool.m_layers[listGridLayer].mode = 0;
-    FeFreeRootSprite((CFeSpriteDef *)m_listNode);
+    FeFreeNode((CFeSpriteDef *)m_listNode);
     m_listNode = 0;
     g_frontEndShared.m_spritePool.Free(edgeShadeLayer, m_edgeShade);
     m_edgeShade = 0;
@@ -3071,7 +3071,7 @@ void CB3SatNavComponent::CloseEventList()
     }
     if (g_frontEnd.m_movieNumber != FEMOVIE_MENU_BACKGROUND) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
         g_frontEnd.m_movieNumber = FEMOVIE_MENU_BACKGROUND;
         bool idle = false;              // must stay a loop on a flag
         while (!idle) {
@@ -4318,10 +4318,10 @@ void CB3SatNavComponent::UpdateTrackOutline(float alpha)
         list->m_items = junctionPath->items;
         m_outlineList.m_count = junctionPath->count;
     } else {
-        int off = (PickRegionBase(m_region) + id) * sizeof(SEventPath);
+        int off = (PickRegionBase(m_region) + id) * sizeof(SLocationPath);
         list = &m_outlineList;
-        list->m_items = ((SEventPath *)((char *)g_eventPaths + off))->items;
-        m_outlineList.m_count = ((SEventPath *)((char *)g_eventPaths + off))->count;
+        list->m_items = ((SLocationPath *)((char *)g_locationPaths + off))->items;
+        m_outlineList.m_count = ((SLocationPath *)((char *)g_locationPaths + off))->count;
     }
     // these must go through `this` too, not through `list`
     m_outlineList.m_flatness = 1.0f;

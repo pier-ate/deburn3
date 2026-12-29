@@ -46,7 +46,7 @@
 #include "camera/cameratuning.h"
 #include "vehicle/crashdirector.h"
 #include "vehicle/collidingbody.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/b3game.h"

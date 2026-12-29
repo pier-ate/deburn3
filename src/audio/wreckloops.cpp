@@ -1,5 +1,6 @@
 // A source file of the game of which only the constants of its headers are here (their start-up functions: 0x2BC820 on).
-// Its functions, 0x142550-0x142E70, stand in trafficaudio.cpp.
+// Nothing reads these copies; they only keep the data of the files behind this one at its place in the game's file. The file's own
+// functions (0x142550-0x142E70: the looped sounds of wrecked traffic) stand in trafficaudio.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

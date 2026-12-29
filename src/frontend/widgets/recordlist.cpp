@@ -37,7 +37,7 @@ const float krLineWidth      = 1.9f;
 #include "frontend/barsprites.h"
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
-#include "frontend/loadscreen.h"       // g_frontEndRequest, FindGoalSlot
+#include "frontend/raceresults.h"      // g_frontEndRequest, NextNewTarget
 #include "frontend/fetextpos.h"
 #include "frontend/fedraw.h"
 #include "frontend/fesprite.h"
@@ -101,25 +101,25 @@ const CVec2 kRowBarSize(256.0f, 40.0f);                                 // 0x004
 extern CVec2 kSelectedRowSize(256.0f, 40.0f);                           // 0x004084B8
 const float krRowMarginX = krTableIndent * 2.0f;                        // 0x00571B44 30
 const float krListRowTop = krScrollBarWidth * 3.0f;                     // 0x00571B04 48
-const float krTrackLabelDistance = krHeadingTextSize * 2.0f;            // 0x00571AEC 50: from one row at the left to the next, in all lists
+const float krCategoryPitch = krHeadingTextSize * 2.0f;            // 0x00571AEC 50: from one row at the left to the next, in all lists
 const float krHeadingY = krTableIndent * 3.0f;                          // 0x00571AAC 45
 const float krRowTableHeight = krScrollBarWidth * 3.0f;                 // 0x00571AD0 48: from the top of the panel to the first row of a table
-const float krLapGoalSizeY = krRowHeight;                               // 0x00571BA4 32: from one row on the right to the next, records or targets
+const float krPageRowPitch = krRowHeight;                               // 0x00571BA4 32: from one row on the right to the next, records or targets
 const float krRowFarX = krRowMarginX + kSelectedRowSize.x;              // 0x00571AE8 286
 // The order of the terms in the sums below must stay.
 const float krRowX = (krRowMarginX + krRowFarX) * 0.5f;                 // 0x00571AFC 158
 const float krTableBoxPosX = krRowMarginX + kSelectedRowSize.x + krScrollBarWidth; // 0x00571AD4 302
 const float krBoxWidth = krMenuPageRightEdge - krTableBoxPosX;          // 0x00571B74 308
 const float krBoxRise = krRowWidth - krIconGap * 3.0f;                  // 0x00571B10 232
-const CVec2 kLapFrameDimensionsPixels(krBoxWidth, krBoxRise);           // 0x00571BD0 308 232: of the panel on the right, in all lists
+const CVec2 kPagePanelSize(krBoxWidth, krBoxRise);           // 0x00571BD0 308 232: of the panel on the right, in all lists
 const float krCellY = krTableIndent * 0.5f;                             // 0x00571B2C 7.5
 const float krTextAreaExtentX = krBoxWidth - krTableIndent * 2.0f;      // 0x00571BE8 278
 extern const float krFirstX = krTableBoxPosX + krTableIndent;           // 0x00571AA8 317
 const CVec2 kTableIconSize(64.0f, 32.0f);                               // 0x004084C0
-const float krTrackBoxWidth = krTextAreaExtentX * krFirstColumnShare;     // 0x00571BC8 111.2: width of the first column
-extern const float krSecondX = krFirstX + krTrackBoxWidth;            // 0x00571B94 428.2
-const float krVehicleNameExtentPixels = krTextAreaExtentX * krSecondColumnShare; // 0x00571B6C 111.2: width of the second column
-const float krThirdColumnLeftXInPixels = krSecondX + krVehicleNameExtentPixels; // 0x00571B64 539.4
+const float krFirstTableColumnWidth = krTextAreaExtentX * krFirstColumnShare;     // 0x00571BC8 111.2: width of the first column
+extern const float krSecondX = krFirstX + krFirstTableColumnWidth;            // 0x00571B94 428.2
+const float krSecondTableColumnWidth = krTextAreaExtentX * krSecondColumnShare; // 0x00571B6C 111.2: width of the second column
+const float krThirdColumnLeftXInPixels = krSecondX + krSecondTableColumnWidth; // 0x00571B64 539.4
 const float krTableThirdExtent = krTextAreaExtentX * (1.0f - krFirstColumnShare - krSecondColumnShare); // 0x00571B9C 55.6
 const float krListIconMarginXPixels = krTableBoxPosX + krTableIndent;   // 0x00571B24 317
 const float krMedalPixelWidth = krTextAreaExtentX * krGoalIconShare;    // 0x00571AF4 27.8
@@ -134,18 +134,18 @@ const float krGoalTickFullWidth = krTextAreaExtentX * (1.0f - krGoalIconShare - 
 const float krUnderlineExtent = krTextAreaExtentX + krTableMargin;      // 0x00571BE4 288
 // The times of UpdateFrame, in seconds. A target that was just met waits 0.3, then pulses for 1.2 (the first of each pair below);
 // the whole page grows for 0.3, then swells and shrinks twice in every 1.2 (the second).
-const float krOutWindow = krGoalIconShare * 3.0f;                       // 0x00571B3C 0.3: the wait before a target pulses
-const float krHoldTime = krFirstColumnShare * 3.0f;                       // 0x00571AE0 1.2: how long it pulses
-const float krLapInDuration = krGoalIconShare * 3.0f;                   // 0x00571B98 0.3: the page's first growth
-const float krGlowTime = krFirstColumnShare * 3.0f;                       // 0x00571B60 1.2: its period (two pulses)
-const float krInvFadeTime = 1.0f / krOutWindow;                         // 0x00571B38 3.33333, not used
-const float krInvWaitLength = 1.0f / krHoldTime;                        // 0x00571B00 0.833333
-const float krInvInSpan = 1.0f / krLapInDuration;                       // 0x00571B20 3.33333
-const float krInversePulseLength = 1.0f / krGlowTime;                   // 0x00571BAC 0.833333
-const float krTrackFadeDone = krOutWindow;                              // 0x00571B78 0.3: a target's pulse begins
-const float krHoldFinish = krTrackFadeDone + krHoldTime;               // 0x00571B7C 1.5: a target's pulse ends
-const float krInEnd = krLapInDuration;                                  // 0x00571ADC 0.3: the page's first growth ends
-const float krPulseEnd = krInEnd + krGlowTime;                         // 0x00571B48 1.5, not used
+const float krTargetPulseWait = krGoalIconShare * 3.0f;                       // 0x00571B3C 0.3: the wait before a target pulses
+const float krTargetPulseTime = krFirstColumnShare * 3.0f;                       // 0x00571AE0 1.2: how long it pulses
+const float krPageGrowTime = krGoalIconShare * 3.0f;                   // 0x00571B98 0.3: the page's first growth
+const float krPagePulsePeriod = krFirstColumnShare * 3.0f;                       // 0x00571B60 1.2: its period (two pulses)
+const float krInvFadeTime = 1.0f / krTargetPulseWait;                         // 0x00571B38 3.33333, not used
+const float krInvWaitLength = 1.0f / krTargetPulseTime;                        // 0x00571B00 0.833333
+const float krInvInSpan = 1.0f / krPageGrowTime;                       // 0x00571B20 3.33333
+const float krInversePulseLength = 1.0f / krPagePulsePeriod;                   // 0x00571BAC 0.833333
+const float krTargetPulseStart = krTargetPulseWait;                              // 0x00571B78 0.3: a target's pulse begins
+const float krTargetPulseEnd = krTargetPulseStart + krTargetPulseTime;               // 0x00571B7C 1.5: a target's pulse ends
+const float krPageGrowEnd = krPageGrowTime;                                  // 0x00571ADC 0.3: the page's first growth ends
+const float krPulseEnd = krPageGrowEnd + krPagePulsePeriod;                         // 0x00571B48 1.5, not used
 
 // Never called: it only keeps constants in the file that the game's file has too. Several of them stand as plain
 // numbers in the code below and must stay so.
@@ -281,7 +281,7 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
         m_selected = 0;
     else
         m_selected = selected;
-    float pitch = krTrackLabelDistance;
+    float pitch = krCategoryPitch;
     const unsigned short *labels[6];
     // the bars and labels of the rows at the left
     switch (mode) {
@@ -289,7 +289,7 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
         m_trophyRoot = m_root->AddChild();
         second = m_trophyRoot;
         m_pulseTime = 0.0f;
-        m_newTarget = FindGoalSlot(&g_frontEndRequest, m_selected * 5 - 1, m_selected, g_showAllAwards);
+        m_newTarget = NextNewTarget(&g_frontEndRequest, m_selected * 5 - 1, m_selected, g_showAllAwards);
         // fall through
     case LIST_TROPHIES:
         m_numRows = 4;
@@ -380,9 +380,9 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
         if (target >= 0) {
             // a target that was just met: its icon and its text swell, then comes the next one
             int band = target % 5;
-            float pulseStart = krTrackFadeDone;
+            float pulseStart = krTargetPulseStart;
             if (!(pulseStart > m_pulseTime)) {
-                float pulseEnd = krHoldFinish;
+                float pulseEnd = krTargetPulseEnd;
                 if (pulseEnd > m_pulseTime) {
                     float angle = (m_pulseTime - pulseStart) * krInvWaitLength * 720.0f;
                     angle *= kDegToRad;
@@ -391,7 +391,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                 } else {
                     if (pulseEnd >= oldTime)
                         GoalPickCue();
-                    m_newTarget = FindGoalSlot(&g_frontEndRequest, m_newTarget, m_selected, g_showAllAwards);
+                    m_newTarget = NextNewTarget(&g_frontEndRequest, m_newTarget, m_selected, g_showAllAwards);
                     CFeImageCtx *img = (CFeImageCtx *)&bands[band].icon->invSize;
                     img->texture = g_medalTextures[3];      // "Tick", after the three medals
                     img->palette = 0;
@@ -423,13 +423,13 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
         } else {
             // all are met: the whole page pulses around the middle of the screen
             float glow;
-            if (krInEnd > m_pulseTime) {
+            if (krPageGrowEnd > m_pulseTime) {
                 float angle = m_pulseTime * krInvInSpan * 180.0f;
                 angle *= kDegToRad;
                 glow = (1.0f - Cos(angle)) * 0.5f;
             } else {
-                float since = m_pulseTime - krInEnd;
-                float period = krGlowTime;
+                float since = m_pulseTime - krPageGrowEnd;
+                float period = krPagePulsePeriod;
                 float inPeriod = since - (float)(int)(since / period) * period;
                 float angle = inPeriod * krInversePulseLength * 720.0f;
                 angle *= kDegToRad;
@@ -602,19 +602,19 @@ void CB3TabbedDisplayComponent::Select(int index)
     float x = krTableBoxPosX;
     for (int i = 0; i < m_numRows; i++) {
         if (i == index)
-            SetListBar(m_bars[i], CVec2(krRowMarginX, (float)i * krTrackLabelDistance + 120.0f),
+            SetListBar(m_bars[i], CVec2(krRowMarginX, (float)i * krCategoryPitch + 120.0f),
                        CVec2(0.0f, 0.0f), CVec2(x - krRowMarginX, 32.0f), g_frontEndShared.m_white, 0);
         else
-            SetListBar(m_bars[i], CVec2(krRowMarginX, (float)i * krTrackLabelDistance + 120.0f),
+            SetListBar(m_bars[i], CVec2(krRowMarginX, (float)i * krCategoryPitch + 120.0f),
                        CVec2(0.0f, 0.0f), CVec2(kRowBarSize.x, 32.0f), g_frontEndShared.m_white, FELISTBAR_END);
     }
     // the panel: from the right end of the selected bar, at the top of the first row
     CVec2 size;
     if (m_fitPanel != 0) {
-        size.x = kLapFrameDimensionsPixels.x;
+        size.x = kPagePanelSize.x;
         size.y = (float)(m_numRows - 1) * 18.0f + (float)m_numRows * 32.0f - 1.9f;
     } else {
-        size = kLapFrameDimensionsPixels;             // must be one copy
+        size = kPagePanelSize;             // must be one copy
     }
     CVec2 zero(0.0f, 0.0f);
     CVec2 anchor(x, 120.95f);
@@ -1006,7 +1006,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
         spr->SetupFontText(25.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_frontEndShared.m_colour30, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float firstRowY = krRowTableHeight + k120;
-    float pitch = krLapGoalSizeY;
+    float pitch = krPageRowPitch;
     for (j = 1; j <= rows; j++) {
         CFeSpriteDef *spr = FeListAllocZ((int)owner, w->m_layer + 1);
         w->m_page[j].icon = spr;
@@ -1102,14 +1102,14 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
         int goal = i + page * 5;
         int iconIndex = g_calculatedData.m_targetMet[goal] ? 0x11 : 10;    // "Tick" when met, "circle" when open
         if (w->m_trophyRoot) {
-            signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, w->m_selected, g_showAllAwards);
+            signed char slot = NextNewTarget(&g_frontEndRequest, goal - 1, w->m_selected, g_showAllAwards);
             if (slot == goal)
                 iconIndex = 10;
         }
         int parent = (int)owner;
         CFeSpriteDef *box = g_frontEndShared.m_spritePool.Alloc(parent, w->m_layer + 1);
         w->m_page[i].icon = box;
-        float y = (float)i * krLapGoalSizeY + firstRowY;
+        float y = (float)i * krPageRowPitch + firstRowY;
         SetGoalImage(box, CVec2(left, y + 3.0f), pivot, kGoalIconSize, g_frontEndShared.m_white,
                      g_feSharedIconTextures[iconIndex], uv0, uv1);
         CFeSpriteDef *label = g_frontEndShared.m_spritePool.Alloc(parent, w->m_layer + 1);
@@ -1231,9 +1231,9 @@ const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, 
     unsigned short *slot = table[row * 2 + column + 15];
     WStrCpy(slot, text);
     float width = HudFontTextWidth(g_graphicsManager.m_font, slot) * 20.0f;
-    float limit = krTrackBoxWidth;
+    float limit = krFirstTableColumnWidth;
     if (column)
-        limit = krVehicleNameExtentPixels;
+        limit = krSecondTableColumnWidth;
     if (width > limit) {
         float dots = HudFontTextWidth(g_graphicsManager.m_font, kEllipsisText) * 20.0f;
         int n = 0;

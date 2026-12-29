@@ -503,11 +503,11 @@ bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
     strncpy(m_name, m_entries[row].name, 0x20);
     m_request.gameId = m_entries[row].m_gameId;
     g_netSession.SetGameID(m_gameId);
-    *(SOnlineServiceId *)&m_request.carIdLow = g_lobbyServiceId;
+    *(SOnlineCarId *)&m_request.carIdLow = g_onlineCarIdWords;
     m_request.name = m_entries[row].name;
     m_request.userA = &g_netSession;
     m_request.userB = &g_netSession;
-    m_request.c = 0;
+    m_request.flagsAndColour = 0;
     m_request.password = "";
     m_request.playersCallback = (void (*)(void *))PlayerListChangedCallback;
     m_request.eventCallback = (void (*)(void *))LeftGameCallback;
@@ -550,7 +550,7 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
 }
 
 // The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
-static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)&g_menuFlow.m_onlineLoginToLobby.m_message; }
+static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)&g_menuFlow.m_onlineLoginToLobby.m_lobbyId; }
 
 // Update, too, must make some of its calls through helpers (here and below): called directly, functions further down
 // take their parameters in other registers.

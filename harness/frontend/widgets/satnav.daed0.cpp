@@ -1,4 +1,4 @@
-// Stand-ins for 0xDAED0 (p488_fe): GetTrackInfo (0x1586F0, out=ESI, id on the stack, caller-pop),
+// Stand-ins for 0xDAED0 (p488_fe): GetTrackMapMarks (0x1586F0, out=ESI, id on the stack, caller-pop),
 // CFeCamera::SetupScaled (0x1C58A0, this=ESI, size=ECX, scale=EDI, pivot=EBX, three stack args, ret 0xC),
 // the per-track value table (const data in the game), g_feCamera, g_audioTime, g_movieState.
 #include "core/inobject.h"
@@ -26,7 +26,7 @@ void *volatile g_drvEscapeDAED0b[] = { &g_frontEnd.m_movie, &g_audioTime, g_trac
 // effect on the draft of that time.
 extern "C" int g_trackInfoStorage[NUM_TRACKS][10];
 int g_trackInfoStorage[NUM_TRACKS][10] = { { 1, 2 } };
-#pragma comment(linker, "/alternatename:?g_trackInfo@@3QBUCTrackInfo@@B=_g_trackInfoStorage")
+#pragma comment(linker, "/alternatename:?g_trackInfo@@3QBUCTrackMapMarks@@B=_g_trackInfoStorage")
 void *volatile g_daEscTrackInfo[] = { g_trackInfoStorage };
 // c1x: now by including tracktables.cpp itself (satnav.camera002.cpp).
 

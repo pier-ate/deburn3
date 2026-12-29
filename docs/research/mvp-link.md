@@ -551,7 +551,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   from racer+0x12B810 (+0.5 y) with the stream's cube pass `0x1ADA40`, the sky strips and the flare, then restores.
   The car body shader reflects that cube on stage 1 (`g_blurStageTex` 0x4D6C00 = gm+0xA90). Our MVP kept only the
   final SetRenderTarget, so the cube stayed black and the in-race player car read near-black. Both are now drafted
-  under B3_MVP (`Mvp_SetupViewCamera_3FA20` in `src/render/water.cpp`, `Mvp_RenderStreamCube_1ADA40` in
+  under B3_MVP (`Mvp_SetupViewCamera_3FA20` in `src/render/viewrender.cpp`, `Mvp_RenderStreamCube_1ADA40` in
   `src/world/entitymgr.cpp`; the old path is kept under `B3_MVP_NO_ENV_CUBE`).
 - Result: the car reflects the town but is **chrome** in the race behind view, while it is red with its livery in
   the pre-race flyby. Breakpoint dumps show every CPU-side input of the player-car draw matches the original (SH
@@ -1363,7 +1363,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   record submission, profile credit). The panel's rows come from FeFindRowSource 0xE4E10. Continue (A) ->
   CMaskScreenView::Init 0x87900 (g_screenMgr.m_s0D28) + FeFindRowSprite 0xE5B90: RACE RESULTS (CONTINUE/RETRY,
   BURNOUT POINTS, TAKEDOWNS). CONTINUE -> AUTOSAVE.
-- **Drafts (B3_MVP, from the disassembly, no fault):** Func_61FC0 (loadscreen.cpp), V02 (cameratuning.cpp; the
+- **Drafts (B3_MVP, from the disassembly, no fault):** Func_61FC0 (raceresults.cpp), V02 (cameratuning.cpp; the
   header's slot 2 is now `bool V02(CCamOut *out)`, ret 4), FeFindRowSource (widgets/postevent.cpp), a RoadFind 0x1752A0
   copy (cameratuning.cpp; merge item: move to aiplanner.cpp), and posteventpage.cpp's `#if 0` CMaskScreenView::Init body.
 - **Result.** Our results panel now matches the original's: CONGRATULATIONS! YOU FINISHED 1st, 1st PLACE, BEST LAP /
@@ -1647,7 +1647,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - PickEventCar 0x5EC40: it flips the lo/hi register homes in SetupMultiRace 0x5F4A0.
   - CPartDyn::Func_12C3F0: it costs 0x12C5F0.
   - LobbyTranslateError 0x1BCA20: it costs LobbyGameCallback 0x1BAF10.
-  - The per-level swizzle copy in LoadWaterTextures 0x40820 (water.cpp). Its calls were checked against
+  - The per-level swizzle copy in LoadWaterTextures 0x40820 (viewrender.cpp). Its calls were checked against
     0x40963-0x409B8, and xgraphicsltcg's XGSwizzleRect links in the MVP link. The harness LNK1000 crash does not
     happen there.
 - **Runs.** r2 (b1) and r3 (b2): no fault in 240 s, and the car reaches lap 2. Nothing was reverted. Traps went from
@@ -2288,7 +2288,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Race smoke PASS again.** The new trap was `CB3TrafficVehicle::InitaliseTrailerPosition` 0x1A8220 (reached once Setup left B3_MVP). It is
   now harness-visible source in trafficvehicle.cpp (NONMATCHING, one register swap; stand-in removed from trafficvehicle.axle.cpp). The racer
   loop matches once the near-traffic arrays are written as members of `g_trafficSystem` (see ltcg notes in the report).
-- **Func_C0230 written** (carstats.cpp, harness-visible, NONMATCHING; harness gains real SetCar, PlayStart/SlotIndex stand-ins). With the
+- **Func_C0230 written** (carview.cpp, harness-visible, NONMATCHING; harness gains real SetCar, PlayStart/SlotIndex stand-ins). With the
   show car loaded the lobby 3D pass shows: garage, mirrored floor, big centre car (ours build/xemurun/runs/20261011_013956_b3_mvp_22/98.jpg
   vs original .../20261011_001509_b3_mvp/82.jpg). The "noise background" was the unrendered scene sampled by the FE camera sprite.
 - **Still wrong on that screen:** header "From The Ashes" (should be SELECT CAR), list cars 1.6x and overlapping, stat labels/bars misplaced and

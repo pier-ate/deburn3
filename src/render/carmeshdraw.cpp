@@ -1,6 +1,5 @@
 // Draws the meshes of a car model: lighting constants, render states, and each part of a mesh with its texture and shader.
-// DrawModelAtLod 0x303D0 in carmodel.cpp is the main caller. The remaining names with "Blur" are ours and
-// mislead: nothing here blurs.
+// DrawModelAtLod 0x303D0 in carmodel.cpp is the main caller.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,7 +43,7 @@
 
 // The file's own constants, in the game's order.
 // Refractive indices, by their values (air is 1.000293, water 1.333, glass 1.5; 2.5 is near diamond's 2.42).
-// No code of the game reads them, but the numbers that SBlurTune gets in viewsetup.cpp come from those of air, glass and 2.5.
+// No code of the game reads them, but the numbers that SReflectionConsts gets in viewsetup.cpp come from those of air, glass and 2.5.
 const float krRefractionVacuum  = 1.0f;
 const float krRefractionAir     = 1.000293f;
 const float krRefractionDiamond = 2.5f;
@@ -126,13 +125,13 @@ void SCarMesh::Relocate()
 }
 
 // 0x45BB20..0x45BB8C: constant block written by ResetModelDrawState.
-extern int   g_blurTabA;                                // 0x0045BB20
-extern int   g_blurTabB;                                // 0x0045BB24
-extern float g_blurLevelLo[8];                          // 0x0045BB28
-extern float g_blurLevelMid[8];                         // 0x0045BB48
-extern float g_blurLevelHi[8];                          // 0x0045BB68
-extern float g_blurTabC;                                // 0x0045BB88
-extern float g_blurTabD;                                // 0x0045BB8C
+extern int   g_paintReflection;                                // 0x0045BB20
+extern int   g_paintReflection1;                                // 0x0045BB24
+extern float g_paintLevelLo[8];                          // 0x0045BB28
+extern float g_paintLevelMid[8];                         // 0x0045BB48
+extern float g_paintLevelHi[8];                          // 0x0045BB68
+extern float g_glassLevelLo;                                // 0x0045BB88
+extern float g_glassLevelHi;                                // 0x0045BB8C
 
 // RwXbSetRenderState (rw/rwcore.h), always expanded. Must stay: that one would become a call at some places.
 static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
@@ -360,17 +359,17 @@ void __stdcall DrawPart(SModelDrawState *drawState, SCarMeshPart *part, unsigned
                 level = 0.5f;
             } else {
                 RwXbSetPixelShader(g_graphicsManager.m_carOpaquePS);
-                level = state->tune->c[state->palette];
+                level = state->reflection->levelLo[state->palette];
             }
             lightAndLevel.w = level;
             int palette = state->palette;
             vertexConst = *(const CVec4 *)state->paintConst;
-            SBlurTuneTab *tune = state->tune;
+            SPaintReflection *tune = state->reflection;
             one = 1.0f;
-            rest = one - tune->a[palette];
+            rest = one - tune->levelMid[palette];
             float inverse = part ? one / rest : one / rest;     // ONLY-MATCHING: equal arms, for the choice of registers
             float quarter = inverse * 0.25f;
-            levels.w = quarter * tune->b[palette];
+            levels.w = quarter * tune->levelHi[palette];
         } else {
             // glass: first itself, in black with its opacity, then its reflection
             glassColour.x = 0.0f;
@@ -384,12 +383,12 @@ void __stdcall DrawPart(SModelDrawState *drawState, SCarMeshPart *part, unsigned
             LightDraw(D3DPT_TRIANGLESTRIP, (unsigned short)part->f10, part->off_c);
             RwXbSetPixelShader(g_graphicsManager.m_carGlassReflectionPS);
             vertexConst = *(const CVec4 *)state->glassConst;
-            SBlurTuneTab *tune = state->tune;
+            SPaintReflection *tune = state->reflection;
             one = 1.0f;
-            rest = one - tune->f68;
+            rest = one - tune->glassLo;
             float inverse = part ? one / rest : one / rest;     // ONLY-MATCHING: as above
             float quarter = inverse * 0.25f;
-            levels.w = quarter * tune->f6c;
+            levels.w = quarter * tune->glassHi;
             lightAndLevel.w = kPoint8;
         }
         levels.x = one;
@@ -471,13 +470,13 @@ extern unsigned char g_fontTexDict2[];                   // 0x003DA2B8
 SBitmapFont g_fontGlobal = { (CFont *)g_globalFontData, (CTexDict *)g_fontTexDictGlobal, 0x10100 };      // 0x003E7B98
 SBitmapFont g_fontSmall  = { (CFont *)g_smallFontData,  (CTexDict *)g_fontTexDict1,      0x4100 };       // 0x003E7BA4
 SBitmapFont g_fontHead   = { (CFont *)g_headFontData,   (CTexDict *)g_fontTexDict2,      0x8100 };       // 0x003E7BB0
-int g_blurTabA;                                          // 0x0045BB20
-int g_blurTabB;                                          // 0x0045BB24
-float g_blurLevelLo[8];                                  // 0x0045BB28
-float g_blurLevelMid[8];                                 // 0x0045BB48
-float g_blurLevelHi[8];                                  // 0x0045BB68
-float g_blurTabC;                                        // 0x0045BB88
-float g_blurTabD;                                        // 0x0045BB8C
+int g_paintReflection;                                          // 0x0045BB20
+int g_paintReflection1;                                          // 0x0045BB24
+float g_paintLevelLo[8];                                  // 0x0045BB28
+float g_paintLevelMid[8];                                 // 0x0045BB48
+float g_paintLevelHi[8];                                  // 0x0045BB68
+float g_glassLevelLo;                                        // 0x0045BB88
+float g_glassLevelHi;                                        // 0x0045BB8C
 DWORD g_debugVertexShader;                               // 0x00460764
 CGraphicsManager g_graphicsManager;                      // 0x004D6170
 void *g_carMeshTex;                                    // 0x004D6C00

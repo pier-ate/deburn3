@@ -46,7 +46,7 @@ inline float UnplacedConstants227(float r) { return r * krPopupWidth; }
 #include "frontend/flow.h"
 #include "net/netsession.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
+extern const float krValueColumnX[9];  // 0x00572104 where the value's text is centred, per kind of row
 int g_soundMenuTexts[2] = { TEXT_SOUND_OFF, TEXT_SOUND_ON };   // 0x003EAFD0 text numbers of the third row's two choices
 
 // Leaving the screen: where to go next (g_frontEndShared.m_result), its flag, and the restarted timer in the
@@ -161,7 +161,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
     }
     // The menu and the values of its rows.
     g_widgetMgr.m_prompts.Prepare(PromptMask(hints, 0), arrows);
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
+    g_widgetMgr.m_vOptionsSelect.OpenList((CFeListPos *)&v->m_list, 240.0f, &v->m_body0);
     g_widgetMgr.m_promptBar.Refresh();
     int shown = count;
     for (int i = 0; i < shown; i++)
@@ -335,5 +335,5 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
     default:
         return;
     }
-    g_widgetMgr.m_vOptionsSelect.SetItem(i, value, krItemTextCentreX[type]);
+    g_widgetMgr.m_vOptionsSelect.SetItem(i, value, krValueColumnX[type]);
 }

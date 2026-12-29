@@ -68,7 +68,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "gamemodes/gamemode.h"
 #include <math.h>
 #include "core/maths.h"
@@ -96,7 +96,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "camera/cameratuning.h"
 #include "world/texanim.h"
 #include "fx/effectsmanager.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "fx/crashtags.h"
 #include "world/eventmarkers.h"
 #include "app/appstate.h"
@@ -340,7 +340,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
 {
     CONV_ALIGN_NEED();
     SEntityLayout *w = WorldMembers(mgr);
-    if (g_frontEndShared.m_carSlotsWait)
+    if (g_frontEndShared.m_loadPictureWait)
         return false;
     int &state = w->m_loadStep;
     switch (state) {
@@ -692,7 +692,7 @@ void ReleaseWorld(CB3World *mgr)
     for (int i = 0; i < 4; i++)
         g_effectsManager.sparks[i].texture = 0;
     for (int i = 0; i < 6; i++)
-        g_effectsManager.trails[i].texture = 0;
+        g_effectsManager.sparkTypes[i].texture = 0;
     g_hudManager.Shutdown();
     g_worldAudioMgr.Release();
 }
@@ -710,7 +710,7 @@ void DestructWorld(CB3World *mgr)
     w->m_event.m_trackSet = false;
     w->m_event.m_eventSet = false;
     w->m_event.m_rivalSet = 9;              // none
-    w->m_event.m_value = 3;                 // none
+    w->m_event.m_trafficSet = 3;                 // none
     w->m_event.m_sharedTraffic = false;
     g_memoryManager.m_snapshotBuffer.busy = kBlockGivenBack;
     g_environment.m_loadState = LOADSTEP_DESTROYED;

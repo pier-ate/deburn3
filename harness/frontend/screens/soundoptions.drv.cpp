@@ -20,11 +20,11 @@
 #include "net/netsession.h"
 #include "game/input.h"
 
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 // esc329: re-escaped g_frontEndShared.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_FD4Escape[] = { &g_options, &g_optionMusicVolume, &g_effectsVolume, (void *)krItemTextCentreX, &g_session,
-                                 &g_game.crashSetup2P, &g_onlineStage, &g_frontEndShared.m_startFlag,
+void *volatile g_FD4Escape[] = { &g_options, &g_optionMusicVolume, &g_effectsVolume, (void *)krValueColumnX, &g_session,
+                                 &g_game.splitScreenStage, &g_onlineStage, &g_frontEndShared.m_startFlag,
                                  &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_textBank, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading };
 
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL).
@@ -55,6 +55,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CScreen *s = &g_screen;
     s->Update();
     s->Release();
-    g_screen.ShowRowValue((int)krItemTextCentreX[0]);
+    g_screen.ShowRowValue((int)krValueColumnX[0]);
     ALIGN_UNTRUSTED_CALL(g_screen.Prepare(g_onlineStage));
 }

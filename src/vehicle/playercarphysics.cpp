@@ -96,7 +96,7 @@ extern const float krLeadMinSpeed = 55.0f * krMphToMps;                 // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // Where the code below has one of these values as a number, it must stay a number: the name changes the order of the instructions.
 inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krMaxDownforce + r * krSpinDampMedium + r * krSlipAngleOther + r * krSlipSinOther + r * krStuckThrottle + r * krWallCrashImpact + r * krFlipImpactLow + r * krFlipHeadOn + r * krCrashModeHeadOnShare + r * krFullPedal + r * krSinkRate + r * krFullShare + r * krSteerShareB + r * krMaxTyreLoad + r * krWreckDelay + r * krHalfShare + r * krKerbJoltSize; }
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "race/placement.h"
@@ -651,7 +651,7 @@ void CVehicle::StartCrashing(int crasher, int crashInfo)
     if (m_racer->progress.kind == RACERKIND_PLAYER) {
         ((IFlowSlot3 *)&g_playerFlows[m_racer->progress.playerIndex])->Notify(CAMEVENT_CRASH_MODE, 0);
         g_netSession.StartSendBurst();
-        m_boost = 0.0f;
+        m_crashTime = 0.0f;
     }
     ((CB3VehiclePhysics *)this)->Arm((char)crasher, crashInfo);
     m_powerslide = POWERSLIDE_NONE;
@@ -771,7 +771,7 @@ void CVehicle::UpdateWheelStates()
                 }
             }
         drag:
-            DoPhysicalEffects(w->m_surface & 0xFF);
+            AddSurfaceDrag(w->m_surface & 0xFF);
         }
     } else {
         m_wheelspin = 0;
@@ -791,7 +791,7 @@ void CVehicle::UpdateWheelStates()
 // 13 concrete, 14 dirt, 15 grass, 16 gravel, 17 pavement, 18 sand, 19 snow, 20 rumble strip. krSteepSlopeY is only the number -0.7
 // here. Called once per wheel on the ground.
 // Must stay Vec4Add: `+=` is not always expanded here.
-void CVehicle::DoPhysicalEffects(int type)
+void CVehicle::AddSurfaceDrag(int type)
 {
     float f = m_speed;
     CVec4 &c0 = m_direction;
@@ -1013,7 +1013,7 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     m_comHeight = (m_boxMax.y - m_boxMin.y) * 0.1f;
     m_maxSpeedInBoost = m_tuning->m_maxSpeedInBoost;
     m_steerAwaySide = 0;
-    m_boost = 0.0f;
+    m_crashTime = 0.0f;
     m_def->speed = 0.0f;
     m_damage->gear = 0;
     m_damage->engineRpm = 0;
@@ -1360,7 +1360,7 @@ void CVehicle::CollideWheels()
 
 
 #include "physics/partfx.h"         // AddHit
-#include "render/water.h"           // InvertRigid 0x40AE0
+#include "render/viewrender.h"      // InvertRigid 0x40AE0
 // The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4).
 // `x` must be a reference here: it decides the order of the factors of `dt * rate` in SuspensionStep.
 static inline float SinSeries(float x2, const float &x)
@@ -1478,9 +1478,9 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
             return;
         hd->Normalise();
         if (D->model->canDeform) {
-            D->NearestParts(&D->hitPos, &D->nearestPartA, &D->nearestPartB, &D->nearestShare);
-            D->ClearOpposedHit(D->nearestPartA);
-            D->ClearOpposedHit(D->nearestPartB);
+            D->NearestParts(&D->hitPos, &D->nearestPointA, &D->nearestPointB, &D->nearestShare);
+            D->ClearOpposedHit(D->nearestPointA);
+            D->ClearOpposedHit(D->nearestPointB);
         }
     }
     if (D->damageScale <= 1.0f)
@@ -2943,7 +2943,7 @@ void CCarSlot9Base::StepPhysics(int arg)
     if (!racer->progress.active)
         return;
     if (m_crashed) {
-        m_boost = m_boost + dt;
+        m_crashTime = m_crashTime + dt;
         if (m_gearbox.m_gear != 0) {
             m_gearbox.m_gear = 0;
             m_gearbox.m_shifting = 1;

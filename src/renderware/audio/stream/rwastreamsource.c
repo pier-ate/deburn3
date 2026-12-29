@@ -89,9 +89,8 @@ RwBool _rwaStreamSourceClassClose(void)
     return RwaClassDestroy(&streamSourceClass);
 }
 
-/* Once a frame: asks the file for more buffers and lets it read on. The file's flags are 0x20000 = its second ring is in use, and of an entry
-   1 = free and 4 = given on; its answers are 3 = enough has been asked for and 4 = the whole segment has been. Starved when nothing has been
-   asked for in the first ring, or nothing new is in the second. It stops by itself at the end of the segment if the stream is not looped. */
+/* Once a frame: asks the file for more buffers and lets it read on. Starved when nothing has been asked for in the first ring, or nothing
+   new is in the second (rwaFILESTREAMENTRYUSED: given on already). It stops by itself at the end of the segment if the stream is not looped. */
 // FUNCTION: 0x00208F20
 static RwaObject *StreamSourceBeginFrame(RwaObject *object)
 {
@@ -109,22 +108,24 @@ static RwaObject *StreamSourceBeginFrame(RwaObject *object)
         if (source->node.state != rwaNODESTATEPLAYING && source->node.state != rwaNODESTATESTARVED) {
             _rwaNodeReset(object);
         }
-        if (file->flags & 0x20000) {
-            source->node.state = (file->entries2[file->current2].flags & 1) || (file->entries2[file->current2].flags & 4)
+        if (file->flags & rwaFILESTREAMFLAGCOPYING) {
+            source->node.state = (file->entries2[file->current2].flags & rwaFILESTREAMENTRYFREE) ||
+                                         (file->entries2[file->current2].flags & rwaFILESTREAMENTRYUSED)
                                      ? rwaNODESTATESTARVED
                                      : rwaNODESTATEPLAYING;
         } else {
-            source->node.state = file->oldestUsed == file->nextAsked && file->entries[file->nextAsked].flags == 1 ? rwaNODESTATESTARVED
-                                                                                                        : rwaNODESTATEPLAYING;
+            source->node.state = file->oldestUsed == file->nextAsked && file->entries[file->nextAsked].flags == rwaFILESTREAMENTRYFREE
+                                     ? rwaNODESTATESTARVED
+                                     : rwaNODESTATEPLAYING;
         }
         /* no break */
     case rwaNODEREQUESTPAUSE:
         status = RwaFileStreamGetStatus(file);
-        if (status == 3 || status == 4) {
+        if (status == rwaFILESTREAMSTATUSWAITING || status == rwaFILESTREAMSTATUSEND) {
             if (source->node.state == rwaNODESTATEFILLING) {
                 _rwaNodeReset(object);
             }
-            if (status == 4 && source->node.request == rwaNODEREQUESTPLAY) {
+            if (status == rwaFILESTREAMSTATUSEND && source->node.request == rwaNODEREQUESTPLAY) {
                 source->node.request = rwaNODEREQUESTSTOP;
                 _rwaNodeReset(object);
             }

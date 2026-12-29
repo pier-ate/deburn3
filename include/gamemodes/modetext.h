@@ -1,5 +1,5 @@
 // FormatWithText for a name in UTF-8: puts a player's name into a line of text. Used by the online Crash Party and the online
-// screens. frontend/loadscreen.h declares another FormatWithText, for texts that are UTF-16 already.
+// screens. frontend/raceresults.h declares another FormatWithText, for texts that are UTF-16 already.
 #ifndef GAMEMODES_MODETEXT_H
 #define GAMEMODES_MODETEXT_H
 

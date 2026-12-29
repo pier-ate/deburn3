@@ -26,8 +26,8 @@ struct SEaAccount
     char     parentEmail[0x40];         // +0x8C meant for children; the game never asks for it
     char     country[3];                // +0xCC e.g. "us"
     char     language[3];               // +0xCF e.g. "en"
-    bool     spamA;                     // +0xD2 "contact me about EA products, news and events"
-    bool     spamB;                     // +0xD3 "share my info with select EA partners"
+    bool     contactMe;                     // +0xD2 "contact me about EA products, news and events"
+    bool     shareInfo;                     // +0xD3 "share my info with select EA partners"
     bool     male;                      // +0xD4
     bool     termsAccepted;             // +0xD5
 };

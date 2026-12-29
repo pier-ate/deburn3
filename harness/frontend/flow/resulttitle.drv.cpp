@@ -1,6 +1,6 @@
 // Harness driver for src/frontend/flow/resulttitle.cpp.
 #include "frontend/flowviews.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "common/conv.h"
 #include "w4a_align.h"
 

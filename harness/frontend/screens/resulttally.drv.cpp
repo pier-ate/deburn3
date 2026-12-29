@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
 // ---- the driver of screens_005.cpp until q2x (tools/filemerge.py) ----
 bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen);
 
-void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_frontEndShared.m_loading };   // the flag is written by other screens too
+void *volatile g_s005Esc[] = { &g_session, &g_game.splitScreenStage, &g_frontEndShared.m_loading };   // the flag is written by other screens too
 
 static CVec4 *volatile g_s005Align16;
 // 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.

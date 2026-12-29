@@ -16,7 +16,7 @@
 #include "core/textbank.h"
 #include "core/inobject.h"
 #include "frontend/helpbar.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];

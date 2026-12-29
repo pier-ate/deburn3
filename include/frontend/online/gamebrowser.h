@@ -11,7 +11,7 @@
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"                 // DrawFeCellFitB, FeGetCellTextSize (cell callbacks)
 
-struct SOnlineServiceId { unsigned lo, hi; };   // the id of the player's car, as two words
+struct SOnlineCarId { unsigned lo, hi; };   // the id of the player's car, as two words
 
 // One game (a "session") found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
 struct SOnlineGameEntry
@@ -118,7 +118,7 @@ typedef char CheckLayout_CB3OnlineOptimatchMenuPage[sizeof(CB3OnlineOptimatchMen
                                                     offsetof(CB3OnlineOptimatchMenuPage, m_state) == 0x1942 ? 1 : -1];
 
 #define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_lobbyServiceId IN_OBJECT(g_onlineCarId, 0, SOnlineServiceId *)  // 0x00463B70 the player's car (g_onlineCarId, g_onlineCarIdHi)
+#define g_onlineCarIdWords IN_OBJECT(g_onlineCarId, 0, SOnlineCarId *)  // 0x00463B70 the player's car (g_onlineCarId, g_onlineCarIdHi)
 struct CNetSession;
 bool PlayerListChangedCallback(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
 bool LeftGameCallback(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)

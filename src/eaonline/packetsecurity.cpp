@@ -5,16 +5,16 @@
 // C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/packetsecurity.h"
 #include "eaonline/cryptmd5.h"
-#include "eaonline/buddyclient.h"   // BuddyLookupCreate 0x221050
+#include "eaonline/buddyclient.h"   // HostLookupCreate 0x221050
 #include <string.h>   // memcmp: an intrinsic under /O2
 
 extern "C" {
 
 // looks up a host name; nothing to do with the packet security
 // FUNCTION: 0x002262E0 _EaLookupCreate
-struct BuddyLookupT *EaLookupCreate(const char *pName, int iTimeoutMs)
+struct HostLookupT *EaLookupCreate(const char *pName, int iTimeoutMs)
 {
-    return BuddyLookupCreate(pName, iTimeoutMs);
+    return HostLookupCreate(pName, iTimeoutMs);
 }
 
 // splits what the server sent for '@tic': the first 32 bytes are the key, the other 52 the ticket, which the

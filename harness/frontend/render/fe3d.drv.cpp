@@ -58,7 +58,7 @@ static void (*volatile g_fp0)();
 // k1b: a sink of its own each, or the linker folds the five identical bodies into one address (tools/foldaudit.py)
 static volatile int g_sinkFlush, g_sinkEnd, g_sinkPresent, g_sinkBegin, g_sinkReset;
 __declspec(noinline) void Flush2D() { g_sinkFlush = 0; g_fp0(); }           // 0x1C69C0
-__declspec(noinline) void HudEndBatch() { g_sinkEnd = 0; g_fp0(); }         // 0x1C6F30
+__declspec(noinline) void End2D() { g_sinkEnd = 0; g_fp0(); }         // 0x1C6F30
 __declspec(noinline) void Set2DRenderStates() { g_sinkPresent = 0; g_fp0(); }       // 0x1C6B30
 __declspec(noinline) void BeginSimpleDraw() { g_sinkBegin = 0; g_fp0(); }    // 0x43920
 __declspec(noinline) void ResetAlphaBlend() { g_sinkReset = 0; g_fp0(); }   // 0x43B80

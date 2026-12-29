@@ -271,7 +271,7 @@ struct CPlayerChannel
     int           levelsB;              // +0x24
     int           mixDescB;              // +0x28
     char          extraA;               // +0x2C index of its extra output in levelsA (CSoundParams::m_channelPan). No loudspeaker: the
-                                        //       input of a filter, 0xE and 0xF of RenderWare's outputs (g_soundEngineTable2)
+                                        //       input of a filter, 0xE and 0xF of RenderWare's outputs (g_soundFilterOutputs)
     char          extraB;               // +0x2D
     unsigned char state;                // +0x2E EVoiceState
     char          fadeStep;             // +0x2F 0 .. 5
@@ -288,7 +288,7 @@ struct CPlayerChannel
 // explains the counter that 0x149B30 keeps on its stack and never reads.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params, int unused);
 
-// 0x001CA820 (obj=EAX, five stack arguments, cdecl): makes one of a channel's voices. `obj` is a pair of g_soundEngineTable2, the extra
+// 0x001CA820 (obj=EAX, five stack arguments, cdecl): makes one of a channel's voices. `obj` is a pair of g_soundFilterOutputs, the extra
 // output and the filter's voice that this one plays into.
 void CreateChannelVoice(void **handle, int *levels, const unsigned char *obj, int *stream, char *extraLevel, int effects);
 // What it calls in RenderWare Audio.
@@ -365,7 +365,7 @@ struct SPlayerInit
 {
     void *m_effects;                    // +0x00
     void *m_listeners;                  // +0x04
-    const unsigned char *m_obj;         // +0x08 g_soundEngineTable2, handed on to CPlayerChannel::Init: where the channels' voices go
+    const unsigned char *m_obj;         // +0x08 g_soundFilterOutputs, handed on to CPlayerChannel::Init: where the channels' voices go
     int   m_mode;                       // +0x0C 2 = each channel has two voices
     int   m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x10 .. +0x24 mix-bin selectors
     bool  m_surround;                   // +0x28

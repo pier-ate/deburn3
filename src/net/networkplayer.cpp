@@ -34,7 +34,7 @@
 #include "core/vec4init.h"
 #include "core/matrix.h"
 #include "core/anglebetween.h"  // AngleBetween 0xFF160 (header inline, out of line here)
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "audio/trackaudio.h"
 #include "audio/sound3d.h"   // g_slotCars, CSlotCar
 #include "vehicle/vehiclesim.h"
@@ -43,12 +43,12 @@
 #include "race/flowrecord.h"
 #include "app/racetask.h"
 #include "cg1/netclock.h"
-#include "cg1/peerjoin.h"
+#include "cg1/networkheadset.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficsystem.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/crashdirector.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
@@ -69,17 +69,17 @@ const float krByteStep = 1.0f / krNetSteps;                             // 0x005
 unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window);   // 0xFBE60 (playeraddress.cpp)
 
 // 16 bytes copied as they are: here always a vector.
-struct SRec16
+struct SVectorWords
 {
     int a, b, c, d;
 };
 
 // A vehicle, of which only its spin is needed (CVehicle::m_angVelocity).
-struct SObjD0
+struct SSpinningBody
 {
     char   pad[0xd0];
-    SRec16 rec;             // +0xD0
-    SRec16 GetRec() const;
+    SVectorWords spin;             // +0xD0
+    SVectorWords GetSpin() const;
 };
 
 // The race snapshot's header (0x60 bytes), carried by message 0x12.
@@ -430,9 +430,9 @@ void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 
 // FUNCTION: 0x000ffc50
 // Returns the vehicle's spin, the vector at +0xD0 (this in ECX, hidden result slot in EAX).
-SRec16 SObjD0::GetRec() const
+SVectorWords SSpinningBody::GetSpin() const
 {
-    return rec;
+    return spin;
 }
 
 // FUNCTION: 0x000ffc80
@@ -551,7 +551,7 @@ void ResetBoundsAndMsg(CNetMsgHeader *m);
 struct STalkControlMsg
 {
     CNetMsgHeader m_hdr;                    // +0x00
-    int           m_status;                 // +0x10 EHeadsetTalkControlStatus (cg1/peerjoin.h)
+    int           m_status;                 // +0x10 EHeadsetTalkControlStatus (cg1/networkheadset.h)
     void Clear() { m_hdr.Reset(); m_status = 0; }
 };
 
@@ -730,7 +730,7 @@ void CNetPlayer::ResetForGame()
 
 #include "net/networkplayer.h"                  // CB3NetworkPlayer, the record's virtual interface (vtable 0x3AC6E8)
 
-void NullFunction();                           // 0x20CD0 (src/app/paddriving.cpp)
+void NullFunction();                           // 0x20CD0 (src/app/nullfunction.cpp)
 extern "C" int __cdecl sscanf(const char *s, const char *format, ...);     // 0x243B8E (libcmt)
 
 // FUNCTION: 0x001006c0 ?Prepare@CB3NetworkPlayer@@
@@ -969,11 +969,11 @@ void CNetPlayer::CheckForNewMessages(unsigned short now)
 
 // Handlers that RegisterMessages installs (src/net/eventhandlers.cpp, snapshotheaderhandler.cpp, snapshothandlers.cpp,
 // sessionresults.cpp).
-struct CNetMsgNATData;
+struct CNetMsgPeers;
 struct CNetMsgData;
 struct CNetMsgStartCountdown;
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
-void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session);
+void NATDataMessageArrivedCallback(CNetMsgPeers *msg, int unused, CNetSession *session);
 void HandleSnapBlockDelivered(int delivered,CNetMsgHeader *msg, CNetSession *session);
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session);
 void HandleSnapHeaderDelivered(int delivered,CNetMsgHeader *msg, CNetSession *session);
@@ -1661,7 +1661,7 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
     return true;
 }
 
-// NetClockSinceBase once more, inlined. (Despite its name nothing about physics.)
+// NetClockSinceBase once more, inlined.
 static __forceinline unsigned short NetClockSinceBaseInline()
 {
     int now = g_netClock;
@@ -1723,7 +1723,7 @@ struct SCarMsgPoses
     char          m_recs[0x18][0x16];   // +0x30
 
     // 0x103F50. The parameter order must stay.
-    void Push(const SRec16 *velocity, const SRec16 *spin, unsigned char driver, int matrix);
+    void Push(const SVectorWords *velocity, const SVectorWords *spin, unsigned char driver, int matrix);
 };
 
 // The racer of the player on this console.
@@ -1734,7 +1734,7 @@ void PostCarMessage(CNetMsgHeader *m);
 
 #pragma inline_depth(0)     // CVec4::operator= (0x116A0) and FindFreeSlot stay calls here, as in the game
 // FUNCTION: 0x001020A0 ?SendCarPose@CNetPlayer@@
-// (Must stay: GetRec's results are used in place, and the message's address is worked out at each use and named only
+// (Must stay: GetSpin's results are used in place, and the message's address is worked out at each use and named only
 // after PackFull.)
 // Tells this player where the local player's car is: when the shared clock runs, this player is in the game and it is his
 // turn, packs the car's state into the 0x30-byte message at +0x6F8 (PackFull). While our car is a wreck and the bandwidth
@@ -1757,7 +1757,7 @@ void CNetPlayer::SendCarPose()
     CVec4 velocity;
     velocity.v = ((const CVec4 *)&car->m_velocityX)->v;
     CVec4 spin;
-    spin = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)car)->GetRec();
+    spin = *(const CVec4 *)&(const SVectorWords &)((SSpinningBody *)car)->GetSpin();
     unsigned sendStamp = stamp;
     if ((unsigned short)sendStamp == 0xffff)
         sendStamp = 0;
@@ -1806,7 +1806,7 @@ void CNetPlayer::SendCarPose()
             if (wreck->m_racerSlot != session->FindFreeSlot())
                 continue;
             velocity.v = ((const CVec4 *)&wreck->m_velocityX)->v;
-            spin = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)wreck)->GetRec();
+            spin = *(const CVec4 *)&(const SVectorWords &)((SSpinningBody *)wreck)->GetSpin();
             int matrix = (int)wreck->m_matrix;
             unsigned char driver = wreck->m_driver;
             if (count >= cap)
@@ -1819,13 +1819,13 @@ void CNetPlayer::SendCarPose()
                 CVec4 trailerVelocity;
                 trailerVelocity.v = ((const CVec4 *)&trailer->m_velocityX)->v;
                 CVec4 trailerSpin;
-                trailerSpin = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)trailer)->GetRec();
+                trailerSpin = *(const CVec4 *)&(const SVectorWords &)((SSpinningBody *)trailer)->GetSpin();
                 if (count + 1 >= cap)
                     break;
-                msg->Push((const SRec16 *)&trailerVelocity, (const SRec16 *)&trailerSpin, trailer->m_driver, (int)trailer->m_matrix);
+                msg->Push((const SVectorWords *)&trailerVelocity, (const SVectorWords *)&trailerSpin, trailer->m_driver, (int)trailer->m_matrix);
                 count++;
             }
-            msg->Push((const SRec16 *)&velocity, (const SRec16 *)&spin, driver, matrix);
+            msg->Push((const SVectorWords *)&velocity, (const SVectorWords *)&spin, driver, matrix);
             count++;
         }
         PostCarMessage((CNetMsgHeader *)msg);
@@ -1927,7 +1927,7 @@ char *CB3NetworkPlayer::GetName()
 }
 
 // The type 9 message (CNetPlayer::m_peersMsg), which carries m_peerIds and m_peerStates; the receiver's name for it is
-// CNetMsgNATData (netmsgpeers.cpp).
+// CNetMsgPeers (netmsgpeers.cpp).
 struct SPlayerListMsg : CNetMsgHeader
 {
     int ids[8];             // +0x10
@@ -2608,9 +2608,9 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
     msg->stamp = extra;
 }
 
-// FUNCTION: 0x00103f50 ?Push@SCarMsgPoses@@QAEXPBUSRec16@@0EH@Z
+// FUNCTION: 0x00103f50 ?Push@SCarMsgPoses@@QAEXPBUSVectorWords@@0EH@Z
 // Adds a car's pose unless the message has 24 already (this in ESI).
-void SCarMsgPoses::Push(const SRec16 *velocity, const SRec16 *spin, unsigned char driver, int matrix)
+void SCarMsgPoses::Push(const SVectorWords *velocity, const SVectorWords *spin, unsigned char driver, int matrix)
 {
     CONV_STACK(driver);
     CONV_STACK(matrix);

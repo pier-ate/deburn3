@@ -71,7 +71,7 @@ static __forceinline void CrashStartCall(CB3CrashActionDirector *director, void 
 {
     StartCrashOfRaceCar(director, (CSlotCar *)car, slot, pair, crashInfo);
 }
-// 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
+// 0x00061FC0 (one stack argument, ret 4; src/frontend/raceresults.cpp).
 void __stdcall OnRaceFinished(const void *request);
 #define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared when a crash event starts)
 #include "core/vec4init.h"

@@ -199,7 +199,7 @@ struct CFrontEndShared
     void          *m_screen;            // +0x1F0 the current screen
     int            m_setupStage;        // +0x1F4 1, then 0x17 (as CGraphicsManager's); no reader found
     CFeStringPool  m_strings;           // +0x1F8
-    bool           m_carSlotsWait;      // +0x19FC the loading screen is up but its picture is not read yet (screens/loadingscreen.cpp)
+    bool           m_loadPictureWait;      // +0x19FC the loading screen is up but its picture is not read yet (screens/loadingscreen.cpp)
     bool           m_loading;           // +0x19FD something is being loaded: the next Update clears it, and opens the loading screen if no other screen is up
     bool           m_inGameMenu;        // +0x19FE a menu is open during a race
     bool           m_startFlag;         // +0x19FF the `flag` of FeStartScreenForward / Back

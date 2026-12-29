@@ -1,4 +1,4 @@
-// esc186: the real body of InvertRigid 0x40AE0 (MATCH in src/render/water.cpp; keep in step).
+// esc186: the real body of InvertRigid 0x40AE0 (MATCH in src/render/viewrender.cpp; keep in step).
 // The game's 0x40AE0 is a leaf (inline asm, no calls): an opaque g_fp() stand-in told its callers it may
 // write every global (standinaudit --leaf LEAF-OPAQUE).
 #pragma once

@@ -70,7 +70,7 @@ struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner, vtable 0x3AC188)
-void __stdcall OnRaceFinished(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
+void __stdcall OnRaceFinished(const void *request);                   // 0x00061FC0 (frontend/raceresults.cpp)
 
 static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;    // the number of kMenuStateEventFinished (frontend/menustates.h)
 

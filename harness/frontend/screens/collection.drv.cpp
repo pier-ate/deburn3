@@ -125,7 +125,7 @@ CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_spritePool.m_layers, (void *)&krSecondCaptionY,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
+void *volatile g_escapeBD180[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_spritePool.m_layers, (void *)&krCarsVisibleHeight,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
@@ -267,7 +267,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     g_ac03cFp();
     this->pos = *pos;
 }
-void *volatile g_ac03cEscape2[] = { (void *)&krIconHelpFontHeightPixels, (void *)&krMenuPromptRightEdgeOnScreen, &g_frontEndShared.m_spritePool };
+void *volatile g_ac03cEscape2[] = { (void *)&krCarNameTextSize, (void *)&krMenuPromptRightEdgeOnScreen, &g_frontEndShared.m_spritePool };
 // Callees of 0xBDA90 CB3CarouselComponent::Release (p382), compiled in via carousel.cpp.
 void CGt2dFrame::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
 void CFeSpritePool::Free(int layer, void *mem) { g_sink[21] = (int)mem + layer; g_clob(); }

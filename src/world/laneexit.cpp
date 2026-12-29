@@ -28,7 +28,7 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorymanagerxbox.h"
 #include "game/gameobj.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/entitytable.h"
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)

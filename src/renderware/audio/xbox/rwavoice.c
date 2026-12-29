@@ -146,7 +146,7 @@ static RwaAttribute voiceSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceSetWave, rwaUUIDTypePointer, VoiceAttrSetWave),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetPan, rwaUUIDTypeReal, VoiceAttrSetPan),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetSendLevel, rwaUUIDTypeReal, VoiceAttrSetReverbLevel),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetOutput, rwaUUIDTypePointer, VoiceAttrSetMixLevels),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetMixLevels, rwaUUIDTypePointer, VoiceAttrSetMixLevels),
 };
 
 // GLOBAL: 0x003C3B00
@@ -177,7 +177,7 @@ static RwaAttribute voiceGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeReal, VoiceAttrGetPan),
     RWAATTRIBUTEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool, VoiceAttrGet2D),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeReal, VoiceAttrGetReverbLevel),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer, VoiceAttrGetMixLevels),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetMixLevels, rwaUUIDTypePointer, VoiceAttrGetMixLevels),
 };
 
 /* the outputs of a mix description (RwaMixEntry.output) as DirectSound's mix bins; 0 is no output, and the last, 30, is DSMIXBIN_FXSEND_19 */

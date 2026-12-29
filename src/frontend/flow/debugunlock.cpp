@@ -37,7 +37,7 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         g_screenMgr.m_myBurnoutDevelopment.m_startPos = 0;
         g_screenMgr.m_myBurnoutDevelopment.m_target = 0;
-        g_screenMgr.m_myBurnoutDevelopment.m_goal = 0;
+        g_screenMgr.m_myBurnoutDevelopment.m_signature = 0;
         g_screenMgr.m_myBurnoutDevelopment.Activate();
         break;
 

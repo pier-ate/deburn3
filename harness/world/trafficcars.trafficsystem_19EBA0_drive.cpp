@@ -5,7 +5,7 @@
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
 #include "traffic/trafficcar.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 
 static void (*volatile g_fp)();
 static volatile int g_dsink, g_dsink2, g_dsink3, g_dsink4, g_dsink5, g_dsink6, g_dsink7;

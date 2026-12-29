@@ -46,8 +46,8 @@ void CB3FrontEnd::CloseMovie()
     g_ssClob();
     p[0x61] = ((char *)this)[0x235];
 }
-// 0x152E0 CB3FrontEnd::StopMovie: this on the stack.
-void CB3FrontEnd::StopMovie()
+// 0x152E0 CB3FrontEnd::StopMovieSound: this on the stack.
+void CB3FrontEnd::StopMovieSound()
 {
     CONV_STACK_THIS();
     g_ssClob();

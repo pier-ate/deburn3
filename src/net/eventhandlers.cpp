@@ -27,7 +27,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "fx/fxtypes.h"
 #include "world/eventmarkers.h"         // PICKUP_
 #include "game/gamemodes.h"             // ONLINETYPE_

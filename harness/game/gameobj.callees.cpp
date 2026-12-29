@@ -15,7 +15,7 @@
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "core/valuedb.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "game/memoryblock.h"
 #include "assets/progressiondata.h"
 #include "ai/aituning.h"
@@ -271,5 +271,5 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     return g_cS[21];
 }
 // RenderWare (outside LTCG, cdecl): distinct opaque stubs.
-void RwObjectRelease(int obj) { CONV_STACK(obj); g_cS[29] = obj; g_cOp(); }
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *obj) { CONV_STACK(obj); g_cS[29] = (int)obj; g_cOp(); return (RwCamera *)g_cS[29]; }
 void RwCameraSetup(int gm, int a, int b) { CONV_STACK(gm); CONV_STACK(a); CONV_STACK(b); g_cS[11] = gm + a * 2 + b * 4; g_cOp(); g_cOp(); }

@@ -336,7 +336,7 @@ unsigned char CTrafficJunction::NextCar(int lane, bool side)
                 goto next;
             int i = 0;
             do {
-                UpdateLaneLink((CPathLanes *)GetTrafficPath(car->path), i, car);
+                UpdateLaneLink((CTrafficPath *)GetTrafficPath(car->path), i, car);
                 if (car->m_flags & CARFLAG_PENDING_LINK)
                     break;
                 i++;

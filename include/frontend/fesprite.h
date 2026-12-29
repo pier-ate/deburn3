@@ -7,7 +7,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 
 // 0x1C1610: frees a root/clip node (node=EAX) back to its own layer's pool.
-void FeFreeRootSprite(CFeSpriteDef *node);
+void FeFreeNode(CFeSpriteDef *node);
 
 // The front end's texture dictionary (Data/Frontend.txd), at g_frontEnd+0x1C8.
 struct CTexDict;

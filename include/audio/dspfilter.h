@@ -67,8 +67,8 @@ inline int CDspFilter::ToFixed(float x)
 // (0x18), as in the XDK's dsstdfx.h; from 0x1C on a filter has its own parameters.
 struct SDspParam
 {
-    int   mode;                         // which effect: 1 or 2, SDspFilterSlot::m_index
-    int   id;                           // offset of the value in the effect's memory, in bytes
+    int   effect;                         // which effect: 1 or 2, SDspFilterSlot::m_index
+    int   offset;                           // offset of the value in the effect's memory, in bytes
     void *data;                         // points at the value
     int   size;                         // 4
 };

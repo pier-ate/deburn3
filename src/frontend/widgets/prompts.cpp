@@ -106,8 +106,8 @@ void CB3PromptsComponent::Init()
     d[3] = 0;
     c[4] = 0;
     d[4] = 0;
-    m_flagBoxText = 0;
-    m_flagBox = 0;
+    m_dpadText = 0;
+    m_dpad = 0;
 }
 
 // FUNCTION: 0x000d3f30 ?AddHint@CB3PromptsComponent@@QAEXHHM@Z
@@ -144,26 +144,8 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float place)
     m_buttons[slot]->SetupButton(&buttonPos, &buttonPivot, slot);
 }
 
-// FeFree with the layer table g_frontEndShared.m_spritePool.m_layers (0x557A4C) indexed by byte offset.
-static __forceinline void FreeSpriteLayer(void *mem, int layer)
-{
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)&g_frontEndShared.m_spritePool.m_layers->blocks + layer * sizeof(CFeHeapLayer));
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
-
-// The free with the layer given as a byte offset into the layer table. Release needs this form.
+// FeFree with the layer given as a byte offset into the table g_frontEndShared.m_spritePool.m_layers (0x557A4C). Release needs
+// this form.
 static __forceinline void FreeSpriteAtOffset(void *mem, int off)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -175,25 +157,6 @@ static __forceinline void FreeSpriteAtOffset(void *mem, int off)
         block->prev = 0;
     } else {
         list->used = block->next ? block->next : 0;     // ONLY-MATCHING: the test changes nothing
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
-
-// The same free with the layer's list formed before the block.
-static __forceinline void FreeSpriteInLayer(int layer, void *mem)
-{
-    CFeBlockList *list = &g_frontEndShared.m_spritePool.m_layers[layer].blocks;
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -327,9 +290,9 @@ void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 }
 
 // FUNCTION: 0x000d45e0
-// Adds the prompt with the direction pad: four small arrows (the bits of m_flagBoxFlags, PADARROW_, say which light
+// Adds the prompt with the direction pad: four small arrows (the bits of m_dpadArrows, PADARROW_, say which light
 // up) and the text 21 to the right of their middle. They stand in the middle of the bar or, with `rightOfMiddle`, beside it.
-void CB3PromptsComponent::AddFlagBoxHint(int textId, bool rightOfMiddle)
+void CB3PromptsComponent::AddDpadHint(int textId, bool rightOfMiddle)
 {
     int layer = m_layer;
     int texDictId = g_frontEndShared.m_spritePool.m_rootNode;
@@ -339,27 +302,27 @@ void CB3PromptsComponent::AddFlagBoxHint(int textId, bool rightOfMiddle)
         anchorX = krMiddleHintMiddle;
     if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         anchorY = krHelpShift + krHiddenRowInsetY;
-    if (!m_flagBoxText)
-        m_flagBoxText = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
+    if (!m_dpadText)
+        m_dpadText = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
-    m_flagBoxText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
-    if (!m_flagBox)
-        m_flagBox = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
+    m_dpadText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    if (!m_dpad)
+        m_dpad = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
     CVec2 boxPivot(0.5f, 0.5f);
     CVec2 boxAnchor(anchorX, anchorY);
-    m_flagBox->SetupFlagBox(&boxAnchor, &boxPivot, m_flagBoxFlags);
+    m_dpad->SetupDirectionPad(&boxAnchor, &boxPivot, m_dpadArrows);
 }
 
-// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and AddFlagBoxHint (0xD45E0).
+// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and AddDpadHint (0xD45E0).
 static __forceinline void PromptsAddHint(CB3PromptsComponent *w, int textId, int slot, float place)
 {
     w->AddHint(textId, slot, place);
 }
 static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, bool rightOfMiddle)
 {
-    w->AddFlagBoxHint(textId, rightOfMiddle);
+    w->AddDpadHint(textId, rightOfMiddle);
 }
 
 // FUNCTION: 0x000d4700 ?Prepare@CB3PromptsComponent@@QAE_N_KH@Z
@@ -374,7 +337,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
     m_active = true;
     m_0B = false;
     m_prompts = promptFlags;
-    m_flagBoxFlags = arrows;
+    m_dpadArrows = arrows;
     m_hidden = false;
     float fadeAlpha;
     switch (g_frontEndShared.m_phase) {
@@ -503,32 +466,11 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
 }
 
 
-// A hint slot takes part in the layout when it has a button sprite and its text sprite is not above 416.
-static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
-{
-    if (!w->m_buttons[slot])
-        return false;
-    return !(416.0f > w->m_texts[slot]->pos.y);
-}
-static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
-{
-    int j = i - 1;
-    while (j >= 0 && !HintVisible(w, kHintOrder[j]))
-        j--;
-    return j;
-}
 // The sound of a new message, invitation or friend request. Must stay a wrapper: a direct call from UpdateFrame (0xD5180)
 // changes the registers of FindSound (0x1C9E50).
 static __forceinline void PromptsNotifyCue()
 {
     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_MAILGOT, 0.5f, 1.0f, false, 0.0f);
-}
-static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
-{
-    int j = i + 1;
-    while (j < 11 && !HintVisible(w, kHintOrder[j]))
-        j++;
-    return j;
 }
 
 // The slot's text sprite, read from the slot again at each use (FitTexts).
@@ -596,9 +538,9 @@ void CB3PromptsComponent::FitTexts()
             if (m_notifyIcon
                 && m_notifyIcon->pos.x > hint->pos.x) {
                 limit = m_notifyIcon->pos.x - hint->pos.x - 5.0f;
-            } else if (j < 11 && m_flagBox && krHintPlaces[e] > 0.5f
-                       && m_flagBox->pos.x > hint->pos.x) {
-                limit = m_flagBox->pos.x - hint->pos.x - 5.0f;
+            } else if (j < 11 && m_dpad && krHintPlaces[e] > 0.5f
+                       && m_dpad->pos.x > hint->pos.x) {
+                limit = m_dpad->pos.x - hint->pos.x - 5.0f;
             } else {
                 // no visible hint after this one leaves j at 11
                 for (j = i + 1; j < 11; j++) {
@@ -626,9 +568,9 @@ void CB3PromptsComponent::FitTexts()
                     break;
             }
             // the limit must be worked out in each arm
-            if (m_flagBox && j >= 0 && 0.5f >= krHintPlaces[e]
-                && EndsBeyond(hint, m_flagBoxText)) {
-                limit = RightEdgeGap(hint, m_flagBoxText);
+            if (m_dpad && j >= 0 && 0.5f >= krHintPlaces[e]
+                && EndsBeyond(hint, m_dpadText)) {
+                limit = RightEdgeGap(hint, m_dpadText);
             } else {
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
@@ -774,9 +716,9 @@ void CB3PromptsComponent::UpdateFrame(int arg)
             SlideHint(m_upperButtons[(int)i], y);
         }
     }
-    if (m_flagBoxText) {
-        SlideHint(m_flagBoxText, y);
-        SlideHint(m_flagBox, y);
+    if (m_dpadText) {
+        SlideHint(m_dpadText, y);
+        SlideHint(m_dpad, y);
     }
     if (m_notifyIcon)
         SlideHint(m_notifyIcon, y);
@@ -813,7 +755,7 @@ void CB3PromptsComponent::Release()
             i++;
         } while (i < 5);
     }
-    a = &m_flagBoxText;                         // then m_flagBox and m_notifyIcon
+    a = &m_dpadText;                         // then m_dpad and m_notifyIcon
     if (a[0]) {
         FreeSpriteAtOffset(a[0], layer * sizeof(CFeHeapLayer));
         a[0] = 0;

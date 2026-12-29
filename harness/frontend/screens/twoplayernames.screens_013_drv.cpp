@@ -19,12 +19,12 @@
 void *volatile g_n13Escape[] = { &g_frontEndShared.m_strings.m_next, g_playerNames };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 static volatile float g_n13F[4];
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
     g_onlSink[3] = (int)header;
-    g_onlSink[11] = header->numRows;
+    g_onlSink[11] = header->count;
     g_n13F[0] = centreX;
     XmmBusy1();
     g_n13F[1] = centreX;

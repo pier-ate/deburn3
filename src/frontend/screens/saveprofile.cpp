@@ -38,7 +38,7 @@
 #include "game/memoryblock.h"
 #include "game/b3game.h"
 #include "game/input.h"
-#include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
+#include "frontend/raceresults.h"               // FeStartScreenForward (0x63A80)
 #include "frontend/online/signin.h"                     // FeStartScreenBack (0x63B00)
 #include "audio/soundmgr.h"
 
@@ -153,13 +153,13 @@ void CB3MyBurnoutProfileSavePage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            g_widgetMgr.m_onScreenKeyboard.SelectShift();
+            g_widgetMgr.m_onScreenKeyboard.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
+            g_widgetMgr.m_onScreenKeyboard.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -171,7 +171,7 @@ void CB3MyBurnoutProfileSavePage::Update()
                 hit = p->menu.rep[kMenuBlack].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
-                g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
+                g_widgetMgr.m_onScreenKeyboard.PressSymbols();
                 return;
             }
         }
@@ -183,7 +183,7 @@ void CB3MyBurnoutProfileSavePage::Update()
                 hit = p->menu.rep[kMenuWhite].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
-                g_widgetMgr.m_onScreenKeyboard.SelectAccents();
+                g_widgetMgr.m_onScreenKeyboard.PressAccents();
                 return;
             }
         }

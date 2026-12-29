@@ -34,7 +34,7 @@ const float krLockIconHeight = 14.0f;
 #include "cg1/wstring.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/xnetlink.h"
-#include "frontend/loadscreen.h"          // FormatWithText (0x62B00)
+#include "frontend/raceresults.h"         // FormatWithText (0x62B00)
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "camera/tracktables.h"
@@ -189,7 +189,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *gameName, int roomId, const char
             button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].second]];
         g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_TEXT, prompt, button1, button2, ANSWER_NONE, false);
         g_netSession.m_lobby.SelectRoom(roomId);
-        g_menuFlow.m_onlineLoginToLobby.m_message = roomId;
+        g_menuFlow.m_onlineLoginToLobby.m_lobbyId = roomId;
         return true;
     }
     // Empty lists, and the request for the games.
@@ -203,10 +203,10 @@ bool CB3OnlineJoinGamePage::Prepare(const char *gameName, int roomId, const char
     m_wantedGameId = -1;
     m_count = 0;
     m_numShown = 0;
-    // The two tables are contiguous: nine entries of the game list (m_listA), then nine of the second (m_listB).
-    SOnlineListEntry1 *list = m_listA;
+    // The two tables are contiguous: nine entries of the game list (m_received), then nine of the second (m_shown).
+    SListedGame *list = m_received;
     for (int n = 0; n < ROWS; n++) {
-        SOnlineListEntry1 &shown = list[n + ROWS];
+        SListedGame &shown = list[n + ROWS];
         shown.m_gameId = 0;
         sprintf(shown.name, "");
         shown.id = 0;
@@ -216,7 +216,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *gameName, int roomId, const char
         shown.m_maxPlayers = 0;
         shown.m_flags = 0;
         shown.m_carClass = -1;
-        SOnlineListEntry1 &found = list[n];
+        SListedGame &found = list[n];
         (&shown - 9)->m_gameId = 0;     // found.m_gameId; must be reached from shown
         sprintf(found.name, "");
         found.m_numPlayers = -1;
@@ -297,7 +297,7 @@ bool OnlineListGameCb(const char *name, int id, int trackLo, int rank, int gameM
         rank = ownRank - rank;
     else
         rank = rank - ownRank;
-    SOnlineListEntry1 *list = screen->m_listA;
+    SListedGame *list = screen->m_received;
     list[screen->m_count].valid = 1;
     switch (rankLimit) {
     case RANKLIMIT_1000:
@@ -358,10 +358,10 @@ bool OnlineListGameCb(const char *name, int id, int trackLo, int rank, int gameM
 // this one.
 int CB3OnlineJoinGamePage::IsEntryJoinable(int index)
 {
-    if (m_listB[index].m_numPlayers < m_listB[index].m_maxPlayers && (m_listB[index].m_flags & 5) == 0 && m_listB[index].valid) {
-        if ((m_listB[index].m_flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50)
+    if (m_shown[index].m_numPlayers < m_shown[index].m_maxPlayers && (m_shown[index].m_flags & 5) == 0 && m_shown[index].valid) {
+        if ((m_shown[index].m_flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50)
             return 1;
-        if ((m_listB[index].m_flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50)
+        if ((m_shown[index].m_flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50)
             return 1;
     }
     return 0;
@@ -378,8 +378,8 @@ static __forceinline void SetScroll(CFeListPos *scroll, short pos, short count)
 // a reference to the entry.
 static __forceinline int EntryJoinable(const CB3OnlineJoinGamePage *s, int index)
 {
-    if (s->m_listB[index].m_numPlayers < s->m_listB[index].m_maxPlayers && (s->m_listB[index].m_flags & 5) == 0 && s->m_listB[index].valid) {
-        if (((s->m_listB[index].m_flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((s->m_listB[index].m_flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
+    if (s->m_shown[index].m_numPlayers < s->m_shown[index].m_maxPlayers && (s->m_shown[index].m_flags & 5) == 0 && s->m_shown[index].valid) {
+        if (((s->m_shown[index].m_flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((s->m_shown[index].m_flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
             return 1;
     }
     return 0;
@@ -478,7 +478,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
             ListPrompt(HINT_BACK | HINT_FRIENDS, 0);
         }
         for (int n = 0; n < ROWS; n++) {
-            SOnlineListEntry1 &found = m_listA[n];
+            SListedGame &found = m_received[n];
             found.m_gameId = 0;
             sprintf(found.name, "0");
             found.id = 0;
@@ -522,16 +522,16 @@ bool CB3OnlineJoinGamePage::UpdateList()
     m_numShown = m_count;
     int i = 0;
     for (; i < m_count; i++) {
-        m_listB[i] = m_listA[i];
-        SetRowIcon((m_listB[i].m_flags & GAMEFLAG_PASSWORD) == GAMEFLAG_PASSWORD, i);
-        Utf8ToUnicode(m_listB[i].name, m_nameTexts[i + 1], 0x20);
+        m_shown[i] = m_received[i];
+        SetRowIcon((m_shown[i].m_flags & GAMEFLAG_PASSWORD) == GAMEFLAG_PASSWORD, i);
+        Utf8ToUnicode(m_shown[i].name, m_nameTexts[i + 1], 0x20);
         if ((char)IsEntryJoinable(i))
             m_labels[i + 1][COL_NAME].colour = g_frontEndShared.colour;
         else
             m_labels[i + 1][COL_NAME].colour = g_frontEndShared.m_dimmed;
-        SetRowMode(i, m_listB[i].m_gameMode);
-        UpdateListSetRowCarClass(this, i, m_listB[i].m_carClass);
-        SetRowCount(m_listB[i].m_numPlayers, i, m_listB[i].m_maxPlayers);
+        SetRowMode(i, m_shown[i].m_gameMode);
+        UpdateListSetRowCarClass(this, i, m_shown[i].m_carClass);
+        SetRowCount(m_shown[i].m_numPlayers, i, m_shown[i].m_maxPlayers);
     }
     for (; i < ROWS; i++) {
         m_cells[i + 1][COL_LOCK].draw = 0;
@@ -605,7 +605,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
         }
         ListPrompt(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     }
-    unsigned char flags = m_listB[m_cursor.pos].m_flags;
+    unsigned char flags = m_shown[m_cursor.pos].m_flags;
     if (((flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
         g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_RETRIEVING_GAMES], false, true, 80.0f);
     else
@@ -620,10 +620,10 @@ bool CB3OnlineJoinGamePage::JoinEntry(int index)
 {
     if (index >= m_count)
         return false;
-    m_trackId = m_listB[index].id;
-    m_joinGameId = m_listB[index].m_gameId;
-    m_joinMode = m_listB[index].m_gameMode;
-    const char *src = m_listB[index].name;
+    m_trackId = m_shown[index].id;
+    m_joinGameId = m_shown[index].m_gameId;
+    m_joinMode = m_shown[index].m_gameMode;
+    const char *src = m_shown[index].name;
     char *dst = m_joinName;
     char c;
     do {
@@ -633,12 +633,12 @@ bool CB3OnlineJoinGamePage::JoinEntry(int index)
     } while (c);
     g_netSession.ClearAllPlayers();
     SLobbyRequest request;
-    request.gameId = m_listB[index].m_gameId;
+    request.gameId = m_shown[index].m_gameId;
     g_netSession.SetGameID(m_joinGameId);
     request.carIdLow = g_onlineCarId;
     request.carIdHigh = g_onlineCarIdHi;
-    request.c = 0;
-    request.name = m_listB[index].name;
+    request.flagsAndColour = 0;
+    request.name = m_shown[index].name;
     request.password = m_password;
     request.playersCallback = NetSessionLobbyCallbackA;
     request.userA = &g_netSession;
@@ -704,7 +704,7 @@ void CB3OnlineJoinGamePage::Update()
                 unsigned short idx = m_cursor.pos;
                 if ((char)IsEntryJoinable(idx)) {
                     m_password[0] = 0;
-                    if (m_listB[idx].m_flags & GAMEFLAG_PASSWORD) {
+                    if (m_shown[idx].m_flags & GAMEFLAG_PASSWORD) {
                         m_state = STATE_PASSWORD;
                         g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
                         g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
@@ -789,7 +789,7 @@ void CB3OnlineJoinGamePage::Update()
         }
         BrowseSfxVertical();
         {
-            unsigned char flags = m_listA[cursor->pos].m_flags;
+            unsigned char flags = m_received[cursor->pos].m_flags;
             if (((flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
                 g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_RETRIEVING_GAMES], false, true, 80.0f);
             else if (g_graphicsManager.m_pal50)
@@ -879,7 +879,7 @@ void CB3OnlineJoinGamePage::Update()
             g_netSession.SetGameID(id);
             request.carIdLow = g_onlineCarId;
             request.carIdHigh = g_onlineCarIdHi;
-            request.c = 0;
+            request.flagsAndColour = 0;
             request.name = m_wantedGameName;
             request.password = m_password;
             request.playersCallback = NetSessionLobbyCallbackA;
@@ -998,12 +998,12 @@ void CB3OnlineJoinGamePage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            dlg.SelectShift();
+            dlg.PressShift();
             BrowseSfxKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
-            dlg.SelectCapsLock();
+            dlg.PressCapsLock();
             BrowseSfxKbSelect();
             return;
         }
@@ -1015,7 +1015,7 @@ void CB3OnlineJoinGamePage::Update()
             if (p)
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                dlg.SelectSymbols();
+                dlg.PressSymbols();
                 BrowseSfxKbSelect();
                 return;
             }
@@ -1028,7 +1028,7 @@ void CB3OnlineJoinGamePage::Update()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 BrowseSfxKbSelect();
-                dlg.SelectAccents();
+                dlg.PressAccents();
                 return;
             }
         }

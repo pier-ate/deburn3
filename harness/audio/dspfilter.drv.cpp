@@ -7,7 +7,7 @@
 #include "audio/sound3d.h"
 #include "core/random.h"
 
-extern int g_soundEngineTable2[];
+extern int g_soundFilterOutputs[];
 static void (*volatile g_fp)();
 static volatile int g_si;
 // SDspFilterSlot::Create 0x152800: the real body is built from src (esc469; was a stand-in here).

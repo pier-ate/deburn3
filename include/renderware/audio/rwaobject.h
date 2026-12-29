@@ -276,7 +276,7 @@ struct RwaObject {
 };                                      /* 0x28; the private data of the class follows */
 
 #define rwaOBJECTFLAGPINS      0x01     /* lists of pin connections behind the private data */
-#define rwaOBJECTFLAGUSERWORD  0x02     /* a word for the user behind the private data */
+#define rwaOBJECTFLAGREFCOUNT  0x02     /* a word for the user behind the private data */
 #define rwaOBJECTFLAG4         0x04     /* the stream engine gives it to its nodes; if the class has no heap yet, it gets a free list */
 #define rwaOBJECTFLAGMEMORYBEFORE 0x08  /* the address of the memory to free stands in front of the object; both R _rwaClassFreeObject */
 #define rwaOBJECTFLAGMEMORYBEHIND 0x10  /* it stands behind everything */
@@ -308,15 +308,15 @@ typedef struct RwaPins {
     RwaGetPin *getPins;                 /* +0x04 */
 } RwaPins;                              /* 0x08; the two arrays follow */
 
-/* what stands behind an object's private data: a word for the user (rwaOBJECTFLAGUSERWORD), then the pins (rwaOBJECTFLAGPINS) */
+/* what stands behind an object's private data: a word for the user (rwaOBJECTFLAGREFCOUNT), then the pins (rwaOBJECTFLAGPINS) */
 #define RwaObjectGetEnd(object)                                                                                          \
     ((object)->data ? (RwUInt8 *)(object)->data + RwaClassGetDataSize((object)->cls) : (RwUInt8 *)((object) + 1))
 #define RwaObjectGetPins(object)                                                                                         \
     ((object)->data                                                                                                      \
-         ? (((object)->flags & rwaOBJECTFLAGUSERWORD)                                                                    \
+         ? (((object)->flags & rwaOBJECTFLAGREFCOUNT)                                                                    \
                 ? (RwaPins *)((RwUInt8 *)(object)->data + RwaClassGetDataSize((object)->cls) + sizeof(RwUInt32))         \
                 : (RwaPins *)((RwUInt8 *)(object)->data + RwaClassGetDataSize((object)->cls)))                           \
-         : (((object)->flags & rwaOBJECTFLAGUSERWORD) ? (RwaPins *)((RwUInt32 *)((object) + 1) + 1)                      \
+         : (((object)->flags & rwaOBJECTFLAGREFCOUNT) ? (RwaPins *)((RwUInt32 *)((object) + 1) + 1)                      \
                                                       : (RwaPins *)((object) + 1)))
 
 /* gives the memory for an object, or NULL: the class's heap is used then */

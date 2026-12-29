@@ -196,7 +196,7 @@ void CNetSession::Construct()
     ((CNetMsgPairTable *)(self + 0x30D90))->Init((SNetMsgPair *)(self + 0x30A90), this, 8);
     m_connecting = false;
     m_30DCA = false;
-    m_phase = LOADSTEP_BEGIN;
+    m_prepareStep = LOADSTEP_BEGIN;
     m_lobby.RegisterServerDisconnectCallback((int)ConnectionDropped, (int)this);
     m_30DCC = false;
     m_30E08 = 0;
@@ -215,7 +215,7 @@ void CNetSession::Construct()
 bool CNetSession::Prepare(int online)
 {
     char *self = (char *)this;
-    switch (m_phase) {
+    switch (m_prepareStep) {
     case LOADSTEP_BEGIN:
         if ((char)online) {
             m_connecting = true;
@@ -224,14 +224,14 @@ bool CNetSession::Prepare(int online)
                 return false;
             if (linkStatus == XNETLINK_READY) {
                 m_link.m_connected = true;
-                m_phase = linkStatus;           // NETPREP_WAIT_LINK, the same number
+                m_prepareStep = linkStatus;           // NETPREP_WAIT_LINK, the same number
             } else {
                 m_connecting = false;
-                m_phase = LOADSTEP_BEGIN;
+                m_prepareStep = LOADSTEP_BEGIN;
                 return true;
             }
         } else {
-            m_phase = NETPREP_NO_LINK;
+            m_prepareStep = NETPREP_NO_LINK;
             return false;
         }
         // fall through
@@ -246,14 +246,14 @@ bool CNetSession::Prepare(int online)
             return false;
         m_connecting = false;
         if (linkStatus == XNETLINK_FAILED) {
-            m_phase = linkStatus;               // NETPREP_NO_LINK, the same number
+            m_prepareStep = linkStatus;               // NETPREP_NO_LINK, the same number
             return true;
         }
     }
         // fall through
     case NETPREP_NO_LINK:
         m_30E08 = 9;
-        m_phase = NETPREP_RESET;
+        m_prepareStep = NETPREP_RESET;
         // fall through
     default:
         m_sessionClock = 0.0f;
@@ -269,7 +269,7 @@ bool CNetSession::Prepare(int online)
         m_countFramesDropped = false;
         m_numResults = 0;
         m_launchHostId = -1;
-        m_phase = LOADSTEP_READY;
+        m_prepareStep = LOADSTEP_READY;
         return true;
     }
 }
@@ -325,7 +325,7 @@ static inline int NetLinkPoll(CXNetLink *link)
 void CNetSession::Update()
 {
     static const float kNetDefaultRange = 50.0f;        // 0x003B16B8; must be a name of the function, not of the file
-    if (m_phase != LOADSTEP_READY)
+    if (m_prepareStep != LOADSTEP_READY)
         return;
     VoipRefT *voip = g_netComms.m_voip;
     bool headset = false;
@@ -359,7 +359,7 @@ void CNetSession::Update()
     if (stamp == 0xFFFF)
         stamp = 0;
     m_lastUpdateClock = stamp;
-    if (m_state0 == LOADSTEP_READY)
+    if (m_managerStep == LOADSTEP_READY)
         ReceiveMessages();
     NetLinkPoll(&m_link);
     for (int i = 0; i < m_numPlayers; i++)
@@ -390,7 +390,7 @@ void CNetSession::Update()
 // FUNCTION: 0x000fc990
 void CNetSession::PostUpdate()
 {
-    if (m_phase == LOADSTEP_READY) {
+    if (m_prepareStep == LOADSTEP_READY) {
         for (int i = 0; i < m_numPlayers; i++) {
             if (m_players[i])
                 m_players[i]->SendCarPose();
@@ -398,7 +398,7 @@ void CNetSession::PostUpdate()
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xFFFF)
             clock = 0;
-        if (m_state0 == LOADSTEP_READY) {
+        if (m_managerStep == LOADSTEP_READY) {
             m_lastUpdateClock = clock;
             SendMessages();
         }
@@ -448,7 +448,7 @@ void CNetSession::Release()
         if (!m_natDataManager.Release()) {
             linkClosed = false;
         } else {
-            m_state0 = LOADSTEP_RELEASED;
+            m_managerStep = LOADSTEP_RELEASED;
             linkClosed = true;
         }
         SD3DWaitView *dev = (SD3DWaitView *)D3D__pDevice;
@@ -476,7 +476,7 @@ void CNetSession::Release()
     m_30E0C = 0;
     m_30E02 = false;
     m_30E03 = false;
-    m_phase = LOADSTEP_BEGIN;
+    m_prepareStep = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x000fcb30
@@ -822,7 +822,7 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
 // The online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?LeftGameCallback@@YA_NHPAUCNetSession@@@Z")
-// Two EA library functions with empty bodies, folded onto 0x20CD0 (app/paddriving.cpp).
+// Two EA library functions with empty bodies, folded onto 0x20CD0 (app/nullfunction.cpp).
 #pragma comment(linker, "/alternatename:?OnNetBlockFreed@@YAXPAX@Z=?NullFunction@@YAXXZ")
 #pragma comment(linker, "/alternatename:?LobbyEventTrace@@YAXPAULobbyApiRefT@@PBUSLobbyEvent@@@Z=?NullFunction@@YAXXZ")
 #endif

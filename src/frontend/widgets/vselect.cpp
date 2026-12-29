@@ -155,7 +155,7 @@ void CB3VSelectComponent::MoveBar(float t)
     ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, width, m_x, t, &g_frontEndShared.m_white);
 }
 
-// FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
+// FeFreeNode (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FreeRootInline(CGt2dFrame *node)
 {
     node->FreeChildren();
@@ -336,7 +336,7 @@ static __forceinline void SetPosX(CFeSpriteDef *s, float x)
 }
 
 // Centres the "NEW" on the left end of its line, whose sprite is nine entries before it.
-static __forceinline void C558PlaceTitle(CFeSpriteDef **title)
+static __forceinline void PlaceNewLineLabel(CFeSpriteDef **title)
 {
     CFeSpriteDef *t = title[0];
     if (t)
@@ -345,7 +345,7 @@ static __forceinline void C558PlaceTitle(CFeSpriteDef **title)
 
 // The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes. `fadeTitle` (StartSlide's
 // slide, not the screen's own) fades its "NEW" too.
-static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, int keep, bool fadeTitle, CVec2 &p)
+static __forceinline void SlideLinesOut(CB3VSelectComponent *w, const float &t, int keep, bool fadeTitle, CVec2 &p)
 {
     float u = t;
     if (w->m_shown >= 0) {
@@ -391,7 +391,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
                 else
                     p.x = x;
                 label->pos = p;
-                C558PlaceTitle(title);
+                PlaceNewLineLabel(title);
             }
             i++;
             title++;
@@ -434,7 +434,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         if (m_slidingOut) {
             float t = (krShowDuration - m_slideTime) / krShowDuration;
             int keep = m_keepSelected ? (int)m_list->pos : -1;
-            C558SlideOut(this, t, keep, true, tmp);
+            SlideLinesOut(this, t, keep, true, tmp);
             MoveBar(t);
             return;
         }
@@ -458,7 +458,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
                     else
                         pos.x = m_x - away * 320.0f;
                     label->pos = pos;
-                    C558PlaceTitle(&title);
+                    PlaceNewLineLabel(&title);
                     i++;
                 } while (i < m_list->count);
             }
@@ -489,7 +489,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
                 else
                     tmp.x = m_x - away * 320.0f - half;
                 label->pos = tmp;
-                C558PlaceTitle(&title);
+                PlaceNewLineLabel(&title);
                 i++;
             } while (i < m_list->count);
         }
@@ -538,7 +538,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
                         else
                             tmp.x = m_x;
                         label->pos = tmp;
-                        C558PlaceTitle(title);
+                        PlaceNewLineLabel(title);
                         i++;
                         title++;
                     } while (i < m_list->count);
@@ -566,7 +566,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     case CFrontEndShared::PHASE_BACK: {
         float progress = g_frontEndShared.m_progress;
         int keep = g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD ? (int)m_list->pos : -1;
-        C558SlideOut(this, progress, keep, false, tmp);
+        SlideLinesOut(this, progress, keep, false, tmp);
         MoveBar(progress);
         return;
     }

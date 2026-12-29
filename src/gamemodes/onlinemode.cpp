@@ -77,7 +77,7 @@ __declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_frameTimerMode, 
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-void __stdcall OnRaceFinished(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
+void __stdcall OnRaceFinished(const void *request);         // 0x00061FC0 (frontend/raceresults.cpp)
 #include "frontend/menustates.h"
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
@@ -538,8 +538,8 @@ bool UpdateRacing()
     return false;
 }
 struct SProfileRecord;
-void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
-void __stdcall FindNewAwards(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/raceresults.h)
+void __stdcall FindNewAwards(CFrontEndRequest *req);                        // 0x62470 (include/frontend/raceresults.h)
 struct SResultMsg;
 struct SResultRec;
 void PackResult(SResultMsg *m, const SResultRec *r);          // 0x102B80 (src/net/networkplayer.cpp)
@@ -700,9 +700,9 @@ bool UpdateSendResults()
             int a = track[0];
             int b = track[1];
             int v = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
-            if (g_frontEndRequest.m_dirty) {
+            if (g_frontEndRequest.m_creditPending) {
                 SProfileRecord *profile = g_profile;
-                g_frontEndRequest.m_dirty = false;
+                g_frontEndRequest.m_creditPending = false;
                 AddCrashDamage(v, profile, a, b);
                 ApplyProfile(profile);
                 FindNewAwards(&g_frontEndRequest);

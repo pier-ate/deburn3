@@ -42,7 +42,7 @@
 #include "vehicle/snapshotbuffer.h"     // g_session
 #include "world/entitymgr.h"            // g_worldTime
 #include "frontend/fetext.h"            // FormatMoney
-#include "frontend/loadscreen.h"        // FormatWithText
+#include "frontend/raceresults.h"       // FormatWithText
 #include "frontend/helpbar.h"
 #include "gamemodes/onlinemodeglobals.h" // g_localCrashScore
 #include "core/rdataconst.h"
@@ -111,7 +111,7 @@ static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *s
     ((int *)&t->m_textRest[1][i])[1] = r[3];
 }
 
-static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
+static __forceinline void ShowBanner(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
 
 // The tally's sprites go under `parent`; its own sprite is allocated on first use.
 static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
@@ -453,7 +453,7 @@ void CFeTallyObj::Init(CFeSpritePool *dict, int layerA, int layerB)
 }
 
 // Shows `text` as the banner (sprite m_bannerText), centred at the top; `style` picks the colours.
-static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
+static __forceinline void ShowBanner(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
     CVec2 pivot(kHalf, 0.0f);               // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);
@@ -472,26 +472,26 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
     case TALLYMODE_BANNER:
         t->FreeIcons();
         t->FreeTexts();
-        ShowPrompt(t, text, 1, &kTallyWhite);
+        ShowBanner(t, text, 1, &kTallyWhite);
         return;
     case TALLYMODE_BANNER_KEEP_ICONS:
         t->FreeTexts();
-        ShowPrompt(t, text, 4, &kTallyWhite);
+        ShowBanner(t, text, 4, &kTallyWhite);
         return;
     case TALLYMODE_GOLD:
         t->FreeIcons();
         t->FreeTexts();
-        ShowPrompt(t, text, 1, &kTallyWhite);
+        ShowBanner(t, text, 1, &kTallyWhite);
         return;
     case TALLYMODE_SILVER:
         t->FreeIcons();
         t->FreeTexts();
-        ShowPrompt(t, text, 2, &kTallyWhite);
+        ShowBanner(t, text, 2, &kTallyWhite);
         return;
     case TALLYMODE_BRONZE:
         t->FreeIcons();
         t->FreeTexts();
-        ShowPrompt(t, text, 3, &kTallyWhite);
+        ShowBanner(t, text, 3, &kTallyWhite);
         return;
     // the points
     case TALLYMODE_POINTS:
@@ -520,7 +520,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
         t->FreeTexts();
         t->FreeIcons();
         t->ShowIcon(parent, iconTexture);
-        ShowPrompt(t, text, 5, &g_hudManager.lightBlue);
+        ShowBanner(t, text, 5, &g_hudManager.lightBlue);
         return;
     case TALLYMODE_DROP:
         t->m_dropping = 1;

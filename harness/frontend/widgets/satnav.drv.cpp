@@ -121,9 +121,9 @@ void CB3FrontEnd::CloseMovie()
     p[0x61] = ((char *)this)[0x235];
 }
 // 0x152E0: this on the stack, ret 4.
-void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
+void CB3FrontEnd::StopMovieSound() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
 // 0x151D0: this=ESI (used twice after the call), returns AL.
-bool CB3FrontEnd::StreamReady()
+bool CB3FrontEnd::OpenMovieFile()
 {
     g_feClob();
     g_sink[0] = (int)this;
@@ -178,10 +178,10 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
 }
 // 0x1C0520 SUiPanel::Init: the real body, satnav.uipanel.cpp (i4w).
 SCrashEventPath g_crashEventPaths[4];
-SEventPath g_eventPaths[32];
+SLocationPath g_locationPaths[32];
 float g_trackOutlineSides[8];
 CCarSlots g_carSlots;
-void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_eventPaths };
+void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_locationPaths };
 static __declspec(noinline) void CallE1CA0(float t)
 {
     CVec4 al;

@@ -24,7 +24,7 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "game/b3game.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
@@ -32,7 +32,7 @@
 #include "track/series.h"
 #include "vehicle/snapshotbuffer.h"
 #include "render/graphicsmgr.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "frontend/randomunlock.h"
 #include "frontend/menuflow.h"
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64

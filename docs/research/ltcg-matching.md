@@ -750,7 +750,7 @@ fullscore.py had no FULL-MATCH row left, so a faithful harness only brings a fun
 2. 0x59D20 went below its ltcgfull score (49 -> 18, ltcgfull 26): left for source work.
 3. **Not on a function that is not FULL-BETTER**: hud/buttonprompt 0x51230 24 -> 91 with the real SetText (its stand-in is
    tuned to it). fullscore.py decides, not ptrescape.py alone.
-4. **The included TU can resolve other callees**: vehiclemodel + carstats.cpp moved 0x18DA00 19 -> 97. Score the
+4. **The included TU can resolve other callees**: vehiclemodel + carview.cpp moved 0x18DA00 19 -> 97. Score the
    whole TU (tuscore --cmp); rename unwanted functions away (`#define X X_unused` before the include, as in
    playercarphysics.math001.cpp) or copy the one leaf body.
 5. **One real body is not always enough**: worldtime 0x1A1E0 180 -> 205 with only IntToWStr real (ltcgfull 153).
@@ -1480,7 +1480,7 @@ facts, each from a 2 s `tools/progress.py --no-map <tu>.cpp` + `tools/tuscore.py
 
 Refactor: the two tally numbers at 0x004D4960 have ONE declaration now, include/game/twoplayerwins.h
 (`TeamCrashTally().m_numbers[i]`, the nested view f42d found); the stand-alone `extern int g_fe_4D4960[2]`
-(screens/twoplayermodeselect, C_vt_003AB500) and the raw `(char *)&g_game + 0x2D7C0` (C_vt_003AC12C, loadscreen.cpp) are gone.
+(screens/twoplayermodeselect, C_vt_003AB500) and the raw `(char *)&g_game + 0x2D7C0` (C_vt_003AC12C, raceresults.cpp) are gone.
 Every user compiles the same code as before (harness scores unchanged in the five TUs).
 
 ## f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28)

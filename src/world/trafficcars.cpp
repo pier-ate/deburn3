@@ -33,7 +33,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorymanagerxbox.h"
 #include "game/gameobj.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 #include "vehicle/entitytable.h"
 #include "fx/effectsmanager.h"
 #include "game/racers.h"
@@ -56,7 +56,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "world/trafficaxle.h"
 #include "world/worldstream.h"
 #include "cg1/intersection.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include <stdlib.h>
 #include "core/vec4init.h"
 #include "world/trafficjunction.h"
@@ -307,7 +307,7 @@ static __forceinline void CrashBehindWreck(CRacer *racer, CB3TrafficVehicle *by)
 bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
 
 // ONLY-MATCHING: Advance has aligned locals, so it must call these two functions through wrappers.
-static __forceinline void CallUpdateLaneLink(CPathLanes *path, CTrafficCar *car)
+static __forceinline void CallUpdateLaneLink(CTrafficPath *path, CTrafficCar *car)
 {
     UpdateLaneLink(path, 3, car);
 }
@@ -409,7 +409,7 @@ bool CTrafficCar::Advance(bool scripted)
     CB3TrafficVehicle *driver = &g_trafficDrivers[driverIndex];
     if ((m_flags & CARFLAG_PASSED_POINT) && !(m_flags & CARFLAG_PENDING_LINK)) {
         if (!(driver->m_flags & TRAFFICFLAG_SPECIAL))
-            CallUpdateLaneLink((CPathLanes *)p, this);
+            CallUpdateLaneLink((CTrafficPath *)p, this);
         CallAttach(this, p, (driver->m_flags >> 2) & 1, scripted);    // TRAFFICFLAG_SPECIAL
     }
     return true;
@@ -1009,12 +1009,12 @@ void CTrafficCar::PassRoadNode(CTrafficPath *path, bool special, bool scripted)
 
 // FUNCTION: 0x001a0b00
 // If a turn starts 4 + `offset` points in front of the car, asks CarCheckLane whether to take it and marks the car.
-void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
+void UpdateLaneLink(CTrafficPath *path, int offset, CTrafficCar *car)
 {
     if (car->m_flags & CARFLAG_PENDING_LINK)
         return;
     for (int i = 0; i < path->numLanes; i++) {
-        const CLaneEntry *entry = &g_laneEntries[path->lane[i]];
+        const CLaneEntry *entry = &g_laneEntries[path->lanes[i]];
         if (entry->info->key == (int)car->pathParam + 4 + offset) {
             if (CarCheckLane(car, car->type, &car->exitSide, &car->lanesToExit, entry))
                 car->m_flags |= CARFLAG_PENDING_LINK;

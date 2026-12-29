@@ -29,7 +29,7 @@ char g_netSessionStorage[0x30E00];
 static void (*volatile g_statClob)(int);
 #include "cg1/online/lobbystubs.h"          // Tag*, LobbyApiRequest ... and the lobby virtuals
 char        *g_lobbyRecord;
-#include "eaonline/lobbyroom.h"
+#include "eaonline/lobbygame.h"
 LobbyApiGameT g_lobbyPlayInfo;          // 0x49F550 (p8x)
 void *volatile g_lobbyStateAddr[] = { &g_lobbyPlayInfo.uWhen, g_lobbyPlayInfo.aAuth, &g_lobbyPlayInfo.iCount, g_lobbyPlayInfo.aOpp, &g_lobbyRecord };
 // esc189: 0x158A60 / 0x157720 are leaves that write nothing: LEAF_CLOBBER, no opaque call.

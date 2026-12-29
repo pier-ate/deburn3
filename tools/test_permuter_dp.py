@@ -48,7 +48,7 @@ class T(unittest.TestCase):
         self.assertNotIn("struct C", out)
 
     def test_pointer_to_array_param_is_no_call(self):
-        # render/water 0x41480: `T (*q)[4]` made type_names think T was a function, so T got no typedef
+        # render/viewrender 0x41480: `T (*q)[4]` made type_names think T was a function, so T got no typedef
         hdr = "struct V { float x; };\nvoid Two(V (*q)[4], int w);\n"
         self.assertIn("typedef struct V V;", permuter_gen.type_names(hdr, ""))
 

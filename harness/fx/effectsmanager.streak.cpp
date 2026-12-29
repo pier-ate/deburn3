@@ -1,4 +1,4 @@
-// Stand-in for CParticleType::AddSegment (0x35C00): this=EAX, pos=EDX, nine more stack dwords, ret 0x24; realigns the stack.
+// Stand-in for CParticleType::AddParticle (0x35C00): this=EAX, pos=EDX, nine more stack dwords, ret 0x24; realigns the stack.
 // esc248 (from decompdecomp): the real body (copy of src/render/streaks.cpp), so its callers see the game's
 // leaf (size, clobbers).
 // h1b: the copy still had the pre-esc532 statement order (pos.y first, a memberwise colour copy), and LTCG then
@@ -7,7 +7,7 @@
 #include "fx/effectsmanager.h"
 #include "render/trails.h"
 #include "common/conv.h"
-bool CParticleType::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, float inner, float width,
+bool CParticleType::AddParticle(const CVec4 &pos, const CVec4 &colour, float segTime, float inner, float width,
                          float u, float v, float alpha, bool force, bool second)
 {
     CONV_STACK(colour); CONV_STACK(segTime); CONV_STACK(inner); CONV_STACK(width); CONV_STACK(u); CONV_STACK(v);

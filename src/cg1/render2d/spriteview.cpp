@@ -18,7 +18,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
-#include "app/racetask.h"               // HudBeginBatch / HudEndBatch
+#include "app/racetask.h"               // Begin2D / End2D
 #include "frontend/fecommon.h"
 #include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
@@ -53,8 +53,8 @@ static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
     v.w = (float)b[3];
     return v;
 }
-void HudEndBatch();
-void HudBeginBatch();
+void End2D();
+void Begin2D();
 
 // FUNCTION: 0x001c6020
 // Draw callback of a two-tone rectangle: ctx holds two RGBA byte colours; the left corner pair gets the
@@ -294,7 +294,7 @@ void CSpriteView::Render(int firstPool, int count)
     ((CGt2dScene *)this)->SaveRect();
     unsigned flags = LAYERFLAG_FIRST;
     int clip = 0;
-    HudBeginBatch();
+    Begin2D();
     CFeHeapLayer *rec = (CFeHeapLayer *)pools + firstPool;
     for (; count != 0; count--, rec++) {
         if (!(rec->mode & LAYERFLAG_HIDDEN) && rec->blocks.used) {
@@ -305,6 +305,6 @@ void CSpriteView::Render(int firstPool, int count)
     }
     if (g_2dBatchCount > 0)
         Flush2D();
-    HudEndBatch();
+    End2D();
 }
 extern int g_2dScissorMode;

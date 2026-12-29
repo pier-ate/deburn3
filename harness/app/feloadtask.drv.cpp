@@ -15,7 +15,7 @@
 #include "cg1/audioengine.h"
 #include "core/valuedb.h"
 #include "game/eventrequest.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/menuflow.h"
 #include "gamemodes/memorymanagerxbox.h"
 
@@ -191,7 +191,7 @@ void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_fro
 // 0x61B20 (request=EAX, a leaf).
 void ResetFrontEndRequest(CFrontEndRequest *request)
 {
-    request->m_dirty = false;
+    request->m_creditPending = false;
     g_fp();
 }
 // 0x5E6C0: this=ECX (pinned); returns true (esc374: the game leaves 1 in EAX).
@@ -231,7 +231,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     CB3FrontEnd *fe = &g_frontEnd;      // the slots through the loader's vtable
     fe->Render();
     fe->Construct();
-    g_sink = g_frontEnd.StreamReady();
+    g_sink = g_frontEnd.OpenMovieFile();
     fe->Update();
     {
         CRaceStage *task = (CRaceStage *)&g_frontEnd;
@@ -239,10 +239,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     }
     g_frontEnd.CloseMovie();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
-    g_sink = g_frontEnd.LoadMovie();    // 0x7891b: push &g_frontEnd; call; mov [ebx+0xd],al            // 0x14d89
+    g_sink = g_frontEnd.OpenMovieSound();    // 0x7891b: push &g_frontEnd; call; mov [ebx+0xd],al            // 0x14d89
     // 0x14bb6: push arg2; push arg1; push &g_menuFlow; xor edi,edi; call
     g_menuFlowSM.SetState(0x1234567812345678ui64, 0);
-    g_frontEnd.StopMovie();             // 0x64c7c: push edi; call (also 0x14d8f in Stop)
-    ((CB3FrontEnd *)g_feLoader_voice)->StopMovie();
+    g_frontEnd.StopMovieSound();             // 0x64c7c: push edi; call (also 0x14d8f in Stop)
+    ((CB3FrontEnd *)g_feLoader_voice)->StopMovieSound();
 }
 

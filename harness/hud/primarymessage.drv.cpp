@@ -65,7 +65,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     g_sink += *src;
     g_fp();
 }
-// 0x5AA60 CHudSprite::SetPromptText and 0x5C380 StrikeSpriteDraw: the real bodies, in awardmessage.settext.cpp (h8d).
+// 0x5AA60 CHudSprite::SetPromptText and 0x5C380 PromptDrawDissolving: the real bodies, in awardmessage.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
@@ -166,8 +166,8 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
     return r;
 }
 
-// 0x1585A0 IsBonusEvent (cdecl) and the mode link's vtable.
-bool IsBonusEvent(unsigned __int64 id) { g_sink = (int)id; g_fp(); return g_sink != 0; }
+// 0x1585A0 IsBeginnerEvent (cdecl) and the mode link's vtable.
+bool IsBeginnerEvent(unsigned __int64 id) { g_sink = (int)id; g_fp(); return g_sink != 0; }
 CB3HUDScore g_bar;
 static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)
 {
@@ -175,7 +175,7 @@ static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, 
     g_sink = g_bar.Prepare(flags, anchor, player, mask);
 }
 
-CStrikePip g_pip;
+CAwardIcon g_pip;
 
 CB3HUDPrimaryMessage g_strike;
 CB3HUDPrimaryMessage *volatile g_strikeV = &g_strike;

@@ -149,7 +149,7 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
 - `include/hud/screenlayout.h` (block H5) is shared by ~411 TUs; H1-H4 are not defined anywhere yet.
 - `include/hud/hudmath.h`: `Lerp`, `MinF`/`MaxF`, the `CVec2` component product → core. `MinInt`/
   `MaxInt` conflict with core `Min`/`Max` (forced inlining, operand order; rule 3).
-- `include/hud/racestate.h` (racers, player cars, splits) belongs to the race code.
+- `include/hud/playercars.h` (racers, player cars, splits) belongs to the race code.
 - `hudwidget.h` declares `g_currentMode`, `g_raceSub`, `g_game.IsShowingReplay()` (`0x17310`),
   which are `g_game` members (`b3game.h`'s `CStageBase` is really the polymorphic game mode with
   `owner` at `+0x1BC`; `0x4D521C` is `g_game.sub+0xC`). The `current && current->owner == &sub` test

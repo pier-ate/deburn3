@@ -129,24 +129,24 @@ void CB3MainMenuPage::Update()
 
 // Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
 // movie's number within its kind; "mode" below is the kind of Play, KIND_. The movies are numbered as EFeMovie
-// (app/feloader.h), kPlayArg3 holds the region (ERegion) that has the special event.
+// (app/feloader.h), kSpecialEventRegions holds the region (ERegion) that has the special event.
 // kPlayTextSep must be defined in this file: the compiler must see in Play that it is not empty.
-extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
-extern const int kPlayTextB[5] = { TEXT_COMPACT_UNLOCKED, TEXT_MUSCLE_UNLOCKED, TEXT_COUPE_UNLOCKED, TEXT_SPORTS_UNLOCKED, TEXT_SUPER_UNLOCKED };         // 0x0038FE84 mode 6: caption texts
-extern const int kPlayArg3[10] = { 1, 1, 1, 2, 2, 2, 0, 1, 0, 0 };              // 0x0038FE98 mode 3: the setup argument
-extern const int kPlayMovie3[10] =                                              // 0x0038FEC0 mode 3
+extern const int kSeriesFilms[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
+extern const int kSeriesTitles[5] = { TEXT_COMPACT_UNLOCKED, TEXT_MUSCLE_UNLOCKED, TEXT_COUPE_UNLOCKED, TEXT_SPORTS_UNLOCKED, TEXT_SUPER_UNLOCKED };         // 0x0038FE84 mode 6: caption texts
+extern const int kSpecialEventRegions[10] = { 1, 1, 1, 2, 2, 2, 0, 1, 0, 0 };              // 0x0038FE98 mode 3: the setup argument
+extern const int kSpecialEventFilms[10] =                                              // 0x0038FEC0 mode 3
     { 0x23, 0x23, 0x23, 0x25, 0x25, 0x25, 0x24, 0x23, 0x24, 0x24 };
-extern const int kPlayMovie4[10] =                                              // 0x0038FEE8 mode 4
+extern const int kPostcardFilms[10] =                                              // 0x0038FEE8 mode 4
     { 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F };
-extern const int kPlayMovie2[20] =                                              // 0x0038FF10 mode 2
+extern const int kSignatureFilms[20] =                                              // 0x0038FF10 mode 2
     { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
       0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43 };
-extern const int kPlayMovie1[4] = { 0x44, 0x45, 0x46, 0x47 };                   // 0x0038FF60 mode 1
-extern const int kPlayMovie5[10] =                                              // 0x0038FF70 mode 5
+extern const int kTrophyFilms[4] = { 0x44, 0x45, 0x46, 0x47 };                   // 0x0038FF60 mode 1
+extern const int kHeadlineFilms[10] =                                              // 0x0038FF70 mode 5
     { 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51 };
-extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };                         // 0x0038FF98 mode 8
-extern const int kPlayTextA[3] = { TEXT_NONE, TEXT_NONE, TEXT_CREDITS };                       // 0x0038FFA4 mode 8: title texts
-extern const int kPlayHelpA[3] = { TEXT_NOW_WIN_GOLD_AFTER_RACE_TOUR, TEXT_NOW_WIN_GOLD_AFTER_CRASH_TOUR, TEXT_NONE };                       // 0x0038FFB0 mode 8: help texts
+extern const int kUnlockedFilms[3] = { 0x20, 0x21, 0x22 };                         // 0x0038FF98 mode 8
+extern const int kUnlockedTitles[3] = { TEXT_NONE, TEXT_NONE, TEXT_CREDITS };                       // 0x0038FFA4 mode 8: title texts
+extern const int kUnlockedHelps[3] = { TEXT_NOW_WIN_GOLD_AFTER_RACE_TOUR, TEXT_NOW_WIN_GOLD_AFTER_CRASH_TOUR, TEXT_NONE };                       // 0x0038FFB0 mode 8: help texts
 // 0x0038FFBC mode 5: a run of spaces between the two texts
 extern const UTF16 kPlayTextSep[] = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0 };
 extern const int g_goalGroupTextIds[];           // 0x0039FB50 mode 1: title text
@@ -190,15 +190,15 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
     m_keepMusic = false;
     if (g_movieState != MOVIESTATE_CLOSED && g_movieState != MOVIESTATE_OPENING) {
         g_frontEnd.CloseMovie();
-        g_frontEnd.StopMovie();
+        g_frontEnd.StopMovieSound();
     }
     m_fadeTime = krEventMovieSeconds;
     int arg = movie;                    // must stand after the m_fadeTime store
     // The film, title, text at the bottom and time of the kind.
     switch (kind) {
     case KIND_SERIES:
-        textId = kPlayTextB[movie];
-        number = kPlayMovieB[movie];
+        textId = kSeriesTitles[movie];
+        number = kSeriesFilms[movie];
         m_fadeTime = krIntroMovieSeconds;
         show = false;
         break;
@@ -206,27 +206,27 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
         textId = TEXT_TAKEDOWN_TARGET_ACHIEVED;
         style = HEADING_ICON_4;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_goalGroupTextIds[movie]]);
-        number = kPlayMovie1[movie];
+        number = kTrophyFilms[movie];
         break;
     case KIND_SIGNATURE:
         textId = TEXT_SIGNATURE_TAKEDOWNS;
         style = HEADING_ICON_4;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_signatureTextIds[movie]]);
         m_fadeTime = krClassTakedownMovieTimeInSeconds;
-        number = kPlayMovie2[movie];
+        number = kSignatureFilms[movie];
         break;
     case KIND_SPECIAL_EVENT:
-        number = kPlayMovie3[movie];
+        number = kSpecialEventFilms[movie];
         textId = TEXT_NEW_SPECIAL_EVENT;
         style = HEADING_ICON_1;
-        arg = kPlayArg3[movie];
+        arg = kSpecialEventRegions[movie];
         m_fadeTime = krHeadlineMoviePlayTime;
         break;
     case KIND_POSTCARD:
         textId = TEXT_SPECIAL_EVENT_POSTCARD;
         style = HEADING_ICON_1;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_postcardTextIds[movie]]);
-        number = kPlayMovie4[movie];
+        number = kPostcardFilms[movie];
         break;
     case KIND_HEADLINE: {
         const UTF16 *name = g_textBank->strings[g_headlineTextIds[movie]];
@@ -241,7 +241,7 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
         WStrCat(dst, kPlayTextSep);
         WStrCat(dst, name);
         g_widgetMgr.m_helpBar.SetHelpOne(dst, 0, krPopupTop);
-        number = kPlayMovie5[movie];
+        number = kHeadlineFilms[movie];
         break;
     }
     // The films of the regions are 0x23 Europe, 0x24 USA, 0x25 Far East: the first two the other way round than ETrackRegion.
@@ -267,15 +267,15 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
         break;
     }
     case KIND_UNLOCKED_FILM:
-        textId = kPlayTextA[movie];
+        textId = kUnlockedTitles[movie];
         style = HEADING_PLAIN;
-        number = kPlayMovieA[movie];
+        number = kUnlockedFilms[movie];
         if (movie == 2) {
             m_keepMusic = true;
             m_fadeTime = -1.0f;
             show = false;
         } else if (!canSkip) {
-            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kUnlockedHelps[movie]], 0, 80.0f);
         }
         break;
     }

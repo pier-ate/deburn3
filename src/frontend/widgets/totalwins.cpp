@@ -43,7 +43,7 @@ const float krNumberHeight  = 1.2f;
 const float krNameHeight    = 0.7f;
 const float krNumberColumns[2] = { 0.55f, 0.83f }; // shares of the bar's width
 
-const CVec2 kTextStretch(1.2f, 1.2f);                                   // 0x00407880 no stretch: how far the outline stands out, in pixels
+const CVec2 kOutlineOffset(1.2f, 1.2f);                                   // 0x00407880 no stretch: how far the outline stands out, in pixels
 // The brackets must stay: the game multiplies twice.
 extern const CVec2 kBarPos(0.5f * (krMenuTotalWidth * 0.25f), krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
 extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x00407888 480
@@ -141,12 +141,12 @@ void CB3MultiplayerWinsComponent::LayoutTexts()
         CVec2 posA(x, m_pos.y - krNameRaise);
         CFeSpriteDef *name = m_sprites[1 + i];
         name->SetupFontText(m_size.y * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_frontEndShared.m_selected, g_playerNames[i], g_2dTextDraw[2]);
-        CVec2 tsA = kTextStretch / name->size;
+        CVec2 tsA = kOutlineOffset / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
         num->SetupFontText(m_size.y * krNumberHeight, g_graphicsManager.m_font, &posB, &pivotB, &g_frontEndShared.m_caption, m_numbers[i], g_2dTextDraw[2]);
-        CVec2 tsB = kTextStretch / num->size;
+        CVec2 tsB = kOutlineOffset / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }
 }

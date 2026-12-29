@@ -130,11 +130,11 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
     +0x7058.
   - `g_thing` (0x4D4008) is `g_frontEnd` in `fecommon.h`. `game_003` compares
     `g_game.current` with it through a `(CStageBase *)` cast.
-- **`include/game/racers.h`** duplicates the racer block in `include/hud/racestate.h` and
+- **`include/game/racers.h`** duplicates the racer block in `include/hud/playercars.h` and
   `include/vehicle/snapshotbuffer.h` (0x73A1C0 count, 0x73A1D0 records of 0x27E0).
 - **`CTexDict`** (`track/texdict`) is declared in `include/hud/hudwidget.h` and should move to a
   render/texture header.
-- **`include/hud/racestate.h` also defines a `CRaceProgress`**, which is why the lap type here
+- **`include/hud/playercars.h` also defines a `CRaceProgress`**, which is why the lap type here
   is named `CLapCounter`.
 - **`app/mathcopies` (0x13B20–0x13EB0)**: needs additions to `include/core/vec4.h`/`matrix.h`.
   - 0x13B80 is a 3-int MMX clamp.

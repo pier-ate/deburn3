@@ -26,7 +26,7 @@ FeSetScreenHeader 0x71F30 took EBX away as a parameter register below it (R11/es
 g7: the backdrop colour copy. The game calls CVec4::operator= (0x116A0) out of line at 0x717b0's copy; written
 in OpenCarShow's own body the operator's aligned temporary made OpenCarShow an aligned holder (esc570), which put
 CB3CarViewComponent::Func_BFCB0 0xBFCB0's `this` (EBX in the game) on the stack in the whole-program link. The
-call-free helper keeps the temporary out of the body (the moviegains.cpp CopyVec4 form, esc254).
+call-free helper keeps the temporary out of the body (the caraward.cpp CopyVec4 form, esc254).
 
 w49z 118 -> 90: the three field stores of the prologue in the order class, owner, one (the game's loads: owner.hi -> ESI, owner.lo -> EAX,
 one -> CL, shade -> EDI; the old order one, class, owner homed them in ECX/EDX/AL and put the helpMode zero in a register) and

@@ -37,8 +37,8 @@ bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc6
     return g_sink + (int)mode != 0;
 }
 
-extern int g_bootKeepView;                     // 0x004A1C70
-// g_bootKeepView not escaped: the game hoists its load above the m_step store in Prepare 0x12790 (esc33)
+extern int g_viewerKeepView;                     // 0x004A1C70
+// g_viewerKeepView not escaped: the game hoists its load above the m_step store in Prepare 0x12790 (esc33)
 void *volatile harness_escape[] = { &g_bootTask, &g_memoryManager.mode, &g_player1Active, &g_player2Active, &g_frameTime,
                                     &g_padOfPlayer1 };
 
@@ -52,29 +52,29 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     t->Render();                // slot 3 (virtual only)
     g_bootTask.UpdateMovingParts((SCarDefinition *)g_task, (SCarDamage *)g_task);
     // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
-    g_fsink = OnlinePadRightStickX();
-    if (OnlinePadYHeld())
+    g_fsink = ViewerPadRightStickX();
+    if (ViewerPadYHeld())
         g_sink = 1;
-    if (OnlinePadBlackHeld())
+    if (ViewerPadBlackHeld())
         g_sink = 2;
-    if (OnlinePadWhiteHeld())
+    if (ViewerPadWhiteHeld())
         g_sink = 3;
-    if (OnlinePadUpHeld())
+    if (ViewerPadUpHeld())
         g_sink = 4;
-    if (OnlinePadAHeld())
+    if (ViewerPadAHeld())
         g_sink = 5;
-    if (OnlinePadXHeld())
+    if (ViewerPadXHeld())
         g_sink = 6;
-    if (OnlinePadBHeld())
+    if (ViewerPadBHeld())
         g_sink = 7;
-    if (OnlinePadLeftThumbPressed((char *)g_task))
+    if (ViewerPadLeftThumbPressed((char *)g_task))
         g_sink = 8;
-    if (OnlinePadDownPressed((char *)g_task))
+    if (ViewerPadDownPressed((char *)g_task))
         g_sink = 9;
-    if (OnlinePadRightThumbPressed((char *)g_task))
+    if (ViewerPadRightThumbPressed((char *)g_task))
         g_sink = 10;
-    if (OnlinePadStartPressed((char *)g_task))
+    if (ViewerPadStartPressed((char *)g_task))
         g_sink = 11;
-    g_fsink = OnlinePadLeftStickX();
-    g_fsink = OnlinePadLeftStickY();
+    g_fsink = ViewerPadLeftStickX();
+    g_fsink = ViewerPadLeftStickY();
 }

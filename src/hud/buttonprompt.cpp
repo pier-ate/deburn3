@@ -24,7 +24,7 @@ const float krImpactRecentTime = 0.9f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "hud/buttonwidget.h"
-#include "hud/racestate.h"              // GetPlayerCar
+#include "hud/playercars.h"             // GetPlayerCar
 
 #include <float.h>
 
@@ -58,14 +58,14 @@ bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
     m_button = g_hudTextures->Find("A_Button");
     m_bonusEvent = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CChallenge *>(&g_game.series) && g_game.series.event)
-        m_bonusEvent = IsBonusEvent(g_game.series.event->id);
+        m_bonusEvent = IsBeginnerEvent(g_game.series.event->id);
     return true;
 }
 
 // FUNCTION: 0x00051230
 // "IMPACT TIME" with the A button; in place of the button the aftertouch arrows (HudDrawAftertouchDPad) while A is held. In crash
 // mode the arrows also stand there for 0.9 s after the last explosion the player's wreck set off, and always when impact time is
-// set to automatic (g_autoImpactTime); and all goes away two seconds after the crash (m_boost counts them), except after such an
+// set to automatic (g_autoImpactTime); and all goes away two seconds after the crash (m_crashTime counts them), except after such an
 // explosion. The bonus line ("STEER INTO RIVALS TO SCORE AFTERTOUCH TAKEDOWNS") is there only while there is a rival.
 void CB3HUDImpactTime::Update(float dt)
 {
@@ -82,7 +82,7 @@ void CB3HUDImpactTime::Update(float dt)
             recent = true;
         else
             recent = false;
-        if (car->m_boost > 2.0f && !recent) {
+        if (car->m_crashTime > 2.0f && !recent) {
             for (int i = 0; i < NUM_SPRITES; i++) {
                 if (m_sprites[i]) {
                     m_owner->players[m_player].view.FreeSprite(pool, m_sprites[i]);

@@ -7,7 +7,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 C_vt_003AC10C: the game's source file of row 129 of config/xcu/header_profiles.csv. Part of takedowns.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
-`#include "frontend/loadscreen.h"`
+`#include "frontend/raceresults.h"`
 g_frontEndRequest (p3x: its bytes were 14 globals here)
 
 ## 0x00064500 __declspec

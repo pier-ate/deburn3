@@ -2,7 +2,7 @@
 // 0x17E490-0x188750). CB3EffectsManager, one instance (g_effectsManager), holds all particles by type, the skid and scrape
 // marks and the glows of the lamps.
 //
-// Words in the parameter names: SFxPoints (`pts`, `lighting`, `uv`) is how bright the particles at a car are; `intensity` is
+// Words in the parameter names: SFxLighting (`pts`, `lighting`, `uv`) is how bright the particles at a car are; `intensity` is
 // their opacity; `carry` points to the byte that carries the fraction of a particle over to the next frame; `h` is the height
 // above the ground. `vel` of the glow functions is a colour. The kinds of entity (CEntitySlot::type) are listed in
 // vehicle/entitytable.h.
@@ -53,9 +53,9 @@ struct CB3EffectsManager
     CScreenFlash        m_flash;        // +0x00 the flash over the whole screen
     SFxList             lists[3];       // +0x0C the glows of lamps and boost flames
     CShapeParticlePool  pools[4];       // +0x30 (stride 0x18) solid pieces of debris
-    CParticleType             streaks[24];    // +0x90 the types of smoke, fire, dust, glass, ..
+    CParticleType             particleTypes[24];    // +0x90 the types of smoke, fire, dust, glass, ..
     CSparkPool          sparks[4];      // +0x1890 small sparks, debris and bits of glass, drawn only for a crashing player
-    CTrailSparkType              trails[6];      // +0x39DD0 flying sparks: 0 the usual ones, 1 to 5 coloured
+    CTrailSparkType              sparkTypes[6];      // +0x39DD0 flying sparks: 0 the usual ones, 1 to 5 coloured
     CSkidMgr            skidMgr;        // +0x3A370
     // +0x5B9B0 the scrape marks, a CScrapeMgr. Kept as bytes: Construct runs its constructor, the start-up code must not.
     char                m_scrapeMem[sizeof(CScrapeMgr)];
@@ -104,8 +104,9 @@ extern SFxSpeedRamp g_fxBodySpeeds;     // 0x0060E010{15 mph, 100 mph, 90, 420} 
 class CPlayerCar;
 // The manager of the effects (CB3EffectsManager) as far as its first list of glows, that of the cars' lamps.
 struct SFxGlowOwner { char pad00[0x0C]; CGlowPool pool; };   // +0x0C a glow pool
-// 0x187BE0 (a=EAX, b=ECX, owner/pos/vel/size on the stack, ret 0x10): queues a glow sprite of the colour vel * dot(a, b), if positive.
-void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *vel, float size);
+// 0x187BE0 (a=EAX, b=ECX, owner/pos/colour/size on the stack, ret 0x10): queues a glow sprite of the colour colour * dot(a, b), if
+// positive.
+void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *colour, float size);
 // 0x1805B0 (p=ESI, target=XMM1, step on the stack): moves *p towards target * 255 by at most step * 510, rounded.
 void FxFadeByte(unsigned char *p, float target, float step);
 // The matrix of an entity, of which only the direction it faces is read (row 2).
@@ -118,14 +119,14 @@ CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p);
 // ---- the crash-effects update for one car (0x180520) ----
 // How bright particles near a car are, from the light at the car (0x180650): a on their dark side, b how much brighter the
 // other side is.
-struct SFxPoints { float a, b; };
+struct SFxLighting { float darkLight, lightRange; };
 // 0x180650 (src=EAX, out=ECX). src: SCarDefinition::light.
-void ReadFxPoints(const float *src, SFxPoints *out);
+void ReadFxPoints(const float *src, SFxLighting *out);
 // 0x1807C0 (all on the stack, ret 0x1C).
-void __stdcall FxWheelEffect(CB3EffectsManager *fx, CVehicle *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool crashed, signed char player);
+void __stdcall FxWheelEffect(CB3EffectsManager *fx, CVehicle *car, int wheel, const CMatrix *mat, SFxLighting *pts, bool crashed, signed char player);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints).
 // Must take car before pts.
-void __stdcall FxUpdatePoints(CB3EffectsManager *fx, CVehicle *car, SFxPoints *pts);
+void __stdcall FxUpdatePoints(CB3EffectsManager *fx, CVehicle *car, SFxLighting *pts);
 // 0x1462B0 (snd=EBX, car=EDI; audio/trafficaudio).
 void KeepWreckNoise(char *snd, CVehicle *car);
 // 0x180520 (fx=EAX, car=ESI): the effects of a crashed traffic car.
@@ -157,7 +158,7 @@ void __stdcall FxBurstRequest(struct CB3EffectsManager *fx, SFxBurstReq *req);
 
 // 0x1879E0 (index=EDX with ECX unused, five stack dwords, ret 0x14): FxGlowStreak for every point of one of the model's
 // lists (index: ECarPoints).
-void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SCarDefinition *car, const CVec4 *vel, const CVec4 *a, float size);
+void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SCarDefinition *car, const CVec4 *colour, const CVec4 *a, float size);
 
 
 // ---- 0x184AD0 (car impact effect) ----
@@ -171,7 +172,7 @@ void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const 
 
 // ---- 0x186D50 (the trail of fire and smoke) ----
 #include "core/vec2.h"
-// 0x181A80 (kind=EAX, eleven stack dwords, ret 0x2C): lays smoke, dust or fire (g_fxSteamKinds[kind]) along a line; no sparks.
+// 0x181A80 (kind=EAX, eleven stack dwords, ret 0x2C): lays smoke, dust or fire (g_fxParticleKinds[kind]) along a line; no sparks.
 // from: the place at the start of the frame, to: at its end; more: a factor on their number; force: even when the ring is full;
 // secondRing: a share for the second ring (render/trails.h).
 void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
@@ -181,8 +182,9 @@ void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 
 void __stdcall FxBurntCarSmoke(CVehicle *car, CB3EffectsManager *fx, const CVec2 *uv);
 
 
-// 0x187AC0 (index=EDX with ECX unused, six stack dwords, ret 0x18): FxGlowStreak for every point of one slot, velBack for points with z < 0.
-void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, SCarDefinition *car, const CVec4 *velFront, const CVec4 *velBack, const CVec4 *a, float size);
+// 0x187AC0 (index=EDX with ECX unused, six stack dwords, ret 0x18): FxGlowStreak for every point of one of
+// the lists, colourBack for points with z < 0.
+void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, SCarDefinition *car, const CVec4 *colourFront, const CVec4 *colourBack, const CVec4 *a, float size);
 
 
 
@@ -191,7 +193,7 @@ void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, S
 void FxLoosePartSmoke(CB3EffectsManager *fx, CLooseBodyPart *part);
 
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
-void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
+void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxLighting *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8): the smoke, and the sparks, of a car that is almost wrecked but still
 // drives.
 void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fx, CVehicle *car);
@@ -200,9 +202,9 @@ void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fx, CVehicle *car);
 // ---- 0x181610 (vehicle steam, per-point effect) ----
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
-// 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28): about `number` particles of g_fxSteamKinds[kind] at pos.
+// 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28): about `number` particles of g_fxParticleKinds[kind] at pos.
 void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *minVelocity, const CVec4 *maxVelocity, float number,
-                            const SFxPoints *lighting, float intensity, unsigned char *carry, bool force, bool secondRing);
+                            const SFxLighting *lighting, float intensity, unsigned char *carry, bool force, bool secondRing);
 
 
 // ---- 0x181780 (vehicle fire, per-point effect) ----
@@ -235,26 +237,26 @@ struct CCarEntity;
 struct SFxCarRows { CVec4 a, b; void StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *v); };
 // 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass). `car` must have the type
 // the body reads; do not cast it there.
-void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, CVehicle *car, const SFxPoints *pts);
+void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, CVehicle *car, const SFxLighting *pts);
 
 // ---- 0x1820D0 / 0x1824C0 (steam and glass particle spawners) ----
 // One kind of smoke, steam, dust, fire or flying bits: the type of particle and the ranges its random values come from.
-struct SFxSteamKind
+struct SFxParticleKind
 {
-    int   stream;                       // +0x00 type of particle (CB3EffectsManager::streaks, render/trails.h)
+    int   particleType;                       // +0x00 type of particle (CB3EffectsManager::particleTypes, render/trails.h)
     float density;                      // +0x04 how many per metre of a line
-    // +0x08 how far off the line; the share of the velocity they keep; their own velocity sideways (+-m10) and up (0 to m14);
-    // spin (+-m18, turns per second)
-    float m08, m0c, m10, m14, m18;
-    float m1c;                          // +0x1C an upward push that grows with the speed (SpawnSmokeAlongLine)
-    // +0x20 size from m20 to m24; opacity from opacityMin to opacityMax; the shares of the first and second ring
-    float m20, m24, opacityMin, opacityMax, m30, m34;
+    // +0x08 how far off the line; the share of the velocity they keep; their own velocity sideways (+-sideSpeed) and up (0 to upSpeed);
+    // spin (+-spin, turns per second)
+    float spread, velocityShare, sideSpeed, upSpeed, spin;
+    float upPush;                          // +0x1C an upward push that grows with the speed (SpawnSmokeAlongLine)
+    // +0x20 size from sizeMin to sizeMax; opacity from opacityMin to opacityMax; the shares of the first and second ring
+    float sizeMin, sizeMax, opacityMin, opacityMax, firstRingShare, secondRingShare;
 };
-typedef char CheckSize_SFxSteamKind[sizeof(SFxSteamKind) == 0x38 ? 1 : -1];
-extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648
+typedef char CheckSize_SFxSteamKind[sizeof(SFxParticleKind) == 0x38 ? 1 : -1];
+extern SFxParticleKind g_fxParticleKinds[];   // 0x003A3648
 // 0x1824C0 (carry=EAX, kind=ECX, nine more stack dwords, ret 0x24): spawns glass shards around pos.
 void __stdcall FxSpawnGlass(int kind, unsigned char *carry, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
-                            float number, const SFxPoints *lighting, float intensity, bool force, bool secondRing);
+                            float number, const SFxLighting *lighting, float intensity, bool force, bool secondRing);
 
 // 0x183140 (kind=ECX, vel1=EAX, six more stack dwords, ret 0x1C): `number` small bits (g_fxGlassCone[kind]) around pos with a
 // velocity between vel1 and vel2, away from the surface with this normal. gritVel: for kind 3 only.
@@ -263,7 +265,7 @@ void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fx, con
 
 // 0x1834E0 (end=EAX, fx/pos/start/normal/count/h/pts/crashed on the stack, ret 0x20; callers 0x1840F6 0x184710 0x185CB4).
 void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *normal, float count,
-                             float h, const SFxPoints *pts, bool crashed, const CVec4 *end);
+                             float h, const SFxLighting *pts, bool crashed, const CVec4 *end);
 
 // 0x17EE00 (fx on the stack, ret 4; CB3EffectsManager::Init): resets every pool, list and texture.
 bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);
@@ -329,7 +331,7 @@ extern CVec4F g_fxHitShift;             // 0x00416190
 void __stdcall FxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB);
 
 // What one kind of ground gives (stride 0x10): how much tyre smoke, light dust and dirt a wheel makes, and a fourth kind of
-// particle (sel, an index of g_fxSteamKinds; 26 = none). The bytes behind it: SFxSurface in effectsmanager.cpp.
+// particle (sel, an index of g_fxParticleKinds; 26 = none). The bytes behind it: SFxSurface in effectsmanager.cpp.
 struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char bodySparks; char pad0e[2]; };
 extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
 
@@ -342,7 +344,7 @@ struct CCollidingPair;
 // The tuning block of SFxFireSys::SpawnFireBurst (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune
 {
-    int   streak;                       // +0x00 0x16: the type of particle (CB3EffectsManager::streaks)
+    int   streak;                       // +0x00 0x16: the type of particle (CB3EffectsManager::particleTypes)
     int   count;                        // +0x04 0x10 particles per call
     float dirLoXZ, dirHiXZ, dirY;       // +0x08 0.5, 2.5, 0.1: size range of the outward direction
     float sideHalf;                     // +0x14 0.2: +-x/z jitter of the start velocity

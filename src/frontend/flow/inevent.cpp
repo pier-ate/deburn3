@@ -32,7 +32,7 @@
 #include "game/savegame.h"
 #include "game/input.h"
 #include "game/b3game.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/screenmgr.h"
 #include "gamemodes/offlinemodes.h"

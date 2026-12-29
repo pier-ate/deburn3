@@ -330,7 +330,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     char          m_startStageA;    // +0x152A for m_boostStart: the wheels still spun half a second before the start,
     char          m_startStageB;    // +0x152B ... and then the throttle was let go (to be pressed again)
     float         m_invincibleTime; // +0x152C seconds after a crash for which traffic does not crash it; below 0 = over
-    float         m_boost;          // +0x1530 (sic) seconds since the crash began; nothing to do with the boost
+    float         m_crashTime;          // +0x1530 seconds since the crash began (only a crashed car of a local player counts it)
     float         m_crashResistance;    // +0x1534 scales the impact that counts as a crash
     float         m_trafficInvulnerableTime;       // +0x1538 world time at which m_trafficInvulnerable was set
     char          m_steerAwaySide;  // +0x153C 1 = steers to the right

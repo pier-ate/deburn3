@@ -89,7 +89,7 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
         g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     page->m_state = CB3MainMenuPage::STATE_MENU;
-    g_frontEnd.StopMovie();
+    g_frontEnd.StopMovieSound();
     g_musicPlayer.SetMode(MUSICMODE_MENU);
     return true;
 }

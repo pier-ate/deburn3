@@ -24,7 +24,7 @@ extern const float g_k398CC0 = 240.0f;      // (q37x: no longer defined in track
 // Real callees: CgsIDToString 0x1AECC0 (valuedb/cgsid), CIdList::IsFlagged/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/cgsid.cpp"
 #include "../../../src/assets/vehiclelist.cpp"
-static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };  // 0x00572104
+static volatile float s_krItemTextCentreX[9]; extern const float krValueColumnX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };  // 0x00572104
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 // The real FindTrackIndex (0x158640, camera/tracklookup): cdecl with the id on the stack.
 int FindTrackIndex(CgsID id)
@@ -47,7 +47,7 @@ bool SProfileRecord::IsTrackOpen(CgsID id)
     return g_calculatedData.m_trackOpen[t];
 }
 struct SProfileRecord *g_profile;       // 0x44CFBC
-void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, (void *)krItemTextCentreX };
+void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, (void *)krValueColumnX };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -61,12 +61,12 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
+bool CB3VOptionsSelectComponent::OpenList(const CFeListPos *header, float centreX, const COption *body)
 {
     ALIGN_NEED();
     CONV_STACK(body);
     g_ssSink[6] = (int)header;
-    g_ssSink[11] = header->numRows;
+    g_ssSink[11] = header->count;
     g_ssF[0] = centreX;
     XmmBusy1();
     g_ssF[1] = centreX;

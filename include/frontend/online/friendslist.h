@@ -27,7 +27,7 @@ public:
     void PollAcceptPrompt();            // 0x94860 (this EBX): STATE_ASK_ACCEPT: about a player who asked us to be a friend
     void PollRejectPrompt();            // 0x94A30 (this EBX): STATE_ASK_REJECT
     void PollUnmutePrompt();            // 0x944B0 (this on the stack, ret 4): STATE_ASK_UNBLOCK_MAIL
-    void PollMutePrompt();              // 0x942B0 (this on the stack, ret 4): STATE_ASK_BLOCK_MAIL
+    void PollBlockMailPrompt();              // 0x942B0 (this on the stack, ret 4): STATE_ASK_BLOCK_MAIL
     void PollBlockPrompt();             // 0x94C00 (this EBX): STATE_ASK_BLOCK
     void RunMenuEntry();                // 0x932B0 (this EAX): runs the chosen entry of the friend's menu
     void OnKeyboardDone();              // 0x92B30 (this EAX): the typed password, message or name is used
@@ -122,7 +122,7 @@ void FriendRevokedCallback(char flag, void *user);        // 0xAC920 (src/fronte
 
 // The callbacks of the requests: the buddy client calls them as cb(ok, user) with the server's answer (BuddyMuteCallback
 // 0x1BDFD0, two cdecl stack arguments). The unused `user` must stay.
-void LobbyMuteDone(bool ok, void *user);         // 0x94E90
+void LobbyBlockMailDone(bool ok, void *user);         // 0x94E90
 void LobbyUnmuteDone(bool ok, void *user);         // 0x94F10
 void LobbyAcceptDone(bool ok, void *user);         // 0x95010
 void LobbyRejectDone(bool ok, void *user);         // 0x95090

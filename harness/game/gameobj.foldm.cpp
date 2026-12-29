@@ -20,7 +20,7 @@
 #include "gamemodes/memorymanagerxbox.h"
 #include "game/savegame.h"
 #include "core/valuedb.h"
-#include "frontend/loadscreen.h"
+#include "frontend/raceresults.h"
 #include "frontend/screenmgr.h"
 #include "game/memoryblock.h"
 #include "frontend/screenload.h"

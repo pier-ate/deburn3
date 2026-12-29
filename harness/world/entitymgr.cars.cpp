@@ -29,7 +29,7 @@ extern "C" char g_blurTuneStorage[0x40], g_appStorage[0x100], g_trackerStorage[0
 char g_blurTuneStorage[0x40];                     // 0x004D6FE0
 char g_appStorage[0x100];                         // 0x004A4B90
 char g_trackerStorage[0x1000];                    // 0x004D4290
-#pragma comment(linker, "/alternatename:?g_reflectionTune@@3USBlurTune@@A=_g_blurTuneStorage")
+#pragma comment(linker, "/alternatename:?g_reflectionTune@@3USReflectionConsts@@A=_g_blurTuneStorage")
 #pragma comment(linker, "/alternatename:?g_app@@3UCAppState@@A=_g_appStorage")
 #pragma comment(linker, "/alternatename:?g_carViewer@@3VCRaceSetup@@A=_g_trackerStorage")
 void *volatile harness_escape_cars[] = { g_worldStreams, g_modelDrawState, g_playerFlowsStorage, &g_graphicsManager.m_currentView,

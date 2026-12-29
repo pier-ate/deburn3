@@ -93,10 +93,10 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
     g_s0Sink[17] = flag + (int)this;
 }
 // The dialog's page selectors (this=EAX, call out) and CF2E0 (type and index on the stack, ret 8).
-void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[18] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[19] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[20] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[21] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressCapsLock() { g_s0Sink[18] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressSymbols() { g_s0Sink[19] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressAccents() { g_s0Sink[20] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::PressShift() { g_s0Sink[21] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[22] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[23] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[24] = (int)this; g_s0Clob(); }
@@ -106,5 +106,5 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
     CONV_STACK(page);
     g_s0Sink[26] = (int)this;
     g_s0Clob();
-    g_s0Sink[27] = page.type + page.index;
+    g_s0Sink[27] = page.row + page.column;
 }

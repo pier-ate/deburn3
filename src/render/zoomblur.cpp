@@ -47,7 +47,7 @@ void SetScreenBlurStates()
 
 #include <math.h>
 #include "core/conv.h"                  // BLOCK_BORDER
-#include "render/water.h"
+#include "render/viewrender.h"
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
 
 struct SScreenBlurVertex                // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4
@@ -165,7 +165,7 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
 // Second pass (called at 0x1AE693, with the same settings): the half-size picture of the first pass -> over the back buffer,
 // blended by the strength. The pixel shader m_screenBlurPS2 (g_psScreenBlur2Def) mixes the colours of taps 0 to 2: half of 0
 // and 1, then 3/4 of that and 1/4 of 2 (the last numbers of c0 and c1). Of tap 3 it takes only the alpha, times the diffuse alpha
-// (in the other speed blur, SpeedBlurPassB in water.cpp, stage 3 is a mask).
+// (in the other speed blur, SpeedBlurPassB in viewrender.cpp, stage 3 is a mask).
 // Taps: pow(s, k) four times, k = pow(-1.1, 3) = -1.331, not clamped, over the 320x240 texel rectangle.
 void DrawScreenBlur2(const SBlurParams *blur)
 {
@@ -218,4 +218,4 @@ void DrawScreenBlur2(const SBlurParams *blur)
     EndScreenBlurStates();
 }
 
-// The other speed blur, SpeedBlurPassA 0x41480 and SpeedBlurPassB 0x41EC0, is in src/render/water.cpp.
+// The other speed blur, SpeedBlurPassA 0x41480 and SpeedBlurPassB 0x41EC0, is in src/render/viewrender.cpp.

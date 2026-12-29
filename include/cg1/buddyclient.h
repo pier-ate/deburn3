@@ -68,7 +68,7 @@ int  BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyReque
                      void *user);                                                              // 0x211EF0
 int  BuddyApiRemoveFriend(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x212A50
 int  BuddyApiUnmute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211D70
-void BuddyApiSetFlags(BuddyApiRefT *ref, const char *name, int flags);                         // 0x211610
+void BuddyApiClearMarks(BuddyApiRefT *ref, const char *name, int flags);                         // 0x211610
 int  BuddyApiRemove(BuddyApiRefT *ref, const char *name);                                       // 0x2120A0
 int  BuddyRosterJoinGame(BuddyRosterT *entry, int a, int b);                                        // 0x211CD0
 // A message that a friend has sent, such as an invitation to a game.
@@ -81,7 +81,7 @@ int  BuddyRosterIsAsked(BuddyRosterT *entry);                                   
 int  BuddyRosterIsFriend(BuddyRosterT *entry);                                                 // 0x211390
 int  BuddyRosterIsTemp(BuddyRosterT *entry);                                                  // 0x211C80
 unsigned BuddyRosterGetFlags(BuddyRosterT *entry);                                              // 0x2117A0
-unsigned NetTime();                                                                             // 0x21C550
+unsigned NetTimeZoneOffset();                                                                             // 0x21C550
 int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *hour, int *minute,
                      int *second, unsigned now);                                                // 0x214710
 }
@@ -105,7 +105,7 @@ void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user)
 void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user); // 0x1BE740
 
 // How a request to the server ended: the game's own numbers for the errors of EA's library (BuddyTranslateError; the texts:
-// LobbyErrorTextId). The numbers without a name have no text of their own.
+// FriendsErrorTextId). The numbers without a name have no text of their own.
 enum EOnlineError
 {
     ONLINEERROR_NONE           = 0,

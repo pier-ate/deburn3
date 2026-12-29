@@ -26,7 +26,7 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include <xtl.h>
 #include <xgraphics.h>
 #include "render/graphicsmgr.h"
-#include "render/water.h"               // SCubeView
+#include "render/viewrender.h"          // SCubeView
 #include "input/options.h"
 #include "gamemodes/memorymanagerxbox.h"
 
@@ -243,8 +243,8 @@ void CGraphicsManager::Construct()
     m_cullMode = D3DCULL_CW;
     m_netClock = 0;
     InitCubeProbe(&((SCubeView *)this)->probe);
-    m_texAnimPhase = 0;
-    m_texAnimTick = 0;
+    m_waterFrame = 0;
+    m_waterTick = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);
     RwRaster *zRaster = RwRasterCreate(640, 480, 32, 1);
     *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
@@ -314,16 +314,16 @@ void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT forma
     XGSetSurfaceHeader(width, height, format, surface, data, pitch);
 }
 
-// RenderWare engine start-up calls (rwcore.h has no declarations for these yet; RW is plain cdecl).
+// RenderWare's start and end (rw/rwcore.h does not declare them; plain cdecl).
 extern "C" {
 int  RwEngineInit(void *memFuncs, unsigned flags, unsigned resArenaSize);   // 0x1DB200
-void RwEngineFunc_1DD310(int arg);                                          // 0x1DD310
-void RwEngineFunc_1ED200();                                                 // 0x1ED200
+void RwFrameSetStaticPluginsSize(int arg);                                          // 0x1DD310
+void RpWorldPluginAttach();                                                 // 0x1ED200
 void _rwXbGetDefaultVideoMode(void *mode);                                  // 0x1DD490
 int  RwEngineOpen(void *initParams);                                        // 0x1DB150
 int  RwEngineStart();                                                       // 0x1DACF0
-void RwEngineFunc_1DADC0();                                                 // 0x1DADC0
-void RwEngineFunc_1DAE20();                                                 // 0x1DAE20
+void RwEngineClose();                                                 // 0x1DADC0
+void RwEngineTerm();                                                 // 0x1DAE20
 }
 
 // The video mode the engine is started with (0x28 bytes on the stack).
@@ -365,8 +365,8 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     m_safeAreaWidth = 640;
     m_safeAreaHeight = 448;
     RwEngineInit(NULL, 1, 0x4000);
-    RwEngineFunc_1DD310(0);
-    RwEngineFunc_1ED200();
+    RwFrameSetStaticPluginsSize(0);
+    RpWorldPluginAttach();
     RwXbVideoMode videoMode;
     RwXbStartParams startParams;
     _rwXbGetDefaultVideoMode(&videoMode);
@@ -403,8 +403,8 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     videoMode.interval = 1;
     RwEngineOpen(&startParams);
     if (!RwEngineStart()) {
-        RwEngineFunc_1DADC0();
-        RwEngineFunc_1DAE20();
+        RwEngineClose();
+        RwEngineTerm();
         return;
     }
     m_bootDepthStencil = D3DDevice_GetDepthStencilSurface2();
@@ -427,8 +427,8 @@ void __stdcall CreateBlurTargets(CGraphicsManager *gm)
 
     for (int level = 0; level < 4; level++) {
         D3DDevice_CreateTexture(g_blurTextureSizes[level], g_blurTextureSizes[level], 1, 0, D3DFMT_R5G6B5, 0,
-                                &gm->m_blurTextures[level]);
-        D3DTexture_GetSurfaceLevel(gm->m_blurTextures[level], 0, &gm->m_renderTargets[level]);
+                                &gm->m_targetTextures[level]);
+        D3DTexture_GetSurfaceLevel(gm->m_targetTextures[level], 0, &gm->m_renderTargets[level]);
     }
     gm->m_renderTargetCount = 4;
 }

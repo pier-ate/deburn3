@@ -4,7 +4,7 @@
 #include "eaonline/lobbysession.h"
 #include "eaonline/lobbyapi.h"
 #include "eaonline/tagfield.h"
-#include "eaonline/eaonline_21c3e0.h"
+#include "eaonline/netutil.h"
 
 extern "C" {
 
@@ -27,7 +27,7 @@ typedef struct LobbyPersonaListT
     int iCount;                 // +0x80
 } LobbyPersonaListT;
 
-// one XBOX_REMAP entry (0x41CE00: eight and an empty one as the end): a rule for the sockets, BuddyXmapT in buddyclient.cpp
+// one XBOX_REMAP entry (0x41CE00: eight and an empty one as the end): a rule for the sockets, SocketXmapT in buddyclient.cpp
 typedef struct LobbyHostT
 {
     unsigned int uAddr;     // addresses of this network ..

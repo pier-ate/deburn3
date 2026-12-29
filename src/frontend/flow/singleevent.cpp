@@ -27,7 +27,7 @@
 #include "frontend/flow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "core/conv.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "frontend/online/lobbypage.h"
 #include "assets/events.h"
 
@@ -68,7 +68,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     g_tourEvent = g_screenMgr.m_singleEventGameOptions.m_crashEventId;
                     g_eventRequest.m_numOpponents = g_screenMgr.m_singleEventGameOptions.m_numOpponents;
                 }
-                g_eventRequest.m_worldEnv = 0;
+                g_eventRequest.m_trafficSet = 0;
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = VCLASS_NONE;       // any car
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
@@ -109,7 +109,7 @@ void CB3OnePlayerModeSelectState::OpenKindMenu()
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_eventRequest.m_numOpponents = 5;
-    g_eventRequest.m_worldEnv = 0;
+    g_eventRequest.m_trafficSet = 0;
     g_screenMgr.m_singleEventGameOptions.m_region = 0;
     g_screenMgr.m_singleEventGameOptions.m_track = 0;
     g_screenMgr.m_singleEventGameOptions.m_crashEvent = 0;

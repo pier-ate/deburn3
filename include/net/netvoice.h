@@ -1,13 +1,13 @@
 // Voice chat part of the network comms object. That object is a 0x82FC-byte member of the
 // network session (session 0x00572980 + 0xFAC = 0x0057392C; CNetSession::Construct 0xFC420
 // passes session+0xFAC to 0xFFF00) and its voice fields sit at +0x820C..+0x82FC. The voice back
-// end is the EA SDK's Voip module (net/dirtysock_min.h).
+// end is the EA SDK's Voip module (net/dirtysock.h).
 #ifndef NET_NETVOICE_H
 #define NET_NETVOICE_H
 
 #include "core/inobject.h"
 #include "core/defs.h"
-#include "net/dirtysock_min.h"
+#include "net/dirtysock.h"
 
 enum
 {

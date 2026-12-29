@@ -34,7 +34,7 @@ extern const float g_k3A1248;
 #include "race/flowrecord.h"
 #include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "core/maths.h"
 #include "core/byval.h"                 // Get
 #include "core/conv.h"

@@ -43,7 +43,7 @@ const float krTableTextHeight = 24.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/lobbypage.h"                 // OnlineIsController
-#include "frontend/online/friendslist.h"               // LobbyMuteDone
+#include "frontend/online/friendslist.h"               // LobbyBlockMailDone
 #include "frontend/barsprites.h"
 #include "frontend/feheap.h"
 #include "game/b3game.h"
@@ -119,7 +119,7 @@ bool OnlinePlayersActivate(void *screen)
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     SetListPos(&page->m_nameList, 0, g_numRecentPlayers);
     page->m_state = CB3OnlinePlayersMenuPage::STATE_PLAYERS;
-    page->CloseWidgets();               // also shows the list of players
+    page->ShowPlayers();                // also closes the widgets that are open
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTION_PLAYERS]);
     return true;
 }
@@ -148,16 +148,16 @@ void CB3OnlinePlayersMenuPage::Update()
         UpdatePlayerMenu();
         break;
     case STATE_ADDING_FRIEND:
-        PollFriendPrompt();
+        PollAddingFriend();
         break;
     case STATE_TYPING_MAIL:
         UpdateKeyboard();
         break;
     case STATE_BLOCK_QUESTION:
-        PollMutePrompt();
+        PollBlockMailPrompt();
         break;
     case STATE_REVOKE_QUESTION:
-        PollFriendRequestPrompt();
+        PollRevokeQuestion();
         break;
     case STATE_MAIL_SENT:
         PollMailSent();
@@ -207,10 +207,10 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
         w.PressKey(w.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (in->menu.rep[kMenuLeftTrigger].pressed) {
-        g_widgetMgr.m_onScreenKeyboard.SelectShift();
+        g_widgetMgr.m_onScreenKeyboard.PressShift();
         g_sfx.PlayKbSelect();
     } else if (in->menu.rep[kMenuRightTrigger].pressed) {
-        g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
+        g_widgetMgr.m_onScreenKeyboard.PressCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         // Black counts on the active player's pad only. White is looked for as MenuAccept(0) looks for A: on the pad of player
@@ -219,7 +219,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
         if (in)
             symbols = in->menu.rep[kMenuBlack].pressed != 0;
         if (symbols) {
-            g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
+            g_widgetMgr.m_onScreenKeyboard.PressSymbols();
             g_sfx.PlayKbSelect();
         } else {
             CPad *pads[kNumPads];
@@ -231,7 +231,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
                     hit = p->menu.rep[kMenuWhite].pressed != 0;
                 if (hit) {
                     g_sfx.PlayKbSelect();
-                    g_widgetMgr.m_onScreenKeyboard.SelectAccents();
+                    g_widgetMgr.m_onScreenKeyboard.PressAccents();
                     return;
                 }
             }
@@ -239,9 +239,9 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
     }
 }
 
-// FUNCTION: 0x000abd70 ?CloseWidgets@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000abd70 ?ShowPlayers@CB3OnlinePlayersMenuPage@@
 // Back to the list: closes the widgets and shows the list of players again.
-void CB3OnlinePlayersMenuPage::CloseWidgets()
+void CB3OnlinePlayersMenuPage::ShowPlayers()
 {
     m_state = STATE_PLAYERS;
     if (g_widgetMgr.m_vSelect.m_active)
@@ -411,7 +411,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 {
     CPad *nav = &g_pads[g_padOfPlayer1];
     if (!m_name[0]) {
-        CloseWidgets();
+        ShowPlayers();
         return;
     }
     if (nav->menu.rep[kMenuUp].pressed && m_menuList.pos) {
@@ -459,7 +459,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
         g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (nav->menu.rep[kMenuBack].pressed) {
-        CloseWidgets();
+        ShowPlayers();
     } else if (nav->menu.rep[kMenuY].pressed) {
         g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
         g_frontEndShared.m_startFlag = false;
@@ -469,9 +469,9 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
     }
 }
 
-// FUNCTION: 0x000ac720 ?PollFriendPrompt@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000ac720 ?PollAddingFriend@CB3OnlinePlayersMenuPage@@
 // "Adding friend" gives way to a message about the result: accept returns to the menu.
-void CB3OnlinePlayersMenuPage::PollFriendPrompt()
+void CB3OnlinePlayersMenuPage::PollAddingFriend()
 {
     if (PromptState() == MSGBOX_OK) {
         if (g_game.input.MenuAccept(0)) {
@@ -482,10 +482,10 @@ void CB3OnlinePlayersMenuPage::PollFriendPrompt()
 }
 void FriendRevokedCallback(char ok, void *user);
 
-// FUNCTION: 0x000ac760 ?PollFriendRequestPrompt@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000ac760 ?PollRevokeQuestion@CB3OnlinePlayersMenuPage@@
 // "Revoke the friend request?": yes takes our request back; no, and OK on the message about the
 // result, return to the menu. The repeated prompts must stay written out.
-void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
+void CB3OnlinePlayersMenuPage::PollRevokeQuestion()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == ANSWER_YES) {
@@ -569,10 +569,10 @@ void FriendRevokedCallback(char ok, void *user)
     }
 }
 
-// FUNCTION: 0x000ac9a0 ?PollMutePrompt@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000ac9a0 ?PollBlockMailPrompt@CB3OnlinePlayersMenuPage@@
 // "Block messages from this person?": yes sends the request (its callback shows the result); no, and OK on that
 // message, return to the menu.
-void CB3OnlinePlayersMenuPage::PollMutePrompt()
+void CB3OnlinePlayersMenuPage::PollBlockMailPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, !OnlineIsController());
     if (result == ANSWER_YES) {
@@ -583,7 +583,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyBlockMailDone;
         g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
             BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient));

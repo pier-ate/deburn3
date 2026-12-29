@@ -50,7 +50,7 @@ void Pump()
     LeaveCriticalSection(&s_pumpLock);
 }
 
-// A loop that polls a file without a Swap or a blocking wait never got its read served (agent 46: CCarUnlockScreen::
+// A loop that polls a file without a Swap or a blocking wait never got its read served (agent 46: CB3CarAwardPage::
 // Show 0x71000 spins on CSoundMgr::Service + a stream's Play while the stream's bank open is pending, the WORLD TOUR
 // completion's car unlock: a hang at frame 10710 in scripted runs only). When the game's frame counter has stood
 // still for 3 s, this thread serves the pending requests, as the original's I/O thread (DvdIoThread 0x1B3CA0) would

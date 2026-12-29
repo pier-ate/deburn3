@@ -5,7 +5,7 @@
 #include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/align.h"
-#include "frontend/vehiclepick.h"
+#include "frontend/crasheventpick.h"
 #include "assets/events.h"
 #include "frontend/online/lobbypage.h"
 

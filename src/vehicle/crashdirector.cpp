@@ -84,7 +84,7 @@ inline float UnplacedConstants368(float r) { return r * krHitEnergyMax + r * krH
 #undef g_carMgr
 #include <stdio.h>
 #include "core/valuedb.h"
-#include "physics/carphyscallees.h"
+#include "physics/cardamage.h"
 #include "physics/partfx.h"
 
 void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
@@ -108,7 +108,7 @@ static __forceinline __m128 NormFastV(__m128 a)
 #include "race/playerflow.h"
 #include "traffic/trafficcar.h"     // TRAFFICTYPE_
 #include "game/gameobj.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 // FUNCTION: 0x0010c3b0
 // Angle in degrees from a to b about axis (0..360). Must be `extern inline`, and the cross product must be written out.
@@ -971,7 +971,7 @@ static __forceinline bool CrashRandMix(CRandom *rng, float a, float b)
 }
 
 // 0x10E690 must call 0x10EC10 through this wrapper.
-static __forceinline void CrashStartPart(CPoolCar *traffic, const CVec4 *boxMax, CRandom *rng, float hitZ)
+static __forceinline void ExplodeTrafficCall(CPoolCar *traffic, const CVec4 *boxMax, CRandom *rng, float hitZ)
 {
     traffic->ExplodeVehicle(boxMax, (int)rng, hitZ, false);
 }
@@ -1078,7 +1078,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact 
             if (g_game.IsCrashMode())
                 chance *= krCrashModeExplodeScale;
             if (rng->Float() < chance) {
-                CrashStartPart(traffic, &box.hi, rng, rel.z);
+                ExplodeTrafficCall(traffic, &box.hi, rng, rel.z);
                 if (!g_game.IsCrashMode())
                     return;
                 if (g_onlineStage)

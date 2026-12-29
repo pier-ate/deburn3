@@ -28,8 +28,8 @@
 #include "world/entitymgr.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
-#include "hud/racestate.h"
-#include "render/water.h"
+#include "hud/playercars.h"
+#include "render/viewrender.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.

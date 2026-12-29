@@ -96,7 +96,7 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
     return BuddyTranslateError(BuddyRosterJoinGame(entry, 0, 0));
 }
 // 0x1BE940 GetPresence / 0x1BE970 PlaysSameGame: name=EAX, this=ECX, out on the stack, ret 4.
-// esc357: the game body's shape (peerjoin.cpp: find through this+0x118 first, then the getter); the sink
+// esc357: the game body's shape (networkheadset.cpp: find through this+0x118 first, then the getter); the sink
 // form (1 << this) had this on the stack, ret 8.
 static const char *P5BuddyPresence(void *b) { g_p5Esc[0] = b; g_p5Clob(); return (const char *)g_p5Sink[8]; }
 static int P5BuddyJoinable(void *b) { g_p5Esc[1] = b; g_p5Clob(); return g_p5Sink[12]; }

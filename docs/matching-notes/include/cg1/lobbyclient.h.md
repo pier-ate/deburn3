@@ -13,7 +13,7 @@ they go through the table unless they are written `lobby->CLobbyClient::F()`.
 0x1BA620 (this=ESI, agreed=EDX, accepted=ECX; esc122: declared in the SPAM flag order, the only call site sets ECX up first)
 
 `extern struct LobbyApiRoomT g_lobbyPlayInfo;`
-0x49F550 (p8x) the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
+0x49F550 (p8x) the record of the game being played (eaonline/lobbygame.h, 0x4E0 bytes)
 
 `extern char g_lobbyMessages[8][0x80];`
 0x49F148 (i4s: the real start of the queue, 8 texts up to g_lobbyRecord 0x49F548)

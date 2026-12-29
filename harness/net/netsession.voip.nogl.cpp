@@ -1,7 +1,7 @@
 // esc330: DirtySock voice API stand-ins (non-LTCG library code at 0x242740-0x2427B5, so compiled without /GL).
 // 0xFC710 calls four of them; with no definition /FORCE:UNRESOLVED sent all four to one address
 // (tools/foldaudit.py FOLD/CALL/unres). Bodies follow the game's shapes, so each is distinct.
-#include "net/dirtysock_min.h"
+#include "net/dirtysock.h"
 
 static volatile int g_voipSink;
 extern float g_netXOffset;

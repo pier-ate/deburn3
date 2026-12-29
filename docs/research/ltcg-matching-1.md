@@ -247,7 +247,7 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
   jumping into the plain case's `or eax,-1`), the source had **one** `return -1;` at the end of the
   function that those paths fall through to, not one `return -1` (or ternary arm) per path.
 - Evidence: the seven list steppers NextList0..6 (0x62830 0x62880 0x628D0 0x62920 0x62970 0x629C0
-  0x62A10, src/frontend/loadscreen.cpp). Original: `lea eax,[edi+1]; cmp eax,K; jl RET; or eax,-1;
+  0x62A10, src/frontend/raceresults.cpp). Original: `lea eax,[edi+1]; cmp eax,K; jl RET; or eax,-1;
   RET: ret`, and the loop guard `jle` hits that `or eax,-1`. With `return cur+1 < K ? cur+1 : -1;`
   (or `if (..) return cur+1; return -1;`) plus a separate final `return -1;`, VC7.1 lays the epilogue
   `ret` after the loop's `or eax,-1` at the end, so the plain `jl` targets the last `ret` (2-line diff;
@@ -2956,7 +2956,7 @@ Fix recipes that worked (esc77; each checked with `--dump`/the audit, scores fro
   CIdList::GetVehiclePath out=ECX): store the wanted EAX param to a sink first.
 - A leaf original stood in for by a `g_fp()` body: copy the matched src body (CLock::TryAcquire 0x18BB0 from
   game/memorymanager.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashdirector.cpp).
-Not solved by the stand-in: LookBasis 0xBFB50 (hidden return slot in EBX; the real body in carstats.cpp
+Not solved by the stand-in: LookBasis 0xBFB50 (hidden return slot in EBX; the real body in carview.cpp
 gets it on the stack too, an alignment-context problem, R7d/esc43), CFeSpriteDef::SetupTextBox in
 hud/hudscore (this EAX instead of ESI; a third use after the call did not change it).
 

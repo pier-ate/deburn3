@@ -23,11 +23,11 @@ int NINE_NAMES(a), NINE_NAMES(b), NINE_NAMES(c), NINE_NAMES(d), NINE_NAMES(e), N
 volatile int g_sink;
 
 CCarSlots     g_carSlots;
-#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
-#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
+#define g_trafficSet IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
+#define g_rivalSet IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 // The game takes these globals' addresses elsewhere (store order in Start).
-void *volatile g_addrs[] = { &g_gameDataValue, &g_gameDataKind, &g_sharedTraffic };
+void *volatile g_addrs[] = { &g_trafficSet, &g_rivalSet, &g_sharedTraffic };
 struct CFrontEndRequest { int m_data[0x34]; };
 
 // 0x62DE0: this and everything on the stack, ret 0x14.
@@ -69,7 +69,7 @@ int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
 }
 void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
 {
-    m_value = value;
+    m_trafficSet = value;
     m_sharedTraffic = flag;
     switch (kind) {                     // copy of src/world/eventdata.cpp
     case 0: m_rivalSet = 1; return;

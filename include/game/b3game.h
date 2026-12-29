@@ -15,7 +15,7 @@
 #include "gamemodes/challenge.h"
 #include "track/crashtournament.h"
 
-// One race of a series: the start of a CSeriesStage (track/series.h), the track and the event on it.
+// One race of a series: the start of a CChallengeStage (track/series.h), the track and the event on it.
 struct CEventInfo
 {
     char             pad[8];            // the track's id
@@ -27,7 +27,7 @@ struct CEventInfo
 struct CSeriesView
 {
     char        pad[8];                 // vptr, m_04
-    struct CSeriesInfo *info;           // +0x08 (0x4D5218) CB3ChampionshipChallenge::m_info
+    struct CChallengeInfo *info;           // +0x08 (0x4D5218) CB3ChampionshipChallenge::m_info
     CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_firstStage
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
     int         points[6];              // +0x14 by racer
@@ -111,12 +111,12 @@ struct CB3Game
     char        pad2CE63[5];
     // The program's stages, then the rules of the game modes, then the challenges. Only their place is declared: other files
     // reach them by IN_OBJECT macros. For the stages these are g_frontEnd (app/feloader.h), g_carViewer, g_onePlayerStage, g_splitScreenStage
-    // (crashSetup2P) and g_onlineSetup (game/eventrequest.h).
+    // (splitScreenStage) and g_onlineSetup (game/eventrequest.h).
     char        frontEnd[0x2D0F0 - 0x2CE68];            // 0x2CE68 CB3FrontEnd
     char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_carViewer)
-    char        crashSetup1P[0x2D5F8 - 0x2D430];        // 0x2D430 CB3OnePlayerStage: any race of one player
-    char        crashSetup2P[0x2D7C8 - 0x2D5F8];        // 0x2D5F8 (0x004D4798) CB3TwoPlayerSplitScreenStage: any race of two players
-    char        onlineSetup[0x2D9A0 - 0x2D7C8];         // 0x2D7C8 CB3OnlineStage
+    char        onePlayerStage[0x2D5F8 - 0x2D430];        // 0x2D430 CB3OnePlayerStage: any race of one player
+    char        splitScreenStage[0x2D7C8 - 0x2D5F8];        // 0x2D5F8 (0x004D4798) CB3TwoPlayerSplitScreenStage: any race of two players
+    char        onlineStage[0x2D9A0 - 0x2D7C8];         // 0x2D7C8 CB3OnlineStage
     char        singleRaceLogic[0x2D9EC - 0x2D9A0];     // 0x2D9A0
     char        burningLapLogic[0x2DA38 - 0x2D9EC];     // 0x2D9EC
     char        lapEliminatorLogic[0x2DA88 - 0x2DA38];  // 0x2DA38
@@ -223,7 +223,7 @@ typedef char CRaceObj_check_trackList[((unsigned)&((CB3Game *)0)->trackList == 0
 typedef char CRaceObj_check_singleRaceLogic[((unsigned)&((CB3Game *)0)->singleRaceLogic == 0x2D9A0) ? 1 : -1];
 typedef char CRaceObj_check_singleChallenge[((unsigned)&((CB3Game *)0)->singleChallenge == 0x2E068) ? 1 : -1];
 typedef char CRaceObj_check_b2CE62[((unsigned)&((CB3Game *)0)->pollWhileLoading == 0x2CE62) ? 1 : -1];
-typedef char CRaceObj_check_setup2P[((unsigned)&((CB3Game *)0)->crashSetup2P == 0x2D5F8) ? 1 : -1];
+typedef char CRaceObj_check_setup2P[((unsigned)&((CB3Game *)0)->splitScreenStage == 0x2D5F8) ? 1 : -1];
 typedef char CRaceObj_check_series[((unsigned)&((CB3Game *)0)->series == 0x2E070) ? 1 : -1];
 typedef char CRaceObj_check_headBank[((unsigned)&((CB3Game *)0)->headBank == 0x2E190) ? 1 : -1];
 typedef char CRaceObj_check_current[((unsigned)&((CB3Game *)0)->current == 0x2E1D0) ? 1 : -1];

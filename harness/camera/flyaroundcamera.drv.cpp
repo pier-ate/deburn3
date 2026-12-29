@@ -10,7 +10,7 @@
 #include "common/align.h"
 #include "common/leafclob.h"
 #include "camera/pathcamera.h"
-#include "render/water.h"
+#include "render/viewrender.h"
 
 static void (*volatile g_fp)();
 static void *volatile g_escape;
@@ -38,7 +38,7 @@ void CMatrix::Orthonormalise()
     g_escape = m;    // keeps the matrix live across the call: ESI, not EAX
 }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
-// esc300: the real body (MATCH in src/frontend/widgets/carstats.cpp; keep in step), was an opaque
+// esc300: the real body (MATCH in src/frontend/widgets/carview.cpp; keep in step), was an opaque
 // g_fp/g_escape stand-in.
 #include "core/basis.h"
 #include "common/lookbasis_real.h"          // k1t: the real 0xBFB50 (was an opaque g_fp stand-in): Setup 0x15BD10 20 -> MATCH

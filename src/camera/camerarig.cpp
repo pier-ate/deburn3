@@ -30,7 +30,7 @@
 #include "assets/progressiondata.h"
 #include "core/rdataconst.h"
 
-extern void __stdcall InvertRigid(CMatrix *m);    // 0x40AE0 (render/water.cpp)
+extern void __stdcall InvertRigid(CMatrix *m);    // 0x40AE0 (render/viewrender.cpp)
 
 // FUNCTION: 0x00159c00 ?Release@CB3BehaviourAftermath@@UAEXH@Z
 void CB3BehaviourAftermath::Release(int)

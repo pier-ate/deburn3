@@ -104,7 +104,7 @@ void _rwaClassFreeObject(RwaObject *object, void *callBack, void *data)
     if (object->flags & rwaOBJECTFLAGMEMORYBEFORE) {
         memory = ((void **)object)[-1];
     } else if (object->flags & rwaOBJECTFLAGMEMORYBEHIND) {
-        RwUInt32 size = _rwaObjectGetSize(cls, object->flags & (rwaOBJECTFLAGPINS | rwaOBJECTFLAGUSERWORD | rwaOBJECTFLAG4), &offset);
+        RwUInt32 size = _rwaObjectGetSize(cls, object->flags & (rwaOBJECTFLAGPINS | rwaOBJECTFLAGREFCOUNT | rwaOBJECTFLAG4), &offset);
 
         memory = *(void **)((RwUInt8 *)object + size);
     }

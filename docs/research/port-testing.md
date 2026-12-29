@@ -470,7 +470,7 @@ without B3_AUDIO_NULLSYNC; the original in xemu with the same pokes and presses 
 `x_tour_complete`, explore suite, with an xemu side; g_frameCount watched at 1 Hz: 55 frames / s throughout).
 - Where: the hang dump's stack (build/port/deburn46.map) is CB3Game::Update > CFeObject::Func_636D0 >
   C_vt_003AC15C::OnMessage > FlowStepC 0x65BF0 > CCarUnlockScreen::Show 0x71000 > CSoundMgr::Service: Show's
-  `do { g_soundMgr.Service(); } while (!m_stream4->Play(movie.xwb, 1, 0));` (src/frontend/screens/moviegains.cpp).
+  `do { g_soundMgr.Service(); } while (!m_stream4->Play(movie.xwb, 1, 0));` (src/frontend/screens/caraward.cpp).
 - Why (`B3_HANGMEM`, a new watchdog aid: dwords of game data printed with each hang dump): m_stream4 is stream 0 of
   g_audioStreamPool 0x40B318, in STREAM_OPENING (m_state +0x24 = 1, m_file +0x244 set): its bank open is a pending
   disc request. With `$B3_DVDSYNC` (porttest's deterministic disc) requests are served only at a Swap or inside a

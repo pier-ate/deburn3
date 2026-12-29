@@ -4,7 +4,7 @@
 #include "common/conv.h"
 #include "audio/engineaudio.h"
 #include "camera/enginedsp.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 
 static void (*volatile g_bsFp)();
 volatile int g_bsSink;

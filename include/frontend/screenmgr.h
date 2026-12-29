@@ -289,7 +289,7 @@ struct CPostEventView : public CScreen
     bool                  m_canGoBack;      // +0x49 m_mask has one of the back buttons
     bool                  m_canAccept;      // +0x4A .. of the accept buttons
     bool                  m_lastPage;       // +0x4B the last of the pages after the event: only this one has the menu
-    bool                  m_backKeepsMenus; // +0x4C the name is wrong: "back" leads to the replay, so the bars at the top and bottom slide out
+    bool                  m_backToReplay; // +0x4C "back" leads to the replay, so the bars at the top and bottom slide out
     bool                  m_medalPending;   // +0x4D the medal of the whole Grand Prix is shown once the standings have come to rest
 
     void RefreshButtons();              // 0x87860 (this=EAX)
@@ -302,8 +302,8 @@ struct CPostEventView : public CScreen
     bool OpenResults(const unsigned short *list, bool slideIn);    // list=ECX, slideIn on the stack, ret 4
     bool OpenStats(const unsigned short *list, bool a);    // the same; `a` = slideIn
     bool OpenTotals(bool a, const unsigned short *list);    // both on the stack, ret 8
-    bool PromptConfirm();               // 0x87C30 asks PROMPT_LEAVE
-    bool PromptSelect();                // 0x87CB0 asks PROMPT_QUIT
+    bool AskLeave();               // 0x87C30 asks PROMPT_LEAVE
+    bool AskQuit();                // 0x87CB0 asks PROMPT_QUIT
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
     void UpdateAutoLeave();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
     void UpdateInput(struct CPad *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
@@ -1057,7 +1057,7 @@ public:
     };
     int             m_startPos;         // +0x04 the row picked, and the one to start on
     int             m_target;           // +0x08
-    int             m_goal;             // +0x0C
+    int             m_signature;             // +0x0C
     int             m_10;               // +0x10 (-1 on activation), no reader found
     CFeListPos      m_list;             // +0x14
     CMenuItem       m_menu[9];          // +0x18
@@ -1165,12 +1165,15 @@ public:
 typedef char CheckSize_CB3MainMenuPage[sizeof(CB3MainMenuPage) == 0x54 ? 1 : -1];
 
 // size <= 0x10
-// The car-unlock screen: the new car in the showroom (src/frontend/screens/moviegains.cpp).
+// The car-unlock screen: the new car in the showroom (src/frontend/screens/caraward.cpp).
 class CB3CarAwardPage : public CScreen
 {
 public:
     void Update();
     void Release();
+    // 0x71000 (this=EAX, the rest on the stack, ret 0x10): returns true. headingStyle: the picture beside the title: HEADING_ICON_1
+    // for medals, _2 crash events, _3 Burnout points, _4 takedowns.
+    bool Show(CgsID car, int colour, int headingStyle);
 
     class CAudioStream *m_stream;       // +0x04 plays once the intro is over (volume "Movie Gain")
     class CAudioStream *m_introStream;  // +0x08 plays during the camera's intro (volume "Intro Gain")
@@ -1368,7 +1371,7 @@ public:
 
     bool m_flag;                        // +0x04 (cleared on activation)
 };
-extern const int g_feStepTextIds[];     // 0x0038E9BC
+extern const int g_targetGroupTitles[];     // 0x0038E9BC
 
 // size <= 0x18
 // Plays a film: the logos and the title film at the start, the training films (screens/playvideo.cpp).
@@ -1475,7 +1478,7 @@ public:
     void Update();
     void Release();
     bool Prepare(const struct SLobbyFilter *filter);    // 0xAB320 (both on the stack, ret 8; returns true): opens it with `filter`'s values
-    void UpdateScroll();                // 0xAB750 (this=EBX)
+    void ChangeValue();                // 0xAB750 (this=EBX)
 
     int        m_languageRow;           // +0x04 the chosen language: an index into the third row's choices (0..10)
     int        m_rankLimit;             // +0x08 the second row's value (0..3)

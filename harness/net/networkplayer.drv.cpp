@@ -21,14 +21,14 @@ extern const float g_k3A7ED8 = 0.01f;
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
 #include "cg1/netclock.h"
-#include "cg1/peerjoin.h"
+#include "cg1/networkheadset.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficsystem.h"
 #include "vehicle/entitytable.h"
-#include "hud/racestate.h"
+#include "hud/playercars.h"
 
-struct SRec16 { int a, b, c, d; };
-struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
+struct SVectorWords { int a, b, c, d; };
+struct SSpinningBody { char pad[0xd0]; SVectorWords spin; SVectorWords GetSpin() const; };
 struct SReceivedCarMessage;
 bool IsStampNewer(const SReceivedCarMessage *entry, unsigned short stamp);
 unsigned short NetClockSinceBase();
@@ -83,7 +83,7 @@ void CNetPlayer::Reset(int owner)
 struct SCarMsgPoses
 {
     char pad[0x2b]; unsigned char m_count; char pad2c[4]; char m_recs[0x18][0x16];
-    void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);     // 0x103F50
+    void Push(const SVectorWords *d, const SVectorWords *c, unsigned char a, int b);     // 0x103F50
 };
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
 // 0x5A3900
@@ -106,7 +106,7 @@ void PackResult(SResultMsg *m, const SResultRec *r);
 void UnpackResult(const SResultMsg *m, SResultRec *r);
 struct CNetMsgBlob : CNetMsgHeader { unsigned size; int offset; char data[1]; void Post(unsigned n, const void *src, int v); };
 
-// InvertRigid (0x40AE0, matched in water.cpp; ret 4): stand-in
+// InvertRigid (0x40AE0, matched in viewrender.cpp; ret 4): stand-in
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp)
 CVec4 g_vecOrigin;
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
@@ -230,11 +230,11 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
     player->m_numMsgSlots++;
 }
 // Handler addresses installed by RegisterMessages (only their addresses matter).
-struct CNetMsgNATData; struct CNetMsgData; struct CNetMsgStartCountdown;
+struct CNetMsgPeers; struct CNetMsgData; struct CNetMsgStartCountdown;
 static int g_hd[12];
 void HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *, int, CNetworkHeadset *) { g_hd[0]++; g_fp(); }
 void HandleHello(CNetMsgHeader *, int, CNetSession *) { g_hd[1]++; g_fp(); }
-void NATDataMessageArrivedCallback(CNetMsgNATData *, int, CNetSession *) { g_hd[2]++; g_fp(); }
+void NATDataMessageArrivedCallback(CNetMsgPeers *, int, CNetSession *) { g_hd[2]++; g_fp(); }
 void HandleSnapBlockDelivered(int, CNetMsgHeader *, CNetSession *) { g_hd[3]++; g_fp(); }
 void HandleSnapBlock(CNetMsgData *, int, CNetSession *) { g_hd[4]++; g_fp(); }
 void HandleSnapHeaderDelivered(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }
@@ -289,7 +289,7 @@ static __declspec(noinline) void AlignedCalls(char *obj, CNetPlayer *p)
 }
 extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMsgHolder *h, CNetMsgHeader *m, unsigned short s)
 {
-    SRec16 r = ((SObjD0 *)obj)->GetRec();
+    SVectorWords r = ((SSpinningBody *)obj)->GetSpin();
     g_sink = r.a + r.b + r.c + r.d;
     if (IsStampNewer((const SReceivedCarMessage *)p, s))
         g_sink++;
@@ -318,7 +318,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->ClearPendingMessages();
     p->Construct(s, *(int *)(obj + 0x10));
     ((CPoseMatrixFull *)obj)->PackFull((SCarFullMsg *)m, (CVec4 *)h, (CVec4 *)(obj + 0x100), (SByte3 *)(obj + 0x200), (SPoseTailPack *)p, s);
-    SRec16 r1 = r, r2 = r;
+    SVectorWords r1 = r, r2 = r;
     ((SCarMsgPoses *)obj)->Push(&r2, &r1, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
     ((SCarMsgPoses *)obj)->Push(&r2, &r1, 0, *(int *)(obj + 0x208));
     AlignedCalls(obj, p);

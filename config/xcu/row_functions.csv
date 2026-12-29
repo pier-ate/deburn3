@@ -77,15 +77,15 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 75,0x03BFB0,0x03BFB0,1,low,0.41,0.98,T1,,CShapeParticlePool,render/createshape.cpp:1,,,src/render/createshape.cpp
 76,0x03C0D0,0x03C790,4,medium,0.76,0.75,W2,,CShapeParticlePool,render/addshape.cpp:1 render/shapeparticles.cpp:3,,,src/render/shapeparticles.cpp
 77,0x03C810,0x03D890,7,low,0.47,0.98,T19,,CGraphicsManager,render/pushrendertarget.cpp:1 render/graphicsmgr.cpp:6,,,src/render/graphicsmgr.cpp
-78,0x03D9E0,0x03DA90,2,low,0.37,0.35,,,CGraphicsManager,render/water.cpp:2,,,src/render/viewpasses.cpp
-79,0x03E520,0x042AD0,18,low,0.32,0.23,,,SViewBlock CGraphicsManager,render/water.cpp:18,,,src/render/water.cpp
+78,0x03D9E0,0x03DA90,2,low,0.37,0.35,,,CGraphicsManager,render/viewrender.cpp:2,,,src/render/viewpasses.cpp
+79,0x03E520,0x042AD0,18,low,0.32,0.23,,,SViewBlock CGraphicsManager,render/viewrender.cpp:18,,,src/render/viewrender.cpp
 80,0x042B00,0x042BC0,2,low,0.43,0.13,,,CGlowPool,render/glowsprites.cpp:2,,,src/render/glowsprites.cpp
 81,0x043020,0x043280,2,low,0.44,0.14,,,,render/glowstates.cpp:2,,,src/render/glowstates.cpp
 82,0x043350,0x043B80,5,low,0.31,0.13,,,,render/shadow.cpp:5,,,src/render/shadow.cpp
 83,0x043BF0,0x043BF0,1,low,0.35,0.13,,,,render/shadow.cpp:1,,,src/render/shadowtexture.cpp
 84,0x043D40,0x043D40,1,low,0.35,0.18,,,,render/shadow.cpp:1,,,src/render/blendmode.cpp
 85,0x043DF0,0x043DF0,1,low,0.35,0.22,,,,render/shadow.cpp:1,,,src/render/debugtristrip.cpp
-86,0x043EC0,0x043EC0,1,medium,0.63,0.24,,header-inline copies start,,track/roaddebug.cpp:1,,,src/track/shadowconst.cpp
+86,0x043EC0,0x043EC0,1,medium,0.63,0.24,,header-inline copies start,,track/roaddebug.cpp:1,,,src/track/roaddebugconst.cpp
 87,0x043EF0,0x043EF0,1,low,0.31,0.26,,,,render/shadow.cpp:1,,,src/render/debugvertexformat.cpp
 88,0x043FC0,0x043FC0,1,low,0.51,0.26,,,CSparkPool,render/addspark.cpp:1,,,src/render/addspark.cpp
 89,0x044170,0x044A20,4,low,0.51,0.29,,,,render/sparkpool.cpp:4,,,src/render/sparkpool.cpp
@@ -111,7 +111,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 109,0x0526C0,0x053DE0,21,medium,0.61,1.00,B6 T2 W101,,CB3HUDManager CB3HUD CB3HUDComponent,hud/timewidget.cpp:1 hud/hudmanager.cpp:20,B3HUDManager.cpp,high,src/hud/hudmanager.cpp
 110,0x053ED0,0x0542D0,3,high,0.97,1.00,B3,another vtable class (0x3AB3B0); another PS2 file,0x3AB3B0,hud/pos.cpp:3,B3HUDPos.cpp,high,src/hud/pos.cpp
 111,0x054610,0x054C60,8,high,0.98,0.95,T2,another vtable class (0x3AB38C); another PS2 file,0x3AB38C,hud/primarymessage.cpp:8,B3HUDPrimaryMessage.cpp,high,src/hud/primarymessage.cpp
-112,0x054CB0,0x056CF0,14,medium,0.72,0.99,B14 T1,another class,CStrikePip CB3HUDPrimaryMessageHandler,hud/awardmessage.cpp:14,B3HUDPrimaryMessageHandler.cpp,medium,src/hud/awardmessage.cpp
+112,0x054CB0,0x056CF0,14,medium,0.72,0.99,B14 T1,another class,CAwardIcon CB3HUDPrimaryMessageHandler,hud/awardmessage.cpp:14,B3HUDPrimaryMessageHandler.cpp,medium,src/hud/awardmessage.cpp
 113,0x056DB0,0x058A40,9,high,0.98,1.00,B24 T2,another vtable class (0x3AB380),0x3AB380,hud/hudscore.cpp:9,B3HUDScore.cpp,high,src/hud/hudscore.cpp
 114,0x058AD0,0x058F80,3,high,0.98,1.00,B3 T1,another vtable class (0x3AB3C8),0x3AB3C8,hud/scorelist.cpp:3,B3HUDScoreList.cpp,high,src/hud/scorelist.cpp
 115,0x059840,0x059BD0,3,high,0.99,1.00,B2,another vtable class (0x3AB3BC); header-inline copies start,0x3AB3BC,hud/speedo.cpp:3,B3HUDSpeedo.cpp,high,src/hud/speedo.cpp
@@ -121,8 +121,8 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 119,0x05A920,0x05A920,1,medium,0.89,0.86,,no call or data joins the two sides,,hud/titletext.cpp:1,,,src/hud/titletext.cpp
 120,0x05AA60,0x05DFD0,7,medium,0.90,1.00,B3 W12,no call or data joins the two sides,CHudSprite,hud/stylisedtext2d.cpp:7,,,src/hud/stylisedtext2d.cpp
 121,0x05E6C0,0x060120,14,low,0.43,0.52,,,CEventRequest CRaceSetup CEventCars,hud/stylisedtext2d.cpp:1 game/eventrecords.cpp:11 frontend/eventcars.cpp:2,,,src/game/eventrecords.cpp
-122,0x0603A0,0x062470,23,low,0.44,0.76,C1,another class,CWidgetMgr CFrontEndRequest,frontend/loadscreen.cpp:23,,,src/frontend/loadscreen.cpp
-123,0x0627B0,0x0627B0,1,medium,0.89,0.61,,no call or data joins the two sides,,frontend/goalslot.cpp:1,,,src/frontend/goalslot.cpp
+122,0x0603A0,0x062470,23,low,0.44,0.76,C1,another class,CWidgetMgr CFrontEndRequest,frontend/raceresults.cpp:23,,,src/frontend/raceresults.cpp
+123,0x0627B0,0x0627B0,1,medium,0.89,0.61,,no call or data joins the two sides,,frontend/newtarget.cpp:1,,,src/frontend/newtarget.cpp
 124,0x062830,0x062EE0,15,low,0.25,0.87,T5,no call or data joins the two sides,CCarSlots,frontend/carslots.cpp:15,,,src/frontend/carslots.cpp
 125,0x063050,0x063B00,6,high,0.91,0.85,B6 W1,another class,CFrontEndShared,frontend/fefade.cpp:6,,,src/frontend/fefade.cpp
 126,0x063B80,0x063B80,1,low,0.46,1.00,C1,,CScreenMgr,frontend/screenmgr.cpp:1,,,src/frontend/screenmgr.cpp
@@ -176,7 +176,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 174,0x06CC60,0x06CC60,1,high,1.00,1.00,,another vtable class (0x3AC154); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC154,frontend/flow/newaccount.cpp:1,,,src/frontend/flow/newaccount.cpp
 175,0x06D100,0x06D100,1,high,1.00,1.00,,another vtable class (0x3AC1A8); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC1A8,frontend/flow/creategame.cpp:1,,,src/frontend/flow/creategame.cpp
 176,0x06D360,0x06D360,1,high,1.00,1.00,,another vtable class (0x3AC144); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC144,frontend/flow/joingame.cpp:1,,,src/frontend/flow/joingame.cpp
-177,0x06D4C0,0x06E060,7,high,1.00,1.00,T1,another vtable class (0x3AC1E4); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC1E4 CLobbyFlowState,frontend/flow/gamelobby.cpp:7,,,src/frontend/flow/gamelobby.cpp
+177,0x06D4C0,0x06E060,7,high,1.00,1.00,T1,another vtable class (0x3AC1E4); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC1E4 CB3OnlineLobbyState,frontend/flow/gamelobby.cpp:7,,,src/frontend/flow/gamelobby.cpp
 178,0x06E0C0,0x06E6D0,11,high,0.97,0.99,,another vtable class (0x3AC170); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC170,frontend/flow/signin.cpp:11,,,src/frontend/flow/signin.cpp
 179,0x06E730,0x06EBA0,5,high,0.98,0.99,,another vtable class (0x3AC164); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC164,frontend/flow/onlinemenu.cpp:5,,,src/frontend/flow/onlinemenu.cpp
 180,0x06EBF0,0x06EBF0,1,high,0.98,1.00,,another vtable class (0x3AC128); rule: one class per row: 56 menu states and the 56 consecutive rows with highlightfade.h; the 33rd reads row 161's vectors and floats and the 39th indexes row 167's table and the 40th has row 168's list and the 49th uses row 177's table,0x3AC128,frontend/flow/newsandterms.cpp:1,,,src/frontend/flow/newsandterms.cpp
@@ -188,7 +188,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 186,0x06FCF0,0x0709E0,5,high,0.98,1.00,,another vtable class (0x3ABE4C); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,0x3ABE4C,frontend/screens/autosave.cpp:5,,,src/frontend/screens/autosave.cpp
 187,0x070B40,0x070B40,1,high,1.00,1.00,T1,another vtable class (0x3AC064); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,0x3AC064,frontend/screens/newtrophy.cpp:1,,,src/frontend/screens/newtrophy.cpp
 188,0x070BF0,0x070ED0,4,high,0.99,1.00,,another vtable class (0x3AC0E8); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,CB3BootMemoryCardPage 0x3AC0E8,frontend/screens/savesearch.cpp:4,,,src/frontend/screens/savesearch.cpp
-189,0x071000,0x0715F0,3,high,0.99,1.00,,another vtable class (0x3ABFF4); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,CCarUnlockScreen 0x3ABFF4,frontend/screens/moviegains.cpp:3,,,src/frontend/screens/moviegains.cpp
+189,0x071000,0x0715F0,3,high,0.99,1.00,,another vtable class (0x3ABFF4); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,CB3CarAwardPage 0x3ABFF4,frontend/screens/caraward.cpp:3,,,src/frontend/screens/caraward.cpp
 190,0x0717B0,0x072290,6,high,0.99,0.99,,another vtable class (0x3AC044); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,0x3AC044,frontend/screens/carselect.cpp:6,,,src/frontend/screens/carselect.cpp
 191,0x0722C0,0x072500,3,high,0.98,1.00,,another vtable class (0x3AC054); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,0x3AC054,frontend/screens/raceintro.cpp:3,,,src/frontend/screens/raceintro.cpp
 192,0x072600,0x072810,2,high,0.98,0.99,,another vtable class (0x3ABEDC); rule: one class per row: 10 pages for 10 rows; the 2nd reads row 187's table and the 10th row 195's floats and row 196 starts with its own table,CB3ConfirmPage 0x3ABEDC,frontend/screens/messagescreen.cpp:2,,,src/frontend/screens/messagescreen.cpp
@@ -288,7 +288,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 286,0x0BC4F0,0x0BC9C0,2,high,0.99,1.00,B2 W2,another vtable class (0x3AB508),0x3AB508,frontend/widgets/buddyreadmail.cpp:2,B3BuddyReadMailComponent.cpp,medium,src/frontend/widgets/buddyreadmail.cpp
 287,0x0BCA70,0x0BEAE0,29,high,0.97,0.99,B7 T1 W18,another vtable class (0x3AB4E0),0x3AB4E0 CCarouselView,frontend/widgets/carousel.cpp:29,B3CarouselComponent.cpp,high,src/frontend/widgets/carousel.cpp
 288,0x0BEB10,0x0BF860,7,high,0.93,0.99,B1 W32,another vtable class (0x3AB578),CCarouselView 0x3AB578,frontend/widgets/carstatbars.cpp:7,,,src/frontend/widgets/carstatbars.cpp
-289,0x0BFAE0,0x0C1530,18,high,0.96,0.99,W9,another vtable class (0x3AB4E8); header-inline copies start,0x3AB4E8,frontend/widgets/carstats.cpp:18,B3CarViewComponent.cpp,high,src/frontend/widgets/carstats.cpp
+289,0x0BFAE0,0x0C1530,18,high,0.96,0.99,W9,another vtable class (0x3AB4E8); header-inline copies start,0x3AB4E8,frontend/widgets/carview.cpp:18,B3CarViewComponent.cpp,high,src/frontend/widgets/carview.cpp
 290,0x0C1630,0x0C21F0,6,high,1.00,1.00,B6 W12,another vtable class (0x3AB540); another PS2 file,0x3AB540,frontend/widgets/chatdisplay.cpp:6,B3ChatDisplayComponent.cpp,high,src/frontend/widgets/chatdisplay.cpp
 291,0x0C2360,0x0C28B0,3,high,0.99,0.99,,another vtable class (0x3AB5B8); another PS2 file,0x3AB5B8,frontend/widgets/connectionanimation.cpp:3,B3ConnectionAnimationComponent.cpp,high,src/frontend/widgets/connectionanimation.cpp
 292,0x0C2D90,0x0C32A0,6,high,0.98,1.00,B1 W2,another vtable class (0x3AB4B8),0x3AB4B8,frontend/widgets/controllerremoved.cpp:6,,,src/frontend/widgets/controllerremoved.cpp
@@ -343,7 +343,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 341,0x0FAC70,0x0FAC70,1,high,1.00,1.00,W2,rule: CB3RadialBlur2dObject by its own,,render/feendview.cpp:1,B3RadialBlur2dObject.cpp,high,src/render/feendview.cpp
 342,0x0FAD30,0x0FAE00,2,high,1.00,1.00,B14 W4,rule: same,CFeSpriteSetup,frontend/render/panelexsprite.cpp:1 frontend/render/panelexdraw.cpp:1,,,src/frontend/render/panelexsprite.cpp
 343,0x0FB810,0x0FB900,2,high,1.00,1.00,B7 W1,rule: same,CFeSpriteSetup,frontend/render/barsprite.cpp:2,,,src/frontend/render/barsprite.cpp
-344,0x0FBCE0,0x0FBCE0,1,high,0.97,0.92,,no call or data joins the two sides,CNetMsgNATData,net/netmsgpeers.cpp:1,,,src/net/netmsgpeers.cpp
+344,0x0FBCE0,0x0FBCE0,1,high,0.97,0.92,,no call or data joins the two sides,CNetMsgPeers,net/netmsgpeers.cpp:1,,,src/net/netmsgpeers.cpp
 345,0x0FBD50,0x0FBD50,1,medium,0.86,0.77,,another class,CNetMsgGameModeStatus,net/netmsggamemodestatus.cpp:1,,,src/net/netmsggamemodestatus.cpp
 346,0x0FBD90,0x0FBD90,1,medium,0.86,0.65,,another class,CNetMsgVoiceState,net/netmsgvoicestate.cpp:1,,,src/net/netmsgvoicestate.cpp
 347,0x0FBDD0,0x0FBE20,2,medium,0.73,0.50,,no call or data joins the two sides,,net/ipaddress.cpp:2,,,src/net/ipaddress.cpp
@@ -357,7 +357,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 355,0x0FEE80,0x0FEEA0,2,low,0.26,0.28,,,,net/redteamcount.cpp:2,,,src/net/redteamcount.cpp
 356,0x0FEEE0,0x0FEF30,2,low,0.26,0.23,,,CRecentPlayers,net/recentplayers.cpp:2,,,src/net/recentplayers.cpp
 357,0x0FEFD0,0x0FF090,3,low,0.49,0.20,,header-inline copies start,CVec4,net/acosdeg.cpp:1 net/normalisefast.cpp:1 net/networkplayer.cpp:1,,,src/net/acosdeg.cpp
-358,0x0FF0E0,0x0FFD20,10,low,0.14,0.16,,another vtable class (0x3B1160); header-inline copies start,CMatrix SObjD0 0x3B1160,net/networkplayer.cpp:10,,,src/net/rotationmaths.cpp
+358,0x0FF0E0,0x0FFD20,10,low,0.14,0.16,,another vtable class (0x3B1160); header-inline copies start,CMatrix SSpinningBody 0x3B1160,net/networkplayer.cpp:10,,,src/net/rotationmaths.cpp
 359,0x0FFD50,0x1043B0,47,medium,0.88,0.59,B2,another vtable class (0x3AC6E8); header-inline copies start,STrafficPose CNetPlayer 0x3AC6E8 SSampleRing SReceivedMessages CPoseMatrix,net/networkplayer.cpp:47,,,src/net/networkplayer.cpp
 360,0x104410,0x104410,1,medium,0.68,0.58,,another class,CNetMsgData,net/netmsgsnapshot.cpp:1,,,src/net/netmsgsnapshot.cpp
 361,0x104440,0x104440,1,medium,0.68,0.53,,another class,CNetComms,net/voiceinit.cpp:1,,,src/net/voiceinit.cpp
@@ -426,7 +426,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 424,0x158A60,0x158D10,7,low,0.54,0.60,T2,no call or data joins the two sides,CTrackScene CTrackSplines CTrackSceneItem,camera/cartables.cpp:7,,,src/camera/cartables.cpp
 425,0x158DE0,0x158DE0,1,medium,0.70,0.29,,another class,CTrackData,camera/trackdata.cpp:1,,,src/camera/trackdata.cpp
 426,0x158E30,0x158F40,2,medium,0.70,0.32,,another class,CEngineSoundEval,audio/enginecurves.cpp:2,,,src/audio/enginecurves.cpp
-427,0x159060,0x159060,1,low,0.51,0.35,,no call or data joins the two sides,SBalance,audio/engineemitter.cpp:1,,,src/audio/engineemitter.cpp
+427,0x159060,0x159060,1,low,0.51,0.35,,no call or data joins the two sides,SEngineVoiceLevels,audio/engineemitter.cpp:1,,,src/audio/engineemitter.cpp
 428,0x159240,0x159240,1,low,0.51,0.34,,no call or data joins the two sides,,audio/enginedspupdate.cpp:1,,,src/audio/enginedspupdate.cpp
 429,0x159330,0x159330,1,low,0.51,0.29,,no call or data joins the two sides,CEngineVoice,audio/enginevoicemove.cpp:1,,,src/audio/enginevoicemove.cpp
 430,0x159470,0x1594E0,2,medium,0.70,0.27,,another class,CEngineSoundCfg,audio/enginesoundcfg.cpp:2,,,src/audio/enginesoundcfg.cpp
@@ -547,9 +547,9 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 545,0x1BE780,0x1BE780,1,low,0.59,0.13,,no call or data joins the two sides,,cg1/online/buddycompare.cpp:1,,,src/cg1/online/buddycompare.cpp
 546,0x1BE940,0x1BE970,2,high,0.94,0.13,,no call or data joins the two sides,CBuddyList,cg1/online/buddypresence.cpp:2,,,src/cg1/online/buddypresence.cpp
 547,0x1BE9B0,0x1BE9B0,1,medium,0.62,0.17,,no call or data joins the two sides,,cg1/online/pendingsends.cpp:1,,,src/cg1/online/pendingsends.cpp
-548,0x1BEA60,0x1BEDF0,8,low,0.48,0.20,,no call or data joins the two sides,CNetworkHeadset,cg1/online/peerjoin.cpp:8,,,src/cg1/online/peerjoin.cpp
-549,0x1BEEF0,0x1BEEF0,1,medium,0.78,0.20,,another class,CPackedTable,cg1/online/packedtable.cpp:1,,,src/cg1/online/packedtable.cpp
-550,0x1BEF30,0x1BEFF0,2,medium,0.78,0.21,,another class,CPool,cg1/online/pool.cpp:2,,,src/cg1/online/pool.cpp
+548,0x1BEA60,0x1BEDF0,8,low,0.48,0.20,,no call or data joins the two sides,CNetworkHeadset,cg1/online/networkheadset.cpp:8,,,src/cg1/online/networkheadset.cpp
+549,0x1BEEF0,0x1BEEF0,1,medium,0.78,0.20,,another class,CPackedTable,core/packedtable.cpp:1,,,src/core/packedtable.cpp
+550,0x1BEF30,0x1BEFF0,2,medium,0.78,0.21,,another class,CPool,core/pool.cpp:2,,,src/core/pool.cpp
 551,0x1BF040,0x1BF590,5,medium,0.76,0.21,,another class,CSphereTree,cg1/math/spheretree.cpp:5,,,src/cg1/math/spheretree.cpp
 552,0x1BF640,0x1BF6E0,2,medium,0.76,0.21,,another class,CSphereQueryTree,cg1/math/spherequery.cpp:2,,,src/cg1/math/spherequery.cpp
 553,0x1BF760,0x1BF760,1,low,0.59,0.23,,no call or data joins the two sides,,cg1/render2d/reset2dstate.cpp:1,,,src/cg1/render2d/reset2dstate.cpp
@@ -567,13 +567,13 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 565,0x1C57C0,0x1C5F40,5,low,0.44,0.78,T1,,CFeSpriteDef,cg1/render2d/moviesprite.cpp:5,,,src/cg1/render2d/moviesprite.cpp
 566,0x1C6020,0x1C67D0,8,low,0.36,0.52,,,CSpriteView,cg1/render2d/spriteview.cpp:8,,,src/cg1/render2d/spriteview.cpp
 567,0x1C6850,0x1C8510,21,low,0.49,0.91,T3,another class,CFeSpritePool,cg1/render2d/batch2d.cpp:21,,,src/cg1/render2d/batch2d.cpp
-568,0x1C8650,0x1C8650,1,low,0.48,0.50,,no call or data joins the two sides,,cg1/render2d/texelbias.cpp:1,,,src/cg1/render2d/texelbias.cpp
+568,0x1C8650,0x1C8650,1,low,0.48,0.50,,no call or data joins the two sides,,cg1/render2d/depth2d.cpp:1,,,src/cg1/render2d/depth2d.cpp
 569,0x1C8690,0x1C8690,1,medium,0.63,0.38,,no call or data joins the two sides,,cg1/render2d/state2d.cpp:1,,,src/cg1/render2d/state2d.cpp
-570,0x1C8720,0x1C8850,6,medium,0.66,0.39,,another vtable class (0x3A9AEC),0x3A9AEC,cg1/render2d/childgroup.cpp:6,,,src/cg1/render2d/childgroup.cpp
+570,0x1C8720,0x1C8850,6,medium,0.66,0.39,,another vtable class (0x3A9AEC),0x3A9AEC,cg1/render2d/gtcamera.cpp:6,,,src/cg1/render2d/gtcamera.cpp
 571,0x1C8870,0x1C8A60,2,high,0.95,0.52,,no call or data joins the two sides,CViewCamera,cg1/render2d/viewcamera.cpp:2,,,src/cg1/render2d/viewcamera.cpp
-572,0x1C8C10,0x1C8CF0,2,medium,0.80,0.64,,another class,CRenderTarget,cg1/movie/rendertarget.cpp:2,,,src/cg1/movie/rendertarget.cpp
-573,0x1C8DA0,0x1C8F20,4,medium,0.75,0.46,,another class,CPackedTexture,cg1/movie/packedtexture.cpp:4,,,src/cg1/movie/packedtexture.cpp
-574,0x1C8F70,0x1C8F70,1,medium,0.75,0.37,,another class,CCameraPlanes,cg1/movie/viewfrustum.cpp:1,,,src/cg1/movie/viewfrustum.cpp
+572,0x1C8C10,0x1C8CF0,2,medium,0.80,0.64,,another class,CRenderTarget,cg1/render2d/rendertarget.cpp:2,,,src/cg1/render2d/rendertarget.cpp
+573,0x1C8DA0,0x1C8F20,4,medium,0.75,0.46,,another class,CPackedTexture,cg1/render2d/packedtexture.cpp:4,,,src/cg1/render2d/packedtexture.cpp
+574,0x1C8F70,0x1C8F70,1,medium,0.75,0.37,,another class,CCameraPlanes,cg1/render2d/viewfrustum.cpp:1,,,src/cg1/render2d/viewfrustum.cpp
 575,0x1C9200,0x1C9200,1,medium,0.75,0.31,,another class,CMovieFrame,cg1/movie/movieframe.cpp:1,,,src/cg1/movie/movieframe.cpp
 576,0x1C92C0,0x1C9480,3,medium,0.64,0.24,,another class,CXmvMovie,cg1/movie/moviectl.cpp:2 cg1/movie/xmvmovie.cpp:1,,,src/cg1/movie/moviectl.cpp
 577,0x1C9500,0x1C9580,2,medium,0.75,0.22,,another class,CMemStream,cg1/audio/memstream.cpp:2,,,src/cg1/audio/memstream.cpp

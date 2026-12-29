@@ -41,7 +41,7 @@
 
 #include "game/input.h"
 #include "audio/sfxplayer.h"
-#include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
+#include "frontend/raceresults.h"                   // FeStartScreenForward (0x63A80)
 
 // The file's own constants, in the game's order.
 const float krStateHoldSeconds = 1.0f;
@@ -178,13 +178,13 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             return;
         }
         if (g_game.input.MenuPressedLeftTrigger(0)) {
-            kb.SelectShift();
+            kb.PressShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
-            kb.SelectCapsLock();
+            kb.PressCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -196,7 +196,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
                 pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                kb.SelectSymbols();
+                kb.PressSymbols();
                 return;
             }
         }
@@ -208,7 +208,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
                 pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                kb.SelectAccents();
+                kb.PressAccents();
                 return;
             }
         }

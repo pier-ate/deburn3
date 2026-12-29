@@ -17,12 +17,12 @@ public:
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
     // 0xEF170: this=ESI, header=EAX, centreY=XMM1, body on the stack, ret 4; returns true. Builds the menu from the
     // screen's header (include/frontend/menudesc.h) and rows; it keeps the pointers to both.
-    bool OpenList(const struct SMenuHeader *header, float centreY, const COption *body);
+    bool OpenList(const struct CFeListPos *header, float centreY, const COption *body);
     // 0xEF600: sets an item's value (an index, a number or 0/1) and draws it at the column `x`; this on the stack, x in
     // XMM5, ret 0xC.
     void SetItem(int item, int value, float x);
     __forceinline void SetItem(int item, bool value, float x) { SetItem(item, (int)value, x); }
-    // 0xF0CB0 (this=EDX, item=ECX, value on the stack, ret 4): SetItem at the column of the item's kind (krItemTextCentreX),
+    // 0xF0CB0 (this=EDX, item=ECX, value on the stack, ret 4): SetItem at the column of the item's kind (krValueColumnX),
     // unless it is an action (0) or a yes / no item (6).
     void SetItemValue(int item, int value);
     __forceinline void SetItemValue(int item, bool value) { SetItemValue(item, (int)value); }
@@ -30,7 +30,7 @@ public:
     // item must stay before on.
     void SetItemEnabled(int item, bool on);
     // 0xF0CF0 (this=EDX, item=EAX, value on the stack, ret 4): sets a yes / no item (6), and no other:
-    // SetItem(item, !value, krItemTextCentreX[6]).
+    // SetItem(item, !value, krValueColumnX[6]).
     void SetYesNo(int item, bool value);
     // 0xEFED0 (this=EAX, t on the stack, ret 4): closes the bar's two arrows t (0..1) of the way around
     // the selected item's label (the same job as CB3VSelectComponent::MoveBar).
@@ -43,7 +43,7 @@ public:
     void UpdateArrows(int item, float x);
     COption *Items() const { return m_items; }
 
-    CFeListPos    *m_list;              // +0x0C the selected row and the number of rows (the screen's SMenuHeader)
+    CFeListPos    *m_list;              // +0x0C the selected row and the number of rows (the screen's CFeListPos)
     COption       *m_items;             // +0x10 the screen's rows
     CFeSpriteDef  *m_labels[9];         // +0x14 (layer + 1)
     CFeSpriteDef  *m_boxes[9];          // +0x38 behind the values (layer + 2)

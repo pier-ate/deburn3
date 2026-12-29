@@ -227,6 +227,6 @@ static __forceinline SProfileArg ProfileArg(SProfileRecord *record)
     arg.record = record;
     return arg;
 }
-int __stdcall HighestCrashEventGroup(SProfileArg unused);       // 0x1E180 (profile.cpp): the unlock-movie count
+int __stdcall HighestCrashEventGroup(SProfileArg unused);       // 0x1E180 (profile.cpp): the highest group of crash events that is open
 
 #endif

@@ -48,7 +48,7 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
-#include "camera/emitterspec.h"
+#include "audio/engineemitter.h"
 #include "cg1/audioengine.h"
 #include "vehicle/snapshotbuffer.h"       // g_session
 #include "game/eventrequest.h"           // g_carViewer

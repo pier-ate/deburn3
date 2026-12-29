@@ -156,7 +156,7 @@ static void *FileStreamCopy(RwaFileStream *stream)
         for (i = 0; i < numSubstreams; i++) {
             RwaSubstream *substream = &header->substreams[i];
             RwUInt16      interleave = substream->interleave;
-            RwUInt16      pieceSize = substream->pad18;
+            RwUInt16      pieceSize = substream->pieceSize;
             RwUInt8       numChannels = substream->format->numChannels;
             RwUInt16      blockSize = substream->bytesPerBlock;
             RwUInt32      piece;
@@ -295,7 +295,7 @@ static void *FileStreamCopy(RwaFileStream *stream)
             if (numSubstreams - 1 == i) {
                 dstEntry->segment = srcEntry->segment;
                 dstEntry->buffer = srcEntry->buffer;
-                dstEntry->pad08 = stream->lastStart;
+                dstEntry->start = stream->lastStart;
                 if (dstDone) {
                     dstEntry->position = 0;
                     dstEntry->flags = rwaFILESTREAMENTRYFULL;
@@ -594,7 +594,7 @@ RwUInt32 RwaFileStreamGetOffset(RwaFileStream *stream, RwaFileStreamEntry *entry
     RwUInt32      inBuffer;
     RwUInt32      low;
 
-    _rwaMultiply64(entry->pad08, samples, &inBuffer, &low);
+    _rwaMultiply64(entry->start, samples, &inBuffer, &low);
     return offset + inBuffer;
 }
 
@@ -737,7 +737,7 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
         } else {
             entry->position = 0;
         }
-        entry->pad08 = stream->lastStart;
+        entry->start = stream->lastStart;
         bytes -= bufferSize;
         stream->buffersLeft--;
         next = stream->nextAsked + 1;

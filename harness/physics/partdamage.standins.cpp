@@ -137,8 +137,8 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag)
 // ---- p408_phys ----
 // 0x127340 PartBoxFit: the real body is in src/physics/partdamage.cpp (p568).
 // 0x40AE0 InvertRigid (ret 4, aligned frame): used by 0x12FA40.
-#include "render/water.h"
-// f42g: the real body (src/render/water.cpp, an `extern inline` COMDAT with hand asm), not a stand-in that
+#include "render/viewrender.h"
+// f42g: the real body (src/render/viewrender.cpp, an `extern inline` COMDAT with hand asm), not a stand-in that
 // keeps the pointer (ptrescape ESCAPES-OURS): the game's callee only reads and writes through m.
 extern inline void __stdcall InvertRigid(CMatrix *m)
 {

@@ -57,15 +57,15 @@
 #include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krDebugWallRaise   = 20.0f;
-const float krDebugWallLow     = -5.0f;
-const float krDebugWallHeight  = 2020.0f;
-const float krDebugWallValue30 = -30.0f;
-const float krDebugWallValue20 = 20.0f;
-const float krDebugWallLongest = 15.0f;
+const float krWrongWayWallRaise   = 20.0f;
+const float krWrongWayWallLow     = -5.0f;
+const float krWrongWayWallHeight  = 2020.0f;
+const float krWrongWayWallValue30 = -30.0f;
+const float krWrongWayWallValue20 = 20.0f;
+const float krWrongWayWallLongest = 15.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants520(float r) { return r * krDebugWallLow + r * krDebugWallValue30 + r * krDebugWallValue20; }
+inline float UnplacedConstants520(float r) { return r * krWrongWayWallLow + r * krWrongWayWallValue30 + r * krWrongWayWallValue20; }
 
 // Called from the functions below.
 void __stdcall RenderWorldView(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
@@ -73,7 +73,7 @@ void Render_Begin();                                            // 0x38D10
 void ResetTrackPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
 
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "gamemodes/gamemode.h"
 #include <math.h>
 
@@ -107,7 +107,7 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 #include "world/texanim.h"
 #include "fx/effectsmanager.h"
 
-#include "render/water.h"
+#include "render/viewrender.h"
 #include "fx/crashtags.h"
 #include "world/eventmarkers.h"
 #include "app/appstate.h"
@@ -328,8 +328,8 @@ static __forceinline void AddWallAt(N how, CB3WrongWayWall *w, const CRoadSeg *r
     q3.v = q1.v;
     WallDrop(q0, 30.0f);
     WallDrop(q1, 30.0f);
-    WallRaise(q2, krDebugWallHeight);
-    WallRaise(q3, krDebugWallHeight);
+    WallRaise(q2, krWrongWayWallHeight);
+    WallRaise(q3, krWrongWayWallHeight);
     AddWallQuad(how, w, q0, q1, q2, q3, flip);
 }
 
@@ -377,8 +377,8 @@ static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *
     q3.v = q1.v;
     q0.y -= 5.0f;
     q1.y -= 5.0f;
-    q2.y += krDebugWallRaise;
-    q3.y += krDebugWallRaise;
+    q2.y += krWrongWayWallRaise;
+    q3.y += krWrongWayWallRaise;
     if (w->nearPlayer) {
         AddNearTri(how, w, q0, q1, q2, d);
         AddNearTri(how, w, q2, q1, q3, d);
@@ -402,7 +402,7 @@ static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *
             d.v = _mm_sub_ps(q1.v, q0.v);
             d.y = 0.0f;
             float len = d.NormaliseLength();
-            len = len > krDebugWallLongest ? 15.0f : len;
+            len = len > krWrongWayWallLongest ? 15.0f : len;
             e1 = Vec4Add(q0, d * len);
             e2 = Vec4Add(q2, d * len);
             AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &e1, &q2, &e2, &fade, &wall, &fade);
@@ -411,7 +411,7 @@ static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *
             d.v = _mm_sub_ps(q0.v, q1.v);
             d.y = 0.0f;
             float len = d.NormaliseLength();
-            len = len > krDebugWallLongest ? 15.0f : len;
+            len = len > krWrongWayWallLongest ? 15.0f : len;
             e1 = Vec4Add(q1, d * len);
             e2 = Vec4Add(q3, d * len);
             AddWallTristrip((SWrongWayWallMesh *)w, &fade, &e1, &q1, &e2, &q3, &wall, &fade, &wall);
@@ -697,7 +697,7 @@ static __forceinline void SetupVolume(CInstancedMesh &lv, void *vb, int mode, fl
 }
 
 // ---- 0x1ADA40: the stream's environment-cube pass ----
-// Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, leaves
+// Called per cube face by 0x3FA20 (render/viewrender.cpp). Culls the blocks against the face frustum, leaves
 // alpha out of the colour writes (state 0x43 = 0x10101) and sets stage 0 to linear filters (3/4 = 2) and the nearest mipmap (5 = 1),
 // then draws the coarser meshes of the track (the second block row, DrawMeshPartsB) if m_cubeTrackMeshesOn, and the scenery that is
 // drawn many times if m_meshInstancesOn: for each kind with MATERIAL_SLOT2 its mesh, up to half its far distance, at all places in
@@ -716,8 +716,8 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
     if (skip)
         return;
     for (int t = 0; t < typeCount; t++) {
-#define PROP_REC (&((CStaticWorld *)index)->materialsB[t])    // written out at each use
-        SetupVolume(g_instancedMesh, &PROP_REC->slots[0], 0, PROP_REC->nearDistance * PROP_REC->nearDistance,
+#define PROP_REC (&((CStaticWorld *)index)->propKinds[t])    // written out at each use
+        SetupVolume(g_instancedMesh, &PROP_REC->meshes[0], 0, PROP_REC->nearDistance * PROP_REC->nearDistance,
                     PROP_REC->farDistance * PROP_REC->farDistance, false, *(const SMeshBox *)PROP_REC->box,
                     &((CStaticWorld *)index)->instances[PROP_REC->meshMaterial[0]].type);
 #undef PROP_REC
@@ -812,7 +812,7 @@ void CMeshRenderer::RenderWater(float height, CMeshGroupList *list, CMeshGroupLi
         g_graphicsManager.ReflectView(height);
         for (i = 0; i < refl->count; i++)
             RenderReflGroup(&g_meshRenderer, &refl->groups[i]);
-        SetViewTransforms(&g_graphicsManager);
+        EndReflectView(&g_graphicsManager);
     }
     SetWaterPassStates();
     for (i = 0; i < list->count; i++) {
@@ -858,11 +858,11 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
         break;
     default:
         first = renderer->world->firstListMode2;
-        last = renderer->world->numListsA;
+        last = renderer->world->numGroupLists;
         break;
     }
     for (int i = first; i < last; i++) {
-        CMeshGroupList *list = &renderer->world->listsA[i];
+        CMeshGroupList *list = &renderer->world->groupLists[i];
         for (int g = 0; g < list->count; g++) {
             CMeshGroup *group = &list->groups[g];
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&group->batch, 0x1C);
@@ -911,7 +911,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 void __stdcall DrawMeshPartsA(CWorldStream *ws, int link, int material, bool all)
 {
     bool started = false;
-    signed char partIndex = CurGeometry(ws)->links[link].farParts[material];
+    signed char partIndex = CurGeometry(ws)->links[link].firstRowParts[material];
     while (partIndex >= 0) {
         CMeshPart *part = &((CMeshBatch *)ws->m_near[0][link]->geometry)->parts[partIndex];
         if (all || FrustumTest(Frustum(), part)) {
@@ -931,7 +931,7 @@ void __stdcall DrawMeshPartsA(CWorldStream *ws, int link, int material, bool all
 void __stdcall DrawMeshPartsB(CWorldStream *ws, int link, int material, bool all)
 {
     bool started = false;
-    signed char partIndex = CurGeometry(ws)->links[link].nearParts[material];
+    signed char partIndex = CurGeometry(ws)->links[link].secondRowParts[material];
     while (partIndex >= 0) {
         CMeshPart *part = &((CMeshBatch *)ws->m_near[1][link]->geometry)->parts[partIndex];
         if (all || FrustumTest(Frustum(), part)) {
@@ -1019,7 +1019,7 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
     for (int k = 0; k < 8; k++) {
         signed char c = AheadGeometry(stream)->meshLists[k];
         if (c >= 0 && g_graphicsManager.m_drawWorld) {
-            CMeshGroupList *list = &index->listsA[c];
+            CMeshGroupList *list = &index->groupLists[c];
             for (int g = 0; g < list->count; g++)
                 g_meshRenderer.RenderGroup(&list->groups[g]);
         }
@@ -1030,9 +1030,9 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
         if (water >= 0) {
             CMeshGroupList *reflected = 0;
             if (block->reflectedList >= 0)
-                reflected = &index->listsC[block->reflectedList];
+                reflected = &index->reflectedLists[block->reflectedList];
             float height = StreamWaterHeight(CurGeometry(stream));
-            g_meshRenderer.RenderWater(height, &index->listsB[water], reflected);
+            g_meshRenderer.RenderWater(height, &index->waterLists[water], reflected);
         }
     }
     ResetTrackPassStates();
@@ -1089,8 +1089,8 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
         }
     }
     if (g_graphicsManager.m_meshInstancesOn) {
-        for (int i = 0; i < index->numMaterialsA; i++) {
-#define CUBE_REC (&index->materialsA[i])   // re-read: the game reloads the table pointer each use
+        for (int i = 0; i < index->numSceneryKinds; i++) {
+#define CUBE_REC (&index->sceneryKinds[i])   // re-read: the game reloads the table pointer each use
             bool rotate = false;
             float spin = 0.0f;
             if (CUBE_REC->flagsWord & MATERIAL_SPINS) {
@@ -1098,7 +1098,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
                 spin = CUBE_REC->spin;
             }
             if (CUBE_REC->flagsWord & MATERIAL_SLOT2) {
-                g_instancedMesh.Setup(&CUBE_REC->slots[2], 0, *(const SMeshBox *)CUBE_REC->box,
+                g_instancedMesh.Setup(&CUBE_REC->meshes[2], 0, *(const SMeshBox *)CUBE_REC->box,
                                     &index->instances[CUBE_REC->meshMaterial[2]].type,
                                     CUBE_REC->nearDistance * CUBE_REC->nearDistance,
                                     CUBE_REC->farDistance * CUBE_REC->farDistance * 0.25f, spin, rotate);
@@ -1112,7 +1112,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 
 // ---- 0x1ADD60: the stream's second pass (blended materials and scenery) ----
 // The mesh parts with blended materials (from numOpaque to numMaterials) of every visible block, from block 16 down to 0; then the
-// instanced scenery: per type (materialsA) set up its near mesh (and its far one with MATERIAL_SLOT1) and draw the instances of every
+// instanced scenery: per type (sceneryKinds) set up its near mesh (and its far one with MATERIAL_SLOT1) and draw the instances of every
 // visible row-2 block: forward when the material has STATIC_MATERIAL_ASCENDING, else from block 16 down; then the crash props. Each
 // of the three has its switch in g_graphicsManager.
 #define g_crashPropTable IN_OBJECT(g_world, 0x128c74, SCrashPropTable *)  // 0x00737674
@@ -1154,9 +1154,9 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
         }
     }
     if (g_graphicsManager.m_sceneryOn) {
-        for (int i = 0; i < index->numMaterialsA; i++) {
-#define DECAL_REC (&index->materialsA[i])   // re-read: the game reloads the table pointer each use
-            CMaterial *rec = DECAL_REC;
+        for (int i = 0; i < index->numSceneryKinds; i++) {
+#define DECAL_REC (&index->sceneryKinds[i])   // re-read: the game reloads the table pointer each use
+            CSceneryKind *rec = DECAL_REC;
             short material = rec->meshMaterial[0];
             bool rotate = false;
             float spin = 0.0f;
@@ -1165,7 +1165,7 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
                 spin = DECAL_REC->spin;
             }
             // matching: equal arms, see the note above
-            g_instancedMesh.Setup(&DECAL_REC->slots[0], (index ? (int)DECAL_REC->flagsSigned
+            g_instancedMesh.Setup(&DECAL_REC->meshes[0], (index ? (int)DECAL_REC->flagsSigned
                                                              : (int)DECAL_REC->flagsSigned) & MATERIAL_SLOT1,
                                 *(const SMeshBox *)DECAL_REC->box, &index->instances[material].type,
                                 DECAL_REC->nearDistance * DECAL_REC->nearDistance,
@@ -1173,7 +1173,7 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
             DrawTypeBlocks(stream, i, index, material);
             if (DECAL_REC->flags & MATERIAL_SLOT1) {
                 material = DECAL_REC->meshMaterial[1];
-                g_instancedMesh.Setup(&DECAL_REC->slots[1], 2, *(const SMeshBox *)DECAL_REC->box,
+                g_instancedMesh.Setup(&DECAL_REC->meshes[1], 2, *(const SMeshBox *)DECAL_REC->box,
                                     &index->instances[material].type,
                                     DECAL_REC->nearDistance * DECAL_REC->nearDistance,
                                     DECAL_REC->farDistance * DECAL_REC->farDistance, spin, rotate);
@@ -1209,7 +1209,7 @@ void RenderBlurredSection(void *task)
         && (!g_game.IsCrashMode()
             || !g_session->mode->IsCrashIntroPlaying())) {
         Render_Begin();
-        CMeshGroupList *list = &index->listsD[AheadGeometry(stream)->blurredList];
+        CMeshGroupList *list = &index->blurredLists[AheadGeometry(stream)->blurredList];
         g_meshRenderer.RenderList(list);
         ResetTrackPassStates();
     }
@@ -1308,7 +1308,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     g_graphicsManager.PushRenderTarget(1);
     PrepareReflect(stream);
     g_environment.DrawEffectsAndFlare();
-    SetViewTransforms(&g_graphicsManager);
+    EndReflectView(&g_graphicsManager);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
     D3DDevice_SetViewport((D3DVIEWPORT8 *)g_graphicsManager.m_viewport);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
@@ -1445,7 +1445,7 @@ static __forceinline void FlipLobbyCar(CRacer *car)
     car->matrix[13] = 0.0f - car->matrix[13];
     car->matrix[5] = 0.0f - car->matrix[5];
 }
-extern SBlurTune g_reflectionTune;                                        // 0x004D6FE0 (render/viewsetup.cpp)
+extern SReflectionConsts g_reflectionTune;                                        // 0x004D6FE0 (render/viewsetup.cpp)
 // ONLY-MATCHING: the call to RenderBloom (0x3E520) must stand in a function of its own; 0x34CEF0 depends on it.
 static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
@@ -1473,7 +1473,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     view->PushRenderTarget(1);
     view->ReflectView(0.0f);
     g_environment.DrawEffectsAndFlare();
-    SetViewTransforms(view);
+    EndReflectView(view);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
     D3DDevice_SetViewport((D3DVIEWPORT8 *)g_graphicsManager.m_viewport);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
@@ -1498,7 +1498,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         g_reflectionTune.cullCCW = 1;         // the mirrored car's faces turn the other way
         DrawModel((CRacer *)car);
         // ONLY-MATCHING: a store to the plain member moves down between the light's stores.
-        ((unsigned char *)&g_reflectionTune)[offsetof(SBlurTune, cullCCW)] = 0;
+        ((unsigned char *)&g_reflectionTune)[offsetof(SReflectionConsts, cullCCW)] = 0;
         SetLobbyLight(car, false);
         FlipLobbyCar(car);
         DrawModel((CRacer *)car);

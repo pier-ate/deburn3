@@ -11,7 +11,7 @@
 struct SCarDefinition;                  // physics/cardamage.h
 struct SCarDamage;
 
-#include "cg1/childgroup.h"
+#include "cg1/gtcamera.h"
 #include "core/loadsteps.h"
 
 enum { VIEWERSTEP_STAGE = 2 };          // CCarViewer::m_step after LOADSTEP_BEGIN: the memory is free, prepare the stage
@@ -43,25 +43,25 @@ public:
     int      m_step;                    // +0x244 start-up step (1 after Construct, 0x18 after Release)
 };
 
-extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the angles of the last visit; always 0)
+extern int g_viewerKeepView;              // 0x004A1C70 (non-zero keeps the angles of the last visit; always 0)
 
 // The viewer's pad reads. Each notes that the pad was used, as CPad::Value does.
-float OnlinePadRightStickX();               // 0x00012580 (no dead zone)
-bool  OnlinePadUpHeld();           // 0x00012200 (|value| >= 0.3)
-bool  OnlinePadWhiteHeld();          // 0x00012280
-bool  OnlinePadBlackHeld();          // 0x00012300
-bool  OnlinePadYHeld();          // 0x00012380
-bool  OnlinePadAHeld();          // 0x00012400
-bool  OnlinePadXHeld();          // 0x00012480
-bool  OnlinePadBHeld();          // 0x00012500
-bool  OnlinePadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)
+float ViewerPadRightStickX();               // 0x00012580 (no dead zone)
+bool  ViewerPadUpHeld();           // 0x00012200 (|value| >= 0.3)
+bool  ViewerPadWhiteHeld();          // 0x00012280
+bool  ViewerPadBlackHeld();          // 0x00012300
+bool  ViewerPadYHeld();          // 0x00012380
+bool  ViewerPadAHeld();          // 0x00012400
+bool  ViewerPadXHeld();          // 0x00012480
+bool  ViewerPadBHeld();          // 0x00012500
+bool  ViewerPadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)
 
 // Edge latches on the caller's bytes (this = the caller's object; ECX).
-bool OnlinePadDownPressed(char *obj);    // 0x00012040 (latch obj+0x230)
-bool OnlinePadRightThumbPressed(char *obj);   // 0x000120D0 (latch obj+0x231)
-bool OnlinePadStartPressed(char *obj);   // 0x00012170 (latch obj+0x232)
+bool ViewerPadDownPressed(char *obj);    // 0x00012040 (latch obj+0x230)
+bool ViewerPadRightThumbPressed(char *obj);   // 0x000120D0 (latch obj+0x231)
+bool ViewerPadStartPressed(char *obj);   // 0x00012170 (latch obj+0x232)
 // With a 0.3 dead zone, clamped to [-1, 1].
-float OnlinePadLeftStickX();             // 0x000125E0
-float OnlinePadLeftStickY();             // 0x000126A0
+float ViewerPadLeftStickX();             // 0x000125E0
+float ViewerPadLeftStickY();             // 0x000126A0
 
 #endif

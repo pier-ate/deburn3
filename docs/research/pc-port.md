@@ -193,7 +193,7 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
 - ~36 more RenderWare functions (camera clip planes / view window / show raster / destroy, raster destroy / sub-raster,
   frame removal, `RwMatrixUpdate`, the render-state flush and draws, texture rasters with palettes and mip chains).
 - **Xbox memory map emulated** (`port/platform/contiguous.cpp`): the game does `XPhysicalAlloc(..) & 0x7FFFFFFF`
-  into a resource's `Data`, then `Data | 0x80000000` (graphicsmgr.cpp), `pBits | 0xF0000000` (water.cpp),
+  into a resource's `Data`, then `Data | 0x80000000` (graphicsmgr.cpp), `pBits | 0xF0000000` (viewrender.cpp),
   `& 0x0FFFFFFF` (moviectl.cpp). One 128 MB pagefile-backed section is mapped at 0x80000000 (the cached alias) and
   0xF0000000 (write-combined); a physical address is the offset into it; `XPhysicalAlloc` returns 0x8xxxxxxx as on
   the Xbox, and D3D / RenderWare resources keep a physical `Data`. Needs `/LARGEADDRESSAWARE` (portbuild links with
@@ -764,7 +764,7 @@ B3_FPS=0 (virtual clock) B3_HDD=<empty dir> B3_AUDIO=null B3_FRAMES=30000 B3_SCR
   build/agent_port6/nopslots.py (trap table x XBE vtables). The remaining trapped `Slot0()` names of 0x3ABDEC..0x3AC0F0
   are online screens with real bodies under other names.
 - **Helpers only the MVP link defined** (port/gamegaps/racegaps.cpp): Vec4LengthPlain, Vec4NegPlain (camera
-  race/blendcamera, corona), Mvp_RenderStreamCube_1ADA40 (water.cpp's name for RenderStreamCube), SetScreenSpaceOffsetCall.
+  race/blendcamera, corona), Mvp_RenderStreamCube_1ADA40 (viewrender.cpp's name for RenderStreamCube), SetScreenSpaceOffsetCall.
 - **RenderWare camera frustum sync** (port/rw/bacamera.cpp, RW 0x1D9130 with 0x1D88E0 / 0x1D7D90 perspective,
   0x1D8FA0 / 0x1D8A80 parallel, the bounding box 0x1E1370): view matrix, the 8 frustum corners, 6 planes with their
   closest-corner flags. The game copies the camera's planes into the SSE frustum at g_graphicsManager+0x680 that
@@ -1224,7 +1224,7 @@ What reads the views' shape, and how it fares:
   BuildFrustumPlanes 0x1AF280 only for the cube-map faces and the reflection (callers 0x3FC28, 0x400CC) and the replay
   camera's shot choice (0x166311 .. 0x166E53, ratio from its context +0x74): none is the main view.
 - The level of detail does NOT follow the picture: the views' +0x90 (g_invViewWidth 0x4D6290 / g_invViewWidth2 0x4D6330
-  = 1 / view-window x, written after each Update by oneplayerstage.cpp, app/carviewer.cpp, splitscreenstage.cpp, carstats.cpp)
+  = 1 / view-window x, written after each Update by oneplayerstage.cpp, app/carviewer.cpp, splitscreenstage.cpp, carview.cpp)
   multiplies g_lodSwitchDistances 0x4D61D8 (15 / 30 / 60 m, DrawModel 0x18DE00's car LOD) and 0x4D61E4 / E8 (20 / 80
   m, the traffic models). A wider window would drop cars to lower detail k times nearer although they cover the same
   pixels. Fill multiplies the five distances by k (they are written as constants by gameobj.cpp's race set-up and
@@ -1338,7 +1338,7 @@ hdd_win2 (two golds, the 10,000-points car, a bronze Road Rage after elim1).
 **Winning in a script (pokes, all from src/).** The player's finishing place is the short at **0x73B8A0**
 (`g_player0Result` = racerPool[0] + 0x16D0, include/game/racers.h: g_raceState 0x73A184, racerPool at +0x4C, 0x27E0
 each): CRacer::Retire 0x18E050 (src/vehicle/vehiclemodel.cpp) copies the racer's progress there and, for a finish,
-stores the finish counter (g_raceState + 8 = 0x73A18C). Func_61FC0 0x61FC0 (src/frontend/loadscreen.cpp) then lays
+stores the finish counter (g_raceState + 8 = 0x73A18C). Func_61FC0 0x61FC0 (src/frontend/raceresults.cpp) then lays
 the results out from it (Func_61420: place 1/2/3 -> gold/silver/bronze heading and `m_C4`, which
 SelectEventOrVehicle 0x1DFC0 turns into the event's medal level) and CSeries::Score 0x2D6C0 (src/track/championshipchallenge.cpp)
 adds the series points from it. So `B3_POKE=<race start>-<after results>:73B8A0:1:1` (held: written after every Swap
@@ -1656,8 +1656,8 @@ B back to SETTINGS).
 | Anti-aliasing 0 Off / 1 FXAA / 2 SSAA 4x (2x2) / 3 SSAA 9x (3x3) | `anti_aliasing` | `B3_AA` | 0 | port/gfx/gfx.cpp (factor), vk_backend.cpp RunPostChain |
 | Anisotropic filtering 1 / 2 / 4 / 8 / 16 | `anisotropic` | `B3_ANISO` | 16 | port/xd3d/draw.cpp Submit, vk_backend.cpp GetSampler |
 | Sharpening 0-100 % | `sharpening` | `B3_SHARPEN` | 0 | vk_backend.cpp (CAS pass) |
-| Bloom 0-100 % | `bloom` | `B3_BLOOM` | 100 | port/render/postfx.cpp + port/src/render/water.cpp |
-| Motion blur 0-100 % | `motion_blur` | `B3_MOTIONBLUR` | 100 | port/src/render/water.cpp, zoomblur.cpp |
+| Bloom 0-100 % | `bloom` | `B3_BLOOM` | 100 | port/render/postfx.cpp + port/src/render/viewrender.cpp |
+| Motion blur 0-100 % | `motion_blur` | `B3_MOTIONBLUR` | 100 | port/src/render/viewrender.cpp, zoomblur.cpp |
 | Vehicle detail 0 / 1 2x / 2 4x | `vehicle_detail` | `B3_VEHICLE_DETAIL` | 0 | port/render/wideviews.cpp |
 | Scenery detail 0 / 1 2x / 2 Far | `scenery_detail` | `B3_SCENERY_DETAIL` | 0 | port/render/postfx.cpp + port/src/render/trackmesh.cpp |
 | Performance overlay | `[video] perf_overlay` | `B3_PERF_OVERLAY` | 0 | port/xd3d/device.cpp (text), vk_backend.cpp (drawn) |
@@ -1694,7 +1694,7 @@ B back to SETTINGS).
   peak = -1 / lerp(8, 5, sharpness), weight from the 3x3 min / max. c_sharp.png (shop signs at 80 %).
 - **Bloom**: CompositeView 0x3DA90 adds the bloom texture (+0x8D8) with weight min(view[1] / 2, 1) (view record
   g_currentView2 + 0x50; 1.0 in the Silver Lake race, i.e. weight 0.5). The member is renamed by a partial override
-  of water.cpp and port/render/postfx.cpp defines it: view[1] (clamped at 2 first) times the setting. RenderBloom
+  of viewrender.cpp and port/render/postfx.cpp defines it: view[1] (clamped at 2 first) times the setting. RenderBloom
   itself is unchanged. Log: `bloom N%: composite weight a -> b` per change. **Finding:** in the daytime Single Event
   race the bloom contributes nothing at all: the off-screen scene target is drawn at half intensity (the composite
   doubles it; max 181 / 255 = 0.71 in out_rtall), below RenderBloom's bright-pass threshold 0.75, so +0x8C0 / +0x8D8
@@ -1704,7 +1704,7 @@ B back to SETTINGS).
   ("Bloom vs the original" below): the original does the same, its bloom targets are black in that race too.
 - **Motion blur**: two effects. (1) the race's per-frame speed blur, FeViewDrawPasses 0x42AD0: FeViewPassA smears the
   back buffer into gm+0x8A8 unblended, FeViewPassB lays it back with SRCALPHA / INVSRCALPHA and alpha = record +0x1C
-  (strength) * 255; the override (water.cpp) calls the original at 100 %, skips both passes at 0, else scales the
+  (strength) * 255; the override (viewrender.cpp) calls the original at 100 %, skips both passes at 0, else scales the
   strength around pass B only, so the visible blend follows the slider linearly. (2) the boost zoom blur: BlurSetup
   0x459C0 fills g_currentView2 + 0x60; DrawScreenBlur2 0x474D0 lays the zoomed copy back with alpha p[8] (+0x20); the
   zoomblur.cpp override passes a copy with p[8] scaled (0: skipped). out_noblur/out_13000.png vs out_a16: the edge
@@ -2660,7 +2660,7 @@ reachable on either side.
 
 **No src/ fixes**: every screen seen on both sides matched once state differences were allowed for. An xemu chain run
 first showed "2 new events / 1 new award" after the first race where the port shows "3 new events"; the count is
-c[0xDE] = (events + vehicles unlocked) after ApplyProfile minus before (loadscreen.cpp 0x62327..0x62345, the same as
+c[0xDE] = (events + vehicles unlocked) after ApplyProfile minus before (raceresults.cpp 0x62327..0x62345, the same as
 the XBE), and a second xemu run watching 0x44D15C / 0x44D160 / 0x44CB60 gave events 1 -> 4 like the port (xemu_ul.log).
 
 **Not done:** a saved, progressed xemu HDD (xsl.keys makes a profile without autosave, so nothing is written; a

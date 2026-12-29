@@ -425,20 +425,20 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     // The first row: "favorite car" and the car's picture, which has the name of the car's id.
     {
         char name[13];
-        m_titleMark.pos = CVec2(0.0f, 0.0f);
+        m_titleMark.offset = CVec2(0.0f, 0.0f);
         m_titleMark.font = g_graphicsManager.m_font;
         m_titleMark.lineGap = 1.0f;
-        m_titleMark.height = krTitleTextHeight;
+        m_titleMark.size = krTitleTextHeight;
         m_titleMark.firstLine = -1;
         m_titleMark.lastLine = -1;
         m_title.colour = g_frontEndShared.colour;
         m_title.pivot = CVec2(0.0f, 0.5f);
-        m_title.w = 144.0f;
-        m_title.h = 144.0f;
+        m_title.width = 144.0f;
+        m_title.right = 144.0f;
         m_title.text = m_caption[0];
         m_title.flags = 1;
         m_title.drawKind = 0;
-        m_title.mark = &m_titleMark;
+        m_title.params = &m_titleMark;
         m_summaryGridCells[0][0].draw = (void *)DrawFeCellTextFit;
         m_summaryGridCells[0][0].measure = (void *)FeTextCellSize;
         m_summaryGridCells[0][0].data = &m_title;
@@ -642,24 +642,24 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
             colour = g_frontEndShared.colour;
             colour.w = 1.0f - AbsInt(i - 3) * krRowFade;
         }
-        m_cellA[i].pivot = CVec2(0.0f, 0.5f);
-        m_cellA[i].colour = colour;
-        m_cellA[i].text = m_captionTexts[i];
-        m_cellA[i].height = krValueRise;
-        m_cellA[i].font = g_graphicsManager.m_fontSmall;
-        m_cellA[i].style = 0;
-        m_cellB[i].pivot = CVec2(1.0f, 0.5f);
-        m_cellB[i].colour = colour;
-        m_cellB[i].text = m_valueTexts[i];
-        m_cellB[i].height = krValueRise;
-        m_cellB[i].font = g_graphicsManager.m_fontSmall;
-        m_cellB[i].style = 0;
+        m_captionCells[i].pivot = CVec2(0.0f, 0.5f);
+        m_captionCells[i].colour = colour;
+        m_captionCells[i].text = m_captionTexts[i];
+        m_captionCells[i].height = krValueRise;
+        m_captionCells[i].font = g_graphicsManager.m_fontSmall;
+        m_captionCells[i].style = 0;
+        m_valueCells[i].pivot = CVec2(1.0f, 0.5f);
+        m_valueCells[i].colour = colour;
+        m_valueCells[i].text = m_valueTexts[i];
+        m_valueCells[i].height = krValueRise;
+        m_valueCells[i].font = g_graphicsManager.m_fontSmall;
+        m_valueCells[i].style = 0;
         m_listGridCells[i][0].draw = (void *)DrawFeCellFitB;
         m_listGridCells[i][0].measure = (void *)FeGetCellTextSize;
-        m_listGridCells[i][0].data = &m_cellA[i];
+        m_listGridCells[i][0].data = &m_captionCells[i];
         m_listGridCells[i][1].draw = (void *)DrawFeCellFitB;
         m_listGridCells[i][1].measure = (void *)FeGetCellTextSize;
-        m_listGridCells[i][1].data = &m_cellB[i];
+        m_listGridCells[i][1].data = &m_valueCells[i];
     }
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();

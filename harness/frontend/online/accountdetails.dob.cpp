@@ -46,9 +46,9 @@ char *SkipBlockHeader(char *text)
 void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
 {
     g_dbClob();
-    g_dbSink[5] = account->m_spamA;
+    g_dbSink[5] = account->m_contactMe;
     g_dbClob();
-    g_dbSink[6] = account->m_spamB + m_loginState;
+    g_dbSink[6] = account->m_shareInfo + m_loginState;
     g_dbClob();
     g_dbSink[7] = m_loginState + m_busy;
 }

@@ -1,9 +1,9 @@
-// Part of the talk control over the headsets (CNetworkHeadset, peerjoin.cpp).
+// Part of the talk control over the headsets (CNetworkHeadset, networkheadset.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
 #include <string.h>
-#include "cg1/peerjoin.h"
+#include "cg1/networkheadset.h"
 #include "net/netsession.h"
 #include "core/conv.h"
 

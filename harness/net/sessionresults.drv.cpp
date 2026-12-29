@@ -18,7 +18,7 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 bool ConnectionDropped(int unused, CNetSession *session);
 void __cdecl VoipShutdown(void *p);
 int LobbyLoginErrorTextId(int kind);
-int LobbyErrorTextId(int code);
+int FriendsErrorTextId(int code);
 int LobbyErrorTextIdLow(int code);
 bool IsGameDataMsgType(int type);
 
@@ -114,7 +114,7 @@ void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
     g_netSession.ClearPendingMessages(k != 0);
     g_sink += (int)g_netSession.FindResult(k);
     g_sink += LobbyLoginErrorTextId(k);
-    g_sink += LobbyErrorTextId(k);
+    g_sink += FriendsErrorTextId(k);
     g_sink += g_netSession.ErrorTextId(k);
     g_sink += LobbyErrorTextIdLow(k - 1100);
 }
