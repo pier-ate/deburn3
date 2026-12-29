@@ -50,7 +50,7 @@ extern int          g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC1
 extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; world/entitymgr.cpp)
 
 
-// One vertex of the effect dome (0x20 bytes; the second texture coordinate set is only filled for pass 1).
+// One vertex of the sky dome (0x20 bytes; the second texture coordinate set is only filled for pass 1).
 struct SDomeVert
 {
     float    x, y, z;
@@ -65,6 +65,9 @@ extern int   g_skyDomeLowerIndexData;                  // 0x004A1D00 (second ind
 // Builds one half of the sky dome (pass 0: the lower one, mirrored by k; pass 1: the upper one): 33 rings of 8 vertices
 // into the locked vertex buffer, and 1344 indices into the index memory. The angle round the dome gives u, the height v.
 // Nothing draws the lower half: only this function reads g_skyDomeLowerIndexData.
+// The array has no place for the last vertex, the top of the last ring. The loop writes it all the same, over krSkyTop, which is not
+// read again after the second call; and the last triangle takes the first vertex of the lower half for it. That is not seen, because
+// the triangle then lies in a plane through the camera.
 // Must stay: the vertices as one flat array with one running index, the order of the stores, and the sine, the cosine
 // and u written out at each use (the compiler computes them once).
 void BuildSkyDome(int pass)

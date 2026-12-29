@@ -123,8 +123,10 @@ static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, co
 // FUNCTION: 0x0003AAD0
 // The same draw for kinds that spin (lv+0xC0) and for type 9 (24-byte vertices, lit). Differences from 0x3A840: rangeMode 1
 // tests only the near distance; a spinning mesh multiplies its spin matrix (lv+0x80) in; unless `all`, the mesh's box is
-// tested against the view (0x1B23F0); type 9 sends the light of the environment turned into the instance's axes, and its
+// tested against the view (0x1B23F0); type 9 sends the direction to the sun, meant to be turned into the instance's axes, and its
 // colour times 0.5 and 0.25, to the vertex shader, the others the colour to the pixel shader.
+// Probably a mistake of the original: `lit` multiplies component by component, without first spreading light.x, .y and .z over a
+// vector each (0x3AF14 to 0x3AF32), so that each component of the light is only scaled. It is right for an instance that is not turned.
 // Must stay: C copied in both arms of hasMatrix, three separate axes, litZ and litY named in front of lit.
 void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all)
 {

@@ -1,4 +1,4 @@
-// The end of a front-end view. (Not network code.)
+// The end of a view of the menus, with its speed blur.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

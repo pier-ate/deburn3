@@ -130,8 +130,8 @@ void SetAlphaBlendStages()
 
 // FUNCTION: 0x00043920
 // Render states for the lines and triangles of DrawLines and DrawTriStrip: alpha blending; BindDrawTexture then says
-// whether they have a texture. In spite of its name the finished game draws with it too: the markers, the pickups and ramps of
-// the crash events, the globe.
+// whether they have a texture. The finished game draws with it the markers, the pickups and ramps of the crash events and the globe;
+// the other callers are debug displays.
 void BeginSimpleDraw()
 {
     float one;
@@ -155,7 +155,7 @@ void BeginSimpleDraw()
 }
 
 // FUNCTION: 0x00043b80
-// The end of debug drawing: back to normal alpha blending.
+// The end of what BeginSimpleDraw starts: back to normal alpha blending.
 void ResetAlphaBlend()
 {
     g_debugDrawOn = 0;

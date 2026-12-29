@@ -91,7 +91,11 @@ SFxSpeedRamp g_fxLowSparkSpeeds = { krLowSparkMinSpeed, krLowSparkMaxSpeed, krLo
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants481(float r) { return r * krFxHalf + r * krFxMinusOne + r * krFxValue95 + r * krFxValue24 + r * krFxHalfB + r * krFxValue8 + r * krFxValue20000 + r * krFxValue133 + r * krFxValue171 + r * krFxHalfC + r * krFxThreeQuarters + r * krFxValue08A + r * krFxValue08B + r * krFxHalfD + r * krFxHalfE + r * krFxHalfF + r * krFxValue08C + r * krFxFull + r * krFxNone + r * krSparkAlongLimit; }
-// The kinds of smoke, steam, dust, fire and flying bits (g_fxSteamKinds). The first number is the type of particle.
+// The kinds of smoke, steam, dust, fire and flying bits (g_fxSteamKinds). The first number is the type of particle. In order: 0 the
+// smoke of a tyre, 1 more of it close to a local player's car, 2 smoke of a hit, 3 light dust, 4 dirt, 5 two racers' cars that touch,
+// 6 snow, 7 gravel, 8 the trail of a loose part, 9 (nothing is known to ask for it), 10 exhaust, 11 steam, 12 glass, 13 the orange glass
+// of an indicator, 14 to 17 debris, 18 and 19 the trail of an almost wrecked car (a local player's, another's), 20 to 22 the trail of a
+// burning wreck, 23 to 25 that of a spark of an explosion (world/firesparks.cpp).
 extern const SFxSteamKind kFxSteamKinds[26] = {                      // 0x003A3648
     { 8, 4.0f, 0.0f, 0.1f, 0.6f, 0.25f, 0.25f, 0.04f, 0.8f, 1.0f, 0.6f, 0.8f, 1.0f, 0.5f },
     { 7, 14.0f, 0.0f, 0.1f, 0.6f, 0.25f, 2.0f, 0.04f, 1.0f, 1.0f, 0.6f, 1.0f, 1.0f, 0.0f },
@@ -3169,7 +3173,8 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
     }
 }
 
-// The colours of the lamps' glow (not velocities): A and B the front lamps, bright and less so, C brake, D rear, E indicator, F reversing.
+// The colours of the lamps' glow (red, green, blue): the front lamps flashed and as usual, then the brake lamps, the rear lamps, the
+// indicators and the reversing lamps.
 // Must be vectors with a constructor, in the order of the addresses. Nothing reads the three g_unread vectors.
 #include "core/vec4init.h"
 extern CVec4F g_unread416160, g_unread416170, g_fxAxisY;
@@ -3405,8 +3410,8 @@ void StartScreenFlash(CScreenFlash *t)
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 
 // FUNCTION: 0x0018ab50?SpawnFireBurst@SFxFireSys@@QAEXPBUCVec4@@00@Z
-// The burst of smoke under a wreck that was thrown up (DoRamSmoke): 16 particles of type 22 start in a flat ring around p
-// and are drawn in towards it, some with a part of the wreck's velocity `vel`, within 0.06 s.
+// The burst of fire under a wreck that was thrown up (DoRamSmoke): 16 particles of type 22, orange at first and
+// then smoke, start in a flat ring around p and are drawn in towards it, some with a part of the wreck's velocity `vel`, within 0.06 s.
 void SFxFireSys::SpawnFireBurst(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 {
     float epoch = g_fxEpoch;            // 0x0060DF78; must be read first

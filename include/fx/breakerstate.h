@@ -24,11 +24,11 @@ public:
 
     // The arrays go by player (0, 1) or by car (0..0x41).
     int            m_pad04, m_08;           // m_08 is written (0), never read
-    int            m_override;              // +0x0C (-1: none)
-    int            m_randA, m_randB;        // +0x10 / +0x14 (constants set by Prepare)
-    int            m_cars[0x42];            // +0x018 tracked cars
-    int            m_carValues[0x42];       // +0x120 (filled by 0x17DF50)
-    float          m_shares[2][0x42];       // +0x228
+    int            m_override;              // +0x0C a total that a cheat sets in place of the real one (cheatmenu.cpp); -1: none
+    int            m_randA, m_randB;        // +0x10 / +0x14 the state of the random numbers of CrashedCarValue
+    int            m_cars[0x42];            // +0x018 the cars that count: addresses, m_numCars of them
+    int            m_carValues[0x42];       // +0x120 the worth of each car's model; after CrashScoreRefresh that of the wreck
+    float          m_shares[2][0x42];       // +0x228 how much of a car each player has crashed; only their ratio counts
     int            m_cashBonuses[2][5];     // +0x438 per player, up to 5 (9: none)
     int            m_460[2];                // +0x460 written, never read
     int            m_recentCars[8];         // +0x468 ring of the last eight wrecks the camera has come to

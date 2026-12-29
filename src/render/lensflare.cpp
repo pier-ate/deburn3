@@ -34,7 +34,7 @@
 #include "world/skytexture.h"           // krSkyDomeStart 0x004D920C, krSkyTop 0x004D93E4, krMirrorV0 0x004D93F4, krLowerSkyV1 0x004D93FC
 const float krFlarePixelCentre = 0.53125f;                              // half a pixel and a 32nd
 
-const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078 our reading of 0.196078; nothing reads it
+const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078; nothing reads it, and 50 / 255 is our reading
 
 // The types of particles: smoke, fire, dust, glass, debris (read by CParticleType::Init; render/trails.h lists them). The
 // compiler does not fold a product with krUnitScale, so everything behind the first one is filled at start-up (0x25EE20).
@@ -66,11 +66,10 @@ extern const float g_k395BE0;  // 0x00395BE0
 #include "core/normaliseone.h"
 #define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/offlinemodes.h; a blue screen tint when set)
 
-// ---- 0x38200 / 0x367C0: the particle trails (CTrailSparkType, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
-// of SpawnSparkBurst through CTrailSparkType::AddPoint 0x365D0) ----
-// Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
-// shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
-// times, each seen through that time's camera (motion-blurred streaks).
+// ---- the flying sparks (CTrailSparkType, six types in CB3EffectsManager::trails; type 0 gets those of SpawnSparkBurst) ----
+// Per view a history of 18 camera matrices (g_graphicsManager.m_viewMatrix) with the time each was taken. BeginTrailParticles shifts it
+// every 1/96 s; DrawLightTrails draws each spark as quads between its places at two times of the history, each seen through that time's
+// camera, so that it looks like a line drawn by its movement.
 #include "render/trailcamhist.h"        // g_trailCamHist (0x17EE00 uses it too)
 
 
@@ -177,7 +176,7 @@ static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
 }
 
 // FUNCTION: 0x00032ca0
-// Texture coordinates of the flare's rectangles and an empty state.
+// Texture coordinates of the flare's rectangles and an empty state, once at the start.
 // The pairs must be plain CFlareUVs, not CVec2s: with CVec2 the caller, CB3World::Construct 0x1A9C50, changes. The two zero
 // stores must come first.
 void InitFlareQuad()
@@ -196,6 +195,7 @@ void InitFlareQuad()
 }
 
 // FUNCTION: 0x00032d80
+// The textures of a track's sun, when its environment has been loaded: the spot for TestSunSeen, the flare and the sky.
 bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky)
 {
     CONV_STACK(sky);
@@ -253,7 +253,7 @@ static __forceinline void SetFlareValue(float &out, float value) { out = value; 
 static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 
 // FUNCTION: 0x00032dc0 ?SetupSunFlare@@YAXPBUCVec4@@0MM@Z
-// Sets up the sun flare for TestSunSeen, B and C: projects the sun's direction into the view, fills the
+// Sets up the sun for TestSunSeen, DrawSunFlare and DrawSunForReflections: projects the sun's direction into the view, fills the
 // screen-size globals and builds the four corner positions (right and down from the direction, far-plane offsets).
 // testSize: half the width of TestSunSeen's test rectangle (g_sunHalfWidth, before the field of view); flareSize: g_flareSize / 2.
 // The first two parameters have the same type: do not exchange them, the sun turns blood red.
@@ -594,8 +594,13 @@ static int  s_trailView;                // 0x0045D198
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (g_game+0x2E210)
 #define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
-#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
+#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 CB3PlayerCameraManager::m_flags of a view, 0xC50 bytes each: bit n = camera state n (ECameraView) is active; [0x26] = m_cutThisFrame
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
+
+// 0x38200 (its address line stands at the declaration above CoronaFxDraw). Brings the view's camera history up to date and sets the
+// states for the sparks. A cut of the camera fills the history with the new camera, so that no spark is drawn across the cut. In a
+// paused game only the free camera (bit 0) changes it: then all 18 get its matrix, a frame apart. While the world stands still, the
+// older times fall back by half a frame each frame.
 void BeginTrailParticles(int view, bool crashing)
 {
     CONV_STACK(crashing);
@@ -797,9 +802,9 @@ static __forceinline void TrailClamp255(CVec4 &v)
 }
 
 // FUNCTION: 0x000367c0 DrawLightTrails
-// Draws one trail of the current view. Normal pool: one quad list over every history interval younger than the
-// def's length, rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
-// (only while the view's player is crashing): one quad list per interval, colour bytes as stored, no live test.
+// Draws the sparks of one type in the current view. Normal pool: one quad list over every history interval younger than the
+// def's length, only rings that still have live sparks, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
+// (only while the view's player is crashing): one quad list per interval, colour bytes as stored, every ring.
 void __stdcall DrawLightTrails(CTrailSparkType *trail)
 {
     const CTrailSparkDef *def = trail->def;

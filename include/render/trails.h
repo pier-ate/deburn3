@@ -1,6 +1,6 @@
 // The particles of the effects: smoke, fire, dust, glass and debris (CParticleType) and flying sparks (CTrailSparkType); src/render/streaks.cpp
-// and lensflare.cpp. The names mislead: a "streak" is one type of particle with all its live particles, a "segment" one
-// particle, drawn as a quad that faces the camera; a "trail" is one type of spark, a "point" one spark.
+// and lensflare.cpp. Some names of members, functions and globals keep older words: a "streak" is a type of particle, a "segment" one
+// particle, drawn as a quad that faces the camera; a "trail" is a type of spark, a "point" one spark.
 #ifndef RENDER_TRAILS_H
 #define RENDER_TRAILS_H
 
@@ -79,9 +79,9 @@ struct CParticleDef
     bool          drawLookingBack;      // +0x5D also drawn when the player looks back (CoronaFxDraw 0x17F7E0); only the exhaust is not
     int           count0;               // +0x60 particles of the first ring
     int           count1;               // +0x64 particles of the second ring
-    int           f68;
-    float         maxPixelSize, minHalf, f74;        // +0x6C, +0x70, +0x74
-    float         f78, f7C;             // +0x78
+    int           f68;                  // +0x68 no reader found
+    float         maxPixelSize, minHalf, f74;        // +0x6C, +0x70, +0x74 (f74 only goes into the w of CParticleType::accel)
+    float         f78, f7C;             // +0x78 f78 only goes into CParticleType::fF0, f7C has no reader
 };
 typedef char CheckSize_CStreakDef[sizeof(CParticleDef) == 0x80 ? 1 : -1];
 extern CParticleDef g_streakDefs[];       // 0x004182A0
@@ -110,7 +110,7 @@ struct CParticleType
     float       cornerNormalZ, cornerNormalXY;      // +0xE0 the normal of a corner in mode 4
     float       dirY;                   // +0xE8 factor on the vertical part of the direction from the sun
     char        _padEC[0xF0 - 0xEC];
-    float       fF0;                    // +0xF0
+    float       fF0;                    // +0xF0 the def's f78 times the life; no reader found
     float       fF4;                    // +0xF4 the life again
     int         blend;                  // +0xF8 ETrailBlend
 

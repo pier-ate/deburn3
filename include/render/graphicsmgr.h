@@ -105,8 +105,8 @@ public:
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[3];
     float       m_carLodDistances[3];           // +0x068 15, 30, 60: up to here a car has its finest, second, third model
-    float       m_trafficLodFar;                // +0x074
-    float       m_trafficLodNear;               // +0x078
+    float       m_trafficLodFar;                // +0x074 20: up to here a traffic car has its finest model (level 2). The two names are exchanged
+    float       m_trafficLodNear;               // +0x078 80: up to here the second (1), beyond it the coarsest (0)
     int         m_7c;                           // +0x07C cleared by InitCarTexturesAndSwitches, no reader found
     int         m_setupStage;                           // +0x080 1, then 0x17 (InitCarTexturesAndSwitches)
     char        _pad084[0x90 - 0x84];

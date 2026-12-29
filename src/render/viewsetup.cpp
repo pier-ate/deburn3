@@ -23,7 +23,8 @@
 #include "core/consts/distances.h"
 #include <stddef.h>                     // wchar_t
 
-// The file's own constants, in the game's order. SetLodDistances has the numbers 15 to 80 in another order.
+// The file's own constants, in the game's order. krBlurTime0 to 4 are no times and have nothing to do with blur: they are the distances of
+// the levels of detail, in the order in which SetLodDistances stores them.
 const float krViewNearClip = 0.5f;
 const float krViewFarClip  = 10000.0f;
 const float krBlurTime0    = 15.0f;

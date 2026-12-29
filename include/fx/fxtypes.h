@@ -1,4 +1,4 @@
-// Types of the effects at a car (src/fx/crashrecorder.cpp) and of the Crash Breaker (src/fx/crashcount.cpp). The names are ours.
+// Types of the effects at a car (src/fx/crashrecorder.cpp) and the functions that count a crash (src/fx/crashcount.cpp). The names are ours.
 #ifndef FX_FXTYPES_H
 #define FX_FXTYPES_H
 
@@ -263,7 +263,7 @@ void FxContactsAddAll();
 #include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0)
 
 
-// ---- the Crash Breaker (src/fx/crashcount.cpp) ----
+// ---- the count of a crash event (src/fx/crashcount.cpp) ----
 struct SVehicleKey { int lo, hi; };
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, SVehicleKey (*)[128])  // 0x004D2408 (inside g_game)
 #define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)
@@ -276,7 +276,7 @@ unsigned char CarsCrashedBy(CB3CrashScore *state, int slot);                 // 
 
 int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
 
-#include "fx/breakerstate.h"            // CB3CrashScore: the polymorphic view of the Crash Breaker object (table 0x003B122C)
+#include "fx/breakerstate.h"            // CB3CrashScore: the count itself (table 0x003B122C)
 
 #define g_breakerTotals IN_OBJECT(g_screenMgr, 0xef8, int (*)[2])  // 0x0055A288, 0x0055A28C (crash 2P running totals, player 0/1)
 void CrashScoreAddWreck(CB3CrashScore *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)

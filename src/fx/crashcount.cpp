@@ -87,9 +87,9 @@ static __forceinline int CrashScoreFindCar(const CB3CrashScore *state, int car)
 }
 
 // FUNCTION: 0x0017d790 ?Prepare@CB3CrashScore@@UAE_NXZ
-// Resets the breaker tracker (see CrashScoreAddCar) for a new race: seeds the m_randA/m_randB words, clears the 66 car
-// slots, both players' shares, awards (9 = none) and flags, the recent-car ring (times -1), and copies
-// three rule flags from the current game mode (all false without one).
+// Resets the count for a new race: seeds its random numbers, clears the 66 cars, both players' shares, cash bonuses (9 = none)
+// and pickups and the ring of the last eight wrecks (times -1), and asks the current game mode for three of its rules (all false
+// without one).
 bool CB3CrashScore::Prepare()
 {
     m_randB = 0x2b9d6f8;
@@ -287,6 +287,7 @@ int CrashScoreScale(int b, int a, int mode)
 }
 
 // FUNCTION: 0x0017dcf0
+// A cash bonus for the player, of the kind PICKUP_CASH_1, _2 or _3; a sixth one is not counted.
 void CB3CrashScore::AddAward(int slot, int kind)
 {
     if (m_numCashBonuses[slot] < 5) {
@@ -400,7 +401,8 @@ int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state)
     return 0;
 }
 
-// Works out the worth of every car from its damage.
+// At the start of the aftermath (crashmode.cpp): the worth of every model becomes that of its wreck, for the amounts shown over the
+// wrecks. The players' totals have been worked out before (FillCrashScore), with random numbers of their own.
 // FUNCTION: 0x0017e0c0
 void CrashScoreRefresh(CB3CrashScore *state)
 {

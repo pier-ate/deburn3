@@ -407,6 +407,10 @@
     "sha256": "dd1f09e6bb3cf89c4989d01b23b4944db153f277a0638e5f490468bd3e93eea6",
     "evidence": "Read with widgets/vlist.cpp and the set-up in frontend/loadscreen.cpp:214. m_10 is set to 0 there and has no reader, as its comment says. Second reader (rvy): checked the members against Release and the set-up in loadscreen.cpp:214-217; holds."
   },
+  "include/fx/breakerstate.h": {
+    "sha256": "1c6e7dd0508f948c9890a48d1c6783737bc266559a5ed2d2d0a849f1c1087103",
+    "evidence": "Every member was followed through crashcount.cpp and its other users (crashpickups.cpp, localplayercar.cpp, cheatmenu.cpp, score.cpp, onlinemode.cpp). Reworded: the state of the random numbers, m_override (a total set by a cheat), m_carValues and m_shares, which were not explained. The members left without a name are only written."
+  },
   "include/fx/crashtags.h": {
     "sha256": "6a6ea8acf516f03c1b980ffb261828fd523c8179ce95255a392e02e7eac4a4af",
     "evidence": "The sort record compared with its one writer and reader, CB3CrashScore::Draw, and with CompareTagDistance. Second reader (rvi): compared again with Draw, where index is the place in the ring and age the time since BreakerAddWreck. Nothing corrected."
@@ -625,7 +629,7 @@
   },
   "include/render/boostwidget.h": {
     "sha256": "1d7703f0e30359a7c639a158c2ce21f95c86d2564d075ec4c73f1e5a0baa0f37",
-    "evidence": "First reader rvt: every member against its writers and readers in hudboostbar.cpp. Second reader (sa2): checked the same with Reset, Animate, UpdateBoostMessage and MessagesUpdate, the two clocks of the particles and lastTimeLeft among them; everything agrees. Since rvt only DrawBoostHalo was renamed."
+    "evidence": "Second reading: every member was looked up in hudboostbar.cpp, from the setting up of the bar to its flames, the take-down multiplier and the split-screen layout. Names and comments agree with the code; what changed since the first reading are the renames of rn3. m_52c and m_564 to m_569 are only written."
   },
   "include/render/carshadow.h": {
     "sha256": "28fec3aa281bdfbeefaaf5bccdfae93dcd111254caa4bfeb203835585ae857a9",
@@ -634,6 +638,10 @@
   "include/render/eatrax.h": {
     "sha256": "89ae89fd574115749357b358297e7c96283d0808f3879e24650090181730c540",
     "evidence": "Members compared with eatrax.cpp and their writer in musicplayer.cpp. Second reader (rvn): the order of the three texts was compared with Update and UpdateSongText. Corrected two places that said the panel slides: it opens and closes."
+  },
+  "include/render/flare.h": {
+    "sha256": "eac60ff5059589eae076ecc04166972a45522afb31d1abde53d277a0eec100e4",
+    "evidence": "The declarations were compared with their definitions in lensflare.cpp and flarevertices.cpp and with the callers in b3world.cpp and environment.cpp. Nothing to correct."
   },
   "include/render/flareghost.h": {
     "sha256": "825ee940ad7b1870b354535f5e4fbabeb4936eba7b5e5943a7e6169896060e11",
@@ -644,12 +652,20 @@
     "evidence": "Followed from the calls of CGlowPool::Add (boost flames and lamps, corona.cpp) to DrawGlowPool: the lists are emptied in ResetAnchor, and ClearLists zeroes the range of the unused sprites, which the draw then skips. m_2C stays without a meaning: it is written as 0 and no reader was found. Second reader (rvt): looked up the four calls of Add 0x42B00 (three in DrawBoostFlameGlow, one in FxGlowStreak) and read the draw's loop and ClearLists 0x17F6E0; nothing to correct. Names changed since (rn3): only the spacing, nothing else."
   },
   "include/render/hudbar.h": {
-    "sha256": "cb4ff087cc92a1c73cd2ac1ac6e0c0e8d0f9065171df2b9ae6a869908bc776dc",
-    "evidence": "Every place that installs DrawSplitBar was listed (HUD and menus); the wrong list of set-up addresses and the word `fill` were replaced. The callers of Lerp 0x485F0 were looked up: only the map of the menus. Second reader (rvt): Lerp's one caller 0xDB4E0 and the one writer of 0x54F358 (the start-up function 0x2647B0) were looked up again; CHudElement was compared with CHudSprite member by member."
+    "sha256": "62989818874cd020ce22483c0cbfa0cd1935ccc13f71ab8c8deb47840be694ea",
+    "evidence": "The earlier review stands. Second reading of the difference: since then only the second definition of a sprite, CHudElement, gave way to CHudSprite; the two were compared line by line."
+  },
+  "include/render/instancedmesh.h": {
+    "sha256": "2dcd216a03cdb2e7a7cbf73ecff6415118e464ea67395d16350d1d54f65b3a76",
+    "evidence": "The members were compared with Setup (trackmesh.cpp) and both draw functions in meshinstances.cpp, the material numbers with world/staticworld.h. Corrected: what the object holds, and the remark that TRACKMATERIAL_LINES is misnamed, which came from an older name."
   },
   "include/render/matrix2d.h": {
     "sha256": "8f3681e7aeb99f98e9e65c8e7a49b87f55bbafea8e92c9395ecca260605dc5c3",
     "evidence": "All four callers were read in heading.cpp, satnav.cpp and iconsprite.cpp. Corrected: they do not all turn the corners in place (the icon's come from a list of its own), and the map's flash is only turned, the draw adds its place. Second reader (rvt): read the same four callers against the corrected comment; it holds."
+  },
+  "include/render/scrapes.h": {
+    "sha256": "a57fd38069fc342ee2f7e800eaf05edc9a515ddb020b82d7532401ee72c14706",
+    "evidence": "A mark was followed from FxScrapeSparks and FxRacerEffects (effectsmanager.cpp) through FxScrapeAddPoint to the drawing. The header said that they are bright streaks on walls and other cars: the code lets only surfaces within 30 degrees of level through, and draws them only while the view's player is crashing. Also corrected: which functions add points, and what a CScrapeEmitter holds."
   },
   "include/render/shapeparticles.h": {
     "sha256": "12bac7af2969748743ffc118779b8b355d9abb838c82f3014ea3ecb7636b9c3a",
@@ -714,6 +730,10 @@
   "include/renderware/audio/rwawavesource.h": {
     "sha256": "c28ee819ec26ae114793429c446870e1d7fafc62ea798d5c3a90822bd7ac88c3",
     "evidence": "Compared with rwawavesource.c and rwawavequeue.c: how many samples the ring holds and has, when silence is put in, what the flags mean. Added that the silence is 64 KB and its size is not checked. Second reader (rwd): read it against both files and searched for readers of voiceEnded, of which there are none, as it says; nothing to correct."
+  },
+  "include/renderware/palquant.h": {
+    "sha256": "cabba3dc976002a2956ff65fe24d5d4908823b56d9bcedfa1cedc5ebee6f5bd1",
+    "evidence": "The offsets of rwPalQuant were added up from the sizes of box, LeafNode and OctNode, and the meaning of the members compared with palquant.c. All right."
   },
   "include/renderware/rwmath.h": {
     "sha256": "6c8df6d8b8ca0cb07337e303abb842ebb19ed75732a7e4d9822f82d56b531468",
@@ -826,6 +846,10 @@
   "include/vehicle/looseobjects.h": {
     "sha256": "ce6be0df62a0568b1fdfe30514f42b47093ea37a6ec6d3e913fb793e4e3a78be",
     "evidence": "Checked with rigidbody.cpp, propphysics.cpp and corona.cpp: every member's writers and readers; the prop's contact list has room for 12 triangles, not 8. Flagged: m_10, no reader found. Second reader (rvj): checked the pool sizes and the choice of the object that is taken again with DynamisePropBody and ResetVehicleBank (entitytable.cpp), and searched the writers and readers of m_scrapeEmitter, m_10, m_skipNextStep and m_endTime. Nothing to correct. Names changed since (rn2): vtcar -> collidingbody, nothing else. Names changed since (rn3): sparks -> scrapes, nothing else."
+  },
+  "include/vehicle/modelbase.h": {
+    "sha256": "ceb2ae8a4f512136cdabbd8c69a47870dd7d51c22ab44d24de2f4e386f804cb1",
+    "evidence": "The three tables 0x3B11A0, 0x3B11C8 and 0x3B1204 were read from the game and compared slot by slot with the declarations; OnSetActive was compared with its version in b3aicar.cpp (0x171650). All right."
   },
   "include/vehicle/poolcar.h": {
     "sha256": "b5381c31838ce9c6ff022c81aa9083ecd4e2cee72fa267ba61d5070705d574ce",
@@ -1599,6 +1623,10 @@
     "sha256": "97e0c6b54a3b3ca33ea0909e9883fb104831750859be89313ad04522eed770c0",
     "evidence": "Searched for users of m_vList and CB3VListComponent: only the constructor in frontend/loadscreen.cpp:214, which sets the count to 0 and registers it. So nothing fills the list, as the head says. Second reader (rvy): repeated the search in src and include with the same result; the constant of 240 is the one that core/rdataconst.h hands to all other files, as its comment says."
   },
+  "src/fx/crashcount.cpp": {
+    "sha256": "3872bb1b54916dc8f54e43a2e5fe2c3afbe9cb1edaaf44783856acc8e96355c2",
+    "evidence": "One wreck was followed from CrashScoreAddTracked through the players' shares and FillCrashScore to the amounts shown after CrashScoreRefresh. Corrected: what Prepare resets, that CrashScoreRefresh runs at the start of the aftermath, and who calls AddAward. The flagged cases 4 and 2 are the modes that the comment above them explains; the unnamed members are only written."
+  },
   "src/fx/crashpickups.cpp": {
     "sha256": "33f3c268390349b805c4ea3366d1157f81fc6f9dc4c2d60f19e58bc2c82d179a",
     "evidence": "A pickup followed from Update's caller in eventdata.cpp to the award, the message to the other consoles (networkplayer.cpp) and the marker drawn in eventmarkers.cpp. The award numbers 200 to 208 replaced by their names from score/scorestate.h; comments on the message and on the crashbreaker corrected. Second reader (rvu): the new names compared with the values in scorestate.h, all equal; the comments hold. Names changed since (rn3): BeginDebugDraw -> BeginSimpleDraw, g_breakerState -> g_crashScore, g_special -> g_splitScreenStage, netsession_min -> netsession, nothing else."
@@ -1995,17 +2023,33 @@
     "sha256": "389c7bf32ba6046f9ee910746f748bce785aa004112c9e2284ab3af077f29e48",
     "evidence": "The panel was followed from UpdateSongText (musicplayer.cpp), which gives the three texts and 5 seconds, through its slide to the draw; the callers in gameobj.cpp agree. Second reader (rvn): the panel does not slide in and out, as three comments said; it opens and closes in steps (DrawEATrax); corrected. Also said what happens at krTextInFull, and what `scale` of DrawFontText is."
   },
+  "src/render/feendview.cpp": {
+    "sha256": "9127a6cadff94f4ef64cfe6a3118f8b18c596bd33a08cf504826cf4e719523de",
+    "evidence": "The one function was compared with SBlurView and with FeEndViewQuad in satnav.cpp, which makes it the draw function of a closing sprite. Corrected: the first line, which only said what the file is not."
+  },
   "src/render/flareghosts.cpp": {
     "sha256": "271fac2e75f4a33114e3a67ec310e5aa7e27f10bc72a259b350b37fc6be884b6",
     "evidence": "All 72 values of the table were compared with the XBE at 0x386A70; the start-up functions at 0x25EB00 begin a new group; the reader is FlushFlareC. Second reader (rvt): looked up the start-up group at 0x25EB00 and that 0x32810 is PushEffectTarget, called only from 0x1891F0; nothing to correct."
+  },
+  "src/render/flarevertices.cpp": {
+    "sha256": "38b7370a74afe49ab2af85f4c895e5dacd1b34e2156ac712f4bb7b50c6784a8c",
+    "evidence": "Read whole and compared with the use of the vertices in lensflare.cpp (InitFlareQuad, DrawSunFlare). Nothing to correct."
+  },
+  "src/render/glowsprites.cpp": {
+    "sha256": "c7f3b63de4fcf46c80a1f712e6327874b08f1df8bf54d1ebec658672ce9d81a9",
+    "evidence": "A glow was followed from being put into the pool to DrawGlowPool. The comments agree with the code. m_2C is only cleared, so its name stays open."
   },
   "src/render/glowstates.cpp": {
     "sha256": "85cb30d25d2ffd1fb1aef502ff3c779ed62011677fbe563d5cefaacb8c1f349c",
     "evidence": "Both functions were followed from their one caller, CoronaFxDraw (0x17F991 and 0x17F9BC), which draws the three glow pools between them; the states were compared with the vertices that DrawGlowPool sends (place, colour, one pair of texture coordinates). Second reader (rvt): looked up both callers in the XBE and read CoronaFxDraw between them; nothing to correct."
   },
+  "src/render/gravityconstants.cpp": {
+    "sha256": "7c5e6d6a1ff61a6fa667e2148256917aca89659896bcc16dcef37b52aaebd6c9",
+    "evidence": "A file of constants only; the values and their order were read against the comments. Nothing to correct."
+  },
   "src/render/hudbar.cpp": {
-    "sha256": "1705c6774b7f186e6d929d452dd6a710445742331d6e30e1b9d69882b0e50a17",
-    "evidence": "Followed from the setters of the two floats (speedo.cpp, timer.cpp, table.cpp, totalwins.cpp) to the draw. Corrected: the floats are the widths of the two end pieces, not how far the bar is filled (the local is now `ends`), and tables of the menus use the bar too. The values and their readers were looked up in the XBE. The file still matches. Second reader (rvt): listed every place that installs DrawSplitBar and the values they set (38 and 19 pixels as shares of the width); the corrected meaning holds for all of them."
+    "sha256": "2f6896aafdd6556768a332dbad9d41d7dab8352ce4d88799d21c7030cd6cdf77",
+    "evidence": "The earlier review stands. Second reading of the difference: only the type of the sprites changed from CHudElement to CHudSprite, with the same members in the same places."
   },
   "src/render/hudboostbar.cpp": {
     "sha256": "bbbe515cf8f86e856ac0f9a3274d93ab6023ee6448b59f847fefc13424499096",
@@ -2023,6 +2067,10 @@
     "sha256": "9707668a16edafcc040c103b3160af0bbc1fb260186d3b4dff40eec95861bcdb",
     "evidence": "The formula was compared with the rotations that the four callers in the game build (0xC7E9B, 0xD7A10, 0xD7B25, 0xF95B4). The flagged line has the letters of the formula in the header. Second reader (rvt): listed the callers in the XBE again (four) and read what they do with the result; nothing to correct."
   },
+  "src/render/meshinstances.cpp": {
+    "sha256": "884d9e2f4a8b7327bc89194ae9b4144f1a72dad409ee3e0576649ed8460563c5",
+    "evidence": "Both functions were followed from the mesh lists of trackmesh.cpp to the draw call. The comment said that the light is turned into the instance's axes; the C and the instructions 0x3AF14 to 0x3AF32 only multiply component by component, which is now said there. The flagged short names are explained by the comment above the functions."
+  },
   "src/render/partmode.cpp": {
     "sha256": "de6e0f06a2c295e2b7fb6ab23228760fc15ba67fd539d56b3f950fae75becd1d",
     "evidence": "Only the constants of the headers, none with a start-up function; 0x300A0 is SetPartMode in radialblur.cpp. That the two were one file is only probable (config/xcu/row_functions.csv: medium), which the comment now says. Second reader (rvt): compared the comment with SetPartMode's place in radialblur.cpp; nothing to correct. Names changed since (rn3): radialblur -> carmeshdraw, nothing else."
@@ -2031,9 +2079,17 @@
     "sha256": "6f20847b4508fb87cc59702dfeeef2739a61e6238fde6f16e0575929ff4c675c",
     "evidence": "Both callers were looked up: the mirrored sky for the water and the picture of the car selection, not the blur as the comment said. Second reader (rvn): looked up both calls again (entitymgr.cpp:1324 and 1489); the comments hold."
   },
+  "src/render/scrapes.cpp": {
+    "sha256": "385a281eb8ffcf74617ab6097e6cfa0aaafd746dcae2fa872a2c2badecd609d3",
+    "evidence": "Adding a point, breaking off a trail, the swap of the two lists and the drawing were read together with the callers in effectsmanager.cpp. The comments of this file were right; the wrong ones were in the header."
+  },
   "src/render/screenblurstates.cpp": {
     "sha256": "18da12bcb81bfac62164051d246e2e9cc75ec225c2d9be3ed516b17bacd3fe3d",
     "evidence": "The start-up functions from 0x263F30 on were listed from the XBE; that nothing reads 0x38811C was checked by a search of the whole XBE for the address. 0x45EE0 is SetScreenBlurStates in zoomblur.cpp. Second reader (rvt): the group at 0x263F30 and the search for readers of 0x38811C were repeated: none."
+  },
+  "src/render/shadow.cpp": {
+    "sha256": "2ec450be2cba396caf12d4679c1f54310f753c9e3c6a9457e33f2c09732e01ec",
+    "evidence": "The callers of BeginSimpleDraw were looked up: besides debug displays the markers, the pickups and ramps of crash events and the globe. Corrected: two comments that still spoke of an older name and of debug drawing only. The flagged number counts the mode down and is explained above the function."
   },
   "src/render/shadowtexture.cpp": {
     "sha256": "58b4dc0d99459fd1cd7ee0360f676b2eccfe68added085206b3dd0e4d47feb0a",
@@ -2046,6 +2102,10 @@
   "src/render/skids.cpp": {
     "sha256": "61c941a7b4afb9df989676768383ea9d651da1fd97916fcd77dab791ff8414ff",
     "evidence": "A skid mark was followed from FxWheelEffect 0x1807C0, which lays its points, through the manager's update to the draw; the used types (1 to 3) and the colour order were corrected. g_3E7BC4 stays: nothing reads it. Second reader (rvn): compared the comment on the usual mark with the table: its colour is black at an alpha of 64, not 'nearly black'; corrected."
+  },
+  "src/render/skydome.cpp": {
+    "sha256": "c2ae42e8b454a007553590acb71b7ab6bbd3eb2ee277d1c9513ac4e4f26c5a68",
+    "evidence": "Vertices and indices of BuildSkyDome were counted by hand and compared with 0x32020 and with DrawSkyDome and its callers. Added: the loop writes one vertex more than the array holds, over krSkyTop, and why it does no harm. Corrected: 'effect dome'. mode 2 is explained above its function."
   },
   "src/render/sparkpool.cpp": {
     "sha256": "ebe60dddcc0d3bcb79aa8eca0ff76f2b2e1945c0345446df18b275aa2a39179f",
@@ -2170,6 +2230,10 @@
   "src/renderware/audio/xbox/rwaxboxwave.c": {
     "sha256": "665558fc457bd38d289eb116104eb4b3f5de94d846645dcb03b126cbaf58317b",
     "evidence": "Followed a wave's data from the file into the heap. Calculated the heap: its bits have room for four times as many units as fit. Second reader (rwd): the first review's claim that a failed read goes unnoticed was wrong for the game. CDvdFile::DoRead leaves the file in FILESTATE_ERROR, and the dictionary's reader goes on only in state 1 (0x1F70FB). Corrected the comment above XboxWaveReadBlock."
+  },
+  "src/renderware/driver/common/palquant.c": {
+    "sha256": "6ab7a82a5bdfb7f7599a7fd62e9185b29309b426c8c9d779345952b879d3fd75",
+    "evidence": "One colour was followed from RwPalQuantAddImage through GetOctAdr and the tree to the cuts, the palette and RwPalQuantMatchImage; the order of the bits in splice agrees with SubOrigin. The comments are right (what they say of RenderWare 3.7 was not checked). The flagged cases 4, 8 and 32 are bits per pixel."
   },
   "src/renderware/driver/xbox/xbcache.c": {
     "sha256": "e058fb400ab57f1115763006c64788770ae8c44ce6a15ff66942928e35986225",
@@ -2386,6 +2450,10 @@
   "src/vehicle/localplayercar.cpp": {
     "sha256": "ed2c3fcd62864f04788602275b51c8f58c31e9b4986b48137d708b74b00db954",
     "evidence": "Followed the frame of a local player's car, aftertouch, Crashbreaker, slow motion, rumble and the saved damage state through carstate.h, vehiclesim.h and the pad code; removed about 380 lines of a second copy of the suspension that nothing called; 15/15 match. Flagged lines left: m_3A70, m_4AC0, m_4AC8, m_3A7C are written and never read; jolt type 0/1 is explained. Second reader (rvl): read the whole file, tested the rumble's arguments, the three clock rates and DoCrashBreaker against their readers. Corrected the crash on purpose: each button gives one kick at one corner, not two. Names changed since (rn3): SVehicleFlags -> SStreamedBody, g_breakerState -> g_crashScore, g_feFade -> g_frontEndShared, g_special -> g_splitScreenStage, netsession_min -> netsession, nothing else."
+  },
+  "src/vehicle/modelbase.cpp": {
+    "sha256": "8407ce47444aadc58cdf222169dc70adf5f2e61ee36618726329595ce987b36f",
+    "evidence": "Only the headers' constants. The first start-up function was disassembled: 0x2C7F60 copies one float, as the comment says."
   },
   "src/vehicle/networkcarphysics.cpp": {
     "sha256": "72366381eca2e1f97c6019019633ccd7c88269d11c66ee82b0c7995e0b393ec5",

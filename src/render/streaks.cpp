@@ -1,6 +1,6 @@
 // The particles of the effects: CParticleType, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera,
-// and the storage of the flying sparks (CTrailSparkType, CTrailSparkPool; lensflare.cpp draws them). render/trails.h says what the misleading
-// names mean; the settings of the types are in lensflare.cpp (g_streakDefs, g_trailDefs).
+// and the storage of the flying sparks (CTrailSparkType, CTrailSparkPool; lensflare.cpp draws them). render/trails.h explains
+// the older words in some names. The settings of the types are in lensflare.cpp (g_streakDefs) and trailstyles.cpp (g_trailDefs).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"

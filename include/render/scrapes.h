@@ -1,11 +1,11 @@
-// Scrape trails: the bright streaks a car leaves when it grinds along a wall or another car
-// (texture "fxscrape"; src/render/scrapes.cpp). The same design as the skid marks
-// (render/skids.h), cut down to one type and 32 trails: each trail owns two 16-point lists, adds
-// points to one and draws the other, and they swap every frame.
+// Scrape trails: the light grey marks that the body of a car or a loose part leaves where it slides over the ground
+// (texture "fxscrape"; src/render/scrapes.cpp). Only surfaces within 30 degrees of level get them, so walls do not. The same design as
+// the skid marks (render/skids.h), cut down to one type and 32 trails: each trail owns two 16-point lists, adds
+// points to one and draws the other, and they swap each time the marks are drawn.
 //
-// The manager lives inside the effects object at +0x5B9B0 (built by 0x17E8A0, initialised by
-// 0x17EE00, updated by 0x17F290, drawn by 0x17F770); points are added from the car-contact code
-// (0x185360, 0x185E70, 0x1866F0).
+// The manager lives inside the effects object at +0x5B9B0 (built by 0x17E8A0, initialised by 0x17EE00, updated by 0x17F290, drawn by
+// 0x17F770, only while the view's player is crashing). FxRacerEffects 0x185360, FxSlidingCar 0x186030 and FxScrapeSparks 0x1868A0
+// (fx/effectsmanager.cpp) add the points.
 #ifndef RENDER_SCRAPES_H
 #define RENDER_SCRAPES_H
 
@@ -115,7 +115,7 @@ struct CScrapeStack
 
 struct CScrapeEmitter;
 
-// All scrapes that car bodies leave on road and walls: part of the effects manager, like the skid marks of the tyres (render/skids.h).
+// All scrapes that car bodies and loose parts leave on the ground: part of the effects manager, like the skid marks of the tyres (render/skids.h).
 struct CScrapeMgr
 {
     CScrape          trails[SCRAPE_MAX_TRAILS];         // +0x0000
@@ -134,10 +134,10 @@ struct CScrapeMgr
     void     AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat);
 };
 
-// Per-contact scrape state (in the car's contact record: trail at +0x10, time at +0x14).
+// What a car (CCarFields::m_scrapeEmitter) or a loose part (m_trailScrape, vehicle/looseobjects.h) remembers of the mark it is laying.
 struct CScrapeEmitter
 {
-    char     _pad00[0x10];
+    char     _pad00[0x10];              // +0x00 a car's: the last place it scraped (a CVec4), kept by fx/effectsmanager.cpp
     CScrape *scrape;                    // +0x10 the trail being laid
     float    time;                      // +0x14 when the last point was added (-1: none)
 };

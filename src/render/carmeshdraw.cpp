@@ -152,7 +152,7 @@ HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
 
 // FUNCTION: 0x000313a0
 // Sets state `id` of texture stage `slot` in the cache of RenderWare's Xbox driver (RwXbSetStageState): queues it once and
-// records its value. g_blurSlot.. are the driver's own arrays (g_rwXbStageState.. in rw/rwcore.h); they have nothing to do with blur.
+// records its value. g_stageState.. are the driver's own arrays under other names (g_rwXbStageState.. in rw/rwcore.h).
 // Must stay `extern inline`: its callers in lensflare.cpp then assume that it changes every register, as in the game.
 extern inline void SetCarStageState(int slot, int id, int value)
 {
