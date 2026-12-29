@@ -41,6 +41,7 @@
 #include "game/input.h"
 #include "score/boostbar.h"
 #include "game/racers.h"
+#include "vehicle/surfacetypes.h"
 
 // The file's own constants, in the game's order.
 const CgsID kPlayerHornSound = 0xA3A389300F680000ui64;  // "P1HORN", the player's horn, 0x0039BE18
@@ -694,27 +695,27 @@ static __forceinline void RegisterFloatInline(const char *name, const char *grou
 void CVehicleAudioSet::Init()
 {
     for (unsigned i = 0; i < 2; i++) {
-        CVehicleAudio *p = &m_player[i];
-        p->ResetState();
-        CEngineDecel *d = &p->m_decel;
-        d->m_bank = 0;
-        d->m_sound = 0;
-        d->m_voice = 0;
-        p->m_kind = 1;
+        CVehicleAudio *player = &m_player[i];
+        player->ResetState();
+        CEngineDecel *decel = &player->m_decel;
+        decel->m_bank = 0;
+        decel->m_sound = 0;
+        decel->m_voice = 0;
+        player->m_kind = 1;
         if (g_playerCarSoundMonitorId == -1)
             g_playerCarSoundMonitorId = 0;
-        *(int *)p->padC0 = i;
+        *(int *)player->padC0 = i;
     }
     for (unsigned i = 0; i < 5; i++) {
-        CVehicleAudioAI *a = &m_ai[i];
-        ((CVehicleAudio *)a)->ResetState();
+        CVehicleAudioAI *aiCar = &m_ai[i];
+        ((CVehicleAudio *)aiCar)->ResetState();
         if (g_aiCarSoundMonitorId == -1)
             g_aiCarSoundMonitorId = 0;
-        CVoice **v = (CVoice **)a->m_flightVoices;
-        a->m_bank = 0;
-        v[0] = 0;
-        v[1] = 0;
-        a->m_player = i;
+        CVoice **voices = (CVoice **)aiCar->m_flightVoices;
+        aiCar->m_bank = 0;
+        voices[0] = 0;
+        voices[1] = 0;
+        aiCar->m_player = i;
     }
     for (int s = 0; s < 10; s++) {
         m_curves[0].m_lo[s] = 0.0f;
@@ -739,8 +740,8 @@ void CVehicleAudioSet::Init()
     RegisterFloatInline("High Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerHighDetail, g_soundMiscCfg);
     RegisterFloatInline("Low Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerLowDetail, g_soundMiscCfg);
 
-    // Curve 0 (the tarmac voices 0 and 1 of UpdateRoadNoise). The numbers are the row of the curves and its group: row 0 None, 1 Tarmac,
-    // 2 Concrete, 3 Offline Tarmac, 4 Gravel, 5 Pavement, 6 Snow, 7 Offline Gravel, 8 Metal, 9 Wood.
+    // Curve 0 (the tarmac voices 0 and 1 of UpdateRoadNoise). The numbers are the row of the curves (NOISEROW_) and
+    // the place of its group in g_soundSurfaceGroup.
     REG_C0(REG_ROW_INL, 0, 0);
     REG_C0(REG_ROW_INL, 1, 1);
     REG_C0(REG_ROW_INL, 2, 9);
@@ -769,27 +770,27 @@ void CVehicleAudioSet::Init()
     REG_C1(REG_ROW_OUT, 9, 8);
 
     // The row for each kind of surface that a wheel can stand on (those not set: 0, None).
-    m_row[11] = 6;
-    m_row[19] = 6;
-    m_row[6] = 9;
-    m_row[7] = 9;
-    m_row[9] = 9;
-    m_row[20] = 9;
-    m_row[0] = 0;
-    m_row[1] = 1;
-    m_row[3] = 1;
-    m_row[12] = 1;
-    m_row[4] = 4;
-    m_row[5] = 4;
-    m_row[2] = 2;
-    m_row[13] = 2;
-    m_row[14] = 4;
-    m_row[15] = 4;
-    m_row[16] = 4;
-    m_row[0x25] = 4;
-    m_row[8] = 5;
-    m_row[17] = 5;
-    m_row[10] = 8;
+    m_row[SURFACE_ROAD_SNOW] = NOISEROW_SNOW;
+    m_row[SURFACE_OFFLINE_SNOW] = NOISEROW_SNOW;
+    m_row[SURFACE_ROAD_COBBLES] = NOISEROW_WOOD;
+    m_row[SURFACE_ROAD_SNOWY_COBBLES] = NOISEROW_WOOD;
+    m_row[SURFACE_ROAD_RUMBLE_STRIP] = NOISEROW_WOOD;
+    m_row[SURFACE_OFFLINE_RUMBLE_STRIP] = NOISEROW_WOOD;
+    m_row[SURFACE_NONE] = NOISEROW_NONE;
+    m_row[SURFACE_ROAD_TARMAC] = NOISEROW_TARMAC;
+    m_row[SURFACE_ROAD_CHEVRONS] = NOISEROW_TARMAC;
+    m_row[SURFACE_OFFLINE_TARMAC] = NOISEROW_TARMAC;
+    m_row[SURFACE_ROAD_DIRT] = NOISEROW_GRAVEL;
+    m_row[SURFACE_ROAD_GRAVEL] = NOISEROW_GRAVEL;
+    m_row[SURFACE_ROAD_CONCRETE] = NOISEROW_CONCRETE;
+    m_row[SURFACE_OFFLINE_CONCRETE] = NOISEROW_CONCRETE;
+    m_row[SURFACE_OFFLINE_DIRT] = NOISEROW_GRAVEL;
+    m_row[SURFACE_OFFLINE_GRASS] = NOISEROW_GRAVEL;
+    m_row[SURFACE_OFFLINE_GRAVEL] = NOISEROW_GRAVEL;
+    m_row[SURFACE_FOLIAGE] = NOISEROW_GRAVEL;
+    m_row[SURFACE_ROAD_PAVING] = NOISEROW_PAVEMENT;
+    m_row[SURFACE_OFFLINE_PAVEMENT] = NOISEROW_PAVEMENT;
+    m_row[SURFACE_ROAD_METAL_GRILLE] = NOISEROW_METAL;
     if (g_vehicleSoundMonitorId == -1)
         g_vehicleSoundMonitorId = 0;
 }
@@ -1148,13 +1149,15 @@ void __stdcall UpdateSkidSide(const void *const *wheels, CSkidLayers *layers, fl
         state[w] = v;
         float weight;
         switch (((const CEngineWheelSurface *)wheels[w])->kind) {
-        case 1: case 2: case 3: case 6: case 8: case 9: case 12: case 13: case 17: case 20:
+        case SURFACE_ROAD_TARMAC: case SURFACE_ROAD_CONCRETE: case SURFACE_ROAD_CHEVRONS: case SURFACE_ROAD_COBBLES:
+        case SURFACE_ROAD_PAVING: case SURFACE_ROAD_RUMBLE_STRIP: case SURFACE_OFFLINE_TARMAC: case SURFACE_OFFLINE_CONCRETE:
+        case SURFACE_OFFLINE_PAVEMENT: case SURFACE_OFFLINE_RUMBLE_STRIP:
             weight = 1.0f;
             break;
         default:
             weight = 0.0f;
             break;
-        case 7: case 10: case 11: case 19:
+        case SURFACE_ROAD_SNOWY_COBBLES: case SURFACE_ROAD_METAL_GRILLE: case SURFACE_ROAD_SNOW: case SURFACE_OFFLINE_SNOW:
             weight = 0.5f;
             break;
         }

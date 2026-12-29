@@ -165,6 +165,7 @@ void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SCarDe
 // 0x188600 (tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14).
 // vel2 and tbl must come after p and vel1.
 void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
+enum { IMPACT_CAR_PART = 8 };           // FxImpact's kind, beside the EPropSound of a prop (audio/trackaudio.h): a part of a car
 // 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC). kind must be the last
 // parameter (FxHitContact 0x183CEA).
 void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
@@ -172,6 +173,36 @@ void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const 
 
 // ---- 0x186D50 (the trail of fire and smoke) ----
 #include "core/vec2.h"
+// The kinds of g_fxParticleKinds that are asked for by number; 9 has no known user.
+enum EParticle
+{
+    PARTICLE_TYRE_SMOKE       = 0,
+    PARTICLE_TYRE_SMOKE_NEAR  = 1,      // more of it, close to a local player's car
+    PARTICLE_HIT_SMOKE        = 2,      // of a hit, and of a wreck that scrapes along
+    PARTICLE_DUST             = 3,
+    PARTICLE_DIRT             = 4,
+    PARTICLE_CAR_TOUCH        = 5,      // two racers' cars touch
+    PARTICLE_SNOW             = 6,
+    PARTICLE_GRAVEL           = 7,
+    PARTICLE_PART_TRAIL       = 8,      // the smoke behind a loose part
+    PARTICLE_EXHAUST          = 10,
+    PARTICLE_STEAM            = 11,
+    PARTICLE_GLASS            = 12,
+    PARTICLE_INDICATOR_GLASS  = 13,     // orange
+    PARTICLE_DEBRIS_1         = 14,     // FxBodyPartBurst makes all four at once
+    PARTICLE_DEBRIS_2         = 15,
+    PARTICLE_DEBRIS_3         = 16,
+    PARTICLE_DEBRIS_4         = 17,
+    PARTICLE_ALMOST_WRECKED_LOCAL = 18, // the trail of a car that is almost wrecked: a local player's
+    PARTICLE_ALMOST_WRECKED   = 19,     // ... another's
+    PARTICLE_BURNT_CAR_1      = 20,     // the trail of a burning wreck, all three at once
+    PARTICLE_BURNT_CAR_2      = 21,
+    PARTICLE_BURNT_CAR_3      = 22,
+    PARTICLE_SPARK_1          = 23,     // the trail of an explosion's spark (world/firesparks.cpp), all three at once
+    PARTICLE_SPARK_2          = 24,
+    PARTICLE_SPARK_3          = 25,
+    PARTICLE_NONE             = 26      // of a ground that throws up nothing (SFxSurfaceKind::sel)
+};
 // 0x181A80 (kind=EAX, eleven stack dwords, ret 0x2C): lays smoke, dust or fire (g_fxParticleKinds[kind]) along a line; no sparks.
 // from: the place at the start of the frame, to: at its end; more: a factor on their number; force: even when the ring is full;
 // secondRing: a share for the second ring (render/trails.h).
@@ -259,8 +290,10 @@ extern SFxParticleKind g_fxParticleKinds[];   // 0x003A3648
 void __stdcall FxSpawnGlass(int kind, unsigned char *carry, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
                             float number, const SFxLighting *lighting, float intensity, bool force, bool secondRing);
 
-// 0x183140 (kind=ECX, vel1=EAX, six more stack dwords, ret 0x1C): `number` small bits (g_fxGlassCone[kind]) around pos with a
-// velocity between vel1 and vel2, away from the surface with this normal. gritVel: for kind 3 only.
+// SpawnBits: the index of g_fxGlassCone.
+enum EBits { BITS_SPARKS = 0, BITS_DEBRIS = 1, BITS_GLASS = 2, BITS_GRIT = 3 };     // dark grit
+// 0x183140 (kind=ECX, vel1=EAX, six more stack dwords, ret 0x1C): `number` small bits (kind: EBits) around pos with a
+// velocity between vel1 and vel2, away from the surface with this normal. gritVel: for BITS_GRIT only.
 void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 &vel2, const CVec4 *gritVel, const CVec4 &normal,
                              float number, float h);
 
@@ -320,12 +353,12 @@ extern CVec4F g_fxHitShift;             // 0x00416190
 void __stdcall FxHitCars(const CCollidingPair *contact, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB);
 
 // What one kind of ground gives (stride 0x10): how much tyre smoke, light dust and dirt a wheel makes, and a fourth kind of
-// particle (sel, an index of g_fxParticleKinds; 26 = none). The bytes behind it: SFxSurface in effectsmanager.cpp.
+// particle (sel, an EParticle). The bytes behind it: SFxSurface in effectsmanager.cpp.
 struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char bodySparks; char pad0e[2]; };
 extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
 
 struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spark pool index and the cone of the spray
-extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 0 sparks, 1 debris, 2 bits of glass, 3 dark grit
+extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 by EBits
 
 // The tuning block of SFxFireSys::SpawnFireBurst (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune

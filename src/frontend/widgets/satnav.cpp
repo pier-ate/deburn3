@@ -4421,7 +4421,7 @@ void CB3SatNavComponent::Update(float dt)
             CallUpdateEventSlots(this, dt);
         UpdateListCursor(dt);
         break;
-    case 4:
+    case 4:                             // nothing sets this state
         break;
     }
 }

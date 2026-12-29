@@ -38,7 +38,7 @@ void __stdcall MergeResults(SResultTable *dst, int mode, const SResultTable *src
 void __stdcall ResetTrackRecords(SRecords *records);    // 0x1F450
 void __stdcall ResetEventRecords(SRecords *records);    // 0x1EFE0
 
-bool SubmitEventResult(int mode, int player, SEventRecords *ev);
+bool SubmitEventResult(int asTeam, int player, SEventRecords *ev);
 void ClearRecordPlayers(SRecords *records);
 bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags);
 
@@ -329,11 +329,11 @@ static __forceinline CRacer *RacerAtOffset(int offset)
 }
 
 // FUNCTION: 0x0001edb0
-// Submit this player's result for a crash event; true if it ranked. `mode` 1 is a team of two. Their racers must be in an array.
-bool SubmitEventResult(int mode, int player, SEventRecords *ev)
+// Submit this player's result for a crash event; true if it ranked. `asTeam` 1 is a team of two. Their racers must be in an array.
+bool SubmitEventResult(int asTeam, int player, SEventRecords *ev)
 {
     int offset = player * sizeof(CRacer);
-    if (mode == 1) {
+    if (asTeam == 1) {
         if (g_frontEndRequest.m_online)
             return false;
         // The team score: this player's racer and the one in the other slot.

@@ -537,34 +537,34 @@ void RetireFinishedSlots(CVehicleBank *t)
                 t->m_numCars[3] = lastObj;
                 t->m_crashed[n] = t->m_crashed[lastObj];
             } else if (s->type == SLOTTYPE_LOOSE_PROP) {
-                CCrashObj *o = (CCrashObj *)s->obj;
-                SLoosePropTable *ct = &g_loosePropTable;
-                unsigned *prop = o->m_prop;
-                int c = 0;
-                if (ct->count > 0) {
-                    unsigned *p = ct->props;
+                CCrashObj *object = (CCrashObj *)s->obj;
+                SLoosePropTable *table = &g_loosePropTable;
+                unsigned *prop = object->m_prop;
+                int entry = 0;
+                if (table->count > 0) {
+                    unsigned *p = table->props;
                     do {
                         if (prop == p)
                             break;
-                        c++;
+                        entry++;
                         p++;
-                    } while (c < ct->count);
+                    } while (entry < table->count);
                 }
-                ct->count--;
-                unsigned *dst = &ct->props[c];
-                *dst = ct->props[ct->count];
+                table->count--;
+                unsigned *dst = &table->props[entry];
+                *dst = table->props[table->count];
                 int k = 0;
-                CCrashObj *e = t->m_looseProps;
+                CCrashObj *other = t->m_looseProps;     // the object whose prop stood last in the table
                 do {
-                    if (e->m_prop == &ct->props[ct->count]) {
+                    if (other->m_prop == &table->props[table->count]) {
                         t->m_looseProps[k].m_prop = dst;
                         break;
                     }
                     k++;
-                    e++;
+                    other++;
                 } while (k < 0x20);
                 t->m_usedProps &= ~((unsigned __int64)1 << s->index);
-                ((CBodySlots *)o)->Release();
+                ((CBodySlots *)object)->Release();
             } else if (s->type == SLOTTYPE_PART) {
                 t->m_usedParts &= ~((unsigned __int64)1 << s->index);
                 ((CBodySlots *)s->obj)->Release();
@@ -1018,18 +1018,18 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
 
 // The box test of a car or loose object and a prop (BoxVsBox, 0x1084E0). The call and the matrices must stay in these two helpers;
 // operator* must stay a call (inline_depth(1) below).
-static __forceinline bool CrashedHullTest(const CMatrix *m, void *hullB, int hullA)
+static __forceinline bool CarPropHullTest(const CMatrix *m, void *hullB, int hullA)
 {
     return BoxVsBox(hullB, hullA, m, 0, 0, 0);
 }
 
-static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObject *objA, void *hullB, int hullA)
+static __forceinline bool CarPropHullsTouch(const CEntitySlot *b, const CCarObject *objA, void *hullB, int hullA)
 {
     CMatrix tmp = b->model->operator*(((const CVehicle *)objA)->m_invMatrix);
     CMatrix m;
     for (unsigned i = 0; i < 4; ++i)
         *(__m128 *)&m.row[i] = *(__m128 *)&tmp.row[i];
-    return CrashedHullTest(&m, hullB, hullA);
+    return CarPropHullTest(&m, hullB, hullA);
 }
 
 // A racer's slot (kinds 0 to 2). Must take the slot, not the type.
@@ -1050,7 +1050,7 @@ void __stdcall CarPropResponse(void *world, CSlotContact *pair)
     CEntitySlot *const *slots = &pair->a;       // the pair's two slots as an array: a, b; must stay
     int hullA = (int)slots[0]->box;
     void *hullB = (void *)slots[1]->box;
-    if (CrashedPairHulls(slots[1], objA, hullB, hullA)) {
+    if (CarPropHullsTouch(slots[1], objA, hullB, hullA)) {
         if (SlotIsRacer(pair->a))
             HandlePropHit(&objA->racer->progress);
         if (DynamisePropBody(world, pair->b)) {
@@ -1508,7 +1508,7 @@ static inline bool IsRacerSlotInl(const unsigned char *kind)
 
 // FUNCTION: 0x00113960 ?BodyBodyResponse@@
 // Two bodies that touch, of which at least one is crashed or loose. The contact comes from the box test
-// BodiesTouch when m_hullKind is 1 on both and g_app.debug.looseHitEachOtherAsBoxes is set, else from the hulls
+// BodiesTouch when m_hullKind is HULLKIND_BOX on both and g_app.debug.looseHitEachOtherAsBoxes is set, else from the hulls
 // (SetupPair). The bodies are pushed apart by mass (one of collide kind 2 and a racer still driving do not move; a
 // truck and its trailer move together), the normal is bent towards the closing velocity, and the impulse between
 // the two (ContactImpulse2) is applied. A racer still driving that gets more than 5000 (a rival on a local player's wreck: 2500)
@@ -1530,7 +1530,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
         return;
     if (pair->a->type == SLOTTYPE_WRECK && pair->b->type == SLOTTYPE_WRECK && TOWED(carA) == carB)
         return;
-    if (g_app.debug.looseHitEachOtherAsBoxes && carA->m_hullKind == 1 && carB->m_hullKind == 1) {
+    if (g_app.debug.looseHitEachOtherAsBoxes && carA->m_hullKind == HULLKIND_BOX && carB->m_hullKind == HULLKIND_BOX) {
         CVec4 pt, dir;
         float depth;
         {
@@ -1808,8 +1808,8 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
         ((CBodySlots *)o)->Release();
         unsigned *prop = &ct->props[c];
         *prop = *handle;
-        ((char *)handle)[3] = 2;
-        ((char *)prop)[3] = 1;
+        ((char *)handle)[3] = PROPSTATE_GONE;
+        ((char *)prop)[3] = PROPSTATE_LOOSE;
         o->Init(s->model, (const float *)s->box, prop);
         s->obj = (CCarObject *)o;
         s->index = (char)pick;
@@ -1821,8 +1821,8 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
     ct->props[ct->count] = *handle;
     unsigned *prop = &ct->props[ct->count];
     ct->count++;
-    ((char *)handle)[3] = 2;
-    ((char *)prop)[3] = 1;
+    ((char *)handle)[3] = PROPSTATE_GONE;
+    ((char *)prop)[3] = PROPSTATE_LOOSE;
     CCrashObj *n = CRASH_OBJS + i;
     n->Init(s->model, (const float *)s->box, prop);
     s->obj = (CCarObject *)n;
@@ -2313,7 +2313,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
             float f = 1600.0f * (force * (fall / c->m_mass));
             ((CSlotCar *)c)->FireAirRamWithDirection(RAM_LIFT, f, &d);
             int dir = i % g_blastDirs;
-            switch (dir) {
+            switch (dir) {              // the wrecks get one of six kicks in turn; the numbers mean nothing else
             case 0: {
                 CVec4 v; v.v = kPartAxisY.v;
                 ((CSlotCar *)c)->FireAirRamWithDirection(RAM_FRONT, f, &v);
@@ -2404,20 +2404,20 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     }
 }
 
-// IsBody and IsCar for the places in 0x111CD0 where they are expanded. Mind the names: SlotIsCar is IsBody (0x10FB20), true for
-// loose props and parts too, and SlotIsPlain is IsCar (0x10FB50). They must take the slot, not its type.
-static __forceinline bool SlotIsCar(const CEntitySlot *s)
+// IsBody and IsCar for the places in 0x111CD0 where they are expanded: a body with physics (IsBody 0x10FB20: a
+// car, or a loose prop or part), and a car alone (IsCar 0x10FB50). They must take the slot, not its type.
+static __forceinline bool SlotIsBody(const CEntitySlot *s)
 {
     return s->type == SLOTTYPE_PLAYER_CAR || s->type == SLOTTYPE_AI_CAR || s->type == SLOTTYPE_NETWORK_CAR || s->type == SLOTTYPE_WRECK
         || s->type == SLOTTYPE_LOOSE_PROP || s->type == SLOTTYPE_PART;
 }
-static __forceinline bool SlotIsPlain(const CEntitySlot *s)
+static __forceinline bool SlotIsCar(const CEntitySlot *s)
 {
     return s->type == SLOTTYPE_PLAYER_CAR || s->type == SLOTTYPE_AI_CAR || s->type == SLOTTYPE_NETWORK_CAR || s->type == SLOTTYPE_WRECK;
 }
 // IsBody where it must be a call (0x10FB20).
 #pragma inline_depth(0)
-static __forceinline bool SlotIsCarCall(const CEntitySlot *s) { return s->IsBody(); }
+static __forceinline bool SlotIsBodyCall(const CEntitySlot *s) { return s->IsBody(); }
 #pragma inline_depth()
 static __forceinline void SwapSlots(CSlotContact *c)
 {
@@ -2428,7 +2428,7 @@ static __forceinline void SwapSlots(CSlotContact *c)
 
 // 0x0012FA40 (physics/partdamage.cpp): applies one hit to a car's body.
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
-                                CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
+                                CgsID owner, int slotType, int damageCause, const CVec4 *pos, const CVec4 *dir,
                                 float strength, bool atOnce);
 
 // 0x111CD0 must call these two functions through wrappers.
@@ -2437,7 +2437,7 @@ static __forceinline void CallReleasePayloads(CCarView *car, bool hit, SCarDamag
     car->ReleasePayloads(hit, dmg, player);
 }
 
-static __forceinline void CrashedPairCall(void *world, CSlotContact *pair)
+static __forceinline void CarPropResponseCall(void *world, CSlotContact *pair)
 {
     CarPropResponse(world, pair);
 }
@@ -2460,10 +2460,10 @@ void CSlotContact::CollideAndRespond(void *world)
         return;
     if (b->type == SLOTTYPE_NOTHING)
         return;
-    if ((SlotIsCar(a) && b->type == SLOTTYPE_TRAFFIC) || (SlotIsCar(b) && a->type == SLOTTYPE_TRAFFIC)) {
+    if ((SlotIsBody(a) && b->type == SLOTTYPE_TRAFFIC) || (SlotIsBody(b) && a->type == SLOTTYPE_TRAFFIC)) {
         if (a->type == SLOTTYPE_TRAFFIC)
             SwapSlots(this);
-        if (SlotIsPlain(a))
+        if (SlotIsCar(a))
             VehicleTrafficResponse(world, this);
         else
             LooseObjectTrafficResponse(world, this);
@@ -2476,11 +2476,11 @@ void CSlotContact::CollideAndRespond(void *world)
             SContactWorld w = { world };
             BodyBodyResponse(w, this);
         }
-    } else if ((SlotIsCarCall(a) && b->type == SLOTTYPE_PROP) || (SlotIsCarCall(b) && a->type == SLOTTYPE_PROP)) {
+    } else if ((SlotIsBodyCall(a) && b->type == SLOTTYPE_PROP) || (SlotIsBodyCall(b) && a->type == SLOTTYPE_PROP)) {
         if (a->type == SLOTTYPE_PROP)
             SwapSlots(this);
-        CrashedPairCall(world, this);
-    } else if (SlotIsCarCall(a) && SlotIsCarCall(b)) {
+        CarPropResponseCall(world, this);
+    } else if (SlotIsBodyCall(a) && SlotIsBodyCall(b)) {
         if (IsRacerSlot((const unsigned char *)b))
             SwapSlots(this);
         SContactWorld w = { world };
@@ -2488,7 +2488,7 @@ void CSlotContact::CollideAndRespond(void *world)
     }
     if (!hit)
         return;
-    if (!SlotIsPlain(a) || !b->IsCar())
+    if (!SlotIsCar(a) || !b->IsCar())
         return;
     if (!OBJ(a)->m_crashed || !OBJ(b)->m_crashed)
         return;
@@ -2517,7 +2517,7 @@ void CSlotContact::CollideAndRespond(void *world)
     }
     if (shareDamage)
         wearBefore = dmgA->fx.totalWear;
-    ImpactVehicleDeform(dmgA, trafficType, &dmgA->fx, carA, def, owner, a->type, 0, &point, &dir, strength, 0);
+    ImpactVehicleDeform(dmgA, trafficType, &dmgA->fx, carA, def, owner, a->type, DAMAGECAUSE_CAR, &point, &dir, strength, 0);
     if (shareDamage) {
         addedA = dmgA->fx.totalWear - wearBefore;
         if (addedA < 0.0f)
@@ -2539,7 +2539,7 @@ void CSlotContact::CollideAndRespond(void *world)
     }
     if (shareDamage)
         wearBefore = dmgB->fx.totalWear;
-    ImpactVehicleDeform(dmgB, trafficType, &dmgB->fx, carB, def, owner, b->type, 0, &point, &-dir, strength, 0);
+    ImpactVehicleDeform(dmgB, trafficType, &dmgB->fx, carB, def, owner, b->type, DAMAGECAUSE_CAR, &point, &-dir, strength, 0);
     if (shareDamage) {
         addedB = dmgB->fx.totalWear - wearBefore;
         if (addedB < 0.0f)
@@ -2672,15 +2672,15 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
     }
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CVehicle *car = (CVehicle *)BANK_SLOTS[i].obj;
-        // m_contactKind: 1 is a wall only for a car that drives; for a crashed one BodyContactStep sets it for the ground too.
-        if (car->m_touching && car->m_contactKind == 1 && car->m_crashed) {
+        // Wall means a wall only for a car that drives; for a crashed one BodyContactStep sets it for the ground too.
+        if (car->m_touching && car->m_contactKind == CONTACTKIND_WALL && car->m_crashed) {
             CRacer *racer = car->m_racer;
             float strength = car->m_hitStrength;
             int kind = RacerSlotType(racer->progress.kind);
             SCarDamage *damage = car->m_damage;
-            // 0xC: not a traffic car. 1: hit by the track (SCarPartFx::hitKind).
+            // 0xC: not a traffic car.
             ImpactVehicleDeform(damage, 0xC, &damage->fx, (CCarView *)car, car->m_def,
-                             RACER_CAR_ID(racer), kind, 1,
+                             RACER_CAR_ID(racer), kind, DAMAGECAUSE_WORLD,
                              &car->m_contactPoint, &car->m_contactNormal, strength, 0);
             car->m_damage->fx.wreckOnWall = 1;
         } else {

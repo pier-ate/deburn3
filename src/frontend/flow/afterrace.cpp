@@ -120,7 +120,7 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
         for (int i = 0; i < numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
             CRacerEndBlock *peer = &racer->progress.finalScore;
-            bool has = peer->finishReason != 0;
+            bool has = peer->finishReason != FINISH_NONE;
             int kind = racer->progress.kind;
             lastScore = peer;
             if (kind == RACERKIND_PLAYER && has && !m_sent[i]) {
@@ -195,7 +195,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CResultBoardBase
             CRacer *racer = g_raceState.racers[i];
             CRacerEndBlock *peer = &racer->progress.finalScore;
             lastScore = peer;
-            bool has = peer->finishReason != 0;
+            bool has = peer->finishReason != FINISH_NONE;
             int kind = racer->progress.kind;
             if (kind == RACERKIND_PLAYER && has && m_sent[i] == 0) {
                 if (peer->bestLapTime > 10000.0f)

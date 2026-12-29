@@ -157,6 +157,14 @@ struct CWorldObject
     void Relocate() { ((CPackedTexture *)this)->Fixup(); }
 };
 
+// DrawTrackMeshLists: which of the garage's mesh lists to draw (CStaticWorld::firstListMode1 and ..2 divide them).
+enum EGarageLists
+{
+    GARAGELISTS_BEFORE_CAR = 0,
+    GARAGELISTS_AFTER_CAR  = 1,
+    GARAGELISTS_LAST       = 2          // after those
+};
+
 // The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; its
 // m_propKinds is kindOfProp here, not propKinds. CTexAnimSet (world/texanim.h) is a second view of its head, for the moving textures:
 // data10 is its `active`, a list of shorts with the numbers of the instances whose texture moves, pad0E their count (`numActive`).

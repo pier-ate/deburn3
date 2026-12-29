@@ -303,7 +303,7 @@ void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool roadDirection)
         if (seg->FindFreeRoadNode(node, r, roadDirection, pseg, pnode) || node == start)
             break;
     }
-    if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
+    if ((*pseg)->m_track->m_nodes[*pnode].m_flags & PUTBACK_MASK)
         PlaceAtFreeNode(self);
     else
         PlaceAtFreeNode(self);
@@ -492,7 +492,7 @@ bool CopyWorldStreamIndex(SCrashPropTable *self)
             for (int k = 0; k < self->counts[j][i]; k++) {
                 self->lists[j][i][k].matrix = idx->m_propLists[j][i][k].matrix;
                 self->lists[j][i][k].type = (unsigned char)i;
-                self->lists[j][i][k].state = 0;
+                self->lists[j][i][k].state = PROPSTATE_STANDING;
             }
     self->numMats = count;
     self->typeCount = nbytes;
@@ -789,7 +789,7 @@ void CB3RaceCar::Update()
         float frac = r->progress.sliceFrac;
         unsigned short node = r->progress.roadNode;
         // ONLY-MATCHING: the choice between two equal addresses.
-        if (!UpdateCurrentAILaneSegment(&key, &lane, &frac, kind != 0, &node, (CWorldPos *)(node && lane && key ? &r->Position() : &r->Position())))
+        if (!UpdateCurrentAILaneSegment(&key, &lane, &frac, kind != RACERKIND_PLAYER, &node, (CWorldPos *)(node && lane && key ? &r->Position() : &r->Position())))
             r->progress.framesOffRoad++;
         if (key) {
             r->progress.roadSegment = (CRoadSeg *)key;
@@ -971,50 +971,50 @@ static __forceinline void DrawModelCarEffects(CRacer *racer)
 // FUNCTION: 0x0018de00
 // Draws the model at the level of detail its distance to the view allows (3 = the finest, for the nearest cars), then
 // the car's effects.
-void DrawModel(CRacer *r)
+void DrawModel(CRacer *racer)
 {
-    if (!r->progress.visible)
+    if (!racer->progress.visible)
         return;
     if (!g_graphicsManager.m_carsDrawOn)
         return;
     CViewCamera *view = g_graphicsManager.m_currentView;
-    CVec4 d;
-    d.v = _mm_sub_ps(r->Matrix().row[3].v, view->m_target->m_placement.pos.v);
-    float distSq = LengthSq(d);
-    float t0 = g_graphicsManager.m_carLodDistances[2] * ((SRenderView *)view)->lodScale;
+    CVec4 fromView;
+    fromView.v = _mm_sub_ps(racer->Matrix().row[3].v, view->m_target->m_placement.pos.v);
+    float distSq = LengthSq(fromView);
+    float farthest = g_graphicsManager.m_carLodDistances[2] * ((SRenderView *)view)->lodScale;
     int lod;
-    if (distSq > t0 * t0) {
+    if (distSq > farthest * farthest) {
         lod = 0;
     } else {
-        float t1 = g_graphicsManager.m_carLodDistances[1] * ((SRenderView *)view)->lodScale;
-        if (distSq > t1 * t1) {
+        float middle = g_graphicsManager.m_carLodDistances[1] * ((SRenderView *)view)->lodScale;
+        if (distSq > middle * middle) {
             lod = 1;
         } else {
-            float t2 = g_graphicsManager.m_carLodDistances[0] * ((SRenderView *)view)->lodScale;
-            lod = distSq > t2 * t2 ? 2 : 3;
+            float nearest = g_graphicsManager.m_carLodDistances[0] * ((SRenderView *)view)->lodScale;
+            lod = distSq > nearest * nearest ? 2 : 3;
         }
     }
-    r->Definition().pitchSin = 0.0f;
-    r->Definition().pitchCos = 1.0f;
-    r->Definition().rollSin = 0.0f;
-    r->Definition().rollCos = 1.0f;
+    racer->Definition().pitchSin = 0.0f;
+    racer->Definition().pitchCos = 1.0f;
+    racer->Definition().rollSin = 0.0f;
+    racer->Definition().rollCos = 1.0f;
     CMatrix saved;
-    if (r->progress.atReplayPlace) {
-        saved = r->Matrix();
-        r->Matrix() = r->progress.ReplayMatrix();
+    if (racer->progress.atReplayPlace) {
+        saved = racer->Matrix();
+        racer->Matrix() = racer->progress.ReplayMatrix();
     }
     bool prevBlur;
-    if (r->progress.keepBlur) {
+    if (racer->progress.keepBlur) {
         prevBlur = g_modelDrawVars.m_blur;
         g_modelDrawVars.m_blur = true;
     }
-    DrawModelAtLod(&g_modelDrawVars, &r->Definition(), &r->Damage(), lod);
-    if (r->progress.keepBlur)
+    DrawModelAtLod(&g_modelDrawVars, &racer->Definition(), &racer->Damage(), lod);
+    if (racer->progress.keepBlur)
         g_modelDrawVars.m_blur = prevBlur;
-    if (!r->progress.crashing)
-        DrawModelCarEffects(r);
-    if (r->progress.atReplayPlace)
-        r->Matrix() = saved;
+    if (!racer->progress.crashing)
+        DrawModelCarEffects(racer);
+    if (racer->progress.atReplayPlace)
+        racer->Matrix() = saved;
 }
 
 // FUNCTION: 0x0018dfd0 ?GetPosition@CB3RaceCar@@
@@ -1160,8 +1160,8 @@ bool __stdcall IsRoadPlaceFree(CRacer *self, int segment, short node)
 
 // FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
 // Goes from lane to lane across the road, starting beside `node`, to the first where a car may be put back (by the node's
-// flags: 0xC0, and neither of kind NODEKIND_BLOCKED nor 7, a kind that has no name here) and no other racer is. False if there is none.
-// `flag` is g_raceState.roadDirection and picks the side it goes to.
+// flags: one of the PUTBACK_ bits, and neither of kind NODEKIND_BLOCKED nor 7, a kind that has no name here) and no other racer
+// is. False if there is none. `flag` is g_raceState.roadDirection and picks the side it goes to.
 // In the loop every node is read through Node(n); no local for the node array. Must stay `inline`;
 // probably it was written in the class in a header.
 inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
@@ -1180,7 +1180,7 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
         unsigned short n = nextNode;
         unsigned char f = s->Node(n)->m_flags;
         int kind = f & NODEKIND_MASK;
-        if (kind != 7 && kind != NODEKIND_BLOCKED && (f & 0xC0) && IsRoadPlaceFree(self, (int)s, n)) {
+        if (kind != 7 && kind != NODEKIND_BLOCKED && (f & PUTBACK_MASK) && IsRoadPlaceFree(self, (int)s, n)) {
             found = true;
             break;
         }
@@ -1215,10 +1215,10 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     CRacer *r = RacerOf(self);
     float t;
     switch (r->progress.roadSegment->m_track->m_nodes[r->progress.roadNode].m_flags >> 6) {
-    case 1:
+    case PUTBACK_NEAR_A >> 6:
         t = 0.2f;
         break;
-    case 2:
+    case PUTBACK_NEAR_B >> 6:
         t = 0.8f;
         break;
     default:

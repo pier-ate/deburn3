@@ -574,7 +574,7 @@ void CB3PausePage::Update()
     case STATE_ASK_END_SESSION:
         UpdateEndSessionPrompt(player);
         break;
-    case 5:
+    case 5:                             // no code sets this state
         break;
     }
 }
@@ -635,12 +635,12 @@ void ToggleOnlinePresence(CB3PausePage *screen)
     if (BUDDYSTATE_HIDDEN == g_buddyClient.m_state) {
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
+        BuddyApiPresence(g_buddyClient.m_ref, BUDDYSTATE_ONLINE, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
         text = TEXT_APPEAR_OFFLINE;
     } else {
         g_buddyClient.m_state = BUDDYSTATE_HIDDEN;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-        BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
+        BuddyApiPresence(g_buddyClient.m_ref, BUDDYSTATE_OFFLINE, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
         text = TEXT_APPEAR_ONLINE;
     }
     view->m_items[6].text = g_textBank->strings[text];

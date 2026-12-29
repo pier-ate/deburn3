@@ -100,7 +100,7 @@ void CPostEventView::BuildMenu(bool underFigures)
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
         switch (g_frontEndRequest.m_promptRows & bit) {
-        case 0:
+        case 0:                         // this row is not asked for
             continue;
         case PROMPTROW_CONTINUE:
             if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds)
@@ -147,13 +147,12 @@ void CPostEventView::BuildMenu(bool underFigures)
 }
 
 // FUNCTION: 0x000877d0 SetPageButtons
-// Sets which pad buttons the screen offers (`mask`: HINT_ bits), and shows them in the prompt bar. The two numbers are all the
-// prompts that stand beside B ("back", "quit", "replay" ..) and all beside A ("select", "continue", "retry" ..).
+// Sets which pad buttons the screen offers (`mask`: HINT_ bits), and shows them in the prompt bar.
 void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask)
 {
     CPostEventView *s = View(screen);
-    s->m_canGoBack = (mask & 0x419E9003) != 0;
-    s->m_canAccept = (mask & 0x000001C00020681Cui64) != 0;
+    s->m_canGoBack = (mask & HINTS_ON_B) != 0;
+    s->m_canAccept = (mask & HINTS_ON_A) != 0;
     if (mask != s->m_mask) {
         s->m_mask = mask;
         s->RefreshButtons();

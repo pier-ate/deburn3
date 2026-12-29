@@ -21,6 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "frontend/fetext.h"
 #include "core/rdataconst.h"
+#include "frontend/flow.h"              // ELanguage
 
 // The file's own constants, in the game's order.
 const float krSecondsPerMinute = 60.0f;
@@ -52,12 +53,12 @@ static inline void AppendText(UTF16 *dst, const UTF16 *src)
 void FormatMoney(UTF16 *out, int value)
 {
     bool after = false;
-    switch (g_language) {               // the numbers are ELanguage in frontend/flow.h
-    case 4:     // French
-    case 5:     // Spanish
+    switch (g_language) {
+    case LANGUAGE_FRENCH:
+    case LANGUAGE_SPANISH:
         after = true;
         break;
-    case 6:     // Italian
+    case LANGUAGE_ITALIAN:
         out[0] = '$';
         out[1] = ' ';
         out += 2;
@@ -100,7 +101,7 @@ void FormatDistance(UTF16 *out, float metres)
     int language = g_language;
     int value;
     int unit;
-    if (language == 0 || language == 1) {
+    if (language == LANGUAGE_ENGLISH_UK || language == LANGUAGE_ENGLISH) {
         value = (int)(metres * krMetresToFeet);
         unit = TEXT_UNIT_FEET;
     } else {

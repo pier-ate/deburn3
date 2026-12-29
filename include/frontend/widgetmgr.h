@@ -145,6 +145,12 @@ enum
 #define HINT_NEXT_ROUND     0x8000000000ui64
 #define HINT_OPTIMATCH      0x10000000000ui64
 
+// All the prompts of B and all those of A: a screen that shows none of them does not answer the button.
+#define HINTS_ON_B (HINT_BACK | HINT_CANCEL | HINT_NO | HINT_BACK_RETRY | HINT_QUIT | HINT_REPLAY | HINT_WINNING_REPLAY | \
+                    HINT_LEAVE_GAME | HINT_QUIT_TO_LOBBY | HINT_SIGN_OUT | HINT_CLOSE)
+#define HINTS_ON_A (HINT_SELECT | HINT_CONFIRM | HINT_CONTINUE | HINT_YES | HINT_RETRY | HINT_OK | HINT_CONTINUE_TO_LOBBY | \
+                    HINT_CREATE_GAME | HINT_NEXT_ROUND | HINT_OPTIMATCH)
+
 // Which arrows of the direction pad light up beside HINT_CHANGE.
 enum
 {
@@ -295,9 +301,10 @@ public:
         STYLE_DARK_MOVIE    = 0,        // the menu movie, darkened
         STYLE_MOVIE         = 1,        // the same movie clear
         STYLE_FULL_MOVIE    = 2,        // the open movie over the full screen
-        STYLE_BLACK         = 3,        // 6 is the same; the loading screen uses it
+        STYLE_BLACK         = 3,
         STYLE_PATTERN       = 4,        // the tiled picture and the fine pattern alone
         STYLE_STILL_PICTURE = 5,
+        STYLE_LOADING_SCREEN = 6,       // black too; the loading screen sets it itself (screens/loadingscreen.cpp)
         STYLE_NOTHING       = 7,
         STYLE_LOADING       = 8,        // as STYLE_PATTERN while the game loads (g_frontEndShared.m_loading), else nothing
         STYLE_DARK_MIDDLE   = 9,        // the bars and a dark middle, full while the game loads
@@ -560,6 +567,14 @@ public:
     // returns the size of the panel for the text and n items, and sets m_itemsTop.
     CVec2 PanelSize(const unsigned short *text, int n);
 
+    enum                                        // the items of each kind of box from the top, as FillItems makes them
+    {
+        ITEM_YES = 0, ITEM_NO = 1,                                                  // PROFILEBOX_YES_NO
+        ITEM_CONTINUE = 0, ITEM_RETRY = 1,                                          // _CONTINUE (the first only), _CONTINUE_RETRY
+        ITEM_LOAD = 0, ITEM_NEW = 1,                                                // _LOAD_NEW
+        ITEM_MENU_LOAD = 0, ITEM_MENU_SAVE = 1, ITEM_MENU_AUTOSAVE = 2, ITEM_MENU_NEW = 3,      // _PROFILE_MENU
+        ITEM_SLOT_1 = 0, ITEM_SLOT_2 = 1, ITEM_SLOT_3 = 2                           // _SAVE_SLOTS
+    };
     CFeListPos            m_list;               // +0x0C the item under the cursor, the number of items
     CMenuItem             m_items[5];           // +0x10
     struct CFeSpriteDef  *m_labels[5];          // +0x38

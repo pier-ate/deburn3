@@ -193,6 +193,19 @@ struct CSplitMarker : public CMarkerBoard   // 8 bytes
     CTexture *m_texture;                // +0x04
 };
 
+// CEventMarkers::m_rivalSet: which set of AI drivers a single race takes from CEventShared, by the class of the player's car
+// (CB3GameData::Configure). The order is not that of EVehicleClass.
+enum ERivalSet
+{
+    RIVALSET_OTHER   = 0,               // for any other class
+    RIVALSET_COMPACT = 1,
+    RIVALSET_SPORTS  = 2,
+    RIVALSET_COUPE   = 3,
+    RIVALSET_MUSCLE  = 4,
+    RIVALSET_SUPER   = 5,
+    RIVALSET_NONE    = 9
+};
+
 // What the event's file (Gamedata.bgd) puts on the track: pickups and ramps of a crash event, start places, lines and checkpoints, with
 // the file itself in memory. There is one (g_eventMarkers), the base of CB3GameData (world/eventdata.h), which loads it.
 struct CEventMarkers
@@ -214,7 +227,7 @@ struct CEventMarkers
     CTrackSplines  *m_splines;          // +0x570
     CTrackData     *m_trackData;        // +0x574
     CEventDataReader *m_file;           // +0x578
-    int             m_rivalSet;             // +0x57C 0..5 (see CB3GameData::Configure)
+    int             m_rivalSet;             // +0x57C ERivalSet
     int             m_trafficSet;            // +0x580 which of the shared sets of traffic, 3 = none (CEventRequest::m_trafficSet; always 0)
     int             m_loadStep;         // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
     bool            m_588;              // +0x588 written, never read

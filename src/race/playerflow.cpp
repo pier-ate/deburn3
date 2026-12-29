@@ -478,7 +478,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_live = true;
     if (CurrentStateId(flow) == CAMSTATE_INACTIVE)
         flow->Notify(CAMEVENT_WORLD_READY, 0);
-    if (CurrentStateId(flow) == CAMSTATE_EDITOR && g_cameraEditorMode == 2)
+    if (CurrentStateId(flow) == CAMSTATE_EDITOR && g_cameraEditorMode == 2)     // never: nothing sets 2 (editorcamerastate.cpp)
         flow->m_camera.Start();
     return true;
 }
@@ -517,7 +517,7 @@ void CB3PlayerCameraManager::Tick(float dt)
         unsigned flags = ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].flags;
         if ((flags & 0x80000000) == 0x80000000
             && m_time >= ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].time) {
-            unsigned mode = flags >> 10 & 3;
+            unsigned mode = flags >> 10 & 3;    // 1 = stop, 2 = go on; see above
             if (mode == 1)
                 g_cameraPausedByKey = true;
             else if (mode == 2)

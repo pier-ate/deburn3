@@ -98,18 +98,26 @@ public:
     SSphereNode *m_nodes;           // +0x40
 };
 
-// math/intersection 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
+// What the tests of cg1/math/intersection.cpp answer: how a sphere lies to a box, to planes or to another sphere, or a segment to a sphere.
+enum ESphereTest
+{
+    SPHERETEST_OUTSIDE  = 0,
+    SPHERETEST_CROSSING = 1,
+    SPHERETEST_INSIDE   = 2
+};
+
+// math/intersection 0x1B0650 (outer=EAX, inner=ECX): returns SPHERETEST_, how `inner` lies to `outer`.
 // Must keep the order (inner, outer).
 int SphereClassify(const CVec4 &inner, const CVec4 &outer);
 
 // Query callback (cg1/math/spherequery.cpp, 0x1BF640): called (cdecl) for every leaf whose
-// sphere is at least partly between the query's six planes. result is SphereTest's value (1 crossing, 2 inside); box
+// sphere is at least partly between the query's six planes. result is SPHERETEST_CROSSING or SPHERETEST_INSIDE; box
 // is what the test wrote.
 struct SSphereHit { CVec4 a, b, c; };   // SphereTest scratch output (48 bytes, 16-aligned, on the callers' frames)
 typedef void (*SphereQueryFn)(SSphereNode *node, int result, SSphereHit *box, void *ctx);
 
 // 0x001B0820 (node=EAX, query=ESI, out on the stack; caller-pop): classifies a node's sphere
-// against the query's six planes (two planes, then four transposed) and fills `out`; 0 = outside.
+// against the query's six planes (two planes, then four transposed) and fills `out`; returns SPHERETEST_.
 int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out);
 
 // The tree as a query uses it: +0x4C.. holds what Query was asked, while it walks the tree.
@@ -118,8 +126,9 @@ class CSphereQueryTree : public CSphereTree
 public:
     // 0x001BF640 (this=EDI, query=EAX, fn=ECX, ctx=EDX): walks the roots, then the pending leaves.
     void Query(const CVec4 *query, SphereQueryFn fn, void *ctx);
-    // 0x001BF6E0 (this=ECX, ret 8): `mode` 1 tests the node first, otherwise passes it down as the result.
-    void Visit(SSphereNode *node, int mode);
+    // 0x001BF6E0 (this=ECX, ret 8): parentResult is the parent's SPHERETEST_. With CROSSING the node is tested first, otherwise it is
+    // passed down as the result.
+    void Visit(SSphereNode *node, int parentResult);
 
     int             m_pad44, m_pad48;
     const CVec4    *m_query;        // +0x4C

@@ -6,6 +6,8 @@
 
 #include "world/trafficlight.h"
 
+enum { JUNCTIONKIND_SECOND_ENTRY = 4 };     // CJunctionLaneSet::kind: lane 1 is used too. Nothing asks for another kind.
+
 // The lanes of a junction, from the track's data.
 struct CJunctionLaneSet                 // 0x58 bytes
 {
@@ -13,7 +15,7 @@ struct CJunctionLaneSet                 // 0x58 bytes
     int minParam[4];                    // +0x18 per lane
     int maxParam[4];                    // +0x28 per lane
     int limit[6];                       // +0x38 per lane: a car between maxParam and this one is still in the junction
-    int kind;                           // +0x50 4 = the junction has a second entry (lane 1 is used)
+    int kind;                           // +0x50 JUNCTIONKIND_
     int count;                          // +0x54 number of lanes
 };
 

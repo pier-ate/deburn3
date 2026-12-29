@@ -354,7 +354,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
     m_slideTime = fadeAlpha;
     // The numbers are the texts that the HINT_ names are named after; both masks hold all the bits tested below them.
     // slot 0, at the left end: back and its like
-    if (promptFlags & 0x419E9003) {
+    if (promptFlags & HINTS_ON_B) {
         if (promptFlags & HINT_BACK)
             stringId = 0x13D;
         else if (promptFlags & HINT_CANCEL)
@@ -381,8 +381,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
     }
     // slot 1, at the right end: select and its like
     unsigned __int64 flags = m_prompts;
-    if (flags & (HINT_SELECT | HINT_CONFIRM | HINT_CONTINUE | HINT_YES | HINT_OK | HINT_RETRY | HINT_CONTINUE_TO_LOBBY |
-                 HINT_CREATE_GAME | HINT_NEXT_ROUND | HINT_OPTIMATCH)) {
+    if (flags & HINTS_ON_A) {
         if (flags & HINT_SELECT)
             stringId = 0x13F;
         else if (flags & HINT_CONFIRM)

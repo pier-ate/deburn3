@@ -176,7 +176,7 @@ void CB3ChampionshipChallenge::OnChallengeRestart()
 void CB3ChampionshipChallenge::OnChallengeFinishDriving()
 {
     switch (m_info->kind) {
-    case 2:                             // CHALLENGEKIND_SERIES, for points
+    case CHALLENGEKIND_SERIES:          // for points
         for (int i = 0; i < g_raceState.numRacers; i++) {
             if (g_raceState.racers[i]->progress.finishReason == FINISH_NONE)
                 g_raceState.racers[i]->Retire(FINISH_OUT);

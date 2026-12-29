@@ -82,9 +82,27 @@ const float krFadeOutEnd         = 0.0f;
 struct AwardMessageDef
 {
     int          colourStyle;                     // +0x00 the title's colours (PROMPTSTYLE_)
-    int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in; also the title's PROMPTTYPE_
-    int          type;                  // +0x08 the icon (g_hudIconTextures; 0x11 = none); a message with the star, 2, bursts at the end
-    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) 1 stands at the left edge, 6 where the icon is (AwardMessageStart), 8 stays longer
+    // How it comes; the same number is the title's PROMPTTYPE_.
+    enum { COMES_NOT = 0, COMES_SPINNING = 1, COMES_SLIDING = 2 };
+    // The icon, a place in g_hudIconTextures.
+    enum
+    {
+        ICON_STAR = 2,                  // a message with it bursts at the end
+        ICON_NONE = 0x11
+    };
+    enum
+    {
+        AT_LEFT_EDGE         = 1,
+        STAYS_LONGER         = 8,
+        ICON_PLACE           = 6,       // the mask of these four
+        ICON_BEFORE_TITLE    = 0,
+        ICON_BEHIND_TITLE    = 2,
+        ICON_LOWER_LEFT      = 4,
+        ICON_ON_FIRST_LETTER = 6
+    };
+    int          stages;                // +0x04 COMES_
+    int          type;                  // +0x08 ICON_
+    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) AT_LEFT_EDGE ..
 };
 extern const AwardMessageDef g_awardMessageDefs[17] = {      // 0x003895E8
     { 1, 1, 0, 0 }, { 4, 2, 1, 2 }, { 1, 1, 2, 6 }, { 1, 1, 4, 0 }, { 2, 1, 5, 0 }, { 3, 1, 6, 0 }, { 1, 1, 3, 13 },
@@ -336,7 +354,7 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
     wchar_t *title = icon->title;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
     const AwardMessageDef *def = &g_awardMessageDefs[mode];
-    int iconTexture = (def->type == 0x11) ? 0 : g_hudIconTextures[def->type];
+    int iconTexture = (def->type == AwardMessageDef::ICON_NONE) ? 0 : g_hudIconTextures[def->type];
     CVec2 iconPlace;                        // the icon's centre from the title's, in sizes of the title,
     float iconShift;                        // and to the right of that, pixels
     {   // the title. The block must stay: the game uses the stack place of `pivot` again below
@@ -346,7 +364,7 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
         pivot.x = 0.0f;
         pivot.y = 0.0f;
         maxWidth = 272.0f;
-    } else if ((def->flags & 1) && !centred) {
+    } else if ((def->flags & AwardMessageDef::AT_LEFT_EDGE) && !centred) {
         pivot.x = 0.0f;
         pivot.y = 0.0f;
         maxWidth = 272.0f;
@@ -355,23 +373,23 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
         pivot.y = 0.0f;
         maxWidth = (g_hudManager.layoutMode == 2 && g_graphicsManager.m_splitSideBySide) ? 256.0f : 512.0f;
     }
-    switch (def->flags & 6) {           // where the icon stands: 0 before the title, 2 behind it, 4 lower left, 6 on its first letter
-    case 0:
+    switch (def->flags & AwardMessageDef::ICON_PLACE) {
+    case AwardMessageDef::ICON_BEFORE_TITLE:
         iconPlace.x = -0.5f;
         iconPlace.y = 0.0f;
         iconShift = -18.0f;
         break;
-    case 2:
+    case AwardMessageDef::ICON_BEHIND_TITLE:
         iconPlace.x = 0.5f;
         iconPlace.y = 0.0f;
         iconShift = 18.0f;
         break;
-    case 4:
+    case AwardMessageDef::ICON_LOWER_LEFT:
         iconPlace.x = -0.6f;
         iconPlace.y = 0.25f;
         iconShift = 0.0f;
         break;
-    case 6:
+    case AwardMessageDef::ICON_ON_FIRST_LETTER:
         iconPlace.x = -0.5f;
         iconPlace.y = 0.0f;
         iconShift = 18.0f;
@@ -399,31 +417,31 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
         icon->center = iconSpr->pos + half;
     }
     // How it comes, stays and goes.
-    switch (def->stages) {              // 0 not at all, 1 spins in, 2 slides in
-    case 0:
+    switch (def->stages) {
+    case AwardMessageDef::COMES_NOT:
         icon->stage[0] = 0;
         icon->stage[1] = 0;
         icon->stage[2] = 0;
         icon->state = AWARDSTAGE_DONE;
         break;
-    case 1:
+    case AwardMessageDef::COMES_SPINNING:
         icon->stage[0] = AwardMessageSpinIn;
         icon->stage[1] = AwardMessageRunning;
-        if (def->type == 2)
+        if (def->type == AwardMessageDef::ICON_STAR)
             icon->stage[2] = AwardMessageBurstOut;
         else
             icon->stage[2] = AwardMessageSquashOut;
-        if (def->flags & 8)
+        if (def->flags & AwardMessageDef::STAYS_LONGER)
             icon->duration = krIconSpiralTime + krSpinLongHoldTime;
         else
             icon->duration = krIconSpiralTime + krSpinShortHoldTime;
         icon->state = AWARDSTAGE_IN;
         break;
-    case 2:
+    case AwardMessageDef::COMES_SLIDING:
         icon->stage[0] = AwardMessageSlideIn;
         icon->stage[1] = AwardMessageRunning;
         icon->stage[2] = AwardMessageFadeOut;
-        if (def->flags & 8)
+        if (def->flags & AwardMessageDef::STAYS_LONGER)
             icon->duration = krPlateEnd + krSlideLongHoldTime;
         else
             icon->duration = krPlateEnd + krSlideShortHoldTime;

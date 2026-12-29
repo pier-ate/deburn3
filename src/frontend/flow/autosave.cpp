@@ -89,7 +89,8 @@ static __forceinline void CloseAndIdleSaveFlows()
 
 // FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
 // Entering opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
-// state runs the save system and hands its events to the screen.
+// state runs the save system and hands its events to the screen. The events that have only a number are never sent on the Xbox
+// (gamemodes/savestate.h), and no code sets the screen's state 4.
 void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -121,7 +122,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                 FlowSaveNop();
                 break;
             }
-            break;          // must be `break`, not `return`, also in case 0x32
+            break;          // must be `break`, not `return`, also in case SAVEEVENT_NOT_FORMATTED
         case SAVEEVENT_DEVICE_READY:
             switch (g_flowSaveScrState) {
             case CB3AutoSavePage::STATE_SEARCH:
@@ -137,7 +138,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         case SAVEEVENT_ROOM:
             g_flowSaveScr.OnSaveEvent(SAVEEVENT_ROOM);
             return;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             switch (g_flowSaveScrState) {
             case CB3AutoSavePage::STATE_SEARCH: {
                 int dev = g_saveDevice.m_state;
@@ -183,8 +184,8 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         case SAVEEVENT_NO_ROOM:
             g_flowSaveScr.OnSaveEvent(SAVEEVENT_NO_ROOM);
             return;
-        case 0x3A:
-            g_flowSaveScr.OnSaveEvent(0x3A);
+        case SAVEEVENT_UNUSABLE_PROFILE:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_UNUSABLE_PROFILE);
             return;
         }
         return;

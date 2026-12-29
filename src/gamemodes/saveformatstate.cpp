@@ -1,6 +1,6 @@
 // The formatting state of the save flow, started by StartFormat (game/savegame.cpp) when the player agrees to format. Nothing is formatted
 // here: the hard disk of the Xbox never needs it. An idle device counts as a failure, a busy one is waited for and then counts as one too.
-// STEP_WORKING, the only way to SAVEFLOW_DONE, is never set. The device's error 3 is probably "not formatted" (gamemodes/savestate.h).
+// STEP_WORKING, the only way to SAVEFLOW_DONE, is never set.
 #include "gamemodes/savestate.h"
 
 // FUNCTION: 0x00022520
@@ -22,7 +22,7 @@ void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
             }
             m_step = STEP_FAILED;
         } else if (SAVESTATE_ERROR == result) {
-            if (3 != g_saveDevice.m_error) {
+            if (SAVEERR_NOT_FORMATTED != g_saveDevice.m_error) {
                 g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
                 m_step = STEP_FAILED;
             } else {
@@ -39,7 +39,7 @@ void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
             result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *) & msg);
             if (result != SAVESTATE_IDLE) {
                 if (result == SAVESTATE_ERROR) {
-                    if (3 != g_saveDevice.m_error) {
+                    if (SAVEERR_NOT_FORMATTED != g_saveDevice.m_error) {
                         g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
                         m_step = STEP_FAILED;
                     } else {

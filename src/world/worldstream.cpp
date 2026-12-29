@@ -778,7 +778,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 
 // FUNCTION: 0x0019d870
 // Opens "<track>streamed.dat" the first time, then reports success. Split screen has two streams and so nearly twice the blocks.
-// Step 2 is the only one: it stays there, with the file open.
+// It stays at POOLSTEP_OPEN, with the file open.
 bool CStreamPool::Open(CgsID track)
 {
     if (g_game.current == &g_splitScreenStage) {
@@ -792,8 +792,8 @@ bool CStreamPool::Open(CgsID track)
     case LOADSTEP_BEGIN:
     case LOADSTEP_RELEASED:
         m_track = track;
-        m_state = 2;
-    case 2:
+        m_state = POOLSTEP_OPEN;
+    case POOLSTEP_OPEN:
         break;
     default:
         return true;
@@ -807,7 +807,7 @@ bool CStreamPool::Open(CgsID track)
         if (m_file == 0)
             return false;
     }
-    m_state = 2;
+    m_state = POOLSTEP_OPEN;
     return true;
 }
 

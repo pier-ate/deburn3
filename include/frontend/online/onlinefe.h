@@ -69,7 +69,7 @@ __forceinline void FeBuddySendPresence(CBuddyClient *buddy)
     if (buddy->m_state != BUDDYSTATE_HIDDEN) {
         buddy->m_state = BUDDYSTATE_ONLINE;
         BuddyApiPresenceDiff(buddy->m_ref, buddy->m_statusOtherGame, buddy->m_statusLanguage);
-        BuddyApiPresence(buddy->m_ref, 1, buddy->m_hasHeadset, buddy->m_statusSameGame, 0);
+        BuddyApiPresence(buddy->m_ref, BUDDYSTATE_ONLINE, buddy->m_hasHeadset, buddy->m_statusSameGame, 0);
     }
 }
 

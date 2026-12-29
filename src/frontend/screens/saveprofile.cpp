@@ -490,11 +490,11 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             ShowSaveSlotChoice();
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             break;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             ShowSaveSlotChoice();
             break;
-        case 0x37:
+        case 0x37:                      // this and 0x39 have no known meaning (gamemodes/savestate.h)
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             ShowSaveSlotChoice();
             break;
@@ -521,7 +521,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             break;
         }
-        case 0x3A:
+        case SAVEEVENT_UNUSABLE_PROFILE:
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -550,7 +550,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
         break;
     case CSavePage::STEP_NO_DEVICE:
         switch (event) {
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             s->m_step = CSavePage::STEP_SEARCH;
             ShowSaveMessage(s, CSavePage::MESSAGE_LOADING);
             StartPreSaveCheck();
@@ -578,7 +578,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             }
             ShowSaveMessage(s, CSavePage::MESSAGE_SAVE_FAILED);
             break;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             s->m_step = CSavePage::STEP_ASK_FORMAT;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();

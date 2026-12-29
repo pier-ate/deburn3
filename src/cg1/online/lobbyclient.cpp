@@ -2030,13 +2030,13 @@ int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b)
 }
 
 // FUNCTION: 0x001bc900
-// Slot 50: the owner kicks a player (`record` is its name): 'mesg' (PRIV) tells the player when mode is 3, then
+// Slot 50: the owner kicks a player (`record` is its name): 'mesg' (PRIV) tells the player when his link failed, then
 // 'gset' with KICK.
-void CLobbyClient::KickPlayer(const void *record, int mode)
+void CLobbyClient::KickPlayer(const void *record, int reason)
 {
     if (m_inGame && IsGameOwner()) {
         const char *who = (const char *)record;
-        if (mode == 3) {
+        if (reason == KICKREASON_NO_LINK) {
             char *buf = g_lobbyRecord;
             *buf = 0;
             TagFieldSetString(buf, LOBBY_RECORD_SIZE, "PRIV", who);
@@ -2303,12 +2303,12 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry != 0) {
         switch (BuddyRosterState(entry)) {
-        case 0: *out = 0; return 0;
-        case 1: *out = 1; return 0;
-        case 2: *out = 2; return 0;
-        case 3: *out = 3; return 0;
-        case 4: *out = 4; return 0;
-        case 5: *out = 5; return 0;
+        case BUDDYSTATE_OFFLINE:        *out = BUDDYSTATE_OFFLINE;        return ONLINEERROR_NONE;
+        case BUDDYSTATE_ONLINE:         *out = BUDDYSTATE_ONLINE;         return ONLINEERROR_NONE;
+        case BUDDYSTATE_AWAY:           *out = BUDDYSTATE_AWAY;           return ONLINEERROR_NONE;
+        case BUDDYSTATE_EXTENDED_AWAY:  *out = BUDDYSTATE_EXTENDED_AWAY;  return ONLINEERROR_NONE;
+        case BUDDYSTATE_DO_NOT_DISTURB: *out = BUDDYSTATE_DO_NOT_DISTURB; return ONLINEERROR_NONE;
+        case BUDDYSTATE_IN_RACE:        *out = BUDDYSTATE_IN_RACE;        return ONLINEERROR_NONE;
         }
     }
     return ONLINEERROR_NOT_FOUND;
@@ -2358,7 +2358,7 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
     case BUDDYCONN_NETWORK:        error = 0x0B; break;
     case BUDDYCONN_ERROR:          error = 0x09; break;
     case BUDDYCONN_TIMEOUT:        error = ONLINEERROR_TIMEOUT; break;
-    default: error = 0x11; break;
+    default:                       error = ONLINEERROR_UNKNOWN; break;
     }
     if (event == BUDDYCONN_CONNECTING)
         return;
@@ -2366,7 +2366,7 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
         if (client->m_state != BUDDYSTATE_HIDDEN) {
             client->m_state = BUDDYSTATE_ONLINE;
             BuddyApiPresenceDiff(client->m_ref, client->m_statusOtherGame, client->m_statusLanguage);
-            BuddyApiPresence(client->m_ref, 1, client->m_hasHeadset, client, 0);
+            BuddyApiPresence(client->m_ref, BUDDYSTATE_ONLINE, client->m_hasHeadset, client, 0);
         }
         client->m_connected = true;
         client->m_busy      = false;

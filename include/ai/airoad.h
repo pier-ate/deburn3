@@ -19,6 +19,16 @@ enum ENodeKind
     NODEKIND_MASK       = 7
 };
 
+// The top two bits of CRoadNode::m_flags: where across the lane a car that left the road is put back (RepositionCarInLane 0x18E3E0),
+// between the lane's edge points m_a and m_b. With both bits it is the middle; with none, no car is put back at this node
+// (FindFreeRoadNode).
+enum EPutBack
+{
+    PUTBACK_NEAR_A = 0x40,              // a fifth of the way from m_a to m_b
+    PUTBACK_NEAR_B = 0x80,              // four fifths
+    PUTBACK_MASK   = 0xC0
+};
+
 // Where a position lies beside or beyond a stretch of lane: the bits that CRoadSeg::OutsideFlags returns (0 = inside).
 enum EOutside
 {
@@ -42,7 +52,7 @@ struct CRoadNode
 {
     short          m_slice;             // +0x00 the slice of the track it lies in (CRaceProgress::slice)
     unsigned char  m_corner;                // +0x02 the corner the node lies in (index of a SCornerEntry, ai/aiplanner.cpp), 0xFF = none
-    unsigned char  m_flags;             // +0x03 low three bits: ENodeKind; 0xC0: a car may be put back here
+    unsigned char  m_flags;             // +0x03 low three bits: ENodeKind; top two: EPutBack
     unsigned char  m_seg[2];            // +0x04 the lane beside it on side 0/1 (0xFF = none)
     unsigned short m_next[2];           // +0x06 the node there that lies beside this one
 };

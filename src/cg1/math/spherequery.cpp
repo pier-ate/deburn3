@@ -16,25 +16,25 @@ void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
     m_callback = fn;
     m_ctx = ctx;
     for (SListLink *l = m_roots.m_next; l != &m_roots; l = l->m_next)
-        Visit((SSphereNode *)((char *)l - 0x14), 1);
+        Visit((SSphereNode *)((char *)l - 0x14), SPHERETEST_CROSSING);
     for (SListLink *l = m_pending.m_next; l != &m_pending; l = l->m_next) {
         SSphereNode *leaf = (SSphereNode *)((char *)l - 0x14);
         int result = SphereTest(leaf, m_query, &box);
-        if (result)
+        if (result != SPHERETEST_OUTSIDE)
             m_callback(leaf, result, &box, m_ctx);
     }
 }
 
 // FUNCTION: 0x001bf6e0
-// Goes through a node and what is below it. `mode` is the result for the parent: 1 = it crosses a plane, so this node is tested; 2 = it is
-// inside, and so is everything below. The callback then gets a `box` that nobody filled in.
-void CSphereQueryTree::Visit(SSphereNode *node, int mode)
+// Goes through a node and what is below it. If the parent crosses a plane this node is tested; if it is inside, so is everything
+// below. The callback then gets a `box` that nobody filled in.
+void CSphereQueryTree::Visit(SSphereNode *node, int parentResult)
 {
     SSphereHit box;
-    int result = mode;
-    if (mode == 1) {
+    int result = parentResult;
+    if (parentResult == SPHERETEST_CROSSING) {
         result = SphereTest(node, m_query, &box);
-        if (result == 0)
+        if (result == SPHERETEST_OUTSIDE)
             return;
     }
     if (node->m_numChildren == 0) {

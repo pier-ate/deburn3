@@ -232,10 +232,10 @@ static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float a
 static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
 {
     switch (g_rumbleKerbKerbJoltType0Samll1Large) {
-    case 0:
+    case JOLTTYPE_SMALL:
         RumbleJoltSmall(in, player, g_rumbleKerbKerbJoltTimeS, mask);
         break;
-    case 1:
+    case JOLTTYPE_LARGE:
         RumbleJoltLarge(in, player, g_rumbleKerbKerbJoltTimeS, g_rumbleKerbKerbJoltTimeS, 0.2f, mask);
         break;
     }
@@ -442,10 +442,10 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
         if (c->m_boostStart) {
             if (!c->m_boostStartJolt) {
                 switch (g_rumbleBoostBoostJoltType0Samll1Large) {
-                case 0:
+                case JOLTTYPE_SMALL:
                     JoltSmallInline(&g_game.input, (char)slot, g_rumbleBoostBoostJoltAmount00To10);
                     break;
-                case 1:
+                case JOLTTYPE_LARGE:
                     RumbleJoltLarge(&g_game.input, (char)slot, g_rumbleBoostBoostJoltTimeS,
                                     g_rumbleBoostBoostJoltAmount00To10, g_rumbleBoostBoostFadeTimeS);
                     break;
@@ -478,18 +478,18 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
     static float g_rumbleExplosionJolt2Fade = 0.0f;         // 0x007547C4
     if (c->m_damage->pending & DAMAGEFX_EXPLOSION) {
         switch (g_rumbleExplosionJoltType) {
-        case 0:
+        case JOLTTYPE_SMALL:
             JoltSmallInline(&g_game.input, (char)slot, g_rumbleExplosionJoltTime);
             break;
-        case 1:
+        case JOLTTYPE_LARGE:
             RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumbleExplosionJoltAmount, g_rumbleExplosionJoltTime, g_rumbleExplosionJoltFade);
             break;
         }
         switch (g_rumbleExplosionJolt2Type) {
-        case 0:
+        case JOLTTYPE_SMALL:
             JoltSmallInline(&g_game.input, (char)slot, g_rumbleExplosionJolt2Time);
             break;
-        case 1:
+        case JOLTTYPE_LARGE:
             RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumbleExplosionJolt2Amount, g_rumbleExplosionJolt2Time, g_rumbleExplosionJolt2Fade);
             break;
         }

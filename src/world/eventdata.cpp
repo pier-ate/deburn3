@@ -414,31 +414,30 @@ void CB3GameData::Shutdown()
 }
 
 // Which rivals and traffic the next event gets: `flag` (single races and multiplayer races, src/game/eventrecords.cpp) takes them from the
-// shared table, by m_rivalSet and `value` (see Prepare). `kind` is the class of the player's car (EVehicleClass, assets/idlist.h: 0 compact,
-// 1 muscle, 2 coupe, 3 sports, 4 super); the shared table has them as 1 compact, 2 sports, 3 coupe, 4 muscle, 5 super and 0 any other.
+// shared table, by m_rivalSet and `value` (see Prepare). `kind` is the class of the player's car (EVehicleClass, assets/idlist.h).
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
 {
     m_trafficSet = value;
     m_sharedTraffic = flag;
     switch (kind) {
-    case 0:
-        m_rivalSet = 1;
+    case VCLASS_COMP:
+        m_rivalSet = RIVALSET_COMPACT;
         return;
-    case 1:
-        m_rivalSet = 4;
+    case VCLASS_MSCL:
+        m_rivalSet = RIVALSET_MUSCLE;
         return;
-    case 2:
-        m_rivalSet = 3;
+    case VCLASS_CUPE:
+        m_rivalSet = RIVALSET_COUPE;
         return;
-    case 3:
-        m_rivalSet = 2;
+    case VCLASS_SPRT:
+        m_rivalSet = RIVALSET_SPORTS;
         return;
-    case 4:
-        m_rivalSet = 5;
+    case VCLASS_SUPR:
+        m_rivalSet = RIVALSET_SUPER;
         return;
     default:
-        m_rivalSet = 0;
+        m_rivalSet = RIVALSET_OTHER;
         return;
     }
 }

@@ -487,7 +487,7 @@ void CB3Game::Init()
     CRandomGen *rng = reinterpret_cast<CRandomGen *>(&randomA);
     rng->m_b = 0x02B9D6F8;
     rng->m_a = (int)0xFD462907;
-    bootState = 1;
+    bootState = LOADSTEP_BEGIN;
     g_threads[0].handle = 0;
     g_threads[1].handle = 0;
     g_threads[2].handle = 0;
@@ -603,7 +603,7 @@ void CB3Game::Init()
     reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->Setup(0);
     reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->Setup(1);
     loadStep = GAMELOAD_DISC;
-    bootState = 1;
+    bootState = LOADSTEP_BEGIN;
     worldLoaded = false;
     pollWhileLoading = false;
     textBankBuf = 0;
@@ -853,7 +853,7 @@ bool CB3Game::LoadStep()
     halfRateRequest = false;
     halfRateOn = false;
     timerMode = TIMERMODE_CATCH_UP;
-    timerModeOverride = 3;
+    timerModeOverride = TIMERMODE_NO_OVERRIDE;
     // The tuning values, the options, and on to the front end.
     reinterpret_cast<CValueDB *>(valueDB)->Load(device, "Data/vdb.xml");
     g_aiTuning.Init();
@@ -1016,15 +1016,15 @@ void CB3Game::Update()
             g_menuFlow.EnterFromGame();
     case GAMESTATE_RUN:
             UpdatePreSimulation();
-            int step = timerModeOverride;
-            if (step == 3)                  // 3 = no override
-                step = timerMode;
+            int usedMode = timerModeOverride;
+            if (usedMode == TIMERMODE_NO_OVERRIDE)
+                usedMode = timerMode;
             // the `(char)` must stay: IsHeld returns an int and only its low byte is tested here
             if (pausedBy == -1 && !(char)g_game.IsHeld())
                 reinterpret_cast<CFrameTimer *>(frameTimer)->m_paused = false;
             else
                 reinterpret_cast<CFrameTimer *>(frameTimer)->m_paused = true;
-            BY_ADDRESS(int, frameTimer) = step;     // CFrameTimer::m_mode
+            BY_ADDRESS(int, frameTimer) = usedMode; // CFrameTimer::m_mode
             // The simulation steps of this frame; a pause request ends them early.
             for (int i = 0; i < frameSteps; i++) {
                 if (pauseRequest != -1) {

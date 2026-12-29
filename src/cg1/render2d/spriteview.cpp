@@ -170,11 +170,11 @@ int Apply2DPoolClip(int prevClip, CFeHeapLayer *rec)
             lo = ClipMin(rec->m_clipNode->worldPos, end);
             hi = ClipMax(rec->m_clipNode->worldPos, end);
             Set2DScissor(&lo, &hi);
-        } else if (g_2dScissorMode) {
+        } else if (g_2dScissorMode != SCISSORMODE_OFF) {
             if (g_2dBatchCount > 0)
                 Flush2D();
             D3DDevice_SetScissors(0, FALSE, NULL);
-            g_2dScissorMode = 0;
+            g_2dScissorMode = SCISSORMODE_OFF;
         }
     }
     return (int)rec->m_clipNode;

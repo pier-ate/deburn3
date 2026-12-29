@@ -59,9 +59,19 @@ void CFeStreamBuffer::Release()
 // The bank loader's owner (the sound-bank list's first dword): RenderWare-side loader state.
 struct SBankOwner
 {
+    // How far reading a bank is: RenderWare Audio's rwaWAVEDICTREAD.. states.
+    enum
+    {
+        READ_IDLE           = 1,
+        READ_WAITS_FOR_FILE = 2,
+        READ_HEADER         = 0x30,
+        READ_SOUND_LIST     = 0x50,
+        READ_SAMPLES        = 0x70,
+        READ_DONE           = 0x100
+    };
     void *list;                         // +0x00 the loaded RenderWare sound list
     char  pad04[0x2C - 0x04];
-    int   status;                       // +0x2C 1 = idle, 2 = waiting for the file, higher = reading
+    int   status;                       // +0x2C READ_
 };
 // RenderWare Audio's own names (src/renderware/audio/core/rwawavedictread.c): RwaWaveDictReadBegin, RwaWaveDictReadPoll and
 // RwaWaveDictReadInitialize.
@@ -102,11 +112,11 @@ bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw 
         char *d = bank->name;
         while ((*d++ = *s++) != 0)
             ;
-        if (owner->status == 2) {
+        if (owner->status == SBankOwner::READ_WAITS_FOR_FILE) {
             bank->state = BANKSTATE_WAITING;
             return false;
         }
-        if (owner->status != 1) {
+        if (owner->status != SBankOwner::READ_IDLE) {
             bank->state = BANKSTATE_READING;
             return false;
         }
@@ -114,11 +124,11 @@ bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw 
     }
     case BANKSTATE_READING:
         switch (RwBankPoll(owner)) {
-        case 0x30:                      // still reading: the header, the list of the sounds, the samples (rwaWAVEDICTREAD*)
-        case 0x50:
-        case 0x70:
+        case SBankOwner::READ_HEADER:
+        case SBankOwner::READ_SOUND_LIST:
+        case SBankOwner::READ_SAMPLES:
             break;
-        case 0x100:
+        case SBankOwner::READ_DONE:
             bank->state = BANKSTATE_LOADED;
             // fall through
         default:
@@ -1904,27 +1914,30 @@ void CVoice::Update(float d)
 
 
 
-// The output of a mix description (RwaMixEntry::output, renderware/audio/rwamix.h) for a DirectSound mix bin: 0 front left,
-// 1 front right, 2 centre, 3 low, 4 back left, 5 back right, 10 the reverb. (Inlined six times by 0x1CD200.)
+// The output of a mix description (RwaMixEntry::output, renderware/audio/rwamix.h) for a DirectSound mix bin
+// (DSMIXBIN_; the reverb is DSMIXBIN_I3DL2). (Inlined six times by 0x1CD200.)
 // ORIGINAL BUG: there is no default case, so an unknown selector returns an uninitialised r. The game's
 // code reads it from a dead stack slot (the spent loop counter, 0 in practice); a port should return 0.
 static __forceinline int RemapMixBin(int v)
 {
     int r;
     switch (v) {
-    case 0: case 1:
+    case DSMIXBIN_FRONT_LEFT: case DSMIXBIN_FRONT_RIGHT:
         r = v + 1;
         break;
-    case 2: case 3:
+    case DSMIXBIN_FRONT_CENTER: case DSMIXBIN_LOW_FREQUENCY:
         r = v + 3;
         break;
-    case 4: case 5:
+    case DSMIXBIN_BACK_LEFT: case DSMIXBIN_BACK_RIGHT:
         r = v - 1;
         break;
-    case 10:
+    case DSMIXBIN_I3DL2:
         return 7;
-    case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
-    case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30:
+    case DSMIXBIN_FXSEND_0:  case DSMIXBIN_FXSEND_1:  case DSMIXBIN_FXSEND_2:  case DSMIXBIN_FXSEND_3:
+    case DSMIXBIN_FXSEND_4:  case DSMIXBIN_FXSEND_5:  case DSMIXBIN_FXSEND_6:  case DSMIXBIN_FXSEND_7:
+    case DSMIXBIN_FXSEND_8:  case DSMIXBIN_FXSEND_9:  case DSMIXBIN_FXSEND_10: case DSMIXBIN_FXSEND_11:
+    case DSMIXBIN_FXSEND_12: case DSMIXBIN_FXSEND_13: case DSMIXBIN_FXSEND_14: case DSMIXBIN_FXSEND_15:
+    case DSMIXBIN_FXSEND_16: case DSMIXBIN_FXSEND_17: case DSMIXBIN_FXSEND_18: case DSMIXBIN_FXSEND_19:
         r = v - 3;
         break;
     }

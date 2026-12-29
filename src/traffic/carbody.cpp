@@ -317,7 +317,7 @@ void ConstructVehiclePhysics(CVehicle *car)
     CAR_HULL(car)->numVerts = 0;
     CAR_HULL(car)->numPlanes = 0;
     CAR_HULL(car)->numEdges = 0;
-    car->m_hullKind = 2;
+    car->m_hullKind = HULLKIND_CAR;
     car->m_hull = CAR_HULL(car);
     car->m_boxMin = g_carVecZero;
     car->m_boxMax = g_carVecZero;
@@ -354,7 +354,7 @@ bool PrepareVehiclePhysics(CVehicle *car)
         car->m_hull = CAR_HULL(car);
         car->m_rampFacesOn = 0;
         car->m_crashRampFacesOn = 0;
-        car->m_hullKind = 2;
+        car->m_hullKind = HULLKIND_CAR;
         car->m_collisionOff = 0;
         car->m_settleFrames = 0;
     }
@@ -403,7 +403,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     // ONLY-MATCHING: the zero made in front of the block border, and the three stores from it.
     __m128 zero = _mm_setzero_ps();
     BLOCK_BORDER(still)
-    m_hullKind = 2;
+    m_hullKind = HULLKIND_CAR;
     _mm_store_ss(&m_boundCentreX, zero);
     _mm_store_ss(&m_boundCentreY, zero);
     _mm_store_ss(&m_boundCentreZ, zero);
@@ -419,7 +419,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     hull->m_hdr.arr[3] = hull->m_d;
     hull->m_hdr.arr[4] = hull->m_e;
     m_hull = (CHull *)hull;
-    m_hullKind = 2;
+    m_hullKind = HULLKIND_CAR;
     memset(m_partBodies, 0, sizeof(m_partBodies));
     for (int k = 0; k < m_def->model->numParts; k++) {
         // m_partBodies must be indexed at every use.

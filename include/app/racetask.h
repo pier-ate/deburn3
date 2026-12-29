@@ -52,7 +52,14 @@ public:
     char  pad1c4[4];
     int   m_1c8;                                        // +0x1C8 cleared by Prepare, no reader found
     int   m_lapCount;                                   // +0x1CC laps, or rounds of a crash mode, as agreed in the lobby: set by OnlineLoadGameInfo (g_onlineNumLaps)
-    int   step;                                         // +0x1D0 step of Prepare: LOADSTEP_ (core/loadsteps.h), 2 to 7 in between
+    // The steps of Prepare between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h). 3 to 5 are empty.
+    enum
+    {
+        STEP_CLEAR        = 2,          // m_1c8
+        STEP_TELL_FRIENDS = 6,          // that the player is in a race
+        STEP_VIEW         = 7           // the clocks' match, the pad, the view and the HUD: done with every step from here on
+    };
+    int   step;                                         // +0x1D0 step of Prepare
 };
 
 // 0x3A939C: the two-player split-screen race.

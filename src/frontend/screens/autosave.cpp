@@ -180,8 +180,8 @@ void CB3AutoSavePage::OnSaveEvent(int key)
         return;
     case STATE_SEARCH:
         switch (key) {
-        case SAVEEVENT_ROOM: case SAVEEVENT_NO_ROOM: case SAVEEVENT_NO_DEVICE: case 0x32: case SAVEEVENT_DEVICE_ERROR:
-        case 0x39: case 0x3a: {
+        case SAVEEVENT_ROOM: case SAVEEVENT_NO_ROOM: case SAVEEVENT_NO_DEVICE: case SAVEEVENT_NOT_FORMATTED: case SAVEEVENT_DEVICE_ERROR:
+        case 0x39: case SAVEEVENT_UNUSABLE_PROFILE: {           // 0x39 has no known meaning (gamemodes/savestate.h)
             int device = *(int *)&g_saveDevice;
             if (device != SAVESTATE_IDLE && device != SAVESTATE_ERROR) {
                 *step = STATE_WAIT_DEVICE;

@@ -496,6 +496,7 @@ public:
         STAT_TARGETS            = 29,   // takedown targets
         NUM_STATS               = 30
     };
+    enum { STATTEXT_NAME = 0, STATTEXT_FIGURE = 1 };    // FormatStatText's mode: what it writes about a line
 
     unsigned short m_valueTexts[5][30]; // +0x004 the texts of the five rows shown: the figure
     CFeStyledCell  m_valueCells[5];     // +0x130
@@ -1002,6 +1003,8 @@ public:
 
     enum { PAGE_KIND = 0, PAGE_REGION = 1 };                        // m_page
     enum { KIND_RACING = 0, KIND_CRASH = 1, KIND_TEAM_CRUSH = 2 };  // m_choiceA and m_firstChoice
+    enum { ROW_RACING = 0, ROW_CRASH = 1, ROW_TEAM_CRUSH = 2 };     // the rows of PAGE_KIND
+    enum { ROW_USA = 0, ROW_EUROPE = 1, ROW_ASIA = 2 };             // the rows of PAGE_REGION
 
     int        m_choiceA;               // +0x04 the first choice: the kind of event
     int        m_choiceB;               // +0x08 the second choice: REGION_US, REGION_EU, REGION_AS
@@ -1479,7 +1482,7 @@ public:
     int        m_gameMode;              // +0x0C the first row's value (0..5)
     CFeListPos m_list;                  // +0x10 the selected row and the number of rows
     COption    m_rows[3];               // +0x14
-    const struct SLobbyFilter *m_filter;    // +0x50 (frontend/screenviews.h) where the result goes
+    const struct SLobbyFilter *m_filter;    // +0x50 (frontend/menuflow.h) where the result goes
 };
 typedef char CheckSize_CB3OnlineOptimatchOptionsPage[sizeof(CB3OnlineOptimatchOptionsPage) == 0x54 ? 1 : -1];
 

@@ -231,7 +231,7 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool fromRight)
         if (seg->FindFreeRoadNode(node, r, fromRight, pseg, pnode) || node == start)
             break;
     }
-    if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
+    if ((*pseg)->m_track->m_nodes[*pnode].m_flags & PUTBACK_MASK)
         RepositionCarInLane((CB3PlayerCar *)d);
     else
         RepositionCarInLane((CB3PlayerCar *)d);

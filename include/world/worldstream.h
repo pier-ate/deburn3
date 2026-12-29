@@ -159,6 +159,8 @@ enum EStreamBlockStep
     BLOCKSTEP_FIXUP = 3                 // it is in: turn its offsets into pointers
 };
 
+enum { POOLSTEP_OPEN = 2 };             // CStreamPool::m_state, the one step of Open after LOADSTEP_BEGIN; it stays there
+
 // The block pool: slots A (geometry) and B ("lighting"), each backed by a status-table lock. A B block holds more than its name
 // says: the simple geometry of a section that is drawn far away, the collision triangles and the light of the road.
 class CStreamPool

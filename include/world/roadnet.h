@@ -5,14 +5,32 @@
 
 struct CLaneLimits;                     // world/trafficlight.h
 
+// CNodeLinks::m_specialFlags. Either bit makes the node CRoadNode::m_alwaysFree.
+enum ENodeSpecial
+{
+    NODESPECIAL_FREE    = 1,            // nothing but that
+    NODESPECIAL_VEHICLE = 2             // the node starts one special vehicle; m_flags says which (ENodeVehicle)
+};
+
+// CNodeLinks::m_flags: the special vehicle of the node. The first and the last start vehicles of type 6 and 10, of which only the
+// numbers are known (ETrafficType in traffic/trafficcar.h has no name for them either).
+enum ENodeVehicle
+{
+    NODEVEHICLE_TYPE_6   = 1,
+    NODEVEHICLE_L_TRAIN  = 2,
+    NODEVEHICLE_TRAM     = 4,
+    NODEVEHICLE_MONORAIL = 8,
+    NODEVEHICLE_TYPE_10  = 0x10
+};
+
 // What CRoadNode::m_links points to.
 struct CNodeLinks
 {
     int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
     int           *point;               // +0x04 per link: the point of that path at which the node lies
     int            numLinks;            // +0x08
-    char           m_specialFlags;             // +0x0C flags: 2 = the node starts one special vehicle (m_flags says which), 1 or 2 = CRoadNode::m_alwaysFree
-    unsigned char  m_flags;             // +0x0D bit n selects CTrafficData::fixedKeys[n]
+    char           m_specialFlags;             // +0x0C flags: ENodeSpecial
+    unsigned char  m_flags;             // +0x0D flags: ENodeVehicle; bit n selects CTrafficData::fixedKeys[n]
 };
 
 

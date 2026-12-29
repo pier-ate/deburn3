@@ -120,6 +120,22 @@ enum ECarButton
     CARBUTTON_SHIFT_DOWN_2 = 0x10       // X again
 };
 
+// CRigidBodyFields::m_contactKind: what of the world the body touched last.
+enum EContactKind
+{
+    CONTACTKIND_NONE   = 0,
+    CONTACTKIND_WALL   = 1,             // for a body whose hull is tested (CollideWithWorld: wrecks, loose parts) also the ground
+    CONTACTKIND_GROUND = 2
+};
+
+// CRigidBodyFields::m_hullKind: what the body collides with.
+enum EHullKind
+{
+    HULLKIND_NONE = 0,                  // no hull yet
+    HULLKIND_BOX  = 1,                  // a box: loose parts and props
+    HULLKIND_CAR  = 2                   // the car's own hull
+};
+
 struct CNoCarVtbl {};
 // The data of every rigid body: a car, a prop knocked loose or a part that came off a car (vehicle/looseobjects.h). CBefore is
 // what lies in front of it: CCarVtbl, or nothing (CCarFields) for a class with virtual functions, whose table pointer the
@@ -153,7 +169,7 @@ struct CRigidBodyFields : public CBefore
     unsigned short m_contactSurface;        // +0x190 surface type in the low byte
     char          pad192[2];
     float         m_hitStrength;    // +0x194 the size of the impulse, 0 when the two were moving apart
-    int           m_contactKind;            // +0x198 0 none, 1 wall, 2 ground; a body whose hull is tested (CollideWithWorld) has 1 for both
+    int           m_contactKind;            // +0x198 EContactKind
     char          pad19C[0x1A0 - 0x19C];
     CVec4         m_contactEnds[2]; // +0x1A0 the two ends of the touching area
     float         m_boundCentreX, m_boundCentreY, m_boundCentreZ;  // +0x1C0 always zero
@@ -167,7 +183,7 @@ struct CRigidBodyFields : public CBefore
     CContactList *m_contacts;       // +0x200 the world's triangles near the body
     CMatrix      *m_matrix;         // +0x204 (row 3 = position)
     CHull        *m_hull;           // +0x208
-    char          m_hullKind;      // +0x20C 0 = no hull yet, 1 = the hull is a box (loose parts, props), 2 = the car's own hull
+    char          m_hullKind;      // +0x20C EHullKind
     unsigned char m_debugSlot;      // +0x20D which list of the debug display (CDebugDisplay) has its triangles, always 0
     bool          m_atRest;            // +0x20E it has come to a stop: its physics rests
     char          m_20F;            // +0x20F only cleared

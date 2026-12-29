@@ -165,9 +165,9 @@ struct CDefaultDvdDevice : public CDvdDevice
 };
 
 // FUNCTION: 0x00021790
-// Start-up step. By the boot state at +0x2E1F8: 1 or 0x18 resets the input
-// object first; then (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
-// the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
+// Start-up step. By CB3Game::bootState: the first step sets up the pads; the second the DVD device "dvd:" with ShowDiscError
+// as its error callback, RenderWare's file system, the "rw:" device, the file callbacks RW uses, and the sound manager. Both run in
+// one call. Always true.
 bool InitPadsFilesAndSound(CB3Game *race)
 {
     int &state = race->bootState;
@@ -177,9 +177,9 @@ bool InitPadsFilesAndSound(CB3Game *race)
         CInput *input = &race->input;
         input->InitDevices();
         input->ResetMenus();
-        state = 2;
+        state = BOOTSTEP_FILES;
     }
-    case 2:
+    case BOOTSTEP_FILES:
         IN_OBJECT(*race, 0x7bfc, CDvdDevice **) = &g_dvdDevice;         // g_fileDevice
         g_dvdDevice.Init(5, g_dvdFiles, "dvd:");
         g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscError;
@@ -193,7 +193,7 @@ bool InitPadsFilesAndSound(CB3Game *race)
         RwFileFunc_1F56A0(FileUpdate);
         RwFileFunc_1F56B0(FileCancel);
         g_soundMgr.Init();
-        state = 3;
+        state = BOOTSTEP_DONE;
         g_voipRef = 0;
         VoipSetEffects((int)g_dspEffects->m_effectImageDesc, 0x12, 0x1A);
     }

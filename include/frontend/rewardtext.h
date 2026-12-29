@@ -15,11 +15,18 @@ public:
     bool Setup(int mode, int arg);      // 0xB8850 (this=EAX, mode=ECX, arg=EDX)
     void BuildTexts();                  // 0xB8BC0 (this=EAX)
 
-    // The five texts: 0 "CONGRATULATIONS", 1 and 2 the lines, 3 "UNLOCKED!", 4 the car's name.
+    enum                                // the five texts, the index of m_sprites, m_played, m_startTime and m_stayTime
+    {
+        LINE_CONGRATULATIONS = 0,
+        LINE_WHAT_1          = 1,       // what was won, in one or two lines
+        LINE_WHAT_2          = 2,
+        LINE_UNLOCKED        = 3,       // "UNLOCKED!", above the car's name
+        LINE_CAR_NAME        = 4
+    };
     struct CFeSpriteDef *m_sprites[5];  // +0x0C
     bool  m_played[5];                  // +0x20 the text's sound has been played
     char  m_pad25[3];
-    CVec2 m_linePosition[2];            // +0x28 of texts 1 and 2 at their normal size
+    CVec2 m_linePosition[2];            // +0x28 of LINE_WHAT_1 and LINE_WHAT_2 at their normal size
     CVec2 m_lineSize[2];                // +0x38
     float m_startTime[5];               // +0x48 when each text appears
     float m_stayTime[5];                // +0x5C how long each stays (-1 = for good)

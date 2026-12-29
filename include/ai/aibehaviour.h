@@ -38,6 +38,13 @@ enum EAttackState
     ATTACKSTATE_BLOCK      = 7          // drives in front of it
 };
 
+// CAIBehaviour::StartHornSignal: how likely the driver sounds the horn. Any other value: always.
+enum EHornChance
+{
+    HORNCHANCE_MOST = 0,                // nine times in ten; no caller
+    HORNCHANCE_HALF = 1                 // half the time: both callers, in score/score.cpp
+};
+
 // The behaviour: its state, its target and the pattern of the horn (the m_horn.. members).
 struct __declspec(align(16)) CAIBehaviour
 {
@@ -80,7 +87,7 @@ struct __declspec(align(16)) CAIBehaviour
     bool Start(CRacer *owner);          // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
     void Update();                      // 0x169540 (ai/aibehaviour; this=EAX; the per-frame state machine)
     void UpdateGaps();                  // 0x16A7D0 (ai/aibehaviour; this=EAX)
-    void StartHornSignal(int mode);          // 0x16A830 (this=ESI, mode=EAX)
+    void StartHornSignal(int mode);          // 0x16A830 (this=ESI, mode=EAX: EHornChance)
     void UpdateHornSignal();                 // 0x16A8C0 (this=EAX)
     bool TryAttack();                   // 0x16A950 (this=ESI, ret AL)
 };

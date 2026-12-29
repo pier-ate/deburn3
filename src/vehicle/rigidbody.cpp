@@ -170,7 +170,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
     if (kind == LOOSEPART_WHEEL) {
         bound->m_matrix = owner->m_wheelMounts[part];
         float radius = owner->m_wheels[part].m_radius;
-        bound->m_hullKind = 1;
+        bound->m_hullKind = HULLKIND_BOX;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         bound->m_boundRadius = radius;
         ((CHullVec *)&bound->m_boxMin)->Set(-0.1f, 0.0f - radius, 0.0f - radius);
@@ -180,7 +180,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
         bound->m_restitution = 0.7f;
     } else if (kind == LOOSEPART_BODY) {
         bound->m_matrix = &owner->m_damage->partBase[part];
-        bound->m_hullKind = 1;
+        bound->m_hullKind = HULLKIND_BOX;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         const CVec4 *srcBox = owner->m_def->model->partBox[part];
         CVec4 *ext = &bound->m_boxMax;
@@ -202,7 +202,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
         SCarPayloadPart *rec = &owner->m_damage->payload->parts[part];
         bound->m_partMatrix = rec->matrix;
         bound->m_matrix = &bound->m_partMatrix;
-        bound->m_hullKind = 1;
+        bound->m_hullKind = HULLKIND_BOX;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         const CVec4 *srcBox = owner->m_def->model->payloadBox[rec->box];
         CVec4 *ext = &bound->m_boxMax;
@@ -321,7 +321,7 @@ void CCarView::StartLoosePart()
         part->m_boxMin -= part->m_centreOffset;
         part->m_boxMax -= part->m_centreOffset;
     }
-    part->m_hullKind = 1;
+    part->m_hullKind = HULLKIND_BOX;
     part->m_hull = (CHull *) & part->m_hullStorage;
     InitBoxHull(part);
 }
@@ -403,7 +403,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
     sumP.z = 0.0f;
     int hits = 0;
     car->m_touching = false;
-    car->m_contactKind = 0;
+    car->m_contactKind = CONTACTKIND_NONE;
     car->m_hitStrength = 0.0f;
     car->m_pushedBack = false;
     int count = list->count;
@@ -435,7 +435,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
     }
     if (car->m_touching) {
         float inv = 1.0f / (float) hits;
-        car->m_contactKind = 1;
+        car->m_contactKind = CONTACTKIND_WALL;
         car->m_contactPoint = sumP * inv;
         if (sumN.Dot(sumN) < 2.3283064e-10f) {
             sumN = -car->m_direction;
@@ -740,24 +740,24 @@ static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const 
 // The address of a returned temporary.
 #define AddrOf(e) (&(const CVec4 &)(e))
 // FUNCTION: 0x00108ef0
-// The box against box test (BoxVsBox) for two bodies: box b placed by m, box c by p4, whose inverse is a. First box b's matrix
-// in the space of c is worked out (m * a); the contact point and normal are turned back to the world with p4. s1 gets the
-// overlap.
-bool BodiesTouch(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
+// The box against box test (BoxVsBox) for two bodies: boxB placed by placeB, boxC by placeC, whose inverse is inverseC. First B's
+// matrix in the space of C is worked out; the contact point and normal are turned back to the world with placeC. `overlap` gets how
+// far they overlap.
+bool BodiesTouch(const void *boxB, const CMatrix *placeB, int boxC, const CMatrix *placeC, const CMatrix *inverseC, const void *overlap, CVec4 *pt, CVec4 *dir)
 {
     // With inline_depth(1) a CMatrix assignment would become a call, so the rows are copied as __m128.
-    const CMatrix &t = *m * *a;
+    const CMatrix &t = *placeB * *inverseC;
     CMatrix prod;
     ((__m128 *)&prod)[0] = ((const __m128 *)&t)[0];
     ((__m128 *)&prod)[1] = ((const __m128 *)&t)[1];
     ((__m128 *)&prod)[2] = ((const __m128 *)&t)[2];
     ((__m128 *)&prod)[3] = ((const __m128 *)&t)[3];
-    bool hit = SatTest(&prod, b, c, s1, pt, dir);
+    bool hit = SatTest(&prod, boxB, boxC, overlap, pt, dir);
     if (pt) {
-        *(__m128 *)pt = *(const __m128 *)AddrOf(TransformPoint(*p4, *pt));
+        *(__m128 *)pt = *(const __m128 *)AddrOf(TransformPoint(*placeC, *pt));
     }
     if (dir) {
-        *(__m128 *)dir = *(const __m128 *)AddrOf(TransformDirection(*p4, *dir));
+        *(__m128 *)dir = *(const __m128 *)AddrOf(TransformDirection(*placeC, *dir));
     }
     return hit;
 }
@@ -819,13 +819,13 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 }
 
 // FUNCTION: 0x00109190
-// Sets the body's inverse inertia (a, b, c on the diagonal, for turns about its left, up and forward axes) and works out its
-// world-space form: R^T * I * R, the axes being the rows of R.
-void CVehicle::SetInertia(float a, float b, float c)
+// Sets the body's inverse inertia (the three values of the diagonal, for turns about its left, up and forward axes) and works out
+// its world-space form: R^T * I * R, the axes being the rows of R.
+void CVehicle::SetInertia(float aboutLeft, float aboutUp, float aboutForward)
 {
-    SetRow3(m_invInertiaBody.row[0], a, 0.0f, 0.0f);
-    SetRow3(m_invInertiaBody.row[1], 0.0f, b, 0.0f);
-    SetRow3(m_invInertiaBody.row[2], 0.0f, 0.0f, c);
+    SetRow3(m_invInertiaBody.row[0], aboutLeft, 0.0f, 0.0f);
+    SetRow3(m_invInertiaBody.row[1], 0.0f, aboutUp, 0.0f);
+    SetRow3(m_invInertiaBody.row[2], 0.0f, 0.0f, aboutForward);
     CMat3 r;
     CMat3 rt;
     rt = r = *(const CMat3 *)m_matrix;
@@ -888,10 +888,10 @@ bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
     s->m_contactPoint = zero4;
     s->m_contactNormal = zero4;
     s->m_contactSurface = 0;
-    s->m_contactKind = 0;
+    s->m_contactKind = CONTACTKIND_NONE;
     s->m_carContactPoint = zero4;
     char *hullReady = &s->m_hullKind;
-    *hullReady = 0;
+    *hullReady = HULLKIND_NONE;
     CHull **hull = &s->m_hull;
     *hull = 0;
     s->m_boundCentreX = 0.0f;
@@ -974,7 +974,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
         b->m_angImpulse.v = _mm_setzero_ps();
         b->m_pushOut.v = _mm_setzero_ps();
         b->m_hitStrength = 0.0f;
-        b->m_contactKind = 0;
+        b->m_contactKind = CONTACTKIND_NONE;
         b->m_touching = 0;
         b->m_pushedBack = 0;
     }

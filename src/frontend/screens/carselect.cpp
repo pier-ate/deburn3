@@ -80,7 +80,8 @@ static __forceinline void CarShowPageBack() { g_widgetMgr.m_carousel.BeginPageBa
 #include "frontend/flowscreens.h"
 #include "assets/idlist.h"
 #include "frontend/feheap.h"
-#include "audio/soundmgr.h"             // g_soundMgr.m_djMenuMode 0x00411BE4 (set to 4 when a car screen opens)
+#include "audio/soundmgr.h"             // g_soundMgr.m_djMenuMode 0x00411BE4
+#include "audio/musicplayerdata.h"      // DJMENU_CARS
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
 // The same for FeSetScreenHeader 0x71F30.
@@ -194,8 +195,8 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, boo
     if (carClass == CB3CarSelectPage::CLASS_ALL || onlyCar == 0)
         s->m_prompts |= HINT_CHANGE;
     g_widgetMgr.m_prompts.Prepare(PromptMask(s->m_prompts, 0), arrows);
-    if (g_soundMgr.m_djMenuMode != 4)
-        g_soundMgr.m_djMenuMode = 4;
+    if (g_soundMgr.m_djMenuMode != DJMENU_CARS)
+        g_soundMgr.m_djMenuMode = DJMENU_CARS;
     return true;
 }
 

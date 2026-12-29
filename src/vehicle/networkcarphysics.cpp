@@ -372,7 +372,7 @@ void CNetworkCarSlots::SetUpCollisionBools()
 void CPlayerCar::StopPhysics()
 {
     m_surface = 0;
-    m_contactKind = 0;
+    m_contactKind = CONTACTKIND_NONE;
     m_touching = 0;
     m_touchingCar = 0;
     for (int i = 0; i < m_numWheels; i++) {

@@ -927,10 +927,10 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
     panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
 
-// Has the lobby remove the player (slot 2 of the player's vtable gives the lobby name), with reason 3.
+// Has the lobby remove the player (slot 2 of the player's vtable gives the lobby name).
 static __forceinline void KickUnlinkedPlayer(CNetPlayer *p)
 {
-    g_netSession.m_lobby.KickPlayer(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
+    g_netSession.m_lobby.KickPlayer(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), KICKREASON_NO_LINK);
 }
 
 // FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@
@@ -1348,7 +1348,7 @@ void CB3OnlineLobbyPage::PollKickPrompt()
     int answer = g_widgetMgr.m_messageBox.Poll(0, !controller);
     if (answer == ANSWER_YES) {
         g_widgetMgr.m_messageBox.DoRelease();
-        g_netSession.m_lobby.KickPlayer(m_playerName, 0);
+        g_netSession.m_lobby.KickPlayer(m_playerName, KICKREASON_HOST);
         ShowRows();
         PlayFeStartSound();
     } else if (answer == ANSWER_NO) {

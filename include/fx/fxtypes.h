@@ -7,11 +7,15 @@ struct CNetSession;
 // The multiplier pickups a player took in a crash (CB3CrashScore::m_multiplierPickups).
 enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
 
+// The "jolt type (0=samll,1=large)" of the tuning values g_rumble..JoltType..: which of the controller's two motors a jolt is for
+// (CInput::Jolt 0x17EC0).
+enum EJoltType { JOLTTYPE_SMALL = 0, JOLTTYPE_LARGE = 1 };
+
 #include "fx/breakerstate.h"            // CB3CrashScore: the count of a crash event
 #include "core/inobject.h"
 #define g_crashScore IN_OBJECT(g_world, 0x12b260, CB3CrashScore *)  // 0x00739C60
 
-int CrashScoreScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
+int CrashScoreScale(int b, int a, int multiplier);     // 0x0017DCA0 (a=EAX, multiplier=ECX, b=EDX)
 int MultiplierKind(const CB3CrashScore *state, unsigned char pickups, unsigned char partnerPickups);   // 0x0017DC40 (AL, CL, state=EDX)
 void CrashScoreHit(char *player, char *car, CB3CrashScore *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void CrashScoreRefresh(CB3CrashScore *state);          // 0x0017E0C0 (state=EDI)

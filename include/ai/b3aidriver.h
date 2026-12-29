@@ -7,6 +7,15 @@
 
 struct CRacer;
 
+// CB3AIDriver::m_difficultyType: what a hit by a player does to the driver's steering, for a while
+// (CPlayerCar::GetRacingDrivingControls, vehicle/aicarphysics.cpp). The drivers' records in the event's file choose it.
+enum EHitSteer
+{
+    HITSTEER_WRONG_WAY = 0,             // stays as it was for half the time, then full lock the wrong way
+    HITSTEER_FROZEN    = 1,             // stays as it was
+    HITSTEER_KEEPS     = 2              // the driver keeps control; in road rage always
+};
+
 // The one at the wheel of a computer driven car, one per CB3AICar. At the start of a race it works out a time table, when to
 // pass each checkpoint in each lap at the earliest and the latest, and then drives faster or slower to stay between the two.
 struct CB3AIDriver
@@ -22,8 +31,7 @@ struct CB3AIDriver
     // (0x1989A0, score.cpp). m_catchupEndShare is the share of the race, 0..1, after which the catching up ends.
     // m_difficultyShare is never read.
     float   m_aggression, m_difficultyShare, m_catchupEndShare, m_startAggression, m_aggressionGain, m_maxAggression;
-    int     m_difficultyType;           // +0x9F8 what a hit by a player does to its steering (aicarphysics.cpp): 0 = full lock the wrong
-                                        // way after half the time, 1 = frozen, 2 = it keeps control
+    int     m_difficultyType;           // +0x9F8 EHitSteer
     float   m_latestTime;               // +0x9FC race time at which it should pass the checkpoint at the latest
     float   m_earliestTime;             // +0xA00 and at the earliest
     float   m_timeError;                // +0xA04 how far outside the two it was: < 0 late, > 0 early

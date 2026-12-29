@@ -67,11 +67,11 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
             break;
         case SAVEEVENT_DEVICE_READY:    // these four must stay, with `return`: the game's jump table has an entry for them
         case SAVEEVENT_NO_DEVICE:
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
         case SAVEEVENT_LOAD_FAILED:
             return;
-        case 0x37:                      // these two and 0x32 are never sent on the Xbox (gamemodes/savestate.h)
-        case 0x3A:
+        case 0x37:                      // these two and NOT_FORMATTED are never sent on the Xbox (gamemodes/savestate.h)
+        case SAVEEVENT_UNUSABLE_PROFILE:
             if (g_screenMgr.m_bootMemoryCard.m_message == CB3BootMemoryCardPage::MESSAGE_SEARCH) {
                 g_screenMgr.m_bootMemoryCard.m_message = CB3BootMemoryCardPage::MESSAGE_LOAD_OR_NEW;
                 g_screenMgr.m_bootMemoryCard.Start();

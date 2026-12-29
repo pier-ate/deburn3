@@ -367,7 +367,7 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
         CRandom *rnd = &g_slotRand;
         g_revPause[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         float hold = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
-        // any other value starts nothing (0x105071)
+        // Five ways to press the pedal, one at random (below); the numbers mean nothing else. Any other starts nothing (0x105071).
         switch (g_revPattern[slot]) {
         case 0:
             StartSlotEase(rec, 0.4f, 0.2f, 0.01f, hold);
@@ -550,16 +550,15 @@ void CPlayerCar::GetRacingDrivingControls()
     float steer = ClampF(lock * -0.0055555557f, -1.0f, 1.0f);
     drv = c->m_driver;
     CRacer *r = c->m_racer;
-    // Just hit by a player: easier to crash, and on the first two settings of m_difficultyType no control over the steering:
-    // on 1 it stays as it was, on 0 it does for the first half of the time and then goes to full lock the wrong way.
-    if (drv->progress.Driver().m_difficultyType != 2) {
+    // Just hit by a player: easier to crash, and, unless m_difficultyType (EHitSteer) says otherwise, no control over the steering.
+    if (drv->progress.Driver().m_difficultyType != HITSTEER_KEEPS) {
         CRaceProgress *p = &r->progress;
         CRacer *met;
         if (MarkedWithin(p, c->m_hitTotalOutOfControlTime) && (met = MetWithin(p, c->m_hitTotalOutOfControlTime)) != 0 &&
             met->progress.kind == RACERKIND_PLAYER) {
             c->m_crashResistance = 0.05f;
             switch (drv->progress.Driver().m_difficultyType) {
-            case 0:
+            case HITSTEER_WRONG_WAY:
                 if (p->TookSlamWithin(c->m_hitTotalOutOfControlTime * g_hitSteerHoldFraction)) {
                     steer = c->m_steer;
                 } else {
@@ -570,7 +569,7 @@ void CPlayerCar::GetRacingDrivingControls()
                     steer = 0.0f - sign.f;
                 }
                 break;
-            case 1:
+            case HITSTEER_FROZEN:
                 steer = c->m_steer;
                 break;
             }
@@ -875,7 +874,7 @@ void CPlayerCar::LeaveFullPhysics()
     }
     ZeroForcesV();
     m_surface = 0;
-    m_contactKind = 0;
+    m_contactKind = CONTACTKIND_NONE;
     m_touching = 0;
     m_touchingCar = 0;
     for (int i = 0; i < m_numWheels; i++) {
@@ -890,7 +889,7 @@ void CPlayerCar::LeaveFullPhysics()
     __m128 zero = _mm_setzero_ps();
     memset(contactPoint, 0, 0x60);
     body->m_contactSurface = 0;
-    body->m_contactKind = 0;
+    body->m_contactKind = CONTACTKIND_NONE;
     m_powerslide = POWERSLIDE_NONE;
     body->m_contactNormal.v = zero;
     body->m_hitStrength = 0.0f;

@@ -36,7 +36,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     g_frontEndShared.m_spritePool.m_layers[l1].mode = 8;
     switch (mode) {
     case CB3BackgroundComponent::STYLE_BLACK:
-    case 6: {                           // the loading screen's style, which it sets without a call of Open
+    case CB3BackgroundComponent::STYLE_LOADING_SCREEN: {
         w->m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(g_feBackgroundWidth, krBackgroundMenuExtentY);
         CVec2 pivot(0.0f, 0.0f);

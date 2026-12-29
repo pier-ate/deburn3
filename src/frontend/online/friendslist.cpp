@@ -504,7 +504,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[21].pressed != 0;     // Y
+                pressed = p->menu.rep[21].pressed != 0;     // Y (a repeat slot without a kMenu name, as 22)
             if (pressed) {
                 unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
                 flags &= ~(HINT_APPEAR_OFFLINE | HINT_APPEAR_ONLINE);
@@ -512,12 +512,12 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                 if (g_buddyClient.m_state == BUDDYSTATE_HIDDEN) {
                     g_buddyClient.m_state = BUDDYSTATE_ONLINE;
                     BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-                    BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
+                    BuddyApiPresence(g_buddyClient.m_ref, BUDDYSTATE_ONLINE, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
                     flags |= HINT_APPEAR_OFFLINE;
                 } else {
                     g_buddyClient.m_state = BUDDYSTATE_HIDDEN;
                     BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-                    BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
+                    BuddyApiPresence(g_buddyClient.m_ref, BUDDYSTATE_OFFLINE, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
                     flags |= HINT_APPEAR_ONLINE;
                 }
                 if (g_widgetMgr.m_prompts.m_active) {
@@ -828,12 +828,12 @@ void CB3OnlineBuddiesMenuPage::PollMailSent()
 
 // FUNCTION: 0x00093b60 ?PollFriendSearch@CB3OnlineBuddiesMenuPage@@
 // STATE_SEARCHING: once the server has looked the typed name up, it is matched (ignoring case) against the users that the server
-// found (BuddyApiNameAt; `rosterName` is one of them, not one of the friends list) and a prompt says whether it is among them;
+// found (BuddyApiNameAt; `foundName` is one of them, not one of the friends list) and a prompt says whether it is among them;
 // then the menu for that player opens, or the list is shown again. STATE_TYPE_NAME: the keyboard for the name.
 void CB3OnlineBuddiesMenuPage::PollFriendSearch()
 {
     CONV_STACK_THIS();
-    char rosterName[0x10];
+    char foundName[0x10];
     CPad *pads[kNumPads];
     if (m_state == STATE_SEARCHING) {
         if (m_nameAnswered) {
@@ -849,11 +849,11 @@ void CB3OnlineBuddiesMenuPage::PollFriendSearch()
                     if (!name) {
                         finished = true;
                     } else {
-                        strncpy(rosterName, name, 0x10);
+                        strncpy(foundName, name, 0x10);
                         index++;
-                        if (_stricmp(rosterName, m_friendName) == 0) {
+                        if (_stricmp(foundName, m_friendName) == 0) {
                             m_nameFound = true;
-                            strcpy(m_friendName, rosterName);
+                            strcpy(m_friendName, foundName);
                         }
                     }
                 }
@@ -1541,10 +1541,10 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
         g_widgetMgr.m_scrollVSelect.DoRelease();
     if (!g_widgetMgr.m_scrollBar.m_active)
         g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchor, &kScrollBarPivot, &m_view, krBrowseScrollSpanY);
-    // The same prompts as in Activate: back, select, change, search, and "appear online" (6) or "appear offline" (5).
-    unsigned __int64 flags = PromptMask(0x105, 6);
+    // The same prompts as in Activate.
+    unsigned __int64 flags = HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_SEARCH | HINT_APPEAR_ONLINE;
     if (g_buddyClient.m_state != BUDDYSTATE_HIDDEN)
-        flags = PromptMask(0x105, 5);
+        flags = HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_SEARCH | HINT_APPEAR_OFFLINE;
     CFeWidget *prompt = &g_widgetMgr.m_prompts;  // must be released through a pointer (a virtual call)
     if (g_widgetMgr.m_prompts.m_active)
         prompt->Release();

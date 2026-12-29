@@ -2830,8 +2830,7 @@ extern CVec4F g_dentScaleB;           // 0x0040AF50
 
 // FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUSCarDamage@@HPAUSCarPartFx@@PAUCCarView@@PAUSCarDefinition@@_KHHPBUCVec4@@5M_N@Z
 // One hit on a car dents its body. pos and dir are in the world, block is the damage solver of the car (SCarDamage::fx),
-// trafficType that of a traffic car (1 or 12 for others), slotType the ESlotType of this car. hitKind is 0 for a hit with
-// another car, 1 against the track or by a blast, 2 for a hard landing on a wheel, 3 in the car viewer.
+// trafficType that of a traffic car (1 or 12 for others), slotType the ESlotType of this car, hitKind an EDamageCause.
 // - a weak hit (below 1500) that points almost straight up counts only with its sideways part;
 // - the weight class (3 for the types 6..10, else by the model's size along z, with a few cars fixed by id) sets how much
 //   of the strength counts;
@@ -2858,7 +2857,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
         return;
     if (0.0f >= dist)
         return;
-    if (fx->fragile && hitKind == 2)        // a hard landing
+    if (fx->fragile && hitKind == DAMAGECAUSE_LANDING)
         return;
     // A weak hit that points up: only its sideways part.
     CVec4 d;
@@ -2937,7 +2936,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
             *v *= g_dentScaleB;
         else
             *v *= g_dentScaleA;
-        if (hitKind != 2) {                 // a hard landing keeps its strength as it is
+        if (hitKind != DAMAGECAUSE_LANDING) {   // which keeps its strength as it is
             fx->hitStrength = v->Length() * fx->damageScale;
             fx->hitDir[1] = fx->hitDir[1] / fx->damageScale;
         }
@@ -3074,7 +3073,7 @@ void SCarPartFx::Reset(SCarDefinition *def_, SCarDamage *damage_)
     fx->wreckOnWall = 0;
     fx->totalWear = 0.0f;
     fx->ownSlotType = 8;
-    fx->hitKind = 4;
+    fx->hitKind = DAMAGECAUSE_NONE;
     fx->hullRefitted = 0;
     for (i = 0; i < 6; i++)
         fx->wearBefore[i] = 0.0f;

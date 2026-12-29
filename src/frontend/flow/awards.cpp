@@ -224,7 +224,7 @@ static __forceinline void SetUpMovieBackground()
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
-    fader.m_style = 4;
+    fader.m_style = CB3BackgroundComponent::STYLE_PATTERN;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;

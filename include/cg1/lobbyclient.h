@@ -211,6 +211,13 @@ struct SLobbyCreateParams
     int         m_leaveArg;             // +0x38
 };
 
+// KickPlayer's `reason`; only NO_LINK sends the kicked player a message.
+enum EKickReason
+{
+    KICKREASON_HOST    = 0,             // the host chose it in the lobby's menu (CB3OnlineLobbyPage::PollKickPrompt)
+    KICKREASON_NO_LINK = 3              // his console does not reach another one (CB3OnlineLobbyPage::UpdateNATData)
+};
+
 // The lobby client. Most requests end later: GetLobbyStatus says how, once a frame's Update has seen the answer.
 class CLobbyClient
 {
@@ -276,7 +283,7 @@ public:
     virtual int  ListGames(void *callback, void *user);
     virtual bool SendChat(const char *text);    // slot 48, 0x1BC820 (ret 4): 'mesg' with TEXT/ATTR
     virtual bool RegisterChatMessageCallback(int a, int b);    // slot 49, 0x1BC8C0
-    virtual void KickPlayer(const void *record, int mode);     // slot 50, 0x1BC900 (ret 8): 'gset' with KICK
+    virtual void KickPlayer(const void *record, int reason);   // slot 50, 0x1BC900 (ret 8): 'gset' with KICK; EKickReason
     virtual void *GetCurrentLobbyName();        // slot 51, 0x1BC9F0 (m_room + 0x1C)
     virtual bool AmIInGame();         // slot 52, 0x1BC7F0
 

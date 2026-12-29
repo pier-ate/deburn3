@@ -189,7 +189,7 @@ struct CB3CrashCameraDirector
 };
 
 bool IsCameraInVehicle(const CVec4 &pos, int slot);   // 0x162440 (cdecl, camera/cameratuning.cpp)
-void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (flowrecord.cpp; velocity a at c, velocity b at d)
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *velA, const CVec4 *posA, const CVec4 *velB, const CVec4 *posB);   // 0x164480 (flowrecord.cpp)
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 #define g_crashedTraffic IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 the wrecks of traffic cars

@@ -30,6 +30,7 @@
 #include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
+#include "vehicle/surfacetypes.h"
 
 // The file's own constants, in the game's order.
 const float krSoundSetSilence = 0.0f;
@@ -259,9 +260,9 @@ void ShakeEngineAfterShift(CVoiceJitter *state, float *acc, CRacer *racer)
 
 // FUNCTION: 0x00149270
 // Shakes the engine speed while two or more wheels are off the road, with a sine wave whose level grows with time
-// and speed. The kinds of ground in the first cases count as road, all others not; only a few of the numbers are known (4 and 14
-// are dirt, 11 is snow). The share of the speed divides the speed itself by the range, not its distance from `lo`: with the
-// tuning of the game it runs from 0.6 to 1.6 and not from 0 to 1. Must stay: `wob = sinCur` first in the else arm, and the local `gw`.
+// and speed. The surfaces in the first cases count as road, all others (dirt, gravel, grass, sand ..) not. The share of the speed
+// divides the speed itself by the range, not its distance from `lo`: with the tuning of the game it runs from 0.6 to 1.6 and not
+// from 0 to 1. Must stay: `wob = sinCur` first in the else arm, and the local `gw`.
 void ShakeEngineOffRoad(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
     struct W { unsigned short type : 8; unsigned short hi : 8; };     // CWheelRec::m_surface
@@ -271,8 +272,10 @@ void ShakeEngineOffRoad(CEngineAudioParams *params, CVoiceJitter *slot, CEngineA
     int count = 0;
     for (int i = 0; i < car->m_numWheels; i++) {
         switch (((W *)&car->m_wheels[i].m_surface)->type) {
-        case 1: case 2: case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12:
-        case 13: case 17: case 19: case 20:
+        case SURFACE_ROAD_TARMAC: case SURFACE_ROAD_CONCRETE: case SURFACE_ROAD_CHEVRONS: case SURFACE_ROAD_COBBLES:
+        case SURFACE_ROAD_SNOWY_COBBLES: case SURFACE_ROAD_PAVING: case SURFACE_ROAD_RUMBLE_STRIP: case SURFACE_ROAD_METAL_GRILLE:
+        case SURFACE_ROAD_SNOW: case SURFACE_OFFLINE_TARMAC: case SURFACE_OFFLINE_CONCRETE: case SURFACE_OFFLINE_PAVEMENT:
+        case SURFACE_OFFLINE_SNOW: case SURFACE_OFFLINE_RUMBLE_STRIP:
             break;
         default:
             count++;

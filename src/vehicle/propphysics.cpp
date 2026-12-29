@@ -161,7 +161,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     b->m_verts = b->m_vertStore;
     b->m_edges = b->m_edgeStore;
     b->m_10 = b->m_store10;
-    o->m_hullKind = 1;
+    o->m_hullKind = HULLKIND_BOX;
     CrashMakeBox((CHull *)b, v);
     o->m_mass = MaxF((o->m_boxMax.x - o->m_boxMin.x) * (o->m_boxMax.z - o->m_boxMin.z) * krPropMassPerArea, 100.0f);
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();

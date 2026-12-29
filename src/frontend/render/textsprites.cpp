@@ -697,7 +697,7 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 // FUNCTION: 0x000f8b90 DrawTextSpriteCb
 // Draw callback of the title text: four black copies at small offsets (scaled by krTextEdgeSize) as an outline, then
 // three passes with a vertical gradient, each from the last glyph to the first: the red face (kTitleTop ..), its shift
-// growing from `a` at the first letter to `b` at the last; the lighter letters over it; and the difference of the two,
+// growing from `shiftFirst` at the first letter to `shiftLast` at the last; the lighter letters over it; and the difference of the two,
 // shifted a little right and down and taken away from the picture (Set2DMode(2) subtracts), which leaves a light edge.
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
 {
@@ -708,11 +708,11 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     black.v = _mm_setzero_ps();
     CVec2 offs[4];
     int count = BuildTextSpriteStrip(spr, tail, font);
-    float k = krTextEdgeSize;
-    float slant = k * krTitleKerning;           // must be two steps
+    float edgeSize = krTextEdgeSize;
+    float slant = edgeSize * krTitleKerning;           // must be two steps
     slant *= dims.x;
     C2DTexture *tex = (C2DTexture *)font->texture;
-    offs[0] = dims * CVec2(k, k);
+    offs[0] = dims * CVec2(edgeSize, edgeSize);
     offs[1].y = offs[0].y;
     offs[1].x = slant - offs[0].x;
     offs[0].x += slant;
@@ -733,39 +733,39 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     float x0 = g_2dCorners[0].x - span * 0.005f;
     float invW = 0.990099f / span;
     for (int pass = 0; pass < 3; pass++) {
-        CVec2 b, a;
-        CVec4 c0, c1;
+        CVec2 shiftLast, shiftFirst;
+        CVec4 topColour, bottomColour;
         if (pass == 0) {
-            c0.v = kTitleTop.v;
-            c1.v = kTitleBottom.v;
-            a.Set(krTitleFaceShiftFirst, 0.0f);
-            b.Set(krTitleFaceShiftLast, 0.0f);
+            topColour.v = kTitleTop.v;
+            bottomColour.v = kTitleBottom.v;
+            shiftFirst.Set(krTitleFaceShiftFirst, 0.0f);
+            shiftLast.Set(krTitleFaceShiftLast, 0.0f);
         } else if (pass == 1) {
-            c0.v = kTitleLightTop.v;
-            c1.v = kTitleLightBottom.v;
-            a.Set(0.0f, 0.0f);
-            b.Set(0.0f, 0.0f);
+            topColour.v = kTitleLightTop.v;
+            bottomColour.v = kTitleLightBottom.v;
+            shiftFirst.Set(0.0f, 0.0f);
+            shiftLast.Set(0.0f, 0.0f);
         } else if (pass == 2) {
-            c0.v = kTitleGlowTop.v;
-            c1.v = kTitleGlowBottom.v;
+            topColour.v = kTitleGlowTop.v;
+            bottomColour.v = kTitleGlowBottom.v;
             Set2DMode(2);
-            a.Set(krTextGlowLeft, krTitleGlowDown);
-            b = a;
+            shiftFirst.Set(krTextGlowLeft, krTitleGlowDown);
+            shiftLast = shiftFirst;
         }
-        a.x *= dims.x; a.y *= dims.y;
-        b.x *= dims.x; b.y *= dims.y;
+        shiftFirst.x *= dims.x; shiftFirst.y *= dims.y;
+        shiftLast.x *= dims.x; shiftLast.y *= dims.y;
         CVec2 *corners = g_2dCorners + count + 2;
-        c0.v = _mm_mul_ps(c0.v, spr->colour.v);
-        c1.v = _mm_mul_ps(c1.v, spr->colour.v);
-        CVec2 d;
-        d = b - a;
+        topColour.v = _mm_mul_ps(topColour.v, spr->colour.v);
+        bottomColour.v = _mm_mul_ps(bottomColour.v, spr->colour.v);
+        CVec2 shiftGrowth;
+        shiftGrowth = shiftLast - shiftFirst;
         do {
             corners -= 6;
             float t = (corners[0].x - x0) * invW;
-            CVec2 origin = a + d * t;
+            CVec2 origin = shiftFirst + shiftGrowth * t;
             CVec4 cols[4];
-            cols[0] = Lerp(c0, c1, (corners[0].y - y0) * invH);
-            cols[2] = Lerp(c0, c1, (corners[2].y - y0) * invH);
+            cols[0] = Lerp(topColour, bottomColour, (corners[0].y - y0) * invH);
+            cols[2] = Lerp(topColour, bottomColour, (corners[2].y - y0) * invH);
             cols[1].v = cols[0].v;
             cols[3].v = cols[2].v;
             Draw2DColouredVerts(&origin, corners, 4, corners + kTextStripPoints, cols);

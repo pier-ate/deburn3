@@ -349,108 +349,108 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
     // Across dir, and as long as makes Dot(span, axis) 1: a point's place along the gradient is Dot(point, axis).
     CVec2 axis(-dir.y, dir.x);
     axis /= Cross(dir, span);
-    // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
-    CVec4 s0, s1, s2, s3;
+    // The four colour stops (at 0, 0.48, 0.51 and 1). Any other style leaves them unset.
+    CVec4 stopA, stopB, stopC, stopD;
     switch (style) {
     case PROMPTSTYLE_GOLD:
-        s0 = g_promptPalette[0][0]; s1 = g_promptPalette[0][1];
-        s2 = g_promptPalette[0][2]; s3 = g_promptPalette[0][3];
+        stopA = g_promptPalette[0][0]; stopB = g_promptPalette[0][1];
+        stopC = g_promptPalette[0][2]; stopD = g_promptPalette[0][3];
         break;
     case PROMPTSTYLE_SILVER:
-        s0 = g_promptPalette[1][0]; s1 = g_promptPalette[1][1];
-        s2 = g_promptPalette[1][2]; s3 = g_promptPalette[1][3];
+        stopA = g_promptPalette[1][0]; stopB = g_promptPalette[1][1];
+        stopC = g_promptPalette[1][2]; stopD = g_promptPalette[1][3];
         break;
     case PROMPTSTYLE_BRONZE:
-        s0 = g_promptPalette[2][0]; s1 = g_promptPalette[2][1];
-        s2 = g_promptPalette[2][2]; s3 = g_promptPalette[2][3];
+        stopA = g_promptPalette[2][0]; stopB = g_promptPalette[2][1];
+        stopC = g_promptPalette[2][2]; stopD = g_promptPalette[2][3];
         break;
     }
-    s0 = LerpSpillA(s0, g_colourWhite, fade) * *base;
-    s1 = LerpSpillA(s1, g_colourWhite, fade) * *base;
-    s2 = LerpSpillA(s2, g_colourWhite, fade) * *base;
-    s3 = LerpSpillA(s3, g_colourWhite, fade) * *base;
+    stopA = LerpSpillA(stopA, g_colourWhite, fade) * *base;
+    stopB = LerpSpillA(stopB, g_colourWhite, fade) * *base;
+    stopC = LerpSpillA(stopC, g_colourWhite, fade) * *base;
+    stopD = LerpSpillA(stopD, g_colourWhite, fade) * *base;
     if (count >= 4) {
         // Draw2DColouredVerts takes one colour per point, so both points of a pair get the pair's colour.
         CVec4 cols[8];
         CVec2 tex[8];
         CVec2 pts[8];
-        const CVec2 *c = corners;
+        const CVec2 *corner = corners;
         const CVec2 *uv = uvs;
         for (; count >= 4; count -= 6) {
-            float t0 = MaxF(Dot(c[0], axis), 0.0f);
-            float t1 = MinF(Dot(c[2], axis), 1.0f);
+            float start = MaxF(Dot(corner[0], axis), 0.0f);     // where the quad begins and ends along the gradient
+            float end = MinF(Dot(corner[2], axis), 1.0f);
             int n;
             // each colour's place between two stops is (t - lo) / (hi - lo)
-            if (t0 < 0.48f) {
-                cols[0] = LerpAB(s0, s1, t0 / 0.48f);
+            if (start < 0.48f) {
+                cols[0] = LerpAB(stopA, stopB, start / 0.48f);
                 cols[1] = cols[0];
-                if (t1 < 0.48f) {
-                    cols[2] = LerpAB(s0, s1, t1 / 0.48f);
+                if (end < 0.48f) {
+                    cols[2] = LerpAB(stopA, stopB, end / 0.48f);
                     cols[3] = cols[2];
                     n = 4;
                 } else {
-                    cols[2] = s1;
-                    cols[3] = s1;
-                    float f = (0.48f - t0) / (t1 - t0);
-                    pts[2] = c[0] + (c[2] - c[0]) * f;
-                    pts[3] = c[1] + (c[3] - c[1]) * f;
-                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
-                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    cols[2] = stopB;
+                    cols[3] = stopB;
+                    float atB = (0.48f - start) / (end - start);
+                    pts[2] = corner[0] + (corner[2] - corner[0]) * atB;
+                    pts[3] = corner[1] + (corner[3] - corner[1]) * atB;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * atB;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * atB;
                     // GAME BUG (0x5D1BB..0x5D1DB): the second stop is compared with 0.48 again, not 0.51,
                     // so this arm is never taken and a quad ending between the stops gets all three parts.
-                    if (t1 < 0.48f) {
-                        cols[4] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
+                    if (end < 0.48f) {
+                        cols[4] = LerpAB(stopB, stopC, (end - 0.48f) / (0.51f - 0.48f));
                         cols[5] = cols[4];
                         n = 6;
                     } else {
-                        cols[4] = s2;
-                        cols[5] = s2;
-                        float g = (krGradientBand2 - t0) / (t1 - t0);
-                        pts[4] = c[0] + (c[2] - c[0]) * g;
-                        pts[5] = c[1] + (c[3] - c[1]) * g;
-                        tex[4] = uv[0] + (uv[2] - uv[0]) * g;
-                        tex[5] = uv[1] + (uv[3] - uv[1]) * g;
-                        cols[6] = LerpAB(s2, s3, (t1 - krGradientBand2) / (1.0f - 0.51f));
+                        cols[4] = stopC;
+                        cols[5] = stopC;
+                        float atC = (krGradientBand2 - start) / (end - start);
+                        pts[4] = corner[0] + (corner[2] - corner[0]) * atC;
+                        pts[5] = corner[1] + (corner[3] - corner[1]) * atC;
+                        tex[4] = uv[0] + (uv[2] - uv[0]) * atC;
+                        tex[5] = uv[1] + (uv[3] - uv[1]) * atC;
+                        cols[6] = LerpAB(stopC, stopD, (end - krGradientBand2) / (1.0f - 0.51f));
                         cols[7] = cols[6];
                         n = 8;
                     }
                 }
-            } else if (t0 < krGradientBand2) {        // 0.51f; must be the named constant here
-                cols[0] = LerpAB(s1, s2, (t0 - 0.48f) / (0.51f - 0.48f));
+            } else if (start < krGradientBand2) {        // 0.51f; must be the named constant here
+                cols[0] = LerpAB(stopB, stopC, (start - 0.48f) / (0.51f - 0.48f));
                 cols[1] = cols[0];
-                if (t1 < krGradientBand2) {
-                    cols[2] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
+                if (end < krGradientBand2) {
+                    cols[2] = LerpAB(stopB, stopC, (end - 0.48f) / (0.51f - 0.48f));
                     cols[3] = cols[2];
                     n = 4;
                 } else {
-                    float f = (krGradientBand2 - t0) / (t1 - t0);
-                    cols[2] = s2;
-                    cols[3] = s2;
-                    pts[2] = c[0] + (c[2] - c[0]) * f;
-                    pts[3] = c[1] + (c[3] - c[1]) * f;
-                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
-                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    float atC = (krGradientBand2 - start) / (end - start);
+                    cols[2] = stopC;
+                    cols[3] = stopC;
+                    pts[2] = corner[0] + (corner[2] - corner[0]) * atC;
+                    pts[3] = corner[1] + (corner[3] - corner[1]) * atC;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * atC;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * atC;
                     // GAME BUG (kept for matching): the end pair's colour (cols[4], cols[5]) is never
                     // set on this path (0x5D7B2..0x5DB2B), so it draws with whatever an earlier quad left there.
                     n = 6;
                 }
             } else {
-                cols[0] = LerpAB(s2, s3, (t0 - krGradientBand2) / (1.0f - 0.51f));
+                cols[0] = LerpAB(stopC, stopD, (start - krGradientBand2) / (1.0f - 0.51f));
                 cols[1] = cols[0];
-                cols[2] = LerpAB(s2, s3, (t1 - krGradientBand2) / (1.0f - 0.51f));
+                cols[2] = LerpAB(stopC, stopD, (end - krGradientBand2) / (1.0f - 0.51f));
                 cols[3] = cols[2];
                 n = 4;
             }
-            pts[0] = c[0];
-            pts[1] = c[1];
+            pts[0] = corner[0];
+            pts[1] = corner[1];
             tex[0] = uv[0];
             tex[1] = uv[1];
-            pts[n - 2] = c[2];
-            pts[n - 1] = c[3];
+            pts[n - 2] = corner[2];
+            pts[n - 1] = corner[3];
             tex[n - 2] = uv[2];
             tex[n - 1] = uv[3];
             Draw2DColouredVerts(origin, pts, n, tex, cols);
-            c += 6;
+            corner += 6;
             uv += 6;
         }
     }
@@ -710,24 +710,24 @@ void PromptDrawPlain(CHudSprite *spr, void *ctx)
     Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
-        CVec2 o1 = pos + farShadow;
-        Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+        CVec2 farOrigin = pos + farShadow;
+        Draw2DTexturedStrip(&halfBlack, &farOrigin, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = pos + edgeRight;
-        Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerRight = pos + edgeRight;
+        Draw2DTexturedStrip(&black, &lowerRight, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = pos + edgeLeft;
-        Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerLeft = pos + edgeLeft;
+        Draw2DTexturedStrip(&black, &lowerLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o4 = pos - edgeRight;
-        Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+        CVec2 upperLeft = pos - edgeRight;
+        Draw2DTexturedStrip(&black, &upperLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o5 = pos - edgeLeft;
-        Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+        CVec2 upperRight = pos - edgeLeft;
+        Draw2DTexturedStrip(&black, &upperRight, g_2dCorners, count, g_2dUVs);
     }
     // The text itself, in the colours of its style.
     unsigned char style = view->colourStyle;
@@ -924,24 +924,24 @@ void PromptDrawArriving(CHudSprite *spr, void *ctx)
     Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
-        CVec2 o1 = AddXY(spr->pos, farShadow);
-        Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+        CVec2 farOrigin = AddXY(spr->pos, farShadow);
+        Draw2DTexturedStrip(&halfBlack, &farOrigin, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = AddXY(spr->pos, edgeRight);
-        Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerRight = AddXY(spr->pos, edgeRight);
+        Draw2DTexturedStrip(&black, &lowerRight, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = AddXY(spr->pos, edgeLeft);
-        Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+        CVec2 lowerLeft = AddXY(spr->pos, edgeLeft);
+        Draw2DTexturedStrip(&black, &lowerLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o4 = spr->pos - edgeRight;
-        Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+        CVec2 upperLeft = spr->pos - edgeRight;
+        Draw2DTexturedStrip(&black, &upperLeft, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o5 = spr->pos - edgeLeft;
-        Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+        CVec2 upperRight = spr->pos - edgeLeft;
+        Draw2DTexturedStrip(&black, &upperRight, g_2dCorners, count, g_2dUVs);
     }
     if (view->colourStyle != PROMPTSTYLE_PLAIN) {
         if (view->colourStyle > PROMPTSTYLE_BRONZE && view->colourStyle <= PROMPTSTYLE_INFO) {

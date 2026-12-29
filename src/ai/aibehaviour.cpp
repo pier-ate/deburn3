@@ -403,8 +403,8 @@ bool IsLinedUp(CAIBehaviour *b)
 // original: 0x1989A0 (score.cpp) sets m_hit only when the racer that slammed is a player.
 void AIBehaviour_Steer(CAIBehaviour *b)
 {
-    CRacer *o = b->m_owner;
-    CCarEntity *car = g_slotCars[o->progress.slot].car;
+    CRacer *owner = b->m_owner;
+    CCarEntity *car = g_slotCars[owner->progress.slot].car;
     float dur;
     if (b->m_hit) {
         dur = g_aiTuning.m_steerOutTimeSeconds;
@@ -427,9 +427,9 @@ void AIBehaviour_Steer(CAIBehaviour *b)
         return;
     }
     // Is the owner still on the side of the target where the slam began? (the signs of the two distances, as +-1)
-    CRacer *t = b->m_target;
-    CVec4 d = Vec4Sub(o->Position(), t->Position());   // must go through Vec4Sub
-    float side = d.Dot(o->Left());
+    CRacer *target = b->m_target;
+    CVec4 fromTarget = Vec4Sub(owner->Position(), target->Position());   // must go through Vec4Sub
+    float side = fromTarget.Dot(owner->Left());
     float cur = b->m_side;
     MATCH_VOLATILE union { float f; unsigned int u; } signBits;   // must be one volatile union for both signs, as in 0x16A4E0
     signBits.f = cur;
@@ -439,24 +439,24 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     signBits.u = (signBits.u & 0xbf800000) | 0x3f800000;
     float sideNow = signBits.f;
     if (sideBefore != sideNow) {
-        dur = o->progress.aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-        if ((dur < 0.1f || o->progress.attackMode != AIMODE_NORMAL) && b->m_target && !b->m_target->progress.crashing) {
+        dur = owner->progress.aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        if ((dur < 0.1f || owner->progress.attackMode != AIMODE_NORMAL) && b->m_target && !b->m_target->progress.crashing) {
             b->m_state = ATTACKSTATE_WAIT;
             b->m_startTime = g_worldTime;
             b->m_endTime = b->m_startTime + 1.0f;
             return;
         }
     } else if (!b->m_linedUp) {
-        if (t->progress.kind != RACERKIND_AI) {
+        if (target->progress.kind != RACERKIND_AI) {
             b->m_state = ATTACKSTATE_WAIT;
             b->m_startTime = g_worldTime;
             b->m_endTime = b->m_startTime + 1.0f;
             return;
         }
-        dur = o->progress.aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        dur = owner->progress.aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
     } else {
         float lead = car->m_speed * 0.1f;
-        b->m_aimPoint.v = _mm_add_ps(t->Position().v, _mm_mul_ps(t->At().v, _mm_load1_ps(&lead)));
+        b->m_aimPoint.v = _mm_add_ps(target->Position().v, _mm_mul_ps(target->At().v, _mm_load1_ps(&lead)));
         b->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, b);
         return;
     }
@@ -466,11 +466,11 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     if (dur != -1.0f) {
         b->m_endTime = dur + b->m_startTime;
         BLOCK_BORDER(cleared)
-        ClearAttack(b, o);
+        ClearAttack(b, owner);
         return;
     }
     b->m_endTime = -1.0f;
-    ClearAttack(b, o);
+    ClearAttack(b, owner);
 }
 
 // FUNCTION: 0x0016a0a0
@@ -715,18 +715,17 @@ extern int g_nextHornPattern;                  // 0x004A1E24
 
 // FUNCTION: 0x0016a830
 // Starts a horn signal of 0.5 to 3 s: the pattern drives hornOn, which sounds the horn and makes the traffic in front move over
-// (no light reads it). Mode 1 (both callers) does so half the time, mode 0 nine times in ten, any
-// other mode always.
+// (no light reads it). mode: EHornChance.
 void CAIBehaviour::StartHornSignal(int mode)
 {
     if (m_hornSignal)
         return;
     if (m_hornTime > 0.0f)
         return;
-    if (mode == 1) {
+    if (mode == HORNCHANCE_HALF) {
         if (g_aiRandom.Float() < 0.5f)
             return;
-    } else if (mode == 0) {
+    } else if (mode == HORNCHANCE_MOST) {
         if (g_aiRandom.Float() < kTenth)
             return;
     }

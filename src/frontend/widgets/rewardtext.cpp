@@ -203,8 +203,8 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->scale = 1.0f / widthFactor;
     PFN_FeSpriteDraw fn = 0;
     switch (type) {
-    case 0:
-    case 1: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
+    case PROMPTTYPE_STILL:
+    case PROMPTTYPE_TURNING: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
     }
     CVec2 offset = pivot * size;
     spr->pos = *pos - offset;
@@ -276,39 +276,41 @@ void CB3AwardTextComponent::BuildTexts()
         break;
     }
     // "CONGRATULATIONS" and the lines under it; Layout lets the lines grow around the place and size kept here
-    m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
-    m_sprites[1] = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
+    m_sprites[LINE_CONGRATULATIONS] = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
+    m_sprites[LINE_WHAT_1] = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     {
-        CFeSpriteDef *spr = m_sprites[0];
+        CFeSpriteDef *spr = m_sprites[LINE_CONGRATULATIONS];
         FeInlinePromptText(spr, (CPromptTextView *)&spr->invSize, g_graphicsManager.m_font,
                            (const wchar_t *)g_textBank->strings[TEXT_CONGRATULATIONS], &kTitlePosition, CVec2(0.5f, 0.5f),
-                           &g_frontEndShared.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
+                           &g_frontEndShared.m_white, PROMPTSTYLE_GOLD, 1, PROMPTTYPE_TURNING, krTitleTextSize, krTitleTextSize, 0,
+                           FLT_MAX);
     }
-    PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[line1], kFirstLinePosition, CVec2(0.5f, 0.5f),
-                  0, krLineTextSize);
-    m_linePosition[0] = m_sprites[1]->pos;
-    m_lineSize[0] = m_sprites[1]->size;
+    PromptTextRef((CHudSprite *)m_sprites[LINE_WHAT_1], (const wchar_t *)g_textBank->strings[line1], kFirstLinePosition, CVec2(0.5f, 0.5f),
+                  PROMPTTYPE_STILL, krLineTextSize);
+    m_linePosition[0] = m_sprites[LINE_WHAT_1]->pos;
+    m_lineSize[0] = m_sprites[LINE_WHAT_1]->size;
     if (line2 != TEXT_NONE) {
         CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
-        m_sprites[2] = spr;
+        m_sprites[LINE_WHAT_2] = spr;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
         pos = kFirstLinePosition + kLineStep;      // the order must stay
         // ONLY-MATCHING: equal arms
         PromptTextRef((CHudSprite *)spr,
-                      (const wchar_t *)(root ? g_textBank->strings[line2] : g_textBank->strings[line2]), pos, pivot, 0, krLineTextSize);
-        m_linePosition[1] = m_sprites[2]->pos;
-        m_lineSize[1] = m_sprites[2]->size;
+                      (const wchar_t *)(root ? g_textBank->strings[line2] : g_textBank->strings[line2]), pos, pivot,
+                      PROMPTTYPE_STILL, krLineTextSize);
+        m_linePosition[1] = m_sprites[LINE_WHAT_2]->pos;
+        m_lineSize[1] = m_sprites[LINE_WHAT_2]->size;
     }
     // the car's name at the right, "UNLOCKED!" above it
     if (carName != TEXT_NONE) {
-        m_sprites[4] = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
-        m_sprites[3] = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
-        TitleTextRef((CFeSprite *)m_sprites[4], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[carName]);
-        PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[TEXT_UNLOCKED], kUnlockedPosition,
-                      CVec2(0.5f, 0.5f), 1, krUnlockedTextSize);
+        m_sprites[LINE_CAR_NAME] = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_sprites[LINE_UNLOCKED] = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        TitleTextRef((CFeSprite *)m_sprites[LINE_CAR_NAME], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[carName]);
+        PromptTextRef((CHudSprite *)m_sprites[LINE_UNLOCKED], (const wchar_t *)g_textBank->strings[TEXT_UNLOCKED], kUnlockedPosition,
+                      CVec2(0.5f, 0.5f), PROMPTTYPE_TURNING, krUnlockedTextSize);
         CVec2 pos = kUnlockedPosition;
-        CFeSpriteDef *unlocked = m_sprites[3];
+        CFeSpriteDef *unlocked = m_sprites[LINE_UNLOCKED];
         pos.x -= (unlocked->size.x + unlocked->pos.x) - unlocked->pos.x;
         unlocked->pos = pos;
     }
@@ -367,20 +369,20 @@ void CB3AwardTextComponent::Layout()
         float inv = 1.0f - shown;
         CVec4 colour = m_sprites[i]->colour;
         colour.w = 1.0f;
-        if (i == 3)
+        if (i == LINE_UNLOCKED)
             colour.w = 1.0f - inv;
         m_sprites[i]->colour = colour;
         switch (i) {
-        case 0:                         // "CONGRATULATIONS"
-        case 3:                         // "UNLOCKED!"
+        case LINE_CONGRATULATIONS:
+        case LINE_UNLOCKED:
             m_sprites[i]->drawParam = krMessageBlinkScale * inv;
             if (!m_played[i]) {
                 SfxPlayInline(g_sfx.m_frontEndBank, SOUND_SWOOSH, 0.7f, 1.0f, false, 0.0f);
                 m_played[i] = true;
             }
             break;
-        case 1:                         // the two lines
-        case 2: {
+        case LINE_WHAT_1:
+        case LINE_WHAT_2: {
             // The game multiplies by 360 first, then by pi/180 (0xB930F): the inner parentheses must stay.
             // ONLY-MATCHING: volatile
             float scale = (Sin(((m_time - (*(const MATCH_VOLATILE float *)&m_startTime[i] + kLayoutFadeTime[i])) * 360.0f) *
@@ -397,10 +399,10 @@ void CB3AwardTextComponent::Layout()
             }
             break;
         }
-        case 4:                         // the car's name
-            if (!m_played[4]) {
+        case LINE_CAR_NAME:
+            if (!m_played[LINE_CAR_NAME]) {
                 LayoutCueB();
-                m_played[4] = true;
+                m_played[LINE_CAR_NAME] = true;
             }
             ((SFeTextTail *)((CFeSprite *)m_sprites[i])->context)->glow = (unsigned char)(inv * 255.0f + 0.5f);
             break;

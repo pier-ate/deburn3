@@ -100,7 +100,21 @@ enum
     CREDIT_DOUBLE_SPACE = 0x2000,       // one empty line after it
     CREDIT_FAST         = 0x8000        // they speed up
 };
-enum { CREDITKIND_LOGO = 10 };          // the lower byte: with TEXT_NONE a picture
+enum                                    // the lower byte: the kind of line, which gives it its height and colour
+{
+    CREDITKIND_NAME            = 0,
+    CREDITKIND_JOB             = 1,     // "Producers", above their names
+    CREDITKIND_TEAM            = 2,     // "EA STUDIO TEAM"
+    CREDITKIND_COMPANY         = 3,     // "Criterion Games"
+    CREDITKIND_SMALL_NAME      = 4,     // the many names of the testers and the like, mostly two beside each other
+    CREDITKIND_SECTION         = 5,     // "QUALITY ASSURANCE TESTERS", "Music"
+    CREDITKIND_SONG_DETAIL     = 6,     // who plays and wrote it
+    CREDITKIND_SONG            = 7,
+    CREDITKIND_CONGRATULATIONS = 8,     // the first line, and the two under it: texts with effects
+    CREDITKIND_COMPLETED       = 9,
+    CREDITKIND_LOGO            = 10,    // with TEXT_NONE a picture
+    CREDITKIND_LAST_LINE       = 11
+};
 extern SCreditLine g_creditLines[];        // 0x003EB150
 
 void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b);
@@ -349,15 +363,15 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
             if (i != -1) {
                 unsigned short next = g_creditLines[i].style;
                 unsigned long nextKind = next & CREDIT_KIND;
-                if (nextKind == 2) {
+                if (nextKind == CREDITKIND_TEAM) {
                     height += krKind2Gap;
-                } else if (1 == nextKind) {
+                } else if (CREDITKIND_JOB == nextKind) {
                     height += krKind1Gap;
-                } else if (nextKind == 3) {
+                } else if (nextKind == CREDITKIND_COMPANY) {
                     height += krKind3Gap;
-                } else if (nextKind == 7) {
+                } else if (nextKind == CREDITKIND_SONG) {
                     height += krKind7Gap;
-                } else if (nextKind == 5) {
+                } else if (nextKind == CREDITKIND_SECTION) {
                     height += krKind5Gap;
                 }
                 if (next & CREDIT_GAP_BEFORE) {
@@ -382,14 +396,14 @@ static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 // FUNCTION: 0x000c3e90 ?AddLine@CB3CreditsComponent@@
 // Lays one text of the credits out at the lower edge of the picture and goes on to the next line of the table. TEXT_NONE
 // stands for something else: the logo (CREDITKIND_LOGO) or, with any other kind, an empty line, for which it returns 0.
-// Kinds 8 and 9 are texts with effects. After the last line it sets the clock that ends the credits.
+// After the last line it sets the clock that ends the credits.
 CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
 {
     CGt2dFrame *ret = 0;
     int kind = style & CREDIT_KIND;
     if (id != TEXT_NONE) {
         NextSprite();
-        if (kind == 8 || kind == 9) {
+        if (kind == CREDITKIND_CONGRATULATIONS || kind == CREDITKIND_COMPLETED) {
             float height = krCreditTextHeights[kind];
             void **strings = (void **)g_textBank->strings;
             ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_frontEndShared.m_white, 1, 1, 0, height, (const wchar_t *)strings[id], 0, FLT_MAX);

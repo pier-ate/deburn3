@@ -171,12 +171,12 @@ void FeRowRefreshItem(int index, CB3PostEventComponent *w);   // 0xE6D40 (index=
 void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
 int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
-// 0xE4E10 (three stack args, ret 0xC): the value text of the row of flag `flag` for player `mode` (0 or 1);
+// 0xE4E10 (three stack args, ret 0xC): the value text of the row of flag `flag` for `player` (0 or 1);
 // *found = whether the player holds the record. Null when the row has no value.
-const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found);
-// 0xE5B90 (index=EAX, w/bit/mode on the stack, ret 0xC): the value text of row bit `bit` for player `mode`
+const unsigned short * __stdcall FeRecordRowText(int flag, int player, bool *found);
+// 0xE5B90 (index=EAX, w/bit/player on the stack, ret 0xC): the value text of row bit `bit` for `player`
 // (0 or 1), null when it has none.
-const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponent *w, unsigned bit, int mode);
+const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponent *w, unsigned bit, int player);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
 // Constants of postevent.cpp under other names.

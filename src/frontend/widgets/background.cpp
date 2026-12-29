@@ -112,7 +112,7 @@ bool CB3BackgroundComponent::Open(int mode)
     g_frontEndShared.m_spritePool.m_layers[borderLayer].mode = 8;
     switch (mode) {
     case STYLE_BLACK:
-    case 6: {
+    case STYLE_LOADING_SCREEN: {
         m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krLayoutSizeY);
         CVec2 pivot(0.0f, 0.0f);

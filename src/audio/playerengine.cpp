@@ -40,6 +40,7 @@
 #include "game/input.h"
 #include "score/boostbar.h"
 #include "game/racers.h"
+#include "vehicle/surfacetypes.h"
 
 // The file's own constants, in the game's order.
 // The road noise of each surface: "TAR", "GVL" (gravel), "WOOD", "METAL" or "SNOW".
@@ -274,23 +275,24 @@ struct CEngineWheelSurface {
     unsigned short kind : 8;            // +0xB0 surface kind
 };
 
-// Surfaces whose road noise doesn't change with the slip of the wheels: all that sound like tarmac, and 6, which sounds like
+// Surfaces whose road noise doesn't change with the slip of the wheels: all that sound like tarmac, and cobbles, which sound like
 // wood (g_roadNoiseSoundIds). Must stay a function of its own, not a switch in the caller.
 static __forceinline bool EngineSurfaceNoSlip(int kind)
 {
     switch (kind) {
-    case 1: case 2: case 3: case 6: case 8: case 12: case 13: case 17:
+    case SURFACE_ROAD_TARMAC: case SURFACE_ROAD_CONCRETE: case SURFACE_ROAD_CHEVRONS: case SURFACE_ROAD_COBBLES:
+    case SURFACE_ROAD_PAVING: case SURFACE_OFFLINE_TARMAC: case SURFACE_OFFLINE_CONCRETE: case SURFACE_OFFLINE_PAVEMENT:
         return true;
     }
     return false;
 }
 
-// The surface under a wheel, 0 while the wheel is off the ground (+0xB3 clear).
+// The surface under a wheel, SURFACE_NONE while the wheel is off the ground (+0xB3 clear).
 static __forceinline int EngineWheelKind(const unsigned char *wheel)
 {
     int kind = ((const CEngineWheelSurface *)wheel)->kind;
     if (wheel[0xB3] == 0)
-        kind = 0;
+        kind = SURFACE_NONE;
     return kind;
 }
 // Volume and pitch of a surface's response curve at a speed.

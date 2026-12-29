@@ -62,6 +62,8 @@ enum EDriveStage
     DRIVESTAGE_STOPPED = 2              // the race is over for it, or its connection is lost
 };
 
+enum { ESCAPEKIND_RACER = 12 };         // CRaceProgress::crashEscapeKind for a racer's wreck, else it is a TRAFFICTYPE_
+
 // Per-racer race state, embedded at CRacer+0x10D0 and running to the end of the racer: the running score (the base), what the
 // score code remembers of the other racers and of the race so far, and from +0x6C8 on the driver's part.
 // CRaceProgress::LapDistance (0x194380) takes this sub-object in ECX.
@@ -133,7 +135,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad43E[2];
     float     wreckLeftTime[6];         // 0x440 when we left it, -1 for none
     float     crashEscapeTime[6];       // 0x458 last crash escape
-    int       crashEscapeKind[6];       // 0x470 12 for a racer's wreck, else the TRAFFICTYPE_ of the traffic car (its m_type)
+    int       crashEscapeKind[6];       // 0x470 ESCAPEKIND_RACER for a racer's wreck, else the TRAFFICTYPE_ of the traffic car (its m_type)
     float     crashEscapeHeight[6];     // 0x488 how high it was over us, -1 for not
     float     crashEscapeDistance[6];   // 0x4A0 the least distance, -1 for none
     float     slamBoost;                // 0x4B8 (racer+0x1588) total of g_slamBoost for slams given

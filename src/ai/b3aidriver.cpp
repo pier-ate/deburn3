@@ -234,7 +234,7 @@ bool CB3AIDriver::Prepare()
     m_aggressionGain = 0.0f;
     m_maxAggression = 0.0f;
     m_difficulty = 0;
-    m_difficultyType = 0;
+    m_difficultyType = HITSTEER_WRONG_WAY;
     m_targetSpeed = 0.0f;
     m_checkpoint = 0xFF;
     m_timeError = 0.0f;
@@ -617,7 +617,7 @@ void CB3AIDriver::GenerateProfile()
         m_maxAggression = 1.0f;
         m_aggression = 1.0f;
         m_goodStart = false;
-        m_difficultyType = 2;
+        m_difficultyType = HITSTEER_KEEPS;
         for (int i = 0; i < 8; i++)
             for (unsigned j = 0; j < ROAD->numCheckpoints; j++) {
                 T7(j, i) = 0.0f;
@@ -659,7 +659,7 @@ void CB3AIDriver::GenerateProfile()
             m_startAggression = 0.0f;
             m_maxAggression = 1.0f;
             m_aggression = 0.0f;
-            m_difficultyType = 1;
+            m_difficultyType = HITSTEER_FROZEN;
             m_goodStart = false;
             for (int lap = 0; lap < 8; lap++) {
                 for (unsigned entry = 0; entry < ROAD->numCheckpoints; entry++) {

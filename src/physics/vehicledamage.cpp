@@ -11,6 +11,7 @@
 #include "game/racers.h"
 #include "traffic/carview.h"
 #include "vehicle/poolcar.h"
+#include "vehicle/entitytable.h"        // SLOTTYPE_
 #include "core/matrix.h"
 #include "core/rdataconst.h"
 
@@ -36,8 +37,8 @@ CgsID VehicleIdOf(const CCarEntity *car)
     return 0;
 }
 
-// 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit; hitKind 0 = by another car,
-// 1 = by the track or a blast (more in physics/cardamage.h).
+// 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit, hitKind an EDamageCause
+// (physics/cardamage.h).
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool atOnce);
@@ -60,8 +61,8 @@ void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
     pos = TransformPoint(*mat, local);
     d = TransformDirection(*m_matrix, *(const CVec4 *)dir);
     CgsID owner = VehicleIdOf((const CCarEntity *)this);
-    if (owner != 0)     // 0xC: no traffic type; 2, 1: slotType and hitKind; the last 1: all at once
-        ImpactVehicleDeform(m_damage, 0xC, &m_damage->fx, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
+    if (owner != 0)     // 0xC: no traffic type; the last 1: all at once
+        ImpactVehicleDeform(m_damage, 0xC, &m_damage->fx, this, m_def, owner, SLOTTYPE_PLAYER_CAR, DAMAGECAUSE_WORLD, &pos, &d, dist, 1);
 }
 
 // FUNCTION: 0x00127180

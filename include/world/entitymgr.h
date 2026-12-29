@@ -58,7 +58,14 @@ void __stdcall RenderStreamDecals(CWorldStream *stream);                // 0x1AD
 
 // The crash-prop table (0x737674): matrices plus, per stream section, the props still standing.
 struct CMatrix;
-struct SCrashProp { unsigned short matrix; unsigned char type; unsigned char state; };   // state 2 = knocked loose
+// SCrashProp::state.
+enum EPropState
+{
+    PROPSTATE_STANDING = 0,             // at the roadside, as the track has it
+    PROPSTATE_LOOSE    = 1,             // a prop of `loose`: knocked over, it moves
+    PROPSTATE_GONE     = 2              // not drawn: the one at the roadside that was knocked over
+};
+struct SCrashProp { unsigned short matrix; unsigned char type; unsigned char state; };
 struct SCrashPropTable
 {
     int            lock;                // +0x00 the memory for the tables, or 0 (filled by CopyWorldStreamIndex 0x18CBC0)

@@ -506,6 +506,9 @@ void FillLapResults(CFrontEndRequest *screen)
         screen->m_caption = g_textBank->strings[captionId];
 }
 
+// A finishing place in a race. (The place in a Grand Prix counts from 0 below.)
+enum { PLACE_1ST = 1, PLACE_2ND = 2, PLACE_3RD = 3 };
+
 // FUNCTION: 0x000611f0
 // The results of one race of a Grand Prix: the place and the points it brought. After the last race also the place in the
 // whole Grand Prix and its medal.
@@ -547,13 +550,13 @@ void FillGrandPrixResults(CFrontEndRequest *block)
                 break;
         }
         switch (seriesPlace) {
-        case 0:
+        case PLACE_1ST - 1:
             block->m_seriesMedal = REQUESTMEDAL_GOLD;
             break;
-        case 1:
+        case PLACE_2ND - 1:
             block->m_seriesMedal = REQUESTMEDAL_SILVER;
             break;
-        case 2:
+        case PLACE_3RD - 1:
             block->m_seriesMedal = REQUESTMEDAL_BRONZE;
             break;
         default:
@@ -584,7 +587,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
         block->m_carColour = (char)setup->colours[2];
     int titleId, headingId, captionId;
     switch (*(short *)&g_localFinishedScore) {
-    case 1:
+    case PLACE_1ST:
         titleId = TEXT_YOU_WON_FACE_OFF; headingId = TEXT_CONGRATULATIONS_FACE_OFF; captionId = TEXT_CAPTION_WON_FACE_OFF;
         block->m_headingStyle = REQUESTHEADING_GOLD;
         block->m_medal = REQUESTMEDAL_GOLD;
@@ -627,19 +630,19 @@ void FillRaceResults(CFrontEndRequest *block)
     } else {
         short place = *(short *)&g_localFinishedScore;
         switch (place) {
-        case 1:
+        case PLACE_1ST:
             headingId = TEXT_CONGRATULATIONS_ROAD_RAGE;
             captionId = TEXT_WON_GOLD;
             block->m_headingStyle = REQUESTHEADING_GOLD;
             block->m_medal = REQUESTMEDAL_GOLD;
             break;
-        case 2:
+        case PLACE_2ND:
             headingId = TEXT_GREAT_ROAD_RAGE;
             captionId = TEXT_WON_SILVER;
             block->m_headingStyle = REQUESTHEADING_SILVER;
             block->m_medal = REQUESTMEDAL_SILVER;
             break;
-        case 3:
+        case PLACE_3RD:
             headingId = TEXT_NICE_WORK_ROAD_RAGE;
             captionId = TEXT_WON_BRONZE;
             block->m_headingStyle = REQUESTHEADING_BRONZE;
@@ -886,19 +889,19 @@ void FillEliminatorResults(CFrontEndRequest *block)
         rank = g_raceState.numRacers - place + 1;
     int headingId, captionId;
     switch (rank) {
-    case 1:
+    case PLACE_1ST:
         headingId = TEXT_CONGRATULATIONS_ELIMINATOR;
         captionId = TEXT_WON_GOLD;
         block->m_headingStyle = REQUESTHEADING_GOLD;
         block->m_medal = REQUESTMEDAL_GOLD;
         break;
-    case 2:
+    case PLACE_2ND:
         headingId = TEXT_YOU_ARE_ELIMINATED;
         captionId = TEXT_WON_SILVER;
         block->m_headingStyle = REQUESTHEADING_SILVER;
         block->m_medal = REQUESTMEDAL_SILVER;
         break;
-    case 3:
+    case PLACE_3RD:
         headingId = TEXT_YOU_ARE_ELIMINATED;
         captionId = TEXT_WON_BRONZE;
         block->m_headingStyle = REQUESTHEADING_BRONZE;

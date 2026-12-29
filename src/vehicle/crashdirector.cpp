@@ -475,12 +475,12 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
         car->m_steerAngle = newSteer;
         // It gains up to 0.5 m/s in a step until it is at 40 m/s, half as much with the wheels turned fully.
         float half = (maxSteer - Abs(newSteer)) / maxSteer * 0.5f;   // must be a local
-        float k = half + 0.5f;
+        float share = half + 0.5f;
         float speed = car->m_speed;
         if (speed < g_flowTune[0]) {
             float gain = g_flowTune[0] - speed;
-            if (k * 0.5f < gain)
-                gain = k * 0.5f;
+            if (share * 0.5f < gain)
+                gain = share * 0.5f;
             CVec4 v = car->m_direction;
             v = v * (gain + speed);
             ((CVehicle *)car)->SetVelocity(v);
@@ -526,13 +526,13 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
         timer = 0.0f;
     mark->slideTime = timer;
     if (!mark->rolled && timer > 0.5f) {
-        CVec4 v(car->Velocity().v);
-        float s = Abs(m->row[0].Dot(v));
-        if (s > 5.0f) {
-            float angle = SignedAngleAbout(&v, &m->row[2], &m->row[1]);
+        CVec4 velocity(car->Velocity().v);
+        float sideways = Abs(m->row[0].Dot(velocity));
+        if (sideways > 5.0f) {
+            float angle = SignedAngleAbout(&velocity, &m->row[2], &m->row[1]);
             if (angle > 180.0f)
                 angle -= 360.0f;
-            float amp = ClampF(s * 0.05f, 0.4f, 1.0f);
+            float amp = ClampF(sideways * 0.05f, 0.4f, 1.0f);
             if (angle > 60.0f && angle < 120.0f) {
                 ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LEFT, amp, &car->m_matrix->row[1]);
                 mark->rolled = true;
@@ -578,8 +578,8 @@ void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0010dac0
-// The crashes that can be forced for a test (m_debugEffect): 1 to 5 kick the car with one of the "Air Ram"
-// values, 6 gives it a ramp of collision planes. Returns false for any other number: then the crash is chosen as usual.
+// The crashes that can be forced for a test (m_debugEffect, EDebugCrash). Returns false for DEBUGCRASH_NONE or any other number:
+// then the crash is chosen as usual.
 // `flags` = the side that was hit, RAM_LEFT or RAM_RIGHT; `otherBox` and `m` are the box and the matrix of the other car.
 // The ramp stands where the other car is: its half width and its length are the width of that car (q), and it begins half a
 // width ahead of the car's middle (p.z is the box's x, not its z; perhaps a mistake of the original).
@@ -587,37 +587,37 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, CB3CrashAction
 {
     CONV_STACK(obj);
     switch (obj->m_debugEffect) {
-    case 1: {
+    case DEBUGCRASH_FRONT_CORNER: {
         float v = obj->m_ramFrontCorner;
         car->FireAirRam(flags | RAM_FRONT, v, 0);
         ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
-    case 2: {
+    case DEBUGCRASH_BACK_CORNER: {
         float v = obj->m_ramBackCorner;
         car->FireAirRam(flags | RAM_REAR, v, 0);
         ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
-    case 3: {
+    case DEBUGCRASH_SIDE: {
         float v = obj->m_ramSide;
         car->FireAirRam(flags, v, 0);
         ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
-    case 4: {
+    case DEBUGCRASH_FRONT: {
         float v = obj->m_ramFront;
         car->FireAirRam(RAM_FRONT, v, 0);
         ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
-    case 5: {
+    case DEBUGCRASH_BACK: {
         float v = obj->m_ramBack;
         car->FireAirRam(RAM_REAR, v, 0);
         ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
-    case 6: {
+    case DEBUGCRASH_RAMP: {
         CVec4 q, p;
         float dx = otherBox[0].x - otherBox[1].x;
         float dy = otherBox[0].y - otherBox[1].y;

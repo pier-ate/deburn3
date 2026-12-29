@@ -114,6 +114,7 @@ inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krM
 #include "app/appstate.h"
 #include "gamemodes/carparts.h"         // PART_
 #include "world/eventmarkers.h"         // RAMP_
+#include "vehicle/surfacetypes.h"
 
 // Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
@@ -121,7 +122,7 @@ template <class T> static inline T &CarAt(void *base, int offset) { return *(T *
 #include "core/vec4init.h"
 extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -20, 0, 0), .data
 // 0x00107950 (src/traffic/carbody.cpp): the contact of a box. BodyContactStep takes it for the bodies whose hull is a box
-// (m_hullKind 1: loose parts and props), while the debug flag g_app.debug.looseHitWorldAsBoxes (0x4A52B2) is set; ResetDebugDisplay 0x116080 sets
+// (HULLKIND_BOX: loose parts and props), while the debug flag g_app.debug.looseHitWorldAsBoxes (0x4A52B2) is set; ResetDebugDisplay 0x116080 sets
 // it at boot.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
@@ -153,7 +154,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
     c->m_pushedBack = 0;
     if (c->m_contacts->count == 0) {
         c->m_touching = 0;
-        c->m_contactKind = 0;
+        c->m_contactKind = CONTACTKIND_NONE;
         c->m_hitStrength = 0.0f;
         return;
     }
@@ -162,7 +163,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         CVec4                      push;
         __declspec(align(16)) char pair[0x140];     // the used part of the 0x210-byte CCollisionPair
     } contact;
-    if (c->m_hullKind == 1 && g_app.debug.looseHitWorldAsBoxes) {
+    if (c->m_hullKind == HULLKIND_BOX && g_app.debug.looseHitWorldAsBoxes) {
         c->m_touching = BoxContactTriangles(&c->m_boxMax, c->m_matrix, &c->m_invMatrix, c->m_contacts,
                                             &c->m_contactPoint, &c->m_contactNormal, &c->m_contactSurface,
                                             &c->m_contactEnds[0], &c->m_contactEnds[1], &contact.push);
@@ -182,7 +183,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         contact.push.v = pair->push.v;
     }
     if (!c->m_touching) {
-        c->m_contactKind = 0;
+        c->m_contactKind = CONTACTKIND_NONE;
         c->m_hitStrength = 0.0f;
         return;
     }
@@ -251,7 +252,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         w *= 0.9f;
     c->m_contactPush.v = contact.push.v;
     c->m_pushOut += contact.push;
-    c->m_contactKind = 1;
+    c->m_contactKind = CONTACTKIND_WALL;
 }
 
 // Componentwise |a|. HAND-ASM: Criterion wrote this in inline asm; see AbsVec in net/networkplayer.cpp.
@@ -454,16 +455,16 @@ bool PointsClose(const CVec4 *b, const CVec4 *a)
 // CVec4::Dot (0x13C60) must be called here, not expanded.
 #pragma inline_depth(0)
 // FUNCTION: 0x0011bbe0
-// WalkMesh callback: adds a mesh triangle to the car's contact list. Skips the surfaces only for the camera (0x22) and for
-// shadows (0x23; the names of the types are g_surfaceNames, vehicle/entitytable.cpp), surfaces with bit 12 set, faces that point
-// down, and walls (0x15..0x20) that the car moves away from. Returns false, which ends the walk, only when AddContactTri does.
+// WalkMesh callback: adds a mesh triangle to the car's contact list. Skips the surfaces only for the camera and for
+// shadows, surfaces with bit 12 set, faces that point down, and walls (with the chevrons) that the car moves away from. Returns
+// false, which ends the walk, only when AddContactTri does.
 bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     CContactItem *it = (CContactItem *)item;
     unsigned short word = it->surface->word;
     int type = word & 0xFF;
-    if (type != 0x23 && type != 0x22 && !(word & 0x1000)) {
-        if (type >= 0x15 && type <= 0x20) {
+    if (type != SURFACE_SHADOW && type != SURFACE_CAMERA_COLLISION_ONLY && !(word & 0x1000)) {
+        if (type >= SURFACE_WALL_DIRT_BANK && type <= SURFACE_GAME_CHEVRONS) {
             CVec4 n;
             n.v = ((const CVec4 *)&((CVehicle *)car)->m_velocityX)->v;      // Velocity() would be called here
             if (n.Dot(it->normal) > 0.5f)
@@ -484,7 +485,7 @@ extern char g_contactLock;              // 0x00478A30
 // Collects the world's triangles near a driven car in m_contacts: from the collision mesh of the streamed section under it,
 // within the reach of the car's box (its corner m_boxMax) plus the way the car covers in one frame (a local player's car)
 // or in `frames` frames (any other). Then adds the six triangles of the nearest crash ramp (ApplyCrashRamp, m_hullFaces) when the
-// car has one: two of them its slope (type 0x26, crash ramp), the others its sides (0x1A).
+// car has one: two of them its slope, the others its sides, which pass for a wooden fence.
 // Must stay: SetType in each arm of the if, and the stream looked up again for `ws`.
 void CVehicle::CacheWorldTriangles(int frames)
 {
@@ -516,9 +517,9 @@ void CVehicle::CacheWorldTriangles(int frames)
                 m_contacts->tris[m_contacts->count] = m_hullFaces[i];
                 m_contacts->ids[m_contacts->count] = 0;
                 if (i < 2)
-                    ((CSurfaceId &)m_contacts->ids[m_contacts->count]).SetType(0x26);
+                    ((CSurfaceId &)m_contacts->ids[m_contacts->count]).SetType(SURFACE_CRASH_RAMP);
                 else
-                    ((CSurfaceId &)m_contacts->ids[m_contacts->count]).SetType(0x1A);
+                    ((CSurfaceId &)m_contacts->ids[m_contacts->count]).SetType(SURFACE_WALL_WOOD_FENCE);
                 m_contacts->count++;
                 i++;
             } while (i < 6);
@@ -662,10 +663,10 @@ void CVehicle::StartCrashing(int crasher, int crashInfo)
     if (m_racer->progress.kind == RACERKIND_PLAYER) {
         int player = m_racer->progress.playerIndex;
         switch (g_rumbleCrashCrashJoltType0Samll1Large) {
-        case 0:
+        case JOLTTYPE_SMALL:
             JoltSmallInline(&g_game.input, player, g_rumbleCrashCrashJoltTimeS);
             break;
-        case 1:
+        case JOLTTYPE_LARGE:
             JoltLargeInline(&g_game.input, player, g_rumbleCrashCrashJoltAmount00To10, g_rumbleCrashCrashJoltTimeS);
             break;
         }
@@ -787,9 +788,8 @@ void CVehicle::UpdateWheelStates()
 
 // FUNCTION: 0x001202a0
 // The drag off the road: a force against the direction of travel, proportional to speed (in units of 100 mph) and mass, with a
-// factor per surface type. Only the types 12..20 have one (eCS_Offline... in g_surfaceNames, vehicle/entitytable.cpp): 12 tarmac,
-// 13 concrete, 14 dirt, 15 grass, 16 gravel, 17 pavement, 18 sand, 19 snow, 20 rumble strip. krSteepSlopeY is only the number -0.7
-// here. Called once per wheel on the ground.
+// factor per surface type. Only the SURFACE_OFFLINE_ types have one. krSteepSlopeY is only the number -0.7 here. Called once per
+// wheel on the ground.
 // Must stay Vec4Add: `+=` is not always expanded here.
 void CVehicle::AddSurfaceDrag(int type)
 {
@@ -797,25 +797,25 @@ void CVehicle::AddSurfaceDrag(int type)
     CVec4 &c0 = m_direction;
     CVec4 &imp = m_force;
     switch (type) {
-    case 17:
+    case SURFACE_OFFLINE_PAVEMENT:
         f = f * 0.0223693624f;
         f = f * m_mass;
         f = f * krSteepSlopeY;
         imp = Vec4Add(imp, c0 * f);
         break;
-    case 12: case 13:
+    case SURFACE_OFFLINE_TARMAC: case SURFACE_OFFLINE_CONCRETE:
         f = f * 0.0223693624f;
         f = f * m_mass;
         f = f * krOffroadDragLow;
         imp = Vec4Add(imp, c0 * f);
         break;
-    case 14: case 15:
+    case SURFACE_OFFLINE_DIRT: case SURFACE_OFFLINE_GRASS:
         f = f * 0.0223693624f;
         f = f * m_mass;
         f = f * -1.2f;
         imp = Vec4Add(imp, c0 * f);
         break;
-    case 16: case 18: case 19: case 20:
+    case SURFACE_OFFLINE_GRAVEL: case SURFACE_OFFLINE_SAND: case SURFACE_OFFLINE_SNOW: case SURFACE_OFFLINE_RUMBLE_STRIP:
         f = f * 0.0223693624f;
         f = f * m_mass;
         f = f * krOffroadDragHigh;
@@ -1383,10 +1383,10 @@ static inline float SteerSin(float angle)
 extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, explained there) as the game expands it in SuspensionStep: damages the
-// car by one hit. Without the scaling of hits on the body by damageScale, because the only caller passes hitKind 2, a hard landing
+// car by one hit. Without the scaling of hits on the body by damageScale, because the only caller passes DAMAGECAUSE_LANDING
 // on a wheel. The ids are heavy cars: HEVYCAR7, 8, 9, 10 and HSPCCAR36, then HEVYCAR29.
 static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, SCarPartFx *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
-                                              int slotType, int hitKind, const CVec4 *at, const CVec4 *dir, float strength, bool atOnce)
+                                              int slotType, int damageCause, const CVec4 *at, const CVec4 *dir, float strength, bool atOnce)
 {
     D->damage = damage;
     if (!damage)
@@ -1399,7 +1399,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
         return;
     if (0.0f >= strength)
         return;
-    if (D->fragile && hitKind == 2)
+    if (D->fragile && damageCause == DAMAGECAUSE_LANDING)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -1427,7 +1427,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
             D->weightClass = HIT_WEIGHT_2;
     }
     D->ownSlotType = slotType;
-    D->hitKind = hitKind;
+    D->hitKind = damageCause;
     D->hitStrength = strength;
     D->car = car;
     D->carId = id;
@@ -1602,7 +1602,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // A hard landing on a front wheel damages the local player's crashed car.
                     if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        ImpactVehicleDeformInl(m_damage, 0, &m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, 2, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, &m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, DAMAGECAUSE_LANDING, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -1825,7 +1825,7 @@ int CVehicle::DoDrivingWorldCollision()
                 f.v = _mm_add_ps(f.v, t.v);
             }
         }
-        c->m_contactKind = 0;
+        c->m_contactKind = CONTACTKIND_NONE;
         if (acc.countSteep != 0) {
             CVec4 s;
             // The wall's normal, made horizontal: nLo + nHi or, when they cancel (walls on both sides), one of the two.
@@ -1851,7 +1851,7 @@ int CVehicle::DoDrivingWorldCollision()
             n = dir;
             c->m_hitStrength = 0.0f;
             c->m_contactSurface = acc.surface;
-            c->m_contactKind = 1;
+            c->m_contactKind = CONTACTKIND_WALL;
             CVec4 row0 = m_matrix->row[0];
             CVec4 row2 = m_matrix->row[2];
             s = acc.sumSteep;
@@ -1953,7 +1953,7 @@ int CVehicle::DoDrivingWorldCollision()
         }
         if (acc.countFloor != 0) {
             acc.sumFloor = acc.sumFloor * (1.0f / (float)acc.countFloor);
-            c->m_contactKind = 2;
+            c->m_contactKind = CONTACTKIND_GROUND;
             c->m_contactPoint = TransformPoint(*m_matrix, acc.sumFloor);
             c->m_contactEnds[0] = c->m_contactPoint;
             c->m_contactEnds[1] = c->m_contactPoint;
@@ -1969,7 +1969,7 @@ int CVehicle::DoDrivingWorldCollision()
         }
         return *(MATCH_VOLATILE int *)&acc.countSteep;   // always 0 here, but must be this read, not `return 0`
     }
-    c->m_contactKind = 0;
+    c->m_contactKind = CONTACTKIND_NONE;
     return 0;
 }
 

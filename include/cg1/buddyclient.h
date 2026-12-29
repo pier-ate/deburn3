@@ -119,7 +119,8 @@ enum EOnlineError
     ONLINEERROR_PASSWORD       = 7,
     ONLINEERROR_NOT_AUTHORISED = 12,
     ONLINEERROR_TIMEOUT        = 13,
-    ONLINEERROR_CANCELLED      = 14
+    ONLINEERROR_CANCELLED      = 14,
+    ONLINEERROR_UNKNOWN        = 17     // any number of EA's that BuddyTranslateError does not know
 };
 // The connection to the server of the friends lists as EA's library tells it (BuddyApiRefT::iState, BuddyStateCallback).
 enum EBuddyConnection
@@ -134,11 +135,18 @@ enum EBuddyConnection
     BUDDYCONN_TIMEOUT        = 7
 };
 
+// What a friend is doing (GetBuddyState), and what we tell the friends about ourselves (CBuddyClient::m_state, BuddyApiPresence). 0 to 5
+// are the places of the words "DISC", "CHAT", "AWAY", "XA", "DND" and "PASS" in the library's table s_apShow
+// (eaonline/buddyclient.cpp). The game itself only ever says OFFLINE, ONLINE and IN_RACE.
 enum EBuddyState
 {
-    BUDDYSTATE_OFFLINE = 0,
-    BUDDYSTATE_ONLINE  = 1,
-    BUDDYSTATE_HIDDEN       = 6,
+    BUDDYSTATE_OFFLINE        = 0,
+    BUDDYSTATE_ONLINE         = 1,
+    BUDDYSTATE_AWAY           = 2,
+    BUDDYSTATE_EXTENDED_AWAY  = 3,
+    BUDDYSTATE_DO_NOT_DISTURB = 4,
+    BUDDYSTATE_IN_RACE        = 5,
+    BUDDYSTATE_HIDDEN         = 6,          // only in m_state: the player appears offline, the friends are told OFFLINE
 };
 
 // The player's list of friends on EA's server: who is online, invitations, blocked players. There is one (0x57C1CC), from logging

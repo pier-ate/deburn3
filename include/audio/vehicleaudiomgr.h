@@ -363,12 +363,27 @@ extern float g_roadNoiseStepForward;               // 0x003EC074 (5.5)
 extern float g_roadNoiseStepSide;                 // 0x003EC078 (5.5)
 extern const CgsID g_roadNoiseSoundIds[];          // 0x0039BBF8 (8 bytes each, indexed by wheel kind)
 
+// The rows of CRoadNoiseCurves; named after their groups in Sound/Surface.cfg (CVehicleAudioSet::Init).
+enum ERoadNoiseRow
+{
+    NOISEROW_NONE           = 0,
+    NOISEROW_TARMAC         = 1,
+    NOISEROW_CONCRETE       = 2,
+    NOISEROW_OFFLINE_TARMAC = 3,        // no surface uses it
+    NOISEROW_GRAVEL         = 4,
+    NOISEROW_PAVEMENT       = 5,
+    NOISEROW_SNOW           = 6,
+    NOISEROW_OFFLINE_GRAVEL = 7,        // no surface uses it
+    NOISEROW_METAL          = 8,
+    NOISEROW_WOOD           = 9
+};
+
 // The sounds of all cars, at manager+0x10 (constructor 0x134FE0).
 struct CVehicleAudioSet
 {
     CRoadNoiseCurves m_curves[2];               // +0x000 (0x40E130, 0x40E220): of the tarmac voices and of the surface's own
     float           m_whooshPitch[2];               // +0x1E0 (0x40E310) per local player: the whoosh of the scenery is this plus 1 high
-    signed char     m_row[0x28];                   // +0x1E8 (0x40E318) row of m_curves for each kind of surface under a wheel
+    signed char     m_row[0x28];                   // +0x1E8 (0x40E318) row of m_curves (NOISEROW_) for each kind of surface under a wheel (SURFACE_)
     CVehicleAudio   m_player[2];                    // +0x210, stride 0x1A0
     CVehicleAudioAI m_ai[5];                        // +0x550, stride 0x168
     char            m_pad1[0xC60 - 0xC58];

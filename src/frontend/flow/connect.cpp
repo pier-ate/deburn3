@@ -110,7 +110,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_NOTIFY:
-        switch (m_mode) {
+        switch (m_mode) {               // no code sets 1 and 3
         case 0:
             ConnectFirstResult(a, this);
             break;

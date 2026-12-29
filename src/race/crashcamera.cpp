@@ -49,6 +49,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "cg1/viewcamera.h"             // SFlowPose::m_view
 #include "vehicle/carentity.h"
 #include "ai/airoad.h"
+#include "vehicle/surfacetypes.h"
 #include <math.h>
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
@@ -316,7 +317,7 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     float hi = kThirty;
     float fov;                          // first how far ahead the camera stands, then the field of view
     ClampInto(fov, car->m_speed * entry->m_passTime * 1.5f, krImpactLeastAhead, hi);   // must not be ClampF
-    switch (m_impactShot) {
+    switch (m_impactShot) {             // the four places are taken in turn: no names
     case 0:
         pos.x = 11.0f;
         pos.y = 5.2f;
@@ -634,14 +635,14 @@ done:
 }
 
 // FUNCTION: 0x00165ef0
-// Ray callback of UpdateCrashMode: sets *out if the triangle hides what is behind it: not the surface kinds 0x20 and
-// 0x22 to 0x24, nor a surface with the flags 0x400 or 0x800, which cameras see through.
+// Ray callback of UpdateCrashMode: sets *out if the triangle hides what is behind it: not the four kinds that wrecks pass
+// through, though one of them is SURFACE_CAMERA_COLLISION_ONLY, nor a surface with the flags 0x400 or 0x800, which cameras see through.
 bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 {
     CFlowObj60 *c0 = obj->m_poly;
     unsigned kind = c0->m_surface & 0xFF;
-    if (kind != 0x22) {
-        if (kind == 0x23 || kind == 0x24 || (kind == 0x20)) {
+    if (kind != SURFACE_CAMERA_COLLISION_ONLY) {
+        if (kind == SURFACE_SHADOW || kind == SURFACE_DRIVE_COLLIDE_ONLY || (kind == SURFACE_GAME_CHEVRONS)) {
             return true;
         }
     } else {

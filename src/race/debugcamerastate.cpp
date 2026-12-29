@@ -62,7 +62,7 @@ void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
         case CAMEVENT_IN_GAME:
             m_prevId = CAMSTATE_IN_GAME;
             return;
-        case 24:
+        case CAMEVENT_ORBIT:
             ((CB3PlayerCameraManager *)context)->m_flyAutoOrbit = true;
             ((CB3PlayerCameraManager *)context)->m_flyOrbitAngle = 0.0f;
             return;

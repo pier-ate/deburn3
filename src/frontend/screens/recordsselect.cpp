@@ -101,13 +101,13 @@ void CB3RecordsSelectPage::Update()
             switch (view->m_page) {
             case PAGE_REGION:
                 switch (view->m_list.pos) {
-                case 0:
+                case ROW_USA:
                     view->m_choiceB = REGION_US;
                     break;
-                case 1:
+                case ROW_EUROPE:
                     view->m_choiceB = REGION_EU;
                     break;
-                case 2:
+                case ROW_ASIA:
                     view->m_choiceB = REGION_AS;
                     break;
                 }
@@ -120,13 +120,13 @@ void CB3RecordsSelectPage::Update()
                 break;
             case PAGE_KIND:
                 switch (view->m_list.pos) {
-                case 0:
+                case ROW_RACING:
                     view->m_choiceA = KIND_RACING;
                     break;
-                case 1:
+                case ROW_CRASH:
                     view->m_choiceA = KIND_CRASH;
                     break;
-                case 2:
+                case ROW_TEAM_CRUSH:
                     view->m_choiceA = KIND_TEAM_CRUSH;
                     break;
                 }

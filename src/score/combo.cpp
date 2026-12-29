@@ -119,7 +119,7 @@ extern int   g_burnoutLapPoints;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
 
 // The combo tables ScoreComboStep reads: messages (EAward) here, points in score.cpp. Two entries per kind of repeat
-// (CScoreCombo::m_kind), the first for one repeat and the second for more; kinds 0 and 1 are no repeats and empty. The second table
+// (EComboKind), the first for one repeat and the second for more; COMBOKIND_NONE and FIRST are no repeats and empty. The second table
 // is for a combo that began with a slam and has only slams.
 extern const unsigned char g_comboRepeatMsg[10] = { 0, 0, 0, 0, 101, 102, 102, 102, 103, 104 }; // 0x003A4AEC
 extern const unsigned char g_comboRepeatMsgSlam[10] = { 0, 0, 0, 0, 105, 107, 109, 110, 111, 112 }; // 0x003A4AF8
@@ -484,7 +484,7 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
         case TRAFFICTYPE_TRAM: msg = AWARD_UNDER_TRAM; break;
         case TRAFFICTYPE_MONORAIL: msg = AWARD_UNDER_MONORAIL; break;
         case TRAFFICTYPE_TRAILER: msg = AWARD_UNDER_TRAILER; break;
-        case 12: msg = AWARD_UNDER_RIVAL; break;     // not a traffic type: a racer's wreck
+        case ESCAPEKIND_RACER: msg = AWARD_UNDER_RIVAL; break;
         }
     }
     if (SESSION_MODE()->GetScoreModeFlags() & 1) {
@@ -572,8 +572,8 @@ int CScoreCombo::ComboVictim() const
 // One contact of the combo's racer with a rival, `victim`: `kind` is an EComboStep, `value` its points, `event` the level reached
 // by rubbing or grinding (else 0; a slam's -1 is not used).
 // While a combo runs (it ends 8 s after the last contact, ScoreComboUpdate), another contact more than a second after the count
-// last changed is a repeat: m_kind 2 on the same victim, 3 when that one has hit us since, 4 on another victim. It posts the repeat's
-// message and pays its points on top of `value`, to the victim too for m_kind 3. Trading paint or a nudge with another
+// last changed is a repeat (EComboKind: the same victim, one that has hit us since, or another). It posts the repeat's
+// message and pays its points on top of `value`, to the victim too for COMBOKIND_HIT_BACK. Trading paint or a nudge with another
 // victim begins a new combo instead.
 // Without a repeat it is the message of the contact itself: slams from the slam tables (own and victim), others from the
 // event table, where NUDGE! becomes BOOST NUDGE! while the attacker boosts and the victim has its own. The victim gets the points
@@ -586,8 +586,8 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
     if (combo->m_lastVictim != victim && (kind == COMBOSTEP_TRADE_PAINT || kind == COMBOSTEP_NUDGE))
         reset = true;
     unsigned msg, msg2;
-    if (combo->m_kind == 0 || reset) {
-        combo->m_kind = 1;
+    if (combo->m_kind == COMBOKIND_NONE || reset) {
+        combo->m_kind = COMBOKIND_FIRST;
         combo->m_count = 0;
         combo->m_slamCombo = kind == COMBOSTEP_SLAM;
         combo->m_lastTime = racer->progress.time;
@@ -595,17 +595,17 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
         if (kind != COMBOSTEP_SLAM)
             combo->m_slamCombo = reset;
         const float &last = combo->m_lastTime;      // ONLY-MATCHING: a reference, so that the sum below loads it first
-        int k;                                      // the m_kind of this contact, if it counts as a repeat
+        int repeatKind;                             // the m_kind of this contact, if it counts as a repeat
         if (combo->m_lastVictim == victim)
-            k = (combo->m_hitBy == victim && combo->m_hitByTime > combo->m_stepTime) ? 3 : 2;
+            repeatKind = (combo->m_hitBy == victim && combo->m_hitByTime > combo->m_stepTime) ? COMBOKIND_HIT_BACK : COMBOKIND_SAME_VICTIM;
         else
-            k = 4;
+            repeatKind = COMBOKIND_OTHER_VICTIM;
         if (racer->progress.time > last + kUnity) {
-            if (combo->m_kind == k) {
+            if (combo->m_kind == repeatKind) {
                 combo->m_count += 1;
                 combo->m_lastTime = racer->progress.time;
             } else {
-                combo->m_kind = k;
+                combo->m_kind = repeatKind;
                 combo->m_count = 1;
                 combo->m_lastTime = racer->progress.time;
             }
@@ -620,7 +620,7 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
             }
             if (msg)
                 PostAndPay(combo, combo->m_racer, msg, value + bonus);
-            if (k == 3)
+            if (repeatKind == COMBOKIND_HIT_BACK)
                 PostAndPay(&victim->progress.combo, victim, msg, bonus + value);
             if (msg)
                 goto done;

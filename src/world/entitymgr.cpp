@@ -731,12 +731,12 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
                 sec += index->m_numSections;
             sec %= index->m_numSections;
             for (short e = 0; e < counts[sec][t]; e++) {
-                if (lists[sec][t][e].state != 2)
+                if (lists[sec][t][e].state != PROPSTATE_GONE)
                     DrawCrashProp(&mats[lists[sec][t][e].matrix]);
             }
         }
         for (short e = 0; e < looseCount; e++) {
-            if (loose[e].type != t || loose[e].state == 2)
+            if (loose[e].type != t || loose[e].state == PROPSTATE_GONE)
                 continue;
             DrawCrashProp(&mats[loose[e].matrix]);
         }
@@ -841,18 +841,17 @@ void CMeshRenderer::RenderWater(float height, CMeshGroupList *list, CMeshGroupLi
 }
 
 // FUNCTION: 0x001ad350
-// Draws the garage's mesh groups of the lists that belong to `mode`, except those with shader type 2: 0 = before the car is drawn,
-// 1 and then 2 = after it (RenderFrontEndWorld).
+// Draws the garage's mesh groups of the lists that belong to `mode` (EGarageLists), except those with shader type 2.
 void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 {
     Render_Begin();
     int first, last;
     switch (mode) {
-    case 0:
+    case GARAGELISTS_BEFORE_CAR:
         first = 0;
         last = renderer->world->firstListMode1;
         break;
-    case 1:
+    case GARAGELISTS_AFTER_CAR:
         first = renderer->world->firstListMode1;
         last = renderer->world->firstListMode2;
         break;
@@ -1486,7 +1485,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         g_graphicsManager.m_feClearedFlag = false;
     }
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
-    DrawTrackMeshLists(&w->TrackRenderer(), 0);
+    DrawTrackMeshLists(&w->TrackRenderer(), GARAGELISTS_BEFORE_CAR);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
     BeginVehicleRendering((SModelDrawState *)g_modelDrawState);
@@ -1505,8 +1504,8 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     }
     EndVehicleRendering();
     g_effectsManager.ClearLists();
-    DrawTrackMeshLists(&w->TrackRenderer(), 1);
-    DrawTrackMeshLists(&w->TrackRenderer(), 2);
+    DrawTrackMeshLists(&w->TrackRenderer(), GARAGELISTS_AFTER_CAR);
+    DrawTrackMeshLists(&w->TrackRenderer(), GARAGELISTS_LAST);
     if (cursor >= 0)
         DrawCarShadow(&g_carShadowView, cursor);
     g_environment.SpawnSunFlare();

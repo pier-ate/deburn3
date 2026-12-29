@@ -56,7 +56,8 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
             ProcessLoadPageCardEvent(screen, SAVEEVENT_NO_DEVICE);
             break;
         case SAVEEVENT_DEVICE_READY:
-            // Only a screen that had no device starts to load (the game's tables 0x68C44 and 0x68C38).
+            // Only a screen that had no device starts to load (the game's tables 0x68C44 and 0x68C38). No code sets the
+            // states 3, 5 and 7.
             switch (g_screenMgr.m_myBurnoutProfileLoad.m_state) {
             case CB3MyBurnoutProfileLoadPage::STATE_SEARCH:
             case CB3MyBurnoutProfileLoadPage::STATE_CHOOSE_SLOT:
@@ -79,14 +80,15 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             break;
-        case 0x32:                   ProcessLoadPageCardEvent(screen, 0x32); break;
+        // The events that have only a number are never sent on the Xbox (gamemodes/savestate.h).
+        case SAVEEVENT_NOT_FORMATTED: ProcessLoadPageCardEvent(screen, SAVEEVENT_NOT_FORMATTED); break;
         case SAVEEVENT_ROOM:         ProcessLoadPageCardEvent(screen, SAVEEVENT_ROOM); break;
         case SAVEEVENT_NO_ROOM:      ProcessLoadPageCardEvent(screen, SAVEEVENT_NO_ROOM); break;
         case SAVEEVENT_LOAD_FAILED:  ProcessLoadPageCardEvent(screen, SAVEEVENT_LOAD_FAILED); break;
         case 0x37:                   ProcessLoadPageCardEvent(screen, 0x37); break;
         case SAVEEVENT_SLOTS_READ:   ProcessLoadPageCardEvent(screen, SAVEEVENT_SLOTS_READ); break;
         case 0x39:                   ProcessLoadPageCardEvent(screen, 0x39); break;
-        case 0x3A:                   ProcessLoadPageCardEvent(screen, 0x3A); break;
+        case SAVEEVENT_UNUSABLE_PROFILE: ProcessLoadPageCardEvent(screen, SAVEEVENT_UNUSABLE_PROFILE); break;
         case SAVEEVENT_DEVICE_ERROR: ProcessLoadPageCardEvent(screen, SAVEEVENT_DEVICE_ERROR); break;
         }
         break;

@@ -799,22 +799,22 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         titles[0] = g_textBank->strings[TEXT_RECORD_NAME];
         titles[2] = g_textBank->strings[TEXT_RECORD_CAR];
         switch (cur) {
-        case 0:
+        case RECORDTABLE_LAP_TIME:
             titles[1] = g_textBank->strings[TEXT_RECORD_TIME];
             timeFmt = true;
-            rec = base[0].rows;
+            rec = base[RECORDTABLE_LAP_TIME].rows;
             break;
-        case 1:
-            rec = base[1].rows;
+        case RECORDTABLE_TAKEDOWNS:
+            rec = base[RECORDTABLE_TAKEDOWNS].rows;
             titles[1] = g_textBank->strings[TEXT_RECORD_TAKEDOWNS];
             signedFmt = true;
             break;
-        case 2:
-            rec = base[2].rows;
+        case RECORDTABLE_DRIFT:
+            rec = base[RECORDTABLE_DRIFT].rows;
             titles[1] = g_textBank->strings[TEXT_RECORD_DISTANCE];
             break;
-        case 3:
-            rec = base[3].rows;
+        case RECORDTABLE_ONCOMING:
+            rec = base[RECORDTABLE_ONCOMING].rows;
             titles[1] = g_textBank->strings[TEXT_RECORD_DISTANCE];
             break;
         }

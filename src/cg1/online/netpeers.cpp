@@ -358,16 +358,16 @@ void CNetPlayer::SendMessages()
     int receiverId = id;
     unsigned gameId = PlayerSession(this)->m_gameId;
     for (i = 0; i < m_numMsgSlots; i++) {
-        CNetMsgHeader *m = m_sendSlots[i].msg;
-        if (m->flags & NETMSG_PENDING) {
-            if (!(m->flags & NETMSG_STALE)) {
-                m->senderId = localId;
+        CNetMsgHeader *waiting = m_sendSlots[i].msg;
+        if (waiting->flags & NETMSG_PENDING) {
+            if (!(waiting->flags & NETMSG_STALE)) {
+                waiting->senderId = localId;
                 m_sendSlots[i].msg->receiverId = receiverId;
                 {
                     // ONLY-MATCHING: the byte must be read before the message pointer
-                    unsigned char h = (unsigned char)gameId;
-                    CNetMsgHeader *q = *(CNetMsgHeader * MATCH_VOLATILE *)&m_sendSlots[i].msg;
-                    q->dest = h;
+                    unsigned char gameByte = (unsigned char)gameId;
+                    CNetMsgHeader *sent = *(CNetMsgHeader * MATCH_VOLATILE *)&m_sendSlots[i].msg;
+                    sent->dest = gameByte;
                 }
                 CNetMsgHeader *msg = m_sendSlots[i].msg;
                 int size = m_sendSlots[i].size;
@@ -385,19 +385,19 @@ void CNetPlayer::SendMessages()
     for (i = 0; i < 32; i++) {
         CNetSession *session = PlayerSession(this);
         if (NetPeerStampStale(i, session, id)) {
-            SNetOutEntry &e = session->m_out[i];
-            CNetMsgHeader *msg = e.msg;
-            int size = e.size;
+            SNetOutEntry &entry = session->m_out[i];
+            CNetMsgHeader *msg = entry.msg;
+            int size = entry.size;
             if (!(msg->flags & NETMSG_STALE))
                 MarkMsg(msg, size);
-            e.msg->flags |= NETMSG_PENDING;
-            SealMsg(e.msg, size);
-            ((CNetTransportRaw *)m_transport)->SendTo(e.msg, e.size, m_address, m_port);
+            entry.msg->flags |= NETMSG_PENDING;
+            SealMsg(entry.msg, size);
+            ((CNetTransportRaw *)m_transport)->SendTo(entry.msg, entry.size, m_address, m_port);
             char text[16];
             unsigned int addr = m_address;
-            SIpOctets o(addr);
-            _snprintf(text, 16, "%d.%d.%d.%d", o.a, o.b, o.c, o.d);
-            e.sentStamp = m_clock;
+            SIpOctets octets(addr);
+            _snprintf(text, 16, "%d.%d.%d.%d", octets.a, octets.b, octets.c, octets.d);
+            entry.sentStamp = m_clock;
         }
     }
 }

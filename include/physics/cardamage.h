@@ -239,6 +239,16 @@ struct SCarPartHit
     char          pad21[0x0F];
 };
 
+// SCarPartFx::hitKind: what the car hit (ImpactVehicleDeform 0x12FA40).
+enum EDamageCause
+{
+    DAMAGECAUSE_CAR     = 0,            // another car
+    DAMAGECAUSE_WORLD   = 1,            // the track, or a blast
+    DAMAGECAUSE_LANDING = 2,            // a hard landing on a wheel; it does nothing to a fragile car
+    DAMAGECAUSE_VIEWER  = 3,            // a test hit in the car viewer (app/carviewer.cpp)
+    DAMAGECAUSE_NONE    = 4             // no hit since the reset
+};
+
 struct SCarDamage;
 struct CCarEntity;                      // vehicle/carentity.h
 struct CDebugBox;                       // physics/physicsdebug.h
@@ -264,7 +274,7 @@ struct SCarPartFx
     int             weightClass;              // +0x038 EHitWeight (physics/partfx.h)
     int             ownSlotType;            // +0x03C ESlotType of this car, the one that is hit; 8 on reset;
                                              //        no reader found
-    int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 2 a hard landing on a wheel, 3 the car viewer; 4 on reset
+    int             hitKind;              // +0x040 EDamageCause
     unsigned char   wreckOnWall;        // +0x044 a racer's wreck touches the world, wall or ground (0x110AF0); no reader found
     unsigned char   hullRefitted;       // +0x045 the hull has been fitted to the dented body (0x12E4D0); no reader found
     unsigned char   fragile;            // +0x046 hits count one and a half times, hard landings not at all; no place that sets it was found

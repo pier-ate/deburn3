@@ -115,7 +115,7 @@ void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
 void Set2DTextureAddress(int index);
 void Set2DTextureFilter(int index);
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
-extern int            g_2dScissorMode;                // 0x004A1B60: 0 = no scissor rectangle, 1 = one is set, 2 = nothing of it is on the screen, so nothing is drawn
+extern int            g_2dScissorMode;                // 0x004A1B60, E2DScissorMode
 void Flush2D();
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 void Flush2D();
@@ -316,34 +316,34 @@ void Set2DRenderStates()
         g_stageStateCount[0]++;
     }
     g_stageStateValue[D3DTSS_ALPHAARG2 * 4] = D3DTA_TEXTURE;
-    int v0 = g_2dSourceBlends[g_2dMode];
+    int sourceBlend = g_2dSourceBlends[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
         g_rsList[g_rsCount] = D3DRS_SRCBLEND;
         g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[D3DRS_SRCBLEND] = v0;
-    int v1 = g_2dTargetBlends[g_2dMode];
+    g_rsValueTab[D3DRS_SRCBLEND] = sourceBlend;
+    int targetBlend = g_2dTargetBlends[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
         g_rsList[g_rsCount] = D3DRS_DESTBLEND;
         g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[D3DRS_DESTBLEND] = v1;
-    int v2 = g_2dBlendOps[g_2dMode];
+    g_rsValueTab[D3DRS_DESTBLEND] = targetBlend;
+    int blendOp = g_2dBlendOps[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
         g_rsList[g_rsCount] = D3DRS_BLENDOP;
         g_rsQueuedTab[D3DRS_BLENDOP] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[D3DRS_BLENDOP] = v2;
-    int v3 = g_2dColourMasks[g_2dMode];
+    g_rsValueTab[D3DRS_BLENDOP] = blendOp;
+    int colourMask = g_2dColourMasks[g_2dMode];
     if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
         g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
         g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[D3DRS_COLORWRITEENABLE] = v3;
+    g_rsValueTab[D3DRS_COLORWRITEENABLE] = colourMask;
     if (!g_rsQueuedTab[D3DRS_ALPHABLENDENABLE]) {
         g_rsList[g_rsCount] = D3DRS_ALPHABLENDENABLE;
         g_rsQueuedTab[D3DRS_ALPHABLENDENABLE] = 1;
@@ -356,33 +356,33 @@ void Set2DRenderStates()
         g_rsCount++;
     }
     g_rsValueTab[D3DRS_ALPHATESTENABLE] = 0;
-    int a = g_2dAddressUTable[g_2dTextureAddress];
+    int addressU = g_2dAddressUTable[g_2dTextureAddress];
     if (!g_stageStateQueued[D3DTSS_ADDRESSU * 4]) {
         g_stageStateQueued[D3DTSS_ADDRESSU * 4] = 1;
         g_stageStateList[g_stageStateCount[0] * 4] = D3DTSS_ADDRESSU;
         g_stageStateCount[0]++;
     }
-    g_stageStateValue[D3DTSS_ADDRESSU * 4] = a;
-    int a1 = g_2dAddressVTable[g_2dTextureAddress];
+    g_stageStateValue[D3DTSS_ADDRESSU * 4] = addressU;
+    int addressV = g_2dAddressVTable[g_2dTextureAddress];
     if (!g_stageStateQueued[D3DTSS_ADDRESSV * 4]) {
         g_stageStateQueued[D3DTSS_ADDRESSV * 4] = 1;
         g_stageStateList[g_stageStateCount[0] * 4] = D3DTSS_ADDRESSV;
         g_stageStateCount[0]++;
     }
-    g_stageStateValue[D3DTSS_ADDRESSV * 4] = a1;
-    int b = g_2dFilterTable[g_2dTextureFilter];
+    g_stageStateValue[D3DTSS_ADDRESSV * 4] = addressV;
+    int filter = g_2dFilterTable[g_2dTextureFilter];
     if (!g_stageStateQueued[D3DTSS_MAGFILTER * 4]) {
         g_stageStateQueued[D3DTSS_MAGFILTER * 4] = 1;
         g_stageStateList[g_stageStateCount[0] * 4] = D3DTSS_MAGFILTER;
         g_stageStateCount[0]++;
     }
-    g_stageStateValue[D3DTSS_MAGFILTER * 4] = b;
+    g_stageStateValue[D3DTSS_MAGFILTER * 4] = filter;
     if (!g_stageStateQueued[D3DTSS_MINFILTER * 4]) {
         g_stageStateQueued[D3DTSS_MINFILTER * 4] = 1;
         g_stageStateList[g_stageStateCount[0] * 4] = D3DTSS_MINFILTER;
         g_stageStateCount[0]++;
     }
-    g_stageStateValue[D3DTSS_MINFILTER * 4] = b;
+    g_stageStateValue[D3DTSS_MINFILTER * 4] = filter;
     if (!g_stageStateQueued[D3DTSS_MIPFILTER * 4]) {
         g_stageStateQueued[D3DTSS_MIPFILTER * 4] = 1;
         g_stageStateList[g_stageStateCount[0] * 4] = D3DTSS_MIPFILTER;
@@ -567,7 +567,7 @@ void Begin2D()
     g_2dTextureFilter = 0;
     g_2dTextureAddress = 1;
     g_2dZTest = false;
-    g_2dScissorMode = 0;
+    g_2dScissorMode = SCISSORMODE_OFF;
     D3DSurface *target;
     D3DDevice_GetRenderTarget(&target);
     D3DSURFACE_DESC desc;
@@ -609,7 +609,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
-    if (g_2dScissorMode != 2) {
+    if (g_2dScissorMode != SCISSORMODE_NOTHING) {
         unsigned argb = Pack2DColour((const CVec4 *)colour);
         Set2DPrimitive(0);
         // The room is computed once, so every later pass flushes first. A do-while, as in the game: with
@@ -656,7 +656,7 @@ void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rect
     const CVec2 *org = origin;
     const CVec2 *rects_1 = rects;
     const CVec2 *rects_0 = rects_1;
-    if (g_2dScissorMode != 2) {
+    if (g_2dScissorMode != SCISSORMODE_NOTHING) {
         unsigned argb = Pack2DColour(colour);
         Set2DPrimitive(1);
         int n = MinU(count, (256 - g_2dBatchCount) >> 2);
@@ -694,7 +694,7 @@ void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rect
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
     // No CONV_STACK here: it would change every caller (0x1C2210).
-    if (g_2dScissorMode == 2)
+    if (g_2dScissorMode == SCISSORMODE_NOTHING)
         return;
     unsigned argb = Pack2DColour(colour);
     Set2DPrimitive(2);
@@ -751,7 +751,7 @@ static __forceinline unsigned Pack2DColourInline(const CVec4 *c)
 // primitive 3 and with uvs. The parameter order must stay.
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs, const CVec4 *colours)
 {
-    if (g_2dScissorMode != 2) {
+    if (g_2dScissorMode != SCISSORMODE_NOTHING) {
         Set2DPrimitive(3);
         if (g_2dBatchCount > 0) {
             if (g_2dBatchCount > 0xFB) {
@@ -802,7 +802,7 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
 {
     // no CONV_STACK(origin), as in Draw2DFlatRects
     CONV_STACK(count);
-    if (g_2dScissorMode == 2)
+    if (g_2dScissorMode == SCISSORMODE_NOTHING)
         return;
     unsigned argb = Pack2DColour(colour);
     Set2DPrimitive(4);
@@ -849,7 +849,7 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
 // reads of g_2dBatchCount must stay.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
-    if (g_2dScissorMode == 2)
+    if (g_2dScissorMode == SCISSORMODE_NOTHING)
         return;
     Set2DPrimitive(5);
     unsigned used = g_2dBatchCount;
@@ -896,7 +896,7 @@ void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const C
     CONV_STACK(pts);                    // none for origin: it would change DrawBoostBarShatter 0x48C00
     CONV_STACK(uvs);
     int remaining = tris * 3;
-    if (g_2dScissorMode == 2)
+    if (g_2dScissorMode == SCISSORMODE_NOTHING)
         return;
     unsigned argb = Pack2DColour(colour);
     Set2DPrimitive(6);
@@ -934,34 +934,34 @@ void Set2DMode(int mode)
     if (mode != g_2dMode) {
         if (g_2dBatchCount > 0)
             Flush2D();
-        int v0 = g_2dSourceBlends[mode];
+        int sourceBlend = g_2dSourceBlends[mode];
         if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
             g_rsList[g_rsCount] = D3DRS_SRCBLEND;
             g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[D3DRS_SRCBLEND] = v0;
-        int v1 = g_2dTargetBlends[mode];
+        g_rsValueTab[D3DRS_SRCBLEND] = sourceBlend;
+        int targetBlend = g_2dTargetBlends[mode];
         if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
             g_rsList[g_rsCount] = D3DRS_DESTBLEND;
             g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[D3DRS_DESTBLEND] = v1;
-        int v2 = g_2dBlendOps[mode];
+        g_rsValueTab[D3DRS_DESTBLEND] = targetBlend;
+        int blendOp = g_2dBlendOps[mode];
         if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
             g_rsList[g_rsCount] = D3DRS_BLENDOP;
             g_rsQueuedTab[D3DRS_BLENDOP] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[D3DRS_BLENDOP] = v2;
-        int v3 = g_2dColourMasks[mode];
+        g_rsValueTab[D3DRS_BLENDOP] = blendOp;
+        int colourMask = g_2dColourMasks[mode];
         if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
             g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
             g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[D3DRS_COLORWRITEENABLE] = v3;
+        g_rsValueTab[D3DRS_COLORWRITEENABLE] = colourMask;
 
         g_2dMode = mode;
     }
@@ -1017,7 +1017,7 @@ void Set2DTextureAddress(int index)
 }
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
-// off-screen rectangle disables drawing (mode 2).
+// off-screen rectangle disables drawing (SCISSORMODE_NOTHING).
 // FUNCTION: 0x001c8510
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
@@ -1049,15 +1049,15 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
             r.y1 = g_2dViewport.Y + top;
             r.y2 = g_2dViewport.Y + bottom;
             D3DDevice_SetScissors(1, FALSE, &r);
-            g_2dScissorMode = 1;
+            g_2dScissorMode = SCISSORMODE_SET;
             return;
         }
-        g_2dScissorMode = 2;
+        g_2dScissorMode = SCISSORMODE_NOTHING;
         D3DDevice_SetScissors(0, FALSE, NULL);
         return;
     }
     D3DDevice_SetScissors(0, FALSE, NULL);
-    g_2dScissorMode = 2;
+    g_2dScissorMode = SCISSORMODE_NOTHING;
 }
 
 // ==== data this file owns (values and order from the XBE) ====

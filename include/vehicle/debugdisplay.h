@@ -41,6 +41,16 @@ struct CDebugHullEntry
     char           pad45[0x70 - 0x45];
 };
 
+// CDebugDisplay::trackColourMode: which of the track's triangles are shown. The names are the game's (g_collisionFilterNames in
+// vehicle/entitytable.cpp: "Driving Collision Only" ..).
+enum ETrackFilter
+{
+    TRACKFILTER_ALL      = 0,
+    TRACKFILTER_DRIVING  = 1,           // what a driving car hits (PlayerContactCallback)
+    TRACKFILTER_CRASHING = 2,           // what a wreck hits (CollectSurfaceCallback)
+    TRACKFILTER_CAMERA   = 3            // what stops the crash cameras (FlowKindCallback)
+};
+
 // Which overlays are on, and what they have collected to draw this frame. For the members without a name no reader was found,
 // except for looseHitWorldAsBoxes and looseHitEachOtherAsBoxes.
 struct CDebugDisplay
@@ -65,7 +75,7 @@ struct CDebugDisplay
     bool            b11;                // +0x11
     bool            looseHitWorldAsBoxes;                // +0x12 always true: loose parts and props hit the world as boxes (BodyContactStep)
     bool            looseHitEachOtherAsBoxes;                // +0x13 always true: ... and each other as boxes, not hulls (entitytable.cpp)
-    int             trackColourMode;                // +0x14 how StreamDebugCallbackLines colours the track, and what it leaves out (0..3)
+    int             trackColourMode;                // +0x14 ETrackFilter: what StreamDebugCallbackLines leaves out
     float           f18;                // +0x18 (reset to 1.5)
     float           f1C;                // +0x1C (reset to 0.3)
     int             i20;                // +0x20

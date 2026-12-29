@@ -36,7 +36,7 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {
     CONV_STACK(dt);
     static SGravity gravity;
-    static int  g_sparkKinds[3] = { 0x17, 0x18, 0x19 };     // 0x0041A560 (.data)
+    static int  g_sparkKinds[3] = { PARTICLE_SPARK_1, PARTICLE_SPARK_2, PARTICLE_SPARK_3 };   // 0x0041A560 (.data)
     static char g_sparkFlags[3];                            // 0x007547E0: the fraction each kind carries to the next step
     CVec2 uv(0.0f, 1.0f);
     SSparkParticle *p = sparks;

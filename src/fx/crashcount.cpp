@@ -265,12 +265,13 @@ int MultiplierKind(const CB3CrashScore *state, unsigned char pickups, unsigned c
     return (pickups & 2) == 2 ? PICKUP_MULTIPLIER_1 : 9;
 }
 
-// The sum of the two amounts, multiplied: mode 4 by four, 2 by two, -2 by a half. m_override replaces the result unless it is -1.
+// The sum of the two amounts, multiplied: by four, by two, or for -2 by a half; any other multiplier changes nothing. m_override
+// replaces the result unless it is -1.
 // FUNCTION: 0x0017dca0
-int CrashScoreScale(int b, int a, int mode)
+int CrashScoreScale(int b, int a, int multiplier)
 {
     int r = a + b;
-    switch (mode) {
+    switch (multiplier) {
     case 4:
         r = (int)((float)r * krBonusFourfold);
         break;

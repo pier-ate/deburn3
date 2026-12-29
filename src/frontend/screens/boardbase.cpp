@@ -72,8 +72,8 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
         m_buttons = mask;
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        m_canGoBack = (mask & 0x419E9003) != 0;
-        m_canAccept = (mask & 0x000001C00020681Cui64) != 0;
+        m_canGoBack = (mask & HINTS_ON_B) != 0;
+        m_canAccept = (mask & HINTS_ON_A) != 0;
         g_widgetMgr.m_prompts.Prepare(mask, PADARROW_UP_DOWN);
     }
 }

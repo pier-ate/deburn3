@@ -84,6 +84,14 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
 
 void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs);   // 0x001C81C0 (tris=EAX, colour=ECX)
 
+// g_2dScissorMode (cg1/render2d/batch2d.cpp), what Set2DScissor made of its rectangle.
+enum E2DScissorMode
+{
+    SCISSORMODE_OFF     = 0,
+    SCISSORMODE_SET     = 1,            // only what lies in the rectangle is drawn
+    SCISSORMODE_NOTHING = 2             // no part of it is on the screen, so nothing is drawn
+};
+
 void Set2DMode(int mode);                                          // 0x001C82E0 (mode=ESI)
 
 // 0x001C7960 (points=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.

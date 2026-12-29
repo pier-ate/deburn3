@@ -261,7 +261,8 @@ bool CNetSession::IsClockStable()
 }
 
 // FUNCTION: 0x000fe760
-// Text id for the kind of a login error (CXNetLink::m_errorKind). Nothing in the Xbox version sets the kind to anything but 0.
+// Text id for the kind of a login error (CXNetLink::m_errorKind). Nothing in the Xbox version sets the kind to anything but 0, and
+// most of the texts are only "ERROR": what the others mean is not known.
 int LobbyLoginErrorTextId(int kind)
 {
     switch (kind) {
@@ -541,7 +542,7 @@ int LobbyErrorTextIdLow(int code)
 int FriendsErrorTextId(int code)
 {
     switch (code) {
-    case 0:
+    case ONLINEERROR_NONE:
         return TEXT_ASK_RECONNECT;
     case 1:
         return TEXT_ASK_RECONNECT;
@@ -565,7 +566,7 @@ int FriendsErrorTextId(int code)
         return TEXT_ASK_RECONNECT;
     case 16:
         return TEXT_ASK_RECONNECT;
-    case 17:
+    case ONLINEERROR_UNKNOWN:
         return TEXT_ASK_RECONNECT;
     }
     return TEXT_ASK_RECONNECT;

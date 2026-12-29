@@ -297,22 +297,22 @@ void CB3CrashAnalyser::ApplyContacts()
 }
 
 // FUNCTION: 0x00164480
-// Distance of the point c - d from the segment direction b - a: *outDist is the squared distance to
-// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate). For two cars with the velocities
-// a and b at the places c and d: how close they come (squared) and in how many seconds.
-void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d)
+// How close two cars come to each other if both keep their velocity: *outDist is the square of that distance, *outT in how many
+// seconds (-1 when they go the same way at the same speed). In other words, the distance of the point posA - posB from the line along
+// velB - velA, and the position along it.
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *velA, const CVec4 *posA, const CVec4 *velB, const CVec4 *posB)
 {
-    CVec4 dir = Vec4Sub(*b, *a);
-    CVec4 e;
-    e = Vec4Sub(*c, *d);
+    CVec4 dir = Vec4Sub(*velB, *velA);
+    CVec4 apart;
+    apart = Vec4Sub(*posA, *posB);
     if (LengthSq(dir) < kVec4ZeroLenSq) {
-        *outDist = LengthSq(e);
+        *outDist = LengthSq(apart);
         *outT = -1.0f;
         return;
     }
     float len = dir.NormaliseLength();
-    float t = dir.Dot(e);
-    float lengthSq = LengthSq(e);
+    float t = dir.Dot(apart);
+    float lengthSq = LengthSq(apart);
     *outDist = lengthSq - t * t;
     *outT = t / len;
 }
@@ -648,31 +648,31 @@ float CFlowRay::Reach(const void *dir, const void *pos)
 {
     float total = 0.0f;
     for (int i = 0; i < g_flowSlotCount; i++) {
-        const CB3CrashPickup *s = &g_flowSlots[i];
-        if (!s->m_taken) {
-            const CB3CrashModePickupStruct *e = s->m_rec;
+        const CB3CrashPickup *pickup = &g_flowSlots[i];
+        if (!pickup->m_taken) {
+            const CB3CrashModePickupStruct *rec = pickup->m_rec;
             CVec4 v[2];                         // from the origin; from the nearest point on the ray
-            CVec4 pickupPos = e->m_pos;
+            CVec4 pickupPos = rec->m_pos;
             v[0] = Vec4Sub(pickupPos, m_origin);
             float t = v[0].Dot(*(const CVec4 *)dir);
             if (t > 0.0f) {
-                CVec4 pickupPos2 = e->m_pos;
+                CVec4 pickupPos2 = rec->m_pos;
                 CVec4 fromCar = Vec4Sub(pickupPos2, *(const CVec4 *)pos);
-                float f = 1.0f - fromCar.Dot(fromCar) * krReachRayOverLengthSq;
-                if (f > 0.0f) {
+                float nearCar = 1.0f - fromCar.Dot(fromCar) * krReachRayOverLengthSq;
+                if (nearCar > 0.0f) {
                     v[1] = Vec4Sub(v[0], *(const CVec4 *)dir * t);
-                    float g = 1.0f - v[1].Dot(v[1]) * krRayFlowReachOneOverWidthSq;
-                    if (g > 0.0f) {
-                        float w = 0.0f;
-                        switch (e->m_kind) {
-                        case PICKUP_MULTIPLIER_2: w = 50000.0f; break;
-                        case PICKUP_MULTIPLIER_1: w = 25000.0f; break;
-                        case PICKUP_CRASHBREAKER: w = k10000; break;
-                        case PICKUP_CASH_3: w = k5000; break;
-                        case PICKUP_CASH_2: w = 2000.0f; break;
-                        case PICKUP_CASH_1: w = 1000.0f; break;
+                    float nearRay = 1.0f - v[1].Dot(v[1]) * krRayFlowReachOneOverWidthSq;
+                    if (nearRay > 0.0f) {
+                        float weight = 0.0f;
+                        switch (rec->m_kind) {
+                        case PICKUP_MULTIPLIER_2: weight = 50000.0f; break;
+                        case PICKUP_MULTIPLIER_1: weight = 25000.0f; break;
+                        case PICKUP_CRASHBREAKER: weight = k10000; break;
+                        case PICKUP_CASH_3: weight = k5000; break;
+                        case PICKUP_CASH_2: weight = 2000.0f; break;
+                        case PICKUP_CASH_1: weight = 1000.0f; break;
                         }
-                        total = w * g * f + total;
+                        total = weight * nearRay * nearCar + total;
                     }
                 }
             }

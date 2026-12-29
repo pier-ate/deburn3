@@ -120,7 +120,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
         case CAMEVENT_INTRO:
             sm->SetState(CAMSTATE_INTRO, b);
             return;
-        case 0x19:                      // the tally of a crash event begins (resulttally.cpp): a still view of the largest group of wrecks
+        case CAMEVENT_TALLY:            // a still view of the largest group of wrecks
             ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
             return;
         case CAMEVENT_CRASHBREAKER:

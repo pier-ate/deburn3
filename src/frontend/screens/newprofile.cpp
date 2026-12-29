@@ -526,12 +526,12 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
             ShowSaveSlotChoice();
             state = CNewPage::STATE_CHOOSE_SLOT;
             break;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             state = CNewPage::STATE_CHOOSE_SLOT;
             ShowSaveSlotChoice();
             break;
         case SAVEEVENT_LOAD_FAILED:
-        case 0x37:
+        case 0x37:                      // this and 0x39 have no known meaning (gamemodes/savestate.h)
         case SAVEEVENT_SLOTS_READ:
         case 0x39:
             state = CNewPage::STATE_CHOOSE_SLOT;
@@ -550,13 +550,13 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
             g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             break;
         }
-        case 0x3A:
+        case SAVEEVENT_UNUSABLE_PROFILE:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            if (state == 0x12)
+            if (state == 0x12)          // never, as in FeProfileMenuSetup
                 g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
             else
                 g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
@@ -581,7 +581,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
     case CNewPage::STATE_NO_DEVICE:
         switch (event) {
         case SAVEEVENT_DEVICE_READY:
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             mode = 0;                   // STATE_SEARCH and MESSAGE_LOADING
             state = mode;
             FeProfileMenuSetup(mode, screen);
@@ -601,7 +601,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
             FeProfileMenuSetup(mode, screen);
             break;
         }
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             state = CNewPage::STATE_ASK_FORMAT;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();

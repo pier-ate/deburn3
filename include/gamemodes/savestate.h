@@ -26,39 +26,48 @@ extern CStateMachine g_memCardMaster;        // 0x003F9BA0
 #define MCSTATE_SLAVE_SAVING            0x93D12267C53B0B63ui64
 #define MCSTATE_SLAVE_LOADING           0x93D122679C8FCA23ui64
 
-// What a state of the slave reports to the master (Notify's first argument). 2 passes on the device's error 3, probably "not
-// formatted", since the menus answer with the question whether to format; 3 passes on error 2, and nobody listens to it. The Xbox's
-// save device never has these two errors. Nobody sends 7, 8, 9, 0xB, 0x11 and 0x12.
+// What a state of the slave reports to the master (Notify's first argument). NOT_FORMATTED passes on the device's error
+// SAVEERR_NOT_FORMATTED; 3 passes on error 2, and nobody listens to it. The Xbox's save device never has these two errors. Nobody sends
+// NO_ROOM, ROOM, 9, SAVE_NOT_FORMATTED, 0x11 and UNUSABLE_PROFILE: these names say what the master tells the menus then
+// (gamemodes/saveflow.cpp). 9 and 0x11 have none: 9 is answered like UNUSABLE_PROFILE, and 0x11 with the event 0x39.
 enum
 {
     SAVEFLOW_DEVICE_READY   = 0,
     SAVEFLOW_NO_DEVICE      = 1,
+    SAVEFLOW_NOT_FORMATTED  = 2,        // probably, see SAVEEVENT_NOT_FORMATTED
     SAVEFLOW_DEVICE_ERROR   = 4,
     SAVEFLOW_SLOTS_CHECKED  = 5,        // the files of the three slots were looked for
     SAVEFLOW_CHECK_FAILED   = 6,
+    SAVEFLOW_NO_ROOM        = 7,
+    SAVEFLOW_ROOM           = 8,
     SAVEFLOW_SAVE_FAILED    = 0xA,
+    SAVEFLOW_SAVE_NOT_FORMATTED = 0xB,  // probably, as NOT_FORMATTED but from the saving
     SAVEFLOW_SAVED          = 0xC,
     SAVEFLOW_FAILED = 0xD,              // formatting
     SAVEFLOW_DONE   = 0xE,
     SAVEFLOW_LOAD_FAILED    = 0xF,
-    SAVEFLOW_SLOTS_READ     = 0x10
+    SAVEFLOW_SLOTS_READ     = 0x10,
+    SAVEFLOW_UNUSABLE_PROFILE = 0x12
 };
 enum { SAVESTATE_FORMATTING = 9 };      // probably: the formatting state waits while Poll() says so. The Xbox's save device never does
 
 // What the save flow tells the menus (NotifyMenuFlow in game/memorymanager.cpp); the menu states get it as a screen's result.
-// 0x32, 0x37, 0x39 and 0x3A have no name, because on the Xbox nothing causes them. 0x32 is probably "not formatted": the pages for a new
-// profile and for saving then ask whether to format.
+// On the Xbox nothing causes 0x32, 0x37, 0x39 and 0x3A. 0x32 is probably "not formatted": when it comes during a save, the pages for a new
+// profile and for saving ask whether to format. With 0x3A the pages show the text TEXT_UNUSABLE_PROFILE. 0x37 and 0x39 have no name:
+// most pages take them like SLOTS_READ.
 enum ESaveEvent
 {
     SAVEEVENT_ROOM          = 0x2E,     // there is room for a save, or three saves exist already; also when the check itself failed
     SAVEEVENT_NO_ROOM       = 0x2F,
     SAVEEVENT_DEVICE_READY  = 0x30,
     SAVEEVENT_NO_DEVICE     = 0x31,
+    SAVEEVENT_NOT_FORMATTED = 0x32,     // probably, see above
     SAVEEVENT_DEVICE_ERROR  = 0x33,
     SAVEEVENT_SAVE_FAILED   = 0x34,
     SAVEEVENT_SAVED         = 0x35,
     SAVEEVENT_LOAD_FAILED   = 0x36,
     SAVEEVENT_SLOTS_READ    = 0x38,     // the three slots were read
+    SAVEEVENT_UNUSABLE_PROFILE = 0x3A,
     SAVEEVENT_FORMAT_FAILED = 0x3B,
     SAVEEVENT_FORMATTED     = 0x3C
 };

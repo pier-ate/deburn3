@@ -179,24 +179,24 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 // The inline_depth(0) around it and the cross products written out must stay.
 void CMatrix::Orthonormalise()
 {
-    // Must stay: `d` first holds the lengths and later the dot products, each row pointer is taken behind the
-    // NormaliseLength before it, the tests read `0.0f < l`, and the choice is made with nested if/else.
+    // Must stay: `sizes` first holds the lengths and later the dot products, each row pointer is taken behind the
+    // NormaliseLength before it, the tests read `0.0f < length`, and the choice is made with nested if/else.
     CVec4 *r0 = &row[0];
-    CVec4 d;
-    d.x = r0->NormaliseLength();
+    CVec4 sizes;
+    sizes.x = r0->NormaliseLength();
     CVec4 *r1 = &row[1];
-    d.y = r1->NormaliseLength();
+    sizes.y = r1->NormaliseLength();
     CVec4 *r2 = &row[2];
-    float l2 = r2->NormaliseLength();
-    if (0.0f < d.x) {
-        if (0.0f < d.y) {
-            if (l2 > 0.0f) {
-                d.x = r1->Dot(*r2);
-                d.y = r2->Dot(*r0);
-                d.z = r0->Dot(*r1);
-                d.v = AbsVec(d).v;
-                if (d.y > d.x) {
-                    if (d.z > d.x) {
+    float length2 = r2->NormaliseLength();
+    if (0.0f < sizes.x) {
+        if (0.0f < sizes.y) {
+            if (length2 > 0.0f) {
+                sizes.x = r1->Dot(*r2);
+                sizes.y = r2->Dot(*r0);
+                sizes.z = r0->Dot(*r1);
+                sizes.v = AbsVec(sizes).v;
+                if (sizes.y > sizes.x) {
+                    if (sizes.z > sizes.x) {
                         *r0 = Vec4Cross(*r1, *r2);
                         r0->Normalise();
                         *r2 = Vec4Cross(*r0, *r1);
@@ -208,7 +208,7 @@ void CMatrix::Orthonormalise()
                         r1->Normalise();
                     }
                 } else {
-                    if (d.z > d.y) {
+                    if (sizes.z > sizes.y) {
                         *r1 = Vec4Cross(*r2, *r0);
                         r1->Normalise();
                         *r0 = Vec4Cross(*r1, *r2);
@@ -277,15 +277,15 @@ void MatrixToQuatAxis(CVec4 *out, const float *m)
 // translation times the transposed (I - rotation), probably meant as a point on the axis; its caller doesn't use it.
 void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
 {
-    CVec4 v;
+    CVec4 antisym;
     float trace = m->row[2].z + m->row[1].y + m->row[0].x - 1.0f;
-    v.x = m->row[1].z - m->row[2].y;
-    v.y = m->row[2].x - m->row[0].z;
-    v.z = m->row[0].y - m->row[1].x;
-    float len = v.Length();
+    antisym.x = m->row[1].z - m->row[2].y;
+    antisym.y = m->row[2].x - m->row[0].z;
+    antisym.z = m->row[0].y - m->row[1].x;
+    float len = antisym.Length();
     if (len > 0.0f) {
-        CVec4 tmp0 = v;
-        *axis = v * (1.0f / len);
+        CVec4 tmp0 = antisym;
+        *axis = antisym * (1.0f / len);
     } else
         axis->v = _mm_setzero_ps();
     *angle = ATan2(len, trace) * 57.2957764f;   // the last bit differs from RAD_TO_DEG (0x3B1C28)
@@ -293,19 +293,19 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
         if (len <= kHundredth && trace <= 0.0f)
             MatrixToQuatAxis(axis, (const float *)m);
     }
-    CMatrix t;
-    CVec4 d0 = Vec4Sub(g_vecX, m->row[0]);
-    CVec4 d1 = Vec4Sub(g_vecY, m->row[1]);
-    CVec4 d2 = Vec4Sub(g_vecZ, m->row[2]);
-    t.row[0] = d0;
-    t.row[1] = d1;
-    t.row[2] = d2;
-    t.row[3] = g_vecOrigin;
-    InvertRigid(&t);
-    *pos = t.row[3];
-    *pos += t.row[0] * m->row[3].x;
-    *pos += t.row[1] * m->row[3].y;
-    *pos += t.row[2] * m->row[3].z;
+    CMatrix rest;                       // I - rotation, then transposed
+    CVec4 restX = Vec4Sub(g_vecX, m->row[0]);
+    CVec4 restY = Vec4Sub(g_vecY, m->row[1]);
+    CVec4 restZ = Vec4Sub(g_vecZ, m->row[2]);
+    rest.row[0] = restX;
+    rest.row[1] = restY;
+    rest.row[2] = restZ;
+    rest.row[3] = g_vecOrigin;
+    InvertRigid(&rest);
+    *pos = rest.row[3];
+    *pos += rest.row[0] * m->row[3].x;
+    *pos += rest.row[1] * m->row[3].y;
+    *pos += rest.row[2] * m->row[3].z;
 }
 
 // ONLY-MATCHING: the game calls the small vector and matrix functions here instead of expanding them.
@@ -369,8 +369,8 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         r.row[2].Normalise();
     } else {
         aPos.v = a.row[3].v;
-        CVec4 b3;
-        b3.v = b.row[3].v;
+        CVec4 bPos;
+        bPos.v = b.row[3].v;
         r.row[0].v = a.row[0].v;
         r.row[1].v = a.row[1].v;
         r.row[2].v = a.row[2].v;
@@ -394,7 +394,7 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         r.row[0].v = prod.row[0].v;
         r.row[1].v = prod.row[1].v;
         r.row[2].v = prod.row[2].v;
-        r.row[3].v = _mm_sub_ps(b3.v, aPos.v);
+        r.row[3].v = _mm_sub_ps(bPos.v, aPos.v);
         r.row[3] *= t;
         r.row[3].v = _mm_add_ps(r.row[3].v, aPos.v);
     }

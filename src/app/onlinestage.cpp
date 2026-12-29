@@ -74,10 +74,11 @@ void CB3OnlineStage::Construct()
 }
 
 // FUNCTION: 0x0001a930 ?Prepare@CB3OnlineStage@@UAE_NXZ
-// Sets an online race up, all steps in one call (after Release it begins again; 3 to 5 have nothing to do, 7 to 23 only the end part): link the other players to
-// their cars, sort all by id, tell the friends that the player is in a race, start to match the consoles' clocks, then what
-// CB3OnePlayerStage::Prepare does. False for the first two frames, as there. After the race the menus begin with the autosave.
-// g_player1LastInputTime: when the player last pressed something. The `started` flag, the empty steps and the `goto` must stay.
+// Sets an online race up, all steps in one call (after Release it begins again; 3 to 5 have nothing to do, STEP_VIEW to 23 only the
+// end part): link the other players to their cars, sort all by id, tell the friends that the player is in a race, start to match the
+// consoles' clocks, then what CB3OnePlayerStage::Prepare does. False for the first two frames, as there. After the
+// race the menus begin with the autosave. g_player1LastInputTime: when the player last pressed something.
+// The `started` flag, the empty steps and the `goto` must stay.
 bool CB3OnlineStage::Prepare()
 {
     bool started = false;
@@ -116,9 +117,9 @@ bool CB3OnlineStage::Prepare()
             }
         }
         g_netSession.SortPlayerIds();
-        step = 2;
+        step = STEP_CLEAR;
     }
-    case 2:
+    case STEP_CLEAR:
         m_1c8 = 0;
         step = 3;
     case 3:
@@ -126,21 +127,21 @@ bool CB3OnlineStage::Prepare()
     case 4:
         step = 5;
     case 5:
-        step = 6;
-    case 6:
+        step = STEP_TELL_FRIENDS;
+    case STEP_TELL_FRIENDS:
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i])
                 g_netSession.m_players[i]->m_inGame = 1;
         }
         if (g_buddyClient.m_state != BUDDYSTATE_HIDDEN) {
-            g_buddyClient.m_state = (EBuddyState)5;     // in a race (BuddyApiPresence)
+            g_buddyClient.m_state = BUDDYSTATE_IN_RACE;
             BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-            BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_hasHeadset, g_buddyClient.m_statusSameGame, 0);
+            BuddyApiPresence(g_buddyClient.m_ref, BUDDYSTATE_IN_RACE, g_buddyClient.m_hasHeadset, g_buddyClient.m_statusSameGame, 0);
         }
-        step = 7;
+        step = STEP_VIEW;
         g_sessionClock = 0.0f;
         goto dflt;
-    case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
+    case STEP_VIEW: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
     case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23:
         goto dflt;
     default:

@@ -98,7 +98,7 @@ public:
     int               m_ids[20];                    // +0x18CC the lobby's rooms
     int               m_roomIndex;                       // +0x191C the id being tried (Update)
     int               m_count;                      // +0x1920 sessions found
-    void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/screenviews.h): which games to show
+    void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/menuflow.h): which games to show
     int               m_mode;                       // +0x1928 EMode
     unsigned          m_ownRank;                   // +0x192C
     int               m_cur;                        // +0x1930 the entry to fill next

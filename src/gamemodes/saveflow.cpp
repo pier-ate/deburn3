@@ -2,11 +2,11 @@
 // before a save, save, load, check when the game starts; 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28). Each drives g_memCardSlave
 // (0x3F9A30, vtable 0x3AAE00), which does the steps, and tells the menu flow how it went.
 //
-// In every state UPDATE is passed on to the slave, and NOTIFY is a report of the slave: `a` is a SAVEFLOW_ value, `b` is not used. The
-// bare numbers among the reports (2, 7, 8, 9, 0xB, 0x11, 0x12) and among the messages to the menus (0x32, 0x39, 0x3A) do not occur on
-// the Xbox (gamemodes/savestate.h); their cases say what would happen. Once the slots are read, the slave is sent back to looking for the
-// device, so that the menus hear when it is gone. After a save (done or failed), a device error, and a failed check or load before a
-// save it is not: it stays at the end of its work and reports nothing until the next task.
+// In every state UPDATE is passed on to the slave, and NOTIFY is a report of the slave: `a` is a SAVEFLOW_ value, `b` is not used.
+// Some reports never come on the Xbox: NOT_FORMATTED, NO_ROOM, ROOM, SAVE_NOT_FORMATTED, UNUSABLE_PROFILE, and 9 and 0x11, whose
+// meaning is not known, like that of the message 0x39 to the menus (gamemodes/savestate.h). Once the slots are read, the slave is sent
+// back to looking for the device, so that the menus hear when it is gone. After a save (done or failed), a device error, and a failed
+// check or load before a save it is not: it stays at the end of its work and reports nothing until the next task.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -171,8 +171,8 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
             NotifyMenuFlow(SAVEEVENT_NO_DEVICE, 0);
             m_slotsDone = 0;
             break;
-        case 2:
-            NotifyMenuFlow(0x32, 0);
+        case SAVEFLOW_NOT_FORMATTED:
+            NotifyMenuFlow(SAVEEVENT_NOT_FORMATTED, 0);
             break;
         case SAVEFLOW_DEVICE_ERROR:
             NotifyMenuFlow(SAVEEVENT_DEVICE_ERROR, 0);
@@ -184,17 +184,17 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
         case SAVEFLOW_CHECK_FAILED:
             NotifyMenuFlow(SAVEEVENT_ROOM, 0);
             break;
-        case 7:
+        case SAVEFLOW_NO_ROOM:
             NotifyMenuFlow(SAVEEVENT_NO_ROOM, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
-        case 8:
+        case SAVEFLOW_ROOM:
             NotifyMenuFlow(SAVEEVENT_ROOM, 0);
             break;
         case 9:
             m_slotsDone = 1;
             m_checkPending = 0;
-            NotifyMenuFlow(0x3A, 0);
+            NotifyMenuFlow(SAVEEVENT_UNUSABLE_PROFILE, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case SAVEFLOW_SLOTS_READ:
@@ -209,10 +209,10 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             NotifyMenuFlow(0x39, 0);
             break;
-        case 0x12:
+        case SAVEFLOW_UNUSABLE_PROFILE:
             m_slotsDone = 1;
             m_checkPending = 0;
-            NotifyMenuFlow(0x3A, 0);
+            NotifyMenuFlow(SAVEEVENT_UNUSABLE_PROFILE, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case SAVEFLOW_LOAD_FAILED:
@@ -235,8 +235,8 @@ void CB3MCMasterSavingState::OnMessage(int msg, int context, int a, int b)
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0B:
-            NotifyMenuFlow(0x32, 0);
+        case SAVEFLOW_SAVE_NOT_FORMATTED:
+            NotifyMenuFlow(SAVEEVENT_NOT_FORMATTED, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case SAVEFLOW_SAVE_FAILED:
@@ -255,8 +255,8 @@ void CB3MCMasterSavingState::OnMessage(int msg, int context, int a, int b)
         case SAVEFLOW_NO_DEVICE:
             NotifyMenuFlow(SAVEEVENT_NO_DEVICE, 0);
             break;
-        case 2:
-            NotifyMenuFlow(0x32, 0);
+        case SAVEFLOW_NOT_FORMATTED:
+            NotifyMenuFlow(SAVEEVENT_NOT_FORMATTED, 0);
             break;
         }
         break;
@@ -285,8 +285,8 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
             NotifyMenuFlow(SAVEEVENT_NO_DEVICE, 0);
             m_slotsDone = 0;
             break;
-        case 2:
-            NotifyMenuFlow(0x32, 0);
+        case SAVEFLOW_NOT_FORMATTED:
+            NotifyMenuFlow(SAVEEVENT_NOT_FORMATTED, 0);
             break;
         case SAVEFLOW_DEVICE_ERROR:
             NotifyMenuFlow(SAVEEVENT_DEVICE_ERROR, 0);
@@ -295,16 +295,16 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
         case SAVEFLOW_CHECK_FAILED:
             g_memCardSlave.SetState(kSlaveLoading, 0);
             break;
-        case 8:
+        case SAVEFLOW_ROOM:
             NotifyMenuFlow(SAVEEVENT_ROOM, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
-        case 7:
+        case SAVEFLOW_NO_ROOM:
             NotifyMenuFlow(SAVEEVENT_NO_ROOM, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case 9:
-            NotifyMenuFlow(0x3A, 0);
+            NotifyMenuFlow(SAVEEVENT_UNUSABLE_PROFILE, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case SAVEFLOW_SLOTS_READ:
@@ -317,8 +317,8 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
             m_slotsDone = 1;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
-        case 0x12:
-            NotifyMenuFlow(0x3A, 0);
+        case SAVEFLOW_UNUSABLE_PROFILE:
+            NotifyMenuFlow(SAVEEVENT_UNUSABLE_PROFILE, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case SAVEFLOW_LOAD_FAILED:

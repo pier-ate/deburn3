@@ -37,8 +37,8 @@ void FlowPickNext();                    // 0x64500 (flow/autosave.cpp)
 // FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
 // Entering opens the screen (with c set it asks first); every frame the save system runs, and its events go to the screen. Back
 // leads to the profile menu, or on after an event if the player came here from the autosave.
-// The order of the cases and RESULT_OPEN_KEYBOARD must stay (as in 0x68C50). The events that have only a number (0x32, 0x37, 0x39,
-// 0x3A) are never sent on the Xbox (gamemodes/savestate.h).
+// The order of the cases and RESULT_OPEN_KEYBOARD must stay (as in 0x68C50). The events that have only a number (0x37, 0x39)
+// are never sent on the Xbox (gamemodes/savestate.h).
 void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutProfileSavePage *flow = &g_screenMgr.m_myBurnoutProfileSave;
@@ -85,7 +85,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             return;
         case SAVEEVENT_DEVICE_READY:  ProcessSavePageCardEvent(flow, SAVEEVENT_DEVICE_READY); return;
         case SAVEEVENT_ROOM:          ProcessSavePageCardEvent(flow, SAVEEVENT_ROOM); return;
-        case 0x32:                    ProcessSavePageCardEvent(flow, 0x32); return;
+        case SAVEEVENT_NOT_FORMATTED: ProcessSavePageCardEvent(flow, SAVEEVENT_NOT_FORMATTED); return;
         case SAVEEVENT_SAVED:         ProcessSavePageCardEvent(flow, SAVEEVENT_SAVED); return;
         case SAVEEVENT_SAVE_FAILED:   ProcessSavePageCardEvent(flow, SAVEEVENT_SAVE_FAILED); return;
         case SAVEEVENT_LOAD_FAILED:   ProcessSavePageCardEvent(flow, SAVEEVENT_LOAD_FAILED); return;
@@ -95,7 +95,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
         case SAVEEVENT_FORMATTED:     ProcessSavePageCardEvent(flow, SAVEEVENT_FORMATTED); return;
         case SAVEEVENT_FORMAT_FAILED: ProcessSavePageCardEvent(flow, SAVEEVENT_FORMAT_FAILED); return;
         case SAVEEVENT_NO_ROOM:       ProcessSavePageCardEvent(flow, SAVEEVENT_NO_ROOM); return;
-        case 0x3A:                    ProcessSavePageCardEvent(flow, 0x3A); return;
+        case SAVEEVENT_UNUSABLE_PROFILE: ProcessSavePageCardEvent(flow, SAVEEVENT_UNUSABLE_PROFILE); return;
         case CFrontEndShared::RESULT_KEYBOARD_DONE:
             ConfirmNameEntry(flow);
             return;

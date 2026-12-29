@@ -99,7 +99,7 @@ static __forceinline CTrafficPath *LinkPath(int index)
 
 static inline int LinksScripted(const CNodeLinks *l)
 {
-    return (l->m_specialFlags & 1) || (l->m_specialFlags & 2);
+    return (l->m_specialFlags & NODESPECIAL_FREE) || (l->m_specialFlags & NODESPECIAL_VEHICLE);
 }
 
 // The next set of gaps of the link's table for this car (NextTable 0x1A6860 for the link itself); 0 if it has none.
@@ -225,20 +225,20 @@ __declspec(noinline) void CRoadNode::StartDueCars(int link, int side, unsigned s
     trailerId.b = 0;
     unsigned char trailerPaint = 0;
     unsigned char first, last;
-    if (m_links->m_specialFlags & 2) {
+    if (m_links->m_specialFlags & NODESPECIAL_VEHICLE) {
         first = 6;
         last = 7;
     } else {
         first = 0;
         last = 6;
     }
-    for (unsigned char g = first; g < last; g++) {
-        if (m_flows[link][g] > 0.0f) {
-            float *cell = (float *)&m_nextTimes[link][g];
+    for (unsigned char kind = first; kind < last; kind++) {
+        if (m_flows[link][kind] > 0.0f) {
+            float *cell = (float *)&m_nextTimes[link][kind];
             if (now > *cell) {
                 if (m_ring[link].count < 2) {
-                    RingPush(&m_ring[link], g);
-                    *cell = RandomTime(link, g, now);
+                    RingPush(&m_ring[link], kind);
+                    *cell = RandomTime(link, kind, now);
                 }
             }
         }
@@ -253,19 +253,19 @@ __declspec(noinline) void CRoadNode::StartDueCars(int link, int side, unsigned s
     ring->count--;
     ring->head = (ring->head + 1 >= ring->capacity) ? 0 : ring->head + 1;
     int type = *slot;
-    if (m_links->m_specialFlags & 2) {
+    if (m_links->m_specialFlags & NODESPECIAL_VEHICLE) {
         *(unsigned __int64 *)&key = SpecialVehicleId();
-        unsigned char f = m_links->m_flags;
-        if (f & 1) {
+        unsigned char which = m_links->m_flags;
+        if (which & NODEVEHICLE_TYPE_6) {
             type = 6;
-        } else if (f & 2) {
+        } else if (which & NODEVEHICLE_L_TRAIN) {
             type = TRAFFICTYPE_L_TRAIN;
-        } else if (f & 4) {
+        } else if (which & NODEVEHICLE_TRAM) {
             type = TRAFFICTYPE_TRAM;
-        } else if (f & 8) {
+        } else if (which & NODEVEHICLE_MONORAIL) {
             type = TRAFFICTYPE_MONORAIL;
         } else {
-            type = (f & 0x10) ? 0xA : 0;
+            type = (which & NODEVEHICLE_TYPE_10) ? 10 : 0;
         }
         paint = 0;                  // must stay here, after the chain
     } else {
@@ -402,18 +402,18 @@ CSpawnEntry *PickSpawnEntry(int kind)
 // FUNCTION: 0x001a5f40
 unsigned __int64 CRoadNode::SpecialVehicleId()
 {
-    const unsigned __int64 *t = (const unsigned __int64 *)g_trafficSystem.m_data;
-    unsigned char f = m_links->m_flags;
-    if (f & 1)
-        return t[0];
-    if (f & 2)
-        return t[1];
-    if (f & 4)
-        return t[2];
-    if (f & 8)
-        return t[3];
-    if (f & 0x10)
-        return t[4];
+    const unsigned __int64 *ids = (const unsigned __int64 *)g_trafficSystem.m_data;
+    unsigned char which = m_links->m_flags;
+    if (which & NODEVEHICLE_TYPE_6)
+        return ids[0];
+    if (which & NODEVEHICLE_L_TRAIN)
+        return ids[1];
+    if (which & NODEVEHICLE_TRAM)
+        return ids[2];
+    if (which & NODEVEHICLE_MONORAIL)
+        return ids[3];
+    if (which & NODEVEHICLE_TYPE_10)
+        return ids[4];
     return 0;
 }
 
@@ -463,7 +463,7 @@ void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, in
     unsigned char trailerPaint = 0;
     int index = m_links->path[link];
     CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
-    if (m_links->m_specialFlags & 2)
+    if (m_links->m_specialFlags & NODESPECIAL_VEHICLE)
         return;
     int lo, hi;
     if (pos < point) {
@@ -534,7 +534,7 @@ void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, in
         int slot = PickKind(link, sum);
         struct { int a, b; } key;       // must stay one 8-byte local
         unsigned char paint;
-        if (m_links->m_specialFlags & 2) {
+        if (m_links->m_specialFlags & NODESPECIAL_VEHICLE) {
             *(unsigned __int64 *)&key = SpecialVehicleId();
             paint = 0;
         } else {

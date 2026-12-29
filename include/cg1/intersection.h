@@ -72,7 +72,7 @@ extern CVec4F g_zeroVec4;
 
 // 0x001B0420 (box=ECX, sphere=EAX): true when the sphere (xyz centre, w radius) reaches the box.
 bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere);
-// 0x001B1F90 (sphere=EAX, box=ECX): 0 apart, 1 touching, 2 sphere fully inside the box.
+// 0x001B1F90 (sphere=EAX, box=ECX): how the sphere lies to the box, SPHERETEST_ (cg1/spheretree.h).
 int SphereBoxClass(const CVec4 *sphere, const CAabb *box);
 
 // A quantised mesh header (callers 0x1B24A0, 0x1B26F0, 0x1B2940): vertices are
@@ -113,8 +113,8 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst);
 int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list, CVec4 *outSum);
 
 // 0x001B06E0 (sphere=EAX, frustum=ESI): the sphere (xyz centre, w radius)
-// against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns 0 when fully
-// outside, 1 when it crosses a plane, 2 when fully inside.
+// against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns SPHERETEST_
+// (cg1/spheretree.h).
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum);
 
 // A triangle hit: what the segment casts that keep the nearest hit fill in, and what the others and the sphere walks hand to

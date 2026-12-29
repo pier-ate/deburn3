@@ -214,7 +214,7 @@ void CB3World::Construct()
     w->m_crashDirector.m_registered = false;
     w->m_crashDirector.m_prepared = 0;
     w->m_crashDirector.m_startValue0C = false;
-    w->m_crashDirector.m_debugEffect = 0;
+    w->m_crashDirector.m_debugEffect = DEBUGCRASH_NONE;
     int *snap = &w->m_snapshot.m_error;
     int lock = g_memoryManager.m_snapshotBuffer.TryAcquire(g_memoryManager.mode);
     w->m_snapshot.data = (void *)lock;
@@ -709,7 +709,7 @@ void DestructWorld(CB3World *mgr)
     SEntityLayout *w = WorldMembers(mgr);
     w->m_event.m_trackSet = false;
     w->m_event.m_eventSet = false;
-    w->m_event.m_rivalSet = 9;              // none
+    w->m_event.m_rivalSet = RIVALSET_NONE;
     w->m_event.m_trafficSet = 3;                 // none
     w->m_event.m_sharedTraffic = false;
     g_memoryManager.m_snapshotBuffer.busy = kBlockGivenBack;

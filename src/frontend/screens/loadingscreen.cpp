@@ -65,7 +65,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     int texId = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_active = true;
     w->m_0B = false;
-    w->m_style = 6;                     // the same as STYLE_BLACK
+    w->m_style = CB3BackgroundComponent::STYLE_LOADING_SCREEN;
     w->m_loadingShown = backdrop;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;

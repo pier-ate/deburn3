@@ -65,7 +65,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krMenuTotalWidth, false);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[m_titleId]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x80000105, PADARROW_UP_DOWN);      // back, select, change, and the button for the names
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_CHANGE_NAMES, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
         if (g_twoPlayerWins[i] > 0) {

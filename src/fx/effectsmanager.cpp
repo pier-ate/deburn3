@@ -91,11 +91,8 @@ SFxSpeedRamp g_fxLowSparkSpeeds = { krLowSparkMinSpeed, krLowSparkMaxSpeed, krLo
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants481(float r) { return r * krFxHalf + r * krFxMinusOne + r * krFxValue95 + r * krFxValue24 + r * krFxHalfB + r * krFxValue8 + r * krFxValue20000 + r * krFxValue133 + r * krFxValue171 + r * krFxHalfC + r * krFxThreeQuarters + r * krFxValue08A + r * krFxValue08B + r * krFxHalfD + r * krFxHalfE + r * krFxHalfF + r * krFxValue08C + r * krFxFull + r * krFxNone + r * krSparkAlongLimit; }
-// The kinds of smoke, steam, dust, fire and flying bits (g_fxParticleKinds). The first number is the type of particle. In order: 0 the
-// smoke of a tyre, 1 more of it close to a local player's car, 2 smoke of a hit, 3 light dust, 4 dirt, 5 two racers' cars that touch,
-// 6 snow, 7 gravel, 8 the trail of a loose part, 9 (nothing is known to ask for it), 10 exhaust, 11 steam, 12 glass, 13 the orange glass
-// of an indicator, 14 to 17 debris, 18 and 19 the trail of an almost wrecked car (a local player's, another's), 20 to 22 the trail of a
-// burning wreck, 23 to 25 that of a spark of an explosion (world/firesparks.cpp).
+// The kinds of smoke, steam, dust, fire and flying bits (g_fxParticleKinds), in the order of EParticle. The first number is the type of
+// particle.
 extern const SFxParticleKind kFxParticleKinds[26] = {                      // 0x003A3648
     { 8, 4.0f, 0.0f, 0.1f, 0.6f, 0.25f, 0.25f, 0.04f, 0.8f, 1.0f, 0.6f, 0.8f, 1.0f, 0.5f },
     { 7, 14.0f, 0.0f, 0.1f, 0.6f, 0.25f, 2.0f, 0.04f, 1.0f, 1.0f, 0.6f, 1.0f, 1.0f, 0.0f },
@@ -180,6 +177,11 @@ extern const SFxListInfo g_fxListInfo[3] = { { 126, "coronaglow" }, { 72, "coron
 inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
 #include "render/scrapes.h"
+#include "vehicle/surfacetypes.h"
+#include "fx/fxtypes.h"                 // JOLTTYPE_
+
+// The kinds of skid mark (render/skids.h: an index of g_skidTypes).
+enum ESkidKind { SKIDKIND_ROAD = 1, SKIDKIND_DIRT = 2, SKIDKIND_SNOW = 3 };
 
 // Scrape and skid marks must be added through these two wrappers, not by calling AddPoint directly.
 static __forceinline void FxScrapeAddPoint(CScrapeEmitter *e, CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal,
@@ -640,7 +642,7 @@ void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fxArg, CVehicle *carArg)
     if (racer->progress.crashing)
         return;
     unsigned char state = car->m_driverKind;
-    int kind = (state != DRIVERKIND_LOCAL) + 0x12;
+    int kind = (state != DRIVERKIND_LOCAL) + 0x12;     // PARTICLE_ALMOST_WRECKED_LOCAL or PARTICLE_ALMOST_WRECKED; must be the number here
     CVec2 uv(0.0f, krHalfFrame);
     const SCarDefinition *def = car->m_def;
     CMatrix m;
@@ -884,15 +886,15 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, CVehicle *car, int wheelI
     bool active = (bool &)w->m_onGround;
     int kind = w->m_surface & 0xFF;
     const SFxSurfaceKind *sk = &g_fxSurfaceKinds[kind];
-    // The mark: 2 in dirt (ground 4 and 14), 3 in snow (11), else 1 while the wheel slips, skids or drifts. One that spins at
+    // The mark: in dirt and snow always one of their own, else while the wheel slips, skids or drifts. One that spins at
     // the start leaves none, only smoke; one that drifts gives no smoke.
     if (doAdd) {
         if (!localPlayer || (g_playerFlows[player].m_flags & 0x20) == 0 || (wheelIdx != 0 && wheelIdx != 1)) {
-            if (kind == 4 || kind == 0xE) {
-                FxSkidAddPoint((CSkidTrail *)w->m_skidTrail, &fxArg->skidMgr, 2, w->m_contactPoint, w->m_contactNormal, mat);
+            if (kind == SURFACE_ROAD_DIRT || kind == SURFACE_OFFLINE_DIRT) {
+                FxSkidAddPoint((CSkidTrail *)w->m_skidTrail, &fxArg->skidMgr, SKIDKIND_DIRT, w->m_contactPoint, w->m_contactNormal, mat);
                 doAdd = false;
-            } else if (kind == 0xB) {
-                FxSkidAddPoint((CSkidTrail *)w->m_skidTrail, &fxArg->skidMgr, 3, w->m_contactPoint, w->m_contactNormal, mat);
+            } else if (kind == SURFACE_ROAD_SNOW) {
+                FxSkidAddPoint((CSkidTrail *)w->m_skidTrail, &fxArg->skidMgr, SKIDKIND_SNOW, w->m_contactPoint, w->m_contactNormal, mat);
                 doAdd = false;
             }
         } else {
@@ -907,11 +909,11 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, CVehicle *car, int wheelI
             scale = 1.0f;
         case WHEEL_DRIFTS:
             if (doAdd)
-                FxSkidAddPoint((CSkidTrail *)w->m_skidTrail, &fxArg->skidMgr, 1, w->m_contactPoint, w->m_contactNormal, mat);
+                FxSkidAddPoint((CSkidTrail *)w->m_skidTrail, &fxArg->skidMgr, SKIDKIND_ROAD, w->m_contactPoint, w->m_contactNormal, mat);
         }
     }
-    // How much smoke, dust and dirt this ground gives; only the rear wheels throw up its fourth kind (0x1A: none).
-    int kindIdx = 0x1A;
+    // How much smoke, dust and dirt this ground gives; only the rear wheels throw up its fourth kind.
+    int kindIdx = PARTICLE_NONE;
     float t0, t1, t2;
     if (active) {
         if ((unsigned)wheelIdx > 1)
@@ -928,7 +930,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, CVehicle *car, int wheelI
     FxFadeByte(&w->m_smoke, t0, fx->m_frameTime);
     FxFadeByte(&w->m_dust, t1, fx->m_frameTime);
     FxFadeByte(&w->m_dirt, t2, fx->m_frameTime);
-    if (kindIdx == 0x1A && !(w->m_smoke | w->m_dust | w->m_dirt))
+    if (kindIdx == PARTICLE_NONE && !(w->m_smoke | w->m_dust | w->m_dirt))
         return;
     // The way the wheel went this frame; over 100 m the car was put elsewhere, which counts as standing still.
     CVec4 way;
@@ -975,22 +977,22 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, CVehicle *car, int wheelI
     const CVec2 *uv = (const CVec2 *)pts;
     if (w->m_smoke) {
         float level = (float)w->m_smoke * 0.003921569f;
-        SpawnSmokeAlongLine(0, fxArg, &from, &to, &vel, len, (level * krWheelSparkShareLow + krWheelSparkShareHigh) * more, uv,
+        SpawnSmokeAlongLine(PARTICLE_TYRE_SMOKE, fxArg, &from, &to, &vel, len, (level * krWheelSparkShareLow + krWheelSparkShareHigh) * more, uv,
                              MinF(level * 2.0f, 1.0f), &w->m_fxFrac0, crashed && localPlayer, crashed);
         if (localPlayer)
-            SpawnSmokeAlongLine(1, fxArg, &from, &to, &vel, len, 1.0f, uv, MinF(level * 2.0f, 1.0f), &w->m_fxFrac0, 1, 0);
+            SpawnSmokeAlongLine(PARTICLE_TYRE_SMOKE_NEAR, fxArg, &from, &to, &vel, len, 1.0f, uv, MinF(level * 2.0f, 1.0f), &w->m_fxFrac0, 1, 0);
     }
     if (w->m_dust) {
         float level = (float)w->m_dust * 0.003921569f;
-        SpawnSmokeAlongLine(3, fxArg, &from, &to, &vel, len, (level * krWheelSparkShareLow + krWheelSparkShareHigh) * more, uv,
+        SpawnSmokeAlongLine(PARTICLE_DUST, fxArg, &from, &to, &vel, len, (level * krWheelSparkShareLow + krWheelSparkShareHigh) * more, uv,
                              MinF(level * 2.0f, 1.0f), &w->m_fxFrac1, 0, crashed);
     }
     if (w->m_dirt) {
         float level = (float)w->m_dirt * 0.003921569f;
-        SpawnSmokeAlongLine(4, fxArg, &from, &to, &vel, len, (level * krWheelSparkShareLow + krWheelSparkShareHigh) * more, uv,
+        SpawnSmokeAlongLine(PARTICLE_DIRT, fxArg, &from, &to, &vel, len, (level * krWheelSparkShareLow + krWheelSparkShareHigh) * more, uv,
                              MinF(level * 2.0f, 1.0f), &w->m_fxFrac2, 0, crashed);
     }
-    if (kindIdx != 0x1A)
+    if (kindIdx != PARTICLE_NONE)
         SpawnSmokeAlongLine(kindIdx, fxArg, &from, &to, &vel, len, more, uv, 1.0f, &w->m_fxFrac3, 0, crashed);
 }
 
@@ -1075,7 +1077,7 @@ void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxLighti
     for (; count; count--, pt++) {
         CVec4 pos = FxTransformPointExpand(m, CVec4(pt->pos.v));
         CVec4 vel = FxTransformDirectionExpand(m, CVec4(pt->dir.v)) * scale;
-        FxSpawnSteam(10, fx, &pos, &vel, &vel, number, pts, intensity, &s_phase, 0, 0);
+        FxSpawnSteam(PARTICLE_EXHAUST, fx, &pos, &vel, &vel, number, pts, intensity, &s_phase, 0, 0);
     }
 }
 
@@ -1115,8 +1117,8 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, CVehicle *car, const SFxL
             CVec4 axis = TransformDirection(m, CVec4(pt->dir.v));
             float height = car->m_damage->groundDist;
             float base = car->m_def->m.row[3].y;
-            FxSpawnGlassCall(12, 0, fx, &pos, &axis, &carVel, pieces, &none, 1.0f, 1, 1);
-            SpawnBits(&axis, 2, fx, &pos, carVel * 1.75f, 0, carVel * 1.75f, bits, (pos.y + height) - base);
+            FxSpawnGlassCall(PARTICLE_GLASS, 0, fx, &pos, &axis, &carVel, pieces, &none, 1.0f, 1, 1);
+            SpawnBits(&axis, BITS_GLASS, fx, &pos, carVel * 1.75f, 0, carVel * 1.75f, bits, (pos.y + height) - base);
             pt++;
         } while (--count);
     }
@@ -1133,7 +1135,7 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, CVehicle *car, const SFxL
                 CVec4 pos;
                 pos = TransformPoint(m, CVec4(pt->pos.v));
                 CVec4 axis = TransformDirection(m, CVec4(pt->dir.v));
-                FxSpawnGlassCall(13, 0, fx, &pos, &axis, &carVel, pieces, pts, 1.0f, 1, 1);
+                FxSpawnGlassCall(PARTICLE_INDICATOR_GLASS, 0, fx, &pos, &axis, &carVel, pieces, pts, 1.0f, 1, 1);
             }
             if (second)
                 break;
@@ -1167,7 +1169,7 @@ void CVehicle::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxL
             CVec4 p;
             p = pt->pos;
             CVec4 pos = TransformPoint(m, p);
-            FxSpawnSteam(11, fx, &pos, &g_carVecZero, &g_carVecZero, number, lighting, intensity, &s_phase, 0, 1);
+            FxSpawnSteam(PARTICLE_STEAM, fx, &pos, &g_carVecZero, &g_carVecZero, number, lighting, intensity, &s_phase, 0, 1);
         }
     }
 }
@@ -1638,7 +1640,7 @@ void __stdcall FxSpawnImpact(bool crashed, void *fxArg, const CVec4 *p, const CV
             fx->sparkTypes->AddSpark(pos, vel, h, fx->m_time, count > n);
         } while (count != 0);
     }
-    SpawnBits(vel1, 0, fx, p, *vel2, 0, *up, number * 0.6f, h);
+    SpawnBits(vel1, BITS_SPARKS, fx, p, *vel2, 0, *up, number * 0.6f, h);
 }
 
 // SpawnSparkBurst and SpawnBits must call CSparkPool::Add (0x43FC0) through this wrapper.
@@ -1733,9 +1735,9 @@ void __stdcall SpawnSparkBurst(const CVec4 *vel, CB3EffectsManager *fx, const CV
 }
 
 // FUNCTION: 0x00183140 ?SpawnBits@@YGXPBUCVec4@@HPAUCB3EffectsManager@@0ABU1@02MM@Z
-// A spray of `number` small bits from around pos (not along a line): kind 0 sparks, 1 debris, 2 bits of glass, 3 dark grit. Each
+// A spray of `number` small bits from around pos (not along a line), kind an EBits. Each
 // takes a velocity between vel1 and vel2, plus a random one, and does not fly into the surface with this normal. The random part
-// grows with the length of gritVel for kind 3, with that of vel1 for the others.
+// grows with the length of gritVel for BITS_GRIT, with that of vel1 for the others.
 void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fxArg, const CVec4 *pos, const CVec4 &vel2, const CVec4 *gritVel,
                                   const CVec4 &normal, float number, float h)
 {
@@ -1748,7 +1750,7 @@ void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fxArg, 
     g_fxGlassAcc = total - (float)n;
     SFxFloatRange rangeS;                   // how much of the velocity a spark keeps
     float lo, hi;
-    if (kind == 2) {
+    if (kind == BITS_GLASS) {
         lo = 0.95f;
         hi = 1.0f;
     } else {
@@ -1757,7 +1759,7 @@ void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fxArg, 
     }
     CVec4 u = normal * 1.2f;
     float len;
-    if (kind == 3)
+    if (kind == BITS_GRIT)
         len = gritVel->Length();
     else
         len = vel1->Length();
@@ -1820,11 +1822,11 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
 {
     // `start` must stay MATCH_VOLATILE: the game reads it from the stack at every use.
     CB3EffectsManager *tf = fx;
-    FxSpawnSteam(14, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, crashed);
-    FxSpawnSteam(15, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, crashed);
-    FxSpawnSteam(16, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, crashed);
-    FxSpawnSteam(17, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, crashed);
-    SpawnBits(start, 1, fx, pos, *end, 0, *normal, count * 16.0f, h);
+    FxSpawnSteam(PARTICLE_DEBRIS_1, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, crashed);
+    FxSpawnSteam(PARTICLE_DEBRIS_2, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, crashed);
+    FxSpawnSteam(PARTICLE_DEBRIS_3, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, crashed);
+    FxSpawnSteam(PARTICLE_DEBRIS_4, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, crashed);
+    SpawnBits(start, BITS_DEBRIS, fx, pos, *end, 0, *normal, count * 16.0f, h);
     tf->m_rng.Int();
     unsigned idx = (unsigned)tf->m_rng.a;
     idx -= idx / 4 * 4;
@@ -1976,7 +1978,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
     } while (--left);
 }
 
-// FxImpact's sparks, only for metal (EPropSound 3, 5, 6) and loose parts (8). vel2 must come in by value.
+// FxImpact's sparks, only for metal props and loose car parts. vel2 must come in by value.
 static __forceinline void FxImpactSpray(int kind, CVehicle *car, void *arg, const CVec4 &p, const CVec4 &vel1,
                                         __m128 vel2, bool isPlayer, bool flag)
 {
@@ -1985,7 +1987,7 @@ static __forceinline void FxImpactSpray(int kind, CVehicle *car, void *arg, cons
     case PROPSOUND_METAL_BOX:
     case PROPSOUND_METAL_BARRIER:
     case PROPSOUND_SIGNPOST:
-    case 8: {                           // a part of a car
+    case IMPACT_CAR_PART: {
         float f;
         if (isPlayer)
             f = 1.5f;
@@ -2019,13 +2021,13 @@ static __forceinline void CallFxHitEffects(const CCollidingPair *contact, CVehic
     FxHitEffects(car, contact, fx, e);
 }
 
-// FxImpact's body (0x184AD0) as an expansion, in FxImpact's (kind-last) parameter order: FxHitContact uses it with kind 8 for a
-// car that hits a loose part.
+// FxImpact's body (0x184AD0) as an expansion, in FxImpact's (kind-last) parameter order: FxHitContact uses it for a car
+// that hits a loose part.
 static __forceinline void FxImpactBody(CVehicle *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
 {
     bool isPlayer = car->m_racer->progress.kind == RACERKIND_PLAYER;
     bool flag;
-    if (car->m_crashed || kind == 8)
+    if (car->m_crashed || kind == IMPACT_CAR_PART)
         flag = true;
     else
         flag = false;
@@ -2093,7 +2095,7 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
             FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, PropKind(s->m_car));
             break;
         case SLOTTYPE_PART:
-            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, 8);
+            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, IMPACT_CAR_PART);
             HitCarSound(s->m_car, s->m_car->m_hitStrength);
             break;
         default:
@@ -2156,8 +2158,8 @@ static __forceinline void FxJolt(int type, int player, float amount, float time,
                                  unsigned mask)
 {
     switch (type) {
-    case 0: FxJoltSmall(&g_game.input, player, time, mask); break;
-    case 1: FxJoltLarge(&g_game.input, player, amount, time, fade, mask); break;
+    case JOLTTYPE_SMALL: FxJoltSmall(&g_game.input, player, time, mask); break;
+    case JOLTTYPE_LARGE: FxJoltLarge(&g_game.input, player, amount, time, fade, mask); break;
     }
 }
 
@@ -2218,7 +2220,7 @@ void __stdcall FxHitCars(const CCollidingPair *contact, CVehicle *carA, CB3Effec
             SFxLighting pts;
             ReadFxPoints(carA->m_def->light, &pts);
             if (type == 1) {
-                FxSpawnSteam(5, fx, &p, &vel1, &vel2, 12.0f, &pts, 1.0f, 0, false, false);
+                FxSpawnSteam(PARTICLE_CAR_TOUCH, fx, &p, &vel1, &vel2, 12.0f, &pts, 1.0f, 0, false, false);
                 debris = 0;
             } else if (type == 2) {
                 debris += 10;
@@ -2235,7 +2237,7 @@ void __stdcall FxHitCars(const CCollidingPair *contact, CVehicle *carA, CB3Effec
             if (debris != 0)
                 FxBodyPartBurst(fx, &p, &vel1, &g_vecUp, (float)debris, h, &pts, crashed, &vel2);
             if (smoke > 0.0f)
-                FxSpawnSteam(2, fx, &p, &vel1, &vel2, smoke, &pts, 1.0f, 0, false, true);
+                FxSpawnSteam(PARTICLE_HIT_SMOKE, fx, &p, &vel1, &vel2, smoke, &pts, 1.0f, 0, false, true);
         }
         if (localPlayer) {
             CVehicle *pc = carB;
@@ -2329,7 +2331,7 @@ void __stdcall FxHitEffects(CVehicle *car, const CCollidingPair *contact, CB3Eff
         if (debris != 0)
             FxBodyPartBurst(fx, &p, &vel1, &g_vecUp, (float)debris, h, &pts, crashed, &vel2);
         if (smoke > 0.0f)
-            FxSpawnSteam(2, fx, &p, &vel1, &vel2, smoke, &pts, 1.0f, 0, false, true);
+            FxSpawnSteam(PARTICLE_HIT_SMOKE, fx, &p, &vel1, &vel2, smoke, &pts, 1.0f, 0, false, true);
     }
     if (isPlayer)
         p = FxPlacePos(car, &p);
@@ -2354,13 +2356,13 @@ void __stdcall FxHitEffects(CVehicle *car, const CCollidingPair *contact, CB3Eff
 }
 
 // FUNCTION: 0x00184ad0
-// The sparks when a racer's car hits something made of metal: a loose prop (kind 3, 5 or 6 of EPropSound) or a loose car part
-// (8). Other kinds make none.
+// The sparks when a racer's car hits something made of metal: a loose prop (kind: its EPropSound) or a loose car part
+// (IMPACT_CAR_PART). Other kinds make none.
 void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
 {
     bool isPlayer = car->m_racer->progress.kind == RACERKIND_PLAYER;
     bool flag;
-    if (car->m_crashed || kind == 8)
+    if (car->m_crashed || kind == IMPACT_CAR_PART)
         flag = true;
     else
         flag = false;
@@ -2533,7 +2535,7 @@ struct SFxSurface
     char        pad00[4];
     float       smoke;                  // +0x04 how much light dust (kind 3 of g_fxParticleKinds) flies up
     float       dust;                   // +0x08 how much dirt (kind 4); where it is 0, rivals make the light dust too
-    signed char kind;                   // +0x0C a third kind of particle (0x1A = none)
+    signed char kind;                   // +0x0C a third kind of particle (EParticle)
     char        bodySparks;             // +0x0D the body strikes sparks (SpawnBodyScrapeSparks)
     bool        sparks;                // +0x0E a hard hit throws debris (FxBodyPartBurst)
     char        pad0F;
@@ -2654,7 +2656,7 @@ void __stdcall FxRacerEffects(CCollidingBody *carArg, CB3EffectsManager *fx, boo
             float opacity = MinF(amount + amount, 1.0f);
             float more = amount * 0.25f;
             more += 0.75f;
-            SpawnSmokeAlongLine(2, fx, &from, &to, &puffVel, 0.3f, more * krScrapeSparkScale, (const CVec2 *)&pts,
+            SpawnSmokeAlongLine(PARTICLE_HIT_SMOKE, fx, &from, &to, &puffVel, 0.3f, more * krScrapeSparkScale, (const CVec2 *)&pts,
                                  opacity, &car->m_damage->sparkCarry[0], 0, crashed);
         } else {
             share = MinF(0.35f, way * krScrapeSpeedScale);
@@ -2669,7 +2671,7 @@ void __stdcall FxRacerEffects(CCollidingBody *carArg, CB3EffectsManager *fx, boo
             float opacity = MinF(amount + amount, 1.0f);
             float more = amount * 0.25f;
             more += 0.75f;
-            SpawnSmokeAlongLine(3, fx, &from, &to, &puffVel, 0.3f, more * krScrapeSparkScale, (const CVec2 *)&pts,
+            SpawnSmokeAlongLine(PARTICLE_DUST, fx, &from, &to, &puffVel, 0.3f, more * krScrapeSparkScale, (const CVec2 *)&pts,
                                  opacity, &car->m_damage->sparkCarry[1], 0, crashed);
         }
         if (surf->dust > 0.0f) {
@@ -2680,11 +2682,11 @@ void __stdcall FxRacerEffects(CCollidingBody *carArg, CB3EffectsManager *fx, boo
             float level = MinF(1.0f, surf->dust * share);
             if (level > 0.05f) {
                 float amount = (tf->m_rng.Float() + 1.0f) * level * 0.5f;
-                SpawnSmokeAlongLine(4, fx, &from, &to, &puffVel, 0.3f, (amount * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
+                SpawnSmokeAlongLine(PARTICLE_DIRT, fx, &from, &to, &puffVel, 0.3f, (amount * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
                                      amount, &car->m_damage->sparkCarry[2], 0, crashed);
             }
         }
-        if (surf->kind != 0x1A)
+        if (surf->kind != PARTICLE_NONE)
             SpawnSmokeAlongLine(surf->kind, fx, &from, &to, &puffVel, 0.3f, 5.0f, (const CVec2 *)&pts, 1.0f,
                                  &car->m_damage->sparkCarry[3], 0, crashed);
     }
@@ -2696,7 +2698,7 @@ void __stdcall FxRacerEffects(CCollidingBody *carArg, CB3EffectsManager *fx, boo
         CVec4 intoSurface = -normal;
         if (0.707f > vel.Dot(intoSurface) && strength > krGritMinStrength) {      // must be a literal, here and twice below
             CVec4 gritVel = carVel * 0.75f;
-            SpawnBits(&gritVel, 3, fx, &place, gritVel, &carVel, normal, 200.0f, h);
+            SpawnBits(&gritVel, BITS_GRIT, fx, &place, gritVel, &carVel, normal, 200.0f, h);
         }
     }
     ((CCollidingBody *)car)->SpawnBodyScrapeSparks((int)fx, &g_fxBodySpeeds);   // 0x60E010
@@ -2789,7 +2791,7 @@ void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg)
         float opacity = MinF(smoke + smoke, 1.0f);
         float more = smoke * 0.25f;
         more += 0.75f;
-        SpawnSmokeAlongLine(0, fxArg, &from, &to, &vec, 0.3f, more * 4.0f, (const CVec2 *)&pts,
+        SpawnSmokeAlongLine(PARTICLE_TYRE_SMOKE, fxArg, &from, &to, &vec, 0.3f, more * 4.0f, (const CVec2 *)&pts,
                              opacity, &car->m_damage->sparkCarry[0], 0, 1);
         from.x += (FX_RAND(fx) - 0.5f) * 4.0f;
         from.z += (FxRandAt(fx->m_rng) - 0.5f) * 4.0f;
@@ -2801,7 +2803,7 @@ void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg)
         if (dirtLevel > 0.05f) {
             float rand = FxRandAt(fx->m_rng);
             float dirt = (rand + 1.0f) * dirtLevel * 0.5f;
-            SpawnSmokeAlongLine(4, fxArg, &from, &to, &vec, 0.3f, (dirt * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
+            SpawnSmokeAlongLine(PARTICLE_DIRT, fxArg, &from, &to, &vec, 0.3f, (dirt * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
                                  dirt, &car->m_damage->sparkCarry[2], 0, 1);
         } else {
             float dustLevel = MinF(1.0f, share * 2.0f + surf->smoke);
@@ -2810,14 +2812,14 @@ void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg)
             float dustOpacity = MinF(dust + dust, 1.0f);
             float moreDust = dust * 0.25f;
             moreDust += 0.75f;
-            SpawnSmokeAlongLine(3, fxArg, &from, &to, &vec, 0.3f, moreDust * 4.0f, (const CVec2 *)&pts,
+            SpawnSmokeAlongLine(PARTICLE_DUST, fxArg, &from, &to, &vec, 0.3f, moreDust * 4.0f, (const CVec2 *)&pts,
                                  dustOpacity, &car->m_damage->sparkCarry[1], 0, 1);
         }
     }
     vec = car->Velocity();
     if (0.707f > wayVec.Dot(-normal) && strength > krGritMinStrength) {
         CVec4 scaled = vec * 0.75f;
-        SpawnBits(&scaled, 3, fxArg, &place, scaled, &vec, normal, 150.0f, h);
+        SpawnBits(&scaled, BITS_GRIT, fxArg, &place, scaled, &vec, normal, 150.0f, h);
     }
     ((CCollidingBody *)car)->SpawnBodyScrapeSparks((int)fxArg, &g_fxLowSparkSpeeds);
     g_trackAudio.PlayTrafficWorldHit(car);
@@ -2868,9 +2870,9 @@ void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, CLooseBodyPart *part)
             float k = 0.75f;
             CVec4 scaled = vel2 * k;
             ReadFxPoints(part->m_ownerCar->m_def->light, &pts);
-            SpawnBits(&scaled, 3, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
-            SpawnBits(&scaled, 1, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
-            FxSpawnSteam(2, fxArg, &pos, &scaled, &scaled, 8.0f, &pts, 1.0f, 0, false, false);
+            SpawnBits(&scaled, BITS_GRIT, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
+            SpawnBits(&scaled, BITS_DEBRIS, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
+            FxSpawnSteam(PARTICLE_HIT_SMOKE, fxArg, &pos, &scaled, &scaled, 8.0f, &pts, 1.0f, 0, false, false);
             ((CCollidingBody *)part)->SpawnBodyScrapeSparks((int)fxArg, &g_fxLowSparkSpeeds);
         }
         return;
@@ -2915,7 +2917,7 @@ void FxLoosePartSmoke(CB3EffectsManager *fx, CLooseBodyPart *part)
         from.v = _mm_sub_ps(to.v, scaled.v);
         SFxLighting uv;
         ReadFxPoints(part->m_ownerCar->m_def->light, &uv);
-        SpawnSmokeAlongLine(8, fx, &from, &to, &vel, scaled.Length(), left * 0.25f + 0.75f, (const CVec2 *)&uv,
+        SpawnSmokeAlongLine(PARTICLE_PART_TRAIL, fx, &from, &to, &vel, scaled.Length(), left * 0.25f + 0.75f, (const CVec2 *)&uv,
                              left * 0.5f, (char *)&part->m_trailCarry, 0, 1);
     }
 }
@@ -2945,7 +2947,7 @@ void __stdcall FxBurntCarSmoke(CVehicle *car, CB3EffectsManager *fx, const CVec2
     CVec4 scaled = vel * dt;
     CVec4 from = Vec4Sub(to, scaled);
     float length = car->m_speed * fx->m_frameTime;
-    static int g_fxSparkKinds[3] = { 20, 21, 22 };      // 0x0041A514 (.data)
+    static int g_fxSparkKinds[3] = { PARTICLE_BURNT_CAR_1, PARTICLE_BURNT_CAR_2, PARTICLE_BURNT_CAR_3 };   // 0x0041A514 (.data)
     static char g_fxSparkFlags[3];                      // 0x007547CC: the fraction each kind carries to the next frame
     for (int i = 0; i < 3; i++)
         SpawnSmokeAlongLine(g_fxSparkKinds[i], fx, &from, &to, &vel, length, fade, uv, fade,
@@ -3247,6 +3249,9 @@ static __forceinline void FxPlaneDots(float *d, const CVec4 &p, const CVec4 *pla
     d[5] = p.Dot(planes[5]);
 }
 
+// The six faces of a body's box, in the order of those directions.
+enum EScrapeFace { SCRAPEFACE_MIN_X, SCRAPEFACE_MAX_X, SCRAPEFACE_MAX_Y, SCRAPEFACE_MIN_Y, SCRAPEFACE_MAX_Z, SCRAPEFACE_MIN_Z };
+
 // FUNCTION: 0x00187e40
 // The sparks of a body (a car, a loose part or a metal prop) that scrapes along the world, if the ground is one that strikes
 // sparks: more of them the faster it moves (tbl is an SFxSpeedRamp). The place of the contact picks the nearest face of its box;
@@ -3297,12 +3302,12 @@ void CCollidingBody::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
 #define FX_PLANE(k) (*(const CVec4 *)&f->m_axes[k])   // must go through f at each use
     float D[6], E[6];
     FxPlaneDots(D, L, &FX_PLANE(0));
-    E[1] = Abs(box.max.x);               // must be Abs, not fabsf
-    E[0] = Abs(box.min.x);
-    E[2] = Abs(box.max.y);
-    E[3] = Abs(box.min.y);
-    E[4] = Abs(box.max.z);
-    E[5] = Abs(box.min.z);
+    E[SCRAPEFACE_MAX_X] = Abs(box.max.x);   // must be Abs, not fabsf
+    E[SCRAPEFACE_MIN_X] = Abs(box.min.x);
+    E[SCRAPEFACE_MAX_Y] = Abs(box.max.y);
+    E[SCRAPEFACE_MIN_Y] = Abs(box.min.y);
+    E[SCRAPEFACE_MAX_Z] = Abs(box.max.z);
+    E[SCRAPEFACE_MIN_Z] = Abs(box.min.z);
     for (int i = 0; i < 6; i++) {
         if (D[i] > 0.0f) {
             float dd = Abs(D[i] - E[i]);
@@ -3320,37 +3325,37 @@ void CCollidingBody::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
     CVec4 S1, S2;                       // the two ends of that line
     switch (face) {
     // Must stay six separate arms, each with its fixed coordinate in a local.
-    case 0: {
+    case SCRAPEFACE_MIN_X: {
         float x = box.min.x;
         S1.x = x; S1.y = L.y; S1.z = box.min.z;
         S2.x = x; S2.y = L.y; S2.z = box.max.z;
         break;
     }
-    case 1: {
+    case SCRAPEFACE_MAX_X: {
         float x = box.max.x;
         S1.x = x; S1.y = L.y; S1.z = box.min.z;
         S2.x = x; S2.y = L.y; S2.z = box.max.z;
         break;
     }
-    case 2: {
+    case SCRAPEFACE_MAX_Y: {
         float y = box.max.y;
         S1.x = L.x; S1.y = y; S1.z = box.min.z;
         S2.x = L.x; S2.y = y; S2.z = box.max.z;
         break;
     }
-    case 3: {
+    case SCRAPEFACE_MIN_Y: {
         float y = box.min.y;
         S1.x = L.x; S1.y = y; S1.z = box.min.z;
         S2.x = L.x; S2.y = y; S2.z = box.max.z;
         break;
     }
-    case 4: {
+    case SCRAPEFACE_MAX_Z: {
         float z = box.max.z;
         S1.x = box.min.x; S1.y = L.y; S1.z = z;
         S2.x = box.max.x; S2.y = L.y; S2.z = z;
         break;
     }
-    case 5: {
+    case SCRAPEFACE_MIN_Z: {
         float z = box.min.z;
         S1.x = box.min.x; S1.y = L.y; S1.z = z;
         S2.x = box.max.x; S2.y = L.y; S2.z = z;

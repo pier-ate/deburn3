@@ -32,7 +32,7 @@ struct CMoveSegment
     CVec4 RecipExtent() const;
 };
 
-// 0x1B0500 (cg1 maths, math/intersection): 0 = misses, 1 = crosses, 2 = both ends inside the sphere.
+// 0x1B0500 (cg1 maths, math/intersection): returns SPHERETEST_ (cg1/spheretree.h), INSIDE with both ends inside the sphere.
 int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere);
 
 // 0x19A9E0 (score/scoregate): ref in EAX, seg in ECX, ret AL. The movement touched the gate and ended on its far side.

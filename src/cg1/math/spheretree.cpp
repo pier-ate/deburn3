@@ -195,7 +195,7 @@ void CSphereTree::RefitNode(SSphereNode *node)
         newSphere.y = centre.y;
         newSphere.z = centre.z;
         newSphere.w = radius;
-        if (SphereClassify(newSphere, parent->m_sphere) != 2)
+        if (SphereClassify(newSphere, parent->m_sphere) != SPHERETEST_INSIDE)
             return;
         if (parent->m_dirtyLink.m_next == NULL) {
             SListLink *dirtyHead = &m_dirty;

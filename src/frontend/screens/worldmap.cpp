@@ -40,6 +40,7 @@ inline float UnplacedConstants196(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "audio/musicplayer.h"
 #include "audio/soundmgr.h"
+#include "audio/musicplayerdata.h"      // EDjMenuMode
 #include "game/savegame.h"
 #include "frontend/flow.h"
 #include "frontend/menuflow.h"
@@ -218,11 +219,11 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 // (g_widgetMgr.m_satNav), and the events of the chosen place, a crash junction or a race track.
 // Each page answers accept, back, the directions and Y, which leaves the map for the driver details.
 // Each page also tells the music player what is shown, for the DJ (EDjMenuMode, audio/musicplayerdata.h): g_soundMgr.m_djMenuMode
-// becomes 1 (globe), 2 (map) or 3 (events; 4 on the car selection). He talks from 3 on. The globe and the map clear
-// g_soundMgr.m_djDone, so that he talks about the next track.
+// becomes DJMENU_MAP_1 (globe), DJMENU_MAP_2 (map) or DJMENU_EVENT (events). He talks only with the last of them. The globe and
+// the map clear g_soundMgr.m_djDone, so that he talks about the next track.
 void CB3CrashNavPage::Update()
 {
-    // The hint bits 0x800000105 and 0x800000101: see Prepare. g_soundMgr.m_djMenuMode is 0x411BE4, m_djDone 0x411C15.
+    // g_soundMgr.m_djMenuMode is 0x411BE4, m_djDone 0x411C15.
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
     if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
@@ -232,9 +233,9 @@ void CB3CrashNavPage::Update()
     case PAGE_GLOBE:
         if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(0))
             g_mapBackgroundPending = false;
-        if (g_soundMgr.m_djMenuMode != 1) {
+        if (g_soundMgr.m_djMenuMode != DJMENU_MAP_1) {
             g_soundMgr.m_djDone = 0;
-            g_soundMgr.m_djMenuMode = 1;
+            g_soundMgr.m_djMenuMode = DJMENU_MAP_1;
         }
         // The globe has arrived: the list of regions opens. It has come near: the map of the region opens.
         switch (g_widgetMgr.m_globe.m_state) {
@@ -242,7 +243,7 @@ void CB3CrashNavPage::Update()
             if (g_widgetMgr.m_vSelect.m_active)
                 g_widgetMgr.m_vSelect.DoRelease();
             g_widgetMgr.m_vSelect.Setup(440.0f, 150.0f, krMenuGapX, krMenuGapY, (CFeListPos *)&m_listPos, (CMenuItem *)m_items, false, 136.0f, true);
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_ALL);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, PADARROW_ALL);
             m_regionMenuShown = true;
             return;
         case CB3GlobeComponent::STATE_CHOOSE:
@@ -291,7 +292,7 @@ void CB3CrashNavPage::Update()
                 g_widgetMgr.m_vSelect.m_slideTime = 0.0f;
             g_widgetMgr.m_vSelect.m_slidingOut = true;
             g_widgetMgr.m_vSelect.m_keepSelected = true;
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, 0);
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
             g_mapBackgroundPending = true;
@@ -330,14 +331,14 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_background.LayPattern();
             g_mapBackgroundPending = false;
         }
-        if (g_soundMgr.m_djMenuMode != 2) {
+        if (g_soundMgr.m_djMenuMode != DJMENU_MAP_2) {
             g_soundMgr.m_djDone = 0;
-            g_soundMgr.m_djMenuMode = 2;
+            g_soundMgr.m_djMenuMode = DJMENU_MAP_2;
         }
         {
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
             if (picker == CB3SatNavComponent::VIEW_MAP && m_mapState != CB3SatNavComponent::VIEW_MAP && m_mapState != CB3SatNavComponent::VIEW_CURSOR_MOVE)
-                g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_LEFT_RIGHT);
+                g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, PADARROW_LEFT_RIGHT);
             m_mapState = picker;
             if (picker != CB3SatNavComponent::VIEW_MAP)
                 return;
@@ -359,7 +360,7 @@ void CB3CrashNavPage::Update()
                 return;
             }
             g_widgetMgr.m_satNav.OpenLocation();
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, 0);
             if (g_widgetMgr.m_satNav.m_isCrashJunction) {
                 m_page = PAGE_JUNCTION;
                 ShowTexts(true, true);
@@ -421,13 +422,13 @@ void CB3CrashNavPage::Update()
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
             if (picker == CB3SatNavComponent::VIEW_EVENT_LIST && m_mapState != CB3SatNavComponent::VIEW_EVENT_LIST) {
                 if (g_widgetMgr.m_satNav.IsSelectedLocked())
-                    g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, picker);
+                    g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_CHANGE | HINT_DRIVER_DETAILS, picker);
                 else
-                    g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, picker);
+                    g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, picker);
             }
             m_mapState = picker;
-            if (g_soundMgr.m_djMenuMode != 3)
-                g_soundMgr.m_djMenuMode = 3;
+            if (g_soundMgr.m_djMenuMode != DJMENU_EVENT)
+                g_soundMgr.m_djMenuMode = DJMENU_EVENT;
             if (*(signed char *)&g_widgetMgr.m_satNav.m_viewState != CB3SatNavComponent::VIEW_EVENT_LIST)
                 return;
         }
@@ -447,17 +448,17 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_satNav.LeaveLocation();
             m_page = PAGE_REGION_MAP;
             ShowTexts(true, true);
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, 0);
             return;
         }
         if ((g_game.input.MenuUp(0) && g_widgetMgr.m_satNav.MovePrev()) ||
             (g_game.input.MenuDown(0) && g_widgetMgr.m_satNav.MoveNext())) {
             ShowTexts(false, false);
             if (g_widgetMgr.m_satNav.IsSelectedLocked()) {
-                g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, PADARROW_UP_DOWN);
+                g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_CHANGE | HINT_DRIVER_DETAILS, PADARROW_UP_DOWN);
                 return;
             }
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_UP_DOWN);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, PADARROW_UP_DOWN);
             return;
         }
         if (g_game.input.MenuPressedY(0)) {

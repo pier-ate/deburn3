@@ -153,7 +153,7 @@ unsigned char CB3TrafficSystem::RandomTrailerLoad()
     m_seedA += m_seedB;
     m_seedB += m_seedA;
     unsigned char r = (unsigned)m_seedA % 3;
-    switch (r) {
+    switch (r) {                        // r is only an index
     case 0:
         return m_trailerLoads[0];
     case 1:
@@ -249,12 +249,20 @@ void CB3TrafficSystem::FreeRoute(CTrafficCar *route)
 // ---------------------------------------------------------------------------------------------
 // Changing to the next set of traffic figures (0x1A3AE0), one step per call.
 
+// CLaneSpan::kind: when the piece gets traffic. How the two backward kinds differ is not known: they are treated alike.
+enum ELaneSpanKind
+{
+    LANESPAN_FORWARD    = 0,            // while the players drive forward round the track
+    LANESPAN_BACKWARD_1 = 1,            // while they drive backward
+    LANESPAN_BACKWARD_2 = 2
+};
+
 // A piece of one lane (read by 0x1A3470).
 struct CLaneSpan
 {
     short a, b;                         // +0x00, +0x02 from point a to point b of the lane
     unsigned char path;                 // +0x04 the lane, index into g_trafficPaths
-    unsigned char kind;                 // +0x05 0 = gets traffic while the players drive forward round the track, 1 or 2 = backward
+    unsigned char kind;                 // +0x05 ELaneSpanKind
 };
 // A set of figures for the whole traffic (CTrafficData::sections): the speeds, amounts and times that the nodes, lights and lanes
 // use from startSlice of startLap on, or from carTime on.
@@ -923,7 +931,8 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
     }
     unsigned short first = (unsigned short)(path->laneBase + lo);
     unsigned short last = (unsigned short)(path->laneBase + hi);
-    if ((span->kind == 0 && world->m_movingForward != 0) || ((span->kind == 1 || span->kind == 2) && world->m_movingForward == 0)) {
+    if ((span->kind == LANESPAN_FORWARD && world->m_movingForward != 0) ||
+        ((span->kind == LANESPAN_BACKWARD_1 || span->kind == LANESPAN_BACKWARD_2) && world->m_movingForward == 0)) {
         for (unsigned short k = first; k <= last; k++) {
             unsigned short idx = k >> 2;
             unsigned char bit = (unsigned char)((k % 4) * 2) + (unsigned char)racer;
@@ -1000,7 +1009,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         world->m_spansLeft[idx] = sec->numLinks;
         for (unsigned char n = 0; n < sec->numNodes; n++) {
             CRoadNode *node = &world->Node(sec->nodes[n]);
-            if (!(node->m_links->m_specialFlags & 2))
+            if (!(node->m_links->m_specialFlags & NODESPECIAL_VEHICLE))
                 node->RefreshTimes(t, true);
         }
         return;
@@ -1320,7 +1329,7 @@ bool CB3TrafficSystem::UpdateLoad()
                 j->m_lane2Waiting = 0;
                 j->m_lane3Waiting = 0;
                 j->m_crossing = 0;
-                j->m_hasSecondEntry = rec->kind == 4;
+                j->m_hasSecondEntry = rec->kind == JUNCTIONKIND_SECOND_ENTRY;
             }
             tw->m_numNodes = (unsigned char)tw->m_data->numNodes;
             for (int i = 0; i < tw->m_numNodes; i++) {

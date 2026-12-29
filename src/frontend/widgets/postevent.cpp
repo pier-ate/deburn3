@@ -547,41 +547,41 @@ static __forceinline void FeRowLabel(const unsigned short *text, CB3PostEventCom
 // CHudSprite::SetPromptText (0x5AA60, src/hud/stylisedtext2d.cpp) as the game inlines it here: lays a
 // prompt string out in a font, `height` high, shrunk to maxWidth, placed at pos - pivot * size.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
-                                             const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
-                                             float height, int d, float maxWidth)
+                                             const CVec2 *pivot, const CVec4 *colour, int colourStyle, int sizeIndex, int type,
+                                             float height, int ignoreSizeCodes, float maxWidth)
 {
     view->font = font;
     view->text = text;
-    view->colourStyle = (unsigned char)a;
+    view->colourStyle = (unsigned char)colourStyle;
     view->scale = 1.0f;
     view->progress = 0.0f;
-    view->type = (char)c;
+    view->type = (char)type;
     view->whiteness = 0;
-    view->ignoreSizeCodes = (unsigned char)d;
-    view->letterWidth = krPromptSizeTable[b];
+    view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
+    view->letterWidth = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
-    int n = MeasurePromptText(&unit, view);
-    float f;
-    if (n > 0) {
-        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // the text's last corner
-        if (f <= 0.0f)
-            f = 1.0f;
+    int corners = MeasurePromptText(&unit, view);
+    float widthFactor;
+    if (corners > 0) {
+        widthFactor = g_2dCorners[corners - 1].x - (0.5f - g_2dCorners[corners - 1].y) * 0.4f;     // the text's last corner
+        if (widthFactor <= 0.0f)
+            widthFactor = 1.0f;
     } else
-        f = 1.0f;
-    size.x = f * height;
+        widthFactor = 1.0f;
+    size.x = widthFactor * height;
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
         view->letterWidth *= ratio;
-        f = ratio * f;
+        widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
-    view->scale = 1.0f / f;
+    view->scale = 1.0f / widthFactor;
     PFN_FeSpriteDraw fn = 0;
-    switch (c) {
-    case 0:
-    case 1: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
+    switch (type) {
+    case PROMPTTYPE_STILL:
+    case PROMPTTYPE_TURNING: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
     }
     CVec2 offset = *pivot * size;
     spr->pos = *pos - offset;
@@ -606,7 +606,7 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
     item->m_sprites[slot] = sprite;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(refX - krLabelGap, 0.0f);
-    FeInlinePromptText(sprite, (CPromptTextView *)&sprite->invSize, g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_frontEndShared.m_white, 1, 1, 1, krPromptTextSize, 0, FLT_MAX);
+    FeInlinePromptText(sprite, (CPromptTextView *)&sprite->invSize, g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_frontEndShared.m_white, PROMPTSTYLE_GOLD, 1, PROMPTTYPE_TURNING, krPromptTextSize, 0, FLT_MAX);
 }
 
 // A header has other names for three of this file's constants.
@@ -898,10 +898,10 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
 }
 
 // FUNCTION: 0x000e4e10 FeRecordRowText
-// The value text of results row `flag` (ERecordRow) for player `mode` (0/1);
+// The value text of results row `flag` (ERecordRow) for `player`, 0 or 1 (online 1 is the player of the other console);
 // *found = whether the player holds the record (the five best of the track or crash junction, in g_progress). Online the
 // values come from the net result records. Null when the row has no value.
-const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found)
+const unsigned short * __stdcall FeRecordRowText(int flag, int player, bool *found)
 {
     CONV_EXPOSE(flag);                  // ONLY-MATCHING: the parameters are read from the stack
     unsigned short *result = 0;
@@ -914,7 +914,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
         if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
-        } else if (mode == 1) {
+        } else if (player == 1) {
             int id = -1;
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
                 if (g_netSession.m_players[i])
@@ -922,7 +922,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
             res = 0;
             recA = NetRecordOf(id);
         } else {
-            res = &g_raceState.racerPool[mode].progress.finalScore;
+            res = &g_raceState.racerPool[player].progress.finalScore;
             recA = 0;
             int id = -1;
             if (g_netSession.m_numPlayers == 2) {
@@ -933,7 +933,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
             }
         }
     } else {
-        res = &g_raceState.racerPool[mode].progress.finalScore;
+        res = &g_raceState.racerPool[player].progress.finalScore;
         recA = 0;
     }
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_frontEndShared;
@@ -953,7 +953,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
                 else
                     result = (unsigned short *)g_noTimeText;
             }
-            kind = 0;
+            kind = RECORDTABLE_LAP_TIME;
             break;
         case RECORDROW_TAKEDOWNS: {
             UTF16 *p = g_frontEndShared.m_strings.m_next;
@@ -965,7 +965,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
             else if (recA)
                 v = recA->takedowns;
             else {
-                kind = 1;
+                kind = RECORDTABLE_TAKEDOWNS;
                 break;
             }
             if (v < 0) {
@@ -974,7 +974,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
                 p++;
             }
             PostDigits(p, v, 0);
-            kind = 1;
+            kind = RECORDTABLE_TAKEDOWNS;
             break;
         }
         case RECORDROW_DRIFT:
@@ -984,7 +984,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
                 result = buf;
                 FormatDistance(buf, res->driftBest);
             }
-            kind = 2;
+            kind = RECORDTABLE_DRIFT;
             break;
         case RECORDROW_ONCOMING:
             if (res) {
@@ -993,19 +993,19 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
                 result = buf;
                 FormatDistance(buf, res->oncomingBest);
             }
-            kind = 3;
+            kind = RECORDTABLE_ONCOMING;
             break;
         default:
             return 0;
         }
-        *found = RecordHeldBy(&track->tables[kind], mode);
+        *found = RecordHeldBy(&track->tables[kind], player);
     } else {
         SEventRecords *car = ((SRecords *)&g_progress)->events + FindCrashEventIndex(g_recordsCrashEventId);
         switch (flag) {
         default:                        // must be the first case
             return 0;
         case RECORDROW_COMBINED_CASH: {
-            if (mode)
+            if (player)
                 return 0;
             int extra;
             if (net) {
@@ -1026,7 +1026,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
                 result = fe->AddMoney(res->crashTotal);
             else if (recA)
                 result = fe->AddMoney(recA->crashTotal);
-            *found = RecordHeldBy(&car->crashTotals, mode);
+            *found = RecordHeldBy(&car->crashTotals, player);
             break;
         }
     }
@@ -1388,20 +1388,20 @@ static UTF16 *RowCount(int v, UTF16 sep)
 }
 
 // FUNCTION: 0x000e5b90 ?FeResultRowText@@YGPBGHPAVCB3PostEventComponent@@IH@Z
-// The value text of RACE RESULTS row `bit` (EStatRow) for player `mode`; in a series the points and the takedowns are those of
-// all its races. The row's tag word (w's shorts at 0xEC + index*2 + mode) starts at 0x400 and becomes `bit` when the row has no value;
-// the text is then 0x9CC. Online the values come from the net result records.
+// The value text of RACE RESULTS row `bit` (EStatRow) for `player`, 0 or 1; in a series the points and the takedowns are those of
+// all its races. The row's tag word (w's shorts at 0xEC + index*2 + player) starts at 0x400 and becomes `bit` when the row has no value;
+// the text is then TEXT_ROW_NOTHING. Online the values come from the net result records.
 // The repeated returns, and the tag written sometimes as `tag`, sometimes through `w`, must stay.
-const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponent *w, unsigned bit, int mode)
+const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponent *w, unsigned bit, int player)
 {
     CONV_STACK(w);
     CONV_STACK(bit);
-    CONV_STACK(mode);
+    CONV_STACK(player);
     const unsigned short *result = 0;
     SNetPlayerResult *recB = 0;
     bool net = g_onlineStage;
     int t = index * 2 + 0xEC;
-    unsigned short *tag = (unsigned short *)w + (t + mode);
+    unsigned short *tag = (unsigned short *)w + (t + player);
     *tag = 0x400;
     // Where the figures are: `res` in the race on this console, `recA` in the session for the other player online (recB is the
     // partner of player 0). Both stay 0 until the players' results are in.
@@ -1414,7 +1414,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
-        } else if (mode == 1) {
+        } else if (player == 1) {
             int id = -1;
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
                 if (g_netSession.m_players[i])
@@ -1422,7 +1422,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             res = 0;
             recA = NetRecordOf(id);
         } else {
-            res = &g_raceState.racerPool[mode].progress.finalScore;
+            res = &g_raceState.racerPool[player].progress.finalScore;
             recA = 0;
             int id = -1;
             if (g_netSession.m_numPlayers == 2) {
@@ -1433,7 +1433,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             }
         }
     } else {
-        res = &g_raceState.racerPool[mode].progress.finalScore;
+        res = &g_raceState.racerPool[player].progress.finalScore;
         recA = 0;
         recB = 0;                       // ONLY-MATCHING: it is 0 already
     }
@@ -1517,7 +1517,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         unsigned char partnerPickups = 0;
         if (g_frontEndRequest.m_teams) {
             if (net) {
-                if (mode == 0) {
+                if (player == 0) {
                     if (recB)
                         partnerPickups = recB->crashPickups;
                     else
@@ -1527,7 +1527,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             } else
             {
                 // ONLY-MATCHING: equal arms
-                int offset = (mode == 0) * sizeof(CRacer);      // to the other player
+                int offset = (player == 0) * sizeof(CRacer);      // to the other player
                 partnerPickups = *(&g_raceState.racerPool[0].progress.finalScore.crashPickups + (offset ? offset : offset));
             }
         }
@@ -1535,11 +1535,11 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         if (partnerPickups != 0xFF) {
             unsigned char pickups;
             if (net) {
-                if (mode == 0) {
+                if (player == 0) {
                     if (res)
                         pickups = res->crashPickups;
                     else {
-                        ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+                        ((unsigned short *)w)[t + player] = (unsigned short)bit;
                         return RowText(TEXT_ROW_NOTHING);
                     }
                 } else if (recA)
@@ -1565,16 +1565,16 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         }
         break;
     case STATROW_COMBINED_CASH: {
-        if (mode != 0)
+        if (player != 0)
             return 0;
         int extra;
         if (net) {
             if (!recB) {
-                ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+                ((unsigned short *)w)[t + player] = (unsigned short)bit;
                 return RowText(TEXT_ROW_NOTHING);
             }
             if (!((COnlineJointCrashMode *)g_game.current->mode)->m_crashResultsSent) {
-                ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+                ((unsigned short *)w)[t + player] = (unsigned short)bit;
                 return RowText(TEXT_ROW_NOTHING);
             }
             extra = recB->crashTotal;
@@ -1593,7 +1593,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         else if (recA)
             v = recA->carsCrashed;
         else {
-            ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+            ((unsigned short *)w)[t + player] = (unsigned short)bit;
             return RowText(TEXT_ROW_NOTHING);
         }
         UTF16 *p = buf;

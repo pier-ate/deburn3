@@ -171,6 +171,16 @@ enum EComboStep
     COMBOSTEP_NONE         = 7,
 };
 
+// CScoreCombo::m_kind: is this contact with a racer a repeat of the last one (ScoreComboStep, score/combo.cpp)?
+enum EComboKind
+{
+    COMBOKIND_NONE         = 0,         // no combo
+    COMBOKIND_FIRST        = 1,         // the first contact
+    COMBOKIND_SAME_VICTIM  = 2,
+    COMBOKIND_HIT_BACK     = 3,         // the same victim, which has hit us since
+    COMBOKIND_OTHER_VICTIM = 4
+};
+
 // CScoreCombo::m_award, the messages in the middle of the screen: rows of g_awardRowTab (hud/primarymessage.cpp), which has each
 // one's text, and named after it. A higher number replaces a lower one.
 enum EAward
@@ -311,7 +321,7 @@ struct CScoreCombo
     float   m_stepTime;                 // +0xD8 race time of the last step
     float   m_lastTime;                 // +0xDC race time at which the count last changed
     int     m_stepKind;                 // +0xE0 EComboStep
-    int     m_kind;                     // +0xE4 0 = no combo, 1 first hit, 2 same victim, 3 the victim hit back, 4 another victim
+    int     m_kind;                     // +0xE4 EComboKind
     int     m_count;                    // +0xE8
     bool    m_slamCombo;                // +0xEC the combo began with a slam
     char    m_pad0ED[0xF0 - 0xED];

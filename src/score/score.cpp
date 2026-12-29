@@ -1080,7 +1080,7 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
     combo->m_stepTime = -1.0f;
     combo->m_lastTime = -1.0f;
     combo->m_stepKind = COMBOSTEP_NONE;
-    combo->m_kind = 0;
+    combo->m_kind = COMBOKIND_NONE;
     combo->m_count = 0;
     combo->m_slamCombo = false;
     combo->m_hitBy = 0;
@@ -1254,8 +1254,8 @@ void ScoreComboUpdate(CScoreCombo *c)
     }
     if (t >= c->m_hitByTime + 8.0f)
         c->m_hitBy = 0;
-    if (c->m_kind != 0 && t >= c->m_stepTime + 8.0f)
-        c->m_kind = 0;
+    if (c->m_kind != COMBOKIND_NONE && t >= c->m_stepTime + 8.0f)
+        c->m_kind = COMBOKIND_NONE;
     if (c->m_doubleCount != 0 && t >= c->m_doubleEnd) {
         c->m_doubleCount = 0;
         c->m_doubleEnd = -1.0f;
@@ -2396,7 +2396,7 @@ struct SNearTraffic                     // CB3TrafficVehicle
 
 // FUNCTION: 0x00195dd0 DetectNormalNearMiss
 // 2D (x/z) test of the racer's model box against the traffic car's: within +-4 m of height, and the closest
-// corner/edge distance under g_nearTrafficMargin. Must stay: one `centre` for both cars, one `w` for the four edge tests,
+// corner/edge distance under g_nearTrafficMargin. Must stay: one `centre` for both cars, one `toEdge` for the four edge tests,
 // `hi` before `lo` for the racer but not for the traffic car.
 bool DetectNormalNearMiss(CRaceProgress *p, CB3TrafficVehicle *tc)
 {
@@ -2411,69 +2411,69 @@ bool DetectNormalNearMiss(CRaceProgress *p, CB3TrafficVehicle *tc)
     SNearVec2 ext = hi - lo;
     SNearVec2 half = ext * 0.5f;
     centre = half + lo;
-    SNearVec2 A(car->GetMatrix().GetLeft().X(), car->GetMatrix().GetLeft().Z());      // own axes, scaled to half axes below
-    SNearVec2 B(car->GetMatrix().GetAt().X(), car->GetMatrix().GetAt().Z());
-    SNearVec2 own(centre.X() * A.X() + centre.Y() * B.X() + car->GetMatrix().GetPos().X(),
-        centre.X() * A.Y() + centre.Y() * B.Y() + car->GetMatrix().GetPos().Z());
-    A *= half.X();
-    B *= half.Y();
+    SNearVec2 ownSide(car->GetMatrix().GetLeft().X(), car->GetMatrix().GetLeft().Z());      // own axes, scaled to half axes below
+    SNearVec2 ownAhead(car->GetMatrix().GetAt().X(), car->GetMatrix().GetAt().Z());
+    SNearVec2 own(centre.X() * ownSide.X() + centre.Y() * ownAhead.X() + car->GetMatrix().GetPos().X(),
+        centre.X() * ownSide.Y() + centre.Y() * ownAhead.Y() + car->GetMatrix().GetPos().Z());
+    ownSide *= half.X();
+    ownAhead *= half.Y();
     SNearVec2 lo2(traffic->model->GetBox().GetMin().X(), traffic->model->GetBox().GetMin().Z());
     SNearVec2 hi2(traffic->model->GetBox().GetMax().X(), traffic->model->GetBox().GetMax().Z());
     SNearVec2 ext2 = hi2 - lo2;
     SNearVec2 half2 = ext2 * 0.5f;
     centre = half2 + lo2;
-    SNearVec2 C(traffic->GetMatrix().GetLeft().X(), traffic->GetMatrix().GetLeft().Z());      // the traffic car's axes
-    SNearVec2 D(traffic->GetMatrix().GetAt().X(), traffic->GetMatrix().GetAt().Z());
-    SNearVec2 other(centre.X() * C.X() + centre.Y() * D.X() + traffic->GetMatrix().GetPos().X(),
-        centre.X() * C.Y() + centre.Y() * D.Y() + traffic->GetMatrix().GetPos().Z());
-    C *= half2.X();
-    D *= half2.Y();
-    SNearVec2 d = other - own;
+    SNearVec2 itsSide(traffic->GetMatrix().GetLeft().X(), traffic->GetMatrix().GetLeft().Z());      // the traffic car's axes
+    SNearVec2 itsAhead(traffic->GetMatrix().GetAt().X(), traffic->GetMatrix().GetAt().Z());
+    SNearVec2 other(centre.X() * itsSide.X() + centre.Y() * itsAhead.X() + traffic->GetMatrix().GetPos().X(),
+        centre.X() * itsSide.Y() + centre.Y() * itsAhead.Y() + traffic->GetMatrix().GetPos().Z());
+    itsSide *= half2.X();
+    itsAhead *= half2.Y();
+    SNearVec2 toOther = other - own;
     float reach = g_nearTrafficMargin + (half.GetLength() + half2.GetLength());
-    if (reach < d.GetLength())
+    if (reach < toOther.GetLength())
         return false;
-    if (0.0f > DotProduct(d, A))                               // own axes towards the traffic car
-        A *= -1.0f;
-    if (0.0f > DotProduct(d, B))
-        B *= -1.0f;
-    if (DotProduct(d, C) >= 0.0f)                              // its axes towards us
-        C *= -1.0f;
-    if (DotProduct(d, D) >= 0.0f)
-        D *= -1.0f;
-    SNearVec2 v = (C + D) - (A + B);                           // nearest corner to nearest corner
-    v += d;
-    SNearVec2 w;                                               // from the nearest point of the edge tested (one for all four arms)
-    float best = v.GetSquaredLength();
-    float alongD = DotProduct(v, D);
-    if (alongD >= 0.0f) {
-        alongD /= D.GetSquaredLength();
-        w = v - D * alongD;
-        float squared = w.GetSquaredLength();
+    if (0.0f > DotProduct(toOther, ownSide))                   // own axes towards the traffic car
+        ownSide *= -1.0f;
+    if (0.0f > DotProduct(toOther, ownAhead))
+        ownAhead *= -1.0f;
+    if (DotProduct(toOther, itsSide) >= 0.0f)                  // its axes towards us
+        itsSide *= -1.0f;
+    if (DotProduct(toOther, itsAhead) >= 0.0f)
+        itsAhead *= -1.0f;
+    SNearVec2 gap = (itsSide + itsAhead) - (ownSide + ownAhead);    // nearest corner to nearest corner
+    gap += toOther;
+    SNearVec2 toEdge;                                          // from the nearest point of the edge tested (one for all four arms)
+    float best = gap.GetSquaredLength();
+    float alongItsAhead = DotProduct(gap, itsAhead);
+    if (alongItsAhead >= 0.0f) {
+        alongItsAhead /= itsAhead.GetSquaredLength();
+        toEdge = gap - itsAhead * alongItsAhead;
+        float squared = toEdge.GetSquaredLength();
         if (best > squared)
             best = squared;
     } else {
-        float alongC = DotProduct(v, C);
-        if (alongC >= 0.0f) {
-            alongC /= C.GetSquaredLength();
-            w = v - C * alongC;
-            float squared = w.GetSquaredLength();
+        float alongItsSide = DotProduct(gap, itsSide);
+        if (alongItsSide >= 0.0f) {
+            alongItsSide /= itsSide.GetSquaredLength();
+            toEdge = gap - itsSide * alongItsSide;
+            float squared = toEdge.GetSquaredLength();
             if (best > squared)
                 best = squared;
         }
     }
-    float alongB = DotProduct(v, B);
-    if (0.0f > alongB) {
-        alongB /= B.GetSquaredLength();
-        w = v - B * alongB;
-        float squared = w.GetSquaredLength();
+    float alongOwnAhead = DotProduct(gap, ownAhead);
+    if (0.0f > alongOwnAhead) {
+        alongOwnAhead /= ownAhead.GetSquaredLength();
+        toEdge = gap - ownAhead * alongOwnAhead;
+        float squared = toEdge.GetSquaredLength();
         if (best > squared)
             best = squared;
     } else {
-        float alongA = DotProduct(v, A);
-        if (0.0f > alongA) {
-            alongA /= A.GetSquaredLength();
-            w = v - A * alongA;
-            float squared = w.GetSquaredLength();
+        float alongOwnSide = DotProduct(gap, ownSide);
+        if (0.0f > alongOwnSide) {
+            alongOwnSide /= ownSide.GetSquaredLength();
+            toEdge = gap - ownSide * alongOwnSide;
+            float squared = toEdge.GetSquaredLength();
             if (best > squared)
                 best = squared;
         }
@@ -2870,7 +2870,7 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
         float d = CrashLengthOf(Vec4Sub(racer->Position(), own->Position()));
         if (3.0f > d && dy > 1.0f && 15.0f > dy) {
             p->crashEscapeHeight[idx] = dy;
-            p->crashEscapeKind[idx] = 0xC;                      // a racer's car, not a traffic type
+            p->crashEscapeKind[idx] = ESCAPEKIND_RACER;
         }
     }
     for (int k = 0; k < g_nearTrafficLists.counts[slot]; k++) {
@@ -2998,8 +2998,8 @@ void ScoreUpdate(CRaceProgress *progress)
                 p->racer->progress.driveStage = DRIVESTAGE_RACING;
                 now = g_worldTime;
             }
-            float t;
-            if (now > p->startTime) {                   // the start time has passed: GO
+            float raceTime;
+            if (now > p->startTime) {                  // the start time has passed: GO
                 CRacer *racer = p->racer;
                 if (racer->progress.kind == RACERKIND_PLAYER) {
                     if (racer->progress.aiControlled) {
@@ -3011,15 +3011,15 @@ void ScoreUpdate(CRaceProgress *progress)
                     NOTIFY_CAMERA(p->racer->progress.playerIndex, CAMEVENT_IN_GAME, 0);
                     now = g_worldTime;
                 }
-                t = now - p->startTime;
+                raceTime = now - p->startTime;
                 p->state = RACESTATE_RACING;
             } else {
                 if (1.4f >= p->startTime - now)
                     HudSetAllStates(&g_hudManager);
                 p->awardedRank = p->rank;
-                t = 0.0f;
+                raceTime = 0.0f;
             }
-            p->time = t;
+            p->time = raceTime;
             if (p->lapStart == -1.0f)
                 ProgressStartLap(p);
         } else {
@@ -3063,7 +3063,7 @@ void ScoreUpdate(CRaceProgress *progress)
     CRacer *racer = p->racer;
     // ONLY-MATCHING: canRetire decides nothing here, both arms are the same value.
     if ((canRetire ? racer->progress.driveStage : racer->progress.driveStage) != 0) {
-        CVec4 d = Vec4Sub(p->MoveTo(), p->MoveFrom());  // moved this frame
+        CVec4 moved = Vec4Sub(p->MoveTo(), p->MoveFrom());  // this frame
         if (racer->progress.crashing || racer->progress.stoppedCrashing) {
             CalculateScoreForTakedowns(p);
             for (int k = 0; k < 8; k++)
@@ -3117,7 +3117,7 @@ void ScoreUpdate(CRaceProgress *progress)
             ScoreTrackerClose(&p->grinding);
             ScoreTrackerClose(&p->nearMiss);
         } else {
-            float len = d.Length();
+            float len = moved.Length();
             p->cleanDistance += len;
             DetectNonSlamTakedowns(p);                     // 0x194A80
             DetectAndScoreNearMiss(p);                          // 0x194EE0
@@ -3137,11 +3137,11 @@ void ScoreUpdate(CRaceProgress *progress)
         // The way driven, whether the car faces backwards, and a lap gained or lost when it crosses the start line.
         racer = p->racer;
         if (!racer->progress.stoppedCrashing)
-            p->distanceDriven = d.Length() + p->distanceDriven;
+            p->distanceDriven = moved.Length() + p->distanceDriven;
         p->facingBackwards = false;
         if (racer->progress.roadSegment) {
-            const CVec4 *a = &racer->progress.RoadDirection(), *b = &racer->At();
-            if (-0.7f > a->Dot(*b))                                   // 0x39B264
+            const CVec4 *road = &racer->progress.RoadDirection(), *ahead = &racer->At();
+            if (-0.7f > road->Dot(*ahead))                                  // 0x39B264
                 p->facingBackwards = true;
             int pos = racer->progress.slice;
             if (pos >= 0 && g_scoreNumSplits > 0) {

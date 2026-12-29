@@ -152,7 +152,7 @@ inline __declspec(noinline) void __fastcall ClearContactState(int, CPlayerCar *c
     v->m_contactNormal.v = _mm_setzero_ps();
     v->m_contactSurface = 0;
     v->m_hitStrength = 0.0f;
-    v->m_contactKind = 0;
+    v->m_contactKind = CONTACTKIND_NONE;
 }
 struct SMat4 { CVec4 r[4]; };                   // as in src/net/networkplayer.cpp
 struct SMatHolder;

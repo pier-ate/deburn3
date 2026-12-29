@@ -571,24 +571,24 @@ static __forceinline SNetPlayerResult *FindLocalResult()
 }
 
 // MultiplierKind and CrashScoreScale, inlined here.
-// The multiplier pickup that counts, from the bits of what each of the two has driven through (1 the heartbreaker, 2 and 4 the two
-// multipliers). In a team one heartbreaker is enough, but a multiplier needs both players. 9: none.
+// The multiplier that counts, from the bits (CRASHPICKUP_) of what each of the two has driven through. In a team one heartbreaker
+// is enough, but a multiplier needs both players.
 static __forceinline int GmMultiplierKind(unsigned char ours, unsigned char theirs)
 {
-    if (ours & 1)
-        return PICKUP_HEARTBREAKER;
+    if (ours & CRASHPICKUP_HALF)
+        return CRASHFACTOR_HALF;
     if (g_crashScore.m_cooperative) {
-        if (theirs & 1)
-            return PICKUP_HEARTBREAKER;
-        if ((ours & 4) && (theirs & 4))
-            return PICKUP_MULTIPLIER_2;
-        if ((ours & 2) && (theirs & 2))
-            return PICKUP_MULTIPLIER_1;
-        return 9;
+        if (theirs & CRASHPICKUP_HALF)
+            return CRASHFACTOR_HALF;
+        if ((ours & CRASHPICKUP_FOUR_TIMES) && (theirs & CRASHPICKUP_FOUR_TIMES))
+            return CRASHFACTOR_FOUR;
+        if ((ours & CRASHPICKUP_DOUBLE) && (theirs & CRASHPICKUP_DOUBLE))
+            return CRASHFACTOR_DOUBLE;
+        return CRASHFACTOR_NONE;
     }
-    if (ours & 4)
-        return PICKUP_MULTIPLIER_2;
-    return (ours & 2) == 2 ? PICKUP_MULTIPLIER_1 : 9;
+    if (ours & CRASHPICKUP_FOUR_TIMES)
+        return CRASHFACTOR_FOUR;
+    return (ours & CRASHPICKUP_DOUBLE) == CRASHPICKUP_DOUBLE ? CRASHFACTOR_DOUBLE : CRASHFACTOR_NONE;
 }
 
 // The crash score: damage and bonus times the multiplier, of which -2 stands for a half.
@@ -628,27 +628,27 @@ bool UpdateSendResults()
     msg.d[11] = score;                  // +0x2C: of this event (SNetPlayerResult::crashTotal at the receiver)
     msg.d[12] = mode->GetTotalScore();  // +0x30: over all rounds (SNetPlayerResult::totalScore, which is no change but this total)
     for (int i = 0; i < n; i++) {
-        CNetPlayer *p = g_netSession.m_players[i];
-        if (p) {
-            *(SPeerBuf *)p->m_resultMsgData = msg;
-            unsigned short t = (unsigned short)g_netClock;
-            if (t == 0xffff)
-                t = 0;
-            unsigned char f = p->m_resultMsg.flags;
-            if (f & NETMSG_STALE) {
-                f &= ~NETMSG_STALE;
-                p->m_resultMsg.flags = f;
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player) {
+            *(SPeerBuf *)player->m_resultMsgData = msg;
+            unsigned short stamp = (unsigned short)g_netClock;
+            if (stamp == 0xffff)
+                stamp = 0;
+            unsigned char flags = player->m_resultMsg.flags;
+            if (flags & NETMSG_STALE) {
+                flags &= ~NETMSG_STALE;
+                player->m_resultMsg.flags = flags;
             }
-            f = p->m_resultMsg.flags;
-            f |= NETMSG_PENDING;
-            p->m_resultMsg.type = NETMSGTYPE_RESULT;
-            p->m_resultMsg.stamp = t;
-            p->m_resultMsg.reliable = 1;
-            p->m_resultMsg.flags = f;
+            flags = player->m_resultMsg.flags;
+            flags |= NETMSG_PENDING;
+            player->m_resultMsg.type = NETMSGTYPE_RESULT;
+            player->m_resultMsg.stamp = stamp;
+            player->m_resultMsg.reliable = NETMSGREL_RELIABLE;
+            player->m_resultMsg.flags = flags;
         }
     }
-    CRacerEndBlock *eb = (CRacerEndBlock *)&g_localFinishedScore;
-    if (eb->SwapStolenScores(true, &g_raceState.racerPool[0])) {
+    CRacerEndBlock *ownResult = (CRacerEndBlock *)&g_localFinishedScore;
+    if (ownResult->SwapStolenScores(true, &g_raceState.racerPool[0])) {
         // Must stay: the peer id read before the racer index, and the session read in place.
         int id = g_localPeerRef->id;
         int other = g_raceState.racerPool[0].progress.slot == 0;
@@ -666,27 +666,27 @@ bool UpdateSendResults()
         SNetPlayerResult *slot = FindLocalResult();
         if (slot) {
             int kind = GmMultiplierKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
-            int m;
+            int multiplier;
             switch (kind) {
-            case PICKUP_HEARTBREAKER:
-                m = -2;
-                slot->crashMultiplier = m;
+            case CRASHFACTOR_HALF:
+                multiplier = -2;
+                slot->crashMultiplier = multiplier;
                 break;
-            case PICKUP_MULTIPLIER_1:
-                m = 2;
-                slot->crashMultiplier = m;
+            case CRASHFACTOR_DOUBLE:
+                multiplier = 2;
+                slot->crashMultiplier = multiplier;
                 break;
-            case PICKUP_MULTIPLIER_2:
-                m = 4;
-                slot->crashMultiplier = m;
+            case CRASHFACTOR_FOUR:
+                multiplier = 4;
+                slot->crashMultiplier = multiplier;
                 break;
             default:
-                m = 1;
-                slot->crashMultiplier = m;
+                multiplier = 1;
+                slot->crashMultiplier = multiplier;
                 break;
             }
-            g_raceState.racerPool[0].progress.finalScore.crashMultiplier = m;
-            g_localCrashScore = GmBreakerScale(g_raceState.racerPool[0].progress.finalScore.crashDamage, m,
+            g_raceState.racerPool[0].progress.finalScore.crashMultiplier = multiplier;
+            g_localCrashScore = GmBreakerScale(g_raceState.racerPool[0].progress.finalScore.crashDamage, multiplier,
                                                g_raceState.racerPool[0].progress.finalScore.cashBonus);
             slot->crashTotal = GmBreakerScale(slot->cashBonus, slot->crashMultiplier, slot->crashDamage);
             SessionMode()->IncrementTotalScore(slot->crashTotal);
@@ -697,13 +697,13 @@ bool UpdateSendResults()
         SNetPlayerResult *slot = FindLocalResult();
         if (slot) {
             const int *track = (const int *)&g_session->setup.track;
-            int a = track[0];
-            int b = track[1];
-            int v = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
+            int trackLow = track[0];
+            int trackHigh = track[1];
+            int damage = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
             if (g_frontEndRequest.m_creditPending) {
                 SProfileRecord *profile = g_profile;
                 g_frontEndRequest.m_creditPending = false;
-                AddCrashDamage(v, profile, a, b);
+                AddCrashDamage(damage, profile, trackLow, trackHigh);
                 ApplyProfile(profile);
                 FindNewAwards(&g_frontEndRequest);
             }

@@ -247,8 +247,8 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->scale = 1.0f / widthFactor;
     PFN_FeSpriteDraw fn = 0;
     switch (type) {
-    case 0:
-    case 1: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
+    case PROMPTTYPE_STILL:
+    case PROMPTTYPE_TURNING: fn = (PFN_FeSpriteDraw)PromptDrawPlain; break;
     }
     CVec2 offset = *pivot * size;
     spr->pos = *pos - offset;

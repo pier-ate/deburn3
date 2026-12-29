@@ -57,6 +57,13 @@ enum EGameLoadStep
     GAMELOAD_LAST         = 14          // the clocks, the flags and the tuning values; no file
 };
 
+// CB3Game::bootState: the steps of InitPadsFilesAndSound (app/discerror.cpp) after LOADSTEP_BEGIN, where the pads are set up.
+enum EBootStep
+{
+    BOOTSTEP_FILES = 2,                 // the disc's file device, RenderWare's files and the sound
+    BOOTSTEP_DONE  = 3
+};
+
 struct CB3Game
 {
     CB3Game() {}                      // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructGame
@@ -161,8 +168,8 @@ struct CB3Game
     bool        halfRateOn;                // 0x2e1ee (0x004D538E) the same once done: a picture every second vertical blank (render state 0x7F)
     char        pad2E1EF;
     int         timerMode;              // 0x2e1f0 (0x004D5390) the frame timer's m_mode that the stage wants, TIMERMODE_ (g_frameTimerMode)
-    int         timerModeOverride;      // 0x2e1f4 (0x004D5394) is used in its place unless it is 3 (always is)
-    int         bootState;              // 0x2e1f8 (0x004D5398) step of InitPadsFilesAndSound (app/discerror.cpp)
+    int         timerModeOverride;      // 0x2e1f4 (0x004D5394) is used in its place unless it is TIMERMODE_NO_OVERRIDE (always is)
+    int         bootState;              // 0x2e1f8 (0x004D5398) step of InitPadsFilesAndSound (app/discerror.cpp): LOADSTEP_, BOOTSTEP_
     // Memory for three files (g_memoryManager's blocks); while a file is not relocated yet only these point at it.
     struct CTextBank *textBankBuf;      // 0x2e1fc (0x004D539C) Data/Global??.bin
     struct CTextBank *headBankBuf;      // 0x2e200 (0x004D53A0) Data/Head??.bin

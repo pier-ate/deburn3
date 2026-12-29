@@ -17,6 +17,7 @@
 #include "core/colour.h"
 #include "fx/fxtypes.h"
 #include "gamemodes/carparts.h"         // EPartState
+#include "vehicle/surfacetypes.h"
 
 // Contacts: g_fxContacts (0x00731FC4, the +4 view of g_fxContactTable 0x00731FC0) and g_fxContactCount
 // (0x00734FA0), both from fx/fxtypes.h.
@@ -101,7 +102,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->b11 = false;
     d->looseHitWorldAsBoxes = true;
     d->looseHitEachOtherAsBoxes = true;
-    d->trackColourMode = 0;
+    d->trackColourMode = TRACKFILTER_ALL;
     d->numTriCars = 0;
     d->numHulls = 0;
     d->b01 = false;
@@ -261,12 +262,10 @@ struct SDebugSurf
 };
 
 // WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's trackColourMode): queues a
-// triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
+// triangle in a colour picked from the surface type (TRACKFILTER_CAMERA: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
-// The surface types are those of g_surfaceNames (vehicle/entitytable.cpp). Mode 1 leaves out what only the camera hits (0x22) and
-// the shadows (0x23), and what has the attribute bit 0x1000. Modes 2 and 3 leave out the same two types and also what only driven
-// cars hit (0x24) and the event's chevrons (0x20), but do not look at that bit. Except in mode 3, a triangle that faces down is
-// red, and one with the attribute bit 0x8000 purple.
+// `mode` is an ETrackFilter; only TRACKFILTER_DRIVING looks at the attribute bit 0x1000. Except with TRACKFILTER_CAMERA, a triangle
+// that faces down is red, and one with the attribute bit 0x8000 purple.
 // FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
 // `type` must be read before `flags`, and the line's two scales must be two floats in their own blocks.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
@@ -275,13 +274,13 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
     const SDebugSurf *surf = tri->surf;
     unsigned int type = surf->flags & 0xFF;
     unsigned short flags = surf->flags;
-    if (mode == 1) {
-        if (type == 0x23 || type == 0x22 || (flags & 0x1000))
+    if (mode == TRACKFILTER_DRIVING) {
+        if (type == SURFACE_SHADOW || type == SURFACE_CAMERA_COLLISION_ONLY || (flags & 0x1000))
             return true;
-    } else if (mode == 2 || mode == 3) {
-        if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+    } else if (mode == TRACKFILTER_CRASHING || mode == TRACKFILTER_CAMERA) {
+        if (type == SURFACE_CAMERA_COLLISION_ONLY || type == SURFACE_SHADOW || type == SURFACE_DRIVE_COLLIDE_ONLY || type == SURFACE_GAME_CHEVRONS)
             return true;
-        if (mode == 3) {
+        if (mode == TRACKFILTER_CAMERA) {
             if (flags & 0x400) {
                 colour.r = 0.45f;
                 colour.g = 0.25f;
@@ -298,32 +297,38 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
                 colour.b = 0.25f;
                 colour.a = 5.0f / 6.0f;
             }
-            goto queue;                 // must stay a jump: mode 3 has its colour, the switch must not touch it
+            goto queue;                 // must stay a jump: this mode has its colour, the switch must not touch it
         }
     }
     // Grey: the road; brown: off the road; light blue: walls; green: chevrons; dark blue: only for driven cars; black: the rest.
     switch (type) {
-    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11:
+    case SURFACE_ROAD_TARMAC: case SURFACE_ROAD_CONCRETE: case SURFACE_ROAD_CHEVRONS: case SURFACE_ROAD_DIRT:
+    case SURFACE_ROAD_GRAVEL: case SURFACE_ROAD_COBBLES: case SURFACE_ROAD_SNOWY_COBBLES: case SURFACE_ROAD_PAVING:
+    case SURFACE_ROAD_RUMBLE_STRIP: case SURFACE_ROAD_METAL_GRILLE: case SURFACE_ROAD_SNOW:
         colour.r = 0.25f;
         colour.g = 0.25f;
         colour.b = 0.25f;
         break;
-    case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
+    case SURFACE_OFFLINE_TARMAC: case SURFACE_OFFLINE_CONCRETE: case SURFACE_OFFLINE_DIRT: case SURFACE_OFFLINE_GRASS:
+    case SURFACE_OFFLINE_GRAVEL: case SURFACE_OFFLINE_PAVEMENT: case SURFACE_OFFLINE_SAND: case SURFACE_OFFLINE_SNOW:
+    case SURFACE_OFFLINE_RUMBLE_STRIP:
         colour.r = 0.45f;
         colour.g = 0.25f;
         colour.b = 0.0f;
         break;
-    case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30: case 31:
+    case SURFACE_WALL_DIRT_BANK: case SURFACE_WALL_RAILINGS: case SURFACE_WALL_ARMCO: case SURFACE_WALL_STONE:
+    case SURFACE_WALL_HEDGE: case SURFACE_WALL_WOOD_FENCE: case SURFACE_WALL_CHAIN_FENCE: case SURFACE_WALL_CORRUGATED_METAL:
+    case SURFACE_WALL_BILLBOARDS: case SURFACE_WALL_BARRIERS: case SURFACE_WALL_TREES:
         colour.r = 0.0f;
         colour.g = 0.25f;
         colour.b = 0.45f;
         break;
-    case 32:
+    case SURFACE_GAME_CHEVRONS:
         colour.r = 0.0f;
         colour.g = 0.5f;
         colour.b = 0.0f;
         break;
-    case 36:
+    case SURFACE_DRIVE_COLLIDE_ONLY:
         colour.r = 0.0f;
         colour.g = 0.0f;
         colour.b = 0.5f;

@@ -452,7 +452,7 @@ void CB3OnlineSignInPage::PollUserState()
     XlUserRefT *ref = g_netSession.m_link.m_users;
     int state = XlUserGetState(ref);
     switch (XlUserGetError(ref, state)) {
-    case 0:
+    case 0:                             // no error
     case 4:                             // the state has just changed
         switch (state) {
         case XLUSER_SIGNED_IN:

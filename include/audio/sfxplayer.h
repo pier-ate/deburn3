@@ -143,7 +143,7 @@ struct CSfxPlayer
     void PlayDing();                 // 0x00142420 (this=EAX)
     void PlayPaint();                 // 0x00142450 (this=ESI)
     void PlayTickBox();                 // 0x00142480 (this=EAX)
-    void PlayTakedownRow(int step);       // 0x001424B0 (this=EAX, step=ECX) the row 1 to 4 of the takedown summary
+    void PlayTakedownRow(int row);        // 0x001424B0 (this=EAX, row=ECX) the row 1 to 4 of the takedown summary
 
     // sfxplayer.cpp cues (sound ids decoded from base 40).
     void PlayCount();                   // 0x00140FE0 (this=ESI) COUNT

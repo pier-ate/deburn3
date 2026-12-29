@@ -213,14 +213,14 @@ static __forceinline const UTF16 *GoalBankText(int id)
 typedef CB3MyBurnoutRewardsStatsPage CStatsPage;    // for its lines
 
 // FUNCTION: 0x00081bb0 FormatStatText
-// Writes the name of line `line` (STAT_; mode 0) or its current value text (mode 1) into `out`.
+// Writes the name of line `line` (STAT_) or, with STATTEXT_FIGURE, its current value text into `out`.
 // The favourite vehicle, the two tracks and the oncoming car must leave the switch with `break`, the drift car must copy its
 // text itself.
 bool FormatStatText(int line, int mode, UTF16 *out)
 {
     CONV_STACK(out);
     const SProfileRecord *rec = g_profile;
-    if (mode == 0) {
+    if (mode == CStatsPage::STATTEXT_NAME) {
         const UTF16 *text = g_textBank->strings[g_statNameIds[line]];
         if (text) {
             WStrCopy(out, text);
@@ -455,7 +455,7 @@ void __stdcall RefreshStatTexts(CB3MyBurnoutRewardsStatsPage *screen)
                 name[0] = '?';
                 name[1] = 0;
             }
-            FormatStatText(line, 1, value);
+            FormatStatText(line, CStatsPage::STATTEXT_FIGURE, value);
         }
     }
 }

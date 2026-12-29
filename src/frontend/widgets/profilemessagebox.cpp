@@ -455,41 +455,41 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int pad, bool accept)
         // `idx` is the place in the list, from the top.
         case PROFILEBOX_YES_NO:
             switch (idx) {
-            case 0: return PROFILEANSWER_YES;
-            case 1: return PROFILEANSWER_NO;
+            case ITEM_YES: return PROFILEANSWER_YES;
+            case ITEM_NO:  return PROFILEANSWER_NO;
             }
             break;
         case PROFILEBOX_CONTINUE:
-            if (idx == 0)
+            if (idx == ITEM_CONTINUE)
                 return PROFILEANSWER_CONTINUE;
             break;
         case PROFILEBOX_CONTINUE_RETRY:
             switch (idx) {
-            case 0: return PROFILEANSWER_CONTINUE;
-            case 1: return PROFILEANSWER_RETRY;
+            case ITEM_CONTINUE: return PROFILEANSWER_CONTINUE;
+            case ITEM_RETRY:    return PROFILEANSWER_RETRY;
             }
             break;
         case PROFILEBOX_LOAD_NEW:
             switch (idx) {
-            case 0: return PROFILEANSWER_LOAD;
-            case 1: return PROFILEANSWER_NEW;
+            case ITEM_LOAD: return PROFILEANSWER_LOAD;
+            case ITEM_NEW:  return PROFILEANSWER_NEW;
             }
             break;
         case PROFILEBOX_PROFILE_MENU:
             switch (idx) {
-            case 0: return PROFILEANSWER_LOAD;
-            case 1: return PROFILEANSWER_SAVE;
-            case 2: return PROFILEANSWER_AUTOSAVE;
-            case 3: return PROFILEANSWER_MENU_NEW;
+            case ITEM_MENU_LOAD:     return PROFILEANSWER_LOAD;
+            case ITEM_MENU_SAVE:     return PROFILEANSWER_SAVE;
+            case ITEM_MENU_AUTOSAVE: return PROFILEANSWER_AUTOSAVE;
+            case ITEM_MENU_NEW:      return PROFILEANSWER_MENU_NEW;
             }
             break;
         case PROFILEBOX_SAVE_SLOTS:
             if (m_items[idx].disabled)
                 break;
             switch (idx) {
-            case 0: return PROFILEANSWER_SLOT_1;
-            case 1: return PROFILEANSWER_SLOT_2;
-            case 2: return PROFILEANSWER_SLOT_3;
+            case ITEM_SLOT_1: return PROFILEANSWER_SLOT_1;
+            case ITEM_SLOT_2: return PROFILEANSWER_SLOT_2;
+            case ITEM_SLOT_3: return PROFILEANSWER_SLOT_3;
             }
             break;
         }

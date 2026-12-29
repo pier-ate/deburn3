@@ -99,12 +99,25 @@ struct SCrashedTrafficMark
     char  padB;
 };
 
+// CB3CrashActionDirector::m_debugEffect: the crash that DebugCrashEffect forces, for a test. The first five kick the car with one
+// of the "Air Ram" strengths, at that place.
+enum EDebugCrash
+{
+    DEBUGCRASH_NONE         = 0,        // the crash is chosen as usual
+    DEBUGCRASH_FRONT_CORNER = 1,
+    DEBUGCRASH_BACK_CORNER  = 2,
+    DEBUGCRASH_SIDE         = 3,
+    DEBUGCRASH_FRONT        = 4,
+    DEBUGCRASH_BACK         = 5,
+    DEBUGCRASH_RAMP         = 6         // the car gets a ramp of collision planes
+};
+
 // The crash director, g_crashActionDirector (0x0064ACE8, CB3World+0x3C2E8): a random generator that many crash effects share,
 // a record per racer, a mark per crashed traffic car, and the strengths of the kicks, registered as "CAD Properties".
 struct CB3CrashActionDirector
 {
     CRandom       m_rng;                // +0x000
-    int           m_debugEffect;        // +0x008 the crash that DebugCrashEffect forces, 0 = none; nothing sets another value
+    int           m_debugEffect;        // +0x008 EDebugCrash; nothing sets another value than _NONE
     bool          m_startValue0C;       // +0x00C 0 at the start of the game; no reader known
     bool          m_crashStreamHeld;    // +0x00D a local player's crash is about to end: no crash gets more time, and its sound is held
     bool          m_0e;                 // +0x00E no reader found

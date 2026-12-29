@@ -78,11 +78,11 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
             ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
-        case 0x37:
+        case 0x37:                      // this and 0x39 have no known meaning (gamemodes/savestate.h)
             ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
@@ -94,7 +94,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
             ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
-        case 0x3A:
+        case SAVEEVENT_UNUSABLE_PROFILE:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
@@ -157,7 +157,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
             s->m_state = CLoadPage::STATE_SEARCH;
             StartLoad();
             return;
-        case 0x32:
+        case SAVEEVENT_NOT_FORMATTED:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);

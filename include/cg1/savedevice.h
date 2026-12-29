@@ -14,6 +14,7 @@ enum ESaveError
 {
     SAVEERR_NONE        = 0,
     SAVEERR_NO_DEVICE   = 1,    // ERROR_INVALID_DRIVE, ERROR_BAD_UNIT
+    SAVEERR_NOT_FORMATTED = 3,  // probably: the save flow makes SAVEFLOW_NOT_FORMATTED of it (gamemodes/savestate.h). Nothing sets it
     SAVEERR_DEVICE      = 5,    // ERROR_GEN_FAILURE
     SAVEERR_NOT_FOUND   = 9,    // file/path not found, no more files, bad name
     SAVEERR_CORRUPT     = 10,   // CRC, seek, write fault, ...

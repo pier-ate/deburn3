@@ -59,6 +59,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "cg1/intersection.h"
 #include "vehicle/carentity.h"
 #include "traffic/trafficcar.h"
+#include "vehicle/surfacetypes.h"
 #include "game/b3game.h"                // g_game.crashSetup2P
 
 extern char g_contactLock;              // 0x00478A30 1 = the list being gathered is full; each gathering clears it first
@@ -73,14 +74,14 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 
 // FUNCTION: 0x00109ce0
 // Called for each world triangle near the body: keeps it, unless its surface type is one of the four that wrecks and loose
-// things pass through: 0x20 the game's chevrons (the walls against driving the wrong way), 0x22 for the camera only, 0x23
-// shadow, 0x24 for driving cars only (g_surfaceNames, entitytable.cpp).
+// things pass through: what is there for the camera only, shadows, what is there for driving cars only, and the game's chevrons
+// (the walls against driving the wrong way).
 bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     // MATCH_VOLATILE: the byte must be read once and then masked.
     unsigned int type = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
     type &= 0xFF;
-    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+    if (type == SURFACE_CAMERA_COLLISION_ONLY || type == SURFACE_SHADOW || type == SURFACE_DRIVE_COLLIDE_ONLY || type == SURFACE_GAME_CHEVRONS)
         return true;
     return AddContactTri(item, car);
 }
@@ -143,7 +144,7 @@ void CB3CollidingBody::Reset()
     m_contactNormal.v = _mm_setzero_ps();
     m_contactSurface = 0;
     m_hitStrength = 0.0f;
-    m_contactKind = 0;
+    m_contactKind = CONTACTKIND_NONE;
     m_carContactPoint.v = _mm_setzero_ps();
 }
 

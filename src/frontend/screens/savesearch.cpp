@@ -140,8 +140,8 @@ void CB3BootMemoryCardPage::Notify(int id)
             ResetSaveFlows();
             break;
         case SAVEEVENT_ROOM:
-        case 0x37:
-        case 0x3A:
+        case 0x37:                      // no known meaning (gamemodes/savestate.h)
+        case SAVEEVENT_UNUSABLE_PROFILE:
             m_message = MESSAGE_LOAD_OR_NEW;
             Start();
             ResetSaveFlows();

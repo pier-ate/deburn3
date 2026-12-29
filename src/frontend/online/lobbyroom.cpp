@@ -126,7 +126,7 @@ bool CB3OnlineOpenLobbyPage::Open()
     if (g_buddyClient.m_state != BUDDYSTATE_HIDDEN) {
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
+        BuddyApiPresence(g_buddyClient.m_ref, BUDDYSTATE_ONLINE, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
     }
     return true;
 }

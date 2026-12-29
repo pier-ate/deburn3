@@ -207,7 +207,7 @@ int BuddyTranslateError(int code)
     case -108:  return ONLINEERROR_CANCELLED;
     case -109:  return 15;
     case -110:  return 18;
-    default:    return 17;
+    default:    return ONLINEERROR_UNKNOWN;
     }
 }
 

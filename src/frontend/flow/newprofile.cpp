@@ -76,7 +76,8 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
             return;
         case SAVEEVENT_DEVICE_READY:  ProcessNewProfileCardEvent(screen, SAVEEVENT_DEVICE_READY); return;
         case SAVEEVENT_ROOM:          ProcessNewProfileCardEvent(screen, SAVEEVENT_ROOM); return;
-        case 0x32:                    ProcessNewProfileCardEvent(screen, 0x32); return;
+        // The events that have only a number are never sent on the Xbox (gamemodes/savestate.h).
+        case SAVEEVENT_NOT_FORMATTED: ProcessNewProfileCardEvent(screen, SAVEEVENT_NOT_FORMATTED); return;
         case SAVEEVENT_SAVED:         ProcessNewProfileCardEvent(screen, SAVEEVENT_SAVED); return;
         case SAVEEVENT_SAVE_FAILED:   ProcessNewProfileCardEvent(screen, SAVEEVENT_SAVE_FAILED); return;
         case SAVEEVENT_LOAD_FAILED:   ProcessNewProfileCardEvent(screen, SAVEEVENT_LOAD_FAILED); return;
@@ -86,7 +87,7 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
         case SAVEEVENT_FORMATTED:     ProcessNewProfileCardEvent(screen, SAVEEVENT_FORMATTED); return;
         case SAVEEVENT_FORMAT_FAILED: ProcessNewProfileCardEvent(screen, SAVEEVENT_FORMAT_FAILED); return;
         case SAVEEVENT_NO_ROOM:       ProcessNewProfileCardEvent(screen, SAVEEVENT_NO_ROOM); return;
-        case 0x3A:                    ProcessNewProfileCardEvent(screen, 0x3A); return;
+        case SAVEEVENT_UNUSABLE_PROFILE: ProcessNewProfileCardEvent(screen, SAVEEVENT_UNUSABLE_PROFILE); return;
         case SAVEEVENT_DEVICE_ERROR:  ProcessNewProfileCardEvent(screen, SAVEEVENT_DEVICE_ERROR); return;
         case CFrontEndShared::RESULT_KEYBOARD_DONE:
             FeProfileNameEntered(screen);
