@@ -17,7 +17,7 @@ Milestones checked (exit 0 when all hold, 1 otherwise):
   clean      no TRAP / CRASH lines, both scripts ran to their end and exited 0
 
 on5: --players N (2-8 instances: A hosts, the others join one after another), --races N (N races in a row: after
-each but the last the finishes are forced, A on RESULTS leads back to SELECT GAMERTAG, everyone signs in again, the
+each but the last the finishes are forced, A on RESULTS leads everyone back to the room (Room 1), the
 host creates the game again and the others join it), --profile-names (no B3_ONLINE_NAME: the profile's name BURNOUT,
 the server names them BURNOUT, BURNOUT2, ...; milestone `names`), --server-arg (extra deburn3-lobby arguments).
 
@@ -69,8 +69,7 @@ press a until screen=+0x684C every 120 tries 4
 wait phase=5
 frames 60
 """
-# from SELECT GAMERTAG (+0x684C) to the room; also the way back after a race (on5: the game returns to SELECT
-# GAMERTAG after the results, "Online races in a row (on5)" in pc-port-online.md)
+# from SELECT GAMERTAG (+0x684C) to the room
 SIGNIN_ROOM = """
 mark signin
 press a until screen=+0x4BC0 every 600 tries 3
@@ -165,8 +164,10 @@ peek 0x57BD1C/1
 """
 
 # on5: the end of race k when another race follows: the player's finish forced (scenes.toml's force_finish: a finish
-# gate everywhere, port-testing.md "Forced results"), the finish card, then A through the results screens until the
-# game lobby page (+0x3810) is back
+# gate everywhere, port-testing.md "Forced results"), the finish card, then A through the results screens. The game
+# signs in again by itself, sends the results and enters the last room again through LOBBY SELECT (+0x7D70; "Online
+# races in a row (on5)" in pc-port-online.md). The race's BURNOUT POINTS come before the room (g_screenMgr+0x37E0, the
+# deferred reward screens of flow/awards.cpp): A goes through them
 AFTER = """
 use force_finish
 hold rt 0
@@ -177,12 +178,16 @@ release all
 shot finish{k}
 frames 600
 shot results{k}
-press a until screen=+0x684C every 300 tries 10
+press a until screen=+0x7D70 every 300 tries 10
 wait phase=5
 frames 60
 mark back{n}
 shot back{n}
-""" + FLOWPEEKS
+""" + FLOWPEEKS + """press a until screen=+0xB100 every 180 tries 15
+wait phase=5
+frames 30
+mark room{n}
+"""
 
 # on5: names of the instances (B3_ONLINE_NAME) and, with --profile-names, the names the server signs them in as
 NAMES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
@@ -353,12 +358,9 @@ def main():
                 text += "wait mem:0x60EA20/4<0x40A00000 timeout 9000\n"
             text += RACE.format(k=k, steps=steps, timeout=steps + 3600)
             if k < a.races:
-                # the results, back to SELECT GAMERTAG, sign in again; the host creates the game again, the
-                # others join it (after 30 s in the room: the host's game must be listed when JOIN GAME opens)
-                # (entering the room shows the race's BURNOUT POINTS first: g_screenMgr+0x37E0, the deferred
-                # reward screens of flow/awards.cpp; A goes through them to the room)
-                text += AFTER.format(k=k, n=k + 1) + SIGNIN_ROOM.replace("mark signin", f"mark signin{k + 1}").replace(
-                    "press a until screen=+0xB100 every 120 tries 4", "press a until screen=+0xB100 every 180 tries 15")
+                # the results and back to the room; the host creates the game again, the others join it (after 30 s
+                # in the room: the host's game must be listed when JOIN GAME opens)
+                text += AFTER.format(k=k, n=k + 1)
                 if host:
                     text += (CREATE + f"mark lobby{k + 1}\nwait mem:{NUM_PLAYERS}>={n} timeout 7200\nframes 120\n"
                              + start)

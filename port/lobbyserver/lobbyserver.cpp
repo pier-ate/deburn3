@@ -127,8 +127,7 @@ struct Config
     int virtualAddrs = 1;               // on5: a virtual address per player in the game's records (game_addr)
     int awayTimeout = 900;              // on5: seconds a started game whose players are all away (racing) is kept
     int resumeGames = 0;                // on5: 1 = a player signing in again after the race gets its game back
-                                        // ('+who' G); 0 = it leaves the game, as the game itself expects (the
-                                        // results lead to SELECT GAMERTAG with the session torn down)
+                                        // ('+who' G); 0 = it leaves the game and comes back to its room
     // on6 (pc-port-online.md "NAT traversal (on6)"): STUN (and TURN) on UDP for the clients' ICE agents
     int stunPort = -1;                  // -1 = the TCP port's number, 0 = no STUN / TURN
     int turn = 0;                       // 1 = relay through this server (TURN) for peers with no direct path
@@ -1154,10 +1153,10 @@ private:
     static uint64_t instance_key(uint32_t addr, int udpPort) { return (uint64_t)addr << 16 | (unsigned)udpPort; }
 
     // on5: a player kept away in a started game (it closed its lobby connection for the race) signs in again: the
-    // race is over for it, and the game drops it. The game sends it to SELECT GAMERTAG after the results (its session
-    // torn down: FlowState170_Mode4 0x6E370 -> CNetSession::Release), so it never comes back into this game; a
-    // '+who' G naming the old game made a joiner's CNetSession crash (RegisterNATMessageTypes 0x1B6BF0 on a torn-down session).
-    // The last one out deletes the game.
+    // race is over for it, and the server takes it out of the game. The client sends its results and then enters its
+    // last room again (FlowState170_Mode6 0x6E410), where the host creates a new game. A '+who' G naming the old game made a
+    // joiner's CNetSession crash on 2026-11-29 (RegisterNATMessageTypes 0x1B6BF0 on a torn-down session); not tried
+    // again since the way back was corrected in 022216b9c. The last one out deletes the game.
     void drop_away_member(Game &g, int user, const std::string &name)
     {
         g.members.erase(std::remove_if(g.members.begin(), g.members.end(),

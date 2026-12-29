@@ -718,15 +718,15 @@ flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWP
    reconnects (state0 0x17: ServerScreen()->Activate2, g_screenMgr+0x6840) and signs in (OnlineTermsShow,
    +0x6C3C: "SIGNING IN TO EA").
 3. **The stats screen** (m_81, FeStatsScreenStart +0xBCD0) sends the race's 'rank' record.
-4. **Then FlowState170_Mode4 0x6E370 tears the session down.**
-   - With g_xnetLink.m_18 = 0 (no Live event) it calls CNetSession::Func_FC9F0 (players released, peer link closed,
-     buddy client destroyed, lobby connection closed) and goes to kState_610. That state's result 1 leads back to the
-     sign-in state.
-   - The sign-in state is no longer logged in (m_loggedIn) and its state0 is 0x18, so it shows **SELECT GAMERTAG**
-     (+0x684C) and waits there.
-   - m_18 = 3 / 4 / 5 are Live events that quit to the dashboard (g_game.quit 0x4D5378).
-5. **From SELECT GAMERTAG the player signs in again and is at the XBOX LIVE menu.** To race again, the host creates
-   the game again and the others join it. "Continue To Lobby" means the EA lobby, not the game's lobby page.
+4. **Then FlowState170_Mode6 0x6E410 opens LOBBY SELECT** (+0x7D70), still signed in, with the number of the lobby the
+   player was in (0xA4900 with a roomId other than -1): the page enters that lobby (our "Room 1") by itself.
+   - If the server had put the player back into its game (g_inLobbyGame), with the game no longer marked as started,
+     it would go to that game's lobby page instead (kMenuStateOnlineLobby). Our server takes the player out (below).
+   - Until 2026-12-25 the port tore the session down here and showed SELECT GAMERTAG. That was an error of
+     the decompilation: CB3OnlineLoginToLobbyState::OnMessage 0x6E4C0 called the handler of the link error (0x6E370)
+     for this screen. The jump table at 0x6E660 has 0x6E566 for sub-state 4, which calls 0x6E410. Corrected in
+     022216b9c.
+5. **BURNOUT POINTS, then the room.** To race again, the host creates the game again and the others join it.
 
 **What the server does** (port/lobbyserver/lobbyserver.cpp):
 - The game record of a started game outlives the race. Every player closes its lobby connection at the start, so every
@@ -752,7 +752,7 @@ flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWP
 
 **The test.** `tools/onlinetest.py --races N` plays N races in a row:
 - after each race but the last, both players' finishes are forced (scenes.toml's `force_finish`);
-- A on RESULTS; then SELECT GAMERTAG, sign in, LOBBY SELECT, Room 1 (through BURNOUT POINTS);
+- A on RESULTS; the game signs in and enters Room 1 again by itself; A through BURNOUT POINTS;
 - the host creates the game again (CREATE GAME), and the joiners open JOIN GAME 30 s later and join it;
 - START, and the race.
 

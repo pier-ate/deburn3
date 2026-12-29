@@ -864,11 +864,12 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   on one address (on5)"):
   - `--races N`: N races in a row.
     - After each race but the last, every player's finish is forced (`force_finish`).
-    - A on RESULTS leads to SELECT GAMERTAG; the script signs in again and goes to Room 1, pressing A through the
-      BURNOUT POINTS screens.
+    - A on RESULTS: the game signs in again and enters Room 1 through LOBBY SELECT by itself; the script presses A
+      through the BURNOUT POINTS screens. (Builds before 022216b9c, 2026-12-25, went to SELECT GAMERTAG, an error of
+      the decompilation; the script waited for that screen until 2026-12-29 and fails with those builds now.)
     - The host creates the game again, and the others join it 30 s later.
     - The next race is awaited by the world clock going back (g_worldTime 0x60EA20 < 5 s).
-    - Marks race<k> / raced<k> / back<k> / signin<k> / lobby<k>; the `race` milestone needs every race.
+    - Marks race<k> / raced<k> / finished<k> / back<k> / room<k> / lobby<k>; the `race` milestone needs every race.
   - `--players N` (2-8): instances a, b, c, ... named Alpha, Bravo, Charlie, ... with port offsets 40000 + 10 i
     (`--port-offsets` overrides). Each joiner starts once the previous one logged `script mark joined`.
   - `--profile-names`: no `B3_ONLINE_NAME`, so every instance signs in with its profile's name, BURNOUT. The `names`
