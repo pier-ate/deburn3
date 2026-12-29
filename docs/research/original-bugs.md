@@ -6,8 +6,8 @@ Places where the code of Burnout 3 itself does something that its programmers ca
   one in `src/`.
 - **None of them was tested in the running game.** The list comes from reading the code. What a player would see is worked out from the code too, and says "not known"
   where that was not possible.
-- **This is a list, not a list of work**: new finds are only written down here (decision of 2026-12-29). The PC version corrects one only when that is asked for by name, with an override under `port/` and a row in `port/README.md` ("Bugs of the original game fixed"). So far it corrects one, marked
-  **fixed in the PC version** below (crash mode's damage tally).
+- **This is a list, not a list of work**: new finds are only written down here (decision of 2026-12-29). The PC version keeps them too and corrects only what breaks the game, with an override under
+  `port/` and a row in `port/README.md` ("Bugs of the original game fixed"). So far that is one: the lobby's player list (0x216810).
 
 The columns: **What the code does** can be checked at the address (`grep -rni "FUNCTION: 0x00<address>" src` finds the function). **Sure** says how sure it is that this is a
 mistake: *read in the code* means that the code contradicts itself or can never do what it is there for; *probably* means that it may have been meant so.
