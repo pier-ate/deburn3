@@ -214,12 +214,12 @@ replaces the console's network functions below it. What decides whether a mistak
 
 - The lobby connection is plain TCP to our own server (`port/lobbyserver/`), so the marked rows can be reached. The one that matters is **0x216810**: a server that lies
   about the number of players writes past the end of a block of memory. Our server allows no game with more than 8 players, so this takes a hostile or foreign server.
-  A limit in an override would close it.
+  **Limited in the PC version since 2026-12-29** (port/README.md; tools/test_lobbylimits.py shows both: 200 players wrote 5,281 bytes behind the record, now none).
 - SSL is used only for a server name that begins with `*`, which the game never passes for the lobby. There is no server for friends, rankings or web pages.
 
 | Address | Function | What the code does | Probably meant | What a player would see | Sure |
 |---|---|---|---|---|---|
-| 0x216810 | LobbyApiGameDecode | Reads as many players (COUNT) and parts (NUMPART) as the server says into arrays of 8 and 2, without a test. **Reached in the PC version** | At most 8 and 2 | Nothing with an honest server; otherwise a crash, or worse | read in the code |
+| 0x216810 | LobbyApiGameDecode | Reads as many players (COUNT) and parts (NUMPART) as the server says into arrays of 8 and 2, without a test. Fixed in the PC version | At most 8 and 2 | Nothing with an honest server; otherwise a crash, or worse | tested |
 | 0x224400 | SslUpdate | Accepts a record of up to 0x7FFF bytes and more into a buffer of 0x4000; copies the server's connection id with the length the server gives into 32 bytes; does not compare the server's last two answers with what they must be | Tests of the lengths and of the answers | Nothing with an honest server | read in the code |
 | 0x223500 | SslCertVerify | Stores the dates of a certificate but never compares them with the clock; an unknown kind of signature passes | Out of date or unknown: refused | Nothing | probably |
 | 0x224B40 | SslRecv | A record with a wrong checksum stays and is read again at the next call; what is left of a record after a short read is overwritten by the next | An error; the rest kept | Not known; the game asks for enough at once | read in the code |

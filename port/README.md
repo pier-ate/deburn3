@@ -62,11 +62,12 @@ keeping (and saving) the settings.
 
 ## Bugs of the original game fixed
 
-None at present. (The one row that stood here, a text buffer of 4 characters in Crash mode's damage tally, was a wrong reading of
-ours: the game's buffer has 10, and DrawTallySprite 0xB6F90 in `src/` says so now.)
-
 | Bug | On the Xbox | Port fix | Where |
 |---|---|---|---|
+| The lobby client believes the number of players and parts that a server sends for a game (LobbyApiGameDecode 0x216810) and writes past its lists of 8 and 2 | nothing with EA's own server | at most 8 players and 2 parts are read, with a line in the log; a room's number of people is not limited | `port/src/eaonline/lobbyapi.cpp`; test: `python tools/test_lobbylimits.py` |
+
+(A row about a text buffer of 4 characters in Crash mode's damage tally is gone: that was a wrong reading of ours. The game's buffer has
+10, and DrawTallySprite 0xB6F90 in `src/` says so now.)
 
 ## Kept as the original, by choice
 
