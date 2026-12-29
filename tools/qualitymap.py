@@ -1,5 +1,5 @@
 """How readable the sources are: a map of every file under src/ and include/, coloured by the number of lines that a reader would stumble over,
-and green where somebody has read the whole file and recorded it.
+and green ("reviewed") where somebody has read the whole file, recorded it, and every check passes. A file with an open finding is never green.
 
 usage: python tools/qualitymap.py                     write docs/images/quality.svg and build/reports/quality.tsv, print the sums;
                                                       reads the files as staged (git add first), not other work in the tree
@@ -74,9 +74,13 @@ def load_reviews(path=REVIEWS):
 
 
 def review_state(reviews, path, text, found):
-    """'reviewed', 'changed' or '' (nobody has recorded one)"""
+    """'reviewed': read in full and every check passes; 'open': read, but the checks still find something; 'changed' since it was read; '': not read"""
     r = reviews.get(path)
-    return "" if r is None else "reviewed" if r["sha256"] == fingerprint(text, found) else "changed"
+    if r is None:
+        return ""
+    if r["sha256"] != fingerprint(text, found):
+        return "changed"
+    return "open" if any(found.values()) else "reviewed"
 
 
 def record(new, reviews, text_of):
@@ -211,10 +215,10 @@ def draw(rows):
     clear = sum(1 for r in rows if not r[2])
     state = collections.Counter(r[3] for r in rows)
     text(33, 78, f"{len(rows):,} source files and headers. In {clear:,} of them ({100 * clear / len(rows):.0f}%) none of {len(CHECKS)} text checks finds a line to improve. "
-                 "Only a recorded review turns a file green.", 13, "#9aa3b2")
+                 f"{state['reviewed'] + state['open']:,} were read in full.", 13, "#9aa3b2")
     y = 100
     tiles = [(k[0].upper() + k[1:], what, sum(1 for r in rows if not r[1][k]), None) for k, (what, _r) in CHECKS.items()]
-    tiles.append(("Readability review", "files read in full by somebody who recorded what they followed", state["reviewed"], REVIEW_COLOURS["reviewed"]))
+    tiles.append(("Reviewed", "read in full, recorded, and every check passes", state["reviewed"], REVIEW_COLOURS["reviewed"]))
     per_row = (len(tiles) + 1) // 2
     cw = (w - 66 - (per_row - 1) * 12) / per_row
     for i, (title, what, good, accent) in enumerate(tiles):
@@ -253,11 +257,11 @@ def draw(rows):
         text(x + bw - 14, yy + 24, f"{sum(1 for r in rs if not r[2])} of {len(rs)} clear, {sum(1 for r in rs if r[3] == 'reviewed')} reviewed", 12, "#9aa3b2", anchor="end")
         for i, (p, k, n, reviewed) in enumerate(sorted(rs, key=lambda r: r[0])):
             colour = REVIEW_COLOURS.get(reviewed) or [col for least, col, _l in COLOURS if n >= least][-1]
-            tip = p + (f" ({reviewed})" if reviewed else "") + (": " + ", ".join(f"{v} {q}" for q, v in k.items() if v) if n else ": nothing found")
+            tip = p + (f" ({'read, findings open' if reviewed == 'open' else reviewed})" if reviewed else "") + (": " + ", ".join(f"{v} {q}" for q, v in k.items() if v) if n else ": nothing found")
             o.append(f'<rect x="{x + 14 + i % per * (sq + gap):.0f}" y="{yy + 36 + i // per * (sq + gap)}" width="{sq}" height="{sq}" rx="2" fill="{colour}"><title>{esc(tip)}</title></rect>')
         tops[c] = yy + h + 12
     y = max(tops) + 16
-    text(33, y, "One square is one file, in the order of its name. A text check cannot see a wrong or a poor name: blue means nothing was found, green that it was read.", 12, "#7f8999")
+    text(33, y, "One square is one file, in the order of its name. A text check cannot see a wrong or a poor name: blue means nothing was found, green that it was also read in full.", 12, "#7f8999")
     y += 24
     with open(SVG, "w", encoding="utf-8", newline="\n") as f:
         f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {y}" width="{w}" height="{y}" font-family="Segoe UI, Helvetica, Arial, sans-serif">'
@@ -320,7 +324,7 @@ def main():
     for k in CHECKS:
         print(f"{k:12} {sum(r[1][k] for r in rows):6} lines in {sum(1 for r in rows if r[1][k]):4} of {len(rows)} files")
     state = collections.Counter(r[3] for r in rows)
-    print(f"nothing found in {sum(1 for r in rows if not r[2])} files, {state['reviewed']} reviewed, {state['changed']} changed since; wrote {SVG} and {TSV}")
+    print(f"nothing found in {sum(1 for r in rows if not r[2])} files, {state['reviewed']} reviewed, {state['open']} read with findings open, {state['changed']} changed since; wrote {SVG} and {TSV}")
     import readmestatus                     # the numbers in README.md follow the map
     readmestatus.main()
     return 0

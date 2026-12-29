@@ -26,6 +26,12 @@ class Reviews(unittest.TestCase):
         self.assertEqual(refused, [])
         self.assertEqual(self.state(reviews, TEXT), "reviewed")
 
+    def test_open_findings_are_not_reviewed(self):
+        text = "int Speed(CCar *car)\n{\n    return car->m_4C;\n}\n"
+        reviews, refused = self.take({PATH: review(text)}, text=text)
+        self.assertEqual(refused, [])
+        self.assertEqual(self.state(reviews, text), "open")
+
     def test_none(self):
         self.assertEqual(self.state({}, TEXT), "")
 

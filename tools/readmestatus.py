@@ -53,7 +53,7 @@ def quality():
     for k in qualitymap.CHECKS:
         out.append(f"| {label[k]} | {of(sum(1 for r in rows if not r[k]), len(rows))} |")
     out.append(f"| **All of them** | **{of(sum(1 for r in rows if not any(r.values())), len(rows))}** |")
-    out.append(f"| **Read in full, with a recorded review** | **{of(reviewed, len(rows))}** |")
+    out.append(f"| **Reviewed: read in full, and every check passes** | **{of(reviewed, len(rows))}** |")
     return "\n".join(out)
 
 

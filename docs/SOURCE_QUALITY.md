@@ -11,13 +11,13 @@ One square is one file or header under `src/` and `include/`.
 
 | Colour | Meaning |
 |---|---|
-| Red, orange, yellow | the text checks find 50 lines or more, 10 to 49, 1 to 9 that a reader would stumble over |
+| Red, orange, yellow | the text checks find 50 lines or more, 10 to 49, 1 to 9 that a reader would stumble over, whether somebody has read the file or not |
 | Blue | the checks find nothing. Nobody has said yet that the file reads well |
-| **Green** | somebody read the whole file, followed what it does and recorded it, and the file is still the same |
-| Grey | reviewed once, but the file or what the checks find in it has changed since |
+| **Green: reviewed** | somebody read the whole file, followed what it does and recorded it, the file is still the same, **and every check passes** |
+| Grey | read once, but the file or what the checks find in it has changed since |
 
-A search for text cannot see a wrong name, a comment that says something false, or a function that nobody can follow. That is what the review is for. A green file may
-still have flagged lines, when the review says why they stay: many forms are needed for the bytes.
+A search for text cannot see a wrong name, a comment that says something false, or a function that nobody can follow. That is what the reading is for. "Reviewed" means read
+and passed: a file with one flagged line is not reviewed, whatever its record says about that line (the owner's rule, 2026-12-30; before that the record alone was counted).
 
 The checks and what to do about each are in [CONTRIBUTING.md](CONTRIBUTING.md#before-you-commit); so are the style, the rules for names and comments, and what looks odd but must stay.
 
@@ -30,7 +30,7 @@ The checks and what to do about each are in [CONTRIBUTING.md](CONTRIBUTING.md#be
 4. **Could a newcomer follow it?** For each function: what it is for, what is surprising, what the numbers are. Say it in a comment where the code does not.
 5. **Correct what you find**, and check that everything still matches ([before you commit](CONTRIBUTING.md#before-you-commit)).
 6. **Record it only if nothing is left** that you would have to explain to the next reader. Open questions are allowed when the file itself says that they are open.
-   A file that needs more work stays blue; write down what it needs.
+   A file that still has a flagged line can be recorded as read, but it keeps the colour of its findings until they are gone; write down what it needs.
 
 7. **A second reader checks the review** against the code before it is recorded, and says so in the evidence. In the first round three of 18 checked reviews held a false statement, though
    the reviewers had followed real code. Their usual slips: they looked for a value's readers but not for everything that writes it; stopped one step early (the second index of a

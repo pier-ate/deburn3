@@ -52,15 +52,15 @@ for which no matching version is available), and our build tool, not the linker,
 | No function with five or more names of one letter | 1,278 of 1,281 (99.7%) |
 | No matching diary in the comments | 1,277 of 1,281 (99.6%) |
 | **All of them** | **998 of 1,281 (77.9%)** |
-| **Read in full, with a recorded review** | **1,281 of 1,281 (100.0%)** |
+| **Reviewed: read in full, and every check passes** | **998 of 1,281 (77.9%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
 
-Matching says that the code is right, not that it is easy to read. Every file has been read for that, but not all of it is easy
-yet: some members have no name because nobody knows what they are for, and some odd forms must stay for the bytes. The checks only
-search text, so a blue square means "nothing found". Green takes a recorded review: somebody read the whole file, followed
-what it does and wrote down the evidence, and the file has not changed since. [Source quality](docs/SOURCE_QUALITY.md) has the
+Matching says that the code is right, not that it is easy to read. A file counts as reviewed (green) only when somebody has read
+all of it, followed what it does and written down the evidence, it has not changed since, **and** every check passes. The other
+files have been read too, but something in them is still open, mostly members without a name. The checks only search text, so
+"nothing found" alone does not make a file good. [Source quality](docs/SOURCE_QUALITY.md) has the
 rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
 
 ## Quick start
