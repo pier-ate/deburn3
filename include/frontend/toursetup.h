@@ -1,6 +1,6 @@
 // A second view of the event request (CEventRequest g_eventRequest 0x463AF0, game/eventrequest.h) from +0x20 on. It has nothing to
-// do with the World Tour, in spite of the names g_tourSetup and toursetup.h: the menu states of the Crash Party (flow/partycrash.cpp), of a single event and of
-// events for two players write through it. players = m_numCars, rounds = m_numEvents, index = m_slot, cls = m_carClasses,
+// do with the World Tour, in spite of the names g_tourSetup and toursetup.h: the menu states of the Crash Party
+// (flow/partycrash.cpp), of a single event, of events for two players and of the online lobby write through it. players = m_numCars, rounds = m_numEvents, index = m_slot, cls = m_carClasses,
 // crashEvents = m_events. Its two tables are longer than the real ones. Must stay one object (0x6B380).
 #ifndef FRONTEND_TOURSETUP_H
 #define FRONTEND_TOURSETUP_H

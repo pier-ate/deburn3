@@ -101,7 +101,7 @@ enum
 
 // The button prompts at the bottom of the screen: the bits of CB3PromptsComponent::Prepare's 64-bit mask, named after their
 // texts. The bits from 0x80000000 on are #defines: as an enumerator that one would be negative, and give another mask, and the
-// others do not fit.
+// others do not fit. 0x200 and 0x400000 have no name: both show "CHANGE VOICE OUTPUT" (CreateTalkPrompt, widgets/prompts.cpp).
 enum
 {
     HINT_BACK              = 0x1,

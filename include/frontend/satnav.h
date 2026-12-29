@@ -55,8 +55,8 @@ public:
     void UpdateFrame(int arg);
     void Release();
 
-    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): the same forwards
-    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): back to the nearest location with something unlocked
+    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): on to the next location with something unlocked
+    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): the same backwards
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
     enum EOpenKind { OPEN_MAP = 0, OPEN_EVENT_LIST = 1 };       // Prepare's kind
     enum EStart                         // Prepare's start
@@ -65,7 +65,7 @@ public:
         START_ZOOMED        = 1,        // the same with the zoom at its end; nobody passes it
         START_KEEP_LOCATION = 2         // on the location that was open before
     };
-    bool  Prepare(int kind, int region, int start);  // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
+    bool  Prepare(int kind, int region, int start);  // 0xD8530 (this EBX, three stack args, ret 0xC): opens the map of a region; returns true
     int   CountEvents(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC): lists the entries of the region on the slot's course, returns the unlocked count
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
     bool  MovePrev();                   // 0xE1130 (this EAX)

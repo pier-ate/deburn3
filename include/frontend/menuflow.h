@@ -171,8 +171,8 @@ class CB3PartyCrashSetupState : public CState       // +0x158, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-    unsigned char m_index;              // +0x18 the round of the tour being picked
-    bool          m_picking;            // +0x19 false: the setup page, true: picking the round's vehicles
+    unsigned char m_index;              // +0x18 the round whose crash junction is being picked
+    bool          m_picking;            // +0x19 false: the page of the options, true: picking the rounds' junctions
 private:
     char m_data[0x6];
 };
@@ -638,7 +638,7 @@ public:
 
     char m_name[0x32];                  // +0x18 the account's name (the gamertag), shown on the terms screen
     char m_password[0x32];              // +0x4A
-    int  m_lobbyId;                     // +0x7C (0x56781C) also the id of the lobby that was chosen
+    int  m_lobbyId;                     // +0x7C (0x56781C) the lobby entered last, set by the screens that choose one; SUB_LOBBIES goes back to it
     bool m_gamertagCopied;                          // +0x80 (0x567820) the gamertag was copied
     bool m_uploadResults;                          // +0x81 (0x567821)
     bool m_returnToLobby;                          // +0x82 (0x567822)
@@ -651,7 +651,7 @@ public:
         SUB_TERMS,                      // the terms, then the login
         SUB_LOGIN_FAILED,               // a message
         SUB_UPLOADING,                  // results of the last game are sent to the lobby
-        SUB_LOBBIES,                    // the list of lobbies
+        SUB_LOBBIES,                    // the screen of the lobbies, on its way to m_lobbyId
         SUB_LINK_ERROR,                 // a question
         SUB_LOBBY_ERROR                 // a message
     };
@@ -714,7 +714,7 @@ public:
 struct SLobbyFilter
 {
     int   language;                     // +0x00 one of the 11 values of the third row
-    short rankLimit;                    // +0x04 first value of the second row: 1..3 how far the rank may differ
+    short rankLimit;                    // +0x04 value of the second row, RANKLIMIT_ (online/onlinescreens.h): how far the rank may differ
     short gameMode;                     // +0x06 value of the first row, 5 = any
 };
 

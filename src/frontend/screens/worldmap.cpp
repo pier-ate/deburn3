@@ -122,8 +122,8 @@ void CB3CrashNavPage::ShowTexts(bool blank, bool title)
 // Makes this the current screen: starts the menu music, lists the three regions (name, locked, whether something in it is
 // new), then opens the page `mode` (PAGE_) with `region` selected: the globe or the map of the region. `location` is no place
 // but CB3SatNavComponent's START_: whether the map looks for a place with something new or keeps the last one.
-// The prompts 0x800000105 are HINT_BACK, HINT_SELECT and HINT_CHANGE, and "Driver Details" on Y, which has no name in the enum
-// (widgets/prompts.cpp); 0x800000101 is the same without "select".
+// The prompts here (HINT_DRIVER_DETAILS is on Y) are the number 0x800000105 in Update; 0x800000101 is the same without
+// HINT_SELECT.
 // Must use SetModeForwarded and write the item through a reference.
 bool CB3CrashNavPage::Prepare(int region, int mode, int location)
 {

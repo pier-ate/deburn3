@@ -1,5 +1,5 @@
 // The screen after an event: the results and statistics with a small menu (g_screenMgr.m_postEvent, CB3PostEventPage,
-// 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x89950). Its members are those of its base
+// 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x88890). Its members are those of its base
 // CPostEventView (screenmgr.h).
 #ifndef FRONTEND_POSTEVENTPAGE_H
 #define FRONTEND_POSTEVENTPAGE_H
@@ -24,7 +24,7 @@ bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE5
 void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/raceresults.cpp)
 void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI) `value`: HEADING_ (widgetmgr.h)
 
-// 0x892F0 (screens/lapboard.cpp): the comparison of two rows of the lap-time board: the rows in use first, the shortest time first.
+// 0x892F0 (screens/lapboard.cpp): the order of the results of an online race: the rows in use first, then the shortest total time.
 struct SOnlineBoardRow;                 // frontend/online/crashboard.h
 int __cdecl CompareSortRecords(const SOnlineBoardRow *a, const SOnlineBoardRow *b);
 

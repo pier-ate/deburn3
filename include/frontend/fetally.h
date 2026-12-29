@@ -1,5 +1,6 @@
-// The rows of the tally at the end of an event (CB3AftermathComponent+0x10; crashtallysprites.cpp, 0xB6ED0-0xB8850): its sprites.
-// The same object as CFeTally in crashtally.h.
+// The pictures and texts of the tally at the end of a crash event (src/frontend/widgets/crashtallysprites.cpp, 0xB6ED0-0xB8850):
+// CFeTallyObj, the big ones in the middle of the screen, and the animation of an icon, big or in a player's row. The widget that
+// drives them is CB3AftermathComponent (frontend/crashtally.h, widgets/crashtally.cpp).
 #ifndef FRONTEND_FETALLY_H
 #define FRONTEND_FETALLY_H
 
@@ -26,11 +27,12 @@ enum ETallyEffect
     TALLYFX_FADE   = 0x40               // no user found
 };
 
-// What FeTallySetMode shows.
+// What FeTallySetMode shows. TallyStartRow (widgets/crashtally.cpp) calls it for the banners, TALLYMODE_POINTS and _DROP only; for
+// the other modes it has the same steps written out.
 enum ETallyMode
 {
     TALLYMODE_BANNER           = 0,     // the icons go
-    TALLYMODE_BANNER_KEEP_ICONS = 1,    // no caller found
+    TALLYMODE_BANNER_KEEP_ICONS = 1,    // only written out: "HEARTBREAKER"
     TALLYMODE_GOLD             = 2,     // the banner with a medal's name
     TALLYMODE_SILVER           = 3,
     TALLYMODE_BRONZE           = 4,
@@ -64,8 +66,9 @@ struct STallySprite
     STallyAnim    anim;                 // +0x20
 };
 typedef char CheckSize_STallySprite[sizeof(STallySprite) == 0x30 ? 1 : -1];
-int FeTallyPoints(int mode);            // 0xB6E20 (mode=EAX)
-// 0xB6BB0 (modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
+int FeTallyPoints(int mode);            // 0xB6E20 (mode=EAX, an ETallyAward): the number for its icon
+// 0xB6BB0 (modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a small icon to the row of player 1 for the ETallyAward modeA and of
+// player 2 for modeB (0 = none) and plays their sounds.
 void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w);
 
 // 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, texture/number on the stack, ret 8): fills a
@@ -80,16 +83,16 @@ struct CFeTallySprite : CFeSpriteDef
 // CB3AftermathComponent::m_root and m_rowNodes, so the component cannot hold it as a member without giving up those two.
 struct CFeTallyObj                      // 0x6C bytes
 {
-    CFeSpritePool   *m_dict;               // +0x00 (g_frontEndShared.m_texDict)
-    int           m_layerA;             // +0x04 (layer + 1)
-    int           m_layerB;             // +0x08 (layer)
-    void         *m_bannerText;                 // +0x0C sprite freed by the widget's reset (0xB69A0)
-    CFeSpriteDef *m_textSprites[2];          // +0x10
-    CFeSpriteDef *m_icons[2];           // +0x18
-    CVec2         m_textRest[2][2];            // +0x20 (stride 0x10, then 8)
-    const wchar_t *m_text[2];           // +0x40 the text shown in each half (0xB5D80)
-    int           m_parent;             // +0x48 the parent layer of the sprites (set before Alloc/Show*)
-    float         m_textStartTime;                 // +0x4C
+    CFeSpritePool   *m_dict;               // +0x00 where the sprites come from (g_frontEndShared.m_spritePool)
+    int           m_layerA;             // +0x04 the texts' layer (the widget's + 1)
+    int           m_layerB;             // +0x08 the icons' layer (the widget's)
+    void         *m_bannerText;                 // +0x0C the banner's sprite
+    CFeSpriteDef *m_textSprites[2];          // +0x10 of player 1, or in the middle; of player 2
+    CFeSpriteDef *m_icons[2];           // +0x18 likewise
+    CVec2         m_textRest[2][2];            // +0x20 [0] the places, [1] the sizes of the two texts at rest
+    const wchar_t *m_text[2];           // +0x40 the two texts
+    int           m_parent;             // +0x48 the node that the sprites hang on
+    float         m_textStartTime;                 // +0x4C when the texts were set (g_audioTime): they swell from then on
     unsigned char m_pulsing[2];             // +0x50
     unsigned char m_turnedBright[2];             // +0x52
     unsigned char m_turnedBack[2];             // +0x54
@@ -97,9 +100,10 @@ struct CFeTallyObj                      // 0x6C bytes
     unsigned char m_pairMeeting;                // +0x57
     unsigned char m_dropping;                // +0x58
     char          m_pad59[0x60 - 0x59];
-    int           m_root;             // +0x60 the layer the widget's sprites are parented to (0xB5D80 reads w+0x70)
+    int           m_root;             // +0x60 the widget's node for the texts and icons (CB3AftermathComponent::m_root), passed as `parent`
     char          m_pad64[0x6c - 0x64];
 
+    // `parent`: a node (CGt2dFrame *). `second`: the text in its bright form.
     void Init(CFeSpritePool *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
     void FreeTexts();                                         // 0xB8360 (this=ECX)
     void ShowCentre(int parent, bool second, const wchar_t *text);      // 0xB84C0

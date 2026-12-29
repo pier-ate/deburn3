@@ -1,5 +1,5 @@
-// Functions of four menu screens of screenmgr.h that are not members of their classes, and the filter that the screen of
-// the optimatch options edits.
+// Functions of three menu screens of screenmgr.h that are not members of their classes. It also brings in SLobbyFilter
+// (menuflow.h), the filter that the screen of the optimatch options edits.
 #ifndef FRONTEND_SCREENVIEWS_H
 #define FRONTEND_SCREENVIEWS_H
 
