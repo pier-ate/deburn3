@@ -1378,16 +1378,16 @@
 "icf": {
 ".text": [
 [
-14,
+31,
 1
 ],
 [
-47,
-192
+50,
+7
 ],
 [
-45,
-8
+53,
+4096
 ]
 ],
 "XONLINE": [
@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "27@app/feloadtask"
+"tie_pads": "23@app/feloadtask,11@render/eatrax,12@assets/vehiclelist"
 }

@@ -1,6 +1,7 @@
 """Tests for tools/fullbuild.py and finallink.py's --steers that need no link (python tools/test_fullbuild.py)."""
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,29 @@ class Pads(unittest.TestCase):
 
     def test_none_proven(self):
         self.assertIsNone(fullbuild.tie_pads("every tie holds in the snapshot as it stands\n"))
+
+
+class Sources(unittest.TestCase):
+    def test_port_tools_unused(self):
+        """state() leaves tools/port* out: no tool that the build runs may import one, directly or through another, or start it by name"""
+        folder = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(folder, "fullbuild.py"), encoding="utf-8") as f:
+            todo = ["fullbuild"] + re.findall(r'"(\w+)\.py"', f.read())
+        self.assertLessEqual({"ltcgfull", "finallink", "tiepads", "finaldiff", "imagestatus"}, set(todo))
+        seen = set()
+        while todo:
+            name = todo.pop()
+            path = os.path.join(folder, name + ".py")
+            if name in seen or not os.path.exists(path):
+                continue
+            seen.add(name)
+            self.assertFalse(name.startswith("port"), name)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            for names in re.findall(r"^\s*import ([\w., ]+)", text, re.M):
+                todo += [n.split(" as ")[0].strip() for n in names.split(",")]
+            todo += re.findall(r"^\s*from (\w+) import", text, re.M) + re.findall(r"""["'](?:tools/)?(\w+)\.py["']""", text)
+        self.assertGreater(len(seen), 15)
 
 
 class Steers(unittest.TestCase):

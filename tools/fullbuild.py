@@ -34,6 +34,7 @@ from xbe_finalize import TARGET_SHA1  # noqa: E402
 ROOT = repo_paths.ROOT
 STEERS = os.path.join(ROOT, "config", "finallink_steers.json")
 SOURCES = ("src", "include", "harness", "config", "tools")
+PORT_TOOLS = "tools/port"       # the PC version's tools: no part of this build uses them (test_fullbuild.py), so they may change meanwhile
 FINAL = ("--own-data", "--blob-libs", "--fill-missing", "--own-inits", "--own-rw")
 MEMORY = 2.3        # GB the linker needs
 
@@ -110,8 +111,9 @@ def git(*args):
 
 
 def state():
-    """what was built: the commit, the uncommitted changes to the sources, and the sources' trees in the commit (a commit of documents changes none)"""
-    return git("rev-parse", "HEAD").strip(), git("diff", "HEAD", "--", *SOURCES), git("rev-parse", *("HEAD:" + s for s in SOURCES))
+    """what was built: the commit, the uncommitted changes to the sources, and the sources' files in the commit (a commit of documents changes none)"""
+    files = [ln for ln in git("ls-tree", "-r", "HEAD", "--", *SOURCES).splitlines() if not ln.split("\t")[-1].startswith(PORT_TOOLS)]
+    return git("rev-parse", "HEAD").strip(), git("diff", "HEAD", "--", *SOURCES, f":(exclude){PORT_TOOLS}*"), files
 
 
 def tie_pads(log):
