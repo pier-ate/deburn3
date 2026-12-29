@@ -44,7 +44,9 @@ const char *BuddyApiNameAt(BuddyApiRefT *ref, int index);                       
 BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                                 // 0x2115C0 by index (0 past the end)
 int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
+const char *BuddyGetPresence(BuddyRosterT *entry);                                             // 0x211380
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
+int  BuddyRosterIsSameProduct(BuddyRosterT *entry);                                            // 0x2113D0 plays this game
 int  BuddyRosterIsNoReply(BuddyRosterT *entry);                                                     // 0x211440 (1 = the row's kind the prompt screen tests)
 int  BuddyRosterIsMuted(BuddyRosterT *entry);                                                     // 0x211320
 void BuddyRosterStatusText(BuddyRosterT *entry, char *out);                                    // 0x2113F0
@@ -173,6 +175,10 @@ public:
     int  Accept(const char *name, BuddyDoneT done, void *user);        // 0x1BE680 (this=ESI, name=EBX; ret 8)
     int  Decline(const char *name, BuddyDoneT done, void *user);       // 0x1BE6E0 (this=EAX, done=ECX, user=EDX; ret 4)
     int  CancelInvite(const char *name, BuddyDoneT done, void *user);        // 0x1BE710 (this=EAX, done=ECX, user=EDX; ret 4)
+
+    // online/buddypresence: the text that says what a friend is doing, and whether he plays this game.
+    int  GetPresence(const char *name, const char **presence);         // 0x1BE940 (this=ECX, name=EAX)
+    int  PlaysSameGame(const char *name, bool *joinable);              // 0x1BE970 (this=ECX, name=EAX)
 
 public:
     char          m_statusSameGame[0x64];   // +0x000 the texts of SetStatusTexts

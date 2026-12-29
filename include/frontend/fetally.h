@@ -76,6 +76,8 @@ struct CFeTallySprite : CFeSpriteDef
 };
 
 // The big texts and icons in the middle of the screen while the bonuses are counted: CB3AftermathComponent::m_tally.
+// The whole object; CFeTally (frontend/crashtally.h) is the same place as bytes. Its last 12 bytes are already
+// CB3AftermathComponent::m_root and m_rowNodes, so the component cannot hold it as a member without giving up those two.
 struct CFeTallyObj                      // 0x6C bytes
 {
     CFeSpritePool   *m_dict;               // +0x00 (g_frontEndShared.m_texDict)

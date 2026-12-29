@@ -703,7 +703,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         car->m_buttons |= CARBUTTON_BOOST;
     // Record the controls, or take them from the recording. In both cases the car gets the packed and unpacked ones, so that the
     // replay does exactly the same.
-    CMemStream *s = (CMemStream *)&g_snapshot.f60;
+    CMemStream *s = (CMemStream *)&g_snapshot.m_error;
     if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) >= 8) {
         CControlPacket pkt;
         CtlStreamRead(s, &pkt, 8);

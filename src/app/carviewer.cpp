@@ -580,13 +580,13 @@ void CCarViewer::Update()
 }
 
 // A corner of a debug line. The empty constructor must stay: the game calls it for each of Render's 120 vertices.
-struct SBtVertex
+struct SAxisVertex
 {
     float x, y, z;                      // +0x00
     float nx, ny, nz;                   // +0x0C
     CRGBA colour;                       // +0x18
     float pad1C;                        // +0x1C
-    SBtVertex() {}
+    SAxisVertex() {}
 };
 
 // ONLY-MATCHING: this call must stand in a function of its own; CInstancedMesh::Setup 0x3A740, which it reaches, depends on it.
@@ -624,7 +624,7 @@ void CCarViewer::Render()
         if (((SViewerState *)this)->m_viewerMode == VIEWERMODE_BODY) {
             damage->DrawOverlay(&damage->fx, car);
         } else {
-            SBtVertex verts[120];
+            SAxisVertex verts[120];
             CDebugArrow *arrows = (CDebugArrow *)verts;
             CVec4 yellow, red;
             red.x = 255.0f;    red.y = 0.0f;      red.z = 0.0f; red.w = 255.0f;

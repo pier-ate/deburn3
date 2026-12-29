@@ -102,40 +102,40 @@ void CStaticWorld::Relocate()
                         propKinds[i].meshes[2].Relocate();
                 }
             }
-            if (tablesA) {
-                tmp3 = tablesA;
-                tablesA = (char * *)((char *)tmp3 + base);
-                for (int i = 0; i < numTables; i++) {
-                    char *&p = tablesA[i];
+            if (propCounts) {
+                tmp3 = propCounts;
+                propCounts = (char * *)((char *)tmp3 + base);
+                for (int i = 0; i < numSections; i++) {
+                    char *&p = propCounts[i];
                     if (p)
                         p += base;
                 }
             }
         }
     }
-    if (tablesB) {
-        tablesB = (char * **)((char *)tablesB + base);
+    if (propLists) {
+        propLists = (char * **)((char *)propLists + base);
         {
             i_1 = 0;
-            while (i_1 < numTables) {
-                if (tablesB[i_1]) {
-                    char ***tmp8 = tablesB;
-                    tmp8[i_1] = (char * *)((char *)tablesB[i_1] + base);
+            while (i_1 < numSections) {
+                if (propLists[i_1]) {
+                    char ***tmp8 = propLists;
+                    tmp8[i_1] = (char * *)((char *)propLists[i_1] + base);
                     for (int j = 0; j < numPropKinds; j++) {
-                        if (tablesB[i_1][j])
-                            tablesB[i_1][j] += base;
+                        if (propLists[i_1][j])
+                            propLists[i_1][j] += base;
                     }
                 }
                 i_1++;
             }
         }
     }
-    if (data44)
-        data44 += base;
-    if (data48)
-        data48 += base;
-    if (data58)
-        data58 += base;
+    if (kindOfProp)
+        kindOfProp += base;
+    if (propMatrices)
+        propMatrices += base;
+    if (sections)
+        sections += base;
     if (data5C)
         data5C += base;
 }

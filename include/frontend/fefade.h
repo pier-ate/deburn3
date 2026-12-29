@@ -189,7 +189,7 @@ struct CFrontEndShared
     CVec4 m_caption2;                   // +0x190 red
     CFeSpritePool     m_spritePool;           // +0x1A0 the sprite view
     int            m_numPools;          // +0x1D0 of the sprite view (CSpriteView::numPools)
-    int            m_nextLayer;         // +0x1D4 next free layer number (bumped by 5)
+    int            m_nextLayer;         // +0x1D4 next free layer number; each widget takes as many as it needs
     CFeWidget     *m_widgets;           // +0x1D8 list of registered widgets
     float          m_timer;             // +0x1DC of the running phase
     float          m_progress;          // +0x1E0 screen transition progress, 0..1

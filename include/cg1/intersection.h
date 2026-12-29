@@ -24,12 +24,11 @@ struct CBoxCorners
 // 0x001B0FE0 (a=EAX, b=ECX, c on the stack, return slot ESI): unit normal of the triangle abc.
 CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c);
 
-// An axis-aligned box. The clipper takes the slab bounds (lo, hi) = (b, a) per axis, so +0x10 is
-// the lower bound and +0x00 the upper one.
+// An axis-aligned box. The upper corner comes first.
 struct CAabb
 {
-    CVec4 a;                            // +0x00
-    CVec4 b;                            // +0x10
+    CVec4 upper;                        // +0x00
+    CVec4 lower;                        // +0x10
 };
 
 // The surfaces that cars can touch in one section of the track: a kd-tree of small triangle meshes. It is loaded and thrown
@@ -149,10 +148,10 @@ struct SFloatMesh
     unsigned char        m_count;       // +0x0D
 };
 
-// 0x001B1050 (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop): does the
-// triangle (a, b, c) touch the sphere (`box` really is one: centre xyz, radius w); out receives its normal.
+// 0x001B1050 (b=ECX, a=EDX, sphere=EDI, c and out on the stack, caller-pop): does the
+// triangle (a, b, c) touch the sphere (xyz centre, w radius); out receives its normal.
 // Must keep the order of the parameters, for its caller 0x1073E0.
-bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
+bool TriangleSphereTest(const CVec4 *sphere, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
 
 // 0x001B1780 (mesh=EAX, seg, cb and user on the stack, caller-pop): casts the segment against a
 // float-vertex mesh, calling cb for every triangle hit (a quad's second triangle is p2 p1 p3); stops (0) when cb
@@ -160,8 +159,8 @@ bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const 
 int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_MeshHit cb, void *user);
 
 // 0x001B1D40 (mesh=EAX, sphere=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
-// the mesh that touches the sphere (centre and radius: the first vector of the CAabb); stops (0) when cb returns false, else returns whether any was hit.
-int WalkMeshSphere(const SFloatMesh *mesh, const CAabb *sphere, PFN_MeshHit cb, void *user);
+// the mesh that touches the sphere (xyz centre, w radius); stops (0) when cb returns false, else returns whether any was hit.
+int WalkMeshSphere(const SFloatMesh *mesh, const CVec4 *sphere, PFN_MeshHit cb, void *user);
 
 // 0x001B2940 (sphere=EAX, mesh, cb and user on the stack, caller-pop): the
 // quantised-mesh counterpart of WalkMeshSphere: calls cb for every triangle that touches the sphere (xyz centre, w radius).

@@ -386,8 +386,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         CFeWidget *prompt = &g_widgetMgr.m_prompts;
         if (prompt->m_active)
             prompt->Release();
-        // "Create Game" (0x4000000000, for "accept"), back and friends.
-        ResultsPrompt(0x4000000041ULL, 0);
+        ResultsPrompt(HINT_BACK | HINT_FRIENDS | HINT_CREATE_GAME, 0);
         return true;
     }
     if (m_mode == MODE_QUICK_MATCH)
@@ -422,7 +421,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         m_cells[i + 1][COL_LOCK].draw = 0;
         m_cells[i + 1][COL_LOCK].measure = 0;
         Utf8ToUnicode("", m_nameTexts[1 + i], 0x20);
-        Label((i + 1) * 5 + COL_MODE).text = 0;
+        Label((i + 1) * COLS + COL_MODE).text = 0;
         m_cells[i + 1][COL_MODE].draw = 0;
         m_cells[i + 1][COL_MODE].measure = 0;
         m_cells[i + 1][COL_CAR_CLASS].measure = 0;
@@ -446,8 +445,8 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         int row = old * sizeof(m_labels[0]);
         labels = count ? (char *)&m_labels[1][0].colour : (char *)&m_labels[1][0].colour;
         do {
-            *(CVec4 *)(labels + row + k * sizeof(CFeStyledCell)) = g_frontEndShared.colour;     // Label((old + 1) * 5 + k).colour
-            Label((m_cursor.pos + 1) * 5 + k).colour = g_frontEndShared.m_selected;
+            *(CVec4 *)(labels + row + k * sizeof(CFeStyledCell)) = g_frontEndShared.colour;     // Label((old + 1) * COLS + k).colour
+            Label((m_cursor.pos + 1) * COLS + k).colour = g_frontEndShared.m_selected;
             k++;
         } while (k < COLS);
         m_lockIcons[old].colour = g_frontEndShared.colour;
@@ -662,8 +661,8 @@ void CB3OnlineOptimatchMenuPage::Update()
         else
             g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
         for (int k = 0; k < COLS; k++) {
-            Label((prev + 1) * 5 + k).colour = g_frontEndShared.colour;
-            Label((m_cursor.pos + 1) * 5 + k).colour = g_frontEndShared.m_selected;
+            Label((prev + 1) * COLS + k).colour = g_frontEndShared.colour;
+            Label((m_cursor.pos + 1) * COLS + k).colour = g_frontEndShared.m_selected;
         }
         m_lockIcons[prev].colour = g_frontEndShared.colour;
         m_lockIcons[m_cursor.pos].colour = g_frontEndShared.m_selected;
@@ -854,41 +853,41 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv0 = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv1 = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
                     screen->m_lockIcons[row - 1].pivot = CVec2(0.5f, 0.5f);
-                    screen->Cell(row * 5 + col).record = &screen->m_lockIcons[row - 1];
+                    screen->Cell(row * P::COLS + col).record = &screen->m_lockIcons[row - 1];
                 }
-                screen->Cell(row * 5 + col).draw = 0;
-                screen->Cell(row * 5 + col).measure = 0;
+                screen->Cell(row * P::COLS + col).draw = 0;
+                screen->Cell(row * P::COLS + col).measure = 0;
                 continue;
             }
             if (row == 0) {
-                screen->Label(row * 5 + col).colour = g_frontEndShared.m_text;
-                screen->Label(row * 5 + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
-                screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
-                screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
+                screen->Label(row * P::COLS + col).colour = g_frontEndShared.m_text;
+                screen->Label(row * P::COLS + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
+                screen->Cell(row * P::COLS + col).draw = (PTableCellCb)DrawFeCellFitB;
+                screen->Cell(row * P::COLS + col).measure = (PTableCellCb)FeGetCellTextSize;
             } else {
-                screen->Label(row * 5 + col).colour = g_frontEndShared.colour;
+                screen->Label(row * P::COLS + col).colour = g_frontEndShared.colour;
                 if (col == P::COL_NAME) {
-                    screen->Label(row * 5 + col).text = screen->m_nameTexts[row];
-                    screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
+                    screen->Label(row * P::COLS + col).text = screen->m_nameTexts[row];
+                    screen->Cell(row * P::COLS + col).draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->Cell(row * P::COLS + col).measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == P::COL_PLAYERS) {
-                    screen->Label(row * 5 + col).text = screen->m_rowText[row - 1];
-                    screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
+                    screen->Label(row * P::COLS + col).text = screen->m_rowText[row - 1];
+                    screen->Cell(row * P::COLS + col).draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->Cell(row * P::COLS + col).measure = (PTableCellCb)FeGetCellTextSize;
                 } else {
-                    screen->Label(row * 5 + col).text = 0;
-                    screen->Cell(row * 5 + col).draw = 0;
-                    screen->Cell(row * 5 + col).measure = 0;
+                    screen->Label(row * P::COLS + col).text = 0;
+                    screen->Cell(row * P::COLS + col).draw = 0;
+                    screen->Cell(row * P::COLS + col).measure = 0;
                 }
             }
             if (col == P::COL_PLAYERS)
-                screen->Label(row * 5 + col).pivot = CVec2(0.5f, krPivotTop);
+                screen->Label(row * P::COLS + col).pivot = CVec2(0.5f, krPivotTop);
             else
-                screen->Label(row * 5 + col).pivot = CVec2(0.0f, 0.0f);
-            screen->Label(row * 5 + col).height = krTableTextHeight;
-            screen->Label(row * 5 + col).font = g_graphicsManager.m_fontSmall;
-            screen->Label(row * 5 + col).style = 0;
-            screen->Cell(row * 5 + col).record = &screen->Label(row * 5 + col);
+                screen->Label(row * P::COLS + col).pivot = CVec2(0.0f, 0.0f);
+            screen->Label(row * P::COLS + col).height = krTableTextHeight;
+            screen->Label(row * P::COLS + col).font = g_graphicsManager.m_fontSmall;
+            screen->Label(row * P::COLS + col).style = 0;
+            screen->Cell(row * P::COLS + col).record = &screen->Label(row * P::COLS + col);
         }
     }
 }
@@ -897,32 +896,32 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 // Sets the third cell of a table row, the name of the game's mode; any other number (MODE_NONE) empties the cell.
 void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int gameMode)
 {
-    Cell(row * 5 + 5 + COL_MODE).measure = (PTableCellCb)FeGetCellTextSize;
-    Cell(row * 5 + 5 + COL_MODE).draw = (PTableCellCb)DrawFeCellFitB;
+    Cell(row * COLS + COLS + COL_MODE).measure = (PTableCellCb)FeGetCellTextSize;
+    Cell(row * COLS + COLS + COL_MODE).draw = (PTableCellCb)DrawFeCellFitB;
     switch (gameMode) {
     case CB3OnlineGameOptionsPage::MODE_RACE:
-        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_SINGLE_RACE];
+        Label(row * COLS + COLS + COL_MODE).text = g_textBank->strings[TEXT_MODE_SINGLE_RACE];
         break;
     case CB3OnlineGameOptionsPage::MODE_ROAD_RAGE:
-        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_ROAD_RAGE];
+        Label(row * COLS + COLS + COL_MODE).text = g_textBank->strings[TEXT_MODE_ROAD_RAGE];
         break;
     case CB3OnlineGameOptionsPage::MODE_PARTY_CRASH:
-        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_PARTY_CRASH];
+        Label(row * COLS + COLS + COL_MODE).text = g_textBank->strings[TEXT_MODE_PARTY_CRASH];
         break;
     case CB3OnlineGameOptionsPage::MODE_DOUBLE_IMPACT:
-        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT];
+        Label(row * COLS + COLS + COL_MODE).text = g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT];
         break;
     case CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH:
-        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_TEAM_CRUSH];
+        Label(row * COLS + COLS + COL_MODE).text = g_textBank->strings[TEXT_MODE_TEAM_CRUSH];
         break;
     case CB3OnlineGameOptionsPage::MODE_NONE:
-        Label(row * 5 + 5 + COL_MODE).text = 0;
-        Cell(row * 5 + 5 + COL_MODE).draw = 0;
-        Cell(row * 5 + 5 + COL_MODE).measure = 0;
+        Label(row * COLS + COLS + COL_MODE).text = 0;
+        Cell(row * COLS + COLS + COL_MODE).draw = 0;
+        Cell(row * COLS + COLS + COL_MODE).measure = 0;
         break;
     default:
-        Cell(row * 5 + 5 + COL_MODE).draw = 0;
-        Cell(row * 5 + 5 + COL_MODE).measure = 0;
+        Cell(row * COLS + COLS + COL_MODE).draw = 0;
+        Cell(row * COLS + COLS + COL_MODE).measure = 0;
         break;
     }
 }
@@ -932,13 +931,13 @@ void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int gameMode)
 void CB3OnlineOptimatchMenuPage::SetRowCarClass(int row, int textIndex)
 {
     if (textIndex == -1) {
-        Cell(row * 5 + 5 + COL_CAR_CLASS).measure = 0;
-        Cell(row * 5 + 5 + COL_CAR_CLASS).draw = 0;
+        Cell(row * COLS + COLS + COL_CAR_CLASS).measure = 0;
+        Cell(row * COLS + COLS + COL_CAR_CLASS).draw = 0;
         return;
     }
-    Label(row * 5 + 5 + COL_CAR_CLASS).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
-    Cell(row * 5 + 5 + COL_CAR_CLASS).measure = (PTableCellCb)FeGetCellTextSize;
-    Cell(row * 5 + 5 + COL_CAR_CLASS).draw = (PTableCellCb)DrawFeCellFitB;
+    Label(row * COLS + COLS + COL_CAR_CLASS).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
+    Cell(row * COLS + COLS + COL_CAR_CLASS).measure = (PTableCellCb)FeGetCellTextSize;
+    Cell(row * COLS + COLS + COL_CAR_CLASS).draw = (PTableCellCb)DrawFeCellFitB;
 }
 
 // FUNCTION: 0x000ab2a0 ?SetRowCount@CB3OnlineOptimatchMenuPage@@
@@ -946,15 +945,15 @@ void CB3OnlineOptimatchMenuPage::SetRowCarClass(int row, int textIndex)
 void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
 {
     if (cur == -1) {
-        Cell(row * 5 + 5 + COL_PLAYERS).draw = 0;
-        Cell(row * 5 + 5 + COL_PLAYERS).measure = 0;
+        Cell(row * COLS + COLS + COL_PLAYERS).draw = 0;
+        Cell(row * COLS + COLS + COL_PLAYERS).measure = 0;
         return;
     }
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 5 + COL_PLAYERS).draw = (PTableCellCb)DrawFeCellFitB;
-    Cell(row * 5 + 5 + COL_PLAYERS).measure = (PTableCellCb)FeGetCellTextSize;
+    Cell(row * COLS + COLS + COL_PLAYERS).draw = (PTableCellCb)DrawFeCellFitB;
+    Cell(row * COLS + COLS + COL_PLAYERS).measure = (PTableCellCb)FeGetCellTextSize;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

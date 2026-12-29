@@ -424,22 +424,20 @@ void CB3AwardTextComponent::Layout()
 }
 
 // FUNCTION: 0x000b95b0
-// In truth the Init of the background (CB3BackgroundComponent, background.cpp): 0x60570 calls it for the widget at
-// g_widgetMgr+0, and the members are the background's.
-void CB3AwardTextComponent::Init()
+// The Init of the background, whose other functions are in background.cpp: InitFrontEndWidgets 0x60570 calls it.
+void CB3BackgroundComponent::Init()
 {
-    CB3BackgroundComponent *background = (CB3BackgroundComponent *)this;
     Register(6);
-    background->m_picture = 0;
-    background->m_extraSprites[0] = 0;
-    background->m_extraSprites[1] = 0;
-    background->m_extraSprites[2] = 0;
-    background->m_extraSprites[3] = 0;
-    background->m_movieBoxPending = false;
-    background->m_movieLoaded = background->m_movieStarted = true;
+    m_picture = 0;
+    m_extraSprites[0] = 0;
+    m_extraSprites[1] = 0;
+    m_extraSprites[2] = 0;
+    m_extraSprites[3] = 0;
+    m_movieBoxPending = false;
+    m_movieLoaded = m_movieStarted = true;
     for (int i = 0; i < 5; i++) {           // must be a loop
-        background->m_borders[i] = 0;
-        background->m_pattern[i] = 0;
+        m_borders[i] = 0;
+        m_pattern[i] = 0;
     }
 }
 

@@ -1,6 +1,5 @@
 // CGearbox: the gearbox and engine of a car, at car+0x1448 (src/traffic/trafficwreck.cpp, 0x1214A0-0x121B50): the gear
-// ratios with their count, the torque curve and the state of a gear change. CGearboxGears (vehicle/vehiclesim.h) is the
-// same object: its Next and Prev change gear.
+// ratios with their count, the torque curve and the state of a gear change.
 #ifndef VEHICLE_GEARBOX_H
 #define VEHICLE_GEARBOX_H
 
@@ -66,6 +65,8 @@ struct CGearbox
     // (EAX) and sets m_engineSpeed to the engine speed in it (for the top gear: in the gear below). radius is that of the
     // wheels; a and b are not used.
     int Select(float a, float b, float speed, float radius);
+    void ShiftUp();                     // 0x0011A7B0 (this=EAX; vehicle/playercarphysics.cpp) one gear up
+    void ShiftDown();                   // 0x0011A7E0 (this=EAX) one gear down
 };
 typedef char CheckSize_CGearbox[sizeof(CGearbox) == 0x94 ? 1 : -1];
 

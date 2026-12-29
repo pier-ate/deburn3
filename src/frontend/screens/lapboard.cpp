@@ -119,7 +119,7 @@ static __forceinline void CopyCellText(UTF16 *dst, const UTF16 *src)
 static __forceinline void CopyBoardCell(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
-    rec.m_outlineColour = tmpl.m_outlineColour;
+    rec.m_shadowColour = tmpl.m_shadowColour;
     rec.m_shadowOffset = tmpl.m_shadowOffset;
     rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;
@@ -153,7 +153,7 @@ void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);           
 static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
-    rec.m_outlineColour = tmpl.m_outlineColour;                   // must be the operator=, not a copy of .v
+    rec.m_shadowColour = tmpl.m_shadowColour;                   // must be the operator=, not a copy of .v
     rec.m_shadowOffset = tmpl.m_shadowOffset;
     rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;
@@ -335,17 +335,16 @@ void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
 }
 
 // FUNCTION: 0x000892f0
-// qsort order of g_onlineBoard, of which SSortRecord (frontend/posteventpage.h) names only two members: rows in use (m_used)
-// first, then by the total time (m_time), the fastest first.
-int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
+// qsort order of g_onlineBoard: rows in use first, then by the total time, the fastest first.
+int __cdecl CompareSortRecords(const SOnlineBoardRow *a, const SOnlineBoardRow *b)
 {
-    if (!b->m_valid)
+    if (!b->m_used)
         return -1;
-    if (!a->m_valid)
+    if (!a->m_used)
         return 1;
-    if (b->m_key > a->m_key)
+    if (b->m_time > a->m_time)
         return -1;
-    if (a->m_key > b->m_key)
+    if (a->m_time > b->m_time)
         return 1;
     return 0;
 }

@@ -74,7 +74,7 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
 // The two returns at the end must stay, and the stream calls must get pkt.Data().
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {
-    CMemStream *s = (CMemStream *)&snap->f60;
+    CMemStream *s = (CMemStream *)&snap->m_error;
     CControlPacket pkt;
     unsigned char basic[4];             // 3 bytes used, but must be 4
     if (full) {
@@ -89,11 +89,11 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     if (!snap->replaying) {
         if (full) {
             // Seek must go through the snapshot's member and Tell through s.
-            StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 8);
+            StreamSeek((CMemStream *)&snap->m_error, StreamTell(s) - 8);
             PackFull(&pkt, 0);
             s->Write(pkt.Data(), 8);
         } else {
-            StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 3);
+            StreamSeek((CMemStream *)&snap->m_error, StreamTell(s) - 3);
             Pack((CControlPacket *)basic, 0);
             s->Write(basic, 3);
         }

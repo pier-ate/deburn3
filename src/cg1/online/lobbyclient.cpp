@@ -1592,7 +1592,7 @@ int CLobbyClient::GetAddressText(char *out)
 
 // FUNCTION: 0x001bbb60
 // GetLobbyStatus again; the arguments are not used.
-int CLobbyClient::GetRequestStatus2(int a, int b)
+int CLobbyClient::GetLobbyStatusAgain(int a, int b)
 {
     return GetLobbyStatus();
 }

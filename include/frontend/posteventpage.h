@@ -24,15 +24,9 @@ bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE5
 void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/raceresults.cpp)
 void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI) `value`: HEADING_ (widgetmgr.h)
 
-// The start of a row of the lap-time board (SOnlineBoardRow, frontend/online/crashboard.h: m_used and m_time), as its comparison
-// function reads it. 0x892F0 (screens/lapboard.cpp): the rows in use first, the shortest time first.
-struct SSortRecord
-{
-    bool  m_valid;
-    char  m_pad01[7];
-    float m_key;
-};
-int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
+// 0x892F0 (screens/lapboard.cpp): the comparison of two rows of the lap-time board: the rows in use first, the shortest time first.
+struct SOnlineBoardRow;                 // frontend/online/crashboard.h
+int __cdecl CompareSortRecords(const SOnlineBoardRow *a, const SOnlineBoardRow *b);
 
 // 0x88170 (this on the stack, ret 4): the answer to "are you sure you want to quit?" (PROMPT_QUIT).
 void __stdcall PollQuitEventPrompt(CPostEventView *view);

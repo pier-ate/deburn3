@@ -155,7 +155,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
         // The choice by `rows` must be written out in both arms.
         if (prompts.m_active) {
             m_oldPrompts = prompts.m_prompts;
-            m_oldFlagBox = prompts.m_dpadArrows;
+            m_oldArrows = prompts.m_dpadArrows;
             if (rows > 1) {
                 if (prompts.m_active)
                     promptsBase->Release();
@@ -171,7 +171,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
             }
         } else {
             m_oldPrompts = 0;
-            m_oldFlagBox = 0;
+            m_oldArrows = 0;
             if (rows > 1)
                 prompts.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
             else if (rows == 1)
@@ -513,11 +513,11 @@ void CB3MessageBoxComponent::DoRelease()
     m_text = (CFeSpriteDef *)nil;
     if (!m_keepPrompts && g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         CB3PromptsComponent &prompts = g_widgetMgr.m_prompts;
-        if (m_oldPrompts == 0 && m_oldFlagBox == nil) {
+        if (m_oldPrompts == 0 && m_oldArrows == nil) {
             if (prompts.m_active)
                 prompts.CB3PromptsComponent::Release();
         } else {
-            ReopenPrompts(&prompts, m_oldPrompts, m_oldFlagBox);
+            ReopenPrompts(&prompts, m_oldPrompts, m_oldArrows);
         }
     }
 }

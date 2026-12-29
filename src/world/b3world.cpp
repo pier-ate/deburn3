@@ -215,7 +215,7 @@ void CB3World::Construct()
     w->m_crashDirector.m_prepared = 0;
     w->m_crashDirector.m_startValue0C = false;
     w->m_crashDirector.m_debugEffect = 0;
-    int *snap = &w->m_snapshot.f60;
+    int *snap = &w->m_snapshot.m_error;
     int lock = g_memoryManager.m_snapshotBuffer.TryAcquire(g_memoryManager.mode);
     w->m_snapshot.data = (void *)lock;
     int size = g_memoryManager.m_snapshotBuffer.size;
@@ -223,8 +223,8 @@ void CB3World::Construct()
     w->m_snapshot.cur = lock;
     w->m_snapshot.highWater = lock;
     snap[0] = 0;
-    snap[4] = size;                         // f70
-    snap[5] = 0;                            // f74
+    snap[4] = size;                         // m_size
+    snap[5] = 0;                            // m_align
     w->m_snapshot.packetsRead = 0;
     w->m_snapshot.packetsWritten = 0;
     w->m_snapshot.replaying = false;

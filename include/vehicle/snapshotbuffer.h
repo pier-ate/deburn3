@@ -34,16 +34,16 @@ struct CSnapHeader                      // 0x60 bytes, sent as-is
     char       pad5E[2];
 };
 
-// The recording being made or played back. The members from f60 to f74 are a CMemStream (cg1/memstream.h), and the code that
-// reads and writes packets casts &f60 to one.
+// The recording being made or played back. The members from m_error to m_align are a CMemStream (cg1/memstream.h), and the code that
+// reads and writes packets casts &m_error to one.
 struct CSnapshotBuffer
 {
     CSnapHeader hdr;                    // +0x00
-    int         f60;                    // +0x60 CMemStream::m_error
+    int         m_error;                // +0x60 the first of the CMemStream
     unsigned    base;                   // +0x64 m_base: the first packet
     unsigned    cur;                    // +0x68 m_cur: where the next packet is read or written
     unsigned    highWater;              // +0x6C m_high: the end of the packets
-    int         f70, f74;               // +0x70 m_size, m_align
+    int         m_size, m_align;        // +0x70, +0x74
     void       *data;                   // +0x78
     int         packetsRead, packetsWritten;               // +0x7C
     bool        replaying;                    // +0x84 playing back; clear: every packet is replaced by the player's controls

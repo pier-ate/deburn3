@@ -127,10 +127,6 @@ public:
     int         m_port;                 // +0xC8
     DWORD       m_addr;                 // +0xCC host order
     SOCKET      m_socket;               // +0xD0
-
-private:
-    // Not defined or called: that half of ReceiveFrom is ReceiveDatagram in xnetlink.cpp.
-    int  ReadDatagram(void **buf, DWORD *addr, DWORD *port);
 };
 typedef char CheckSize_CXNetLink[sizeof(CXNetLink) == 0xD4 ? 1 : -1];
 

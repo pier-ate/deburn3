@@ -58,7 +58,7 @@ public:
     unsigned short *m_unusedText;               // +0xEC three characters, taken at opening
     SLobbyGameInfo *m_game;             // +0xF0 the game being set up; the choices go into it
     signed char m_state;                // +0xF4 EState
-    int  m_acceptText;                  // +0xF8 "CREATE" or "CONFIRM"
+    int  m_acceptText;                  // +0xF8 "CREATE" or "CONFIRM"; nothing reads it
     int  m_regions[4];                  // +0xFC ERegion; [0] = REGION_NONE, "random"
     int  m_regionTexts[4];              // +0x10C
     int  m_numRegions;                  // +0x11C

@@ -52,7 +52,7 @@ public:
     virtual void ForAllPlayers();
     virtual void AbortRequest();
     virtual void GetAddressText();
-    virtual void GetRequestStatus2();
+    virtual void GetLobbyStatusAgain();
     virtual void IsLoggedIn();
     virtual void GetGameID();
     virtual void StartGame();
@@ -100,6 +100,8 @@ extern int g_playerScore[8];            // 0x004A1CD4
 // Two cars, seen through a few of their members: g_firstPlayerCar is the first car of the players on this console, g_firstNetworkCar
 // the first car of the players on other consoles; the counts say how many of each kind there are. They are
 // SEntityLayout::m_playerCars and m_networkCars (world/entitylayout.h). m_racerIndex: the racer whose crash the car is in.
+// A CPlayerCarView is a car (CPlayerCar, vehicle/playercar.h) of which the network code reads three members. Both globals have this
+// type, but a network car takes 0x1AB0 bytes, not 0x4AD0: do not index g_firstNetworkCar.
 struct CPlayerCarView                       // 0x4AD0 bytes
 {
     char m_pad[0x210];

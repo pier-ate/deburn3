@@ -54,9 +54,9 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 void *volatile g_feEscapeB[] = { &g_frontEndShared.m_phase, &g_frontEndShared.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
 // 0xF24A0 CFeSpriteDef::SetupDirectionPad: the real body comes with buttonsprite.cpp (match_m1), and so does its draw
-// callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
+// callback DrawFeDirectionPad 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
-// DrawFeFlagBox's data (buttonsprite.cpp declares them; their own harness leaves them unresolved)
+// DrawFeDirectionPad's data (buttonsprite.cpp declares them; their own harness leaves them unresolved)
 CVec2 g_feFlagUv0[2], g_feFlagUv1[2], g_feFlagUv2[2], g_feFlagUv3[2];
 CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.

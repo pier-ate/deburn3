@@ -12,7 +12,6 @@ public:
     void UpdateFrame(int arg);                // 0xB89E0 (arg is really the float frame time)
     void Release();                     // 0xB8A10
     void Layout();                      // 0xB9180 (this=EDI)
-    void Init();                        // 0xB95B0 (this=EAX): really the Init of the background, see rewardtext.cpp
     bool Setup(int mode, int arg);      // 0xB8850 (this=EAX, mode=ECX, arg=EDX)
     void BuildTexts();                  // 0xB8BC0 (this=EAX)
 

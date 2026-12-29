@@ -42,10 +42,10 @@ enum
     kMarkerLapLine       = 0x18         // either bit: the finish markers in every lap, before the last one as checkpoints
 };
 
-// DrawMarkers must call CPickupMarker::Update through this wrapper, or both change.
+// DrawMarkers must call CPickupMarker::Draw through this wrapper, or both change.
 static __forceinline void UpdatePickupMarker(CPickupMarker *fx, int player)
 {
-    fx->Update(player);
+    fx->Draw(player);
 }
 
 // FUNCTION: 0x0018bf70
@@ -119,6 +119,6 @@ indicators:
         for (int i = 0; i < m_places->m_numPickups; i++)
             UpdatePickupMarker((CPickupMarker *)&m_pickups[i], player);
         for (int i = 0; i < m_places->m_numRamps; i++)
-            ((CRampMarker *)&m_ramps[i])->Update((int)m_rampTexture);
+            ((CRampMarker *)&m_ramps[i])->Draw((int)m_rampTexture);
     }
 }

@@ -180,17 +180,6 @@ void SignInLoginFailedResult(int result, CB3OnlineLoginToLobbyState *state)
     }
 }
 
-// The test for a broken link that SignInLinkErrorResult has written out. Nothing calls it.
-static inline bool FlowState170_LinkDown()
-{
-    volatile int &state = g_xnetLink.m_errorKind;
-    if (state == 4) return true;
-    if (state == 6) return true;
-    if (state == 3) return true;
-    if (state == 5) return true;
-    return false;
-}
-
 // FUNCTION: 0x0006e370
 // The link error prompt. For the link's errors 3 to 6 accept leaves the game (probably for the dashboard), otherwise it goes
 // back. Both arms of the first case must call Release themselves.

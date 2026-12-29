@@ -418,7 +418,7 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float turb
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         switch (m_cfg->groups[i].kind & 0xF) {
         case LAYER_CHANNEL:
-            ((const SEngineVoiceLevels *)out[i])->PlaceEmitter((CPlayerChannel *)m_channels[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
+            ((const SEngineVoiceLevels *)out[i])->PlaceEmitter(m_channels[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
             break;
         case LAYER_FILTER:
             UpdateEngineDsp((const SDspSettings *)out[i], dspCount);

@@ -228,7 +228,7 @@ CVec4 g_placeOut;
 CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0 (contactimpulse.cpp's)
 // esc567 (tools/escprune.py): &g_fxJoltFade0 no longer escaped: 0x183EF0 129 -> 99, no MATCH lost.
 void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltScale0, &g_fxJoltTime0 };
-static __declspec(noinline) void CallHit183EF0(const SFxHitSrcB *src, CVehicle *a, CVehicle *b)
+static __declspec(noinline) void CallHit183EF0(const CCollidingPair *src, CVehicle *a, CVehicle *b)
 {
     FxHitCars(src, a, &g_effectsManager, b);              // 0x183cae: eax = src, ebx = a, push b; push fx
 }
@@ -307,7 +307,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CScreenFlash *t, CRacer *car,
     CallHitContact((CCollidingPair *)a);
     FxUpdateContacts(&g_effectsManager);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
     CallCar186030((CCollidingBody *)hc);
-    CallHit183EF0((const SFxHitSrcB *)a, (CVehicle *)hc, (CVehicle *)e);
+    CallHit183EF0((const CCollidingPair *)a, (CVehicle *)hc, (CVehicle *)e);
     // FxHitEffects: its one call site is FxHitContact's (0x183cc1: eax = src, ecx = car, push e; push fx).
     // esc248: no driver call (a second call site changed LTCG's choice of registers; ddc).
     CallInit17EE00();

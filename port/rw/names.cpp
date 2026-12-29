@@ -101,11 +101,13 @@ void _rwaWaveQueueNothing(void *) {}
 void *_rwaNodeOutputNone(void *, void *) { return 0; }
 }
 
-// 0x001D9420 too: CB3Game::Update ends its frame here. A PC feature follows the Swap: an interpolated race frame draws its
-// extra frames (port/render/interp.cpp; they come back here with PortInterpExtraFrame set).
-void RwCameraSetup(int camera, int dev, int flags)
+// What the game's RwCameraShowRaster calls in game/gameobj.cpp and app/discerror.cpp are here (port/src/game/gameobj.cpp and
+// port/src/app/discerror.cpp turn them): CB3Game::Update ends its frame with one. A PC feature follows the Swap: an interpolated
+// race frame draws its extra frames (port/render/interp.cpp; they come back here with PortInterpExtraFrame set).
+extern "C" RwCamera *PortShowRaster(RwCamera *camera, void *dev, unsigned flags)
 {
-    RwCameraShowRaster((RwCamera *)camera, (void *)dev, (unsigned)flags);
+    RwCamera *shown = RwCameraShowRaster(camera, dev, flags);
     if (!PortInterpExtraFrame())
-        PortInterpAfterShow(camera, dev, flags);
+        PortInterpAfterShow((int)camera, (int)dev, (int)flags);
+    return shown;
 }

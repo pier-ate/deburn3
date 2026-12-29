@@ -49,7 +49,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 11: g_sink = SegmentHitsSphere((const CMoveSegment *)tri, &out[0]); break;
     case 12: g_sink = SphereTest((SSphereNode *)&tri[0], &out[0], (SSphereHit *)&out[1]); break;
     case 13: g_sink = IntersectSegmentTriangle(&tri[0], &tri[3], &tri[4], &tri[5], &out[0].x, &out[1].x, &out[2].x); break;
-    case 14: g_sink = WalkMeshSphere((const SFloatMesh *)tri, aabb, g_meshCb, out); break;
+    case 14: g_sink = WalkMeshSphere((const SFloatMesh *)tri, &aabb->upper, g_meshCb, out); break;
     case 15: g_sink = CastSegmentMesh((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], g_meshCb, out); break;
     case 16: g_sink = CastSegmentMeshNearest((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], (SMeshHit *)out); break;
     case 17: g_sink = SphereBoxClass(&out[0], (const CAabb *)&tri[0]); break;

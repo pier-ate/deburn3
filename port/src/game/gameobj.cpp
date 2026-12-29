@@ -4,8 +4,12 @@
 // PortRenderOnlyFrame (pc-port.md "High refresh rate"): the render half of CB3Game::Update 0x165F0 for an extra,
 // interpolated frame between two simulation frames: the task's Render (RenderCurrent: the 3D views and the HUD), then
 // the frame's tail exactly as Update ends it (the 2D pass over the views, the front-end sprites, the EA Trax panel,
-// the per-frame camera release, the Swap through RwCameraSetup). It runs no simulation step, no input poll and no
+// the per-frame camera release, the Swap through PortShowRaster). It runs no simulation step, no input poll and no
 // sound service; the two per-player flags Update clears after its Swap are cleared there, after the extra frames.
+//
+// Every RwCameraShowRaster of this file goes to PortShowRaster (port/rw/names.cpp), which does the same and then draws the
+// extra frames.
+#define RwCameraShowRaster PortShowRaster
 #include PORT_ORIGINAL_TU
 #include "render/graphicsmgr.h"
 #include "frontend/fefade.h"
@@ -21,5 +25,5 @@ void PortRenderOnlyFrame()
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;
-    RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
+    RwCameraShowRaster(g_graphicsManager.m_fullView.camera, 0, 1);
 }

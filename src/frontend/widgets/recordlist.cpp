@@ -387,7 +387,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                     float angle = (m_pulseTime - pulseStart) * krInvWaitLength * 720.0f;
                     angle *= kDegToRad;
                     pulse = (1.0f - Cos(angle)) * 0.5f;
-                    m_page[band].bar->colour.v = g_frontEndShared.m_white.v;
+                    m_page[band].text->colour.v = g_frontEndShared.m_white.v;
                 } else {
                     if (pulseEnd >= oldTime)
                         GoalPickCue();
@@ -395,7 +395,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                     CFeImageCtx *img = (CFeImageCtx *)&bands[band].icon->invSize;
                     img->texture = g_medalTextures[3];      // "Tick", after the three medals
                     img->palette = 0;
-                    m_page[band].bar->colour.v = g_frontEndShared.m_colour30.v;
+                    m_page[band].text->colour.v = g_frontEndShared.m_colour30.v;
                     char cur = m_newTarget;
                     m_pulseTime = 0.0f;
                     if (cur >= m_selected * 5 + 5 || cur < 0) {
@@ -409,7 +409,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                             m_pulseTime = -1.0f;
                         } else {
                             for (int k = 0; k < 5; k++)
-                                bands[k].bar->colour.v = g_frontEndShared.m_white.v;
+                                bands[k].text->colour.v = g_frontEndShared.m_white.v;
                         }
                     }
                 }
@@ -1017,7 +1017,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
     }
     for (j = 1; j <= rows; j++) {
         CFeSpriteDef *spr = FeListAllocZ((int)owner, w->m_layer + 1);
-        w->m_page[j].bar = spr;
+        w->m_page[j].text = spr;
         CVec2 row(0.0f, (float)(j - 1) * pitch + firstRowY);
         CVec2 pivot(0.0f, 0.0f);
         FeListTextAt<krSecondX>(spr, g_graphicsManager.m_fontSmall, &row, &pivot, &g_frontEndShared.m_selected, cellB[j - 1],
@@ -1113,7 +1113,7 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
         SetGoalImage(box, CVec2(left, y + 3.0f), pivot, kGoalIconSize, g_frontEndShared.m_white,
                      g_feSharedIconTextures[iconIndex], uv0, uv1);
         CFeSpriteDef *label = g_frontEndShared.m_spritePool.Alloc(parent, w->m_layer + 1);
-        w->m_page[i].bar = label;
+        w->m_page[i].text = label;
         anchor.y = y;
         label->SetupFontText(20.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_frontEndShared.m_colour30, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
         // ONLY-MATCHING: equal arms, so that `label` is still used here
@@ -1126,10 +1126,10 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
             w->m_iconNodes[i]->pos = w->m_page[i].icon->pos + off;
             w->m_page[i].icon->node = w->m_iconNodes[i];
             w->m_page[i].icon->pos = CVec2(0.0f, 0.0f) - off;
-            off = w->m_page[i].bar->size * CVec2(0.0f, 0.5f);
-            w->m_textNodes[i]->pos = w->m_page[i].bar->pos + off;
-            w->m_page[i].bar->node = w->m_textNodes[i];
-            w->m_page[i].bar->pos = CVec2(0.0f, 0.0f) - off;
+            off = w->m_page[i].text->size * CVec2(0.0f, 0.5f);
+            w->m_textNodes[i]->pos = w->m_page[i].text->pos + off;
+            w->m_page[i].text->node = w->m_textNodes[i];
+            w->m_page[i].text->pos = CVec2(0.0f, 0.0f) - off;
         }
     }
 }

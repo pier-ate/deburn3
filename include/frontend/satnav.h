@@ -31,9 +31,9 @@ struct CFeSpritePair { struct CFeSprite *a, *b; };
 // The two slide-out panels beside a location or an event. The direction is 0 or 1, -1 = by the side of the screen.
 struct CPickSlot                        // the name
 {
-    struct CFeSpriteDef *spr0;          // +0x00 panel
-    struct CFeSpriteDef *spr1;          // +0x04 name
-    struct CFeSpriteDef *spr2;          // +0x08 second line
+    struct CFeSpriteDef *panel;         // +0x00
+    struct CFeSpriteDef *name;          // +0x04
+    struct CFeSpriteDef *line;          // +0x08 the second line
     signed char opensLeft;              // +0x0C 1 = to the left of its point, -1 = by the side of the screen
 };
 struct CPickCountSlot                   // "won / unlocked", or the car to win

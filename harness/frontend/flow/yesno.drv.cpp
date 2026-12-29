@@ -116,8 +116,7 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
     return true;
 }
 // 0x7B970 PrepareVideosPage: screen=EAX.
-struct SFilmMenu;
-bool PrepareVideosPage(SFilmMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
+bool PrepareVideosPage(CB3MyBurnoutExtrasPage *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
 
 CB3NFSConfirmState g_state2B0;
 CB3MyBurnoutExtrasState g_state290;

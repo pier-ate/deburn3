@@ -284,9 +284,9 @@ extern CRandom g_trailRng;              // 0x0045D1A0
 
 
 // ---- 0x184590 (a racer's car hits traffic) ----
-struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // CCollidingPair: +0x00 contact position, +0x20 strength of the hit
-// 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1). Must take car first.
-void __stdcall FxHitEffects(CVehicle *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
+struct CCollidingPair;                  // audio/trackaudio.h
+// 0x184590 (contact=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1). Must take car first.
+void __stdcall FxHitEffects(CVehicle *car, const CCollidingPair *contact, CB3EffectsManager *fx, SFxHitEnt *e);
 extern SFxSpeedRamp g_fxHitSparkRange;  // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
 extern int g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large;  // 0x004A1CB8
 #define g_fxJoltModeA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large, 0, int *)  // 0x004A1CB8 (0 small motor, 1 large)
@@ -305,18 +305,6 @@ extern float g_rumbleCarVTrafficCrashingCarVCarJoltAmount00To10;  // 0x003C847C
 extern float g_rumbleCarVTrafficCrashingCarVCarJoltTimeS;  // 0x003C8480
 #define g_fxJoltTimeB IN_OBJECT(g_rumbleCarVTrafficCrashingCarVCarJoltTimeS, 0, float *)  // 0x003C8480
 
-
-// The contact between two cars as FxHitCars reads it (CCollidingPair).
-struct SFxHitSrcB
-{
-    CVec4       pos;                    // +0x00
-    char        pad10[0x10];
-    float       dist;                   // +0x20 strength of the hit
-    const char *kindA;                  // +0x24 the two entities, their kind first (SLOTTYPE_PLAYER_CAR: a local player's car)
-    const char *kindB;                  // +0x28
-    char        pad2c;
-    unsigned char type;                 // +0x2D (1: smoke instead of debris, 2: more debris, higher up)
-};
 extern int g_rumbleCarVCarCarVCarJoltType0Samll1Large;  // 0x004A1CB0
 #define g_fxJoltMode0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltType0Samll1Large, 0, int *)  // 0x004A1CB0 (0 small motor, 1 large)
 extern float g_rumbleCarVCarCarVCarFadeTimeS;  // 0x004A1CB4
@@ -327,8 +315,8 @@ extern float g_rumbleCarVCarCarVCarJoltTimeS;  // 0x003C8470
 #define g_fxJoltTime0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltTimeS, 0, float *)  // 0x003C8470
 extern CVec4F g_fxHitShift;             // 0x00416190
 
-// 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
-void __stdcall FxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB);
+// 0x183EF0 (contact=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
+void __stdcall FxHitCars(const CCollidingPair *contact, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB);
 
 // What one kind of ground gives (stride 0x10): how much tyre smoke, light dust and dirt a wheel makes, and a fourth kind of
 // particle (sel, an index of g_fxParticleKinds; 26 = none). The bytes behind it: SFxSurface in effectsmanager.cpp.
@@ -337,9 +325,6 @@ extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
 
 struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spark pool index and the cone of the spray
 extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 0 sparks, 1 debris, 2 bits of glass, 3 dark grit
-
-
-struct CCollidingPair;
 
 // The tuning block of SFxFireSys::SpawnFireBurst (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune

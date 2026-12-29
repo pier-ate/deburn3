@@ -5,7 +5,7 @@
 // (input poll, the task's Update: cars, camera, traffic, effects), FrameService (sound, the player flows' Tick),
 // CFrameTimer::Update (how many steps the next frame takes), then RenderCurrent (the task's Render: the camera's
 // RenderWare frame from its target's placement, the world, the cars, the HUD) and the frame's tail ending in the Swap
-// (RwCameraSetup).
+// (PortShowRaster).
 //
 // So with a presentation rate above the simulation's, CFrameTimer::Update (the real member is defined here; the
 // original is renamed in port/src/cg1/timer/timer.cpp) is where a race frame's extra frames are drawn:
@@ -1915,7 +1915,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     return frames;
 }
 
-// After the game's own Swap (RwCameraSetup, port/rw/names.cpp): the race frame is over.
+// After the game's own Swap (PortShowRaster, port/rw/names.cpp): the race frame is over.
 void PortInterpAfterShow(int camera, int dev, int flags)
 {
     (void)camera; (void)dev; (void)flags;

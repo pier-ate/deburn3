@@ -178,7 +178,7 @@ void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);           
 // Copies the record template (0x50 bytes), member by member.
 static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord &t)
 {
-    rec.m_outlineColour = t.m_outlineColour;
+    rec.m_shadowColour = t.m_shadowColour;
     rec.m_shadowOffset = t.m_shadowOffset;
     rec.m_outlineSize = t.m_outlineSize;
     rec.m_colour = t.m_colour;
@@ -271,7 +271,7 @@ void BoardRowText();                                 // 0x8B440 (no arguments)
 // The same copy again, for BoardShow and BoardApply.
 static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
-    rec.m_outlineColour = tmpl.m_outlineColour;
+    rec.m_shadowColour = tmpl.m_shadowColour;
     rec.m_shadowOffset = tmpl.m_shadowOffset;
     rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;

@@ -100,7 +100,8 @@ enum
 };
 
 // The button prompts at the bottom of the screen: the bits of CB3PromptsComponent::Prepare's 64-bit mask, named after their
-// texts. The bits from 0x80000000 on have no names here: as an enumerator that one would be negative, and give another mask.
+// texts. The bits from 0x80000000 on are #defines: as an enumerator that one would be negative, and give another mask, and the
+// others do not fit.
 enum
 {
     HINT_BACK              = 0x1,
@@ -133,6 +134,16 @@ enum
     HINT_NEXT_SOUNDTRACK   = 0x20000000,
     HINT_CLOSE             = 0x40000000
 };
+#define HINT_CHANGE_NAMES   0x80000000
+#define HINT_APPEAR_OFFLINE 0x100000000ui64
+#define HINT_APPEAR_ONLINE  0x200000000ui64
+#define HINT_SEARCH         0x400000000ui64
+#define HINT_DRIVER_DETAILS 0x800000000ui64
+#define HINT_OPTIONS        0x1000000000ui64
+#define HINT_CHAT           0x2000000000ui64
+#define HINT_CREATE_GAME    0x4000000000ui64    // the button of "select", as the next two
+#define HINT_NEXT_ROUND     0x8000000000ui64
+#define HINT_OPTIMATCH      0x10000000000ui64
 
 // Which arrows of the direction pad light up beside HINT_CHANGE.
 enum
@@ -294,6 +305,7 @@ public:
         STYLE_BARS          = 11        // the bars only; the car is drawn between them
     };
 
+    void Init();                                            // 0xB95B0 (this EAX; src/frontend/widgets/rewardtext.cpp)
     bool Open(int mode);                                    // 0xB9620 (this on the stack)
     void Close();                                           // 0xBA990 (this EAX)
     void FadeTo(float target);                              // 0xB9D10 (this ESI)
@@ -434,9 +446,9 @@ public:
     void SelectNext();                  // 0xEA9B0 (this=EAX): one down, with the VERTICAL cue
     void BuildPage(int cur);         // 0xEAC60 (this=ESI, cur on the stack, ret 4)
 
-    // The three sprites of a row of the page on the right. A target has an icon and its text in `bar`; `label` is only
+    // The three sprites of a row of the page on the right. A target has an icon and its text in `text`; `label` is only
     // used by the tables.
-    struct SRow { struct CFeSpriteDef *icon, *bar, *label; };
+    struct SRow { struct CFeSpriteDef *icon, *text, *label; };
 
 private:
     char                 m_pad0C[0x10 - 0x0C];
@@ -774,7 +786,7 @@ public:
     struct CFeSpriteDef *m_panel;               // +0x80
     struct CFeSpriteDef *m_text;                // +0x84
     unsigned __int64     m_oldPrompts;          // +0x88 the button prompts before the box, given back when it closes
-    int                  m_oldFlagBox;          // +0x90 and its PADARROW_ arrows
+    int                  m_oldArrows;          // +0x90 and its PADARROW_ arrows
     char                 m_mode;                // +0x94 the kind of box, an index into g_promptButtons
     bool                 m_tall;                // +0x95
 };

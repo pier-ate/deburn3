@@ -1,4 +1,4 @@
-// Stand-ins for CPickupMarker::Update (0x17CBB0, src/fx/crashcount.cpp): the debug-draw helpers of render/shadow.cpp
+// Stand-ins for CPickupMarker::Draw (0x17CBB0, src/fx/crashcount.cpp): the debug-draw helpers of render/shadow.cpp
 // (real bodies), the RW state caches, the shader-constant / RwXbDrawWithState stand-ins (physics/partdebugdraw) and
 // CQuatPos::ToMatrix (real, app/mathcopies).
 // Stand-ins for physics/partdebugdraw: the RW Xbox state caches, the real ResetAlphaBlend (render/shadow.cpp)

@@ -359,10 +359,10 @@ bool CSnapshotBuffer::Prepare()
         unsigned p = g_memoryManager.m_snapshotBuffer.TryAcquire(g_memoryManager.mode);
         data = (void *)p;
         int limit = g_memoryManager.m_snapshotBuffer.size;
-        f60 = 0;
+        m_error = 0;
         base = p;
-        f70 = limit;
-        f74 = 0;
+        m_size = limit;
+        m_align = 0;
         cur = p;
         highWater = p;
     }

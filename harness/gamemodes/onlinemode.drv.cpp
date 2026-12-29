@@ -264,9 +264,9 @@ bool CSnapshotBuffer::Prepare()
         g_fp();
         unsigned p = (unsigned)g_sink13;
         data = (void *)p;
-        f60 = 0;
+        m_error = 0;
         base = p;
-        f74 = 0;
+        m_align = 0;
         cur = p;
         highWater = p;
     }
@@ -552,7 +552,7 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
     }
     return false;
 }
-bool CSnapshotBuffer::FillHeader() { int v = f60; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
+bool CSnapshotBuffer::FillHeader() { int v = m_error; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
 CEventRequest g_eventRequest;
 // ---- UpdateSendResults (0x2A720) callees and globals ----
 #define HAVE_REAL_2A720

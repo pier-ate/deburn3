@@ -40,13 +40,6 @@ const float krBrowseScrollSpanY = krTilePixels * 17.0f;                 // 0x005
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants249(float r) { return r * krPopupWidth; }
-// The roster view of g_buddyClient (cg1/networkheadset.h's CBuddyList, which cannot be included next to buddyclient.h).
-class CBuddyList
-{
-public:
-    int GetPresence(const char *name, const char **presence);   // 0x1BE940 (this=ECX, name=EAX)
-    int PlaysSameGame(const char *name, bool *joinable);           // 0x1BE970
-};
 #include "render/graphicsmgr.h"
 #include "core/textbank.h"
 #include "frontend/scrollbar.h"         // CFeSprite
@@ -91,8 +84,9 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     m_listText = buf;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_FRIENDS]);
     g_widgetMgr.m_background.Open(0);
-    // back, select, change, "search" (0x400000000) and "appear online" (0x200000000) or "appear offline" (0x100000000)
-    g_widgetMgr.m_prompts.Prepare(g_buddyClient.m_state == BUDDYSTATE_HIDDEN ? 0x600000105ULL : 0x500000105ULL, PADARROW_UP_DOWN);
+    g_widgetMgr.m_prompts.Prepare(g_buddyClient.m_state == BUDDYSTATE_HIDDEN
+                                      ? HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_SEARCH | HINT_APPEAR_ONLINE
+                                      : HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_SEARCH | HINT_APPEAR_OFFLINE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_buddyDisplay.Prepare((int)m_listText);
     CFeListPos *view = &m_view;
@@ -513,18 +507,18 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                 pressed = p->menu.rep[21].pressed != 0;     // Y
             if (pressed) {
                 unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
-                flags &= ~0x300000000ULL;       // the hints "appear offline" (bit 32) and "appear online" (bit 33)
+                flags &= ~(HINT_APPEAR_OFFLINE | HINT_APPEAR_ONLINE);
                 g_sfx.PlaySelect();
                 if (g_buddyClient.m_state == BUDDYSTATE_HIDDEN) {
                     g_buddyClient.m_state = BUDDYSTATE_ONLINE;
                     BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
                     BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
-                    flags |= 0x100000000ULL;
+                    flags |= HINT_APPEAR_OFFLINE;
                 } else {
                     g_buddyClient.m_state = BUDDYSTATE_HIDDEN;
                     BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
                     BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
-                    flags |= 0x200000000ULL;
+                    flags |= HINT_APPEAR_ONLINE;
                 }
                 if (g_widgetMgr.m_prompts.m_active) {
                     CFeWidget *widget = &g_widgetMgr.m_prompts;
@@ -618,7 +612,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_INVITE_FAILED], ANSWER_NONE, false);
         return;
     case ACTION_ACCEPT_INVITE:  // joins as with JOIN, or, if the friend plays another game, asks for its disc
-        ((CBuddyList *)&g_buddyClient)->PlaysSameGame(m_name, &sameGame);
+        g_buddyClient.PlaysSameGame(m_name, &sameGame);
         if (sameGame) {
             g_buddyClient.Decline(m_name, 0, 0);
             m_state = STATE_JOINING;
@@ -631,7 +625,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             int error = g_buddyClient.Accept(m_name, 0, 0);
             if (error == 0 || error == 0x12) {
                 CUtf8Text presence;
-                ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence.text);
+                g_buddyClient.GetPresence(m_name, &presence.text);
                 FormatPresence(presence, m_messageBuffer, g_textBank->strings[TEXT_INSERT_DISC]);
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
@@ -1553,7 +1547,6 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
     g_widgetMgr.m_prompts.Prepare(flags, PADARROW_UP_DOWN);
 }
 
-extern "C" int BuddyRosterIsSameProduct(BuddyRosterT *entry);   // 0x002113D0 (networkheadset.h declares it over BuddyT)
 extern const float krOnlineDownArrowAnchorX;  // 0x00571968
 extern const float krLobbyLabelPivotX;  // 0x00571920
 extern const float krScrollLobbyAnchorY;  // 0x005718A4

@@ -1,6 +1,6 @@
 // esc541 (esc510 recipe): the real TriangleSphereTest 0x1B1050 and TriangleNormal 0x1B0FE0 bodies, copied verbatim
 // from src/cg1/math/intersection.cpp (both MATCH there), replacing the register-shaped stand-in in
-// rigidbody.standins.cpp: the callers' set-up (b=ECX, a=EDX, box=EDI) comes from the real body.
+// rigidbody.standins.cpp: the callers' set-up (b=ECX, a=EDX, sphere=EDI) comes from the real body.
 #include "core/conv.h"
 #include "core/vec4.h"
 #include "cg1/intersection.h"
@@ -24,17 +24,17 @@ extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CV
 #pragma inline_depth()
 
 // 0x1B1050
-bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
+bool TriangleSphereTest(const CVec4 *sphere, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
     CONV_STACK(c);
     // h4e: no pin on `out` (it made 0x1073E0's `n` escape; out stays on the stack without it)
     CVec4 p, q, r;
-    p.v = _mm_sub_ps(c->v, box->a.v);
-    q.v = _mm_sub_ps(b->v, box->a.v);
-    r.v = _mm_sub_ps(a->v, box->a.v);
+    p.v = _mm_sub_ps(c->v, sphere->v);
+    q.v = _mm_sub_ps(b->v, sphere->v);
+    r.v = _mm_sub_ps(a->v, sphere->v);
     CVec4 n;
     n = TriangleNormal(c, b, a);
-    float rr = box->a.w * box->a.w;
+    float rr = sphere->w * sphere->w;
     out->v = n.v;
     float d = p.Dot(n);
     if (d * d > rr)

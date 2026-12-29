@@ -1526,7 +1526,7 @@ int CVoiceList::CountOpening()
 }
 
 // The same as Base36DigitValue 0x1CC230 (base 36 too, not hexadecimal), for CopyVariantName, which must expand it.
-static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
+static __forceinline bool Base36DigitValueInline(char c, unsigned char *out)
 {
     if (c >= 'A' && c <= 'Z') {
         *out = c - 'A' + 10;
@@ -1552,9 +1552,9 @@ void CopyVariantName(char *buf, unsigned char digitAt, unsigned char countAt, co
 {
     CONV_STACK(buf); CONV_STACK(digitAt); CONV_STACK(countAt);
     unsigned char digit;
-    if (HexDigitValueInline(name[digitAt], &digit)) {
+    if (Base36DigitValueInline(name[digitAt], &digit)) {
         unsigned char count;
-        if (HexDigitValueInline(name[countAt], &count)) {
+        if (Base36DigitValueInline(name[countAt], &count)) {
             if (count == 0)
                 count = 1;
             if (digit > count)

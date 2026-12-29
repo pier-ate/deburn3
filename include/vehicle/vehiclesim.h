@@ -147,19 +147,6 @@ void RegisterLocalPlayerUsedCrashBreaker(CNetSession *session);
 
 extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning records: physics/vehicletuning.h
 
-// The gearbox (the CGearbox at CVehicle+0x1448, vehicle/gearbox.h) as the gear changes see it.
-struct CGearboxGears
-{
-    char  pad00[0x58];
-    float m_shiftTime;                 // +0x58
-    int   m_shifting;                 // +0x5C a change is under way
-    char  pad60[0x80 - 0x60];
-    int   m_index;              // +0x80 the gear
-    int   m_count;              // +0x84 number of gears
-    void Next();                // 0x0011A7B0 (this=EAX) change up
-    void Prev();                // 0x0011A7E0 (this=EAX) change down
-};
-
 extern int  g_aiPhysicsMonitorId;            // 0x003EBDC0 (g_latencyOffset+0x8, init -1)
 extern bool g_aiPhysicsRegistered;             // 0x004A1D8C (g_netClock+0x8)
 

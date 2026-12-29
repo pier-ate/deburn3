@@ -247,7 +247,7 @@ public:
     virtual void ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);   // slot 19, 0x1BB6B0 (ret 0x18): `cb` for each player of game `id`
     virtual int  AbortRequest();        // slot 20, 0x1BB910
     virtual int  GetAddressText(char *out);   // slot 21, 0x1BBB30 (ret 4): our own address as text
-    virtual int  GetRequestStatus2(int a, int b);   // slot 22, 0x1BBB60 (ret 8)
+    virtual int  GetLobbyStatusAgain(int a, int b);   // slot 22, 0x1BBB60 (ret 8)
     virtual bool IsLoggedIn();          // slot 23, 0x1BC810
     virtual int  GetGameID();           // slot 24, 0x1BC800
     virtual void StartGame();           // slot 25, 0x1BB920 ('gsta')

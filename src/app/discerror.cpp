@@ -56,7 +56,6 @@ extern const char kDiscErrorDutch1[]   = "Er is een probleem met de disc die jij
 extern const char kDiscErrorDutch2[]   = "De disc is mogelijk vuil of beschadigd.";                          // 0x00384D64
 
 extern "C" int __cdecl wsprintfW(wchar_t *buffer, const wchar_t *format, ...);   // 0x001CF979 (XAPI)
-void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
 
 
 // x that centres a line of text of 30-pixel glyphs on the safe area.
@@ -134,7 +133,7 @@ void ShowDiscError(int error, int user)
         g_graphicsManager.m_currentView = 0;
         g_graphicsManager.m_currentBlurView = 0;
         g_graphicsManager.m_feClearedFlag = false;
-        RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
+        RwCameraShowRaster(g_graphicsManager.m_fullView.camera, 0, 1);
     }
 }
 

@@ -111,7 +111,7 @@ static __forceinline void Flush2DInline()
 
 // Set2DDepth (0x1C8650) and Set2DZTest (0x1C8690, state2d.cpp) expanded in place. In spite of its name the first has nothing
 // to do with texels: x and y are the z and w of the vertices drawn next.
-static __forceinline void SetTexelBiasInline(float x, float y)
+static __forceinline void SetDepthInline(float x, float y)
 {
     if (g_2dBatchCount > 0)
         Flush2D();
@@ -223,7 +223,7 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
     uvs[0].x = 0.0f;
     uvs[0].y = 0.0f;
     vsize.y = (float)frame->m_height;   // must be stored after the first uv
-    SetTexelBiasInline(0.1f, 0.1f);
+    SetDepthInline(0.1f, 0.1f);
     Set2DZTestInline(true);
     if (ctx->backdrop) {
         // Equal arms: they turn the operands of both products to the game's order.
@@ -255,7 +255,7 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
     g_2dBoundTexture = (C2DTexture *)frame;
     Set2DRenderStates();
     Draw2DRects(col, &origin, corners, 1, uvsP);
-    SetTexelBiasInline(0.1f, 0.1f);
+    SetDepthInline(0.1f, 0.1f);
     Set2DZTestInline(false);
     } else
         g_2dBoundTexture = 0;

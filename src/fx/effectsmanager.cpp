@@ -2009,13 +2009,13 @@ static __forceinline void HitCarSound(CCollidingBody *car, const float &t)
 }
 
 // FxHitContact must call the hit effects through these two wrappers.
-static __forceinline void CallFxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB)
+static __forceinline void CallFxHitCars(const CCollidingPair *contact, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB)
 {
-    FxHitCars(src, carA, fx, carB);
+    FxHitCars(contact, carA, fx, carB);
 }
-static __forceinline void CallFxHitEffects(const SFxHitSrc *src, CVehicle *car, CB3EffectsManager *fx, SFxHitEnt *e)
+static __forceinline void CallFxHitEffects(const CCollidingPair *contact, CVehicle *car, CB3EffectsManager *fx, SFxHitEnt *e)
 {
-    FxHitEffects(car, src, fx, e);
+    FxHitEffects(car, contact, fx, e);
 }
 
 // FxImpact's body (0x184AD0) as an expansion, in FxImpact's (kind-last) parameter order: FxHitContact uses it with kind 8 for a
@@ -2080,11 +2080,11 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
         case SLOTTYPE_PLAYER_CAR:
             if (((CVehicle *)s->m_car)->m_racer->progress.stoppedCrashing != 0)
                 return;
-            CallFxHitCars((const SFxHitSrcB *)pair, pc, fx, (CVehicle *)s->m_car);
+            CallFxHitCars(pair, pc, fx, (CVehicle *)s->m_car);
             break;
         case SLOTTYPE_TRAFFIC:
         case SLOTTYPE_WRECK:
-            CallFxHitEffects((const SFxHitSrc *)pair, pc, fx, (SFxHitEnt *)s);
+            CallFxHitEffects(pair, pc, fx, (SFxHitEnt *)s);
             break;
         case SLOTTYPE_PROP:
             break;
@@ -2166,23 +2166,23 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
     FxJolt(g_fxJoltMode0, playerId, amount * g_fxJoltScale0, g_fxJoltTime0, 0.0f, g_fxJoltFade0, 1);
 }
 
-// FUNCTION: 0x00183ef0 ?FxHitCars@@YGXPBUSFxHitSrcB@@PAUCVehicle@@PAUCB3EffectsManager@@1@Z
-// Two racers' cars hit each other: debris by the strength of the hit (src->dist), smoke if one of them is crashed, sparks, and a
-// jolt for the controllers of the local players, the stronger the faster the cars met. A contact of type 1 makes smoke instead
-// of debris; type 2 more debris, half a unit higher.
-void __stdcall FxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB)
+// FUNCTION: 0x00183ef0 ?FxHitCars@@YGXPBUCCollidingPair@@PAUCVehicle@@PAUCB3EffectsManager@@1@Z
+// Two racers' cars hit each other: debris by the strength of the hit (m_impulse), smoke if one of them is crashed, sparks, and a
+// jolt for the controllers of the local players, the stronger the faster the cars met. A side swipe (type 1) makes smoke instead
+// of debris; a shunt (2) more debris, half a unit higher.
+void __stdcall FxHitCars(const CCollidingPair *contact, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB)
 {
     CVec4 p;
-    p = src->pos;
+    p = contact->m_pos;
     CVec4 d;                            // the relative velocity
     {
         CVec4 vel1;
         vel1 = ((const CPlayerCar *)carA)->VelocityAt(&p);
         CVec4 vel2;
         vel2 = ((const CPlayerCar *)carB)->VelocityAt(&p);
-        int type = src->type;
+        int type = contact->m_racerContact;
         bool localPlayer;               // a local player's car is one of them
-        if (*src->kindA == SLOTTYPE_PLAYER_CAR || *src->kindB == SLOTTYPE_PLAYER_CAR)
+        if (contact->m_a->m_type == SLOTTYPE_PLAYER_CAR || contact->m_b->m_type == SLOTTYPE_PLAYER_CAR)
             localPlayer = true;
         else
             localPlayer = false;
@@ -2191,7 +2191,7 @@ void __stdcall FxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManage
         float smoke;
         if (carA->m_crashed || carB->m_crashed) {
             crashed = true;
-            float strength = src->dist;
+            float strength = contact->m_impulse;
             if (!(strength <= krSmokeMinStrength)) {   // the test must stay in this form
                 if (strength >= krFullEffectStrength)
                     smoke = krSteamRateFar;
@@ -2205,7 +2205,7 @@ void __stdcall FxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManage
         }
         // Debris, likewise from 700 up to 20000: up to 14 pieces, then at once 24.
         int debris;
-        float strength = src->dist;
+        float strength = contact->m_impulse;
         if (strength <= krDebrisMinStrength)
             debris = 0;
         else if (strength >= krFullEffectStrength)
@@ -2276,13 +2276,13 @@ static __forceinline void FxHitRumbleA(float amount, int player)
 {
     FxJolt(g_fxJoltModeA, player, amount * g_fxJoltScaleA, g_fxJoltTimeA, 0.0f, g_fxJoltFadeA, 1);
 }
-// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUCVehicle@@PBUSFxHitSrc@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z
-// A racer's car hits traffic: debris by the strength of the hit (src->dist; none if the traffic car still drives), smoke if the
+// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUCVehicle@@PBUCCollidingPair@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z
+// A racer's car hits traffic: debris by the strength of the hit (m_impulse; none if the traffic car still drives), smoke if the
 // racer is crashed, sparks, and a jolt for the controller of a local player.
-void __stdcall FxHitEffects(CVehicle *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e)
+void __stdcall FxHitEffects(CVehicle *car, const CCollidingPair *contact, CB3EffectsManager *fx, SFxHitEnt *e)
 {
     CVec4 p;
-    p = src->pos;
+    p = contact->m_pos;
     CVec4 vel1;
     {
         vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);   // must stay in a block of its own
@@ -2295,7 +2295,7 @@ void __stdcall FxHitEffects(CVehicle *car, const SFxHitSrc *src, CB3EffectsManag
     bool crashed = (bool &)car->m_crashed;
     float smoke;
     if (crashed) {
-        float strength = src->dist;
+        float strength = contact->m_impulse;
         if (!(strength <= krSmokeMinStrength)) {   // the test must stay in this form, as in 0x183EF0
             if (strength >= krFullEffectStrength)
                 smoke = krSteamRateFar;
@@ -2309,7 +2309,7 @@ void __stdcall FxHitEffects(CVehicle *car, const SFxHitSrc *src, CB3EffectsManag
     if (e->kind == SLOTTYPE_TRAFFIC)
         debris = 0;
     else {
-        float strength = src->dist;
+        float strength = contact->m_impulse;
         if (strength <= krDebrisMinStrength)
             debris = 0;
         else if (strength >= krFullEffectStrength)

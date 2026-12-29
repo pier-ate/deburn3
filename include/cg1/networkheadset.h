@@ -91,26 +91,4 @@ void HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *packet, int un
 // Clears the send-pending flag of every player's voice message, out and in (0x1BE9B0).
 void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *headset);
 
-// The buddy client at 0x57C1CC, seen from this file (cg1/buddyclient.h has the full class), over EA's BuddyApi.
-struct BuddyApiRefT;
-struct BuddyT;
-extern "C" {
-BuddyT     *BuddyApiFind(BuddyApiRefT *ref, const char *name);   // 0x211580
-const char *BuddyGetPresence(BuddyT *buddy);                     // 0x211380
-int         BuddyRosterIsSameProduct(BuddyT *buddy);                      // 0x2113D0
-}
-
-enum { BUDDY_ERR_NOT_FOUND = 5 };
-
-// The list of friends (CBuddyClient) under the name that two of its functions have here.
-class CBuddyList
-{
-public:
-    int GetPresence(const char *name, const char **presence);   // 0x1BE940 (this=ECX, name=EAX)
-    int PlaysSameGame(const char *name, bool *joinable);           // 0x1BE970
-
-    char          m_pad000[0x118];
-    BuddyApiRefT *m_buddyApi;           // +0x118
-};
-
 #endif

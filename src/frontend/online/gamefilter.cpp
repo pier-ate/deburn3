@@ -63,7 +63,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     view->m_filter = filter;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);     // "OptiMatch" (0x10000000000, for "accept"), back and friends
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_FRIENDS | HINT_OPTIMATCH, 0);
     g_widgetMgr.m_promptBar.Refresh();
     view->m_list.pos = 0;
     view->m_list.count = 3;

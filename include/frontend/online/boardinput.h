@@ -30,10 +30,10 @@ template <class T> inline T &RawAt(void *base, int offset) { return *(T *)((char
 // qsort callback of CB3RoadRageResultsPage's board (cdecl): 0x8B370.
 int __cdecl CompareBoardRows(const void *a, const void *b);
 
-// 0x8BD20 lays the board out (screen on the stack, ret 4) and calls 0x8BFF0, which fills its cells; with `flag` the table is laid
+// 0x8BD20 lays the board out (screen on the stack, ret 4) and calls 0x8BFF0, which fills its cells; with `fit` the table is laid
 // out again for the new texts.
 void __stdcall BoardShow(CB3RoadRageResultsPage *screen);        // 0x8BD20
-void __stdcall BoardApply(bool flag);                   // 0x8BFF0
+void __stdcall BoardApply(bool fit);                    // 0x8BFF0
 
 void InitBoardLayout();                                 // 0x8A0E0 (no arguments)
 void BoardLeave();                                      // 0x8AFF0 (no arguments)

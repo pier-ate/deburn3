@@ -13,7 +13,7 @@ int   CLobbyClient::GetMemoryRequirements(int a) { return a + 1; }
 int   CLobbyClient::DisconnectFromServer() { return 2; }
 int   CLobbyClient::AbortRequest() { return 3; }
 int   CLobbyClient::GetAddressText(char *out) { *out = 0; return 4; }
-int   CLobbyClient::GetRequestStatus2(int a, int b) { return a + b; }
+int   CLobbyClient::GetLobbyStatusAgain(int a, int b) { return a + b; }
 bool  CLobbyClient::IsLoggedIn() { return m_loggedIn; }
 int   CLobbyClient::GetGameID() { return m_gameId; }
 void  CLobbyClient::StartGame() { g_lobbySlotSink = 5; }

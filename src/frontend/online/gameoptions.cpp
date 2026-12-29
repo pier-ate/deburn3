@@ -1277,7 +1277,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
 }
 
 // CIdList::IsFlagged (0x1575A0) inlined, for a track: whether it has no laps. An ID that is not in the list counts as such.
-static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
+static __forceinline bool TrackHasNoLaps(const CIdList *list, CgsID id)
 {
     for (int i = 0; i < list->count; i++) {
         if (list->ids[i] == id)
@@ -1359,7 +1359,7 @@ void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id)
             break;
         }
     }
-    if (IdListIsEnabled(&g_game.trackList, id)) {
+    if (TrackHasNoLaps(&g_game.trackList, id)) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::ROW_LAPS].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::ROW_LAPS, 1, krValueColumnX[type]);

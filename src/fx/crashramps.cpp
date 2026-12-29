@@ -146,10 +146,10 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
     d.uv.u = u; d.uv.v = v;
 }
 
-// FUNCTION: 0x0017d1f0 ?Update@CRampMarker@@QAEXH@Z
+// FUNCTION: 0x0017d1f0 ?Draw@CRampMarker@@QAEXH@Z
 // Draws the ramp over the six corner points: two side triangles, the upright end and the sloping top (which of its diagonals is
 // used depends on the kind of the ramp), with the given texture.
-void CRampMarker::Update(int texture)
+void CRampMarker::Draw(int texture)
 {
     CONV_STACK(texture);
     CONV_ALIGN16_OBJ();

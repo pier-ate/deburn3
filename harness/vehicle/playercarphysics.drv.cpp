@@ -78,15 +78,15 @@ typedef void (CPlayerCar::*PFN_pc_i)(int);
 // 0x123000 is slot 0 of CB3VehiclePhysics (address-taken: this=ECX, dt pushed); ours had moved it to EDI.
 void (CVehicle::*volatile harness_pin_crashparts)(float) = &CVehicle::CrashStep;   // (PIN_METHOD's name would make the TARGET substring ambiguous)
 
-extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CGearboxGears *cursor, int n)
+extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CGearbox *gearbox, int n)
 {
     // 0x119E74: mov esi,0x572980; call 0x1176F0
     RegisterLocalPlayerUsedCrashBreaker(&g_netSession);
     // 0x11F0AB / 0x11F0E2: lea eax,[ebx+0x1448]; call
     if (n > 1)
-        cursor->Next();
+        gearbox->ShiftUp();
     if (n > 2)
-        cursor->Prev();
+        gearbox->ShiftDown();
     // 0x104C7F: mov ecx,[esi+0x13F8]; mov edi,0x478A50; call 0x11A8B0
     g_tuningBank.Release(car->m_tuning);
     // 0x10F644: mov eax,esi; call 0x11FC10

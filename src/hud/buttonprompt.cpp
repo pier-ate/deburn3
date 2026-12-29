@@ -1,4 +1,4 @@
-// CB3HUDImpactTime: the IMPACT TIME prompt after a crash, and in an event for beginners (m_bonusEvent: IsBeginnerEvent) the line that says what scores.
+// CB3HUDImpactTime: the IMPACT TIME prompt after a crash, and in an event for beginners (m_beginnerEvent: IsBeginnerEvent) the line that says what scores.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,9 +56,9 @@ bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
     m_sprites[LABEL] = 0;
     m_sprites[BONUS] = 0;
     m_button = g_hudTextures->Find("A_Button");
-    m_bonusEvent = false;
+    m_beginnerEvent = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CChallenge *>(&g_game.series) && g_game.series.event)
-        m_bonusEvent = IsBeginnerEvent(g_game.series.event->id);
+        m_beginnerEvent = IsBeginnerEvent(g_game.series.event->id);
     return true;
 }
 
@@ -125,7 +125,7 @@ void CB3HUDImpactTime::Update(float dt)
                                white, HudDrawAftertouchDPad);
     }
 
-    if (m_bonusEvent && g_raceState.numActiveRacers > 1) {
+    if (m_beginnerEvent && g_raceState.numActiveRacers > 1) {
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
             const unsigned short *text = g_textBank->strings[TEXT_STEER_INTO_RIVALS];

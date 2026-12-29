@@ -67,8 +67,8 @@ static CPickupMarker g_modelFx;
 static CRampMarker g_modelFx2;
 extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsigned char b)
 {
-    g_modelFx.Update(i);        // 0x18C1FA: mov ebx,esi; mov ecx,[ebp+8]; push ecx; call 0x17CBB0
-    g_modelFx2.Update(i);       // 0x18C237: mov ecx,[esi+0x454]; push ecx; call 0x17D1F0 (this=EDI)
+    g_modelFx.Draw(i);        // 0x18C1FA: mov ebx,esi; mov ecx,[ebp+8]; push ecx; call 0x17CBB0
+    g_modelFx2.Draw(i);       // 0x18C237: mov ecx,[esi+0x454]; push ecx; call 0x17D1F0 (this=EDI)
     g_envSlot.Update(g_envA);   // 0x18BCE3: push time; push this (stack this, ret 8)
     // 0x18BBF0: mov eax,&channel; mov ecx,rec; call 0x17CE70
     g_envChannel.Setup(g_envRec);

@@ -6,7 +6,9 @@
 #include "core/inobject.h"
 #include "core/matrix.h"
 
-// What the collision debug drawing reads of a hull (CHull, assets/hull.h).
+// The start of a CHull (vehicle/collisionhull.h): its planes and corners. Not only for the debug drawing: GetShape gives it to
+// the collision test. It stays a type of its own because assets/hull.h and vehicle/collisionhull.h both define a CHull and
+// debugdisplay.cpp includes the first.
 struct CDebugShape
 {
     int           pad00;

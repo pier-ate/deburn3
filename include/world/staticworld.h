@@ -135,6 +135,7 @@ enum
 };
 
 // A material of the track: the shader type and its textures (CInstancedMesh::SetType takes one).
+// CTexAnim (world/texanim.h) is the same record for a material whose texture changes.
 struct CStaticInstance                  // 0x28 bytes
 {
     int    type;                        // +0x00
@@ -156,9 +157,8 @@ struct CWorldObject
     void Relocate() { ((CPackedTexture *)this)->Fixup(); }
 };
 
-// The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; there
-// data44, data48, tablesA, tablesB, numTables and data58 are m_propKinds, m_propMatrices, m_propCounts, m_propLists, m_numSections
-// and m_sections. What data10 and data5C are is not known.
+// The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; its
+// m_propKinds is kindOfProp here, not propKinds. What data10 and data5C are is not known.
 struct CStaticWorld
 {
     char             pad00[8];
@@ -183,13 +183,13 @@ struct CStaticWorld
     CSceneryKind       *sceneryKinds;        // +0x38
     CSceneryKind       *propKinds;        // +0x3C
     char             pad40[4];
-    char            *data44;            // +0x44
-    char            *data48;            // +0x48
-    char           **tablesA;           // +0x4C numTables entries (0 = none)
-    char          ***tablesB;           // +0x50 numTables tables of numPropKinds entries
-    short            numTables;         // +0x54
+    char            *kindOfProp;        // +0x44 of each prop, its index in propKinds
+    char            *propMatrices;      // +0x48
+    char           **propCounts;        // +0x4C numSections entries (0 = none)
+    char          ***propLists;         // +0x50 numSections tables of numPropKinds entries
+    short            numSections;       // +0x54
     short            pad56;
-    char            *data58;            // +0x58
+    char            *sections;          // +0x58
     char            *data5C;            // +0x5C
 
     void Relocate();                    // 0x0019B4E0 (this=EDI)

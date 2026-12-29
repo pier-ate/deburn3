@@ -272,4 +272,4 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
 }
 // RenderWare (outside LTCG, cdecl): distinct opaque stubs.
 extern "C" RwCamera *RwCameraEndUpdate(RwCamera *obj) { CONV_STACK(obj); g_cS[29] = (int)obj; g_cOp(); return (RwCamera *)g_cS[29]; }
-void RwCameraSetup(int gm, int a, int b) { CONV_STACK(gm); CONV_STACK(a); CONV_STACK(b); g_cS[11] = gm + a * 2 + b * 4; g_cOp(); g_cOp(); }
+extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 flags) { CONV_STACK(camera); CONV_STACK(dev); CONV_STACK(flags); g_cS[11] = (int)camera + (int)dev * 2 + flags * 4; g_cOp(); g_cOp(); return camera; }

@@ -316,8 +316,8 @@
     "evidence": "Second reader after sc6. Compared with intersection.cpp, read whole: which corner of CAabb is the upper one, the two kinds of mesh, Fixup's offsets, and that two of the walks always give triangle 0. a and b of CAabb are explained at the struct; better names are a wish."
   },
   "include/cg1/lobbyclient.h": {
-    "sha256": "e411446dc3c0bf1ebaa841498133c1d4ea714aedbab966b1eb2ac7d65a1dc63a",
-    "evidence": "Third reader after sc6 and sd3. Compared the members with lobbyclient.cpp, rankrequests.cpp, rankresults.cpp and lobbyservices.cpp. The six members without a name are written and never read, as their comments say."
+    "sha256": "f76e610428d7876e44c7f351110086c81a594d374ea2126e71f6286cbd7ff133",
+    "evidence": "Third reader after sc6 and sd3. Compared the members with lobbyclient.cpp, rankrequests.cpp, rankresults.cpp and lobbyservices.cpp. The six members without a name are written and never read, as their comments say. Names changed since (rn5): GetRequestStatus2 -> GetLobbyStatusAgain, nothing else."
   },
   "include/cg1/memstream.h": {
     "sha256": "981232532f307a25788925ca64a46cea6b100d9930cec3900bae559ae512e139",
@@ -856,8 +856,8 @@
     "evidence": "Both functions were read in the 2D library and in table.cpp, which calls them for its bars. Second reader (sc2): read whole beside table.cpp; it holds."
   },
   "include/frontend/fetextrecord.h": {
-    "sha256": "ff09c18dc27404715cf993a50b747cb792e0c1c49c16c6ebb49cdb1ca999657a",
-    "evidence": "Second reader. Followed the record from ShowCaption in textpanel.cpp to DrawFeCaptionText (sprites.cpp:690), and its operator= in scoreboard.cpp 0x75950. m_outlineColour is really the shadow's colour; the comment now says so (a rename is in the report)."
+    "sha256": "a441345f01f056b8239ea76eb1783294a912e10d7159413b71c345181bb168d1",
+    "evidence": "Second reader. Followed the record from ShowCaption in textpanel.cpp to DrawFeCaptionText (sprites.cpp:690), and its operator= in scoreboard.cpp 0x75950. m_outlineColour is really the shadow's colour; the comment now says so (a rename is in the report). Names changed since (rn5): m_outlineColour -> m_shadowColour, nothing else."
   },
   "include/frontend/fetextures.h": {
     "sha256": "4113459e4269e445b9f3474b076e12bf90886b9c568fbce8ffe3b3b9aa37430b",
@@ -1075,6 +1075,10 @@
     "sha256": "a87349ee5eb5b73cfa73909a5c9c48ea8b248e78547736691a9dd5a498329a9c",
     "evidence": "Second reader. Compared with hddfile.h and with languageselect.cpp, which loads a language through it; its statements hold."
   },
+  "include/frontend/screenmgr.h": {
+    "sha256": "0e219038e63c442ea259bec41a9c56898d2dc02bc8303db12d9d9e1d81646c31",
+    "evidence": "Read whole; ta2 compared in detail the pages of stats, posteventpage, resulttally, the movie page's KIND_ values, awarddebug, caraward, newtrophy and raceintro with their .cpp files. Second reader (tb2): compared the comments of all other page classes with the files in src/frontend/screens, uploadresults and submitranking in src/online, online/gamefilter.cpp and online/terms.cpp, and mostly with the flow state that opens the page: the result boards, error, confirm, NFS confirm, cheat menu, replay, the mode and event set-up menus, party crash, crash junctions, autosave, all profile pages, rewards, trophies, collections, reward cars, records, progress, driver details, settings, soundtrack, pause, film and video pages, title, language, loading, World Tour map, car selection, training, main menu, player names, save search. Of the online screens that only have their place here, only the comments at the members of CScreenMgr were compared, mostly with the heads of their files. About 25 comments corrected or added, among them m_shownTime, m_soundtrack, m_fadeTime, m_leaving, m_slot of the new profile, CB3NFSConfirmPage; listed in docs/research/batches/tb2.md. Changed since (rn5): the page of the films has the common CMenuItem for its own record Item, which was the same two members, and the sound page's m_leaving is m_accepted, as on the controller page; nothing else."
+  },
   "include/frontend/screens/backgroundopen.h": {
     "sha256": "5ffa9f58ce481adddf367b1a03035db8cd65b2d107bedccf26668124ce1cc140",
     "evidence": "Compared the cases with CB3BackgroundComponent::Open in widgets/background.cpp and gave them their names; its only user, languageselect.cpp, matches. Flagged lines left: m_0B and m_68 have no reader, style 6 is a twin of STYLE_BLACK that the loading screen sets, which its comment says. Second reader (rvp): compared the two bodies case by case (the same but for the names of the size constants), MOVIESTATE_DONE (0x17) and FEMOVIE_MENU_BACKGROUND (0x1A) with the numbers before; nothing to correct. Names changed since (rn3): g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
@@ -1232,8 +1236,8 @@
     "evidence": "First readers rv3 and rv10. Second reader (sa2): compared every member with its writers and readers in awardmessage.cpp and primarymessage.cpp, and the looks and stages with the table. Corrected the head (no texture holder), what timer, scale, time and whiteness are, and that Near and Far mean a row of icons and one with a trail; points are shown only by messages that spin in, and the one caller never strikes an icon out. m_2c and m_30 are only written, as the file says. Names changed since (rn4): CStrikePip -> CAwardIcon, CStrikePipCtx -> CAwardIconCtx, CStrikeSprite -> CAwardSprite, CStrikeText -> CAwardText, StrikePipDrawFar -> DrawAwardIconTrail, StrikePipDrawNear -> DrawAwardIconRow, StrikeSpriteDraw -> PromptDrawDissolving, timer -> flash, nothing else."
   },
   "include/hud/buttonwidget.h": {
-    "sha256": "1fe117854133d9b6f468d1cfc18cb4da730eddc8c4ab3bbd0fec6ed288870dca",
-    "evidence": "First reader rv3 (comments done, held for the class name, which rn2 changed). Second reader (sa2): compared the members and the instance with buttonprompt.cpp and hudmanager.cpp; everything agrees."
+    "sha256": "22d8f966e95ce9979c6a9788f1174a23512636e1e69574f564a062fd174848ca",
+    "evidence": "First reader rv3 (comments done, held for the class name, which rn2 changed). Second reader (sa2): compared the members and the instance with buttonprompt.cpp and hudmanager.cpp; everything agrees. Names changed since (rn5): m_bonusEvent -> m_beginnerEvent, nothing else."
   },
   "include/hud/countdownwidget.h": {
     "sha256": "17e99093f2ba375dba4053c02c953cae7dc0625657eacbe944b6ef592f0180e0",
@@ -1260,8 +1264,8 @@
     "evidence": "First reader rv10. Second reader (sa2): worked out the sizes and the offset of hudLayout against hudwidget.h, whose guard keeps the two apart, and looked up the 14 source files that include it."
   },
   "include/hud/hudscore.h": {
-    "sha256": "1e42d163c827fa2bc2ba198ecfecfacfb1fd4a291193740b5ace9138f359adba",
-    "evidence": "First reader rvu, as barwidget.h. Second reader (sa2): compared every member with Prepare, UpdateSmallMessage, ShowBarEntry and UpdateScoreObject in hudscore.cpp. Added that m_messageText to m_messagePool are one CBarEntry, what the delays, the mask's bits and the message flags mean, and the units. The flagged members are only written, as the file says. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed."
+    "sha256": "ec7a1175ae1a810bb95ae32428c095d27f2d8ea4033bf7c232ee6444ed146a9d",
+    "evidence": "First reader rvu, as barwidget.h. Second reader (sa2): compared every member with Prepare, UpdateSmallMessage, ShowBarEntry and UpdateScoreObject in hudscore.cpp. Added that m_messageText to m_messagePool are one CBarEntry, what the delays, the mask's bits and the message flags mean, and the units. The flagged members are only written, as the file says. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed. Names changed since (rn5): m_bonus -> m_beginnerEvent, nothing else."
   },
   "include/hud/hudwidget.h": {
     "sha256": "9f60b4dd93a572c4b1c2ce8f40f3e893be2db19c7e874ee323e0d9c458f5bdcf",
@@ -1804,8 +1808,8 @@
     "evidence": "Read with world/eventdata.cpp: the load steps and the members they fill were compared; nothing to correct."
   },
   "include/world/eventmarkers.h": {
-    "sha256": "3d53aa4ca546c4c200addd1481a92fe100cbf5c94ce2a9066af9204b6cc45cba",
-    "evidence": "Markers followed from the set-up (eventdata.cpp 278-294: only the finishes get m_isFinish) to DrawMarkers (src/vehicle/eventmarkers.cpp 81-102), so a start marker is never drawn, as stated; the pickup kinds agree with the awards in crashpickups.cpp 185-249 and the cash steps in crashcount.cpp 236."
+    "sha256": "aceb250088bd784f76c9748aefa7ddc2f0a325bf9048c3c9d1177aaad2b0a203",
+    "evidence": "Markers followed from the set-up (eventdata.cpp 278-294: only the finishes get m_isFinish) to DrawMarkers (src/vehicle/eventmarkers.cpp 81-102), so a start marker is never drawn, as stated; the pickup kinds agree with the awards in crashpickups.cpp 185-249 and the cash steps in crashcount.cpp 236. Names changed since (rn5): Update -> Draw, nothing else."
   },
   "include/world/roadnet.h": {
     "sha256": "0edccdfd3f7b303212f72560aa7657f9a9584ef18775fe286427d65513436e91",
@@ -1904,8 +1908,8 @@
     "evidence": "Read whole beside appstate.h: ApplyPauseRequests, the line buffer, the glyph tables and DebugReadout. Nothing corrected. The flagged members are written and never read."
   },
   "src/app/carviewer.cpp": {
-    "sha256": "2334a581310c3983048c9ec43fd4c8785ec68cc4566f226f934845891e256a02",
-    "evidence": "Whole file read; followed the pad from the ViewerPad functions through Update into the camera and the drawing of the axes. The names g_bootAxis.. and SBtVertex keep an old word, but the comments say that they are the viewer's axes."
+    "sha256": "79e0907ad8ecd313a04e451285eb7f74dab74575b81874374d9551fb3a619fbf",
+    "evidence": "Whole file read; followed the pad from the ViewerPad functions through Update into the camera and the drawing of the axes. The names g_bootAxis.. and SBtVertex keep an old word, but the comments say that they are the viewer's axes. Names changed since (rn5): SBtVertex -> SAxisVertex, nothing else."
   },
   "src/app/cpumonitors.cpp": {
     "sha256": "9b0a5618a0eaba3a937226290636314624e4c2cb50615d2f06fc78ce014b1137",
@@ -2016,8 +2020,8 @@
     "evidence": "The comment said every eighth hit; its caller CrashStep (playercarphysics.cpp) shows that it is called in every step for each wreck that lies still. Corrected. Second reader (rvo): compared with CrashStep and with the disassembly of 0x151EC0 and 0x1520D0, including what happens without a free voice; nothing to correct."
   },
   "src/audio/carscrape.cpp": {
-    "sha256": "d635f4784de61d77690a111e51bbcaa3c66c3391ff35b87a7fc43e58a1afb5e9",
-    "evidence": "Reset and the ids compared with layeredloop.h, whose class this is, and with the sound names behind the ids. Holds."
+    "sha256": "ae6028573327494db3c4ca10eb56ffdef5f8ef87c430129263ec2a70ca5a4e22",
+    "evidence": "Reset and the ids compared with layeredloop.h, whose class this is, and with the sound names behind the ids. Holds. Names changed since (rn5): levelA -> m_value, levelB -> m_volume, time -> m_fade, nothing else."
   },
   "src/audio/dspfilter.cpp": {
     "sha256": "5858cc84ce9f0203b2cd451cdbc1c10b6a89d95e81da5647f939b3908427a576",
@@ -2244,8 +2248,8 @@
     "evidence": "Looked up the game's texts behind the three tables of names, which now say how they differ (with and without the direction, capitals), and the readers of the map tables in satnav.cpp. Added what the three functions return. Names changed since (rn4): CTrackInfo -> CTrackMapMarks, GetTrackInfo -> GetTrackMapMarks, GetTrackValue -> GetStartFlagAngle, nothing else."
   },
   "src/cg1/audio/audioengine.cpp": {
-    "sha256": "166843b73a5305886acc50bfeecd919df16ff244421f40c31dcc1908ce79b984",
-    "evidence": "Read whole, after sa5, sb6, sc6 and rv14. Followed a sound from the loading of its bank to channel, voice, fade round a pause and end, and OpenEngine and UpdateEngine from vehicleaudiomgr.cpp and soundmgr.h. Gave RenderWare's calls their own names in the comments, said what OpenEngine's and InitPoolVoice's parts are and that a 'slot handle' is an address. The flagged cases are steps and offsets explained beside them."
+    "sha256": "5c048c20bfaca611bff442374e4331bfd8d772c5e5fdca4303df09504a9ec22e",
+    "evidence": "Read whole, after sa5, sb6, sc6 and rv14. Followed a sound from the loading of its bank to channel, voice, fade round a pause and end, and OpenEngine and UpdateEngine from vehicleaudiomgr.cpp and soundmgr.h. Gave RenderWare's calls their own names in the comments, said what OpenEngine's and InitPoolVoice's parts are and that a 'slot handle' is an address. The flagged cases are steps and offsets explained beside them. Names changed since (rn5): HexDigitValueInline -> Base36DigitValueInline, nothing else."
   },
   "src/cg1/audio/audiostream.cpp": {
     "sha256": "dd384dcde4214fda202c2dfa1504eb91569b9c5b9652268d302c354c3534cfa2",
@@ -2360,8 +2364,8 @@
     "evidence": "Second reader after sb6. Compared both functions with the flags in buddyclient.h; `joinable` means 'plays this title', which the comment says. Nothing changed."
   },
   "src/cg1/online/lobbyclient.cpp": {
-    "sha256": "a54296490c373f352ade8de2566311ae83a7b488af659b95445ce8a6cd6a7814",
-    "evidence": "Third reader after sd3 and sc6, read whole. Followed login, room, making and joining a game, search and chat from request to callback. New: m_gameName + 0x20 and + 0x40 are m_gamePassword and m_loginName, LobbyRequestGetId of a list is its length (one function with LobbyListTotal), GetRequestStatus2 ignores its arguments. The flagged members are written only, the cases are steps explained in the header."
+    "sha256": "c0c5eb3d121102137c45f959f224684c76b194b9e9a4ac635ebb5934b014221e",
+    "evidence": "Third reader after sd3 and sc6, read whole. Followed login, room, making and joining a game, search and chat from request to callback. New: m_gameName + 0x20 and + 0x40 are m_gamePassword and m_loginName, LobbyRequestGetId of a list is its length (one function with LobbyListTotal), GetRequestStatus2 ignores its arguments. The flagged members are written only, the cases are steps explained in the header. Names changed since (rn5): GetRequestStatus2 -> GetLobbyStatusAgain, nothing else."
   },
   "src/cg1/online/lobbyservices.cpp": {
     "sha256": "c4690646341aaa932cec1968e6d2d75a102152a5416bc15a7c7eb59aba6d6f1b",
@@ -2444,8 +2448,8 @@
     "evidence": "Second reader after sb6. Followed Prepare, Update, Release and SetBehaviours through the list and compared the table at 0x3A9AEC with the original. The head said nothing of the race's cameras, which are of this class without a list; added."
   },
   "src/cg1/render2d/moviesprite.cpp": {
-    "sha256": "0588acd020aeb9f34c7ce3a5dafc87ef8358b0e30f9f21d7e8010dcdef22cecc",
-    "evidence": "Second reader after sb6. Followed DrawMovieSprite from the movie's picture to the four vertices. SetTexelBiasInline sets the depth and has nothing to do with texels: said at the function, a new name is a wish. Removed a remark on placeholder names."
+    "sha256": "7e8c34c6d68eefaf90f8deff6a9840810b5d500a8a6e6415fae647591562e942",
+    "evidence": "Second reader after sb6. Followed DrawMovieSprite from the movie's picture to the four vertices. SetTexelBiasInline sets the depth and has nothing to do with texels: said at the function, a new name is a wish. Removed a remark on placeholder names. Names changed since (rn5): SetTexelBiasInline -> SetDepthInline, nothing else."
   },
   "src/cg1/render2d/packedtexture.cpp": {
     "sha256": "91da758c6855b837ad2e506431235eb47a11b83c3d9723e3db4e92f88f6d2f62",
@@ -2580,8 +2584,8 @@
     "evidence": "Whole file read; followed a game invitation from BuddyApiInviteToGame through the client's 'ginv' change to the 600 s limit in BuddyApiFlush, and a chat message to its queue. Corrected two misleading parameter names of BuddyUtf8ToAnsi (the value 42 is the character '*', not a length); every function still matches."
   },
   "src/eaonline/buddyclient.cpp": {
-    "sha256": "7041fb4963b1b4ae6998680869d0da7a6d015fa8793e8f78fafe5af3f950eb1e",
-    "evidence": "Whole file read; followed the login ('AUTH'), the roster ('RGET', 'ROST', 'RNOT'), the presence and the loss of the connection through BuddyClientUpdate, and the delay of 15 to 99 seconds and the results of SocketRecv recomputed. Comments hold; raw offsets of the slots stay because the bytes need them."
+    "sha256": "7356885b6dc8c203fe6e0a0ffd01a00011d106da57c29258a8e1c2cf440e7a17",
+    "evidence": "Whole file read; followed the login ('AUTH'), the roster ('RGET', 'ROST', 'RNOT'), the presence and the loss of the connection through BuddyClientUpdate, and the delay of 15 to 99 seconds and the results of SocketRecv recomputed. Comments hold; raw offsets of the slots stay because the bytes need them. Names changed since (rn5): iA -> iType, iB -> iKind, iC -> iCode, iD -> iTime, nothing else."
   },
   "src/eaonline/buddyxbox.cpp": {
     "sha256": "d9bfc2de5b6941597565bb41fe8f1085d416b3c8f4890fe3e52066583117d31e",
@@ -2960,8 +2964,8 @@
     "evidence": "Second reader after sb3. Followed the phases of starting the network, the login, the terms and the error messages into the lobby client. Added that nothing sets PHASE_LINK, so its steps and RESULT_LINK_FAILED never come from here."
   },
   "src/frontend/online/crashboard.cpp": {
-    "sha256": "acb48d15924348d04c0a391e8bd2bcc284964b6504147d4c6286ea31a4b40433",
-    "evidence": "The rows and columns were compared with the texts put into them, the sort with its comment, and the two layouts (one or two players, sum or winner) with Refresh. Second reader (sd3): krFooterTextTop is not the top of the text but the height of its middle (pivot 0.5, 0.5 in BuildText), and the width it also serves as is that of two columns, not three; the comment is corrected."
+    "sha256": "6b08b4c5d9dd5c5378f9f63de21d154e310516d202651df45b85358ba2ecdc2a",
+    "evidence": "The rows and columns were compared with the texts put into them, the sort with its comment, and the two layouts (one or two players, sum or winner) with Refresh. Second reader (sd3): krFooterTextTop is not the top of the text but the height of its middle (pivot 0.5, 0.5 in BuildText), and the width it also serves as is that of two columns, not three; the comment is corrected. Names changed since (rn5): m_outlineColour -> m_shadowColour, nothing else."
   },
   "src/frontend/online/crashrankings.cpp": {
     "sha256": "f8ad3ee97899939b54b81c3a340937601fdfac86e5478ca603c6c24fd704e7f1",
@@ -2984,8 +2988,8 @@
     "evidence": "Second reader after sc3. Followed the rows of the wishes into SLobbyFilter and compared each value with the test in OnlineAddGame (gamebrowser.cpp) that uses it. Names and comments agree; the prompt mask without a name is commented."
   },
   "src/frontend/online/gameoptions.cpp": {
-    "sha256": "abf9f07e9d94fcf16af66afca63e304813357ee2a8eaa04772e5947bbd7e9fa9",
-    "evidence": "FIRST reader, whole file. Followed opening for a new and an existing game, the rows of each mode, left/right, the lists of regions, tracks, events and car classes, and what accept writes into SLobbyGameInfo. Checked that nothing writes m_oldMode and said what follows from it; the helpers that repeat COption and ShowTextPanel stay for the bytes. Second reader (tb1): read the whole file with both callers (creategame.cpp, gamelobby.cpp), CIdList::flags and tracksetup.cpp. Corrected: \"CREATE\" and \"CONFIRM\" are stored but never shown, the flag of a track means that it has no laps (was \"probably\" and \"enabled\"), what PickRandomTrackA leaves out besides, when SelectOnlineTrack opens the row of the laps wrongly, and what the unwritten m_oldMode does in each of the two functions."
+    "sha256": "66cd06d188421683a6706461a6daf83ecffe74781c111cfff5735483da57137c",
+    "evidence": "FIRST reader, whole file. Followed opening for a new and an existing game, the rows of each mode, left/right, the lists of regions, tracks, events and car classes, and what accept writes into SLobbyGameInfo. Checked that nothing writes m_oldMode and said what follows from it; the helpers that repeat COption and ShowTextPanel stay for the bytes. Second reader (tb1): read the whole file with both callers (creategame.cpp, gamelobby.cpp), CIdList::flags and tracksetup.cpp. Corrected: \"CREATE\" and \"CONFIRM\" are stored but never shown, the flag of a track means that it has no laps (was \"probably\" and \"enabled\"), what PickRandomTrackA leaves out besides, when SelectOnlineTrack opens the row of the laps wrongly, and what the unwritten m_oldMode does in each of the two functions. Names changed since (rn5): IdListIsEnabled -> TrackHasNoLaps, nothing else."
   },
   "src/frontend/online/joingame.cpp": {
     "sha256": "85da4882a192ba319b6efedd66dc2f52eb73bea85e713aa8d731f1b1ca6a120b",
@@ -3060,8 +3064,8 @@
     "evidence": "Second reader. Followed OnRaceFinished through the Fill..Results functions and FindNewAwards to the record list and the awards; counted the 45 widgets. Corrected one comment in the teams' block."
   },
   "src/frontend/render/arrowbox.cpp": {
-    "sha256": "1cddab241287fcf93a7e9bf9db19accc7bbba6c3de3565056d0b1ee7017142c1",
-    "evidence": "Second reader. Followed m_dpadArrows from CB3PromptsComponent::AddDpadHint through SetupDirectionPad to DrawFeFlagBox: the flag bits are PADARROW_ 1, 2, 4, 8 and the picture is texture 156, \"dpad\". Corrected comments; the names FlagBox do not fit, the comments say what they are."
+    "sha256": "a1c82934ce61df3515d3293566df4c2bab15945c09ebc003b6601bedff884238",
+    "evidence": "Second reader. Followed m_dpadArrows from CB3PromptsComponent::AddDpadHint through SetupDirectionPad to DrawFeFlagBox: the flag bits are PADARROW_ 1, 2, 4, 8 and the picture is texture 156, \"dpad\". Corrected comments; the names FlagBox do not fit, the comments say what they are. Names changed since (rn5): DrawFeFlagBox -> DrawFeDirectionPad, nothing else."
   },
   "src/frontend/render/barsprite.cpp": {
     "sha256": "f34a164e124a2eacb3f94f84e12df1e3df66bbdf8c51c5b714adf81ce2eb6dec",
@@ -3192,8 +3196,8 @@
     "evidence": "Followed both options to g_options (input/options.h) and the undo to flow/options.cpp; said which option byte 0x3B is. Second reader (rvv): the private MENU_SELECT = 4 is kMenuAccept (A or Start) of game/input.h, kMenuSelect is 5; renamed to MENU_ACCEPT, and the list says where the numbers come from; the file still matches. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, netsession_min -> netsession, nothing else. Names changed since (rn4): SMenuHeader -> CFeListPos, krItemTextCentreX -> krValueColumnX, nothing else."
   },
   "src/frontend/screens/groupboard.cpp": {
-    "sha256": "bffb192eac8cebc39b0962291f335377c75e40d756688fbe70d53427d9af596a",
-    "evidence": "Followed a result from flow/afterrace.cpp AddRaceTimes -> AddRow -> StoreRow -> CompareBoardRows -> BoardApply, with the columns of online/crashboard.h. Renamed the local `flag`, explained the negative gap of the team column. The bare cases are numbers of players. Second reader (sc1): compared the number of rows (racers + 1) with the drawing of the table (widgets/table.cpp and 0x1C35B0), which stops at it."
+    "sha256": "35f9242ff7761c7424152d2a3a30614002cada8eb4849b5cc864c66edddd7aa6",
+    "evidence": "Followed a result from flow/afterrace.cpp AddRaceTimes -> AddRow -> StoreRow -> CompareBoardRows -> BoardApply, with the columns of online/crashboard.h. Renamed the local `flag`, explained the negative gap of the team column. The bare cases are numbers of players. Second reader (sc1): compared the number of rows (racers + 1) with the drawing of the table (widgets/table.cpp and 0x1C35B0), which stops at it. Names changed since (rn5): m_outlineColour -> m_shadowColour, nothing else."
   },
   "src/frontend/screens/languageselect.cpp": {
     "sha256": "1e71ac01dc4c8d8680f962e0cee82b57b5308971e4a275815f75a7591a271862",
@@ -3316,12 +3320,12 @@
     "evidence": "Followed the search from Show (StartBootCheck) through flow/savesearch.cpp to Notify and the two answers that leave the screen. Corrected the claim that all other events end the search: four are ignored. The bare events are explained in savestate.h."
   },
   "src/frontend/screens/scoreboard.cpp": {
-    "sha256": "13a40b65e9f2033a3c9dec2cff1e52c55bf7ed5ce7a8db204a987ecef4b673b3",
-    "evidence": "Second reader. Compared with the tables of boardinput.h and with CompareResultEntries; nothing opens this page, as it says. Nothing to correct."
+    "sha256": "83ef9c6a879ce91559d6b720a3052e27bfd258526a30186c0acc0bf405d4718b",
+    "evidence": "Second reader. Compared with the tables of boardinput.h and with CompareResultEntries; nothing opens this page, as it says. Nothing to correct. Names changed since (rn5): m_outlineColour -> m_shadowColour, nothing else."
   },
   "src/frontend/screens/soundoptions.cpp": {
-    "sha256": "86a42d726581b1679516996b566d204467708158655a2a6bebc37dce534fc847",
-    "evidence": "Followed a changed volume through RESULT_OPTIONS_CHANGED to flow/options.cpp; explained the reads by offset (m_rows[i], djOn) and the message 5. Flagged m_0B and m_68 are the background's. Second reader (rvv): the test in front of the second row also leaves it out on the split screen (g_session == &g_special), as MODE_PAUSED_CRASH in screenmgr.h says; Prepare's comment named only the crash event; corrected. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, g_special -> g_splitScreenStage, m_texDict -> m_spritePool, netsession_min -> netsession, nothing else. Names changed since (rn4): SMenuHeader -> CFeListPos, krItemTextCentreX -> krValueColumnX, nothing else."
+    "sha256": "71fe2f2d2da4c6cae7d144280dba7df3300fcca095667d1a70c042788fb67b2b",
+    "evidence": "Followed a changed volume through RESULT_OPTIONS_CHANGED to flow/options.cpp; explained the reads by offset (m_rows[i], djOn) and the message 5. Flagged m_0B and m_68 are the background's. Second reader (rvv): the test in front of the second row also leaves it out on the split screen (g_session == &g_special), as MODE_PAUSED_CRASH in screenmgr.h says; Prepare's comment named only the crash event; corrected. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, g_special -> g_splitScreenStage, m_texDict -> m_spritePool, netsession_min -> netsession, nothing else. Names changed since (rn4): SMenuHeader -> CFeListPos, krItemTextCentreX -> krValueColumnX, nothing else. Names changed since (rn5): m_leaving -> m_accepted, nothing else."
   },
   "src/frontend/screens/soundtrack.cpp": {
     "sha256": "38c0656451a566bbef9917d640870b83d1628550d5af479066c3aeb7cd973fe8",
@@ -3392,8 +3396,8 @@
     "evidence": "Second reader. Followed FillCarouselEntries across a change of class (the lists A and B) to SlotCar and IsUnlocked, the slides and pitches, and the rule for the tenth car. Corrected the comments where a variable called `texture` holds the sprites' node."
   },
   "src/frontend/widgets/carstatbars.cpp": {
-    "sha256": "9acb90517af19b9021729758408205cd1f90ce9c19eafa880959b134b1fc2563",
-    "evidence": "Second reader. Checked the two scales (1/65 and 0.0005) against the ranges 140 to 205 and 500 to 2500, the texts 0x16E and 0x170, and the caller OpenCarShow. The static helpers called Cursor.. draw the bars; a wish is in the report."
+    "sha256": "8107a494ee2c439d4c93a664e4951df552d4abbdd00bada10b3a61ed40290271",
+    "evidence": "Second reader. Checked the two scales (1/65 and 0.0005) against the ranges 140 to 205 and 500 to 2500, the texts 0x16E and 0x170, and the caller OpenCarShow. The static helpers called Cursor.. draw the bars; a wish is in the report. Names changed since (rn5): CursorAddChild -> BarAddChild, CursorFindTexture -> BarFindTexture, CursorPlus -> BarPlus, CursorResetNode -> BarResetNode, CursorSetImage -> BarSetImage, CursorSetupText -> BarSetupText, CursorSetupTextAt -> BarSetupTextAt, nothing else."
   },
   "src/frontend/widgets/carview.cpp": {
     "sha256": "9761ae7f21e9aa2efe0f7ec2adf680e2e2c1bc1991e7006953af73d1a673c2f3",
@@ -3460,8 +3464,8 @@
     "evidence": "Compared the three counts and the three regions with screens/progress.cpp and the medals in the profile; the comments hold. m_0B is cleared here and never read. Second reader (rvv): compared the SEL_ macros and the two nested switches with SRegionCount and MEDALKIND_ (profile/calculateddata.h); holds. Names changed since (rn3): awardswidget -> takedownswidget, g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
   },
   "src/frontend/widgets/messagebox.cpp": {
-    "sha256": "9ca6a20bc7b55f1d39b4d0a917a933036315e43edb00a7211e5a5b49c6b2e44f",
-    "evidence": "The answers were followed from SetPrompt over g_promptButtons to Poll, the pulse into DrawFeMenuText; the height of the last answer was corrected to about 32. Kind 1, flagged, was found in no call and is explained in widgetmgr.h; m_0B has no reader. Second reader (sc2): read whole; the numbers that Poll returns agree with the list at the class. Names changed since (rn4): m_flagBoxFlags -> m_dpadArrows, nothing else."
+    "sha256": "174c92e86443c10946801266f153217ddab010ce9305744ee90e5f5b138487a7",
+    "evidence": "The answers were followed from SetPrompt over g_promptButtons to Poll, the pulse into DrawFeMenuText; the height of the last answer was corrected to about 32. Kind 1, flagged, was found in no call and is explained in widgetmgr.h; m_0B has no reader. Second reader (sc2): read whole; the numbers that Poll returns agree with the list at the class. Names changed since (rn4): m_flagBoxFlags -> m_dpadArrows, nothing else. Names changed since (rn5): m_oldFlagBox -> m_oldArrows, nothing else."
   },
   "src/frontend/widgets/onscreenkeyboard.cpp": {
     "sha256": "ccfc40f938dcd7656b8fbeea6d29d7bf5ba4a69e15b44bc708ff5ba5c782c9f4",
@@ -3488,8 +3492,8 @@
     "evidence": "Second reader. Checked the order of the slots against krHintPlaces, the masks, the alert sounds and FitTexts. The locals `texId` and `texDictId` hold the sprites' parent and are now called so; every function still matches (progress.py)."
   },
   "src/frontend/widgets/recordlist.cpp": {
-    "sha256": "ea195c20c9a205776fd88c145c004b46cc3ca9dc6a97284cf496c78d911e5d3a",
-    "evidence": "Second reader. Followed Setup, Select and BuildPage to the record table, the target list and the pulses of UpdateFrame. Corrected Setup's comment on LIST_NEW_TROPHIES. The constants' names that do not fit are explained in its comments."
+    "sha256": "1b4a19ea68136d888c88ee8d6b5e4973141a58009a538f59d12ba453719ef872",
+    "evidence": "Second reader. Followed Setup, Select and BuildPage to the record table, the target list and the pulses of UpdateFrame. Corrected Setup's comment on LIST_NEW_TROPHIES. The constants' names that do not fit are explained in its comments. Names changed since (rn5): bar -> text, nothing else."
   },
   "src/frontend/widgets/replaysymbol.cpp": {
     "sha256": "83b37b659b4cd86bc17db16c81cf0d7836320f035d6e6cbd804cda979bdd00af",
@@ -3508,8 +3512,8 @@
     "evidence": "Second reader. Followed Setup from the movie page and caraward.cpp through BuildTexts to Layout, with the times and texts 2871 to 2876. Corrected the comments on the argument, m_mode and Init 0xB95B0, which is really the background's."
   },
   "src/frontend/widgets/satnav.cpp": {
-    "sha256": "21eaf5032e3d5f612a0ac1012925bb6fa08ca1765922cea0a1703d0dff0b748a",
-    "evidence": "Second reader. Followed Prepare and the intro's phases, the move of the cursor, the zoom in and out, the list with its scrolling and the junction's film through m_viewState, with the callers in worldmap.cpp and the kinds in screenlayout.cpp. Corrected: three globals called blocks of the texture heap are a flag and two sprites; the badge of a row is never seen (alpha 0); a crash junction with a car counts also after gold. m_0B, m_6fc, m_714, m_718, m_260 and g_fe4A1D68 stay without names: they are only cleared."
+    "sha256": "330e63a3b7cf746a26694bad5988e881c773e28d59b0b4b3bfdc7677b96e5294",
+    "evidence": "Second reader. Followed Prepare and the intro's phases, the move of the cursor, the zoom in and out, the list with its scrolling and the junction's film through m_viewState, with the callers in worldmap.cpp and the kinds in screenlayout.cpp. Corrected: three globals called blocks of the texture heap are a flag and two sprites; the badge of a row is never seen (alpha 0); a crash junction with a car counts also after gold. m_0B, m_6fc, m_714, m_718, m_260 and g_fe4A1D68 stay without names: they are only cleared. Names changed since (rn5): PickE0250 -> CallUpdateEventSlots, PickE0740 -> CallBuildEventSlots, spr0 -> panel, spr1 -> name, spr2 -> line, nothing else."
   },
   "src/frontend/widgets/scrollbar.cpp": {
     "sha256": "0e479f7ecc8c58ea7f36d0671fc913d376707a5c88fa84603a0729839e8cf69c",
@@ -3568,12 +3572,12 @@
     "evidence": "One wreck was followed from CrashScoreAddTracked through the players' shares and FillCrashScore to the amounts shown after CrashScoreRefresh. Corrected: what Prepare resets, that CrashScoreRefresh runs at the start of the aftermath, and who calls AddAward. The flagged cases 4 and 2 are the modes that the comment above them explains; the unnamed members are only written. Names changed since (rn4): names of moved files, nothing else."
   },
   "src/fx/crashpickups.cpp": {
-    "sha256": "1125a0510b64428ee34f992da6aeb619c2e031946ab90ab5a85e4bcf2c550647",
-    "evidence": "A pickup followed from Update's caller in eventdata.cpp to the award, the message to the other consoles (networkplayer.cpp) and the marker drawn in eventmarkers.cpp. The award numbers 200 to 208 replaced by their names from score/scorestate.h; comments on the message and on the crashbreaker corrected. Second reader (rvu): the new names compared with the values in scorestate.h, all equal; the comments hold. Names changed since (rn3): BeginDebugDraw -> BeginSimpleDraw, g_breakerState -> g_crashScore, g_special -> g_splitScreenStage, netsession_min -> netsession, nothing else. Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "a14b97e8f915f225c0cd60b4f567211f0445f3bb852f906fc2c2537388643289",
+    "evidence": "A pickup followed from Update's caller in eventdata.cpp to the award, the message to the other consoles (networkplayer.cpp) and the marker drawn in eventmarkers.cpp. The award numbers 200 to 208 replaced by their names from score/scorestate.h; comments on the message and on the crashbreaker corrected. Second reader (rvu): the new names compared with the values in scorestate.h, all equal; the comments hold. Names changed since (rn3): BeginDebugDraw -> BeginSimpleDraw, g_breakerState -> g_crashScore, g_special -> g_splitScreenStage, netsession_min -> netsession, nothing else. Names changed since (rn4): names of moved files, nothing else. Names changed since (rn5): Update -> Draw, a -> upper, b -> lower, nothing else."
   },
   "src/fx/crashramps.cpp": {
-    "sha256": "4fbcb8382c2fd849ae3f1bddde69db886a92efc40d6e206b2c11299f0f203e6b",
-    "evidence": "First reader rv5 (report): read whole, OPEN only for the file's name, which rn2 changed; second reader (rvk): worked out the six points of Setup and compared them with the faces that ApplyCrashRamp (traffic/wreckparts.cpp) and CRampMarker::Update make of them, and the two distances with CB3GameData::Update (world/eventdata.cpp). Nothing corrected. Names changed since (rn3): BeginDebugDraw -> BeginSimpleDraw, netsession_min -> netsession, nothing else. Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "cc83083fdd9a53baaa99165511063fe1c1718d4cd6c9263f9913301d58f5ec5e",
+    "evidence": "First reader rv5 (report): read whole, OPEN only for the file's name, which rn2 changed; second reader (rvk): worked out the six points of Setup and compared them with the faces that ApplyCrashRamp (traffic/wreckparts.cpp) and CRampMarker::Update make of them, and the two distances with CB3GameData::Update (world/eventdata.cpp). Nothing corrected. Names changed since (rn3): BeginDebugDraw -> BeginSimpleDraw, netsession_min -> netsession, nothing else. Names changed since (rn4): names of moved files, nothing else. Names changed since (rn5): Update -> Draw, nothing else."
   },
   "src/fx/crashrecorder.cpp": {
     "sha256": "81494056ac9ab7832edb692ea4e51dd1169494c69a8485d455723e8142022884",
@@ -3704,8 +3708,8 @@
     "evidence": "First readers rv3 and rv10. Second reader (sa2): searched the tree for users of the widget, its texture and kBlankSize: only the online layouts of PrepareNormalComponents set it up, and nothing draws. The head says so now; what it was for is marked as probable. m_50 has no reader; layoutMode == 2 is split screen."
   },
   "src/hud/buttonprompt.cpp": {
-    "sha256": "c8d6649cfc83797e22719d2bcada17e339ce5368f6c6ff82b55ca8ea2eb929c2",
-    "evidence": "First readers rv3 and rv10; rn3 renamed the constants as asked. Second reader (sa2): compared Update's three conditions with the comment, m_boost and m_lastExplosionTime with their writers, and the bonus line with IsBonusEvent. Corrected: the 0.9 s after an explosion counts in crash mode only; the button's picture reaches to the edge of the texture (MakeUVRect takes a size, not a corner). Names changed since (rn4): IsBonusEvent -> IsBeginnerEvent, m_boost -> m_crashTime, names of moved files, nothing else. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed."
+    "sha256": "1ac771e728fdb336856819ff8c779ca0f0e2b62b4c510190a4cc811ed9e7907b",
+    "evidence": "First readers rv3 and rv10; rn3 renamed the constants as asked. Second reader (sa2): compared Update's three conditions with the comment, m_boost and m_lastExplosionTime with their writers, and the bonus line with IsBonusEvent. Corrected: the 0.9 s after an explosion counts in crash mode only; the button's picture reaches to the edge of the texture (MakeUVRect takes a size, not a corner). Names changed since (rn4): IsBonusEvent -> IsBeginnerEvent, m_boost -> m_crashTime, names of moved files, nothing else. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed. Names changed since (rn5): m_bonusEvent -> m_beginnerEvent, nothing else."
   },
   "src/hud/crashcombo.cpp": {
     "sha256": "67f70ed480a3d4de1152f5eb9c8f904b4972229c47a196c7b8071c92b27517c9",
@@ -4768,8 +4772,8 @@
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names ComboVictim and g_aftertouchMessages, which rn2 gave; second reader (rvk): worked out every index of the message and point tables against EAward and the branches of ScoreComboStep, and the sixth quick takedown against g_takedownChainPoints; found the gap in the takedown zones as described. Added that the plain CRASH ESCAPE! can never come: DetectCrashNearMiss only notes distances under 8 m. Names changed since (rn3): locks -> memoryblock, m_slot -> m_entitySlot, memorytable -> memorymanagerxbox, trafficnet -> trafficsystem, nothing else."
   },
   "src/score/score.cpp": {
-    "sha256": "25af07990527feacb60d6ea9611eb8370d1b4a157a8fdd9ab563a10521fb0ee6",
-    "evidence": "First reader rv5 (report): read whole, OPEN only for names, which rn2 changed; second reader (rvk): read all 3667 lines and followed a hit from ConfirmSlam and TradingPaintImpl through contactRacer, UpdateTakeDownStats and CalculateScoreForTakedowns to ScoreTakedown and Credit. The flagged numbers are multipliers, times and unread members. sa2: read what rn3 changed since: the crash score has one class now, the medal limits come from CEventHeader by LIMIT_ (compared with world/eventmarkers.h: gold, silver, bronze), CSnapshotBuffer::end is cur, the place of the next packet; three includes have new names. No comment became false."
+    "sha256": "51de1c9299ea71620f72f1edf69c1f7b3022ad2728c7e2633a510d9d74aa02b2",
+    "evidence": "First reader rv5 (report): read whole, OPEN only for names, which rn2 changed; second reader (rvk): read all 3667 lines and followed a hit from ConfirmSlam and TradingPaintImpl through contactRacer, UpdateTakeDownStats and CalculateScoreForTakedowns to ScoreTakedown and Credit. The flagged numbers are multipliers, times and unread members. sa2: read what rn3 changed since: the crash score has one class now, the medal limits come from CEventHeader by LIMIT_ (compared with world/eventmarkers.h: gold, silver, bronze), CSnapshotBuffer::end is cur, the place of the next packet; three includes have new names. No comment became false. Names changed since (rn5): f60 -> m_error, f70 -> m_size, f74 -> m_align, nothing else."
   },
   "src/score/scoregate.cpp": {
     "sha256": "91fbd6c87d743bce9a69caa66df77b7b9ae6f318a04c590a8b24e672c373ac75",
@@ -4812,8 +4816,8 @@
     "evidence": "Disassembled 0x2DD80: takes the second vector's members from the first's, which is CVec2::operator- of core/vec2.h. It lies directly in front of 0x2DDC0 (vec2multiply.cpp) and 0x2DDF0 (texdict.cpp), on which the comment's guess about one file rests. Second reader (se1): disassembled 0x2DD80 too: the vector on the stack minus the one in ECX, as the comment says. Holds."
   },
   "src/traffic/carbody.cpp": {
-    "sha256": "9fd5fe41f9ad7987a0ad653f562a044229c98c5e02931dfb9918b157565c94fc",
-    "evidence": "Followed the set-up and reset of a car body, its definition, damage and box contacts through poolcar.h, carfields.h and cardamage.h; header and all function comments corrected; 15/15 match. Flagged lines left: m_68, m_BC and m_1170 have no reader. Second reader (rvj): compared the tuning values at the end with their readers in wreckparts.cpp and playercarphysics.cpp; corrected g_crashWheelLever (only the sideways force acts at the wheel's contact point, the other at the car's origin) and a lost space; 15/15 match again. Names changed since (rn2): ResetNetState -> SetUpLocalCar, crashprops -> crashdirector, m_hullReady -> m_hullKind, nothing else. Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "9e0fd9be6facb6db11cd36c45f84e7dc070d366cc70486647ae303f267216ddb",
+    "evidence": "Followed the set-up and reset of a car body, its definition, damage and box contacts through poolcar.h, carfields.h and cardamage.h; header and all function comments corrected; 15/15 match. Flagged lines left: m_68, m_BC and m_1170 have no reader. Second reader (rvj): compared the tuning values at the end with their readers in wreckparts.cpp and playercarphysics.cpp; corrected g_crashWheelLever (only the sideways force acts at the wheel's contact point, the other at the car's origin) and a lost space; 15/15 match again. Names changed since (rn2): ResetNetState -> SetUpLocalCar, crashprops -> crashdirector, m_hullReady -> m_hullKind, nothing else. Names changed since (rn4): names of moved files, nothing else. Names changed since (rn5): a -> upper, b -> lower, nothing else."
   },
   "src/traffic/trafficvehicle.cpp": {
     "sha256": "e71e979541fff38ee2e5ee5c0ba2e3ac19d2b7b888c24564e494a51f8c0a5530",
@@ -4840,8 +4844,8 @@
     "evidence": "SetCar is the file's only function: checked the category it stores against the table g_vehicleCategory (camera/cartables.cpp) and the same member as racers.h sees it (+0x1980). The two unused constants are stated as unplaced in the file. Second reader (rvd): listed the four calls to 0x18E670 in the game (0xC02C3 to 0xC0798): all are the show cars of the menus in frontend/widgets/carstats.cpp, none is in a race; added that to the head. Names changed since (rn1): netsnapshot -> snapshotbuffer, nothing else. Names changed since (rn2): aidriver -> b3aicar, crashprops -> crashdirector, vtcar -> collidingbody, nothing else. Names changed since (rn3): locks -> memoryblock, memorytable -> memorymanagerxbox, modec -> onlinemodeglobals, nothing else. Names changed since (rn4): names of moved files, nothing else."
   },
   "src/vehicle/carcontrols.cpp": {
-    "sha256": "f86d6f05920209fb4174b32edc7ce15d8d655030126a7305b524a7dd50fc08ee",
-    "evidence": "Compared Pack, PackFull and UnpackControls bit by bit with each other and with the packet's comments, and Receive with the written-out copy in localplayercar.cpp 1077-1092. Corrected the head and Receive's comment (a recording, not network traffic; the first read only moves the stream on). Second reader (rvd): compared Receive with both users in localplayercar.cpp and UnpackControls with the disassembly at 0x18FEF0, which does the basic controls twice; said so in a comment, and named the brake in the head. Names changed since (rn1): netsnapshot -> snapshotbuffer, nothing else."
+    "sha256": "67b2c7eb0d273c4db6be74b239f8540f5d6e776b96a24a7f392ae4878d6a6622",
+    "evidence": "Compared Pack, PackFull and UnpackControls bit by bit with each other and with the packet's comments, and Receive with the written-out copy in localplayercar.cpp 1077-1092. Corrected the head and Receive's comment (a recording, not network traffic; the first read only moves the stream on). Second reader (rvd): compared Receive with both users in localplayercar.cpp and UnpackControls with the disassembly at 0x18FEF0, which does the basic controls twice; said so in a comment, and named the brake in the head. Names changed since (rn1): netsnapshot -> snapshotbuffer, nothing else. Names changed since (rn5): f60 -> m_error, nothing else."
   },
   "src/vehicle/cartags.cpp": {
     "sha256": "686e94f31e5323421d24232505044ec5e368bcca7fb5c18423f26d9698f373dc",
@@ -4864,8 +4868,8 @@
     "evidence": "Read whole; compared the surface types of the modes with g_surfaceNames and the callers with DrawDebug, and corrected what mode 1 leaves out and when ResetRacerSlot runs. Second reader (sc5): read whole; corrected what StreamDebugCallbackLines leaves out in modes 2 and 3, which do not look at the attribute bit 0x1000. Names changed since (rn4): IsCar -> IsBody, nothing else."
   },
   "src/vehicle/eventmarkers.cpp": {
-    "sha256": "8d2e874f65eef71907fe54c5a1fb29def82b9e6a33c69e052ed95040b7d91f60",
-    "evidence": "Compared the marker flags with every GetCheckpointMarkerFlags (3, 18, 0 and 9) and the claim that start markers are never drawn with the writers of m_isFinish in world/eventdata.cpp (false at 58 and 275, true only for the finish markers at 288). Second reader (rvd): none of those four values holds the bit 4, so the checkpoints' markers are never drawn either, and 18 and 9 each hold one bit of kMarkerLapLine; added both to the enum."
+    "sha256": "b0bfa20fba087a6ced96d4e22d025435d55b0f6fe351a22ee7f0758579ad725f",
+    "evidence": "Compared the marker flags with every GetCheckpointMarkerFlags (3, 18, 0 and 9) and the claim that start markers are never drawn with the writers of m_isFinish in world/eventdata.cpp (false at 58 and 275, true only for the finish markers at 288). Second reader (rvd): none of those four values holds the bit 4, so the checkpoints' markers are never drawn either, and 18 and 9 each hold one bit of kMarkerLapLine; added both to the enum. Names changed since (rn5): Update -> Draw, nothing else."
   },
   "src/vehicle/getposition.cpp": {
     "sha256": "34b114e2c9f36d13088ed12d72c3e7acf9d632d83e61e23a5557dca5cb782418",
@@ -4880,8 +4884,8 @@
     "evidence": "Checked the noted mistake (the points are indexed by j and k only, never by the triangle t) and searched for writers of the hull queue: debugdisplay.cpp only clears it. Added that nothing in the game fills it. Second reader (rvd): a scan of the game's code for the count's offset +0x1ED0 finds only the reset at 0x1160DB and this function, so the queue is never filled."
   },
   "src/vehicle/localplayercar.cpp": {
-    "sha256": "e8ec10b7201a00954128bac7c9b733257be6783e29102f6d93a5ea4dcbab40b8",
-    "evidence": "Followed the frame of a local player's car, aftertouch, Crashbreaker, slow motion, rumble and the saved damage state through carstate.h, vehiclesim.h and the pad code; removed about 380 lines of a second copy of the suspension that nothing called; 15/15 match. Flagged lines left: m_3A70, m_4AC0, m_4AC8, m_3A7C are written and never read; jolt type 0/1 is explained. Second reader (rvl): read the whole file, tested the rumble's arguments, the three clock rates and DoCrashBreaker against their readers. Corrected the crash on purpose: each button gives one kick at one corner, not two. Names changed since (rn3): SVehicleFlags -> SStreamedBody, g_breakerState -> g_crashScore, g_feFade -> g_frontEndShared, g_special -> g_splitScreenStage, netsession_min -> netsession, nothing else. Since then (tc1): m_boost of the crashed car is now m_crashTime, and two includes were renamed. Compared the three uses in GetCrashingDrivingControls with the member's writers in playercarphysics.cpp (set to 0 at two places, then += dt) and with its comment in carfields.h: seconds since the crash, as the comments here say."
+    "sha256": "3643a7b140257f2fbc134371cf83763fff36c1fe2a489cc5d0a284cb35f434b0",
+    "evidence": "Followed the frame of a local player's car, aftertouch, Crashbreaker, slow motion, rumble and the saved damage state through carstate.h, vehiclesim.h and the pad code; removed about 380 lines of a second copy of the suspension that nothing called; 15/15 match. Flagged lines left: m_3A70, m_4AC0, m_4AC8, m_3A7C are written and never read; jolt type 0/1 is explained. Second reader (rvl): read the whole file, tested the rumble's arguments, the three clock rates and DoCrashBreaker against their readers. Corrected the crash on purpose: each button gives one kick at one corner, not two. Names changed since (rn3): SVehicleFlags -> SStreamedBody, g_breakerState -> g_crashScore, g_feFade -> g_frontEndShared, g_special -> g_splitScreenStage, netsession_min -> netsession, nothing else. Since then (tc1): m_boost of the crashed car is now m_crashTime, and two includes were renamed. Compared the three uses in GetCrashingDrivingControls with the member's writers in playercarphysics.cpp (set to 0 at two places, then += dt) and with its comment in carfields.h: seconds since the crash, as the comments here say. Names changed since (rn5): f60 -> m_error, nothing else."
   },
   "src/vehicle/modelbase.cpp": {
     "sha256": "8407ce47444aadc58cdf222169dc70adf5f2e61ee36618726329595ce987b36f",
@@ -4932,8 +4936,8 @@
     "evidence": "Read whole; compared the slots with the game's tables, the lane search with FindFreeRoadNode and the steps with loadsteps.h. Corrected the address range, one file name and OnSetActive, and removed a false note on WorldSectionAt. Second reader (sc5): read whole; compared the slots with the tables 0x3B11A0 and 0x3B11C8 again; nothing to correct. Names changed since (rn4): g_modelBlurState -> g_modelDrawVars, names of moved files, nothing else. Since then one comment corrected (found by ta3): the arena's flag is set by Init, not by the first request."
   },
   "src/world/b3world.cpp": {
-    "sha256": "787857c4f31ed61b4d36d18de4a350fa12033cd04047f1349a7b7146835c0127",
-    "evidence": "Followed the world's set-up and destruction to CWorldStream (load steps), CB3TrafficSystem and the racers' names (text bank). Doubled includes, defines and declarations removed; load steps, the 'block given back' state, camera events and 'none' values have names or a word. g_45D124 stays: it is only cleared. All functions match. Names changed since (rn4): m_carSlotsWait -> m_loadPictureWait, m_value -> m_trafficSet, trails -> sparkTypes, names of moved files, nothing else."
+    "sha256": "79c54c1a0501d02b7b8f1fe04108954c37970b1a9caee37647b87213c94751cd",
+    "evidence": "Followed the world's set-up and destruction to CWorldStream (load steps), CB3TrafficSystem and the racers' names (text bank). Doubled includes, defines and declarations removed; load steps, the 'block given back' state, camera events and 'none' values have names or a word. g_45D124 stays: it is only cleared. All functions match. Names changed since (rn4): m_carSlotsWait -> m_loadPictureWait, m_value -> m_trafficSet, trails -> sparkTypes, names of moved files, nothing else. Names changed since (rn5): f60 -> m_error, f70 -> m_size, f74 -> m_align, nothing else."
   },
   "src/world/distancepath.cpp": {
     "sha256": "33993a4e2799b539b5499ddf9cdb77cf4616ad33ddc60df7ff7ab981f7ca278c",
@@ -4944,8 +4948,8 @@
     "evidence": "RenderWorldView read step by step against the functions it calls, and the wall against GatherWalls' caller (localplayercar.cpp 422). Corrected: WorldSectionAt searches round the racer's slot, not the camera's (worldstream.cpp Follow); g_meshRenderer is the static track; a remark about names that are gone."
   },
   "src/world/environment.cpp": {
-    "sha256": "1f7f1c1f6be0ff00b6f045aecfc58c8139f3ae8ee7da8da1ce5183d9ec05dc5c",
-    "evidence": "Tracks without flare checked with their ids, sky passes with skydome.cpp, sun keys by region. Corrected: the sky is shifted while the player looks back (bit 4, CAMVIEW_LOOK_BACK), the reflected sky goes to m_targetTextures[1], 'placeholder names' was stale."
+    "sha256": "45e90ebe44d59f80897869d1e381d51219570aa472483d6e1f78e29bbb4a6eb2",
+    "evidence": "Tracks without flare checked with their ids, sky passes with skydome.cpp, sun keys by region. Corrected: the sky is shifted while the player looks back (bit 4, CAMVIEW_LOOK_BACK), the reflected sky goes to m_targetTextures[1], 'placeholder names' was stale. Names changed since (rn5): f10 -> fogEnd, f14 -> fogRange, f1C -> sunKeyValue, f20 -> flareAlpha, v00 -> fogColour, v60 -> lightColour, v70 -> sunColour, nothing else."
   },
   "src/world/eventdata.cpp": {
     "sha256": "32997311dbb7311d1e4a3544ec10abc3c9c4b97d7f992c0f1b95cecd25e64817",
@@ -4996,8 +5000,8 @@
     "evidence": "The bloom settings were followed from registration to removal, the callers are the preparation of the world and the front end's load task; comments corrected. Second reader (rvn): followed the load step by step and the release with its three locks; the comments hold. Names changed since (rn3): CLock -> CMemoryBlock, locks -> memoryblock, memorytable -> memorymanagerxbox, nothing else."
   },
   "src/world/staticworld.cpp": {
-    "sha256": "6d05cd989f19d6a7fcf0478e42b6b0082c2b916de69d9d02d42aec0f73661908",
-    "evidence": "Relocate compared field by field with CStaticWorld and with SStreamIndex; the bases of the offsets (record, list or block) are as the comments say."
+    "sha256": "81559fdda668fa832dd141d49957ead3d9419cbc05ba836ec2fb90f7e58e4e5c",
+    "evidence": "Relocate compared field by field with CStaticWorld and with SStreamIndex; the bases of the offsets (record, list or block) are as the comments say. Names changed since (rn5): data44 -> kindOfProp, data48 -> propMatrices, data58 -> sections, numTables -> numSections, tablesA -> propCounts, tablesB -> propLists, nothing else."
   },
   "src/world/texanim.cpp": {
     "sha256": "1196be7528dfb32fcff103c236f486a92a2f9016f5179aabae7b849471a05e8b",

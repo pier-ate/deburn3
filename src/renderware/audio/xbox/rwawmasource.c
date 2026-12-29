@@ -488,18 +488,18 @@ static HANDLE *WmaThreadRun(void *data)
                         _rwaNodeReset(object);
                     }
                 } else {
-                    /* the game's bug: from readPacket to writePacket the packets are full, not empty. So it decodes when none is full, or
-                       when more than minEmpty are */
-                    RwUInt32 empty;
+                    /* the game's bug: it takes this for the number of empty packets, but from readPacket to writePacket they are full. So it
+                       decodes when none is full, or when more than minEmpty are */
+                    RwUInt32 numFull;
 
                     if (source->writePacket == source->readPacket) {
-                        empty = packet->filled ? 0 : source->numBuffers;
+                        numFull = packet->filled ? 0 : source->numBuffers;
                     } else if (source->writePacket > source->readPacket) {
-                        empty = source->writePacket - source->readPacket;
+                        numFull = source->writePacket - source->readPacket;
                     } else {
-                        empty = source->numBuffers - source->readPacket + source->writePacket;
+                        numFull = source->numBuffers - source->readPacket + source->writePacket;
                     }
-                    decode = source->minEmpty < empty;
+                    decode = source->minEmpty < numFull;
                     if (source->node.state != rwaNODESTATEPLAYING && source->packets[source->readPacket].filled) {
                         _rwaNodeReset(object);
                     }

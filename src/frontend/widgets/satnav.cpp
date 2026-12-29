@@ -382,7 +382,7 @@ extern const float g_k396EB0;                            // 0x00396EB0 320 (load
 // in the rest the texts fade in. FeOpenCountPanel does the same for the other panel.
 void FeOpenNamePanel(CPickSlot *slot, const CVec2 *p, float u)
 {
-    if (!slot->spr0)
+    if (!slot->panel)
         return;
     // First the panel opens, then its texts fade in.
     float opened, textAlpha;
@@ -409,25 +409,25 @@ void FeOpenNamePanel(CPickSlot *slot, const CVec2 *p, float u)
     else
         anchor = CVec2(point.x + 5.0f, point.y + 5.0f);
     float textWidth, height;
-    if (slot->spr2) {
-        textWidth = MaxF(slot->spr1->size.x, slot->spr2->size.x);
+    if (slot->line) {
+        textWidth = MaxF(slot->name->size.x, slot->line->size.x);
         height = krSlotHiddenY;
     } else {
-        textWidth = slot->spr1->size.x;
+        textWidth = slot->name->size.x;
         height = krSlotShownY;
     }
     CVec2 from(textWidth + kTwenty, 2.0f);
     CVec2 to(textWidth + kTwenty, height);
     CVec2 size = from + (to - from) * opened;
     CVec2 pivot(toLeft, 0.0f);
-    slot->spr0->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_SHADOW | FEBOX_FLAT_EDGES, 8.0f);
-    slot->spr1->pos = CVec2(slot->spr0->pos.x + kFollowerOffsetA.x, slot->spr0->pos.y + kFollowerOffsetA.y);
+    slot->panel->SetupBox(&anchor, &pivot, &size, FEBOX_FILL | FEBOX_SHADOW | FEBOX_FLAT_EDGES, 8.0f);
+    slot->name->pos = CVec2(slot->panel->pos.x + kFollowerOffsetA.x, slot->panel->pos.y + kFollowerOffsetA.y);
     CVec4 textColour = g_frontEndShared.m_selected;
     textColour.w = textAlpha;
-    slot->spr1->colour = textColour;
-    if (slot->spr2) {
-        slot->spr2->pos = CVec2(slot->spr0->pos.x + kFollowerOffsetB.x, slot->spr0->pos.y + kFollowerOffsetB.y);
-        slot->spr2->colour = textColour;
+    slot->name->colour = textColour;
+    if (slot->line) {
+        slot->line->pos = CVec2(slot->panel->pos.x + kFollowerOffsetB.x, slot->panel->pos.y + kFollowerOffsetB.y);
+        slot->line->colour = textColour;
     }
 }
 
@@ -1077,18 +1077,18 @@ void CB3SatNavComponent::Init()
     m_titlePanel = 0;
     m_titleText = 0;
     m_selectBar = 0;
-    m_nameSlots[0].spr0 = 0;
-    m_nameSlots[0].spr1 = 0;
-    m_nameSlots[0].spr2 = 0;
-    m_nameSlots[1].spr0 = 0;
-    m_nameSlots[1].spr1 = 0;
-    m_nameSlots[1].spr2 = 0;
-    m_nameSlots[2].spr0 = 0;
-    m_nameSlots[2].spr1 = 0;
-    m_nameSlots[2].spr2 = 0;
-    m_nameSlots[3].spr0 = 0;
-    m_nameSlots[3].spr1 = 0;
-    m_nameSlots[3].spr2 = 0;
+    m_nameSlots[0].panel = 0;
+    m_nameSlots[0].name = 0;
+    m_nameSlots[0].line = 0;
+    m_nameSlots[1].panel = 0;
+    m_nameSlots[1].name = 0;
+    m_nameSlots[1].line = 0;
+    m_nameSlots[2].panel = 0;
+    m_nameSlots[2].name = 0;
+    m_nameSlots[2].line = 0;
+    m_nameSlots[3].panel = 0;
+    m_nameSlots[3].name = 0;
+    m_nameSlots[3].line = 0;
     Entry *e = m_entries;
     for (int n = 12; n; n--, e++) {
         e->label = 0;
@@ -3590,13 +3590,13 @@ void CB3SatNavComponent::BuildSlots()
     CVec2 zero(0.0f, 0.0f);         // its block must end before the last slide
     signed char *profile = (signed char *)g_profile;
     m_showCount = false;
-    m_nameSlots[0].spr0 = g_frontEndShared.m_spritePool.Alloc(root, panelLayer);
-    m_nameSlots[0].spr1 = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
-    m_nameSlots[0].spr2 = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
+    m_nameSlots[0].panel = g_frontEndShared.m_spritePool.Alloc(root, panelLayer);
+    m_nameSlots[0].name = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
+    m_nameSlots[0].line = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
     char *opensLeft = (char *)&m_nameSlots[0].opensLeft;     // must be a pointer, set first
     *opensLeft = g_pickReverse[LayoutBase(m_region) + m_pos];
     SfxPlayInline(g_sfx.m_frontEndBank, SOUND_TEXTMED, 0.16f, 1.0f, false, 0.0f);
-    m_nameSlots[0].spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
+    m_nameSlots[0].name->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
     // The second line of the first panel: which kind of race is new, or how many events there are.
     if (g_pickKindMode[g_pickKindIdx[m_pos + LayoutBase(m_region)]] == FEICON_RACE && m_newLabels[m_pos]) {
         int i = 0;
@@ -3655,7 +3655,7 @@ void CB3SatNavComponent::BuildSlots()
     {
         const unsigned short *text = m_showCount ? m_countText : m_slotText;
         CPickSlot *slot0 = &m_nameSlots[0];
-        slot0->spr2->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, text, (PFN_FeSpriteDraw)Draw2DTextB);
+        slot0->line->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, text, (PFN_FeSpriteDraw)Draw2DTextB);
         CVec2 p = LayoutPointOff(m_region, m_pos);
         FeOpenNamePanel(slot0, &p, 0.0f);
     }
@@ -3691,7 +3691,7 @@ void CB3SatNavComponent::BuildSlots()
         icon->SetImage(&zero, &zero, &size, &g_frontEndShared.m_white, g_winCarIconTexture, &uv0, &uv1, 0);
     }
     }
-    float panelWidth = m_nameSlots[0].spr0->size.x / m_root->size.x;
+    float panelWidth = m_nameSlots[0].panel->size.x / m_root->size.x;
     CVec2 besidePanel = LayoutPointOff(m_region, m_pos) + CVec2(panelWidth, 0.0f);
     FeOpenCountPanel(&besidePanel, (CPickSlot *)countSlot, 0.0f, false);
 }
@@ -3719,22 +3719,22 @@ void CB3SatNavComponent::UpdateLocationSlots(float dt)
     float u = (timer - 0.4f) * krInvPickSlide;
     CPickSlot *countSlot = (CPickSlot *)&m_countSlot;
     CPickSlot *nameSlot = &m_nameSlots[0];
-    if (!nameSlot->spr0)
+    if (!nameSlot->panel)
         BuildSlotsWrapped(this);
     if (!nameSlot->opensLeft) {
         FeOpenNamePanel(nameSlot, &GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), u);
         FeOpenCountPanel(&(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
-                          + CVec2(nameSlot->spr0->size.x / m_root->size.x, 0.0f)), countSlot, u, 0);
+                          + CVec2(nameSlot->panel->size.x / m_root->size.x, 0.0f)), countSlot, u, 0);
     } else {
         FeOpenCountPanel(&GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), countSlot, u, 0);
         FeOpenNamePanel(nameSlot, &(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
-                           - CVec2(countSlot->spr1->size.x / m_root->size.x, 0.0f)), u);
+                           - CVec2(countSlot->name->size.x / m_root->size.x, 0.0f)), u);
     }
 }
 
 
 // Must stay a wrapper: a direct call from UpdateEventSlots puts BuildEventSlots's `this` on the stack.
-static __forceinline void PickE0740(CB3SatNavComponent *w)
+static __forceinline void CallBuildEventSlots(CB3SatNavComponent *w)
 {
     w->BuildEventSlots();
 }
@@ -3758,18 +3758,18 @@ void CB3SatNavComponent::UpdateEventSlots(float dt)
     }
     CPickSlot *nameSlot = &m_nameSlots[0];
     float sliding = timer - start;
-    if (!nameSlot->spr0)
-        PickE0740(this);
-    if (nameSlot->spr0) {
+    if (!nameSlot->panel)
+        CallBuildEventSlots(this);
+    if (nameSlot->panel) {
         float u = ClampF(sliding, 0.0f, 0.8f) * krInvPickSlide;
         CVec2 point = *GetTrackPoint(GetEventTrack(EventFirstId(m_shownEvent)));
         FeOpenNamePanel(nameSlot, &point, u);
     }
     CPickSlot *countSlot = (CPickSlot *)&m_countSlot;
-    if (countSlot->spr1) {
+    if (countSlot->name) {
         float u = ClampF(sliding, 0.0f, 0.8f) * krInvPickSlide;
         CVec2 point = *GetTrackPoint(GetEventTrack(EventFirstId(m_shownEvent)));
-        CVec2 besidePanel(nameSlot->spr0->size.x / m_root->size.x, 0.0f);
+        CVec2 besidePanel(nameSlot->panel->size.x / m_root->size.x, 0.0f);
         point = point + besidePanel;
         FeOpenCountPanel(&point, countSlot, u, 1);
     }
@@ -3791,7 +3791,7 @@ static __forceinline void FeFadeSpriteAlpha(CFeSpriteDef *spr, float k)
 void CB3SatNavComponent::FadeOutSlots(int arg)
 {
     float k = krInvPickFadeTime * *(float *)&arg;
-    CFeSpriteDef **s = &m_nameSlots[0].spr2;     // s[-2], s[-1]: spr0, spr1; must be a biased pointer
+    CFeSpriteDef **s = &m_nameSlots[0].line;     // s[-2], s[-1]: panel, name; must be a biased pointer
     int n = 4;
     do {
         FeFadeSpriteAlpha(s[-2], k);
@@ -3821,8 +3821,8 @@ void CB3SatNavComponent::BuildEventSlots()
     CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;
     SfxPlayInline(g_sfx.m_frontEndBank, SOUND_TEXTMED, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &m_nameSlots[0];
-    slot->spr0 = g_frontEndShared.m_spritePool.Alloc(root, panelLayer);
-    slot->spr1 = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
+    slot->panel = g_frontEndShared.m_spritePool.Alloc(root, panelLayer);
+    slot->name = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
     slot->opensLeft = false;
     int trackIdx = FindTrackIndex(GetEventTrack(first));
     CVec2 &s_pos = TrackPointSlot();        // GetTrackPoint's own static (0x7547F0)
@@ -3830,7 +3830,7 @@ void CB3SatNavComponent::BuildEventSlots()
     s_pos.y = g_trackPoints[trackIdx].y;
     CVec2 p = s_pos;
     int entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
-    slot->spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB);
+    slot->name->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_frontEndShared.m_white, g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB);
     FeOpenNamePanel(slot, &p, 0.0f);
     // The second panel: an open race that can still win a car, or a Grand Prix without a medal.
     entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
@@ -3900,9 +3900,9 @@ void CB3SatNavComponent::FreeSlots()
     int countPanelLayer = layer + 11;
     int signLayer = layer + 12;
     int textLayer = layer + 13;
-    char *slot = (char *)&m_nameSlots[0].spr2;
+    char *slot = (char *)&m_nameSlots[0].line;
     for (int n = 4; n; n--, slot += sizeof(CPickSlot)) {
-        void **sprites = (void **)slot;     // [-2], [-1]: spr0, spr1; must be a biased pointer
+        void **sprites = (void **)slot;     // [-2], [-1]: panel, name; must be a biased pointer
         if (sprites[-2]) {
             FreeSlotBlock(sprites[-2], panelLayer);
             sprites[-2] = 0;
@@ -4343,7 +4343,7 @@ void CB3SatNavComponent::UpdateTrackOutline(float alpha)
 }
 
 // Must stay a wrapper: a direct call from Update changes the registers of UpdateEventSlots.
-static __forceinline void PickE0250(CB3SatNavComponent *w, float dt)
+static __forceinline void CallUpdateEventSlots(CB3SatNavComponent *w, float dt)
 {
     w->UpdateEventSlots(dt);
 }
@@ -4418,7 +4418,7 @@ void CB3SatNavComponent::Update(float dt)
         g_entryViewTime = g_entryViewTime + dt;
         UpdateEntryView();
         if (!m_isCrashJunction)
-            PickE0250(this, dt);
+            CallUpdateEventSlots(this, dt);
         UpdateListCursor(dt);
         break;
     case 4:

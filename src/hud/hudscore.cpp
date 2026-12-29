@@ -192,9 +192,9 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_showFinalLap = (mask & 2) == 2;
     m_showGaps = (mask & 4) == 4;
     m_142 = (mask & 8) == 8;
-    m_bonus = false;
+    m_beginnerEvent = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CChallenge *>(&g_game.series) && g_game.series.event)
-        m_bonus = IsBeginnerEvent(g_game.series.event->id);
+        m_beginnerEvent = IsBeginnerEvent(g_game.series.event->id);
     int laps = g_game.current->GetNumLaps();   // must be called before the test of pointToPoint
     if (g_raceState.pointToPoint || laps <= 1)
         m_showFinalLap = false;
@@ -512,9 +512,8 @@ afterRank:
         }
     }
 
-    // In an event for beginners (IsBeginnerEvent; not a bonus event, as the name m_bonus says): the boost bar has
-    // been ready for five seconds and the player has not boosted: tell which button does it.
-    if (widget->m_bonus && !widget->m_messageShown[4]) {
+    // In an event for beginners (IsBeginnerEvent): the boost bar has been ready for five seconds and the player has not boosted: tell which button does it.
+    if (widget->m_beginnerEvent && !widget->m_messageShown[4]) {
         if (widget->m_progress->boostBar.m_fill >= widget->m_progress->boostBar.m_minFill && !widget->m_progress->boostBar.m_boosting) {
             widget->m_boostPromptDelay -= g_frameTime;
             if (widget->m_boostPromptDelay <= 0.0f) {

@@ -324,7 +324,9 @@ public:
     virtual void StopCrashing();     // slot 3 (called by 0x241A0): the car is repaired; nothing to do with boost
 };
 
-// 0x0064B380: per-racer slot records, 0x30 bytes each, indexed by CRaceProgress::slot.
+// A slot of a racer's car, indexed by CRaceProgress::slot: the same table as g_playerSlots (vehicle/carentity.h) and g_slotCars
+// (audio/sound3d.h). Here the car is only an object with its four virtual functions, because the game modes call StopCrashing
+// through the table.
 struct CRacerSlot
 {
     char              m_pad00[0x0C];

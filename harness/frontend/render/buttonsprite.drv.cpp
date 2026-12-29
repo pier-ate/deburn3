@@ -27,7 +27,7 @@ int g_rectsColourShift;
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 CFeSpriteDef g_spr[8];
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
-// 0xF2570 DrawFeFlagBox: the real body in src (p560); its callee and data are unresolved (/FORCE).
+// 0xF2570 DrawFeDirectionPad: the real body in src (p560); its callee and data are unresolved (/FORCE).
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, int id)
 {
     CVec2 pivot(x, x), anchor(y, x);

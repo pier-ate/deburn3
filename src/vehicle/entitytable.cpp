@@ -950,34 +950,7 @@ CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRace
 }
 
 // ---- 0x1135E0: a loose object against a driving traffic car ----
-// The block 0x10ABC0 takes (the head of collisionhull.h's CCollisionPair): both bodies' hull, matrix and inverse matrix.
-// It gives back the contact point and normal, and moves the matrices apart when the hulls overlap (hasDrift).
-struct CHullPairBlock
-{
-    CDebugShape  *hullA;                // +0x000
-    char          pad004[0x30 - 0x04];
-    CMatrix       matrixA;              // +0x030
-    CMatrix       invMatrixA;          // +0x070
-    char          padB0[0xF0 - 0xB0];
-    CDebugShape  *hullB;                // +0x0F0
-    char          padF4[0x120 - 0xF4];
-    CMatrix       matrixB;              // +0x120
-    CMatrix       invMatrixB;          // +0x160
-    char          pad1A0[0x1E0 - 0x1A0];
-    int           flag;                 // +0x1E0
-    int           hasDrift;             // +0x1E4
-    char          pad1E8[0x1F0 - 0x1E8];
-    CVec4         normal;               // +0x1F0
-    CVec4         point;                // +0x200
-};
-
-// 0x0010ABC0 GenerateContacts (hullcollision.cpp), called with this file's view of its pair.
-struct CCollisionPair;
-bool GenerateContacts(CCollisionPair *pair);
-static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
-{
-    return GenerateContacts((CCollisionPair *)block);
-}
+#include "vehicle/collisionhull.h"      // CCollisionPair, GenerateContacts
 // 0x0010A490: the impulse response; returns the strength and writes the force to apply to the first car.
 float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int restitutionBits, CVec4 *force);
 extern int g_looseTrafficRestitution;   // 0x004A1D9C the restitution of the contact below: the bits of a float, always 0
@@ -990,10 +963,10 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
 {
     CCarEntity *carA = (CCarEntity *)pair->a->obj;
     CEntitySlot *slotB = pair->b;
-    CHullPairBlock c;
+    CCollisionPair c;
     c.matrixA = *carA->m_matrix;
     c.invMatrixA = carA->m_invMatrix;
-    c.hullA = (CDebugShape *)carA->m_hull;
+    c.hullA = carA->m_hull;
     c.matrixB = *slotB->model;
     c.invMatrixB = *slotB->model;
     InvertRigid(&c.invMatrixB);
@@ -1004,10 +977,10 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
     } else if (slotB->IsBody()) {
         hull = slotB->obj->shape;
     }
-    c.hullB = hull;
+    c.hullB = (CHull *)hull;
     c.flag = 1;
     CSlotContact *res = (CSlotContact *)pair;
-    res->hit = GenerateContactsCall(&c);
+    res->hit = GenerateContacts(&c);
     if (!res->hit)
         return;
     carA->m_touchingCar = 1;
@@ -1018,9 +991,9 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
         BodyBodyResponse(w, pair);
         return;
     }
-    res->point = c.point;
-    res->normal = c.normal;
-    if (c.hasDrift) {
+    res->point = c.contactPoint;
+    res->normal = c.contactNormal;
+    if (c.touching) {
         CVec4 dB, dA;
         dB.v = _mm_sub_ps(c.matrixB.row[3].v, slotB->model->row[3].v);
         dA.v = _mm_sub_ps(c.matrixA.row[3].v, carA->m_matrix->row[3].v);
@@ -1142,16 +1115,16 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
     }
     CSlotContact *res = (CSlotContact *)pair;
     res->strength = 0.0f;
-    CHullPairBlock c;
+    CCollisionPair c;
     c.matrixA = *car->m_matrix;
     c.invMatrixA = car->m_invMatrix;
-    c.hullA = (CDebugShape *)&car->m_hullStorage;
+    c.hullA = (CHull *)&car->m_hullStorage;
     c.matrixB = *pair->b->model;
     c.invMatrixB = *pair->b->model;
     InvertRigid(&c.invMatrixB);
-    c.hullB = pair->b->GetShape();
+    c.hullB = (CHull *)pair->b->GetShape();
     c.flag = 1;
-    bool canCrash = GenerateContactsCall(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
+    bool canCrash = GenerateContacts(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
     if (pair->b->type == SLOTTYPE_TRAFFIC && (((CB3TrafficVehicle *)pair->b->obj)->m_flags & TRAFFICFLAG_SCRIPTED))
         canCrash = false;
     if (plain) {
@@ -1259,7 +1232,6 @@ check:
     BodyBodyResponse(w, *(CSlotContact *MATCH_VOLATILE *)&pair);
 }
 
-#include "vehicle/collisionhull.h"
 #include "audio/sfxplayer.h"
 // Tuning floats 0x1121F0 reads.
 extern float g_carCarRestitution;       // 0x003EBE3C 0.1: e of the two-body impulse

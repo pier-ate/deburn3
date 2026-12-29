@@ -15,7 +15,7 @@ struct CFeTextRecord
 {
     // The first three are only for CELLSTYLE_CAPTION: what stands behind the letters (CFeCaptionStyle in
     // cg1/render2d/sprites.cpp).
-    CVec4                 m_outlineColour;  // +0x00 in spite of the name the shadow's colour; the outline is always black
+    CVec4                 m_shadowColour;  // +0x00 in spite of the name the shadow's colour; the outline is always black
     CVec2                 m_shadowOffset;   // +0x10 in pixels
     CVec2                 m_outlineSize;    // +0x18 how far the outline stands off, in pixels
     CVec4                 m_colour;     // +0x20 of the letters

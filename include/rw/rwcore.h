@@ -60,6 +60,7 @@ RwCamera *RwCameraSetNearClipPlane(RwCamera *camera, RwReal nearClip);      // 0
 RwCamera *RwCameraSetFarClipPlane(RwCamera *camera, RwReal farClip);        // 0x001D9360
 RwCamera *RwCameraBeginUpdate(RwCamera *camera);                            // 0x001D9290
 RwCamera *RwCameraEndUpdate(RwCamera *camera);                              // 0x001D9280
+RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 flags);  // 0x001D9420 shows the finished picture
 }
 
 // Freeing them, and rasters that are a part of another: CGraphicsManager::FreeViewTargets and SetView (render/viewsetup.cpp).

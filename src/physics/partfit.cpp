@@ -46,15 +46,14 @@ inline float UnplacedConstants381(float r) { return r * krPartRefitValue03 + r *
 void PartProbeExtents(const SPartMesh *mesh, SCarPartFx *probe, float *out)
 {
     CVec4 frontPlusLow, frontPlusHigh, frontMinusLow, frontMinusHigh, rearPlusLow, rearPlusHigh, rearMinusLow, rearMinusHigh;
-    const SPartMeshVerts *points = (const SPartMeshVerts *)mesh;
-    probe->FindPointNearestTo(&g_partProbeT[0], mesh, points->verts, BONE_NONE, &frontPlusLow);
-    probe->FindPointNearestTo(&g_partProbeT[1], mesh, points->verts, BONE_NONE, &frontPlusHigh);
-    probe->FindPointNearestTo(&g_partProbeT[2], mesh, points->verts, BONE_NONE, &frontMinusLow);
-    probe->FindPointNearestTo(&g_partProbeT[3], mesh, points->verts, BONE_NONE, &frontMinusHigh);
-    probe->FindPointNearestTo(&g_partProbeT[4], mesh, points->verts, BONE_NONE, &rearPlusLow);
-    probe->FindPointNearestTo(&g_partProbeT[5], mesh, points->verts, BONE_NONE, &rearPlusHigh);
-    probe->FindPointNearestTo(&g_partProbeTZero, mesh, points->verts, BONE_NONE, &rearMinusLow);
-    probe->FindPointNearestTo(&g_partProbeT[6], mesh, points->verts, BONE_NONE, &rearMinusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[0], mesh, mesh->verts, BONE_NONE, &frontPlusLow);
+    probe->FindPointNearestTo(&g_partProbeT[1], mesh, mesh->verts, BONE_NONE, &frontPlusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[2], mesh, mesh->verts, BONE_NONE, &frontMinusLow);
+    probe->FindPointNearestTo(&g_partProbeT[3], mesh, mesh->verts, BONE_NONE, &frontMinusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[4], mesh, mesh->verts, BONE_NONE, &rearPlusLow);
+    probe->FindPointNearestTo(&g_partProbeT[5], mesh, mesh->verts, BONE_NONE, &rearPlusHigh);
+    probe->FindPointNearestTo(&g_partProbeTZero, mesh, mesh->verts, BONE_NONE, &rearMinusLow);
+    probe->FindPointNearestTo(&g_partProbeT[6], mesh, mesh->verts, BONE_NONE, &rearMinusHigh);
     out[0] = frontPlusHigh.y - frontPlusLow.y;
     out[1] = rearPlusHigh.y - rearPlusLow.y;
     out[2] = frontMinusHigh.y - frontMinusLow.y;

@@ -32,13 +32,13 @@ bool CB3SoundScrape::Reset()
     ReleaseVoice(voiceB);
     idA = -1;
     idB = -1;
-    levelA = 0.0f;
-    levelB = 0.0f;
+    m_value = 0.0f;
+    m_volume = 0.0f;
     if (!soundA)
         soundA = FindBankSound(g_ambientBank, &kCarScrapeLowSound, 0);
     if (!soundB)
         soundB = FindBankSound(g_ambientBank, &kCarScrapeHighSound, 0);
-    time = 0.0f;
+    m_fade = 0.0f;
     return true;
 }
 

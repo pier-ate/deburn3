@@ -1755,7 +1755,7 @@ render state 0x7F), `frameSteps` simulation steps (input poll, the task's Update
 FrameService (sound, the player flows' Tick with `frameDt`), `CFrameTimer::Update` 0x1B58E0 (the next frame's step
 count), then RenderCurrent (the task's Render: CB3OnePlayerStage::Render 0x1A6A0 sets the RenderWare camera from its
 target's placement (CViewCamera::Update 0x1C8A60), draws the world through CB3World::BeginFrame / EntityMgr_Prepare,
-the HUD) and the tail (the 2D pass, front-end sprites, EA Trax panel, `RwCameraSetup` = the Swap). Everything a frame
+the HUD) and the tail (the 2D pass, front-end sprites, EA Trax panel, `RwCameraShowRaster` = the Swap). Everything a frame
 draws is read from state the steps left: the camera target (`CViewTarget`: fov +0x10, `CQuatPos` placement +0x20 =
 quaternion + position), each race car's placement matrix (g_world's cars, +0x12B7A8 / count +0x12B79C, matrix at
 car+0x10 with the position at +0x40, an alternate at +0x1930 while +0x19AB: DrawModel 0x18DE00 / DrawModelAtLod
@@ -1773,7 +1773,7 @@ own frames; the port presents frames drawn for the display's times in their plac
   the 30 Hz mode, more when the game's own timer catches up with a late host; on the present clock.
 - Then, before the game's own render, it draws the period's frames through port/src/game/gameobj.cpp's
   `PortRenderOnlyFrame` (a partial override adding a function: RenderCurrent + the Update tail ending in
-  RwCameraSetup), one per present time t in the period, each with the live objects set to S_n-1 + alpha (S_n -
+  RwCameraShowRaster), one per present time t in the period, each with the live objects set to S_n-1 + alpha (S_n -
   S_n-1), alpha = (t - start) / period: rotation by normalised quaternion lerp (matrices: rows to a quaternion and
   back, row lengths and position linearly), field of view and world clock linearly. After each, the live objects get
   S_n back. One period of latency, the usual price of interpolation. A cut (a camera change: other target, a jump

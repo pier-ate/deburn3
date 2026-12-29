@@ -130,6 +130,8 @@ struct CFxRecord
 #include "vehicle/driverkind.h"
 
 struct SFxEnt;
+// The car (CVehicle, vehicle/vehiclesim.h; for traffic CB3TrafficVehicle) with only the members that the crash effects read, at
+// the same offsets. Which of them exist depends on the kind of car.
 struct SFxCar                                   // the car an effects object follows
 {
     char    pad000[0x70];

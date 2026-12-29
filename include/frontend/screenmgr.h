@@ -69,7 +69,7 @@ public:
     bool             m_canAccept;       // +0x21 .. of the accept buttons
     char             m_pad22[2];
     int              m_state;           // +0x24 EState
-    float            m_shownTime;       // +0x28 how long the board has been up; it leaves by itself after 115 s
+    float            m_shownTime;       // +0x28 the time since every player has finished; after 115 s the board leaves by itself
     float            m_countdown;       // +0x2C the seconds left in STATE_COUNTDOWN
     unsigned short  *m_countdownText;   // +0x30 128 characters
     // +0x34: padding
@@ -242,7 +242,8 @@ public:
 };
 
 // size <= 0x8
-// A message screen: a text with button prompts.
+// Asks whether to go on although progress that is not saved will be lost, titled EXTRAS; YES ends the program, NO goes to the film
+// menu (flow/yesno.cpp). No code is known that opens it.
 class CB3NFSConfirmPage : public CScreen
 {
 public:
@@ -357,7 +358,7 @@ public:
     };
 
     int   m_state;                      // +0x04
-    float m_stateTime;                  // +0x08 seconds since the step began
+    float m_stateTime;                  // +0x08 seconds saving, STATE_SAVED_HOLD included; in the online menus also of the question and of "saved"
     unsigned short *m_text;             // +0x0C 0x100 characters
 };
 typedef char CheckSize_CB3AutoSavePage[sizeof(CB3AutoSavePage) == 0x10 ? 1 : -1];
@@ -535,7 +536,7 @@ public:
         const unsigned short *text;     // +0x0
         bool locked;                    // +0x4 can't be picked
         char pad5[3];
-    } m_items[101];                     // +0x10 (entry 0 is the optional "any" row)
+    } m_items[101];                     // +0x10 (entry 0 is the "random" row, if there is one)
     const unsigned short *m_texts[101]; // +0x338 the same texts
 };
 typedef char CheckSize_CB3CrashJunctionSelectPage[sizeof(CB3CrashJunctionSelectPage) == 0x4cc ? 1 : -1];
@@ -548,14 +549,6 @@ public:
     void Update();
     void Release();
 
-    // A film in the menu.
-    struct Item                         // 8 bytes
-    {
-        int  textId;                    // +0x0
-        bool locked;                    // +0x4 can't be picked
-        char pad5[3];
-    };
-
     // The menu: the film of each class of cars, of all race events and all crash events complete, and the credits.
     enum { ENTRY_COMPACT, ENTRY_MUSCLE, ENTRY_COUPE, ENTRY_SPORTS, ENTRY_SUPER, ENTRY_RACE_EVENTS, ENTRY_CRASH_EVENTS,
            ENTRY_CREDITS };
@@ -563,7 +556,7 @@ public:
     int        m_pad04;
     int        m_result;                // +0x08 the picked entry
     CFeListPos m_list;                  // +0x0C
-    Item       m_items[9];              // +0x10
+    CMenuItem  m_items[9];              // +0x10 eight are used
 };
 
 // size <= 0x9d0
@@ -592,7 +585,7 @@ public:
     CFeGridCell    m_gridCells[3][5];   // +0x878
     struct CFeSprite *m_rowSprites[3];  // +0x92C the rows' backgrounds
     int  m_song;                        // +0x938 (cleared on entry; the song previewed)
-    int  m_soundtrack;                  // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
+    int  m_soundtrack;                  // +0x93C number of the soundtrack shown (CMusicPlayer::m_soundtrackIndex): 0 the game's songs, then the console's own
     int  m_940;                         // +0x940 written, never read
     char m_pad944[4];
     CMusicEntry  m_entry;               // +0x948 the selected song; its flags change with SetSongChoice
@@ -662,8 +655,8 @@ typedef char CheckLayout_CB3MyBurnoutPage[sizeof(CB3MyBurnoutPage) == 0x850 && o
 struct CPad;
 class CB3PausePage;
 void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
-void BuildVoiceRow(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
-void ToggleOnlinePresence(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
+void BuildVoiceRow(CB3PausePage *screen);   // 0x86D90 (screen=EAX): the text of ONLINEROW_VOICE, which names the next mode
+void ToggleOnlinePresence(CB3PausePage *screen);   // 0x86E70 (screen=EAX): appear offline or online again, and the row's text
 
 // The pause menu. Its rows depend on the event; in an online game it has a fixed set, with the voice mode, the friends and
 // "appear offline".
@@ -714,8 +707,8 @@ public:
     bool        m_canEndSession;        // +0x61 the last row ends the session (it asks question 4)
     bool        m_left;                 // +0x62 the player goes to a settings screen and comes back
     char        m_pad63;
-    int         m_voiceMode;            // +0x64
-    bool        m_headset;              // +0x68
+    int         m_voiceMode;            // +0x64 what the voice row was last built for: the mode
+    bool        m_headset;              // +0x68 .. and whether there was a headset
 };
 typedef char CheckSize_CB3PausePage[sizeof(CB3PausePage) == 0x6C ? 1 : -1];
 
@@ -765,7 +758,7 @@ public:
     };
 
     int             m_state;            // +0x04
-    int             m_slot;             // +0x08 the chosen save slot (0-2; -1 at the start)
+    int             m_slot;             // +0x08 the used slot (0-2) that STATE_ASK_OVERWRITE is about; -1 at the start
     unsigned short *m_text;             // +0x0C buffer for a message (0x100 characters)
     unsigned short *m_rows[3];          // +0x10 (0x12 characters each)
     int             m_oldAutosave;      // +0x1C g_options.autosave before the save
@@ -776,7 +769,8 @@ typedef char CheckSize_ProfileCreateNewPage[sizeof(CB3MyBurnoutProfileCreateNewP
 typedef char CheckSize_CB3GenericVSelectPage[sizeof(CB3GenericVSelectPage) == 0xA4 ? 1 : -1];
 
 // size <= 0x10
-// Plays a film that an event has opened, or one of the trophies' films from the rewards, with a title (g_screenMgr+0x37E4).
+// Plays a film that an event has opened, one of the trophies' films from the rewards or a film of EXTRAS, with a title
+// (g_screenMgr+0x37E4).
 // The films at the start of the game and the training films are CB3PlayVideoPage's.
 class CB3MoviePage : public CScreen
 {
@@ -804,11 +798,11 @@ public:
 
     enum { PHASE_LOAD = 0, PHASE_SHOW = 1, PHASE_PLAY = 2, PHASE_ENDED = 3, PHASE_SKIPPED = 4 };
     int   m_phase;                    // +0x04
-    float m_fadeTime;                   // +0x08 the fade time of the kind of movie
-    bool  m_streamReady;                // +0x0C
-    bool  m_movieReady;                 // +0x0D
-    bool  m_skippable;                  // +0x0E
-    bool  m_keepMusic;                  // +0x0F
+    float m_fadeTime;                   // +0x08 the second of the film from which the picture darkens, about its end; -1 = never (the credits)
+    bool  m_streamReady;                // +0x0C the film's file is open
+    bool  m_movieReady;                 // +0x0D the film's sound is open
+    bool  m_skippable;                  // +0x0E a button may end the film
+    bool  m_keepMusic;                  // +0x0F the credits: the music plays on, and their end ends the film too
 };
 typedef char CheckSize_CB3MoviePage[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 
@@ -848,7 +842,7 @@ public:
     // Which value a row of the menu changes.
     enum ERow { ROW_REGION, ROW_TRACK, ROW_CRASH_EVENT, ROW_OPPONENTS };
 
-    // The values of m_state.
+    // The values of m_state. No code sets STATE_SCROLL.
     enum EState { STATE_MENU, STATE_SCROLL };
 
     // The result, read by the flow state that opened the screen.
@@ -999,7 +993,7 @@ public:
 typedef char CheckSize_CB3MyBurnoutRewardsCarPage[sizeof(CB3MyBurnoutRewardsCarPage) == 0x18 ? 1 : -1];
 
 // size <= 0x70
-// Two pages with a menu of three rows each: first what the records are of, then which of them.
+// Two pages with a menu of three rows each: first what the records are of, then the region.
 class CB3RecordsSelectPage : public CScreen
 {
 public:
@@ -1016,7 +1010,7 @@ public:
     char       m_pad28[0x64 - 0x28];
     int        m_page;                  // +0x64 the page that is shown (0 = first choice, 1 = second)
     int        m_openRow;               // +0x68 the row a page opens with
-    int        m_firstChoice;           // +0x6C
+    int        m_firstChoice;           // +0x6C m_choiceA as it was picked: the second page's title, and the row to go back to
 };
 typedef char CheckSize_CB3RecordsSelectPage[sizeof(CB3RecordsSelectPage) == 0x70 ? 1 : -1];
 
@@ -1104,7 +1098,7 @@ public:
     COption    m_body2;                 // +0x30
     int        m_rows[3];               // +0x44 what each row does (ShowRowValue switches on it)
     int        m_mode;                  // +0x50
-    bool       m_leaving;               // +0x54 set while the screen is being left
+    bool       m_accepted;               // +0x54 left with A or B, not with START (Release)
 };
 typedef char CheckSize_CB3MyBurnoutSettingsAudioPage[sizeof(CB3MyBurnoutSettingsAudioPage) == 0x58 ? 1 : -1];
 
@@ -1212,7 +1206,7 @@ public:
     enum { PHASE_CHOOSING = 0, PHASE_VIEWING = 1 };
 
     int  m_group;                       // +0x04 the selected group of goals 0..3, and the number of its movie
-    int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
+    int  m_phase;                       // +0x08 PHASE_; no code sets PHASE_VIEWING
     bool m_allMet;                      // +0x0C every goal of the selected group is done
 };
 typedef char CheckSize_CB3MyBurnoutRewardsTrophiesPage[sizeof(CB3MyBurnoutRewardsTrophiesPage) == 0x10 ? 1 : -1];
@@ -1403,8 +1397,8 @@ public:
     void Update();
     void Release();
     bool Show();                        // 0x7EB60 (this on the stack, ret 4; returns true)
-    void OnKeyboardDone();                  // 0x7EE90 (this unused; result 0x1B)
-    void OnKeyboardCancel();                  // 0x7EF80 (this unused; result 0x1A; plays a sound)
+    void OnKeyboardDone();                  // 0x7EE90 (this unused): answers RESULT_KEYBOARD_DONE
+    void OnKeyboardCancel();                  // 0x7EF80 (this unused): answers RESULT_KEYBOARD_LEFT
 private:
 };
 
@@ -1468,7 +1462,7 @@ public:
 typedef char CheckSize_ProfileLoadPage[sizeof(CB3MyBurnoutProfileLoadPage) == 0xC ? 1 : -1];
 
 // size <= 0x54
-// What kind of online game to look for: the kind of race, how far the others' rank may be, and the language. The list of the
+// What kind of online game to look for: the game mode, how far the others' rank may be, and the language. The list of the
 // games found is CB3OnlineOptimatchMenuPage.
 class CB3OnlineOptimatchOptionsPage : public CScreen
 {
@@ -1551,10 +1545,10 @@ public:
     int  m_region;                          // +0x08
     int  m_mapState;                          // +0x0C the map's state in the last frame (m_satNav.m_viewState)
     bool m_mapPrepared;                          // +0x10 (cleared by Release)
-    char m_regionMenuShown;                          // +0x11
-    bool m_textBlank;                          // +0x12
+    char m_regionMenuShown;                          // +0x11 the list of regions beside the globe has been set up
+    bool m_textBlank;                          // +0x12 title and help are empty while the picture moves
     char m_pad13;                          // +0x13
-    short m_listPos;                         // +0x14 the page's selection (m_region as a short)
+    short m_listPos;                         // +0x14 the selected row of the list of regions (m_region as a short)
     short m_listCount;                         // +0x16 number of items (3)
     // An entry of the menu of the regions.
     struct SItem {
@@ -1579,7 +1573,7 @@ public:
     void UpdateScroll();                  // 0x85DB0 (this ESI)
 
     enum { ROW_PARTY_TYPE, ROW_PLAYERS, ROW_ROUNDS, ROW_LOCK_CAR_TYPE, ROW_RANDOM_JUNCTIONS, NUM_ROWS };
-    enum { STATE_MENU, STATE_SCROLL };  // m_state
+    enum { STATE_MENU, STATE_SCROLL };  // m_state; no code sets STATE_SCROLL
 
     // The result, read by the flow state (flow/partycrash.cpp) when the screen is left.
     int            m_coop;              // +0x04 1: in pairs, 0: everyone alone
@@ -1597,10 +1591,10 @@ public:
     unsigned short m_coopPlayersText[3][3];     // +0x80 the players' numbers of the co-op game, as text
     unsigned short *m_coopPlayersTexts[3];      // +0x94
     int            m_typeChoice;        // +0xA0 the chosen value of each row
-    int            m_lockChoice;        // +0xA4
-    int            m_playersChoice;     // +0xA8
-    int            m_roundsChoice;      // +0xAC
-    int            m_randomChoice;      // +0xB0
+    int            m_lockChoice;        // +0xA4 0 = yes
+    int            m_playersChoice;     // +0xA8 the number itself; in pairs an index into m_coopPlayersTexts
+    int            m_roundsChoice;      // +0xAC the number itself
+    int            m_randomChoice;      // +0xB0 0 = yes
     int            m_state;             // +0xB4
     bool           m_severalPads;       // +0xB8
 };
@@ -1630,12 +1624,13 @@ public:
 
     int  m_answer;                        // +0x04 the message box's last answer (PROFILEANSWER_LOAD, PROFILEANSWER_NEW)
     int  m_message;                      // +0x08 the message shown: 0 / 1 searching, 2 the result, 3 too little space, 4 start the dashboard?
-    int  m_saveCount;                   // +0x0C saves found on the selected unit (set by Show)
+    int  m_saveCount;                   // +0x0C saves counted by Show, before the search; no reader found
 };
 typedef char CheckSize_CB3BootMemoryCardPage[sizeof(CB3BootMemoryCardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x6c8
-// The set-up of an event for two players on one console; like CB3SingleEventGameOptionsPage, with another choice of tracks.
+// The set-up of an event for two players on one console; like CB3SingleEventGameOptionsPage, but without the
+// point-to-point tracks. For the crash modes the menu flow opens CB3CrashJunctionSelectPage instead (flow/twoplayer.cpp).
 class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
 {
 public:
@@ -1761,7 +1756,7 @@ public:
     ONLINE_SCREEN(CB3OnlineGameOptionsPage, 0x708)  m_onlineGameOptions;        // for setting a game up or changing it in the lobby
     CB3OnlineWaitPage  m_onlineWait;
     CB3OnlineWaitingForPlayersPage  m_onlineWaitingForPlayers;
-    ONLINE_SCREEN(CB3OnlineCrashResultsPage, 0x50)  m_onlineCrashResults;       // the score table during an online crash game
+    ONLINE_SCREEN(CB3OnlineCrashResultsPage, 0x50)  m_onlineCrashResults;       // the results of an online crash game; no code is known that opens it
     CB3OnlineUploadResultsPage  m_onlineUploadResults;
     ONLINE_SCREEN(CB3OnlinePlayerStatsPage, 0xC20)  m_onlinePlayerStats;
     ONLINE_SCREEN(CB3OnlineSelectTrackPage, 0x660)  m_onlineSelectTrack;

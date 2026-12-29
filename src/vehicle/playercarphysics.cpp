@@ -283,12 +283,12 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #define g_onlineCompCrash IN_OBJECT(g_game, 0x2ded0, char (*)[])          // 0x004D5070 (app/racetask.h)
 
 // FUNCTION: 0x0011a7b0
-// One gear up. A CGearboxGears is the gear part of a CGearbox: the names suggest a list, but nothing else uses it.
+// One gear up.
 // Must stay `extern inline`: it changes the code of the callers.
-extern inline void CGearboxGears::Next()
+extern inline void CGearbox::ShiftUp()
 {
-    if (m_index >= 0 && m_index < m_count) {
-        m_index++;
+    if (m_gear >= 0 && m_gear < m_count) {
+        m_gear++;
         m_shifting = 1;
         m_shiftTime = kPoint35;
     }
@@ -296,10 +296,10 @@ extern inline void CGearboxGears::Next()
 
 // FUNCTION: 0x0011a7e0
 // One gear down.
-extern inline void CGearboxGears::Prev()
+extern inline void CGearbox::ShiftDown()
 {
-    if (m_index >= 2) {
-        m_index--;
+    if (m_gear >= 2) {
+        m_gear--;
         m_shifting = 1;
         m_shiftTime = kPoint35;
     }
@@ -2097,14 +2097,14 @@ haveLock:
         if (c->m_gearbox.m_manual != 0) {
             if (c->m_buttons & CARBUTTON_SHIFT_UP) {
                 if (c->m_gearbox.m_shiftUpHeld == 0) {
-                    ((CGearboxGears *)&c->m_gearbox)->Next();
+                    c->m_gearbox.ShiftUp();
                     c->m_gearbox.m_shiftUpHeld = 1;
                 }
             } else
                 c->m_gearbox.m_shiftUpHeld = 0;
             if (c->m_buttons & CARBUTTON_SHIFT_DOWN) {
                 if (c->m_gearbox.m_shiftDownHeld == 0) {
-                    ((CGearboxGears *)&c->m_gearbox)->Prev();
+                    c->m_gearbox.ShiftDown();
                     c->m_gearbox.m_shiftDownHeld = 1;
                 }
             } else

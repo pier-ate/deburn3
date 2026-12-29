@@ -381,7 +381,8 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
     }
     // slot 1, at the right end: select and its like
     unsigned __int64 flags = m_prompts;
-    if (flags & 0x1C00020681CULL) {
+    if (flags & (HINT_SELECT | HINT_CONFIRM | HINT_CONTINUE | HINT_YES | HINT_OK | HINT_RETRY | HINT_CONTINUE_TO_LOBBY |
+                 HINT_CREATE_GAME | HINT_NEXT_ROUND | HINT_OPTIMATCH)) {
         if (flags & HINT_SELECT)
             stringId = 0x13F;
         else if (flags & HINT_CONFIRM)
@@ -396,11 +397,11 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
             stringId = TEXT_BOX_RETRY;
         else if (flags & HINT_CONTINUE_TO_LOBBY)
             stringId = TEXT_CONTINUE_TO_LOBBY;
-        else if (flags & 0x4000000000ULL)
+        else if (flags & HINT_CREATE_GAME)
             stringId = 0xC3D;           // "Create Game"
-        else if (flags & 0x8000000000ULL)
+        else if (flags & HINT_NEXT_ROUND)
             stringId = 0xBF6;           // "Next Round"
-        else if (flags & 0x10000000000ULL)
+        else if (flags & HINT_OPTIMATCH)
             stringId = 0xC4D;           // "OptiMatch"
         PromptsAddHint(this,stringId, 1, -1.0f);
     }
@@ -424,7 +425,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         CreateTalkPrompt(1);
     if (m_prompts & HINT_SWITCH_TEAMS)
         BuildSwitchTeamsPrompt(this);
-    if (m_prompts & 0x2000000000ULL)
+    if (m_prompts & HINT_CHAT)
         BuildChatPrompt(this);
     if (m_prompts & HINT_NEXT_SOUNDTRACK)
         BuildNextSoundtrackPrompt(this);
@@ -435,26 +436,26 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         stringId = 0x143;
         PromptsAddHint(this,stringId, 3, -1.0f);
     }
-    if (m_prompts & 0x1000000040ULL) {
+    if (m_prompts & (HINT_FRIENDS | HINT_OPTIONS)) {
         if (m_prompts & HINT_FRIENDS)
             stringId = 0x13;
-        else if (m_prompts & 0x1000000000ULL)
+        else if (m_prompts & HINT_OPTIONS)
             stringId = 0xBF0;           // "Options"
         PromptsAddHint(this,stringId, 4, -1.0f);
     }
     if (m_prompts & HINT_DELETE)
         PromptsAddHint(this,0x411, 4, -1.0f);
     if (m_prompts & HINT_CHANGE)
-        PromptsFlagBox(this, TEXT_PROMPT_CHANGE,(m_prompts & 0x80000000) != 0);
-    if (m_prompts & 0x80000000)
+        PromptsFlagBox(this, TEXT_PROMPT_CHANGE,(m_prompts & HINT_CHANGE_NAMES) != 0);
+    if (m_prompts & HINT_CHANGE_NAMES)
         PromptsAddHint(this,0x9CF, 7, -1.0f);       // "Change Names"
-    if (m_prompts & 0x100000000ULL)
+    if (m_prompts & HINT_APPEAR_OFFLINE)
         PromptsAddHint(this,0x28, 9, -1.0f);        // "Appear Offline"
-    if (m_prompts & 0x200000000ULL)
+    if (m_prompts & HINT_APPEAR_ONLINE)
         PromptsAddHint(this,0x29, 9, -1.0f);        // "Appear Online"
-    if (m_prompts & 0x400000000ULL)
+    if (m_prompts & HINT_SEARCH)
         PromptsAddHint(this,0x20, 10, -1.0f);       // "Search"
-    if (m_prompts & 0x800000000ULL)
+    if (m_prompts & HINT_DRIVER_DETAILS)
         PromptsAddHint(this,0xBE2, 9, -1.0f);       // "Driver Details"
     // what is there already makes no sound
     m_messageCued = g_buddyClient.HasMessages() ? true : false;
@@ -605,7 +606,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
 }
 
 // FUNCTION: 0x000d5180 ?UpdateFrame@CB3PromptsComponent@@UAEXH@Z
-// Per frame: when the bar shows "Friends" or "Options" (0x1000000000), a game invitation, a friend request or a
+// Per frame: when the bar shows "Friends" or "Options", a game invitation, a friend request or a
 // message (in this order) lights the notification icon and plays the alert once per kind; for messages again after there
 // were none. Then the bar slides in, or out while the screen closes or with m_hidden, over 0.4 s: every text on the bottom
 // row (y >= 416), its button, the direction pad and the icon follow.
@@ -616,7 +617,7 @@ void CB3PromptsComponent::UpdateFrame(int arg)
     bool lit = false;
     int icon;
     unsigned __int64 shown = m_prompts;
-    if ((shown & HINT_FRIENDS) || (shown & 0x1000000000ui64)) {
+    if ((shown & HINT_FRIENDS) || (shown & HINT_OPTIONS)) {
         if (g_buddyClient.HasGameInvites()) {
             if (!m_inviteCued) {
                 PromptsNotifyCue();

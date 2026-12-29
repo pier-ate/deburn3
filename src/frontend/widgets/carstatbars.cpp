@@ -114,7 +114,7 @@ void CB3CarStatsComponent::Init()
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
-static __forceinline CGt2dFrame *CursorAddChild(CGt2dFrame *parent)
+static __forceinline CGt2dFrame *BarAddChild(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -144,7 +144,7 @@ static __forceinline CGt2dFrame *CursorAddChild(CGt2dFrame *parent)
 }
 
 // A node back at (0,0), size 1x1, white.
-static __forceinline void CursorResetNode(CGt2dFrame *n)
+static __forceinline void BarResetNode(CGt2dFrame *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -157,7 +157,7 @@ static __forceinline void CursorResetNode(CGt2dFrame *n)
 }
 
 // CTexDict::Find (0x2DDF0), inline.
-static __forceinline CTexture *CursorFindTexture(CTexDict *dict, const char *name)
+static __forceinline CTexture *BarFindTexture(CTexDict *dict, const char *name)
 {
     for (int i = 0; i < dict->count; i++) {
         CTexture *t = dict->entries[i].tex;
@@ -168,7 +168,7 @@ static __forceinline CTexture *CursorFindTexture(CTexDict *dict, const char *nam
 }
 
 // CFeSpriteDef::SetupFontText (0x1C1B20), inline.
-static __forceinline void CursorSetupText(CFeSpriteDef *spr, CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+static __forceinline void BarSetupText(CFeSpriteDef *spr, CFont *font, const CVec2 *anchor, const CVec2 *pivot,
                                           const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw,
                                           float height)
 {
@@ -185,15 +185,15 @@ static __forceinline void CursorSetupText(CFeSpriteDef *spr, CFont *font, const 
     spr->draw = draw;
 }
 
-static __forceinline void CursorSetupTextAt(CFeSpriteDef *spr, CFont *font, const CVec2 &anchor, const CVec2 *pivot,
+static __forceinline void BarSetupTextAt(CFeSpriteDef *spr, CFont *font, const CVec2 &anchor, const CVec2 *pivot,
                                             const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw,
                                             float height)
 {
-    CursorSetupText(spr, font, &anchor, pivot, colour, text, draw, height);
+    BarSetupText(spr, font, &anchor, pivot, colour, text, draw, height);
 }
 
 // CFeSprite::SetImage (0x1C19A0), inline.
-static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
+static __forceinline void BarSetImage(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
                                          const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1)
 {
     CFeSprite *spr = (CFeSprite *)def;
@@ -228,7 +228,7 @@ static __forceinline void CursorSetupTextAt2(CFeSpriteDef *spr, CFont *font, con
 }
 
 // t + o, for the place of the first label. ONLY-MATCHING: volatile
-static __forceinline CVec2 CursorPlus(const CVec2 &t, const CVec2 &o)
+static __forceinline CVec2 BarPlus(const CVec2 &t, const CVec2 &o)
 {
     CVec2 r;
     r.x = *(MATCH_VOLATILE const float *)&o.x + t.x;
@@ -245,16 +245,16 @@ bool CB3CarStatsComponent::Open(bool showLocked)
     m_active = true;
     m_0B = false;
     CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
-    m_rootPos = (CFeSpriteDef *)CursorAddChild(root);
-    CursorResetNode((CGt2dFrame *)m_rootPos);
+    m_rootPos = (CFeSpriteDef *)BarAddChild(root);
+    BarResetNode((CGt2dFrame *)m_rootPos);
     m_showLocked = showLocked;
     for (int i = 0; i < 2; i++) {
         m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_rootPos, m_layer);
         m_darkArrows[i] = g_frontEndShared.m_spritePool.Alloc((int)m_rootPos, m_layer + 1);
         m_whiteArrows[i] = g_frontEndShared.m_spritePool.Alloc((int)m_rootPos, m_layer + 2);
     }
-    m_root = (CFeSpriteDef *)CursorAddChild(root);
-    CursorResetNode((CGt2dFrame *)m_root);
+    m_root = (CFeSpriteDef *)BarAddChild(root);
+    BarResetNode((CGt2dFrame *)m_root);
     m_root->pos = kCarStatRootPosition;
     m_root->size = kCarStatRootSize;
     g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
@@ -263,18 +263,18 @@ bool CB3CarStatsComponent::Open(bool showLocked)
     // ONLY-MATCHING: never runs. The compiler orders the operands of an inline expression differently the first time it
     // meets it; the game's code is that of the later times throughout. Both the text and the picture are needed here.
     if (0) {
-        CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, g_carStatPos[0] * kCarStatScale + kCarStatTextOffset,
+        BarSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, g_carStatPos[0] * kCarStatScale + kCarStatTextOffset,
                           &kCarStatTextPivot, &kCarStatArrowDark, g_textBank->strings[TEXT_TOP_SPEED],
                           (PFN_FeSpriteDraw)Draw2DTextA, krStatLabelSize);
         CVec2 size = kCarStatArrowSize * kCarStatScale;
         CVec2 anchor = g_carStatPos[0] * kCarStatScale + kCarStatArrowOffset;
-        CursorSetImage(m_darkArrows[0], &anchor, &kCarStatArrowPivot, &size, &kCarStatArrowDark, 0,
+        BarSetImage(m_darkArrows[0], &anchor, &kCarStatArrowPivot, &size, &kCarStatArrowDark, 0,
                        &kCarStatArrowUV0, &kCarStatArrowUV1);
     }
     CVec4 colour(g_frontEndShared.colour.v);
     {
         const unsigned short *text = g_textBank->strings[TEXT_TOP_SPEED];
-        CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carStatPos[0] * kCarStatScale, kCarStatTextOffset),
+        BarSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, BarPlus(g_carStatPos[0] * kCarStatScale, kCarStatTextOffset),
                           &kCarStatTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krStatLabelSize);
     }
     {
@@ -283,15 +283,15 @@ bool CB3CarStatsComponent::Open(bool showLocked)
                           &kCarStatTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krStatLabelSize);
     }
     for (int i = 0; i < 2; i++) {
-        CTexture *tex = CursorFindTexture(g_feTextures, "CarArrow");
+        CTexture *tex = BarFindTexture(g_feTextures, "CarArrow");
         CVec2 size = kCarStatArrowSize * kCarStatScale;
         CVec2 anchor = g_carStatPos[i] * kCarStatScale + kCarStatArrowOffset;
-        CursorSetImage(m_darkArrows[i], &anchor, &kCarStatArrowPivot, &size, &kCarStatArrowDark, tex,
+        BarSetImage(m_darkArrows[i], &anchor, &kCarStatArrowPivot, &size, &kCarStatArrowDark, tex,
                        &kCarStatArrowUV0, &kCarStatArrowUV1);
-        tex = CursorFindTexture(g_feTextures, "CarArrow");
+        tex = BarFindTexture(g_feTextures, "CarArrow");
         CVec2 sizeB = kCarStatArrowSize * kCarStatScale;
         CVec2 anchorB = g_carStatPos[i] * kCarStatScale + kCarStatArrowOffset;
-        CursorSetImage(m_whiteArrows[i], &anchorB, &kCarStatArrowPivot, &sizeB, &kCarStatArrowWhite, tex,
+        BarSetImage(m_whiteArrows[i], &anchorB, &kCarStatArrowPivot, &sizeB, &kCarStatArrowWhite, tex,
                        &kCarStatArrowUV0, &kCarStatArrowUV1);
     }
     m_wantHidden = false;

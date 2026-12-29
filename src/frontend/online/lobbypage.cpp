@@ -2080,7 +2080,7 @@ void CB3OnlineLobbyPage::UpdateHints()
         if ((m_state == STATE_MENU && !m_items[m_menuPos.pos].disabled) || m_state != STATE_MENU)
             mask = HINT_CHANGE | HINT_SELECT;
         if (m_state == STATE_PLAYERS) {
-            mask |= 0x1000000000ui64;   // "Options", for Y: ShowLobbyMenu
+            mask |= HINT_OPTIONS;       // for Y: ShowLobbyMenu
             if (lobby->GetLobbyStatus() == LOBBYREQ_DONE)
                 mask |= HINT_BACK;
         } else {
@@ -2222,7 +2222,7 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 void CB3OnlineLobbyPage::RebuildList()
 {
     SLobbyGameInfo info;
-    bool foundSelf = false;             // not this console's player: the one whose menu was opened (m_playerName) is still here
+    bool menuPlayerHere = false;        // the player whose menu was opened (m_playerName) is still here
     bool asked = false;
     g_netSession.m_lobby.GetGameInfo(&info);
     ScrollBack();
@@ -2253,7 +2253,7 @@ void CB3OnlineLobbyPage::RebuildList()
             notReady = true;
         }
         if (_stricmp(e->m_name, m_playerName) == 0)
-            foundSelf = true;
+            menuPlayerHere = true;
         int iconColour;     // of the car's picture
         if (info.m_mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {      // the team's colour
             if (e->m_redTeam) {
@@ -2294,7 +2294,7 @@ void CB3OnlineLobbyPage::RebuildList()
     int visible = Min(m_numRows - m_top, ONLINE_VISIBLE_ROWS);
     if (!(m_blueTeamHasPlayer && m_redTeamHasPlayer))
         m_allCarsAllowed = false;
-    if (!foundSelf)
+    if (!menuPlayerHere)
         m_playerName[0] = 0;
     // The voice icon of the own row, from the headset and the chosen voice mode.
     int slot = OnlineFreeSlot();

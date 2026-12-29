@@ -50,9 +50,9 @@ for which no matching version is available), and our build tool, not the linker,
 | No memory read through a cast and a number | 1,271 of 1,278 (99.4%) |
 | No bare number for a state, a `case` or a text | 1,138 of 1,278 (89.0%) |
 | No function with five or more names of one letter | 1,211 of 1,278 (94.7%) |
-| No matching diary in the comments | 1,275 of 1,278 (99.7%) |
-| **All of them** | **928 of 1,278 (72.6%)** |
-| **Read in full, with a recorded review** | **916 of 1,278 (71.6%)** |
+| No matching diary in the comments | 1,274 of 1,278 (99.6%) |
+| **All of them** | **927 of 1,278 (72.5%)** |
+| **Read in full, with a recorded review** | **1,210 of 1,278 (94.6%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

@@ -94,11 +94,11 @@ int CCollMesh::Query(const void *a, void *b)
     float tMax = 1.0f;
     int result = 0;
     do {    // left by `break`: the game returns the register that holds `result` when an axis misses
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.b.x, m_box.a.x))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.lower.x, m_box.upper.x))
         break;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.b.y, m_box.a.y))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.lower.y, m_box.upper.y))
         break;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.b.z, m_box.a.z))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.lower.z, m_box.upper.z))
         break;
     SKdChild root;
     root.index = 0;
@@ -189,9 +189,9 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     PFN_MeshHit cb = (PFN_MeshHit)cbArg;
     float tMin = 0.0f;
     float tMax = 1.0f;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, tree->m_box.b.x, tree->m_box.a.x)
-        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, tree->m_box.b.y, tree->m_box.a.y)
-        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, tree->m_box.lower.x, tree->m_box.upper.x)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, tree->m_box.lower.y, tree->m_box.upper.y)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, tree->m_box.lower.z, tree->m_box.upper.z))
         return;
     SKdChild root;
     root.index = 0;
@@ -293,9 +293,9 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     float u = s;
     smallLo.v = _mm_sub_ps(c.v, _mm_load1_ps(&u));
     smallHi = c + s;
-    if (!(hi.x >= mesh->m_box.b.x) || !(hi.y >= mesh->m_box.b.y) || !(hi.z >= mesh->m_box.b.z))
+    if (!(hi.x >= mesh->m_box.lower.x) || !(hi.y >= mesh->m_box.lower.y) || !(hi.z >= mesh->m_box.lower.z))
         return;
-    if (!(mesh->m_box.a.x >= lo.x) || !(mesh->m_box.a.y >= lo.y) || !(mesh->m_box.a.z >= lo.z))
+    if (!(mesh->m_box.upper.x >= lo.x) || !(mesh->m_box.upper.y >= lo.y) || !(mesh->m_box.upper.z >= lo.z))
         return;
     SKdChild root;
     root.index = 0;
@@ -305,9 +305,9 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
         root.kind = KDCHILD_NODE;
     SKdWalkEntry stack[64];
     stack[0].child = &root;
-    unsigned int flags = (smallLo.x > mesh->m_box.b.x ? 1 : 0) | (smallLo.y > mesh->m_box.b.y ? 4 : 0) |
-                         (smallLo.z > mesh->m_box.b.z ? 0x10 : 0) | (mesh->m_box.a.x > smallHi.x ? 2 : 0) |
-                         (mesh->m_box.a.y > smallHi.y ? 8 : 0) | (mesh->m_box.a.z > smallHi.z ? 0x20 : 0);
+    unsigned int flags = (smallLo.x > mesh->m_box.lower.x ? 1 : 0) | (smallLo.y > mesh->m_box.lower.y ? 4 : 0) |
+                         (smallLo.z > mesh->m_box.lower.z ? 0x10 : 0) | (mesh->m_box.upper.x > smallHi.x ? 2 : 0) |
+                         (mesh->m_box.upper.y > smallHi.y ? 8 : 0) | (mesh->m_box.upper.z > smallHi.z ? 0x20 : 0);
     stack[0].mask = flags;
     SKdWalkEntry *e = stack + 1;
     do {
@@ -362,7 +362,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
             if (mesh->m_quant)
                 WalkQuantMeshSphere(sphere, (const SQuantMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), cb, ctxArg);
             else
-                WalkMeshSphere((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CAabb *)sphere, cb, ctxArg);
+                WalkMeshSphere((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CVec4 *)sphere, cb, ctxArg);
             leafNo++;
             count--;
         } while (count != 0);
@@ -479,8 +479,8 @@ __declspec(noinline) bool __stdcall SlabClip(float *tMin, float *tMax, float p1,
 // FUNCTION: 0x001b0420
 bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere)
 {
-    CVec4 half = Vec4Sub(box->a, box->b) * 0.5f;
-    CVec4 centre = Vec4Add(box->b, half);
+    CVec4 half = Vec4Sub(box->upper, box->lower) * 0.5f;
+    CVec4 centre = Vec4Add(box->lower, half);
     CVec4 d = Vec4Sub(*sphere, centre);
     d = AbsVec4(d);
     d = Vec4Sub(d, half);
@@ -694,13 +694,13 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int vertexCount, int axis, float 
 int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
 {
     CVec4 tmp[15];
-    int n = ClipPolyAxis(out, tri, 3, 0, box->b.x, box->a.x);
+    int n = ClipPolyAxis(out, tri, 3, 0, box->lower.x, box->upper.x);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(tmp, out, n, 2, box->b.z, box->a.z);
+    n = ClipPolyAxis(tmp, out, n, 2, box->lower.z, box->upper.z);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(out, tmp, n, 1, box->b.y, box->a.y);
+    n = ClipPolyAxis(out, tmp, n, 1, box->lower.y, box->upper.y);
     if (n < 3)
         return 0;
     return n;
@@ -859,19 +859,19 @@ static __forceinline float LengthSqInl(const CVec4 &v)
 }
 
 // FUNCTION: 0x001b1050
-// Sphere (xyz centre, w radius = box->a) against the triangle (a, b, c): writes the triangle's normal to
+// Sphere (xyz centre, w radius) against the triangle (a, b, c): writes the triangle's normal to
 // out and returns whether the sphere touches it. (Ericson's TestSphereTriangle, with the nearest vertex
 // picked by comparing the squared distances and the three edge tests done on lane vectors.)
-bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
+bool TriangleSphereTest(const CVec4 *sphere, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
     CONV_STACK(c);          // none for out: it would change the callers (0x1073E0)
     CVec4 p, q, r;
-    p.v = _mm_sub_ps(c->v, box->a.v);
-    q.v = _mm_sub_ps(b->v, box->a.v);
-    r.v = _mm_sub_ps(a->v, box->a.v);
+    p.v = _mm_sub_ps(c->v, sphere->v);
+    q.v = _mm_sub_ps(b->v, sphere->v);
+    r.v = _mm_sub_ps(a->v, sphere->v);
     CVec4 n;
     n = TriangleNormal(c, b, a);
-    float rr = box->a.w * box->a.w;
+    float rr = sphere->w * sphere->w;
     out->v = n.v;
     float d = p.Dot(n);
     if (d * d > rr)
@@ -1111,11 +1111,11 @@ int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_Me
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
 // index below 0xFF makes it a quad (second triangle p2 p1 p3). Calls cb for every triangle that touches the sphere
-// (given as a CAabb: centre and radius are its first vector).
-int WalkMeshSphere(const SFloatMesh *mesh, const CAabb *sphere, PFN_MeshHit cb, void *user)
+// (xyz centre, w radius).
+int WalkMeshSphere(const SFloatMesh *mesh, const CVec4 *sphere, PFN_MeshHit cb, void *user)
 {
     int hit = 0;
-    const CAabb *bx = sphere;
+    const CVec4 *bx = sphere;
     const unsigned char *p = mesh->m_indices;
     const float *verts = mesh->m_verts;
     unsigned int stride = mesh->m_stride;
@@ -1181,8 +1181,8 @@ int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
     one.z = 1.0f;
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    CVec4 fromUpper = Vec4Sub(*sphere, box->a);         // box->a is the upper corner, box->b the lower
-    CVec4 fromLower = Vec4Sub(*sphere, box->b);
+    CVec4 fromUpper = Vec4Sub(*sphere, box->upper);         // box->a is the upper corner, box->b the lower
+    CVec4 fromLower = Vec4Sub(*sphere, box->lower);
     CVec4 upper[2], lower[2];
     upper[0].v = fromUpper.v;
     upper[1].v = fromUpper.v;
@@ -1502,7 +1502,7 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
             hit.c = DequantVertex(rec[3], mesh);
         }
         CVec4 n;
-        if (TriangleSphereTest((const CAabb *)sphere, &hit.a, &hit.b, &hit.c, &n)) {
+        if (TriangleSphereTest(sphere, &hit.a, &hit.b, &hit.c, &n)) {
             hit.indices = rec;
             hit.verts = verts;
             hit.triIndex = 0;

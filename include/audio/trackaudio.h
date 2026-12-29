@@ -41,6 +41,8 @@ struct CCollidingPair
     float        m_impulse;                   // +0x20 how hard the hit was
     CCollidingSlot *m_a;                   // +0x24
     CCollidingSlot *m_b;                   // +0x28
+    bool         m_hit;                 // +0x2C they touch
+    unsigned char m_racerContact;       // +0x2D between two racers: 1 a side swipe, 2 a shunt, else 0 (CSlotContact::pad2D)
 };
 #define g_propKinds IN_OBJECT(g_world, 0x128c7c, const unsigned char **)  // 0x0073767C
 

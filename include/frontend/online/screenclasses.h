@@ -11,22 +11,8 @@
 #include "frontend/online/signin.h"
 #include "frontend/online/connecting.h"
 #include "frontend/online/creategame.h"
-// These names are from a time when headers here had different row records of the same name. No header uses them now: the lines
-// have no effect.
-#define SOnlineCell  SOnlineCellE74
-#define SOnlineLabel SOnlineLabelE74
-#define SOnlineRow   SOnlineRowE74
 #include "frontend/online/gamebrowser.h"
-#undef SOnlineCell
-#undef SOnlineLabel
-#undef SOnlineRow
-#define SOnlineCell  SOnlineCellE7C
-#define SOnlineLabel SOnlineLabelE7C
-#define SOnlineRow   SOnlineRowE7C
 #include "frontend/online/joingame.h"
-#undef SOnlineCell
-#undef SOnlineLabel
-#undef SOnlineRow
 #include "frontend/online/rankingchoice.h"
 #include "frontend/online/gameoptions.h"
 #include "frontend/online/lobbypage.h"

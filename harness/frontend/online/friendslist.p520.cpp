@@ -8,12 +8,6 @@
 #include "gamemodes/modetext.h"
 #include "common/conv.h"
 #include "common/pin.h"
-class CBuddyList
-{
-public:
-    int GetPresence(const char *name, const char **presence);
-    int PlaysSameGame(const char *name, bool *joinable);
-};
 
 static void (*volatile g_p5Clob)();
 static volatile int g_p5Sink[16];
@@ -102,17 +96,17 @@ static const char *P5BuddyPresence(void *b) { g_p5Esc[0] = b; g_p5Clob(); return
 static int P5BuddyJoinable(void *b) { g_p5Esc[1] = b; g_p5Clob(); return g_p5Sink[12]; }
 PIN_FUNC(P5BuddyPresence);
 PIN_FUNC(P5BuddyJoinable);
-int CBuddyList::GetPresence(const char *name, const char **presence)
+int CBuddyClient::GetPresence(const char *name, const char **presence)
 {
-    BuddyRosterT *buddy = BuddyApiFind(*(BuddyApiRefT **)((char *)this + 0x118), name);
+    BuddyRosterT *buddy = BuddyApiFind(m_ref, name);
     if (buddy == 0)
         return 5;
     *presence = P5BuddyPresence(buddy);
     return 0;
 }
-int CBuddyList::PlaysSameGame(const char *name, bool *joinable)
+int CBuddyClient::PlaysSameGame(const char *name, bool *joinable)
 {
-    BuddyRosterT *buddy = BuddyApiFind(*(BuddyApiRefT **)((char *)this + 0x118), name);
+    BuddyRosterT *buddy = BuddyApiFind(m_ref, name);
     if (buddy == 0)
         return 5;
     *joinable = P5BuddyJoinable(buddy) != 0;

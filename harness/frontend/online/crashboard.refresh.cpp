@@ -130,7 +130,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 // COMDAT (i6o: 0x96FE0 saves the EAX pointer over the call, so its caller treats EAX as clobbered).
 extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
-    m_outlineColour = o.m_outlineColour;
+    m_shadowColour = o.m_shadowColour;
     m_shadowOffset = o.m_shadowOffset;
     m_outlineSize = o.m_outlineSize;
     m_colour = o.m_colour;

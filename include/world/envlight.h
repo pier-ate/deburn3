@@ -7,15 +7,15 @@
 #include "world/environment.h"
 
 // The 0xB0-byte block at the start of CEnvironment, copied from the loaded file by 0x188C00. A second view of its first members, only for that
-// copy: CEnvironment (world/environment.h) names what is known. v00 to f2C are its m_fog, v60 is m_lightColour, v70 m_sunColour.
+// copy: CEnvironment (world/environment.h) names what is known. fogColour to f2C are its m_fog.
 struct CEnvHeader
 {
-    CVec4 v00;
-    float f10, f14, f18, f1C, f20, f24, f28, f2C;
+    CVec4 fogColour;
+    float fogEnd, fogRange, f18, sunKeyValue, flareAlpha, f24, f28, f2C;
     CVec4 v30;
     float f40, f44, f48, f4C, f50, f54, f58, f5C;
-    CVec4 v60;
-    CVec4 v70;
+    CVec4 lightColour;
+    CVec4 sunColour;
     CVec4 sunDir;
     float flareSize, f94, skyBackdropTex, skyViewTex, skyCubeTex, flareTex, fA8, fAC;
 

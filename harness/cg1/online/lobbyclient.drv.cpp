@@ -260,7 +260,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     r += c->DisconnectFromServer();
     r += c->AbortRequest();
     r += c->GetAddressText(buf);
-    r += c->GetRequestStatus2(a, b);
+    r += c->GetLobbyStatusAgain(a, b);
     if (c->IsLoggedIn()) r++;
     r += c->GetGameID();
     c->StartGame();

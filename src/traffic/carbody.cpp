@@ -493,13 +493,13 @@ extern CVec4F g_boxClipMax;           // 0x0040A5F0 .data (-1000, -1000, -1000, 
 static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, const CAabb *box)
 {
     CVec4 tmp[15];
-    int n = ClipPolyAxis(out, tri, 3, 0, box->b.x, box->a.x);
+    int n = ClipPolyAxis(out, tri, 3, 0, box->lower.x, box->upper.x);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(tmp, out, n, 2, box->b.z, box->a.z);
+    n = ClipPolyAxis(tmp, out, n, 2, box->lower.z, box->upper.z);
     if (n < 3)
         return 0;
-    n = ClipPolyAxis(out, tmp, n, 1, box->b.y, box->a.y);
+    n = ClipPolyAxis(out, tmp, n, 1, box->lower.y, box->upper.y);
     if (n < 3)
         return 0;
     return n;
@@ -580,9 +580,9 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     CVec4 &lp = c;
     lp = TransformPoint(*(const CMatrix *)invp, sumP);
     float dx, ax, dy, ay, dz, az;
-    if (dir.x >= 0.0f) { dx = lp.x - box->b.x; ax = dir.x; } else { dx = box->a.x - lp.x; ax = 0.0f - dir.x; }
-    if (dir.y >= 0.0f) { dy = lp.y - box->b.y; ay = dir.y; } else { dy = box->a.y - lp.y; ay = 0.0f - dir.y; }
-    if (dir.z >= 0.0f) { dz = lp.z - box->b.z; az = dir.z; } else { dz = box->a.z - lp.z; az = 0.0f - dir.z; }
+    if (dir.x >= 0.0f) { dx = lp.x - box->lower.x; ax = dir.x; } else { dx = box->upper.x - lp.x; ax = 0.0f - dir.x; }
+    if (dir.y >= 0.0f) { dy = lp.y - box->lower.y; ay = dir.y; } else { dy = box->upper.y - lp.y; ay = 0.0f - dir.y; }
+    if (dir.z >= 0.0f) { dz = lp.z - box->lower.z; az = dir.z; } else { dz = box->upper.z - lp.z; az = 0.0f - dir.z; }
     float t;
     if (ay * dx < dy * ax) {
         if (az * dx < dz * ax)

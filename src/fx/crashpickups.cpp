@@ -143,8 +143,8 @@ void CB3CrashPickup::Update(float time)
             if (krPickupTestRange > dist) {
                 CMatrix *cm = car->m_matrix;
                 CAabb box;
-                box.a.v = car->m_boxMax.v;
-                box.b.v = car->m_boxMin.v;
+                box.upper.v = car->m_boxMax.v;
+                box.lower.v = car->m_boxMin.v;
                 CMatrix mat;
                 const CVec4 *src = cm->row;
                 mat.row[0].v = src[0].v;
@@ -302,10 +302,10 @@ struct SModelFxVert                     // 0x20 bytes
     int   pad1;
 };
 
-// FUNCTION: 0x0017cbb0 ?Update@CPickupMarker@@QAEXH@Z
+// FUNCTION: 0x0017cbb0 ?Draw@CPickupMarker@@QAEXH@Z
 // Draws the image as two triangles: 1.4 m up and down from the object's position, and 1.4 m to each side along row 0 of the
 // player's camera, which points to its left. The matrix must be assigned, not initialised, and its row taken by reference.
-void CPickupMarker::Update(int player)
+void CPickupMarker::Draw(int player)
 {
     if (m_taken || !m_rec)
         return;

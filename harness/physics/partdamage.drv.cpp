@@ -201,7 +201,7 @@ static __declspec(noinline) void CallSpawn(SCarPartFx *fx, CVec4 *pa, CVec4 *pb,
     ImpactVehicleDeform((SCarDamage *)fx, 12, fx, (CCarView *)pa, (SCarDefinition *)pb, g_sinkP, n, 1, pa, pb, t, 1);
 }
 // 0x12eb75 (in 0x12e4d0): esi = hull, push 0x5a8120 (source vertices), push edi (probe)
-static __declspec(noinline) void CallRefit(SPartRefitHull *hull, SCarPartFx *pr)
+static __declspec(noinline) void CallRefit(SPartMesh *hull, SCarPartFx *pr)
 {
     PartMeshRefit(pr, hull, g_meshVerts);
 }
@@ -214,7 +214,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SCarPartFx *fx, int id, int p
     CallAxisAngle();
     CallBox();
     CallSpawn(fx, pa, pb, t, n);
-    CallRefit((SPartRefitHull *)pc, fx);
+    CallRefit((SPartMesh *)pc, fx);
     fx->DeformRoof(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k
     CallGetBox(fx, part);
     g_sinkV.x = fx->GetBonnetFold(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a

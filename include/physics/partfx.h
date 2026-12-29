@@ -65,11 +65,13 @@ CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *o
 CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b);
 
 // 0x1309F0 / 0x130B40 / 0x130700: closest-point queries on the mesh of a car's hull.
+// The car's CHull (vehicle/collisionhull.h) with its triangles and bones.
 struct SPartMesh                        // the mesh block the queries walk
 {
     const unsigned char *tris;          // +0x00 three vertex indices per triangle
-    const CVec4         *normals;       // +0x04 one plane normal per triangle
-    char                 pad08[8];
+    CVec4               *normals;       // +0x04 one plane per triangle: its normal, w = the distance
+    CVec4               *verts;         // +0x08
+    char                 pad0C[4];
     const unsigned char *vertexBones;         // +0x10 no edges: twelve bytes per vertex; bytes 8 and 9 are the bones it follows
     char                 pad14[4];
     unsigned char        vertCount;     // +0x18 the number of vertices
@@ -80,7 +82,6 @@ struct SPartMesh                        // the mesh block the queries walk
 extern CVec4F g_partProbeT[7];          // 0x0040B050
 #include "core/vec4init.h"
 extern CVec4F g_partProbeTZero;         // 0x004A38F0
-struct SPartMeshVerts { char pad00[8]; const CVec4 *verts; };   // SPartMesh +0x08 is the vertex array
 // 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): the height of the mesh at the four corners of the car, at least 0.05;
 // (sic) all four get the height at the first corner.
 // Must take (mesh, probe, out) in this order.
@@ -115,16 +116,7 @@ extern SPartVertRefEx g_partVerts;      // 0x00478A48
 // 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4): the hull's lower eight
 // points, from the sixteen that `ref` points at.
 void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *heights);
-struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (collision hull layout)
-{
-    const unsigned char *tris;          // +0x00 three vertex indices per triangle
-    CVec4               *planes;        // +0x04 one per triangle, w = plane distance
-    CVec4               *verts;         // +0x08
-    char                 pad0c[0x18 - 0x0C];
-    unsigned char        numVerts;      // +0x18
-    unsigned char        numTris;       // +0x19
-};
 // 0x1314D0 (hull=ESI, probe and src on the stack, ret 8; caller 0x12E4D0).
-void __stdcall PartMeshRefit(SCarPartFx *probe, SPartRefitHull *hull, const CVec4 *src);
+void __stdcall PartMeshRefit(SCarPartFx *probe, SPartMesh *hull, const CVec4 *src);
 
 #endif

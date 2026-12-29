@@ -17,11 +17,11 @@ typedef void (*BuddyClientEventT)(struct BuddyClientT *pClient, void *pEvent, vo
 // record string last (BuddyClientReply passes its address on as the event)
 typedef struct BuddyEventT
 {
-    int iA;                         // +0x00 what it is, for the callbacks ('conn', 'chat', 'addu', ..): BuddyMsgT::iType
-    int iB;                         // +0x04 the packet's tag ('RECV', ..); of a 'conn' event the state
-    int iC;                         // +0x08 the error, 0 = none: BuddyMsgT::iCode
-    int iD;                         // +0x0C of a chat message its TIME
-    int iE;                         // +0x10 BuddyMsgT::uFlags
+    int iType;                      // +0x00 what it is, for the callbacks ('conn', 'chat', 'addu', ..), as in BuddyMsgT
+    int iKind;                      // +0x04 the packet's tag ('RECV', ..); of a 'conn' event the state
+    int iCode;                      // +0x08 the error, 0 = none
+    int iTime;                      // +0x0C of a chat message its TIME
+    int iFlags;                     // +0x10 BuddyMsgT::uFlags
     const char *pRec;               // +0x14
 } BuddyEventT;
 

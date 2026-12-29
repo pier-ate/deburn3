@@ -52,9 +52,6 @@ struct SResultRec;
 void PackResult(SResultMsg *m, const SResultRec *r);
 extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stride 10)
 
-// The button prompt "Next Round", with the HINT_ bits of frontend/widgetmgr.h; it does not fit into an enum.
-#define HINT_NEXT_ROUND 0x8000000000ui64
-
 class CB3OnlineTurnBasedCrashLogic;
 #define g_onlineTurnCrash IN_OBJECT(g_game, 0x2df44, CB3OnlineTurnBasedCrashLogic *)    // 0x004D50E4
 

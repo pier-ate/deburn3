@@ -153,7 +153,7 @@ void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 // Without it every widget has layer 0 and CFrontEndShared::Reset (0x63670) finds no widget to release.
 void InitFrontEndWidgets(CWidgetMgr *mgr)
 {
-    ((CB3AwardTextComponent *)&mgr->m_background)->Init();      // the background's own, in spite of its class (rewardtext.cpp)
+    mgr->m_background.Init();
     FeRegisterWidget(&mgr->m_credits, 1);
     mgr->m_satNav.Init();
     CB3GlobeComponent *globe = &mgr->m_globe;

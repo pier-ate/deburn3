@@ -143,7 +143,7 @@ struct CB3CrashPickup                   // 0x10 bytes
 // The same, for the function that draws its picture (src/fx/crashpickups.cpp).
 struct CPickupMarker : public CB3CrashPickup
 {
-    void Update(int player);            // 0x0017CBB0 (this=EBX, player pushed, ret 4)
+    void Draw(int player);            // 0x0017CBB0 (this=EBX, player pushed, ret 4)
 };
 
 // The six corner points of a crash ramp, by the kind of the ramp; Update finds the nearest one to each
@@ -160,7 +160,7 @@ struct CB3CrashRamp                     // 0x70 bytes
 // The same, for the function that draws the ramp with a texture (src/fx/crashramps.cpp).
 struct CRampMarker : public CB3CrashRamp
 {
-    void Update(int texture);           // 0x0017D1F0 (this=EDI, texture pushed, ret 4)
+    void Draw(int texture);           // 0x0017D1F0 (this=EDI, texture pushed, ret 4)
 };
 
 // A banner over the road.

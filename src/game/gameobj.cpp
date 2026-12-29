@@ -628,7 +628,6 @@ extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 bool  InitPadsFilesAndSound(CB3Game *race);                // 0x00021790
 void  ReleaseWorld(CB3World *mgr);           // 0x001AA990
 bool  __stdcall PrepareWorld(CB3World *mgr); // 0x001AA100 (CB3World::Prepare)
-void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420
 void  RegisterScoreTuning();                        // 0x00190430 (src/score/score.cpp)
 
 // Copies a wide name of at most 8 characters (+ terminator) into a player record.
@@ -1077,7 +1076,7 @@ void CB3Game::Update()
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;
-    RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
+    RwCameraShowRaster(g_graphicsManager.m_fullView.camera, 0, 1);
     reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->m_cutThisFrame = false;    // +0x295C6
     reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->m_cutThisFrame = false;    // +0x2A216
 }

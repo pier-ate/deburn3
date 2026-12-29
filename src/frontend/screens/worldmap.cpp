@@ -175,7 +175,7 @@ bool CB3CrashNavPage::Prepare(int region, int mode, int location)
         arrows = PADARROW_UP_DOWN;
         m_mapPrepared = true;
     }
-    g_widgetMgr.m_prompts.Prepare(0x800000105ULL, arrows);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_DRIVER_DETAILS, arrows);
     g_widgetMgr.m_promptBar.Refresh();
     m_mapState = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
     return true;

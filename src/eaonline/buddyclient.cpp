@@ -232,9 +232,9 @@ static __inline void BuddyClientSetStateInline(BuddyClientT *pClient, int iState
         pClient->iState = iState;
         if (pClient->pEvent != 0 && iState != 7)
         {
-            ev.iA = 'conn';
-            ev.iB = iState;
-            ev.iC = 0;
+            ev.iType = 'conn';
+            ev.iKind = iState;
+            ev.iCode = 0;
             ev.pRec = 0;
             pClient->pEvent(pClient, &ev, pClient->pEventUser);
         }
@@ -351,8 +351,8 @@ static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
         }
     }
     pEv->pRec = aRec;
-    pEv->iD = TagFieldGetNumber(TagFieldFind(aRec, "TIME"), 0);
-    pEv->iA = 'chat';
+    pEv->iTime = TagFieldGetNumber(TagFieldFind(aRec, "TIME"), 0);
+    pEv->iType = 'chat';
     pClient->pMsgCb(pClient, pEv, pClient->pMsgUser);
 }
 
@@ -491,9 +491,9 @@ static void BuddyClientSetState(BuddyClientT *pClient, int iState)
         pClient->iState = iState;
         if (pClient->pEvent != 0 && iState != 7)
         {
-            ev.iA = 'conn';
-            ev.iB = iState;
-            ev.iC = 0;
+            ev.iType = 'conn';
+            ev.iKind = iState;
+            ev.iCode = 0;
             ev.pRec = 0;
             pClient->pEvent(pClient, &ev, pClient->pEventUser);
         }
@@ -952,9 +952,9 @@ void BuddyClientClear(BuddyClientT *pClient)
         if (pClient->pRosterCb != 0)
         {
             ev.pRec = (const char *)pClient->pList;
-            ev.iA = 'rost';
-            ev.iB = 0;
-            ev.iC = 0;
+            ev.iType = 'rost';
+            ev.iKind = 0;
+            ev.iCode = 0;
             pClient->pRosterCb(pClient, &ev, pClient->pRosterUser);
         }
         EaTableDestroy(pClient->pTable);
@@ -1226,9 +1226,9 @@ int BuddyClientDisconnect(BuddyClientT *pClient)
         pClient->iState = 6;
         if (pClient->pEvent != 0)
         {
-            ev.iA = 'conn';
-            ev.iB = 6;
-            ev.iC = 0;
+            ev.iType = 'conn';
+            ev.iKind = 6;
+            ev.iCode = 0;
             ev.pRec = 0;
             pClient->pEvent(pClient, &ev, pClient->pEventUser);
         }
@@ -1238,9 +1238,9 @@ int BuddyClientDisconnect(BuddyClientT *pClient)
         pClient->iState = 0;
         if (pClient->pEvent != 0)
         {
-            ev.iA = 'conn';
-            ev.iB = 0;
-            ev.iC = 0;
+            ev.iType = 'conn';
+            ev.iKind = 0;
+            ev.iCode = 0;
             ev.pRec = 0;
             pClient->pEvent(pClient, &ev, pClient->pEventUser);
         }
@@ -1353,9 +1353,9 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
             TagFieldSetNumber(aRec, 0x64, "ID", 1);
             TagFieldSetString(aRec, 0x64, "USER", pEvents[i].szName);
             TagFieldSetString(aRec, 0x64, "ATTR", "S");
-            ev.iA = 'ROST';
-            ev.iB = 'ROST';
-            ev.iC = 0;
+            ev.iType = 'ROST';
+            ev.iKind = 'ROST';
+            ev.iCode = 0;
             ev.pRec = aRec;
             BuddyClientRosterItem(pClient, ev);
         }
@@ -1792,8 +1792,8 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         {
             if (pClient->aSlots[i].pReply != 0)
             {
-                ev.iA = pClient->aSlots[i].iTag;
-                ev.iC = -4;
+                ev.iType = pClient->aSlots[i].iTag;
+                ev.iCode = -4;
                 pClient->aSlots[i].pReply(pClient, &ev, pClient->aSlots[i].pArg);
                 pClient->aSlots[i].pReply = 0;
             }
@@ -1803,11 +1803,11 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             BuddyClientReconnect(pClient, 1);
         }
     }
-    // the packets: iB is the kind, iC the error (0 = fine); kind -1 comes from ProtoAries itself
-    while (ProtoAriesPeek(pClient->pAries, (unsigned int *)&ev.iB, (unsigned int *)&ev.iC, &pData) >= 0)
+    // the packets: iKind is the kind, iCode the error (0 = fine); kind -1 comes from ProtoAries itself
+    while (ProtoAriesPeek(pClient->pAries, (unsigned int *)&ev.iKind, (unsigned int *)&ev.iCode, &pData) >= 0)
     {
         ev.pRec = pData;
-        if (ev.iB == 'RECV')
+        if (ev.iKind == 'RECV')
         {
             if (pClient->pMsgCb == 0)
             {
@@ -1815,37 +1815,37 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             BuddyClientRecvChat(pClient, &ev);
         }
-        if (ev.iB == 'SEND')
+        if (ev.iKind == 'SEND')
         {
             if (pClient->aSlots[2].pReply == 0)
             {
                 goto next;
             }
-            ev.iA = 'send';
+            ev.iType = 'send';
             pClient->aSlots[2].pReply(pClient, &ev, pClient->aSlots[2].pArg);
             pClient->aSlots[2].pReply = 0;
         }
-        if (ev.iB == 'BRDC')
+        if (ev.iKind == 'BRDC')
         {
             if (pClient->aSlots[4].pReply == 0)
             {
                 goto next;
             }
-            ev.iA = 'brdc';
+            ev.iType = 'brdc';
             pClient->aSlots[4].pReply(pClient, &ev, pClient->aSlots[4].pArg);
             pClient->aSlots[4].pReply = 0;
         }
-        if (ev.iB == -1 && ev.iC == -1)
+        if (ev.iKind == -1 && ev.iCode == -1)
         {
             BuddyClientSetState(pClient, 5);
         }
-        if (ev.iB == 'PING')
+        if (ev.iKind == 'PING')
         {
-            ProtoAriesSend(pClient->pAries, 'PING', ev.iC, ev.pRec, -1);
+            ProtoAriesSend(pClient->pAries, 'PING', ev.iCode, ev.pRec, -1);
         }
-        if (ev.iB == -1)
+        if (ev.iKind == -1)
         {
-            if (ev.iC != (int)0xFEFEFEFE)
+            if (ev.iCode != (int)0xFEFEFEFE)
             {
                 goto next;
             }
@@ -1856,14 +1856,14 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 BuddyClientReconnect(pClient, 0);
             }
         }
-        if (ev.iB == 'AUTH')
+        if (ev.iKind == 'AUTH')
         {
             pClient->iDeadline = 0;
-            if (ev.iC != 0)
+            if (ev.iCode != 0)
             {
-                ev.iA = 'auth';
+                ev.iType = 'auth';
                 pClient->pEvent(pClient, &ev, pClient->pEventUser);
-                if (ev.iC == 'netw' || ev.iC == 'bsod')
+                if (ev.iCode == 'netw' || ev.iCode == 'bsod')
                 {
                     BuddyClientDisconnect(pClient);
                     BuddyClientReconnect(pClient, 0);
@@ -1875,11 +1875,11 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 BuddyXboxSetNotify(pClient->pXbox, BuddyClientSendMuteList, pClient);
                 BuddyXboxSetup(pClient->pXbox, 0, (void *)BuddyClientXboxFriends, pClient);
                 BuddyXboxGetName(pClient->pXbox, pClient->iTitleId, "", 0x64, pClient->aXboxName);
-                ev.iA = 'auth';
+                ev.iType = 'auth';
                 pClient->pEvent(pClient, &ev, pClient->pEventUser);
             }
         }
-        if (ev.iB == 'ADMN')
+        if (ev.iKind == 'ADMN')
         {
             TagFieldGetString(TagFieldFind(ev.pRec, "TYPE"), aType, 0x1F, "");
             if (_stricmp(aType, "DUPL") == 0)
@@ -1888,11 +1888,11 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             if (pClient->pMsgCb != 0)
             {
-                ev.iA = 'admn';
+                ev.iType = 'admn';
                 pClient->pMsgCb(pClient, &ev, pClient->pMsgUser);
             }
         }
-        if (ev.iB == 'RGET')
+        if (ev.iKind == 'RGET')
         {
             if (TagFieldGetNumber(TagFieldFind(ev.pRec, "ID"), 0) == 2)
             {
@@ -1903,7 +1903,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 }
             }
         }
-        if (ev.iB == 'ROST')
+        if (ev.iKind == 'ROST')
         {
             if (pClient->pList == 0)
             {
@@ -1917,7 +1917,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 }
             }
         }
-        if (ev.iB == 'RNOT')
+        if (ev.iKind == 'RNOT')
         {
             if (pClient->pList == 0)
             {
@@ -1928,7 +1928,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 LobbyListDirty(pClient->pList, 1);
             }
         }
-        if (ev.iB == 'PGET')
+        if (ev.iKind == 'PGET')
         {
             if (pClient->pList == 0)
             {
@@ -1936,10 +1936,10 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             BuddyClientOnPresence(pClient, ev);
         }
-        if ((ev.iB == 'RADD' || ev.iB == 'RADM') && pClient->pList != 0)
+        if ((ev.iKind == 'RADD' || ev.iKind == 'RADM') && pClient->pList != 0)
         {
             i = 0;
-            ev.iA = 'addu';
+            ev.iType = 'addu';
             iId = TagFieldGetNumber(TagFieldFind(ev.pRec, "ID"), i);
             pClient->aSlots[0].iTimeout = i;
             for (pRec = (BuddyRecT *)LobbyListGet(pClient->pList, i); pRec != 0;
@@ -1952,15 +1952,15 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             if (pRec != 0)
             {
-                if (ev.iC != 0)
+                if (ev.iCode != 0)
                 {
-                    if (ev.iC == 'blck')
+                    if (ev.iCode == 'blck')
                     {
-                        ev.iC = 0;
+                        ev.iCode = 0;
                     }
                     else
                     {
-                        ev.iC = (ev.iC == 'full') ? -5 : -2;
+                        ev.iCode = (ev.iCode == 'full') ? -5 : -2;
                     }
                     if (pClient->aSlots[0].pReply != 0)
                     {
@@ -1982,7 +1982,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                     }
                     if (pClient->aSlots[0].pReply != 0)
                     {
-                        ev.iC = 0;
+                        ev.iCode = 0;
                         ev.pRec = (const char *)pRec;
                         pClient->aSlots[0].pReply(pClient, &ev, pClient->aSlots[0].pArg);
                     }
@@ -1992,7 +1992,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             LobbyListDirty(pClient->pList, 1);
         }
-        if (ev.iB == 'PADD')
+        if (ev.iKind == 'PADD')
         {
             if (pClient->aSlots[0].pReply == 0)
             {
@@ -2004,7 +2004,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             goto next;
         }
-        if (ev.iB == 'PDEL')
+        if (ev.iKind == 'PDEL')
         {
             if (pClient->aSlots[1].pReply == 0)
             {
@@ -2016,27 +2016,27 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             goto next;
         }
-        if (ev.iB == 'RDEL' || ev.iB == 'RDEM')
+        if (ev.iKind == 'RDEL' || ev.iKind == 'RDEM')
         {
-            ev.iA = 'delu';
+            ev.iType = 'delu';
             BuddyClientReply(pClient, ev, 1);
         }
-        if (ev.iB == 'RRSP')
+        if (ev.iKind == 'RRSP')
         {
-            ev.iA = 'invt';
+            ev.iType = 'invt';
             BuddyClientReply(pClient, ev, 6);
         }
-        if (ev.iB == 'GRSP' || ev.iB == 'GRVK')
+        if (ev.iKind == 'GRSP' || ev.iKind == 'GRVK')
         {
-            ev.iA = 'ginv';
+            ev.iType = 'ginv';
             BuddyClientReply(pClient, ev, 7);
         }
-        if (ev.iB == 'GINV')
+        if (ev.iKind == 'GINV')
         {
-            ev.iA = 'ginv';
+            ev.iType = 'ginv';
             BuddyClientReply(pClient, ev, 8);
         }
-        if (ev.iB == 'GNOT')
+        if (ev.iKind == 'GNOT')
         {
             if (pClient->pList == 0)
             {
@@ -2044,14 +2044,14 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             LobbyListDirty(pClient->pList, 1);
         }
-        if (ev.iB == 'EPST')
+        if (ev.iKind == 'EPST')
         {
-            ev.iA = 'epst';
+            ev.iType = 'epst';
             BuddyClientReply(pClient, ev, 5);
         }
-        if (ev.iB == 'EPGT')
+        if (ev.iKind == 'EPGT')
         {
-            if (TagFieldGetNumber(TagFieldFind(ev.pRec, "ID"), 0) == 4 && ev.iC == 0)
+            if (TagFieldGetNumber(TagFieldFind(ev.pRec, "ID"), 0) == 4 && ev.iCode == 0)
             {
                 pClient->uFlags8C0 &= ~0x100;
                 TagFieldGetString(TagFieldFind(ev.pRec, "ADDR"), pClient->aAddr6C0, 0xFF, "");
@@ -2062,19 +2062,19 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 }
             }
         }
-        if (ev.iB == 'USCH')
+        if (ev.iKind == 'USCH')
         {
             if (TagFieldGetNumber(TagFieldFind(ev.pRec, "ID"), 0) == 3)
             {
-                if (ev.iC != 0)
+                if (ev.iCode != 0)
                 {
-                    if (ev.iC == 'susr')
+                    if (ev.iCode == 'susr')
                     {
                         pClient->iSearchLeft = 0;
                     }
                     else
                     {
-                        ev.iA = 'user';
+                        ev.iType = 'user';
                         if (pClient->aSlots[3].pReply != 0)
                         {
                             pClient->aSlots[3].pReply(pClient, &ev, pClient->aSlots[3].pArg);
@@ -2088,7 +2088,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 }
             }
         }
-        if (ev.iB == 'USER')
+        if (ev.iKind == 'USER')
         {
             if (BuddyClientUserFoundReply(pClient, ev) == 0)
             {
@@ -2098,9 +2098,9 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
 next:
         if (pClient->iSearchLeft == 0 && pClient->aSlots[3].pReply != 0)
         {
-            ev.iA = 'user';
-            ev.iB = 0;
-            ev.iC = 0;
+            ev.iType = 'user';
+            ev.iKind = 0;
+            ev.iCode = 0;
             ev.pRec = 0;
             pClient->aSlots[3].pReply(pClient, &ev, pClient->aSlots[3].pArg);
             pClient->aSlots[3].pReply = 0;
@@ -2113,9 +2113,9 @@ next:
     }
     if (pClient->pRosterCb != 0 && LobbyListUpdate(pClient->pList) > 0)
     {
-        ev.iA = 'rost';
-        ev.iB = 0;
-        ev.iC = 0;
+        ev.iType = 'rost';
+        ev.iKind = 0;
+        ev.iCode = 0;
         ev.pRec = (const char *)pClient->pList;
         pClient->pRosterCb(pClient, &ev, pClient->pRosterUser);
     }

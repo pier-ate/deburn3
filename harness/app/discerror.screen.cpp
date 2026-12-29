@@ -80,5 +80,5 @@ extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_dsPtr = camera; g_d
 PIN_FUNC(RwCameraEndUpdate);
 
 // 0x1D9420 (cdecl)
-void RwCameraSetup(int gm, int a, int b) { g_dsSink = gm + a + b; g_dsOp(); }
-PIN_FUNC(RwCameraSetup);
+extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 flags) { g_dsSink = (int)camera + (int)dev + flags; g_dsOp(); return camera; }
+PIN_FUNC(RwCameraShowRaster);

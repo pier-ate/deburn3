@@ -16,7 +16,7 @@ extern "C" { int g_standinInitSink; }
     *(short *)((char *)this + 8) = (short)g_frontEndShared.m_nextLayer; \
     g_frontEndShared.m_nextLayer += 5; \
     g_frontEndShared.m_widgets = (CFeWidget *)this
-void CB3AwardTextComponent::Init() { STANDIN_INIT(0x478); }
+void CB3BackgroundComponent::Init() { STANDIN_INIT(0x478); }
 void CB3SatNavComponent::Init() { STANDIN_INIT(0x070); }
 // 0x60c0's Init takes `this` in ESI in the original: it keeps it across its own calls.
 void (*g_standinInitCall)();

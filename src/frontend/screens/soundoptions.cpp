@@ -77,7 +77,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
     CB3MyBurnoutSettingsAudioPage *v = this;
     SoundScreenAlign16();
     SetCurrentScreen(this);
-    v->m_leaving = false;
+    v->m_accepted = false;
     // The rows: effects volume, radio volume, DJ.
     v->m_mode = MODE_PAUSED_CRASH;
     COption *body = &v->m_body0;
@@ -263,7 +263,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
     // A keeps the changes, START too and goes on with a paused event, B takes them back.
     } else if (pad->menu.rep[kMenuSelect].pressed) {
         float fadeTime = g_feFadeDuration;
-        v->m_leaving = true;
+        v->m_accepted = true;
         g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
         g_frontEndShared.m_startFlag = false;
         g_frontEndShared.m_timer = fadeTime;
@@ -286,7 +286,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[kMenuBack].pressed) {
-        v->m_leaving = true;
+        v->m_accepted = true;
         g_menuFlow.Notify(CFrontEndShared::RESULT_OPTIONS_UNDONE, 0);
         LeaveSoundScreen(CFrontEndShared::RESULT_BACK, false);
         PlayFeBackSound();
@@ -299,7 +299,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
 void CB3MyBurnoutSettingsAudioPage::Release()
 {
     g_sfx.m_testTimer = 1;
-    if (!m_leaving)
+    if (!m_accepted)
         g_frontEndShared.m_inGameMenu = false;
 }
 

@@ -2477,7 +2477,6 @@ bool SCarPartFx::IsRoofHit()
         return false;
     return true;
 }
-void __stdcall PartMeshRefit(SCarPartFx *probe, SPartRefitHull *hull, const CVec4 *src);
 void __stdcall UpdateWearLevel(SCarPartFx *fx);
 
 #if 1
@@ -2631,7 +2630,7 @@ void SCarPartFx::WorkInHit()
             CCarHull *owner = OWN_HULL;
             CopyCarHull(owner, (const CCarHull *)fx->def->model->hull);
             ((CVehicleTables *)OWN_HULL)->Init();
-            PartMeshRefit(fx, (SPartRefitHull *)OWN_HULL, g_partSkinPoints);
+            PartMeshRefit(fx, (SPartMesh *)OWN_HULL, g_partSkinPoints);
 #undef OWN_HULL
         }
     }
@@ -3370,16 +3369,16 @@ void SCarPartFx::GetHullPoints(CVec4 *frontPlusLow, CVec4 *frontPlusHigh, CVec4 
     }
 }
 
-// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSCarPartFx@@PAUSPartRefitHull@@PBUCVec4@@@Z
+// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSCarPartFx@@PAUSPartMesh@@PBUCVec4@@@Z
 // Makes the car's collision hull anew from its deformed points `src`: copies them in and works out every triangle's plane
 // (unit normal, w = -n.v0; (0,0,1) for a degenerate one). Then takes the sixteen points of GetHullPoints from that mesh and
 // makes the simpler hull of twelve points from them, in the same `hull`: BuildPartHull writes over the first one, and its
 // planes have w = +n.v0. g_partVerts points at the sixteen points and at the hull meanwhile.
-void __stdcall PartMeshRefit(SCarPartFx *probe, SPartRefitHull *hull, const CVec4 *src)
+void __stdcall PartMeshRefit(SCarPartFx *probe, SPartMesh *hull, const CVec4 *src)
 {
-    for (int i = 0; i < hull->numVerts; i++)
+    for (int i = 0; i < hull->vertCount; i++)
         hull->verts[i] = src[i];
-    for (int i = 0; i < hull->numTris; i++) {
+    for (int i = 0; i < hull->triCount; i++) {
         int a = hull->tris[i * 3];
         CVec4 n = Vec4Cross(Vec4Sub(hull->verts[hull->tris[i * 3 + 2]], hull->verts[a]),
                             Vec4Sub(hull->verts[hull->tris[i * 3 + 1]], hull->verts[a]));
@@ -3390,17 +3389,17 @@ void __stdcall PartMeshRefit(SCarPartFx *probe, SPartRefitHull *hull, const CVec
         } else {
             n.Normalise();
         }
-        CVec4 *pl = &hull->planes[i];
+        CVec4 *pl = &hull->normals[i];
         pl->x = n.x;
         pl->y = n.y;
         pl->z = n.z;
-        hull->planes[i].w = 0.0f - n.Dot(hull->verts[a]);
+        hull->normals[i].w = 0.0f - n.Dot(hull->verts[a]);
     }
     SPartVert recs[16];
     SPartBoxPts box;
     probe->GetHullPoints(&recs[0].pos, &recs[1].pos, &recs[2].pos, &recs[3].pos, &recs[4].pos, &recs[5].pos,
                        &recs[6].pos, &recs[7].pos, &recs[8].pos, &recs[9].pos, &recs[10].pos, &recs[11].pos,
-                       &recs[12].pos, &recs[13].pos, &recs[14].pos, &recs[15].pos, (const SPartMesh *)hull, src);
+                       &recs[12].pos, &recs[13].pos, &recs[14].pos, &recs[15].pos, hull, src);
     g_partVerts.verts = recs;
     g_partVerts.mesh = hull;
     PartBoxFit(&g_partVerts, &box, probe->meshExtents);

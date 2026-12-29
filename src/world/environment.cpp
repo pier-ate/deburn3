@@ -235,12 +235,12 @@ bool CEnvironment::LoadStep()
 // FUNCTION: 0x00188c00 ??4CEnvHeader@@QAEAAU0@ABU0@@Z
 CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 {
-    v00 = o.v00;
-    f10 = o.f10;
-    f14 = o.f14;
+    fogColour = o.fogColour;
+    fogEnd = o.fogEnd;
+    fogRange = o.fogRange;
     f18 = o.f18;
-    f1C = o.f1C;
-    f20 = o.f20;
+    sunKeyValue = o.sunKeyValue;
+    flareAlpha = o.flareAlpha;
     f24 = o.f24;
     f28 = o.f28;
     f2C = o.f2C;
@@ -253,8 +253,8 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
     f54 = o.f54;
     f58 = o.f58;
     f5C = o.f5C;
-    v60 = o.v60;
-    v70 = o.v70;
+    lightColour = o.lightColour;
+    sunColour = o.sunColour;
     sunDir = o.sunDir;
     flareSize = o.flareSize;
     f94 = o.f94;

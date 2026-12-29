@@ -38,7 +38,7 @@ public:
     float        m_lastTakedownDelay;                 // +0x114 split-screen Road Rage: seconds until "one more takedown to win", -1 = said
     float        m_finishCountdown;                 // +0x118 online: seconds until the way back to the lobby
     bool         m_messageShown[5];              // +0x11C [3] heavy damage, [4] how to boost; the others are only cleared
-    bool         m_bonus;               // +0x121 the event is one for beginners (IsBeginnerEvent), not a bonus event
+    bool         m_beginnerEvent;               // +0x121 the event is one for beginners (IsBeginnerEvent), not a bonus event
     char         m_pad122[2];
     float        m_boostPromptDelay;                 // +0x124 seconds until the player is told how to boost
     char         m_pad128[0x130 - 0x128];
