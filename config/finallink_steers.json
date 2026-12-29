@@ -840,10 +840,6 @@
 ],
 [
 "?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
-"?HasRollingStart@CB3StageLogic@@UAE_NXZ"
-],
-[
-"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
 "?CarsBecomeFragileAfterBeingSlammed@CB3StageLogic@@UAE_NXZ"
 ],
 [
@@ -853,6 +849,10 @@
 [
 "?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
 "?DoAfterTouchNotSlowMo@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?HasRollingStart@CB3StageLogic@@UAE_NXZ"
 ],
 [
 "?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
@@ -1160,10 +1160,6 @@
 ],
 [
 "?ModeReturnTrue@@YA_NXZ",
-"?HasRollingStart@CModeSlots@@UAE_NXZ"
-],
-[
-"?ModeReturnTrue@@YA_NXZ",
 "?CarsBecomeFragileAfterBeingSlammed@CB3Offline2PRoadRageLogic@@UAE_NXZ"
 ],
 [
@@ -1173,6 +1169,10 @@
 [
 "?ModeReturnTrue@@YA_NXZ",
 "?DoAfterTouchNotSlowMo@COnlineJointCrashMode@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?HasRollingStart@CModeSlots@@UAE_NXZ"
 ],
 [
 "?ModeReturnTrue@@YA_NXZ",
@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "23@app/feloadtask,11@render/eatrax,12@assets/vehiclelist"
+"tie_pads": "23@app/feloadtask,11@render/eatrax,1@assets/vehiclelist"
 }
