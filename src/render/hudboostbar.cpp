@@ -952,26 +952,26 @@ void DrawBoostFlameParticles(const CBoostParticleLook *look, CHudSprite *spr, co
                 half = baseA + deltaA * age;
                 col = LerpDirect(look->first, look->middle, age);
             } else {
-                float v = (life - age) * inv2;
-                half = baseC + deltaC * v;
-                col = LerpDirect(look->last, look->middle, v);
+                float left = (life - age) * inv2;   // 1..0 from the peak to the end of the life
+                half = baseC + deltaC * left;
+                col = LerpDirect(look->last, look->middle, left);
             }
             col.w *= p[i].alpha;
-            // a and b: the two half diagonals of the turned quad. Each corner's texture point must stand right behind the corner.
+            // The two half diagonals of the turned quad. Each corner's texture point must stand right behind the corner.
             CVec2 pts[4];
             CVec2 uvs[4];
-            CVec4 r = SinCosVecInl(ang) * p[i].scale;
-            CVec2 a(CosOf(r), SinOf(r));
-            CVec2 b(0.0f - SinOf(r), CosOf(r));
-            ScaleBy(a, half);
-            ScaleBy(b, half);
-            pts[0] = a + centre;
+            CVec4 turn = SinCosVecInl(ang) * p[i].scale;
+            CVec2 diagA(CosOf(turn), SinOf(turn));
+            CVec2 diagB(0.0f - SinOf(turn), CosOf(turn));
+            ScaleBy(diagA, half);
+            ScaleBy(diagB, half);
+            pts[0] = diagA + centre;
             SetPoint(uvs[0], 0.0078125f, 0.001953125f);
-            pts[1] = b + centre;
+            pts[1] = diagB + centre;
             SetPoint(uvs[1], 0.4921875f, 0.001953125f);
-            pts[2] = centre - b;
+            pts[2] = centre - diagB;
             SetPoint(uvs[2], 0.0078125f, krSparkBottomV);
-            pts[3] = centre - a;
+            pts[3] = centre - diagA;
             SetPoint(uvs[3], 0.4921875f, krSparkBottomV);
             Draw2DTexturedStrip(&col, (const CVec2 *)spr, pts, 4, uvs);
         }

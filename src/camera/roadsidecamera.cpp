@@ -225,12 +225,12 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         look.row[2].v = g_vecZ.v;
         look.row[3].v = a.row[3].v;
         InvertRigid(&look);
-        CVec4 d;
-        d.v = TransformPoint(look, racer->Position()).v;
-        float len = d.Length();
-        float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
-        float s = d.y / len;
-        float pitch = 0.0f - ASinDeg(s);
+        CVec4 inView;                   // the racer as the camera sees him
+        inView.v = TransformPoint(look, racer->Position()).v;
+        float len = inView.Length();
+        float yaw = ATan2(inView.x, inView.GetZ()) * krRadToDeg;
+        float sine = inView.y / len;
+        float pitch = 0.0f - ASinDeg(sine);
         float limUp = out->m_fov / out->m_lens->m_aspect * g_camDeadZoneUp;
         // ONLY-MATCHING: volatile, so that the limit is loaded before m_fov
         float limSide = *(MATCH_VOLATILE float *)&g_camDeadZoneSide * out->m_fov;
@@ -285,11 +285,11 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     CMatrix look;
     look = a;
     InvertRigid(&look);
-    CVec4 d;
-    d.v = TransformPoint(look, racer->row[3]).v;
-    float s = d.Length();
-    float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
-    s = d.y / s;
+    CVec4 inView;                       // the racer as the camera sees him
+    inView.v = TransformPoint(look, racer->row[3]).v;
+    float s = inView.Length();          // first the distance, then the sine of the angle upwards
+    float yaw = ATan2(inView.x, inView.GetZ()) * krRadToDeg;
+    s = inView.y / s;
     float pitch = 0.0f - ASinDeg(s);
     float limUp = out->m_fov / out->m_lens->m_aspect;
     limUp *= g_camDeadZoneUp;      // must stay a statement of its own
@@ -309,12 +309,12 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     // Zoom with the distance.
     CVec4 toRacer;
     toRacer.v = _mm_sub_ps(racer->row[3].v, a.row[3].v);
-    CVec4 q;
-    q.z = FovFromDist(toRacer.Length()) - out->m_fov;
-    q.x = pitch;
-    q.y = yaw;
+    CVec4 change;                       // pitch and yaw to turn by, and the change of the fov
+    change.z = FovFromDist(toRacer.Length()) - out->m_fov;
+    change.x = pitch;
+    change.y = yaw;
     CVec4 ang;
-    ang.v = q.v;
+    ang.v = change.v;
     out->m_fov = out->m_fov + ang.z;
     // Turn on the spot, then level the roll.
     CVec4 saved;

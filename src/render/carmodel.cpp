@@ -68,6 +68,7 @@ inline float UnplacedConstants62(float r)
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
 #include "vehicle/vehiclebank.h"            // CVehicleBank, the pool of loose car parts
 #include "vehicle/carentity.h"              // CCarEntity
+#include "gamemodes/carparts.h"             // EPartState
 void SetPartMode(SCarMesh *s, int mode);
 
 // 0x45BB20..0x45BB8C: one object, SPaintReflection (render/carmeshdraw.h): the levels of the reflection on a car's paint.
@@ -255,7 +256,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
         SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
     else
         SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
-    // The panels of a damaged car, farthest first. State 3 = came off: its matrix is its place in the world; 4 = gone.
+    // The panels of a damaged car, farthest first. The matrix of one that came off (PART_FLYING) is its place in the world.
     if (damage->deformed) {
         const CMatrix *cameraMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;
         const CVec4 cam = cameraMatrix->row[3];
@@ -264,34 +265,34 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
         signed char order[6];
         for (i = 0; i < model->numPanels; i++) {
             const CMatrix *src = &damage->partBase[i];
-            if ((signed char)damage->partState[i] >= 3)
+            if ((signed char)damage->partState[i] >= PART_FLYING)
                 parts[i] = *src;
             else
                 parts[i] = MatMul(*src, M);
         }
         for (i = 0; i < model->numPanels; i++) {
-            CVec4 d(_mm_sub_ps(parts[i].row[3].v, cam.v));
-            dist[i] = LengthSq(d);
+            CVec4 fromCamera(_mm_sub_ps(parts[i].row[3].v, cam.v));
+            dist[i] = LengthSq(fromCamera);
             order[i] = (signed char)i;
         }
         for (i = 0; i < model->numPanels; i++)         // farthest first
             for (int j = i + 1; j < model->numPanels; j++)
                 if (dist[j] > dist[i]) {
-                    float f = dist[i];
-                    signed char o = order[i];
+                    float nearerDist = dist[i];
+                    signed char nearerPanel = order[i];
                     dist[i] = dist[j];
                     order[i] = order[j];
-                    dist[j] = f;
-                    order[j] = o;
+                    dist[j] = nearerDist;
+                    order[j] = nearerPanel;
                 }
         for (i = 0; i < model->numPanels; i++) {
             int idx = order[i];
             int pass;
             switch ((signed char)damage->partState[idx]) {
-            case 3:                     // came off and lies about: drawn even where the car itself is out of the view
+            case PART_FLYING:           // came off and lies about: drawn even where the car itself is out of the view
                 pass = 1;
                 break;
-            case 4:                     // gone
+            case PART_GONE:
                 continue;
             default:
                 pass = car->visible;

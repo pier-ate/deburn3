@@ -120,7 +120,7 @@ float acosf(float x);
 /* What the listener hears of a sound at that place: Doppler factor, volume by distance, direction. Between the two distances the volume falls
    from 1 to 0, with d = distance - minDistance as (range - d) / (range + d * rolloffFactor): along a straight line with a factor of 0, the
    more steeply at first the larger the factor. For the direction the height of the sound does not count: the y of `at` stands in for it.
-   speakers is the device's rwaSPEAKERS*; 2 (mono) and 3 (headphones) change heard->right. */
+   speakers is the device's rwaSPEAKERS*; mono and headphones change heard->right. */
 // FUNCTION: 0x001F7BC0
 void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 speakers, RwUInt32 what)
 {
@@ -197,11 +197,11 @@ void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSo
         }
 
         switch (speakers) {
-        case 2:
+        case rwaSPEAKERSMONO:
             heard->right = (heard->right - 0.5f) * 0.0f + 0.5f;
             break;
 
-        case 3:
+        case rwaSPEAKERSHEADPHONES:
             heard->right = (heard->right - 0.5f + 1.0f) * 0.5f;
             break;
         }

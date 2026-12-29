@@ -182,7 +182,8 @@ void BindDrawTexture(void *texture)
     g_texturedFlag = 0;
 }
 
-// Every mode ends in normal alpha blending; the mode is only remembered.
+// Every mode ends in normal alpha blending; the mode is only remembered. The only caller (entitymgr.cpp) gives 0; what 1, which
+// sets the same states twice, stood for is not known.
 // FUNCTION: 0x00043d40
 void SetBlendMode(int mode)
 {

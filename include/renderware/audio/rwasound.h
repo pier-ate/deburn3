@@ -47,9 +47,8 @@ typedef struct RwaObjectRefMemory {
     RwaImplementation *implementation;  /* +0x0C, out: its implementation, if this was the last user */
 } RwaObjectRefMemory;                   /* 0x10 */
 
-/* which of an interface's two tables the slot belongs to. The functions take it (third parameter) and do not use it. */
-#define rwaATTRIBUTESET 1
-#define rwaATTRIBUTEGET 2
+/* The functions take as third parameter which of an interface's two tables the slot belongs to (rwaATTRIBUTESET, rwaATTRIBUTEGET), and do not
+   use it. */
 
 // EXTERN: 0x001FB9E0
 RwBool        _rwaObjectRefOpen(void);

@@ -110,7 +110,7 @@ void BuildSkyDome(int pass)
     vRange -= vLo;
     int vert = 0;
     for (int ring = 0; ring < rings; ring++) {
-        float t = 0.0f;
+        float elevation = 0.0f;                     // the angle up from the rim
         g_domeVerts[vert].x = (float)(cosf(angle) * 1.0);   // ONLY-MATCHING: the rim's radius 1.0, as a double
         g_domeVerts[vert].y = y0;
         g_domeVerts[vert].z = (float)(sinf(angle) * 1.0);
@@ -120,11 +120,11 @@ void BuildSkyDome(int pass)
         g_domeVerts[vert].v = inv * y0 * vRange + vLo;
         vert++;
         for (int j = 0; j < segments; j++) {
-            float a = t * toQuarter;
-            float sq = a * a;
+            float up = elevation * toQuarter;       // 0 at the rim, 1 at the top
+            float sq = up * up;
             float rr = 1.0f - sq;
             g_domeVerts[vert].x = cosf(angle) * rr;
-            float yy = (a * 2.0f - sq) * k;
+            float yy = (up * 2.0f - sq) * k;
             g_domeVerts[vert].y = yy;
             g_domeVerts[vert].z = sinf(angle) * rr;
             g_domeVerts[vert].diffuse = 0xFF00;
@@ -136,7 +136,7 @@ void BuildSkyDome(int pass)
                 g_domeVerts[vert].v2 = 1.0f - yy * toV2;
             }
             vert++;
-            t = t + krDomeRingRowSpacing;
+            elevation = elevation + krDomeRingRowSpacing;
         }
         angle = krRingRimStep + angle;
     }
@@ -149,31 +149,31 @@ void BuildSkyDome(int pass)
     int n = 0;
     for (int ring = 0; ring < half; ring++) {
         short first = points * ring;
-        short a = base + first;
-        int j = 0;                                  // must stay between a and b
-        short b = base + first + points;
+        short ringA = base + first;                 // the first vertices of two neighbouring rings
+        int j = 0;                                  // must stay between ringA and ringB
+        short ringB = base + first + points;
         do {
-            idx[n] = a + j;
-            idx[n + 1] = b + j;
-            idx[n + 2] = a + j + 1;
+            idx[n] = ringA + j;
+            idx[n + 1] = ringB + j;
+            idx[n + 2] = ringA + j + 1;
             n += 3;
-            idx[n] = b + j;
-            idx[n + 1] = a + j + 1;
-            idx[n + 2] = b + j + 1;
+            idx[n] = ringB + j;
+            idx[n + 1] = ringA + j + 1;
+            idx[n + 2] = ringB + j + 1;
             n += 3;
             j++;
         } while (j < segments);
-        short a2 = base + points * (ring + half);
+        short farRingA = base + points * (ring + half);     // the same half the way round
         j = 0;
-        short b2 = base + points * (ring + half + 1);
+        short farRingB = base + points * (ring + half + 1);
         do {
-            idx[n] = a2 + j;
-            idx[n + 1] = b2 + j;
-            idx[n + 2] = a2 + j + 1;
+            idx[n] = farRingA + j;
+            idx[n + 1] = farRingB + j;
+            idx[n + 2] = farRingA + j + 1;
             n += 3;
-            idx[n] = b2 + j;
-            idx[n + 1] = a2 + j + 1;
-            idx[n + 2] = b2 + j + 1;
+            idx[n] = farRingB + j;
+            idx[n + 1] = farRingA + j + 1;
+            idx[n + 2] = farRingB + j + 1;
             n += 3;
             j++;
         } while (j < segments);
@@ -205,7 +205,8 @@ void EndEffectPass()
     g_rwXbStageTexture[1] = NULL;
 }
 
-// The passes that draw something. The callers also pass 0 and 5, which draw nothing.
+// The passes that draw something. The callers also pass 0 and 5, which draw nothing. 2 returns at once; nobody passes it,
+// and what it was is not known.
 enum ESkyPass
 {
     SKYPASS_VIEW     = 1,               // in a player's view

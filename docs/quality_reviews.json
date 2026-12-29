@@ -1544,16 +1544,16 @@
     "evidence": "FIRST. Compared the declarations with rwaconvert.c and the callers in rwawave.c. Corrected what a converter returns (ConvertSampleRate leaves out the front only without a new rate or without a target), and added that the inner calls of _rwaConvertFindSteps count one step less. Second reader (tb6): followed the return values in the converters, the count of _rwaConvertFindSteps, and the only caller, which asks for position 0 only (rwawave.c:285-292); the statements hold."
   },
   "include/renderware/audio/rwacore.h": {
-    "sha256": "82c819e40cb16fda55fb942fa3fc1bbec716f5ce421a453f557ac2caf74a7f02",
-    "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree. sd4 corrected the first sentence afterwards: the function that closes the library is not in the game."
+    "sha256": "83eed6bb1bd5689f328b5f1100fb5e112239b0aa2bfc481992777f276188da31",
+    "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree. sd4 corrected the first sentence afterwards: the function that closes the library is not in the game. Round 8 (va3): the states 2 and 3 of the file-is-ready callback have names (rwaFILEISBUSY, rwaFILEISINERROR), after EFileState of cg1/hddfile.h. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwafile.h": {
-    "sha256": "574f24060273287e0d0af4ba3c84ebd79435f0a8af049451de587fc163effa33",
-    "evidence": "Compared with rwafile.c and its user rwafilestream.c. Corrected the result of _rwaFileRequestPoll: TRUE also when a read has just been finished, and the callback may have begun the next one."
+    "sha256": "d632c115435d9edac2e9bc0f75300275a396c85fc3ffabad193d8ba7dc775383",
+    "evidence": "Compared with rwafile.c and its user rwafilestream.c. Corrected the result of _rwaFileRequestPoll: TRUE also when a read has just been finished, and the callback may have begun the next one. Round 8 (va3): type 2 is rwaFILETYPENAME: the only case of _rwaFileOpen, which hands the name on. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwalistener.h": {
-    "sha256": "4545bf6dad8619f3c3040dbff842a956ad3c6aff6b52fac92fff4c9dccca2d4c",
-    "evidence": "Followed a listener from the game's setters through rwalistener.c, the listener manager and rwaphyslistener.c to the device. Corrected how the listener for a sound is chosen, the rolloff and the bits of what has changed. Second reader (rwd): compared the side of `right`, the angle and the rolloff with VoicePan and _rwaPhysListenerHear. Corrected the line above _rwaSoundGetAt: a sound has listenerRelativeVel at 0x54, not an at vector. Names changed since (rn4): _rwaSoundGetAt -> _rwaSoundGetListenerRelativeVel, nothing else."
+    "sha256": "2cdd02ffb94b93d6fe11bbef6fb43c5950fd933f2b69018158a7e82434da4c0e",
+    "evidence": "Followed a listener from the game's setters through rwalistener.c, the listener manager and rwaphyslistener.c to the device. Corrected how the listener for a sound is chosen, the rolloff and the bits of what has changed. Second reader (rwd): compared the side of `right`, the angle and the rolloff with VoicePan and _rwaPhysListenerHear. Corrected the line above _rwaSoundGetAt: a sound has listenerRelativeVel at 0x54, not an at vector. Names changed since (rn4): _rwaSoundGetAt -> _rwaSoundGetListenerRelativeVel, nothing else. Round 8 (va3): rwaSPEAKERS* moved here from rwavoice.h; 3 is rwaSPEAKERSHEADPHONES, after what DeviceEndFrame switches on for it. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwamix.h": {
     "sha256": "4f7fc6051b2cdcbc8334ccfaf67365ec1fbb0ba00eb9f9385d006c18fd4da397",
@@ -1564,20 +1564,20 @@
     "evidence": "Searched writers and readers of every member of a node in the stream source, fan-out, wave source and engine. Settled numInputs and numOutputs (nobody reads them), frame, the size of a buffer, and how two nodes are connected. Second reader (rwd): read it against rwanode.c, rwastreameng.c and rwastreamsource.c, with the states and requests they set; nothing to correct."
   },
   "include/renderware/audio/rwaobject.h": {
-    "sha256": "7f376e35f3437e02baa1008fb5f44aaa35bf7650133942a1213cb9c9dc676f6c",
-    "evidence": "Compared with rwaobject.c, rwaclass.c, rwainterface.c and the classes of voice, device and nodes. Corrected what a class's list and pinTable hold, and that Begin/EndFrame reach only the object and its direct children. Second reader (rwd): read it against rwaobject.c and rwaclass.c and the class set-ups of voice, stream and stream source; nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else."
+    "sha256": "ecc72e20053b2b04eb0ecd26e28be1c4ce7a37ce41df79e821cec84174d8ed24",
+    "evidence": "Compared with rwaobject.c, rwaclass.c, rwainterface.c and the classes of voice, device and nodes. Corrected what a class's list and pinTable hold, and that Begin/EndFrame reach only the object and its direct children. Second reader (rwd): read it against rwaobject.c and rwaclass.c and the class set-ups of voice, stream and stream source; nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else. Round 8 (va3): rwaATTRIBUTESET and rwaATTRIBUTEGET moved here from rwasound.h, since the pins of an object are chosen by the same numbers. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwasound.h": {
-    "sha256": "5f07df7bfe448d57fdc9394996446e1d9229962ad453b72dfb24e649d6e7cdd2",
-    "evidence": "Followed CVoice's StartVoice and SetParams through the attributes of a sound to the sound manager, which gives 24 voices to the most audible sounds once a frame, and corrected the members after their writers. Second reader (rwd): compared the members with SoundConstruct, SoundPlay and _rwaSoundManagerUpdate, and the number 24 with CSoundPlayer::Init; nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, rwaUUIDDeviceSet5 -> rwaUUIDDeviceSet4, nothing else."
+    "sha256": "ba3bbef0cf709d92365deb15364e248ad7674271f3b90dea0121f9fb7df34e83",
+    "evidence": "Followed CVoice's StartVoice and SetParams through the attributes of a sound to the sound manager, which gives 24 voices to the most audible sounds once a frame, and corrected the members after their writers. Second reader (rwd): compared the members with SoundConstruct, SoundPlay and _rwaSoundManagerUpdate, and the number 24 with CSoundPlayer::Init; nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, rwaUUIDDeviceSet5 -> rwaUUIDDeviceSet4, nothing else. Round 8 (va3): rwaATTRIBUTESET and rwaATTRIBUTEGET moved to rwaobject.h. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwasoundheap.h": {
     "sha256": "ef303eb11db9a45e84ce17c9b0a72633072a9b48148b14406b106171d1f8e346",
     "evidence": "Compared with rwasoundheap.c and its user rwaxboxwave.c: units, the two sets of bits, and the size (58,140 units of 144 bytes) calculated from the game's memory. Nothing to correct. Second reader (rwd): calculated the units again. _rwaSoundHeapCreate rounds them up to 58,144, so the last four lie behind the device's memory; the comments here do not contradict that."
   },
   "include/renderware/audio/rwastream.h": {
-    "sha256": "079e3a6243083d494fe5900e13b93e89a2ee7857fb0bd09ae97bf70e6775dc4f",
-    "evidence": "Compared the structures with rwafilestream.c, rwastreamsource.c, rwastreamparse.c and rwastreameng.c. Corrected: a reference to a file that does not exist, a thread that reads the ring and writes the indices (there is none in this game), the status END, and three unclear notes about defaults. The pad names stay: nothing in the game shows their use."
+    "sha256": "78925c361b90fca85e0f7676325ed8d5401b18a4e38e292b0fdb89530aa16abb",
+    "evidence": "Compared the structures with rwafilestream.c, rwastreamsource.c, rwastreamparse.c and rwastreameng.c. Corrected: a reference to a file that does not exist, a thread that reads the ring and writes the indices (there is none in this game), the status END, and three unclear notes about defaults. The pad names stay: nothing in the game shows their use. Round 8 (va3): memoryKind 2 is rwaFILESTREAMMEMORYBUFFERSONLY, after the one test in rwafilestream.c; the game's streams set 1 (audioengine.cpp). rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwathread.h": {
     "sha256": "064df21556ca563a82cc919950f2d9a2c9ec5c7a35bf46a811d21ad20d615c3b",
@@ -1588,16 +1588,16 @@
     "evidence": "FIRST. Compared the ids with the files that define them (rwatype.c, rwaiflistener.c, rwaifphyslistener.c, rwaifnode.c and the two listener classes). Added where the ids of the other interfaces and classes are declared. Second reader (tb6): searched the headers for the other ids; the list left out rwaxboxwave.h, which declares rwaUUIDXboxWaveClass. Added it."
   },
   "include/renderware/audio/rwavoice.h": {
-    "sha256": "4eda1b6523fbd3999e4d0b7b32394da708d8bcab7d178c8c29901b79a207ef40",
-    "evidence": "Followed every setter in xbox/rwavoice.c to what VoiceEndFrame sends to DirectSound. Corrected the bits of what has changed, the mix bins, the levels and what is sent every frame. Second reader (rwd): compared the parameters with the values CSoundMgr::LoadEffects gives (reverb and encodedPan are set, 4 is Dolby Surround) and the flags with the four places that make voices; nothing to correct. Names changed since (rn4): rwaUUIDDeviceSet5 -> rwaUUIDDeviceSet4, nothing else."
+    "sha256": "b243e7e4f65092fb9fb6dfd419bf1a8ef855670b4de11cf5df2d05fe923e4344",
+    "evidence": "Followed every setter in xbox/rwavoice.c to what VoiceEndFrame sends to DirectSound. Corrected the bits of what has changed, the mix bins, the levels and what is sent every frame. Second reader (rwd): compared the parameters with the values CSoundMgr::LoadEffects gives (reverb and encodedPan are set, 4 is Dolby Surround) and the flags with the four places that make voices; nothing to correct. Names changed since (rn4): rwaUUIDDeviceSet5 -> rwaUUIDDeviceSet4, nothing else. Round 8 (va3): rwaSPEAKERS* moved to rwalistener.h. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwavoiceid.h": {
     "sha256": "c095654b86e363d7f9d4618151c0c22eda40d62514e1aaca09ed62570a5858c3",
     "evidence": "FIRST. Compared the ids with their definitions in rwaif3dvoice.c and rwaifvoice.c and with the tables in rwasound.c and rwavoice.c that use them; every one has the type that the tables give it. Second reader (tb6): compared the attribute tables of rwaif3dvoice.c and rwaifvoice.c; the 3D voice's table does contain all attributes of the plain voice, as the header says."
   },
   "include/renderware/audio/rwawave.h": {
-    "sha256": "3a06351b9ab54beb0f1edfdebc758130a4911bab9f5a53e47bb29e721998935b",
-    "evidence": "Followed a wave from BankRead through the dictionary reader to the Xbox wave class. Corrected readBlock and the class data, and added what flag 0x80 does (the recording's mix levels replace those of the place) and which flags have no reader. Second reader (rwd): corrected three members. RwaWave.data is a RwaSoundBlock on the Xbox and an offset in a dictionary not yet placed (rwaxboxwave.c); the first byte of pad19 is also written 1 (0x1FF840); flag 0x80 counts only for Dolby Surround with encodedPan (0x20D130)."
+    "sha256": "6569b1c61837bc42b248f6a2f5c64032dcfbe100026ff0b9941f6bbfed90fb19",
+    "evidence": "Followed a wave from BankRead through the dictionary reader to the Xbox wave class. Corrected readBlock and the class data, and added what flag 0x80 does (the recording's mix levels replace those of the place) and which flags have no reader. Second reader (rwd): corrected three members. RwaWave.data is a RwaSoundBlock on the Xbox and an offset in a dictionary not yet placed (rwaxboxwave.c); the first byte of pad19 is also written 1 (0x1FF840); flag 0x80 counts only for Dolby Surround with encodedPan (0x20D130). Round 8 (va3): the reading modes 1 and 3 have names, after the two cases in rwawavedictread.c and the one writer, RwaWaveDictReadBegin. rwmatch.py: 1376 of 1376 functions match."
   },
   "include/renderware/audio/rwawavesource.h": {
     "sha256": "c28ee819ec26ae114793429c446870e1d7fafc62ea798d5c3a90822bd7ac88c3",
@@ -2236,8 +2236,8 @@
     "evidence": "Followed the starts in race/crashmodecamerastate.cpp and race/incamerastate.cpp, where m_strength is set from the boost, through Start and Begin to the waves that Update adds up. The comments say who starts which shake and the use of each wave, and that the three waves of the second table are zero. m_04 stays: no reader was found. Second reader (rvg): compared the table with the game's data at 0x3F7140-0x3F7200, the use of each wave with Update, and BlendWaveValue's comment with its formula; the strength of a boost stays within 0 to 1 because m_carried is at most 1 (score/boostbar.cpp). SHAKE_TREMBLE is in every place, the words about swaying are gone. Names changed since (rn2): m_04 -> m_posed, nothing else."
   },
   "src/camera/cameratuning.cpp": {
-    "sha256": "6df528f5de752680d28a93603ac20600a8c27ba99b1eba4e360eef29532ef136",
-    "evidence": "Whole file read; counted the 34 variables and their 34 registrations, followed PlaceAt with its hit distance from the far end, the ray filter, RoadWalk and the Hermite curve. All comments hold."
+    "sha256": "3a699a6407d2e3d8aab2c0f419d10d128652478386cfc087c2ba8b3ff6f3191a",
+    "evidence": "Whole file read; counted the 34 variables and their 34 registrations, followed PlaceAt with its hit distance from the far end, the ray filter, RoadWalk and the Hermite curve. All comments hold. Round 8 (va3): locals of the tangent functions named (toNext, toPrev, step, tangent, halves), code unchanged. progress.py: every function of the file still matches."
   },
   "src/camera/campath.cpp": {
     "sha256": "877fd8fe896e5002a4f64e6bb217a3446e25f635e5e82a4146c626d276b33c3c",
@@ -2280,8 +2280,8 @@
     "evidence": "IsRegionAvailable followed to the World Tour map (worldmap.cpp), which greys out the other regions, and its comment corrected; the goal tables compared with IsGoalDone and IsGoalMet in profile.cpp and with EGoalType. Second reader (rvu): the comments of the two goal tables now say what they hold: g_goalTypes an EGoalType (gamemodes/racestats.h), g_goalTargets how many it takes. Names changed since (rn3): IsLocked -> IsCrashEventLocked, kNumUnlockables -> kNumCrashEventIds, kPlayText1 -> g_goalGroupTextIds, moviescreen -> mainmenuupdate, nothing else. Names changed since (rn4): g_goalGroupTable -> g_targetGroup, nothing else."
   },
   "src/camera/roadsidecamera.cpp": {
-    "sha256": "a45f43b4ddf12a43e8ae3a125881387c2168b886407541d6140992647b94d8ec",
-    "evidence": "Followed a shot through Prepare and Update for both callers (replaycamerastate.cpp mode 0, outrocamerastate.cpp mode 1) and worked FovFromDist through: nearly always 25 degrees. Corrected the constants, the aim shares, FovFromDist and Prepare. The flagged signatures are the usual ones of a camera behaviour. Second reader (rvh): worked both modes through with RoadFind, RoadWalk and GetPositionAtParam; corrected where the ALONG_ROAD camera stands. g_camAimLimit and g_camAimStep have poor names, but are explained where they are declared. Names changed since (rn2): g_camAimLimit -> g_camDeadZoneSide, g_camAimStep -> g_camDeadZoneUp, nothing else. Names changed since (rn3): trafficnet -> trafficsystem, nothing else. Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "39e7a74a3179ef40f8f9c896bf19caca9b725a017e3d0a8d9dac5d9073f35ffe",
+    "evidence": "Followed a shot through Prepare and Update for both callers (replaycamerastate.cpp mode 0, outrocamerastate.cpp mode 1) and worked FovFromDist through: nearly always 25 degrees. Corrected the constants, the aim shares, FovFromDist and Prepare. The flagged signatures are the usual ones of a camera behaviour. Second reader (rvh): worked both modes through with RoadFind, RoadWalk and GetPositionAtParam; corrected where the ALONG_ROAD camera stands. g_camAimLimit and g_camAimStep have poor names, but are explained where they are declared. Names changed since (rn2): g_camAimLimit -> g_camDeadZoneSide, g_camAimStep -> g_camDeadZoneUp, nothing else. Names changed since (rn3): trafficnet -> trafficsystem, nothing else. Names changed since (rn4): names of moved files, nothing else. Round 8 (va3): locals of Prepare and Update named (inView, sine, change), code unchanged. progress.py: every function of the file still matches."
   },
   "src/camera/screenlayout.cpp": {
     "sha256": "83ac26059a991bf33bfcc23d6cec741d71944d2d6624b7acc0e7dfcbfe75ef35",
@@ -4124,16 +4124,16 @@
     "evidence": "The two flags and two views it asks for were identified in race/playerflow.h and now stand by name; the comment said only 'a bit of the flow'. Also added how far the centre swings after an explosion. All 3 functions still match. Second reader (rvn): looked up all writers of m_lastExplosionTime; not only the crashbreaker sets it, also a big vehicle that blows up when it is hit in a crash event (crashdirector.cpp:1086); added. Names changed since (rn3): radialblur -> carmeshdraw, nothing else. Names changed since (rn4): names of moved files, nothing else."
   },
   "src/render/carmeshdraw.cpp": {
-    "sha256": "1941c97a06fa9bde382c5ff7865e31b5e88f89fe97760798258935505ac238f5",
-    "evidence": "Followed a part from DrawMeshParts through DrawPart: lamp bits 0xFC against CARLIGHT_, glass drawn twice for 0x300, shine from SetMeshLightAndStreams. The reflection numbers of viewsetup.cpp do come from the indices 1.5 and 2.5 as stated."
+    "sha256": "a2a61cf88dc812b34606642e3a3a5626088032f927fdf3f58f9d79856d8df24c",
+    "evidence": "Followed a part from DrawMeshParts through DrawPart: lamp bits 0xFC against CARLIGHT_, glass drawn twice for 0x300, shine from SetMeshLightAndStreams. The reflection numbers of viewsetup.cpp do come from the indices 1.5 and 2.5 as stated. Round 8 (va3): part state 3 is PART_FLYING of EPartState (gamemodes/carparts.h); locals of SetMeshLightAndStreams named. progress.py: every function of the file still matches."
   },
   "src/render/carmeshrelocate.cpp": {
     "sha256": "b7f7b30bf15fa3cdd68965bb335d8f4405f2a7f31a07b1fd41a2adc4e63db5d8",
     "evidence": "Compared its address and row with the original's segment list, and the function it names (0x30120) with carmeshdraw.cpp. Second reader (sc5): compared its row in config/tu_split.csv and saw in the disassembly that its start-up function only sets constants."
   },
   "src/render/carmodel.cpp": {
-    "sha256": "39c6bef1035ea506d299d541911d5c86e2b06e883d1a24639cc772faf9903651",
-    "evidence": "DrawModelAtLod read against SCarDamage: part states 3 and 4, sorting farthest first, wheel meshes above 25 and 50 rad/s, the paint dark after 0.4 s (factors 0.25 and 0.1). A local called blurFile, which is a level of detail, is now lod; 5/5 match."
+    "sha256": "2753605b4950b518d662613799f68319b0b572a117d02f99c867204b5f72ccc5",
+    "evidence": "DrawModelAtLod read against SCarDamage: part states 3 and 4, sorting farthest first, wheel meshes above 25 and 50 rad/s, the paint dark after 0.4 s (factors 0.25 and 0.1). A local called blurFile, which is a level of detail, is now lod; 5/5 match. Round 8 (va3): part states 3 and 4 are PART_FLYING and PART_GONE of EPartState (gamemodes/carparts.h); locals of the sorting named. progress.py: every function of the file still matches."
   },
   "src/render/carshadow.cpp": {
     "sha256": "f70da053814cb5a82c83ceaa9eb97fce9ada81cd506ec82e67ab737ea953d351",
@@ -4172,8 +4172,8 @@
     "evidence": "Read whole and compared with the use of the vertices in lensflare.cpp (InitFlareQuad, DrawSunFlare). Nothing to correct."
   },
   "src/render/glowsprites.cpp": {
-    "sha256": "e7763a6275fc50c182c36b118ab551dc8efc94ed413f2d2c87f15c6c67039da4",
-    "evidence": "A glow was followed from being put into the pool to DrawGlowPool. The comments agree with the code. m_2C is only cleared, so its name stays open. Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "ac2ebf7181295c7d9141f7f911f6bf5b73183779f8834d96e82c1c4c99b037c7",
+    "evidence": "A glow was followed from being put into the pool to DrawGlowPool. The comments agree with the code. m_2C is only cleared, so its name stays open. Names changed since (rn4): names of moved files, nothing else. Round 8 (va3): the four corners of a glow named, code unchanged. progress.py: every function of the file still matches."
   },
   "src/render/glowstates.cpp": {
     "sha256": "85cb30d25d2ffd1fb1aef502ff3c779ed62011677fbe563d5cefaacb8c1f349c",
@@ -4192,8 +4192,8 @@
     "evidence": "The earlier review stands. Second reading of the difference: only the type of the sprites changed from CHudElement to CHudSprite, with the same members in the same places."
   },
   "src/render/hudboostbar.cpp": {
-    "sha256": "bbbe515cf8f86e856ac0f9a3274d93ab6023ee6448b59f847fefc13424499096",
-    "evidence": "First reader rvt: followed from Animate, which takes fill, level and boosting from CBoostBar, through the flame state to DrawBoostFlames 0x4AE40; corrected the flame, the sparks, the shade of a message and m_minFill. Second reader (sa2): read whole; worked through both cues of a segment (times, frames, which segment moves), the size and fade of the glow, the limits and lives of the messages and the change to the partner widget; every comment holds. Since rvt only DrawBoostHalo and CFeSpritePool were renamed. The flagged m_52c and m_564 to m_569 are only written."
+    "sha256": "ce2b8f3285b47e6b455d93ec87d0c14df0c6c6d98834db10ba72f0bc260e1229",
+    "evidence": "First reader rvt: followed from Animate, which takes fill, level and boosting from CBoostBar, through the flame state to DrawBoostFlames 0x4AE40; corrected the flame, the sparks, the shade of a message and m_minFill. Second reader (sa2): read whole; worked through both cues of a segment (times, frames, which segment moves), the size and fade of the glow, the limits and lives of the messages and the change to the partner widget; every comment holds. Since rvt only DrawBoostHalo and CFeSpritePool were renamed. The flagged m_52c and m_564 to m_569 are only written. Round 8 (va3): locals of DrawBoostFlameParticles named (left, turn, diagA, diagB), code unchanged. progress.py: every function of the file still matches."
   },
   "src/render/inchinmetres.cpp": {
     "sha256": "72a25f7ade531288f12bd4b40a9474d306c11cde8b0cc38819955b29265a25ca",
@@ -4204,16 +4204,16 @@
     "evidence": "The 19 callers of 0x3B060 were counted in the XBE; the function stands directly in front of the skid functions (0x3B060-0x3B920), as the comment says. Second reader (rvt): counted the callers again (19); nothing to correct."
   },
   "src/render/lensflare.cpp": {
-    "sha256": "42b5b940121cc3a7c056e69175bfe8de97dcd3d054ec1ed32b4b1b95abc27c4b",
-    "evidence": "The sun followed from SetupSunFlare over TestSunSeen's visible share to DrawSunFlare; sparks from BeginTrailParticles' history to DrawTrailRing; CoronaFxDraw's order against its comment. The second path of a spark is worked out by AddSpark, not AddPoint: corrected."
+    "sha256": "fdb76f43223f0f3dd81a56350905c5b1bec4cf528394505bb08b2f5ecd453beb",
+    "evidence": "The sun followed from SetupSunFlare over TestSunSeen's visible share to DrawSunFlare; sparks from BeginTrailParticles' history to DrawTrailRing; CoronaFxDraw's order against its comment. The second path of a spark is worked out by AddSpark, not AddPoint: corrected. Round 8 (va3): locals of BeginTrailParticles named (camRow0 to camRow3, hist, older, newer), code unchanged. progress.py: every function of the file still matches."
   },
   "src/render/matrix2d.cpp": {
     "sha256": "9707668a16edafcc040c103b3160af0bbc1fb260186d3b4dff40eec95861bcdb",
     "evidence": "The formula was compared with the rotations that the four callers in the game build (0xC7E9B, 0xD7A10, 0xD7B25, 0xF95B4). The flagged line has the letters of the formula in the header. Second reader (rvt): listed the callers in the XBE again (four) and read what they do with the result; nothing to correct."
   },
   "src/render/meshinstances.cpp": {
-    "sha256": "884d9e2f4a8b7327bc89194ae9b4144f1a72dad409ee3e0576649ed8460563c5",
-    "evidence": "Both functions were followed from the mesh lists of trackmesh.cpp to the draw call. The comment said that the light is turned into the instance's axes; the C and the instructions 0x3AF14 to 0x3AF32 only multiply component by component, which is now said there. The flagged short names are explained by the comment above the functions."
+    "sha256": "a661cf721e51cfe9e481f656971d008f3db65546fc288f41356f881b420982ad",
+    "evidence": "Both functions were followed from the mesh lists of trackmesh.cpp to the draw call. The comment said that the light is turned into the instance's axes; the C and the instructions 0x3AF14 to 0x3AF32 only multiply component by component, which is now said there. The flagged short names are explained by the comment above the functions. Round 8 (va3): locals of both functions named (distSq, spun, world, worldViewProj, colour); the comment uses the names of the enums. progress.py: every function of the file still matches."
   },
   "src/render/partmode.cpp": {
     "sha256": "de6e0f06a2c295e2b7fb6ab23228760fc15ba67fd539d56b3f950fae75becd1d",
@@ -4232,8 +4232,8 @@
     "evidence": "The start-up functions from 0x263F30 on were listed from the XBE; that nothing reads 0x38811C was checked by a search of the whole XBE for the address. 0x45EE0 is SetScreenBlurStates in zoomblur.cpp. Second reader (rvt): the group at 0x263F30 and the search for readers of 0x38811C were repeated: none."
   },
   "src/render/shadow.cpp": {
-    "sha256": "2ec450be2cba396caf12d4679c1f54310f753c9e3c6a9457e33f2c09732e01ec",
-    "evidence": "The callers of BeginSimpleDraw were looked up: besides debug displays the markers, the pickups and ramps of crash events and the globe. Corrected: two comments that still spoke of an older name and of debug drawing only. The flagged number counts the mode down and is explained above the function."
+    "sha256": "14d401e63c93202693d9ed05e1a6a2b0202319dcbbfa631fb51c222a5d121d31",
+    "evidence": "The callers of BeginSimpleDraw were looked up: besides debug displays the markers, the pickups and ramps of crash events and the globe. Corrected: two comments that still spoke of an older name and of debug drawing only. The flagged number counts the mode down and is explained above the function. Round 8 (va3): comment: the only caller of SetBlendMode gives 0, and the meaning of 1 is not known. progress.py: every function of the file still matches."
   },
   "src/render/shadowtexture.cpp": {
     "sha256": "58b4dc0d99459fd1cd7ee0360f676b2eccfe68added085206b3dd0e4d47feb0a",
@@ -4244,24 +4244,24 @@
     "evidence": "Followed from the burst of a body part to the drawing of the pool; the comment now says that all debris of a pool is drawn in the first particle's colour. Second reader (rvn): confirmed that in the disassembly (0x3C3AA-0x3C3B0). Corrected: y is not floored at landY, the greater of the heights before and after the first bounce counts, and g is half the gravity."
   },
   "src/render/skids.cpp": {
-    "sha256": "61c941a7b4afb9df989676768383ea9d651da1fd97916fcd77dab791ff8414ff",
-    "evidence": "A skid mark was followed from FxWheelEffect 0x1807C0, which lays its points, through the manager's update to the draw; the used types (1 to 3) and the colour order were corrected. g_3E7BC4 stays: nothing reads it. Second reader (rvn): compared the comment on the usual mark with the table: its colour is black at an alpha of 64, not 'nearly black'; corrected."
+    "sha256": "5097b4fbe516dea05e4fa3c4b07acba40d34e6d39b4e709d92adc182f9aa5e7c",
+    "evidence": "A skid mark was followed from FxWheelEffect 0x1807C0, which lays its points, through the manager's update to the draw; the used types (1 to 3) and the colour order were corrected. g_3E7BC4 stays: nothing reads it. Second reader (rvn): compared the comment on the usual mark with the table: its colour is black at an alpha of 64, not 'nearly black'; corrected. Round 8 (va3): the four bytes of a mark's colour are named after their places in the D3DCOLOR. progress.py: every function of the file still matches."
   },
   "src/render/skydome.cpp": {
-    "sha256": "c2ae42e8b454a007553590acb71b7ab6bbd3eb2ee277d1c9513ac4e4f26c5a68",
-    "evidence": "Vertices and indices of BuildSkyDome were counted by hand and compared with 0x32020 and with DrawSkyDome and its callers. Added: the loop writes one vertex more than the array holds, over krSkyTop, and why it does no harm. Corrected: 'effect dome'. mode 2 is explained above its function."
+    "sha256": "e56689760d231c732b835412357eca49cad6847638b3cf86d0c4612cfd82126b",
+    "evidence": "Vertices and indices of BuildSkyDome were counted by hand and compared with 0x32020 and with DrawSkyDome and its callers. Added: the loop writes one vertex more than the array holds, over krSkyTop, and why it does no harm. Corrected: 'effect dome'. mode 2 is explained above its function. Round 8 (va3): locals of BuildSkyDome named (elevation, up, ringA, ringB and the two of the far side); comment: nobody passes mode 2. progress.py: every function of the file still matches."
   },
   "src/render/sparkpool.cpp": {
-    "sha256": "ebe60dddcc0d3bcb79aa8eca0ff76f2b2e1945c0345446df18b275aa2a39179f",
-    "evidence": "Followed from the pool's start values to CoronaFxDraw 0x17F7E0, which draws it only while the player crashes; the odd drift, the fade by the world's z and the 300 blocks without start time are the game's own and are named. Second reader (rvn): confirmed all three in the disassembly (0x44249-0x44270, 0x4430D, 0x441BD-0x441E9); the comments hold."
+    "sha256": "3a56d7d284fac45b2746642f600089f9656c1978d503c9b8f9383d07934c9c86",
+    "evidence": "Followed from the pool's start values to CoronaFxDraw 0x17F7E0, which draws it only while the player crashes; the odd drift, the fade by the world's z and the 300 blocks without start time are the game's own and are named. Second reader (rvn): confirmed all three in the disassembly (0x44249-0x44270, 0x4430D, 0x441BD-0x441E9); the comments hold. Round 8 (va3): the four parts of a spark's colour named, code unchanged. progress.py: every function of the file still matches."
   },
   "src/render/streaks.cpp": {
     "sha256": "84c48cefdad279f28e19837a99c7b1a0f58f52fafe92133b4a0ff959b34d1196",
     "evidence": "The modes set in Init are those DrawList switches on; the bounce of AddSpark worked through (second path meets the first at the ground) and read by TrailPointAt in lensflare.cpp; ring lives come from effectsmanager.cpp 456-467."
   },
   "src/render/trackmesh.cpp": {
-    "sha256": "8713b481c2ff6935f9781c1a688aab9a20f66cecdebf1361831efb7ae8072578",
-    "evidence": "SetType's kinds and flags compared with instancedmesh.h and its callers in entitymgr.cpp; water passes with texanim.cpp (17 bump maps) and environment.cpp. The remark about a misleading name was about the old m_blurTextures; it now names the local it still fits."
+    "sha256": "098f8df10b78509a0cb41358cdcf3aef7cc7cf335140343d131b28fe2b1014ec",
+    "evidence": "SetType's kinds and flags compared with instancedmesh.h and its callers in entitymgr.cpp; water passes with texanim.cpp (17 bump maps) and environment.cpp. The remark about a misleading name was about the old m_blurTextures; it now names the local it still fits. Round 8 (va3): comment: the kinds 6, 7, 8 and 10 have no name because their look is not known. progress.py: every function of the file still matches."
   },
   "src/render/trailend.cpp": {
     "sha256": "1c4262d3f69e63c5874ffadef5e679e63d917c9664a7260a656117aa708d35d8",
@@ -4284,24 +4284,24 @@
     "evidence": "The start-up functions were listed from the XBE: a new file's group, with the first constants of the headers, begins at 0x2627E0; 0x3D9E0 and 0x3DA90 are StartView and CompositeView in water.cpp, as the name says. Second reader (rvt): listed the start-up functions around 0x2627E0 again; the group begins there. Names changed since (rn4): water -> viewrender, nothing else."
   },
   "src/render/viewrender.cpp": {
-    "sha256": "e3af68555a98631e41e46a0100f577ccebf1956b06253c61a7363c5f27eecee8",
-    "evidence": "Read whole; bloom followed from RenderBloom's three passes to CompositeView and their calls in RenderWorldView (entitymgr.cpp), and the speed blur's two passes against BlurSetup's else branch there. Weights, tap distances and the unread track threshold are as commented."
+    "sha256": "a09aa604ff8b5f02e109e8f48155bb16cde8fcaa7042cfd57a8ecac1f7fe81d0",
+    "evidence": "Read whole; bloom followed from RenderBloom's three passes to CompositeView and their calls in RenderWorldView (entitymgr.cpp), and the speed blur's two passes against BlurSetup's else branch there. Weights, tap distances and the unread track threshold are as commented. Round 8 (va3): two locals of SpeedBlurPassA named (alpha, diffuse), code unchanged. progress.py: every function of the file still matches."
   },
   "src/render/viewsetup.cpp": {
     "sha256": "dc541d7430c6a7efd5c645507d38ad3418ff7001a3ef80ec1631a399c23f0cc2",
     "evidence": "BeginView, SetView and SetSplitViews compared with m_splitMode's readers, the LOD distances with trafficdraw.cpp and vehiclemodel.cpp. kScreenQuadModes said 'more entries follow'; it now says what it maps (DrawScreenQuad, Set2DMode)."
   },
   "src/render/zoomblur.cpp": {
-    "sha256": "2e1f57819b91777e506b56d624ab314cad58780de40edbd2c03056ba2618070c",
-    "evidence": "Both passes followed from RenderWorldView with the settings of blursetup.cpp; the shares of the taps were worked out and the head corrected (the second pass mixes three zooms, the fourth gives only alpha). The short names flagged are corners and the scale, explained above each helper. Second reader (rvn): corrected the head: the blur is not drawn behind a view but last, over its finished picture (entitymgr.cpp, RenderWorldView). Names changed since (rn3): FeViewPassA -> SpeedBlurPassA, FeViewPassB -> SpeedBlurPassB, SetPlainTexturedPassStates -> EndScreenBlurStates, nothing else. Names changed since (rn4): water -> viewrender, names of moved files, nothing else."
+    "sha256": "99ca4c5d44cfc78af5e4c87329c11ad9490c9db9e9ddade6ed93c148e9a2abb7",
+    "evidence": "Both passes followed from RenderWorldView with the settings of blursetup.cpp; the shares of the taps were worked out and the head corrected (the second pass mixes three zooms, the fourth gives only alpha). The short names flagged are corners and the scale, explained above each helper. Second reader (rvn): corrected the head: the blur is not drawn behind a view but last, over its finished picture (entitymgr.cpp, RenderWorldView). Names changed since (rn3): FeViewPassA -> SpeedBlurPassA, FeViewPassB -> SpeedBlurPassB, SetPlainTexturedPassStates -> EndScreenBlurStates, nothing else. Names changed since (rn4): water -> viewrender, names of moved files, nothing else. Round 8 (va3): corners, centre, scale and rectangle of the taps named, code unchanged. progress.py: every function of the file still matches."
   },
   "src/renderware/audio/convert/rwaconvert.c": {
     "sha256": "da1e5b59cf8a9c9f331879adf2d31f2df9e353b4ca673d17cb1d1a44960c49d4",
     "evidence": "FIRST from line 420 on (rv17 read what is above). Followed RwaWaveConvert (rwawave.c) through _rwaConvertGetSizeAndOffset and _rwaConvert into every converter and compared the block sizes with RwaWaveFormatGetBlockSize. Added: the resampler interpolates only the first of several new samples between two old ones, the GameCube encoder leaves its first two samples to the header, the IMA encoder's spare last place. Second reader (tb6): checked the converter tables, the resampler's one interpolated sample, the GameCube header, the IMA spare place, the block sizes and the VAG filters against the code; all true. Added that the second part of ConvertDepthAndRate never runs, because no table row with that function has rwaCONVERTERFLAGRESAMPLES. rwmatch: 28 of 28."
   },
   "src/renderware/audio/core/rwaclass.c": {
-    "sha256": "9f420b7338305cd9481edc0bd0fdcc27d5f4075873a490b8d4e6c5b68f9bfd08",
-    "evidence": "Followed the making of a class and its two attribute tables from the open functions of the device, voice and stream classes to the calls through an interface. Nothing to correct; the flagged 1 is the number of the table of setters. Second reader (rwd): read whole, against rwaobject.h and the open functions of the stream and stream source classes; nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else."
+    "sha256": "63e99f8546446380b5507c030256071410c293ac7792d5e78ba5482a5003b51c",
+    "evidence": "Followed the making of a class and its two attribute tables from the open functions of the device, voice and stream classes to the calls through an interface. Nothing to correct; the flagged 1 is the number of the table of setters. Second reader (rwd): read whole, against rwaobject.h and the open functions of the stream and stream source classes; nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else. Round 8 (va3): the table numbers are rwaATTRIBUTESET and rwaATTRIBUTEGET. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/core/rwacore.c": {
     "sha256": "10e3df4da0ca91eca02549bd867d03737c4549e3e1b4602490b7165afbe52783",
@@ -4316,8 +4316,8 @@
     "evidence": "Followed the two loops, also for a name without a dot, with a dot only in front, and empty; the last searches the memory in front of it, which the comment says (a row of original-bugs.md). Callers: rwastreameng.c and rwafilestream.c. Second reader (sd4): found the two calls in the executable (0x2007F9, 0x2045A3) and the row for 0x1F5670 in original-bugs.md; the loops do what the comment says."
   },
   "src/renderware/audio/core/rwafile.c": {
-    "sha256": "179ca1b4cb72996317b2ce6b127d2271f2288d9b60876d1fd0aff905802cb11d",
-    "evidence": "Followed a request from _rwaFileOpen/_rwaFileFindChunk through FileStart, FileStep and _rwaFileRequestPoll to _rwaFileStreamCallBack, and read 0x1FCFE0 in the disassembly. Added that passing over a chunk moves the file but not the request's own position, so the next header is read inside the chunk."
+    "sha256": "ea3ea40a380d1e72141b42f48a943274ea7ab33f0e9760259d742cbe9dc293ea",
+    "evidence": "Followed a request from _rwaFileOpen/_rwaFileFindChunk through FileStart, FileStep and _rwaFileRequestPoll to _rwaFileStreamCallBack, and read 0x1FCFE0 in the disassembly. Added that passing over a chunk moves the file but not the request's own position, so the next header is read inside the chunk. Round 8 (va3): the file type is rwaFILETYPENAME. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/core/rwafreelist.c": {
     "sha256": "b70193d0d2d1a05851579dc09c1c7be3d4da1055c833d1fcea47117f418bf3e5",
@@ -4396,16 +4396,16 @@
     "evidence": "Followed create, write and read from RwaWaveCreate (rwawave.c), which fills the wanted format and its size before it calls the class. Only RwaRegisterClasses names the class; the game's waves are the Xbox's. Second reader (sd4): read RwaWaveCreate (rwawave.c:217-266) for the order, and searched the executable for the class id 0x36DC9C: named once, at 0x1FC7DB. The comments hold."
   },
   "src/renderware/audio/core/rwaobject.c": {
-    "sha256": "f9cb33f013d58b619f8b0e54e894ff7580543c8dd2ce9be71993cb6150874453",
-    "evidence": "Followed creation, connections, the calls once a frame and destruction for sounds, voices and nodes. Corrected what destroying a parent leaves in its children; the flagged 1 is the number of the pins that are set. Second reader (rwd): compared the comment on the children with 0x1F5F30: they leave the list, but their own links and parent pointers are not cleared. Nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else."
+    "sha256": "efcdc9c08b658d41a0e41d9967ca2961f975093321aa5184ec805aa1d39eb3b7",
+    "evidence": "Followed creation, connections, the calls once a frame and destruction for sounds, voices and nodes. Corrected what destroying a parent leaves in its children; the flagged 1 is the number of the pins that are set. Second reader (rwd): compared the comment on the children with 0x1F5F30: they leave the list, but their own links and parent pointers are not cleared. Nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else. Round 8 (va3): the pin numbers are rwaATTRIBUTESET and rwaATTRIBUTEGET. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/core/rwaobjectref.c": {
     "sha256": "e07fffdd10287e77f1471ad748d160555973d46375f31f2db7172e11d30c6acf",
     "evidence": "Followed a reference from creation to its end: the count behind the object's data, the implementation's users, and the flag that keeps the object, which every reference gets. pad04 and pad08 of the parameters are only written, by the defaults here. Second reader (sd4): compared the account of the reference with the one in rwasound.h:19-40: they agree. Nothing to correct. Names changed since (rn4): rwaOBJECTFLAGUSERWORD -> rwaOBJECTFLAGREFCOUNT, nothing else."
   },
   "src/renderware/audio/core/rwaphyslistener.c": {
-    "sha256": "f011d8760096d1a59aa734dbd3752e783637f3ea131e13af7c0c505f5e6c2608",
-    "evidence": "Followed the calculation of distance, angle and side for each sound, and who reads the results. Corrected the rolloff and what marks a change; the flagged cases are numbers of speakers. Second reader (rwd): worked out the angle and the side for a sound on each side and compared them with VoicePan and with the mirrored x axis for DirectSound; they agree. Nothing to correct."
+    "sha256": "ef05bf357ca6203fccccfbdb8ad1675e069b11b4b3fbad48341a777fc9c0a24f",
+    "evidence": "Followed the calculation of distance, angle and side for each sound, and who reads the results. Corrected the rolloff and what marks a change; the flagged cases are numbers of speakers. Second reader (rwd): worked out the angle and the side for a sound on each side and compared them with VoicePan and with the mirrored x axis for DirectSound; they agree. Nothing to correct. Round 8 (va3): the flagged cases are kinds of loudspeakers, not numbers of them: rwaSPEAKERSMONO and rwaSPEAKERSHEADPHONES. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/core/rwasound.c": {
     "sha256": "ab214a9adcb6c24504030d593a21aa2bcd8f4ea01e60373eb15206756b4c1e5e",
@@ -4440,8 +4440,8 @@
     "evidence": "Followed a dictionary from the game's BankRead to the search for a wave by the sounds. Nothing to correct. Second reader (rwd): read whole, against the structure in rwawave.h and the reader in rwawavedictread.c; nothing to correct."
   },
   "src/renderware/audio/core/rwawavedictread.c": {
-    "sha256": "90ea7e86efd5733c40107f85aaee6af1ccc65ce19fbec3676b3ec3de12a8d0d9",
-    "evidence": "Followed the reading in steps from RwaWaveDictReadBegin and Poll in BankRead to the blocks of the Xbox wave class. Nothing to correct; the flagged cases are the reading modes and need constants. Second reader (rwd): followed a failed read in the disassembly: every step (0x1F6CA0, 0x1F70C0) goes on only while the file's state is 1, so the reader stays where it is. Nothing to correct."
+    "sha256": "2ab93e3b421874403cb51535ec394e0c527c9efc1552ddbe70654c9ca2352019",
+    "evidence": "Followed the reading in steps from RwaWaveDictReadBegin and Poll in BankRead to the blocks of the Xbox wave class. Nothing to correct; the flagged cases are the reading modes and need constants. Second reader (rwd): followed a failed read in the disassembly: every step (0x1F6CA0, 0x1F70C0) goes on only while the file's state is 1, so the reader stays where it is. Nothing to correct. Round 8 (va3): the reading modes have their names. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/core/rwawaveformat.c": {
     "sha256": "3782dddacda92273166026d09a3015aa0044f4077f8d0e7c3d4e9456f3ec95bc",
@@ -4452,8 +4452,8 @@
     "evidence": "One function that sets a counter; followed to its only caller, the set-up of the stream engine (rwastreameng.c), which starts its three counters failed, pending and numPlaying with it. The new file name fits what it is."
   },
   "src/renderware/audio/stream/rwafilestream.c": {
-    "sha256": "b0d58e020a5ee2ec28ecc98a8007c7a45ed362dda21d8cfb068513e847e2cb5f",
-    "evidence": "Followed a buffer from RwaFileStreamOpen and _rwaFileStreamCallBack through the ring, FileStreamCopy and RwaFileStreamGetStatus to rwastreamsource.c, and the callback back to _rwaFileRequestPoll. Added that FileStreamAlloc's result only says whether it worked."
+    "sha256": "77c3cdf8e050d9ce58640aeeeddb2a8f47a1264983545658077f31ccf68938bb",
+    "evidence": "Followed a buffer from RwaFileStreamOpen and _rwaFileStreamCallBack through the ring, FileStreamCopy and RwaFileStreamGetStatus to rwastreamsource.c, and the callback back to _rwaFileRequestPoll. Added that FileStreamAlloc's result only says whether it worked. Round 8 (va3): the units of FileStreamCopy, the memory kind and the file type have names. The access 1 of _rwaFileOpen stays a number: nothing reads it. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/stream/rwaifnode.c": {
     "sha256": "b047801865734a809dc3acc84a729d45e90c0d6d0c8972171203618dada72db4",
@@ -4492,8 +4492,8 @@
     "evidence": "Followed each command from the game's CStreamVoice through the stream object to the engine that takes it. Added that volumes set while a file opens are lost and that opening takes back a waiting jump. Second reader (rwd): confirmed the loss in the disassembly (0x201E90, called from 0x201BDE), and that the game cannot run into it: its only caller, 0x1CBA60, sets volumes in the states 5 and 6. Nothing to correct."
   },
   "src/renderware/audio/stream/rwastreameng.c": {
-    "sha256": "56b1ac6b0d63f8e6e7cb7398ad740cc20671d90e0329858f70ccdd7faa64ec40",
-    "evidence": "Followed opening, building of the graph, commands and closing, and every writer of pending and of the graph's flags. Added what stays when a source cannot be made and that a file in error is not closed either; the flagged 2 and 3 are explained above the function. Second reader (rwd): read whole and tested the comments on pending, the two answers of EngineSetRates, the choice of the voice class and EngineVoiceEnded against the code; all are right."
+    "sha256": "f28724a9a3507c335cc9c3358e23502d12565d775974d68df6376f8f7065fff7",
+    "evidence": "Followed opening, building of the graph, commands and closing, and every writer of pending and of the graph's flags. Added what stays when a source cannot be made and that a file in error is not closed either; the flagged 2 and 3 are explained above the function. Second reader (rwd): read whole and tested the comments on pending, the two answers of EngineSetRates, the choice of the voice class and EngineVoiceEnded against the code; all are right. Round 8 (va3): the file states 2 and 3 are rwaFILEISBUSY and rwaFILEISINERROR. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/stream/rwastreamfanout.c": {
     "sha256": "33d417123dd4f5519cd19df1651520a50881bcb5fb6c1709e41e95b1a48f96e1",
@@ -4524,8 +4524,8 @@
     "evidence": "Followed its states frame by frame (filling, paused, playing, starved, ending) from the engine's commands to the wave queue. Nothing to correct in the file; its header is corrected. Second reader (rwd): read whole, compared the states with how the engine puts them together (EngineGetVoiceState) and the default `positional` = FALSE with the voices made from it; nothing to correct."
   },
   "src/renderware/audio/xbox/rwadevice.c": {
-    "sha256": "b1a123034eb4fa76be1d2d1d0b477a9fd3d8c9a4b8081b8c59ee7cf4501006cc",
-    "evidence": "Followed DeviceConstruct and the frame functions to DirectSound and to rwavoice.c, and compared the first reverb with the presets of dsound.h: the generic one, but silent, now said in a comment. A local that held a voice was called sound; renamed, 27 of 27 functions match."
+    "sha256": "9cf2f5213befbef58f8fdebd8bfdad985f66367eba5ef8c9e9faf2b073527e05",
+    "evidence": "Followed DeviceConstruct and the frame functions to DirectSound and to rwavoice.c, and compared the first reverb with the presets of dsound.h: the generic one, but silent, now said in a comment. A local that held a voice was called sound; renamed, 27 of 27 functions match. Round 8 (va3): loudspeakers 3 is rwaSPEAKERSHEADPHONES. rwmatch.py: 1376 of 1376 functions match."
   },
   "src/renderware/audio/xbox/rwadevicevoices.c": {
     "sha256": "70475857c09c63b673cce3615490cfc9ff8645298c4ff058902cb8829e719001",

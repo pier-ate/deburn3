@@ -82,10 +82,7 @@ typedef struct RwaDeviceParams {
     RwaEffectRoute lowFrequency;                /* +0x90 */
 } RwaDeviceParams;                              /* 0x98 */
 
-#define rwaSPEAKERSSTEREO       1
-#define rwaSPEAKERSMONO         2
-#define rwaSPEAKERSSURROUND     4               /* Dolby Surround */
-#define rwaSPEAKERSDIGITAL      5               /* Dolby Digital */
+/* rwaSPEAKERS* stand in rwalistener.h, which needs them too */
 
 typedef struct RwaDeviceData {
     RwUInt16             maxVoices;             /* +0x00 (0x28), from the parameters; nobody compares the next one with it */

@@ -89,8 +89,14 @@ void             RwaListenerSetCurrent(RwaListener *listener);
 // EXTERN: 0x001F79B0
 void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
                                          RwUInt32 speakers, RwUInt32 what);
-/* speakers is the device's rwaSPEAKERS*. 2 (mono): RwaSoundHeard.right is always 0.5; 3 (headphones):
-   (right + 0.5) / 2 */
+/* RwaDeviceParams.speakers and RwaDeviceData.speakers (rwavoice.h) */
+#define rwaSPEAKERSSTEREO       1
+#define rwaSPEAKERSMONO         2
+#define rwaSPEAKERSHEADPHONES   3               /* DeviceEndFrame (rwadevice.c) switches them on; no code sets this value */
+#define rwaSPEAKERSSURROUND     4               /* Dolby Surround */
+#define rwaSPEAKERSDIGITAL      5               /* Dolby Digital */
+
+/* speakers is the device's rwaSPEAKERS*. Mono: RwaSoundHeard.right is always 0.5; headphones: (right + 0.5) / 2 */
 // EXTERN: 0x001F7BC0
 void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 speakers,
                                       RwUInt32 what);

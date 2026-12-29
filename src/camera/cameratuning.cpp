@@ -993,56 +993,56 @@ void CCamPathObj::BuildTangents()
 {
     CKey *k = (CKey *)this;
     for (int i = 1; i < m_numKeys - 1; i++) {
-        CVec4 a = Vec4Sub(k[i + 1].pos, k[i].pos);
-        CVec4 b = Vec4Sub(k[i - 1].pos, k[i].pos);
-        a.Normalise();
-        b.Normalise();
-        k[i].tan = Vec4Sub(a, b);
+        CVec4 toNext = Vec4Sub(k[i + 1].pos, k[i].pos);
+        CVec4 toPrev = Vec4Sub(k[i - 1].pos, k[i].pos);
+        toNext.Normalise();
+        toPrev.Normalise();
+        k[i].tan = Vec4Sub(toNext, toPrev);
         k[i].tan.Normalise();
     }
     {
-        CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
-        d *= 3.0f;
-        CVec4 q = d;
-        CVec4 r;
-        r = DivSplat(q, k->dt);
-        float h = 0.5f;
-        __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, k[1].tan);
-        r.v = _mm_mul_ps(r.v, hv);
-        k[0].tan = r;
+        CVec4 step = Vec4Sub(k[1].pos, k[0].pos);
+        step *= 3.0f;
+        CVec4 step3 = step;
+        CVec4 tangent;
+        tangent = DivSplat(step3, k->dt);
+        float half = 0.5f;
+        __m128 halves = _mm_load1_ps(&half);
+        tangent = Vec4Sub(tangent, k[1].tan);
+        tangent.v = _mm_mul_ps(tangent.v, halves);
+        k[0].tan = tangent;
     }
     {
         int j = m_numKeys - 1;
-        CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
-        d *= 3.0f;
-        CVec4 q = d;
-        CVec4 r;
-        r = DivSplat(q, k[j - 1].dt);
-        float h = 0.5f;
-        __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, k[j - 1].tan);
-        r.v = _mm_mul_ps(r.v, hv);
-        k[m_numKeys - 1].tan = r;
+        CVec4 step = Vec4Sub(k[j].pos, k[j - 1].pos);
+        step *= 3.0f;
+        CVec4 step3 = step;
+        CVec4 tangent;
+        tangent = DivSplat(step3, k[j - 1].dt);
+        float half = 0.5f;
+        __m128 halves = _mm_load1_ps(&half);
+        tangent = Vec4Sub(tangent, k[j - 1].tan);
+        tangent.v = _mm_mul_ps(tangent.v, halves);
+        k[m_numKeys - 1].tan = tangent;
     }
     SmoothTangents(this);
     SmoothTangents(this);
     SmoothTangents(this);
 }
 
-// One-sided Hermite tangent estimate ((p1 - p0) * 3 / dt - tan) * 0.5, in the statements of CKey::Tangent 0x163D60.
-static __forceinline CVec4 TanEst(const CVec4 &p1, const CVec4 &p0, float dt, const CVec4 &tan)
+// One-sided Hermite tangent estimate ((to - from) * 3 / dt - tan) * 0.5, in the statements of CKey::Tangent 0x163D60.
+static __forceinline CVec4 TanEst(const CVec4 &to, const CVec4 &from, float dt, const CVec4 &tan)
 {
-    CVec4 d = Vec4Sub(p1, p0);
-    d *= 3.0f;
-    CVec4 q = d;
-    CVec4 r;
-    r = DivSplat(q, dt);
-    float h = 0.5f;
-    __m128 hv = _mm_load1_ps(&h);
-    r = Vec4Sub(r, tan);
-    r.v = _mm_mul_ps(r.v, hv);
-    return r;
+    CVec4 step = Vec4Sub(to, from);
+    step *= 3.0f;
+    CVec4 step3 = step;
+    CVec4 tangent;
+    tangent = DivSplat(step3, dt);
+    float half = 0.5f;
+    __m128 halves = _mm_load1_ps(&half);
+    tangent = Vec4Sub(tangent, tan);
+    tangent.v = _mm_mul_ps(tangent.v, halves);
+    return tangent;
 }
 
 // FUNCTION: 0x00163a90 ?SmoothTangents@@
@@ -1054,25 +1054,25 @@ void SmoothTangents(CCamPathObj *path)
     CVec4 prev;
     prev = k->Tangent(0);
     for (int i = 1; i < path->m_numKeys - 1; i++) {
-        CVec4 a = TanEst(k[i + 1].pos, k[i].pos, k[i].dt, k[i + 1].tan) * k[i - 1].dt;
-        CVec4 b = TanEst(k[i].pos, k[i - 1].pos, k[i - 1].dt, k[i - 1].tan) * k[i].dt;
+        CVec4 after = TanEst(k[i + 1].pos, k[i].pos, k[i].dt, k[i + 1].tan) * k[i - 1].dt;
+        CVec4 before = TanEst(k[i].pos, k[i - 1].pos, k[i - 1].dt, k[i - 1].tan) * k[i].dt;
         float sum = k[i].dt + k[i - 1].dt;
-        __m128 sv = _mm_load1_ps(&sum);     // must stand here, not inside a DivSplat call
+        __m128 sums = _mm_load1_ps(&sum);   // must stand here, not inside a DivSplat call
         k[i - 1].tan = prev;
-        prev.v = _mm_div_ps(_mm_add_ps(b.v, a.v), sv);
+        prev.v = _mm_div_ps(_mm_add_ps(before.v, after.v), sums);
     }
     {
         int j = path->m_numKeys - 1;
-        CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
-        d *= 3.0f;
-        CVec4 q = d;
-        CVec4 r;
-        r = DivSplat(q, k[j - 1].dt);
-        float h = 0.5f;
-        __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, k[j - 1].tan);
-        r.v = _mm_mul_ps(r.v, hv);
-        k[path->m_numKeys - 1].tan = r;
+        CVec4 step = Vec4Sub(k[j].pos, k[j - 1].pos);
+        step *= 3.0f;
+        CVec4 step3 = step;
+        CVec4 tangent;
+        tangent = DivSplat(step3, k[j - 1].dt);
+        float half = 0.5f;
+        __m128 halves = _mm_load1_ps(&half);
+        tangent = Vec4Sub(tangent, k[j - 1].tan);
+        tangent.v = _mm_mul_ps(tangent.v, halves);
+        k[path->m_numKeys - 1].tan = tangent;
     }
     k[path->m_numKeys - 2].tan = prev;
 }
@@ -1098,20 +1098,20 @@ CVec4 CCamPathObj::PosAt(float t)
 
 // FUNCTION: 0x00163d60
 // The tangent at key i estimated from its segment to the next key alone: ((p1 - p0) * 3 / dt - next tangent) / 2.
-// ONLY-MATCHING: the copy `q` and the 0.5 as a named float right behind the divide.
+// ONLY-MATCHING: the copy `step3` and the 0.5 as a named float right behind the divide.
 CVec4 CKey::Tangent(int i)
 {
     CKey *k = this + i;
-    CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
-    d *= 3.0f;
-    CVec4 q = d;
-    CVec4 r;
-    r = DivSplat(q, k->dt);
-    float h = 0.5f;
-    __m128 hv = _mm_load1_ps(&h);
-    r = Vec4Sub(r, k[1].tan);
-    r.v = _mm_mul_ps(r.v, hv);
-    return r;
+    CVec4 step = Vec4Sub(k[1].pos, k[0].pos);
+    step *= 3.0f;
+    CVec4 step3 = step;
+    CVec4 tangent;
+    tangent = DivSplat(step3, k->dt);
+    float half = 0.5f;
+    __m128 halves = _mm_load1_ps(&half);
+    tangent = Vec4Sub(tangent, k[1].tan);
+    tangent.v = _mm_mul_ps(tangent.v, halves);
+    return tangent;
 }
 float g_camDeadZoneSide = 0.2f;                              // 0x003F7228
 float g_camDeadZoneUp = 0.3f;                               // 0x003F722C

@@ -186,7 +186,7 @@ RwaObject *_rwaObjectDisconnect(RwaObject *object, RwUInt32 index, RwInt32 kind)
     RwLLLink      *cur, *last;
 
     /* the last connection of a list stays: the loops end at it, not at the terminator */
-    if (kind == 1) {
+    if (kind == rwaATTRIBUTESET) {
         RwaSetPin *pin = &pins->setPins[index];
 
         cur = pin->connections.link.next;
@@ -285,11 +285,11 @@ void RwaObjectDestroy(RwaObject *object, void *callBack, void *data)
     if (object->flags & rwaOBJECTFLAGPINS) {
         n = object->cls->attributes->numSet;
         for (i = 0; i < n; i++) {
-            _rwaObjectDisconnect(object, i, 1);
+            _rwaObjectDisconnect(object, i, rwaATTRIBUTESET);
         }
         n = object->cls->attributes->numGet;
         for (i = 0; i < n; i++) {
-            _rwaObjectDisconnect(object, i, 2);
+            _rwaObjectDisconnect(object, i, rwaATTRIBUTEGET);
         }
     }
     rwLinkListRemoveLLLink(&object->link);

@@ -77,11 +77,11 @@ void DrawSparkList(CSparkPool *poolIn)
                     float fade = 1.0f - pt.z / pool->fadeDistance;
                     *(RwV3d *)p = *(RwV3d *)&pt;
                     p += 3;
-                    int a = FloatToInt(fade * col.w);
-                    int r = FloatToInt(col.x);
-                    int g = FloatToInt(col.y);
-                    int bl = FloatToInt(col.z);
-                    *p++ = (((((a << 8) | (r & 0xFF)) << 8) | (g & 0xFF)) << 8) | (bl & 0xFF);
+                    int alpha = FloatToInt(fade * col.w);
+                    int red = FloatToInt(col.x);
+                    int green = FloatToInt(col.y);
+                    int blue = FloatToInt(col.z);
+                    *p++ = (((((alpha << 8) | (red & 0xFF)) << 8) | (green & 0xFF)) << 8) | (blue & 0xFF);
                     count++;
                 }
             }

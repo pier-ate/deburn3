@@ -111,6 +111,10 @@ typedef struct RwaAttributeSet {
     RwaAttribute       *getTable;       /* +0x14 */
 } RwaAttributeSet;                      /* 0x18 */
 
+/* which of the two tables, where a function takes that as a number; the pins of an object (RwaPins) are divided in the same way */
+#define rwaATTRIBUTESET 1
+#define rwaATTRIBUTEGET 2
+
 /* ---- interfaces (core/rwainterface.c) -------------------------------------------------------------------------------------------- */
 
 typedef struct RwaInterfaceAttribute {

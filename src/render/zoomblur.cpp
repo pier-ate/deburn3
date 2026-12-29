@@ -72,21 +72,21 @@ static __forceinline CVec2 BlurSub(const CVec2 &a, const CVec2 &b)
     return CVec2(a.x - b.x, a.y - b.y);
 }
 
-// One tap of the first pass: the rectangle l, t, r, bt (the safe area) scaled by s about the centre c and clamped to itself. Every
-// other tap has a scale above 1, which the clamp then undoes at the edges.
-// a, b, d, e are the caller's four corners. They must stay parameters: one set for all taps.
-static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float l, float t,
-                                            float r, float bt, const CVec2 &s,
-                                            CVec2 &a, CVec2 &b, CVec2 &d, CVec2 &e)
+// One tap of the first pass: the rectangle left, top, right, bottom (the safe area) scaled about the centre and clamped to itself.
+// Every other tap has a scale above 1, which the clamp then undoes at the edges.
+// The four corners are the caller's. They must stay parameters: one set for all taps.
+static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const CVec2 &centre, float left, float top,
+                                            float right, float bottom, const CVec2 &scale,
+                                            CVec2 &topLeft, CVec2 &topRight, CVec2 &bottomRight, CVec2 &bottomLeft)
 {
-    a = BlurSub(c, (c - CVec2(l, t)) * s);
-    b = BlurSub(c, (c - CVec2(r, t)) * s);
-    d = BlurSub(c, (c - CVec2(r, bt)) * s);
-    e = BlurSub(c, (c - CVec2(l, bt)) * s);
-    v[0].t[i][0] = MaxF(a.x, l); v[0].t[i][1] = MaxF(a.y, t);
-    v[1].t[i][0] = MinF(b.x, r); v[1].t[i][1] = MaxF(b.y, t);
-    v[2].t[i][0] = MinF(d.x, r); v[2].t[i][1] = MinF(d.y, bt);
-    v[3].t[i][0] = MaxF(e.x, l); v[3].t[i][1] = MinF(e.y, bt);
+    topLeft = BlurSub(centre, (centre - CVec2(left, top)) * scale);
+    topRight = BlurSub(centre, (centre - CVec2(right, top)) * scale);
+    bottomRight = BlurSub(centre, (centre - CVec2(right, bottom)) * scale);
+    bottomLeft = BlurSub(centre, (centre - CVec2(left, bottom)) * scale);
+    v[0].t[i][0] = MaxF(topLeft.x, left); v[0].t[i][1] = MaxF(topLeft.y, top);
+    v[1].t[i][0] = MinF(topRight.x, right); v[1].t[i][1] = MaxF(topRight.y, top);
+    v[2].t[i][0] = MinF(bottomRight.x, right); v[2].t[i][1] = MinF(bottomRight.y, bottom);
+    v[3].t[i][0] = MaxF(bottomLeft.x, left); v[3].t[i][1] = MinF(bottomLeft.y, bottom);
 }
 
 // FUNCTION: 0x000461c0
@@ -111,17 +111,17 @@ void DrawScreenBlur(const SBlurParams *blur)
     c.x *= size.x;
     c.y *= size.y;
     SScreenBlurVertex v[4];
-    CVec2 a, b, d, e;                   // the four corners; must stay one set for all four taps
-    SetClampedBlurTap(v, 0, c, left, top, right, bottom, s, a, b, d, e);
+    CVec2 topLeft, topRight, bottomRight, bottomLeft;       // must stay one set for all four taps
+    SetClampedBlurTap(v, 0, c, left, top, right, bottom, s, topLeft, topRight, bottomRight, bottomLeft);
     s.x = powf(s.x, -1.25f);
     s.y = powf(s.y, -1.25f);
-    SetClampedBlurTap(v, 1, c, left, top, right, bottom, s, a, b, d, e);
+    SetClampedBlurTap(v, 1, c, left, top, right, bottom, s, topLeft, topRight, bottomRight, bottomLeft);
     s.x = powf(s.x, -1.25f);
     s.y = powf(s.y, -1.25f);
-    SetClampedBlurTap(v, 2, c, left, top, right, bottom, s, a, b, d, e);
+    SetClampedBlurTap(v, 2, c, left, top, right, bottom, s, topLeft, topRight, bottomRight, bottomLeft);
     s.x = powf(s.x, -1.25f);
     s.y = powf(s.y, -1.25f);
-    SetClampedBlurTap(v, 3, c, left, top, right, bottom, s, a, b, d, e);
+    SetClampedBlurTap(v, 3, c, left, top, right, bottom, s, topLeft, topRight, bottomRight, bottomLeft);
     SetBlurVertex(&v[0], 0.0f, 0.0f, diffuse);
     SetBlurVertex(&v[1], (float)hw, 0.0f, diffuse);
     SetBlurVertex(&v[2], (float)hw, (float)hh, diffuse);
@@ -151,14 +151,14 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
 {
     s.x = powf(s.x, k);                 // must stay powf, and k a double
     s.y = powf(s.y, k);
-    CVec2 a = BlurSub(c, (c - CVec2(0.0f, 0.0f)) * s);
-    CVec2 b = BlurSub(c, (c - CVec2(hw, 0.0f)) * s);
-    CVec2 d = BlurSub(c, (c - CVec2(hw, hh)) * s);
-    CVec2 e = BlurSub(c, (c - CVec2(0.0f, hh)) * s);
-    *(CVec2 *)v[0].t[i] = a;
-    *(CVec2 *)v[1].t[i] = b;
-    *(CVec2 *)v[2].t[i] = d;
-    *(CVec2 *)v[3].t[i] = e;
+    CVec2 topLeft = BlurSub(c, (c - CVec2(0.0f, 0.0f)) * s);
+    CVec2 topRight = BlurSub(c, (c - CVec2(hw, 0.0f)) * s);
+    CVec2 bottomRight = BlurSub(c, (c - CVec2(hw, hh)) * s);
+    CVec2 bottomLeft = BlurSub(c, (c - CVec2(0.0f, hh)) * s);
+    *(CVec2 *)v[0].t[i] = topLeft;
+    *(CVec2 *)v[1].t[i] = topRight;
+    *(CVec2 *)v[2].t[i] = bottomRight;
+    *(CVec2 *)v[3].t[i] = bottomLeft;
 }
 
 // FUNCTION: 0x000474d0

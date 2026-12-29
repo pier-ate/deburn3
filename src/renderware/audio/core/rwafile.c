@@ -358,7 +358,7 @@ RwaFile *_rwaFileOpen(RwaFile *file, RwaFileRequest *request, RwUInt32 type, RwU
     file->pad08 = 0;
     file->access = access;
     switch (type) {
-    case 2:
+    case rwaFILETYPENAME:
         request->job.link.prev = NULL;
         request->job.link.next = NULL;
         request->job.state = rwaFILEJOBIDLE;

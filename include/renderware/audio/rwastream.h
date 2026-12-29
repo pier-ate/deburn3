@@ -207,11 +207,15 @@ typedef struct RwaFileStreamParams {
     union {
         RwUInt32            pad40;
         RwUInt32            memoryKind;
-    };                                  /* +0x40, 2: the sizes do not include the descriptions. Nor this */
+    };                                  /* +0x40, rwaFILESTREAMMEMORYBUFFERSONLY or anything else. Nor this */
     /* called when the file is open: failed != 0 if it could not be */
     void   (*openCallBack)(struct RwaFileStream *stream, RwUInt32 failed, void *data);  /* +0x44 */
     void    *openCallBackData;          /* +0x48 */
 } RwaFileStreamParams;                  /* 0x4C */
+
+/* memoryKind: memorySize and memorySize2 are for the buffers alone. With any other value (the game's streams have 1) they include the
+   descriptions of the buffers. */
+#define rwaFILESTREAMMEMORYBUFFERSONLY 2
 
 /* failed: 0 = the stream is open, 5 = a read failed, 6 = the file or the next stream in it is not there, else the status with bit 0 set */
 typedef void (*RwaFileStreamOpenCallBack)(struct RwaFileStream *stream, RwUInt32 failed, void *data);

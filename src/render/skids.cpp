@@ -280,13 +280,13 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             float t = (now - s->points[j].side.w) / type->fadeTime;
             if (t > 1.0f)
                 t = 1.0f;
-            unsigned char c0 = (unsigned char)FloatToInt((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
-            unsigned char c1 = (unsigned char)FloatToInt((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
-            unsigned char c2 = (unsigned char)FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
-            unsigned char c3 = (unsigned char)FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
+            unsigned char blue = (unsigned char)FloatToInt((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
+            unsigned char red = (unsigned char)FloatToInt((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
+            unsigned char green = (unsigned char)FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
+            unsigned char alpha = (unsigned char)FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
             float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
             // The game's order: alpha, then [1] as red, [2] as green and [0] as blue. All marks are grey, so it does not show.
-            D3DCOLOR colour = (((c3 << 8 | c1) << 8 | c2) << 8) | c0;
+            D3DCOLOR colour = (((alpha << 8 | red) << 8 | green) << 8) | blue;
             offset = offset * halfWidth;
             CVec4 v = Vec4Sub(pos, offset);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);

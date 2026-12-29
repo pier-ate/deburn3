@@ -82,6 +82,7 @@ static inline void InitBlurViewTail(SBlurView *view)
 #include "render/graphicsmgr.h"
 
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
+#include "gamemodes/carparts.h"             // EPartState
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
 extern DWORD g_debugVertexShader;                                               // 0x00460764
@@ -194,7 +195,7 @@ CMatrix *BuildIrradianceMatrix(CMatrix *out, const void *shCoefficients)
 
 // FUNCTION: 0x000314f0
 // Prepares a car for drawing: works out whether its bounding sphere is in the view, and whether any of its panels or wheels has
-// come off (state 3). Callers: CB3TrafficSystem::Render 0x1A4D16 (crashed traffic cars), 0x1AB02A (the racers' cars).
+// come off (PART_FLYING). Callers: CB3TrafficSystem::Render 0x1A4D16 (crashed traffic cars), 0x1AB02A (the racers' cars).
 void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *carDamage)
 {
     SCarDefinition *placement = car;
@@ -208,13 +209,13 @@ void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *carDamage)
     unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_graphicsManager.m_viewFrustum);
     unsigned char any = 0;
     for (int j = 0; j < model->numPanels; j++) {
-        if (damage->partState[j] == 3) {
+        if (damage->partState[j] == PART_FLYING) {
             any = 1;
             break;
         }
     }
     for (int j = 0; j < model->numWheels; j++) {
-        if (damage->wheelState[j] == 3) {
+        if (damage->wheelState[j] == PART_FLYING) {
             any = 1;
             break;
         }
@@ -226,23 +227,23 @@ void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *carDamage)
 // FUNCTION: 0x000315c0
 // Prepares a car's meshes for drawing: its light (the matrix from the car's nine coefficients, scaled by `lightScale`) goes to
 // shader constant 0x60, and the model's two vertex buffers are bound to streams 0 and 1. `shine` is kept for DrawPart.
-// The copy t and the rows scaled from the last to the first must stay.
+// The copy `unscaled` and the rows scaled from the last to the first must stay.
 void __stdcall SetMeshLightAndStreams(const SCarDefinition *car, SCarModelLod *lod, float shine, float lightScale)
 {
-    CMatrix m;
+    CMatrix light;
     g_carShine = shine;
-    const CMatrix *p = BuildIrradianceMatrix(&m, car->light);
-    CMatrix t;
-    t = *p;
-    CVec4 r3 = t.row[3] * lightScale;
-    CVec4 r2 = t.row[2] * lightScale;
-    CVec4 r1 = t.row[1] * lightScale;
-    CVec4 r0 = t.row[0] * lightScale;
-    m.row[0].v = r0.v;
-    m.row[1].v = r1.v;
-    m.row[2].v = r2.v;
-    m.row[3].v = r3.v;
-    D3DDevice_SetVertexShaderConstant4(0x60, &m);
+    const CMatrix *built = BuildIrradianceMatrix(&light, car->light);
+    CMatrix unscaled;
+    unscaled = *built;
+    CVec4 row3 = unscaled.row[3] * lightScale;
+    CVec4 row2 = unscaled.row[2] * lightScale;
+    CVec4 row1 = unscaled.row[1] * lightScale;
+    CVec4 row0 = unscaled.row[0] * lightScale;
+    light.row[0].v = row0.v;
+    light.row[1].v = row1.v;
+    light.row[2].v = row2.v;
+    light.row[3].v = row3.v;
+    D3DDevice_SetVertexShaderConstant4(0x60, &light);
     D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&lod->blob[0], 0x18);
     D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&lod->blob[1], 8);
 }

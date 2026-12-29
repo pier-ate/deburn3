@@ -24,6 +24,13 @@
 #define FILESTREAMFAILEDFILE  5
 #define FILESTREAMFAILEDFOUND 6
 
+/* what FileStreamCopy moves at a time */
+#define COPYUNIT1BYTE   1
+#define COPYUNIT2BYTES  2
+#define COPYUNIT4BYTES  3
+#define COPYUNIT8BYTES  4
+#define COPYUNIT16BYTES 5
+
 #define FileStreamLock(stream)   WaitForSingleObject((stream)->lock, INFINITE)
 #define FileStreamUnlock(stream) ReleaseSemaphore((stream)->lock, 1, NULL)
 
@@ -180,19 +187,19 @@ static void *FileStreamCopy(RwaFileStream *stream)
             /* the biggest unit in which a block can be copied. The game's own mistake: the tests stand in the wrong order, so it is two bytes
                or one. */
             if (!(blockSize & 1)) {
-                unit = 2;
+                unit = COPYUNIT2BYTES;
                 count = blockSize >> 1;
             } else if (!(blockSize & 3)) {
-                unit = 3;
+                unit = COPYUNIT4BYTES;
                 count = blockSize >> 2;
             } else if (!(blockSize & 7)) {
-                unit = 4;
+                unit = COPYUNIT8BYTES;
                 count = blockSize >> 3;
             } else if (!(blockSize & 15)) {
-                unit = 5;
+                unit = COPYUNIT16BYTES;
                 count = blockSize >> 4;
             } else {
-                unit = 1;
+                unit = COPYUNIT1BYTE;
                 count = blockSize;
             }
 
@@ -241,34 +248,34 @@ static void *FileStreamCopy(RwaFileStream *stream)
                         to += skip;
                     }
                     switch (unit) {
-                    case 1:
+                    case COPYUNIT1BYTE:
                         for (k = 0; k < count; k++) {
                             *to = *from++;
                             to++;
                         }
                         break;
-                    case 2:
+                    case COPYUNIT2BYTES:
                         for (k = 0; k < count; k++) {
                             *(RwUInt16 *)to = *(RwUInt16 *)from;
                             from += sizeof(RwUInt16);
                             to += sizeof(RwUInt16);
                         }
                         break;
-                    case 3:
+                    case COPYUNIT4BYTES:
                         for (k = 0; k < count; k++) {
                             *(RwUInt32 *)to = *(RwUInt32 *)from;
                             from += sizeof(RwUInt32);
                             to += sizeof(RwUInt32);
                         }
                         break;
-                    case 4:
+                    case COPYUNIT8BYTES:
                         for (k = 0; k < count; k++) {
                             *(unsigned __int64 *)to = *(unsigned __int64 *)from;
                             from += sizeof(unsigned __int64);
                             to += sizeof(unsigned __int64);
                         }
                         break;
-                    case 5:
+                    case COPYUNIT16BYTES:
                         for (k = 0; k < count; k++) {
                             *(unsigned __int64 *)to = *(unsigned __int64 *)from;
                             from += sizeof(unsigned __int64);
@@ -985,7 +992,7 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             }
 
             /* the buffers, and behind them what describes them */
-            if (stream->memoryKind == 2) {
+            if (stream->memoryKind == rwaFILESTREAMMEMORYBUFFERSONLY) {
                 stream->numBuffers = stream->memorySize / bufferSize;
                 stream->numBuffers2 = stream->memorySize2 / bufferSize;
             } else {
@@ -1152,7 +1159,7 @@ RwBool RwaFileStreamOpen(RwaFileStream *stream, const RwaFileStreamParams *const
             }
         }
         if (RWSRCGLOBAL(stringFuncs).vecStricmp(extension, "rws") == 0 || RWSRCGLOBAL(stringFuncs).vecStricmp(extension, "rws;1") == 0) {
-            _rwaFileOpen(&stream->file, &stream->request, 2, 1, params->fileName, _rwaFileStreamCallBack, stream);
+            _rwaFileOpen(&stream->file, &stream->request, rwaFILETYPENAME, 1, params->fileName, _rwaFileStreamCallBack, stream);
             return TRUE;
         }
         break;

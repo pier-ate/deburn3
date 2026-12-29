@@ -149,7 +149,7 @@ struct STrackMaterialA
 
 // FUNCTION: 0x000393c0 ?SetType@CInstancedMesh@@QAEXPAH@Z
 // Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawMeshPartsA 0x1AD510,
-// CMeshRenderer::RenderGroup 0x1AD050).
+// CMeshRenderer::RenderGroup 0x1AD050). The kinds 6, 7, 8 and 10 have no name: what they look like is not known (ETrackMaterial).
 // Must stay: each case and each arm sends its constant itself, and `target` in the camera's case comes first.
 void CInstancedMesh::SetType(int *t)
 {

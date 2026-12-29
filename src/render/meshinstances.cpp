@@ -39,19 +39,19 @@ void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m,
         return;
     const CVec4 *inst = (const CVec4 *)m;
     for (; n > 0; n--, inst += 4) {
-        CVec4 d = Vec4Sub(inst[3], eye);
-        float d2 = LengthSq(d);
-        if (lv->rangeMode == MESHRANGE_NEAR && d2 > lv->nearSq)
+        CVec4 toInst = Vec4Sub(inst[3], eye);
+        float distSq = LengthSq(toInst);
+        if (lv->rangeMode == MESHRANGE_NEAR && distSq > lv->nearSq)
             continue;
-        if (lv->rangeMode == MESHRANGE_FAR && lv->nearSq > d2)
+        if (lv->rangeMode == MESHRANGE_FAR && lv->nearSq > distSq)
             continue;
-        if (d2 > lv->farSq)
+        if (distSq > lv->farSq)
             continue;
-        if (!all && 0.0f > d.Dot(negDir))
+        if (!all && 0.0f > toInst.Dot(negDir))
             continue;
         CMatrix M = *(const CMatrix *)inst;
-        float c[4] = { M.row[0].w, M.row[1].w, M.row[2].w, M.row[3].w };
-        D3DDevice_SetPixelShaderConstant(2, c, 1);
+        float colour[4] = { M.row[0].w, M.row[1].w, M.row[2].w, M.row[3].w };
+        D3DDevice_SetPixelShaderConstant(2, colour, 1);
         M.row[2].w = 0.0f;
         M.row[0].w = 0.0f;
         M.row[1].w = 0.0f;
@@ -121,13 +121,13 @@ static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, co
 }
 
 // FUNCTION: 0x0003AAD0
-// The same draw for kinds that spin (lv+0xC0) and for type 9 (24-byte vertices, lit). Differences from 0x3A840: rangeMode 1
+// The same draw for kinds that spin (lv+0xC0) and for TRACKMATERIAL_24_BYTE (lit). Differences from 0x3A840: MESHRANGE_NEAR
 // tests only the near distance; a spinning mesh multiplies its spin matrix (lv+0x80) in; unless `all`, the mesh's box is
-// tested against the view (0x1B23F0); type 9 sends the direction to the sun, meant to be turned into the instance's axes, and its
-// colour times 0.5 and 0.25, to the vertex shader, the others the colour to the pixel shader.
+// tested against the view (0x1B23F0); the 24-byte kind sends the direction to the sun, meant to be turned into the instance's
+// axes, and its colour times 0.5 and 0.25, to the vertex shader, the others the colour to the pixel shader.
 // Probably a mistake of the original: `lit` multiplies component by component, without first spreading light.x, .y and .z over a
 // vector each (0x3AF14 to 0x3AF32), so that each component of the light is only scaled. It is right for an instance that is not turned.
-// Must stay: C copied in both arms of hasMatrix, three separate axes, litZ and litY named in front of lit.
+// Must stay: `spun` copied in both arms of hasMatrix, three separate axes, litZ and litY named in front of lit.
 void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all)
 {
     const float *eye = g_graphicsManager.m_eye;
@@ -139,56 +139,56 @@ void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *
         CMatrix M;
         memcpy(&M, inst, sizeof(M));
         CVec4 here = *(const CVec4 *)eye;
-        CVec4 d = Vec4Sub(here, M.row[3]);
-        float d2 = LengthSq(d);
+        CVec4 toEye = Vec4Sub(here, M.row[3]);
+        float distSq = LengthSq(toEye);
         if (lv->rangeMode == MESHRANGE_NEAR) {
-            if (d2 > lv->nearSq)
+            if (distSq > lv->nearSq)
                 continue;
         } else {
-            if (lv->rangeMode == MESHRANGE_FAR && lv->nearSq > d2)
+            if (lv->rangeMode == MESHRANGE_FAR && lv->nearSq > distSq)
                 continue;
-            if (d2 > lv->farSq)
+            if (distSq > lv->farSq)
                 continue;
         }
-        CMatrix C;
+        CMatrix spun;                               // the placement with the mesh's spin, if it has one
         if (lv->hasMatrix) {
-            C = M;
-            C = lv->matrix * C;
-            M.row[0].x = C.row[0].x;
-            M.row[0].y = C.row[0].y;
-            M.row[0].z = C.row[0].z;
-            M.row[1].x = C.row[1].x;
-            M.row[1].y = C.row[1].y;
-            M.row[1].z = C.row[1].z;
-            M.row[2].x = C.row[2].x;
-            M.row[2].y = C.row[2].y;
-            M.row[2].z = C.row[2].z;
-            M.row[3].x = C.row[3].x;
-            M.row[3].y = C.row[3].y;
-            M.row[3].z = C.row[3].z;
+            spun = M;
+            spun = lv->matrix * spun;
+            M.row[0].x = spun.row[0].x;
+            M.row[0].y = spun.row[0].y;
+            M.row[0].z = spun.row[0].z;
+            M.row[1].x = spun.row[1].x;
+            M.row[1].y = spun.row[1].y;
+            M.row[1].z = spun.row[1].z;
+            M.row[2].x = spun.row[2].x;
+            M.row[2].y = spun.row[2].y;
+            M.row[2].z = spun.row[2].z;
+            M.row[3].x = spun.row[3].x;
+            M.row[3].y = spun.row[3].y;
+            M.row[3].z = spun.row[3].z;
         } else {
-            C = M;
+            spun = M;
         }
         if (!all) {
             CVec4 corners[8];
-            TransformPointsForced(&C, corners, lv->corners, 8);
+            TransformPointsForced(&spun, corners, lv->corners, 8);
             if (!FrustumTest((void *)g_graphicsManager.m_viewFrustum, corners))
                 continue;
         }
-        CMatrix W;
-        XGMATRIX P;
+        CMatrix world;
+        XGMATRIX worldViewProj;
         const CVec4 &left = M.row[0];
-        _mm_store_ps(&W.row[0].x, left.v);     // must stay stores through pointers
-        _mm_store_ps(&W.row[1].x, M.row[1].v);
-        _mm_store_ps(&W.row[2].x, M.row[2].v);
-        _mm_store_ps(&W.row[3].x, M.row[3].v);
-        W.row[0].w = 0.0f;
-        W.row[1].w = 0.0f;
-        W.row[2].w = 0.0f;
-        W.row[3].w = 1.0f;
-        XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
-        XGMatrixTranspose(&P, &P);
-        D3DDevice_SetVertexShaderConstant(16, &P, 4);
+        _mm_store_ps(&world.row[0].x, left.v);     // must stay stores through pointers
+        _mm_store_ps(&world.row[1].x, M.row[1].v);
+        _mm_store_ps(&world.row[2].x, M.row[2].v);
+        _mm_store_ps(&world.row[3].x, M.row[3].v);
+        world.row[0].w = 0.0f;
+        world.row[1].w = 0.0f;
+        world.row[2].w = 0.0f;
+        world.row[3].w = 1.0f;
+        XGMatrixMultiply(&worldViewProj, (XGMATRIX *)&world, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
+        XGMatrixTranspose(&worldViewProj, &worldViewProj);
+        D3DDevice_SetVertexShaderConstant(16, &worldViewProj, 4);
         if (*lv->type == TRACKMATERIAL_24_BYTE) {
             CVec4 light = g_environment.m_entries[g_environment.m_entry].m_sunDir;
             CVec4 xAxis;

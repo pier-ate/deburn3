@@ -1003,7 +1003,7 @@ void SpeedBlurPassA(SBlurView *recp)
     float shift = (float)g_graphicsManager.m_displayWidth * 0.5f - (float)g_graphicsManager.m_displayWidth * rec->centreX;
     shift *= 0.05f;
     float dx = 0.0f - shift;
-    DWORD a = (DWORD)(int)(rec->strength * 255.0f) << 24;   // _ftol2 after the float set-up (0x415CA)
+    DWORD alpha = (DWORD)(int)(rec->strength * 255.0f) << 24;   // _ftol2 after the float set-up (0x415CA)
     // Must be one struct for all three quads: the number of arrays among the locals decides the places of the floats on the stack.
     struct { SScreenBlurVertex one[4], qa[4], qb[4]; } quads;
     SScreenBlurVertex (&one)[4] = quads.one, (&qa)[4] = quads.qa, (&qb)[4] = quads.qb;
@@ -1028,10 +1028,10 @@ void SpeedBlurPassA(SBlurView *recp)
         SetBlurTap(&one[1], 3, x1 - o3 + dx, y0 + p[2]);
         SetBlurTap(&one[2], 3, x1 - o3 + dx, y1 - p[2]);
         SetBlurTap(&one[3], 3, x0 + o3 + dx, y1 - p[2]);
-        BlurOneQuadPos(one, w, h, a);
+        BlurOneQuadPos(one, w, h, alpha);
     } else {
         // Two quads (0x41856..0x41D26): top and bottom halves, split at the middle line.
-        DWORD d = a | 0xFFFFFF;
+        DWORD diffuse = alpha | 0xFFFFFF;
         float lx0 = dx + x0, rx0 = dx + x1;
         int w = g_graphicsManager.m_blurSourceWidth / 2, h = g_graphicsManager.m_blurSourceHeight / 2;
         SetBlurTap(&qa[0], 0, lx0, y0 + p0);
@@ -1050,7 +1050,7 @@ void SpeedBlurPassA(SBlurView *recp)
         SetBlurTap(&qa[1], 3, x1 - o3 + dx, y0 + p[2]);
         SetBlurTap(&qa[2], 3, x1 - o3 + dx, ymid);
         SetBlurTap(&qa[3], 3, x0 + o3 + dx, ymid);
-        BlurTopQuadPos(qa, w, h, d);
+        BlurTopQuadPos(qa, w, h, diffuse);
         SetBlurTap(&qb[0], 0, lx0, ymid);
         SetBlurTap(&qb[1], 0, rx0, ymid);
         SetBlurTap(&qb[2], 0, rx0, y1 - p0);
@@ -1067,7 +1067,7 @@ void SpeedBlurPassA(SBlurView *recp)
         SetBlurTap(&qb[1], 3, x1 - o3 + dx, ymid);
         SetBlurTap(&qb[2], 3, x1 - o3 + dx, y1 - p[2]);
         SetBlurTap(&qb[3], 3, x0 + o3 + dx, y1 - p[2]);
-        BlurBottomQuadPos(qb, w, h, d);
+        BlurBottomQuadPos(qb, w, h, diffuse);
     }
     SetSpeedBlurPassStates();
     float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },

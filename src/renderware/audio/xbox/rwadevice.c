@@ -589,7 +589,7 @@ static RwaObject *DeviceEndFrame(RwaObject *object)
         case rwaSPEAKERSMONO:
             config = DSSPEAKER_MONO;
             break;
-        case 3:                         /* headphones; no rwaSPEAKERS* has this number */
+        case rwaSPEAKERSHEADPHONES:
             IDirectSound_EnableHeadphones(device->device.directSound, TRUE);
             break;
         case rwaSPEAKERSSURROUND:

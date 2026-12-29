@@ -13,6 +13,8 @@
 /* TRUE = nothing is going on for the file any more. The game's function gives the state of its file: 1 open, 2 busy, 3 error (EFileState,
    cg1/hddfile.h). The second argument, 0 everywhere, says there whether to wait. */
 typedef RwBool (*RwaFileIsReadyCallBack)(void *file, RwUInt32 unknown);
+#define rwaFILEISBUSY    2
+#define rwaFILEISINERROR 3
 /* gives up what is going on */
 typedef void   (*RwaFileCancelCallBack)(void *file);
 

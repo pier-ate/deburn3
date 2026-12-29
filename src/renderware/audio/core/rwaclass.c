@@ -367,7 +367,7 @@ static void ClassInitAttributes(RwaClass *cls, RwInt32 kind)
     RwaAttribute *table;
     RwUInt16      i, n;
 
-    if (kind == 1) {
+    if (kind == rwaATTRIBUTESET) {
         table = cls->attributes->setTable;
         n = cls->attributes->numSet;
         for (i = 0; i < n; i++) {
@@ -403,8 +403,8 @@ void _rwaClassClose(void)
 static void ClassInitialize(RwaClass *cls)
 {
     if (cls->flags & rwaCLASSFLAGHASATTRIBUTES) {
-        ClassInitAttributes(cls, 1);
-        ClassInitAttributes(cls, 2);
+        ClassInitAttributes(cls, rwaATTRIBUTESET);
+        ClassInitAttributes(cls, rwaATTRIBUTEGET);
     }
     RwaUniqueIDInitialize(&cls->id);
     if (cls->flags & rwaCLASSFLAGHASATTRIBUTES) {

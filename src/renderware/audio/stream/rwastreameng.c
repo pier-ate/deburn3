@@ -1294,7 +1294,7 @@ RwaStreamEngine *_rwaStreamEngineInitialize(RwaStreamEngine *engine, RwaObject *
 }
 
 /* Opens a new file, a step in each call, and carries out the other commands as soon as it is ready. TRUE when the opening has just ended, well
-   or not. The old file is not closed while it is busy (state 2 of EFileState, cg1/hddfile.h) or in error (3): then nothing is done before
+   or not. The old file is not closed while it is busy or in error (the game's EFileState, cg1/hddfile.h): then nothing is done before
    the next call. */
 // FUNCTION: 0x00201CA0
 RwBool _rwaStreamEngineDoCommand(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaStreamCommand *command)
@@ -1308,7 +1308,7 @@ RwBool _rwaStreamEngineDoCommand(RwaStreamEngine *engine, RwaStreamGraphInfo *gr
             if (handle) {
                 RwBool state = _rwaFileIsReady(handle, 0);
 
-                if (state == 2 || state == 3) {
+                if (state == rwaFILEISBUSY || state == rwaFILEISINERROR) {
                     engine->flags |= rwaSTREAMENGINEFLAGWAITING;
                     return FALSE;
                 }

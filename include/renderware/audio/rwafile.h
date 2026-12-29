@@ -15,11 +15,13 @@
 #define rwaFILESECTORSIZE 2048
 
 typedef struct RwaFile {
-    RwUInt32 type;                      /* +0x00, 2: by name, the only one that is opened here */
+    RwUInt32 type;                      /* +0x00, rwaFILETYPENAME */
     RwUInt32 access;                    /* +0x04, from the caller, never read here. The name is a guess */
     RwUInt32 pad08;                     /* +0x08, W 0 */
     void    *handle;                    /* +0x0C, of RenderWare's file functions */
 } RwaFile;                              /* 0x10 */
+
+#define rwaFILETYPENAME 2               /* a file given by its name, the only type that _rwaFileOpen opens */
 
 /* size: bytes; status: rwaFILESTATUS*; event: rwaFILEEVENTSTART, or the rwaFILEPENDING* that has just been done */
 typedef void (*RwaFileCallBack)(void *handle, RwUInt32 size, RwUInt32 status, RwUInt32 event, void *data);

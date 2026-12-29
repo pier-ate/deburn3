@@ -264,8 +264,11 @@ typedef struct RwaWaveDictRead {
     RwUInt32     chunkSize;             /* +0x34, bytes of the waves' data in one step */
     RwUInt32     pad38[2];              /* +0x38, W 0 */
     RwUInt32     blockOffset;           /* +0x40 */
-    RwUInt32     mode;                  /* +0x44, 1 plain file functions, 3 RwaWaveClass.readBlock */
+    RwUInt32     mode;                  /* +0x44, rwaWAVEDICTREADMODE*: how the waves' data is read */
 } RwaWaveDictRead;                      /* 0x48 */
+
+#define rwaWAVEDICTREADMODEFILE  1      /* with RenderWare's rwfread; no code here sets it */
+#define rwaWAVEDICTREADMODEBLOCK 3      /* with RwaWaveClass.readBlock; W RwaWaveDictReadBegin */
 
 #define rwaWAVEDICTREADIDLE     0x0001
 #define rwaWAVEDICTREADWAITFILE 0x0002

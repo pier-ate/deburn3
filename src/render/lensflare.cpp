@@ -606,11 +606,11 @@ void BeginTrailParticles(int view, bool crashing)
     CONV_STACK(crashing);
     const CVec4 *cam = (const CVec4 *)g_graphicsManager.m_viewMatrix;
     float dt = g_raceFrameTime;
-    __m128 c2 = cam[2].v;
+    __m128 camRow2 = cam[2].v;
     float now = g_worldTime;
-    __m128 c0 = cam[0].v;
-    __m128 c1 = cam[1].v;
-    __m128 c3 = cam[3].v;
+    __m128 camRow0 = cam[0].v;
+    __m128 camRow1 = cam[1].v;
+    __m128 camRow3 = cam[3].v;
     char reset = (char)g_flowFlagsC20[view * 0xC50 + 0x26];
     float facing = g_trailZeroVec.Dot(cam[2]);
     (void)facing;
@@ -619,40 +619,40 @@ void BeginTrailParticles(int view, bool crashing)
     if (g_pausedBy != -1) {
         if (*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 1) {
             for (int i = 0; i < 18; i++) {
-                CVec4 *r = g_trailCamHist[view][i].row;
-                r[0].v = c0;
-                r[1].v = c1;
-                r[2].v = c2;
-                r[3].v = c3;
+                CVec4 *row = g_trailCamHist[view][i].row;
+                row[0].v = camRow0;
+                row[1].v = camRow1;
+                row[2].v = camRow2;
+                row[3].v = camRow3;
                 g_trailCamHist[view][i].time = now;
                 now = now - dt;
             }
         }
     } else if (reset) {
         for (int i = 0; i < 18; i++) {
-            STrailCamHist *e = &g_trailCamHist[view][i];
-            e->row[0].v = c0;
-            e->row[1].v = c1;
-            e->row[2].v = c2;
-            e->row[3].v = c3;
-            e->time = now;
+            STrailCamHist *hist = &g_trailCamHist[view][i];
+            hist->row[0].v = camRow0;
+            hist->row[1].v = camRow1;
+            hist->row[2].v = camRow2;
+            hist->row[3].v = camRow3;
+            hist->time = now;
         }
     } else {
         if (now - g_trailCamHist[view][1].time >= 0.010416667f) {
             for (int i = 17; i > 0; i--) {
-                STrailCamHist *d = &g_trailCamHist[view][i];
-                const STrailCamHist *s = &g_trailCamHist[view][i - 1];
-                d->row[0].v = s->row[0].v;
-                d->row[1].v = s->row[1].v;
-                d->row[2].v = s->row[2].v;
-                d->row[3].v = s->row[3].v;
-                d->time = s->time;
+                STrailCamHist *older = &g_trailCamHist[view][i];
+                const STrailCamHist *newer = &g_trailCamHist[view][i - 1];
+                older->row[0].v = newer->row[0].v;
+                older->row[1].v = newer->row[1].v;
+                older->row[2].v = newer->row[2].v;
+                older->row[3].v = newer->row[3].v;
+                older->time = newer->time;
             }
         }
-        g_trailCamHist[view][0].row[0].v = c0;
-        g_trailCamHist[view][0].row[1].v = c1;
-        g_trailCamHist[view][0].row[2].v = c2;
-        g_trailCamHist[view][0].row[3].v = c3;
+        g_trailCamHist[view][0].row[0].v = camRow0;
+        g_trailCamHist[view][0].row[1].v = camRow1;
+        g_trailCamHist[view][0].row[2].v = camRow2;
+        g_trailCamHist[view][0].row[3].v = camRow3;
         g_trailCamHist[view][0].time = now;
         if (!g_worldRunning || !g_gameRunning) {
             float half = dt * 0.5f;

@@ -89,7 +89,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     InvertRigid(&m);
     g_2dBoundTexture = tex;
     SGlowVertex q[4];
-    CVec4 c0, c1, c2, c3;
+    CVec4 corner0, corner1, corner2, corner3;
     for (int i = 0; i < pool->max; i++) {
         CGlowSprite *s = &pool->sprites[i];
         CVec4 inView;       // as the camera sees it: z is how far in front
@@ -121,14 +121,14 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         q[1].colour = col;
         q[2].colour = col;
         q[3].colour = col;
-        c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(centre.v, toLeft.v), toTop.v), push.v);
-        q[0].pos = *(RwV3d *)&c0;
-        c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(centre.v, toLeft.v), toTop.v), push.v);
-        q[1].pos = *(RwV3d *)&c1;
-        c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(centre.v, toLeft.v), toTop.v), push.v);
-        q[2].pos = *(RwV3d *)&c2;
-        c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(centre.v, toLeft.v), toTop.v), push.v);
-        q[3].pos = *(RwV3d *)&c3;
+        corner0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(centre.v, toLeft.v), toTop.v), push.v);
+        q[0].pos = *(RwV3d *)&corner0;
+        corner1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(centre.v, toLeft.v), toTop.v), push.v);
+        q[1].pos = *(RwV3d *)&corner1;
+        corner2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(centre.v, toLeft.v), toTop.v), push.v);
+        q[2].pos = *(RwV3d *)&corner2;
+        corner3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(centre.v, toLeft.v), toTop.v), push.v);
+        q[3].pos = *(RwV3d *)&corner3;
         q[0].u = 0.0f; q[0].v = 0.0f;
         q[1].u = 1.0f; q[1].v = 0.0f;
         q[2].u = 1.0f; q[2].v = 1.0f;
