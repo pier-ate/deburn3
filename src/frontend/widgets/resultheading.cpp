@@ -178,7 +178,8 @@ void CB3EventFinishedComponent::UpdateFrame(int arg)
 
 // FUNCTION: 0x000c4450 ?Animate@CB3EventFinishedComponent@@QAEXH@Z
 // Moves the heading on by `dt` (it holds a float): it appears within 0.2 s and grows to 1.2 times its size, shrinks to its
-// size within 0.5 s, and 0.2 s later the line below appears. Jumps to the end when the player skips the table of results.
+// size within 0.5 s, and 0.2 s later the line below appears. Jumps to the end once the table of results
+// is complete (m_finished), which the player can bring about with A.
 void CB3EventFinishedComponent::Animate(int dt)
 {
     if (m_time >= krBannerTime)

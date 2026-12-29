@@ -72,14 +72,14 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     enum { TITLE_FLAGS = FETEXT_OUTLINE | FETEXT_SHADOW | FETEXT_ITALIC | FETEXT_NARROW };
     // A read without effect; it must stay, because it changes the order of the factors in the loop below.
     { float z = kHintTextStep.x; }
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int root = g_feFade.m_texDict.m_rootNode;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
     int textLayer = layer + 1;
     CTexture *bars = hud->Find("loading_bars");
     w->m_active = true;
     w->m_0B = false;
-    CFeSprite *head = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, textLayer);
+    CFeSprite *head = (CFeSprite *)g_feFade.m_texDict.Alloc(root, textLayer);
     w->m_title = head;
     if (kind == TIP_TITLE_ONLY) {
         CVec2 pivot(1.0f, 0.5f);
@@ -97,14 +97,14 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     // the two lines, each with its bar and the end of the bar
     // (float)i must be written out at each use, and the order of the sums must stay.
     for (int i = 0; i < 2; i++) {
-        CFeSpriteDef *text = g_feFade.m_texDict.Alloc(tex, textLayer);
+        CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, textLayer);
         ((void **)&w->m_lines)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 anchor = kHintTextStep * (float)i + kHintTextPosition;
         text->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &textPivot, &g_feFade.m_white, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
-        CFeSprite *bar = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+        CFeSprite *bar = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
         w->m_pairs[i].first = bar;
         CVec2 imgPos = kHintBarPosition + kHintBarStep * (float)i;
         CVec2 imgSize(krHintBarWidth, 28.0f);
@@ -112,7 +112,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
         bar->SetImage(&imgPos, &imgPivot, &imgSize, &g_feFade.m_white, bars,
                       &kHintRowUVs[i * 2], &kHintRowUVs[i * 2 + 1], 0);
 
-        CFeSprite *cap = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+        CFeSprite *cap = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
         w->m_pairs[i].second = cap;
         CVec2 capPos = kHintBarStep * (float)i + kHintBarPosition;
         CVec2 capSize(krHintCapWidth, 28.0f);
@@ -135,14 +135,14 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     CVec2 headPivot(1.0f, 0.5f);
     ((CFeSprite *)w->m_title)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], TITLE_FLAGS, krHintTitleWidth);
 
-    CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+    CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     w->m_bar = hdrImg;
     CVec2 hdrSize(krHintBarWidth, 28.0f);
     CVec2 hdrPivot(1.0f, 0.5f);
     hdrImg->SetImage(&kHintTitleBarPosition, &hdrPivot, &hdrSize, &g_feFade.m_white, bars,
                      &kHintTitleUV0, &kHintTitleUV1, 0);
 
-    CFeSprite *endImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
+    CFeSprite *endImg = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     w->m_cap = endImg;
     CVec2 endSize(krHintCapWidth, 28.0f);
     CVec2 endPivot(0.0f, 0.5f);

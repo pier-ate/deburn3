@@ -1,5 +1,6 @@
 // Widget CB3MultiplayerWinsComponent (g_widgetMgr+0x6828, size 0x40): the bar TOTAL WINS on the menu
-// for two players, with the events that each has won against the other.
+// for two players, with the events that each has won against the other since MULTIPLAYER was chosen in the main menu
+// (flow/mainmenu.cpp sets both to 0). A draw in a race or a crash event counts for both.
 #ifndef FRONTEND_TOTALWINS_H
 #define FRONTEND_TOTALWINS_H
 

@@ -51,7 +51,7 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
 
 // FUNCTION: 0x000edaf0 ?ShowText@CB3TextComponent@@
 // Shows a text alone: with `wrap` one of several lines, at most `wrapWidth` wide; with `withEffects` one with effects; else
-// a plain line. The order of the statements must stay.
+// a line with a black shadow, 2 pixels to the right and below. The order of the statements must stay.
 bool CB3TextComponent::ShowText(bool wrap, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                                float height, float wrapWidth, int boxFlags, int withEffects)
 {

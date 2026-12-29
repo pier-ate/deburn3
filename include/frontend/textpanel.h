@@ -29,7 +29,7 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
 #endif
 
 // Builds the text sprite: with `wrap` a text of several lines, at most `wrapWidth` wide, otherwise a text with effects or a
-// plain one. wrapWidth must stay a const reference.
+// line with a black shadow. wrapWidth must stay a const reference.
 inline bool CB3TextComponent::BuildText(bool wrap, const CVec2 *textPos, const CVec2 *textPivot,
                                      const unsigned short *text, float height, const float &wrapWidth, int boxFlags,
                                      int withEffects)

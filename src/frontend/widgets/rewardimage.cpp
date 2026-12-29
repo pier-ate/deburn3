@@ -59,8 +59,8 @@ inline float UnplacedConstants314(float r) { return r * krFrameCornerU + r * krF
 extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C the damage needed for each headline, dollars
 extern const int g_signatureTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
-// The texts per kind, for rewards the player has and (Help, Off) has not.
-extern const int g_headlineTextIds[];    // 0x0039DDF0
+// The texts per kind, for rewards the player has and (Help) has not.
+extern const int g_headlineTextIds[];    // 0x0039DDF0 ten, then the ten formats for what is needed (BuildMilestoneTexts)
 extern const int g_postcardTextIds[];    // 0x0039E8F8
 extern const int g_postcardHelpTextIds[];   // 0x0039E8D0 of the postcards
 extern const int g_signatureHelpTextIds[];   // 0x0039E9C8
@@ -118,11 +118,11 @@ void CB3RewardImageComponent::BuildMilestoneTexts()
         int textId = g_headlineTextIds[10 + i];
         const UTF16 *format = g_textBank->strings[textId];
         char number[0x20];
-        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        struct { UTF16 buf[0x1E]; const UTF16 *str; } t;
         t.str = 0;
         sprintf(number, "%d", g_headlineCrashDamage[i]);
-        Utf8ToUnicode(number, t.empty, 0x1E);
-        WStrFormat(text, format, t.str ? t.str : t.empty, 0, 0, 0);
+        Utf8ToUnicode(number, t.buf, 0x1E);
+        WStrFormat(text, format, t.str ? t.str : t.buf, 0, 0, 0);
         int length = 0;
         while (text[length])
             length++;
@@ -145,7 +145,7 @@ bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int 
     BuildMilestoneTextsW(this);
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int root = g_feFade.m_texDict.m_rootNode;
     CVec2 pos;
     // where it goes
     if (inMiddle == 0) {
@@ -158,7 +158,7 @@ bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int 
     CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
     C2DTexture *icon = GetFeIcon(index, kind);
     CVec2 size((float)icon->width, (float)icon->height);
-    m_image = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_image = g_feFade.m_texDict.Alloc(root, m_layer);
     CVec4 colour;
     if (m_text) {
         colour.x = 0.9f;
@@ -217,5 +217,6 @@ void CB3RewardImageComponent::Release()
 }
 
 #include "core/startvalue.h"
-CVec2 g_junctionMarkerPos;                                      // 0x00571740
+// Not used here: only the satellite map (widgets/satnav.cpp) sets and reads these two. Why they are in this file is not known.
+CVec2 g_junctionMarkerPos;                                     // 0x00571740
 CVec2 g_junctionMovieAnchor;                                     // 0x00571750

@@ -42,8 +42,8 @@
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="818" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#3fb96b"/>
 <text x="831.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Readability review</text>
-<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">30.4%</text>
-<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">390 reviewed</text>
+<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">31.8%</text>
+<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">407 reviewed</text>
 <text x="831.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">files read in full by somebody who</text>
 <text x="831.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">recorded what they followed</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#3fb96b"/>
@@ -60,7 +60,7 @@
 <text x="802.4" y="348" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">50 lines or more</text>
 <rect x="33" y="370" width="335" height="258" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Front end</text>
-<text x="354.3333333333333" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">215 of 328 clear, 73 reviewed</text>
+<text x="354.3333333333333" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">215 of 328 clear, 90 reviewed</text>
 <rect x="47" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/afterrace.h: nothing found</title></rect>
 <rect x="61" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/barsprites.h: nothing found</title></rect>
 <rect x="75" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/buddydisplay.h: nothing found</title></rect>
@@ -70,7 +70,7 @@
 <rect x="131" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/carview.h: 1 members</title></rect>
 <rect x="145" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/chatdisplay.h: nothing found</title></rect>
 <rect x="159" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/component.h: nothing found</title></rect>
-<rect x="173" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/controllerremoved.h: nothing found</title></rect>
+<rect x="173" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/controllerremoved.h (reviewed): nothing found</title></rect>
 <rect x="187" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/crashtally.h: nothing found</title></rect>
 <rect x="201" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/drivermenu.h: nothing found</title></rect>
 <rect x="215" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/eventsummary.h: nothing found</title></rect>
@@ -143,12 +143,12 @@
 <rect x="229" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/onlineflowscreens.h: nothing found</title></rect>
 <rect x="243" y="448" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/onscreenkeyboard.h: 1 members</title></rect>
 <rect x="257" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/openprofile.h: nothing found</title></rect>
-<rect x="271" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/pictures.h: nothing found</title></rect>
+<rect x="271" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/pictures.h (reviewed): nothing found</title></rect>
 <rect x="285" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/postevent.h: nothing found</title></rect>
 <rect x="299" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/posteventpage.h: nothing found</title></rect>
 <rect x="313" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/randomunlock.h: nothing found</title></rect>
-<rect x="327" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/replaysymbol.h: nothing found</title></rect>
-<rect x="341" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/resultheading.h: nothing found</title></rect>
+<rect x="327" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/replaysymbol.h (reviewed): nothing found</title></rect>
+<rect x="341" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/resultheading.h (reviewed): nothing found</title></rect>
 <rect x="47" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/rewardtext.h: nothing found</title></rect>
 <rect x="61" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/satnav.h: 4 members</title></rect>
 <rect x="75" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/screenload.h: nothing found</title></rect>
@@ -161,11 +161,11 @@
 <rect x="173" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/textpanel.h: 1 members</title></rect>
 <rect x="187" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/textsprite.h: nothing found</title></rect>
 <rect x="201" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/tip.h (reviewed): nothing found</title></rect>
-<rect x="215" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/totalwins.h: nothing found</title></rect>
+<rect x="215" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/totalwins.h (reviewed): nothing found</title></rect>
 <rect x="229" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/toursetup.h: nothing found</title></rect>
 <rect x="243" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/trackselector.h: nothing found</title></rect>
 <rect x="257" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/vehiclepick.h: nothing found</title></rect>
-<rect x="271" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/vlist.h: 1 members</title></rect>
+<rect x="271" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/vlist.h (reviewed): 1 members</title></rect>
 <rect x="285" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/voptionsselect.h: nothing found</title></rect>
 <rect x="299" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/widgetmgr.h: 2 members</title></rect>
 <rect x="313" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/carslots.cpp: nothing found</title></rect>
@@ -294,7 +294,7 @@
 <rect x="187" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/crasheventtitle.cpp (reviewed): nothing found</title></rect>
 <rect x="201" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/crashselect.cpp (reviewed): 1 members</title></rect>
 <rect x="215" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/driverdetails.cpp: 1 bare numbers</title></rect>
-<rect x="229" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/drivermenu.cpp: 1 members</title></rect>
+<rect x="229" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/drivermenu.cpp (reviewed): 1 members</title></rect>
 <rect x="243" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/eventsetup.cpp (reviewed): nothing found</title></rect>
 <rect x="257" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/extrasmenu.cpp: 1 members</title></rect>
 <rect x="271" y="546" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/screens/filmmenu.cpp: nothing found</title></rect>
@@ -342,7 +342,7 @@
 <rect x="243" y="574" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/screens/worldmap.cpp: 4 members, 17 bare numbers</title></rect>
 <rect x="257" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/yesno.cpp (reviewed): nothing found</title></rect>
 <rect x="271" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/background.cpp: 2 members, 1 bare numbers</title></rect>
-<rect x="285" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/bottompanel.cpp: 1 members</title></rect>
+<rect x="285" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/bottompanel.cpp (reviewed): 1 members</title></rect>
 <rect x="299" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/buddydisplay.cpp: 1 members</title></rect>
 <rect x="313" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/buddyreadmail.cpp: 1 members</title></rect>
 <rect x="327" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/carousel.cpp: 2 members</title></rect>
@@ -350,7 +350,7 @@
 <rect x="47" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/carstats.cpp: 2 members, 1 short names</title></rect>
 <rect x="61" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/chatdisplay.cpp: 1 members, 1 bare numbers</title></rect>
 <rect x="75" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/connectionanimation.cpp: 1 members</title></rect>
-<rect x="89" y="588" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/controllerremoved.cpp: nothing found</title></rect>
+<rect x="89" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/controllerremoved.cpp (reviewed): nothing found</title></rect>
 <rect x="103" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/crashtally.cpp: 1 members</title></rect>
 <rect x="117" y="588" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/crashtallysprites.cpp: nothing found</title></rect>
 <rect x="131" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/credits.cpp: 1 members, 5 bare numbers</title></rect>
@@ -366,27 +366,27 @@
 <rect x="271" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/messagebox.cpp: 1 members, 3 bare numbers</title></rect>
 <rect x="285" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/onscreenkeyboard.cpp: 2 members, 1 raw offsets</title></rect>
 <rect x="299" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/passcode.cpp: 1 members</title></rect>
-<rect x="313" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/pictures.cpp: 1 members</title></rect>
+<rect x="313" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/pictures.cpp (reviewed): 1 members</title></rect>
 <rect x="327" y="588" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/widgets/postevent.cpp: 1 members, 8 bare numbers, 1 short names</title></rect>
 <rect x="341" y="588" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/widgets/profilemessagebox.cpp: 2 members, 13 bare numbers</title></rect>
 <rect x="47" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/prompts.cpp: 1 members</title></rect>
 <rect x="61" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/recordlist.cpp: 2 members, 4 bare numbers</title></rect>
-<rect x="75" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/replaysymbol.cpp: 1 members</title></rect>
-<rect x="89" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/resultheading.cpp: 1 members</title></rect>
-<rect x="103" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/rewardimage.cpp: 1 members</title></rect>
+<rect x="75" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/replaysymbol.cpp (reviewed): 1 members</title></rect>
+<rect x="89" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/resultheading.cpp (reviewed): 1 members</title></rect>
+<rect x="103" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/rewardimage.cpp (reviewed): 1 members</title></rect>
 <rect x="117" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/rewardtext.cpp: 1 members, 7 bare numbers</title></rect>
 <rect x="131" y="602" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/widgets/satnav.cpp: 3 names, 6 members, 3 bare numbers</title></rect>
 <rect x="145" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/scrollbar.cpp: 1 members</title></rect>
 <rect x="159" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/scrolltext.cpp: 1 members</title></rect>
 <rect x="173" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/scrollvselect.cpp: 2 members, 4 bare numbers</title></rect>
 <rect x="187" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/table.cpp: 4 members</title></rect>
-<rect x="201" y="602" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/tableselect.cpp: nothing found</title></rect>
-<rect x="215" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/textpanel.cpp: 2 members</title></rect>
-<rect x="229" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/tip.cpp: 1 members</title></rect>
+<rect x="201" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/tableselect.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/textpanel.cpp (reviewed): 2 members</title></rect>
+<rect x="229" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/tip.cpp (reviewed): 1 members</title></rect>
 <rect x="243" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/titlescreen.cpp: 1 members</title></rect>
 <rect x="257" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/totalwins.cpp: 1 members</title></rect>
 <rect x="271" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/trackselector.cpp: 1 members</title></rect>
-<rect x="285" y="602" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/vlist.cpp: nothing found</title></rect>
+<rect x="285" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/vlist.cpp (reviewed): nothing found</title></rect>
 <rect x="299" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/voptionsselect.cpp: 1 members</title></rect>
 <rect x="313" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/vselect.cpp: 1 members</title></rect>
 <rect x="382" y="370" width="335" height="160" rx="8" fill="#1a212b" stroke="#2c3542"/>
