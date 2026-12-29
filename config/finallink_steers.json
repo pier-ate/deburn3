@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "16@app/feloadtask,45@render/eatrax,4@assets/vehiclelist"
+"tie_pads": "16@app/feloadtask,41@render/eatrax,4@assets/vehiclelist"
 }
