@@ -245,6 +245,9 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x4D310 | HUD | A boost message whose time is up leaves the list before the loop goes on from it (MessagesUpdate) | The messages behind it stand still for one frame, hardly visible | 1 |
 | 0x73490 | Crash results, two players | The kinds of the multiplier rows are shared, but the pause before a heartbreaker is placed by each player's own count (QueueMultiplierRows) | When one player has a multiplier and the other a heartbreaker, the big picture of that multiplier may not appear; the amounts are right | 1 |
 | 0x7E660 | Loading a profile | A device error closes the message box and opens no other (ProcessLoadPageCardEvent), as at 0x7DBD0 and 0x7FC60 | The screen cannot be left; only with a faulty hard disk. Not tried | 1 |
+| 0x3AAD0 | Drawing | The sun's direction is multiplied with the turned axes component by component, so it is not turned (DrawMeshInstancesLit, 0x3AF14 to 0x3AF32) | Things beside the road that stand turned are lit from a wrong side; not looked at in the game | 2 |
+| 0x32020 | Sky | Writes 264 corners where 263 are used and, by our reading, have room (BuildSkyDome) | Nothing: the last triangle is seen from its edge | 1 |
+| 0x185360, 0x186030, 0x1868A0 | Damage | Compare 0.707 (the cosine of 45 degrees) with a value that also holds the speed | Dark grit flies only when a body hardly moves into the ground | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
