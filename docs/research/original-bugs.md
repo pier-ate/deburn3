@@ -180,13 +180,13 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x142550 | CB3SoundCrashedTraffic::Init | Always returns "failed", also when it went well | "Went well" | Nothing: nobody asks | read in the code |
 | 0x147800 | AssignAmbientSlot | The horns of cars and vans use the volume of the car; the setting "Car Horn Volume" is not read | The setting | Car horns are as loud as the passing cars | read in the code |
 | 0x151B70, 0x151D30 | CTrackAudio::UpdateRadiatorSteam, UpdateFireLoop | The loop over the local players keeps only the last one's answer | Stop when no player needs the sound | Split screen: no steady hiss or fire when only the first player's car burns | read in the code |
-| 0x140D30 | CSfxPlayer::PlayTakedownHit | From the sixth level on the pitch is never set | The highest pitch | Not known; perhaps an odd sound at a very long chain | read in the code |
+| 0x140D30 | CSfxPlayer::PlayTakedownHit | From the sixth level on the pitch is never set | The highest pitch | Nothing: both callers stay below that level | read in the code |
 | 0x14F690 | CTrackAudio::PlayCarCrash | Multiplies the random numbers that shift the two copies of a crash's sound by 2^-32 twice, so each is shifted by -2 m and never by another way | Once: between -2 m and +2 m | Nothing that can be told: the copies are always at the same place | read in the code |
 | 0x136610 | CVehicleAudio::UpdateRoadNoise | Takes the slip of the left front and the last left wheel for the right and the left front wheel | The two front wheels | Not known; the noise of the road follows the wrong wheel | read in the code |
 | 0x146FA0 | CAmbientSlot::UpdateSlot | The level of a traffic car's horn may rise only until its first tone is full (`m_hornRising` is set once, when the horn starts). Each pause takes 0.25 a frame off it, and a level below the wanted one is left as it is | The horn rises again after each pause | A car that honks in bursts is heard once; after a pause of 4 frames or more its horn stays silent | read in the code |
 | 0x145F60 | CAudioGame1A90::Update | Works out how much each local player boosts, but hands on the first player's value for all | Each player's own | Split screen: how loud a passing car is for the second player follows the first one's boost | read in the code |
 | 0x137E20 | CVehicleAudio::UpdateHorn | Starts the horn with volume 0; the updates that follow set no volume, which leaves it at 0 | A volume | The horn of the player's car is silent | read in the code |
-| 0x142690, 0x1462B0 | CB3SoundCrashedTraffic::Update, FxSoundSub | A sound for sliding wrecks keeps its owner after its time is over, and only one without an owner is given to a new wreck | The owner cleared | After 16 sliding wrecks no other one is heard until the sounds are set up again | read in the code |
+| 0x142690, 0x1462B0 | CB3SoundCrashedTraffic::Update, FxSoundSub | A sound for sliding wrecks keeps its owner after its time is over, and only one without an owner is given to a new wreck | The owner cleared | Once 16 places of the wreck pool have had such a sound, wrecks in other places are not heard until the sounds are set up again | read in the code |
 | 0x146530 | AmbientSlotUpdate | Compares the speed at which two cars come nearer, which is negative here, with positive limits; the volume and pitch for slow passing are never used | The speed without its sign | Slow and fast passing cars are equally loud | probably |
 | 0x149B30 | CVehicleSoundBank::Start | Sets up the filters by the number of the entry, but later counts only the filters | The same count | Nothing if the filters are the first entries of a bank | probably |
 | 0x1CE6A0 | CAudioStream::Play | Notes from where in the song to begin, but nothing reads it | A start in the middle | Nothing: songs begin at their start | read in the code |
@@ -254,7 +254,13 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x15207C, 0x1521A2 | Sound | A car alarm that got no free voice is kept as a null pointer and updated all the same | A crash of the game is possible; not seen | 2 |
 | 0x135740 | Sound | The volume of the effects never goes below a tenth | Effects are still heard with the option at 0; perhaps meant so | 2 |
 | 0x137950 | Sound | The registered volume for the rivals' "BoostOut" is never used | That sound comes only from local players | 1 |
-| 0x411564 | Sound | CSfxPlayer::m_voice is only read and cleared | StopVoice at the change of car does nothing | 1 |
+| 0x14E780, 0x14FC30 | Sound | The sound of a loose or lost part tests the part's number in the model as if it were the part's type | In 18 of the 107 car models a part has the wrong sound (a bumper that of a door, or the other way round) | 2 |
+| 0x1512C0 | Sound | The heartbeat's voice is read (0x1513AA) before the test whether there is one (0x1513BA); 0x142B00, 0x135DC0 and 0x146FA0 have no test (these three: 1 reader) | A crash of the game is possible with no free voice; not seen | 2 |
+| 0x151990 | Sound | A crash without the sticking horn can suppress it in the next crashes too | Not known | 1 |
+| 0x147700 | Sound | Release does not take a train off g_activeTrains as Retire does | Which train squeaks can change over the events | 1 |
+| 0x135F40 | Sound | With surround sound the gear change gets 1.2 times louder in every other call, in every frame while the recordings load | Its volume depends on the loading time | 1 |
+| 0x136610 | Sound | The slip factors on volume and pitch are never put back to 1 | The voices after a wheel on loose ground keep them | 1 |
+| 0x1407B0 | Sound | SPEED UP is of the kind "bad news"; the branch with its own sound (0x140A8C) is never reached | It gets the sound of bad news | 1 |
 | 0x11240 | Files | With all 24 places of the load queue taken, m_tail stays on m_head | The other 23 files are never loaded; no case of 24 waiting files is known | 2 |
 | 0x1AED70 | Debug values | The search for a free place never ends when all 1,736 are taken | Not known whether that can happen | 2 |
 | 0x1AED30 | Ids | Reads one byte in front of the buffer for an empty id | None | 1 |

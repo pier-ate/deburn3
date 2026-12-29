@@ -38,7 +38,7 @@ extern const CgsID kSlamSound;         // 0x0039C360 (used by 0x140610)
 extern const CgsID kShuntSound;          // 0x0039C358 (kStaticLoopSound+0x28; used by 0x140480)
 #define kMenuSound IN_OBJECT(g_soundMgr, 0x4e4, const CgsID *)  // 0x0040B7F4-relative local id 0x6C51001C37800000
 
-// An object that plays one sound from a bank.
+// A second view of CSfxPlayer (g_sfx is the only one that PlayStart gets): `voice` is its m_voice, `bank` its m_frontEndBank.
 struct CSfxVoiceOwner
 {
     char    pad00[4];

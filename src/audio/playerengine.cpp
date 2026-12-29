@@ -96,8 +96,9 @@ extern bool g_boostVolumesRegistered;
 extern bool g_skidTuned;
 
 // FUNCTION: 0x00135f40
-// Sets the player car's sounds up: the recordings of its engine, the turbo's dump valve and the gear change (a little
-// louder with surround sound).
+// Sets the player car's sounds up: the recordings of its engine, the turbo's dump valve and the gear change. Called again in
+// every frame until the recordings are in. With surround sound the gear change is made 1.2 times as loud, but in every other
+// call, not once: how loud it ends up (1 at most) depends on how long the loading takes. Probably a mistake of the game.
 bool CVehicleAudio::Init(CgsID id, int racerSlot)
 {
     // Must stay: the surround test negated with the reset arm first, the bank in a local for FindBankSound, a short counter
@@ -325,7 +326,8 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
     float speed = car->m_speed;
     g_trackAudio.m_playerSpeed = speed;
     // Voices 0 and 1 the tarmac under the right and the left front wheel, 2 and 3 the surfaces. A mistake of the game: m_slip
-    // starts with the two wheels of the left side (the front and the last one), not with the two front wheels.
+    // starts with the two wheels of the left side (the front and the last one), not with the two front wheels. Probably another:
+    // volScale and pitchScale are not put back to 1, so the voices after one on loose ground keep its factors.
     for (int i = 0; i < 4; i++) {
         int wheel = i & 1;
         int surface = EngineWheelKind(wheels[wheel]);

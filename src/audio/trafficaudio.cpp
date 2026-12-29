@@ -147,8 +147,8 @@ bool CB3SoundCrashedTraffic::Init()
 // whether the skid gets louder (more than two) or quieter. While no wheel touches the ground and a local player is crashing, the
 // two crash voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
 // updated, and the two random countdowns re-arm each other with 30..59.
-// When the life counter has run out the loop stops its skid voice and its two voices. It keeps its owner, though: a loop is
-// free for another wreck only after the next Init.
+// When the life counter has run out the loop stops its skid voice and its two voices. It keeps its owner, though: until the
+// next Init only a wreck in the same place of the pool can use it.
 void CB3SoundCrashedTraffic::Update()
 {
     bool anyCrashing = false;           // a local player is crashing

@@ -12,7 +12,7 @@
 
 enum { kMaxCarAlarms = 4 };
 
-// The car or the loose part behind one side of a contact (CCollidingPair), with the fields the sounds look at.
+// The car, the loose part or the prop behind one side of a contact (CCollidingPair), with the fields the sounds look at.
 struct CCollidingBody;                  // vehicle/looseobjects.h
 // CCollidingSlot::m_type, the same numbers as CEntitySlot::type (vehicle/entitytable.h).
 enum EHitKind
@@ -269,7 +269,7 @@ struct CTrackAudio
     void PlayGlassSideOrWindscreen(CCarEntity *car);                          // this=ECX, car=ESI
     void PlayBodyDeform(const CVec4 *pos, float strength);                // this=ESI, pos=EDI, ret 4
     // hitWorld here and below: the loose part touches the world, not a car or a prop.
-    void PlayBodyPartHit(char hitWorld, int type, const CVec4 *pos, float impulse);   // this on the stack, hitWorld=ECX, type=EDX, ret 0xC
+    void PlayBodyPartHit(char hitWorld, int part, const CVec4 *pos, float impulse);   // this on the stack, hitWorld=ECX, part=EDX, ret 0xC
     void Update();                                              // 0x0014C880 (this=EBX): per-frame update
     void UpdateHornLoop();                                         // this=ESI
     void UpdateGlassDebris();                                         // this on the stack, ret 4
@@ -287,7 +287,7 @@ struct CTrackAudio
     bool IsInListenerCone(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
     void StartLoop(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                      CVoice **voiceOut, float *startTimeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
-    void PlayPartRemove(int type, const CVec4 *pos, float strength);      // this=EAX, type=ECX, ret 8
+    void PlayPartRemove(int part, const CVec4 *pos, float strength);      // this=EAX, part=ECX, ret 8
     void PlayGlassFront(const CVec4 *pos, float strength, bool fromExplosion);      // this=EAX, ret 0xC
     void PlayGlassWindscreen(const CVec4 *pos, void *strengthBits, bool forced);      // this=EAX, ret 0xC
     void PlayGlassSides(const CVec4 *pos, void *strengthBits, bool force);      // this=EAX, ret 0xC

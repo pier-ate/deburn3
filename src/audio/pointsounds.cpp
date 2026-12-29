@@ -2,8 +2,8 @@
 #include "audio/sfxplayer.h"
 
 // FUNCTION: 0x00142160
-// Not about points: stops the sound m_voice. The car selection calls it when its picture of noise is gone
-// (frontend/widgets/carstats.cpp), but nothing in the game ever stores a voice there, so it never finds one.
+// Not about points: stops m_voice, the static noise that 0x142020 (sfxplayer.cpp) starts when the car selection changes the
+// car. The car selection calls this when its picture of noise is gone (frontend/widgets/carstats.cpp).
 void CSfxPlayer::StopVoice()
 {
     CSfxVoice *voice = m_voice;

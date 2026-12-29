@@ -1439,38 +1439,39 @@ void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool hitWorld, float im
 
 // FUNCTION: 0x0014e780
 // A loose part of a car hits something, the world (hitWorld) or a car or a prop: the sound of a large (0, 1, 4, 5) or a small
-// part (2, 3, 6). As ECarPartType these are the doors, the bonnet and the boot, and the bumpers; but all callers pass the part's
-// number in the car's model (CLooseBodyPart::m_partIndex), not its type. Probably a mistake of the game; the same in
-// PlayPartRemove. Must stay a chain of tests: a switch gives a jump table.
-void CTrackAudio::PlayBodyPartHit(char hitWorld, int type, const CVec4 *pos, float impulse)
+// part (2, 3, 6). As ECarPartType these are the doors, the bonnet and the boot, and the bumpers; but `part` is the part's
+// number in the car's model (CLooseBodyPart::m_partIndex), not its type. Most models have their parts in the order of the types;
+// in 18 of the 107 on the disc some part gets the wrong sound. Probably a mistake of the game; the same in PlayPartRemove.
+// Must stay a chain of tests: a switch gives a jump table.
+void CTrackAudio::PlayBodyPartHit(char hitWorld, int part, const CVec4 *pos, float impulse)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
-    if (type == 0) {
+    if (part == 0) {
         PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 1) {
+    if (part == 1) {
         PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 2) {
+    if (part == 2) {
         PlaySmallBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 3) {
+    if (part == 3) {
         PlaySmallBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 4) {
+    if (part == 4) {
         PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 5) {
+    if (part == 5) {
         PlayLargeBodyPartHit(pos, impulse, hitWorld);
         return;
     }
-    if (type == 6) {
+    if (part == 6) {
         PlaySmallBodyPartHit(pos, impulse, hitWorld);
     }
 }
@@ -1547,9 +1548,9 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float
 
 // CallBodyPartHit and CallPropHit must stay wrappers without an aligned object: called straight from DealWithObjectObjectCollision, which has a
 // CVec4 of its own, the functions below them get other registers.
-static __forceinline void CallBodyPartHit(CTrackAudio *ta, char hitWorld, int type, const CVec4 *pos, float impulse)
+static __forceinline void CallBodyPartHit(CTrackAudio *ta, char hitWorld, int part, const CVec4 *pos, float impulse)
 {
-    ta->PlayBodyPartHit(hitWorld, type, pos, impulse);
+    ta->PlayBodyPartHit(hitWorld, part, pos, impulse);
 }
 
 static __forceinline void CallPropHit(CTrackAudio *ta, int idx, const CVec4 *pos, float impulse)
@@ -1788,8 +1789,8 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float strength, bool fromExpl
 }
 
 // FUNCTION: 0x0014f3e0
-// A racer's car that is still driving knocks against another car (cue m_carNudge). Volume and pitch follow the strength of
-// the hit; the next one can come 20 to 39 frames later. Twice as loud in slow motion (m_clockNotNormal). In a
+// A local player's car that is still driving knocks against another car or a prop (cue m_carNudge). Volume and pitch follow
+// the strength of the hit; the next one can come 20 to 39 frames later. Twice as loud in slow motion (m_clockNotNormal). In a
 // crash event it only plays where a player's camera faces `pos`, quieter but farther.
 void CTrackAudio::PlayCarNudge(const CVec4 *pos, float strength)
 {
@@ -1835,10 +1836,11 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float strength)
 }
 
 // FUNCTION: 0x0014f690
-// A crashed car hits another car (cue m_carCrash, at most every 20 frames): volume and pitch follow the strength of the
-// hit; twice as loud in slow motion (m_clockNotNormal); in a crash event it plays only where a player's camera faces pos
-// (farther, quieter). It also starts the crash stream if that is open. Unless m_crashCopyCooldown runs, two copies follow at
-// lower pitches (m_crashCopyPitchA and ..B), jittered by up to a fifth. They were meant to be moved in x and z by a random
+// A local player's crashed car hits a car or a prop, or two traffic cars hit each other, wrecks or not (cue m_carCrash, at
+// most every 20 frames): volume and pitch follow the strength of the hit; twice as loud in slow motion
+// (m_clockNotNormal); in a crash event it plays only where a player's camera faces pos (farther, quieter). It also starts the
+// crash stream if that is open. Unless m_crashCopyCooldown runs, two copies follow at lower pitches (m_crashCopyPitchA and
+// ..B), jittered by up to a fifth. They were meant to be moved in x and z by a random
 // distance of up to 2 m, but the game divides the random number by 2^32 twice: each one is moved by -2 m from the last.
 // Their offsets must stay one operation per statement, with the generator written out.
 void CTrackAudio::PlayCarCrash(const CVec4 *pos, float impulse)
@@ -1932,23 +1934,23 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float impulse)
 }
 
 // FUNCTION: 0x0014fc30
-// A part breaks off a car: the sound of a large (0, 1, 4, 5) or a small part (2, 3, 6); `type` is really the part's number, as
-// in PlayBodyPartHit. The only caller (DetachPart) passes the strength 100, the top of both windows: always the same loudness.
+// A part breaks off a car: the sound of a large (0, 1, 4, 5) or a small part (2, 3, 6), by the part's number instead of its type,
+// as in PlayBodyPartHit. The only caller (DetachPart) passes the strength 100, the top of both windows: always the same loudness.
 // The gotos must stay: they put each handler after the last test that reaches it, as in the game.
-void CTrackAudio::PlayPartRemove(int type, const CVec4 *pos, float strength)
+void CTrackAudio::PlayPartRemove(int part, const CVec4 *pos, float strength)
 {
     CONV_STACK(pos);
-    if (type == 0) goto handlerA;
-    if (type == 1) goto handlerA;
-    if (type == 2) goto handlerB;
-    if (type == 3) goto handlerB;
-    if (type == 4) goto handlerA;
-    if (type == 5) {
+    if (part == 0) goto handlerA;
+    if (part == 1) goto handlerA;
+    if (part == 2) goto handlerB;
+    if (part == 3) goto handlerB;
+    if (part == 4) goto handlerA;
+    if (part == 5) {
     handlerA:
         PlayLargePartRemove(pos, strength);
         return;
     }
-    if (type == 6) {
+    if (part == 6) {
     handlerB:
         PlaySmallPartRemove(pos, strength);
     }
@@ -2679,8 +2681,8 @@ extern float g_hornLoopVolume;             // 0x003EC408 (volume of the stuck ho
 // FUNCTION: 0x00151990
 // The horn that sticks after a crash (voice +0x868): when a local player crashes, one crash in g_hornOdds starts it, at a
 // constant volume. It moves with the car and stops when no local player is crashing any more. A crash that got none sets
-// m_hornSkipped, and Update clears that only after a crash in which one of the loops or the air ram has sounded: until then
-// the following crashes get no horn either.
+// m_hornSkipped, and Update clears that only after a crash in which the horn, the steam, the fire or the air ram has sounded:
+// until then the following crashes get no horn either.
 void CTrackAudio::UpdateHornLoop()
 {
     if (m_hornSkipped)

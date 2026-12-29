@@ -80,12 +80,12 @@ struct CSfxPlayer
     bool       m_inGame;               // +0x00 in an event, not in the menus (LoadBanks): which bank the cues of the menus come from
     char       m_01;                    // +0x01 only cleared
     char       pad02[2];
-    CSfxVoice *m_voice;                // +0x04
+    CSfxVoice *m_voice;                // +0x04 the noise of the car viewer: CSfxVoiceOwner::PlayStart (this object) starts it, StopVoice stops it
     CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
     CVoice    *m_testVoiceB;            // +0x0C
-    bool       m_verticalStarted;       // +0x10 front-end vertical-move cue played once (0x141400)
-    bool       m_selectStarted;               // +0x11 front-end start cue played once (0x411571)
-    bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
+    bool       m_verticalStarted;       // +0x10 VERTICAL has been started in this frame: not twice (Update clears these three)
+    bool       m_selectStarted;               // +0x11 the same for SELECT
+    bool       m_backStarted;           // +0x12 the same for BACK
     bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
     int        m_unusedTimer;                    // +0x14 counted down by Update, never set
     char       pad18[4];

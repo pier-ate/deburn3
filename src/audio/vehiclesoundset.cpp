@@ -82,8 +82,7 @@ static inline void StopStreamVoice(void *voice)
     r->flags &= 1;
 }
 
-// ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
-// ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
+// Of the traffic's sounds (soundcurve.cpp); not used in this file.
 extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
 extern bool g_ambTuningRegistered;      // 0x004A1DCC
 
@@ -431,7 +430,7 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float turb
 }
 
 // FUNCTION: 0x00149a10
-// Releases the set, then stops the stream and voice of every entry and unloads the bank.
+// Gives the set back: stops and frees the channel and the voice of every entry and unloads the bank.
 void CVehicleSoundBank::Unload()
 {
     Stop();

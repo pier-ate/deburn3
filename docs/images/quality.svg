@@ -42,8 +42,8 @@
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="818" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#3fb96b"/>
 <text x="831.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Readability review</text>
-<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">22.9%</text>
-<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">293 reviewed</text>
+<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">23.3%</text>
+<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">299 reviewed</text>
 <text x="831.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">files read in full by somebody who</text>
 <text x="831.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">recorded what they followed</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#3fb96b"/>
@@ -750,7 +750,7 @@
 <rect x="774" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/zoomblur.cpp (reviewed): 3 short names</title></rect>
 <rect x="382" y="542" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="566" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Audio</text>
-<text x="703.6666666666666" y="566" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">43 of 63 clear, 21 reviewed</text>
+<text x="703.6666666666666" y="566" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">43 of 63 clear, 27 reviewed</text>
 <rect x="396" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/audio/ambientaudio.h: nothing found</title></rect>
 <rect x="410" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/audiogame.h: 1 members</title></rect>
 <rect x="424" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/dspfilter.h: 1 members</title></rect>
@@ -770,8 +770,8 @@
 <rect x="620" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/audio/soundids.h: nothing found</title></rect>
 <rect x="634" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/soundmgr.h: 3 members</title></rect>
 <rect x="648" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/audio/soundparams.h: nothing found</title></rect>
-<rect x="662" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/trackaudio.h: 6 members</title></rect>
-<rect x="676" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/trafficaudio.h: 2 members</title></rect>
+<rect x="662" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/trackaudio.h (reviewed): 6 members</title></rect>
+<rect x="676" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/trafficaudio.h (reviewed): 2 members</title></rect>
 <rect x="690" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/vehicleaudiomgr.h: 2 members</title></rect>
 <rect x="396" y="592" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/audio/vehiclesoundpool.h: nothing found</title></rect>
 <rect x="410" y="592" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/ambientloop.cpp: nothing found</title></rect>
@@ -795,22 +795,22 @@
 <rect x="662" y="592" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/listener.cpp: nothing found</title></rect>
 <rect x="676" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/musicplayer.cpp (reviewed): 1 names, 1 bare numbers</title></rect>
 <rect x="690" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/musicstream.cpp (reviewed): nothing found</title></rect>
-<rect x="396" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/playerengine.cpp: 1 bare numbers</title></rect>
-<rect x="410" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/pointsounds.cpp (reviewed): nothing found</title></rect>
+<rect x="396" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/playerengine.cpp (reviewed): 1 bare numbers</title></rect>
+<rect x="410" y="606" width="11" height="11" rx="2" fill="#7d8694"><title>src/audio/pointsounds.cpp (changed): nothing found</title></rect>
 <rect x="424" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/proximityaudio.cpp (reviewed): nothing found</title></rect>
 <rect x="438" y="606" width="11" height="11" rx="2" fill="#d98a3b"><title>src/audio/sfxplayer.cpp: 2 members, 13 bare numbers</title></rect>
 <rect x="452" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/shuffle.cpp (reviewed): nothing found</title></rect>
-<rect x="466" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundcurve.cpp: nothing found</title></rect>
+<rect x="466" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/soundcurve.cpp (reviewed): nothing found</title></rect>
 <rect x="480" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/soundmgrpause.cpp (reviewed): nothing found</title></rect>
 <rect x="494" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundmgrservice.cpp: nothing found</title></rect>
 <rect x="508" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundmgrshutdown.cpp: nothing found</title></rect>
 <rect x="522" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/timerticks.cpp (reviewed): nothing found</title></rect>
-<rect x="536" y="606" width="11" height="11" rx="2" fill="#d98a3b"><title>src/audio/trackaudio.cpp: 2 names, 10 members, 1 raw offsets</title></rect>
-<rect x="550" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/trafficaudio.cpp: 1 names, 2 bare numbers</title></rect>
+<rect x="536" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/trackaudio.cpp (reviewed): 2 names, 10 members, 1 raw offsets</title></rect>
+<rect x="550" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/trafficaudio.cpp (reviewed): 1 names, 2 bare numbers</title></rect>
 <rect x="564" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/tyresounds.cpp: nothing found</title></rect>
 <rect x="578" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/tyresoundstop.cpp: nothing found</title></rect>
 <rect x="592" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/vehicleaudio.cpp (reviewed): 2 members, 2 bare numbers, 1 short names</title></rect>
-<rect x="606" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/vehicleaudioai.cpp: nothing found</title></rect>
+<rect x="606" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/vehicleaudioai.cpp (reviewed): nothing found</title></rect>
 <rect x="620" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/vehicleaudiomgr.cpp: 3 members</title></rect>
 <rect x="634" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/vehiclesoundset.cpp: 2 members, 2 bare numbers</title></rect>
 <rect x="648" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/vehiclesoundslots.cpp: nothing found</title></rect>

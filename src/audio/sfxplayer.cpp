@@ -432,7 +432,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_DING, 0.8f, 1.2599200010299683f, true, 0.25f);
         break;
-    case AWARD_SPEED_UP:
+    case AWARD_SPEED_UP:                // never reached: this message is of the kind BAD_NEWS (g_awardRowTab), which returns above
         PlaySpeedUp();
         return;
     case 0x88:                          // has no message in g_awardRowTab
@@ -481,7 +481,8 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
 
 // FUNCTION: 0x00140d30
 // The takedown hit, pitched up by 2, 3, 4 and 6 semitones like PlayTakedown; the second hit is quieter.
-// A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot).
+// A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot), but neither caller passes one
+// (PlayAward, and 0x57ECC in the small message bar).
 void CSfxPlayer::PlayTakedownHit(int level)
 {
     float pitch;
@@ -931,7 +932,8 @@ void CSfxPlayer::PlayTallyCount()
 }
 
 // FUNCTION: 0x00142020
-// Starts the static noise of the car viewer (while the next car loads) at a random offset into its first 80000 samples.
+// Starts the static noise of the car viewer (while the next car loads) at a random offset into its first 80000 samples. The
+// object is g_sfx: `voice` is its m_voice, which StopVoice stops, and `bank` its m_frontEndBank.
 void CSfxVoiceOwner::PlayStart()
 {
     if (voice)

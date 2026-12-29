@@ -52,7 +52,7 @@ for which no matching version is available), and our build tool, not the linker,
 | No function with five or more names of one letter | 1,213 of 1,281 (94.6%) |
 | No matching diary in the comments | 1,280 of 1,281 (99.9%) |
 | **All of them** | **930 of 1,281 (72.5%)** |
-| **Read in full, with a recorded review** | **293 of 1,281 (22.8%)** |
+| **Read in full, with a recorded review** | **299 of 1,281 (23.3%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

@@ -1,4 +1,5 @@
-// The engine sounds of the cars near the player: five slots (CVehicleSoundSlot), each with a car's bank and its voices.
+// The engine sounds of the racers' cars but for the first player's, which has a richer one (CVehicleSoundBank): five slots
+// (CVehicleSoundSlot), each with a car's bank and its voices. A car keeps its slot from Init to Stop, near or far.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

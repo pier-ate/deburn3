@@ -186,8 +186,8 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
 
 // FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
-// pitches, crash skids, horns) and the pitch curve tables with the ValueDB. The order of the default values, the
-// AssignRef stores and the one `tag` buffer for all registrations must stay.
+// pitches, crash skids, horns), those of the whoosh (Sound/Boost.cfg) and the pitch curve tables with the ValueDB. The
+// order of the default values, the AssignRef stores and the one `tag` buffer for all registrations must stay.
 void CAudioGame1A90::Init()
 {
     CAmbientSlots *v = (CAmbientSlots *)this;

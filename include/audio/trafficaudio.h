@@ -63,9 +63,11 @@ struct CSoundCurve
 
 extern const char *g_menuBankPath;      // 0x003EC270 "sound\generic.awd"
 // The noise of one wreck that slides over the road (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0): the scraping skid and, while
-// it flies, the crash sound. It goes on until five frames after the last call of FxSoundSub, which comes in every frame while the
-// traffic car is a wreck; the skid is silent when it stands still. The wreck keeps the loop then: only Init makes it free, so that
-// the seventeenth wreck after a reset has no sound (probably a mistake of the game).
+// it flies and a local player is crashing, the crash sound. It goes on until five frames after the last call of FxSoundSub, which
+// comes in every frame while the traffic car is a wreck; the skid is silent when it stands still. The wreck's place in the pool
+// (CVehicleBank::m_trafficWrecks, 64 places, the lowest free one is taken) keeps the loop then, and a later wreck in that place
+// uses it again. Only Init makes it free: once sixteen different places have had a loop, wrecks in the others have no sound
+// (probably a mistake of the game).
 struct CB3SoundCrashedTraffic
 {
     void Release();                     // 0x00142890 (this=EAX)
@@ -304,7 +306,7 @@ struct CAmbientSlots
     unsigned char m_cycleLow;           // +0x0D2 variant counter of the low horn
     char          m_padD3;
     int           m_numHorns;           // +0x0D4 slots that sound their horn
-    float         m_racerLevels[2];     // +0x0D8 per local racer: 0 at rest, 1 while it is boosting (racer+0x11EE); only [0] is read
+    float         m_racerLevels[2];     // +0x0D8 per local racer: rises by 0.01 a frame to 1 while it boosts, else falls by 0.1 to 0; only [0] is read
     int           m_numNearCars;        // +0x0E0 of all local racers; no reader found
     char          m_padE4[0xF0 - 0xE4];
     CAmbientSlot  m_slots[16];          // +0x0F0

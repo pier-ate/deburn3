@@ -45,9 +45,9 @@ extern int g_dspJitterBase;                              // 0x003EC430
 extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
 
-// Creates the effect (filter slot) `index` on the effects object: default parameters (everything
-// at full scale but the drive), the parameter records pushed to the DSP, then the DSP voice and its
-// reverb-style send. Returns the voice handle. The pushed value must stay a local of its own, not a member of
+// Creates the effect (filter slot) `index` on the effects object: default parameters (everything at full scale but the
+// drive), three records pushed to the DSP (Commit sends nothing yet: m_mode is 0 until CVehicleSoundBank::Start), then the
+// DSP voice and its reverb-style send. Returns the voice handle. The pushed value must stay a local of its own, not a member of
 // a struct with `p`.
 // FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@
 int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)

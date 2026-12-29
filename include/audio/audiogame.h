@@ -12,7 +12,8 @@
 
 struct CVehicleAudioSet;                // audio/vehicleaudiomgr.h
 
-// The recorded sounds of the cars that are near enough to be heard.
+// The recorded engine sounds of the racers' cars, six sets in all: a car takes one when its sound is set up and keeps it until
+// that is stopped, near or far.
 // +0xC68: the wave-dictionary bank (+0x08, 0xC8 bytes) and five CVehicleSoundSlots (+0xD0,
 // stride 0xD0). 0x0014A490 initialises them (this=EAX).
 struct CVehicleSoundBanks
@@ -96,7 +97,7 @@ struct CAudioGame
     CVoice            *m_takeVoice;     // +0x3D34 and its voice
     int                m_3D38;          // +0x3D38 only cleared
     unsigned char      m_fadeInStep;    // +0x3D3C the effects come in over ten frames; 11 = done
-    bool               m_quiet;         // +0x3D3D only the group of 0x800 is heard
+    bool               m_quiet;         // +0x3D3D 1 while the pause menu is open over an online race that goes on: AUDIOSCENE_QUIET
 
     CVehicleAudioSet *Vehicles() { return (CVehicleAudioSet *)m_vehicles; }
 
@@ -107,7 +108,8 @@ struct CAudioGame
     bool PrepareStep();                 // 0x0013EA20 (this on the stack, ret 4): the staged audio prepare step (CB3World::Prepare)
 };
 
-// Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).
+// Set to 0 by CAudioGame::Init when still -1 and never read: probably numbers for a developers' performance display
+// (app/mathcopies.cpp).
 extern int g_musicMonitorId;               // 0x003EC970
 extern int g_audioGameMonitorId;               // 0x003EC24C
 extern float g_takeFadeSeconds;             // 0x003EC22C (.data float, 2.0; take-loop fade length)
