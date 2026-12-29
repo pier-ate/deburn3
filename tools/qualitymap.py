@@ -1,17 +1,23 @@
-"""How readable the sources are: a map of every file under src/ and include/, coloured by the number of lines that a reader would stumble over.
+"""How readable the sources are: a map of every file under src/ and include/, coloured by the number of lines that a reader would stumble over,
+and green where somebody has read the whole file and recorded it.
 
 usage: python tools/qualitymap.py                     write docs/images/quality.svg and build/reports/quality.tsv, print the sums;
                                                       reads the files as staged (git add first), not other work in the tree
-       python tools/qualitymap.py --show FILE ..      the flagged lines of files
+       python tools/qualitymap.py --show FILE ..      the flagged lines of files, their review and their fingerprint
        python tools/qualitymap.py --against REV       files with more flagged lines than at REV, per check (exit code 1 if there are any)
+       python tools/qualitymap.py --record NEW.json   take reviews into docs/quality_reviews.json: {path: {"sha256": .., "evidence": ..}}, the fingerprint
+                                                      as --show gave it to the reviewer; one that no longer fits the file is refused
 
 The checks are text searches (CHECKS below; docs/CONTRIBUTING.md says what to do about each). They find names nobody has given yet; they do not find a
-wrong or a poor name, so a file without a flag is "nothing found", not "good".
-Tests: tools/test_srctext.py."""
+wrong or a poor name, so a file without a flag is "nothing found", not "good". Only a review says more; docs/SOURCE_QUALITY.md says what one takes. It
+holds for the file as it was read: the fingerprint covers the text and the flagged lines, and any change makes the square grey until somebody looks again.
+Tests: tools/test_srctext.py, tools/test_reviews.py."""
 import collections
 import csv
 import datetime
+import hashlib
 import html
+import json
 import os
 import re
 import subprocess
@@ -49,7 +55,44 @@ STATES = re.compile(r"(?<![\w.])0(?:\s*->\s*-?\d+)+|\d+\.\.\d+\s*->\s*\d+\.\.\d+
 AREAS = {"cg1": "Criterion engine", "eaonline": "EA online SDK", "renderware": "RenderWare", "ai": "AI drivers", "hud": "HUD", "fx": "Effects", "net": "Network play",
          "gamemodes": "Game modes", "app": "Application", "render": "Rendering", "vehicle": "Vehicles", "frontend": "Front end", "camera": "Cameras", "score": "Scoring",
          "profile": "Profiles"}
-COLOURS = [(0, "#4f9cf0", "nothing found"), (1, "#8a93a3", "1 to 9 lines"), (10, "#d9a13b", "10 to 49 lines"), (50, "#d9534f", "50 lines or more")]
+COLOURS = [(0, "#4f9cf0", "nothing found"), (1, "#cdbb6a", "1 to 9 lines"), (10, "#d98a3b", "10 to 49 lines"), (50, "#d9534f", "50 lines or more")]
+REVIEWS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "quality_reviews.json")
+REVIEW_COLOURS = {"reviewed": "#3fb96b", "changed": "#7d8694"}     # changed: reviewed once, but the file is another one now
+EVIDENCE = 80           # characters; a review that says less has not said what was followed and where
+
+
+def fingerprint(text, found):
+    """what a review is valid for: the file's text and the lines that the checks flag in it"""
+    return hashlib.sha256((text + "\0" + json.dumps(found, sort_keys=True)).encode()).hexdigest()
+
+
+def load_reviews(path=REVIEWS):
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def review_state(reviews, path, text, found):
+    """'reviewed', 'changed' or '' (nobody has recorded one)"""
+    r = reviews.get(path)
+    return "" if r is None else "reviewed" if r["sha256"] == fingerprint(text, found) else "changed"
+
+
+def record(new, reviews, text_of):
+    """(reviews with the new ones that hold, [why the others do not])"""
+    out, refused = dict(reviews), []
+    for p, r in sorted(new.items()):
+        text = text_of(p)
+        if text is None:
+            refused.append(f"{p}: no such source file")
+        elif set(r) != {"sha256", "evidence"} or len(r["evidence"].strip()) < EVIDENCE:
+            refused.append(f"{p}: needs sha256 and evidence of {EVIDENCE} characters or more")
+        elif r["sha256"] != fingerprint(text, flags(p, text)):
+            refused.append(f"{p}: the file is not the one that was reviewed")
+        else:
+            out[p] = {"sha256": r["sha256"], "evidence": " ".join(r["evidence"].split())}
+    return dict(sorted(out.items())), refused
 
 
 SHORT = re.compile(r"(?![ijknw]$|[xyz]\d?$)[A-Za-z]\d?$")      # i, j, k, n, x, y, z, w, x0, y1 are what everybody calls an index, a count or a coordinate
@@ -156,7 +199,7 @@ def area(p):
 
 
 def draw(rows):
-    """rows = [(path, {check: count}, lines flagged)]"""
+    """rows = [(path, {check: count}, lines flagged, review_state)]"""
     w, sq, gap = 1100, 11, 3
     o, y = [], 0
     esc = html.escape
@@ -166,19 +209,23 @@ def draw(rows):
     text(33, 52, "Source quality", 26, "#ffffff", 700)
     text(1067, 52, f"Updated {datetime.date.today().isoformat()}", 13, "#9aa3b2", anchor="end")
     clear = sum(1 for r in rows if not r[2])
-    text(33, 78, f"{len(rows):,} source files and headers. In {clear:,} of them ({100 * clear / len(rows):.0f}%) none of {len(CHECKS)} text checks finds a line to improve.", 13, "#9aa3b2")
+    state = collections.Counter(r[3] for r in rows)
+    text(33, 78, f"{len(rows):,} source files and headers. In {clear:,} of them ({100 * clear / len(rows):.0f}%) none of {len(CHECKS)} text checks finds a line to improve. "
+                 "Only a recorded review turns a file green.", 13, "#9aa3b2")
     y = 100
-    per_row = (len(CHECKS) + 1) // 2
+    tiles = [(k[0].upper() + k[1:], what, sum(1 for r in rows if not r[1][k]), None) for k, (what, _r) in CHECKS.items()]
+    tiles.append(("Readability review", "files read in full by somebody who recorded what they followed", state["reviewed"], REVIEW_COLOURS["reviewed"]))
+    per_row = (len(tiles) + 1) // 2
     cw = (w - 66 - (per_row - 1) * 12) / per_row
-    for i, (k, (what, _r)) in enumerate(CHECKS.items()):
+    for i, (title, what, good, accent) in enumerate(tiles):
         if i == per_row:
             y += 116
         x = 33 + i % per_row * (cw + 12)
-        n = sum(1 for r in rows if r[1][k])
-        o.append(f'<rect x="{x:.0f}" y="{y}" width="{cw:.0f}" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>')
-        text(x + 14, y + 25, k[0].upper() + k[1:], 13, "#c5ccd8")
-        text(x + 14, y + 58, f"{100 * (len(rows) - n) / len(rows):.0f}%", 26, "#ffffff", 700)
-        text(x + cw - 14, y + 58, f"{n:,} files to do", 12, "#9aa3b2", anchor="end")
+        o.append(f'<rect x="{x:.0f}" y="{y}" width="{cw:.0f}" height="104" rx="8" fill="#1a212b" stroke="{accent or "#2c3542"}"/>')
+        text(x + 14, y + 25, title, 13, "#c5ccd8")
+        share = 100 * good / len(rows)
+        text(x + 14, y + 58, f"{share:.1f}%" if accent else f"{share:.0f}%", 26, accent or "#ffffff", 700)
+        text(x + cw - 14, y + 58, f"{good:,} reviewed" if accent else f"{len(rows) - good:,} files to do", 12, "#9aa3b2", anchor="end")
         words, line, yy = what.split(), "", y + 78
         for word in words + [None]:
             if word is None or len(line) + len(word) > 38:
@@ -187,10 +234,10 @@ def draw(rows):
             line += (word or "") + " "
     y += 132
     x = 33
-    for _n, c, label in COLOURS:
+    for c, label in [(REVIEW_COLOURS["reviewed"], "reviewed"), (REVIEW_COLOURS["changed"], "changed since the review"), *((c, label) for _n, c, label in COLOURS)]:
         o.append(f'<rect x="{x}" y="{y - 10}" width="12" height="12" rx="2" fill="{c}"/>')
         text(x + 19, y, label, 13, "#c5ccd8")
-        x += 165
+        x += 45 + 7.4 * len(label)
     y += 22
     groups = collections.defaultdict(list)
     for r in rows:
@@ -203,14 +250,14 @@ def draw(rows):
         h = 48 + ((len(rs) - 1) // per + 1) * (sq + gap)
         o.append(f'<rect x="{x:.0f}" y="{yy}" width="{bw:.0f}" height="{h}" rx="8" fill="#1a212b" stroke="#2c3542"/>')
         text(x + 14, yy + 24, name, 14, "#e6e9ef", 600)
-        text(x + bw - 14, yy + 24, f"{sum(1 for r in rs if not r[2])} of {len(rs)} clear", 12, "#9aa3b2", anchor="end")
-        for i, (p, k, n) in enumerate(sorted(rs)):
-            colour = [col for least, col, _l in COLOURS if n >= least][-1]
-            tip = p + (": " + ", ".join(f"{v} {q}" for q, v in k.items() if v) if n else ": nothing found")
+        text(x + bw - 14, yy + 24, f"{sum(1 for r in rs if not r[2])} of {len(rs)} clear, {sum(1 for r in rs if r[3] == 'reviewed')} reviewed", 12, "#9aa3b2", anchor="end")
+        for i, (p, k, n, reviewed) in enumerate(sorted(rs, key=lambda r: r[0])):
+            colour = REVIEW_COLOURS.get(reviewed) or [col for least, col, _l in COLOURS if n >= least][-1]
+            tip = p + (f" ({reviewed})" if reviewed else "") + (": " + ", ".join(f"{v} {q}" for q, v in k.items() if v) if n else ": nothing found")
             o.append(f'<rect x="{x + 14 + i % per * (sq + gap):.0f}" y="{yy + 36 + i // per * (sq + gap)}" width="{sq}" height="{sq}" rx="2" fill="{colour}"><title>{esc(tip)}</title></rect>')
         tops[c] = yy + h + 12
     y = max(tops) + 16
-    text(33, y, "One square is one file, in the order of its name. A text check cannot see a wrong or a poor name: blue means nothing was found, not that the file has been read.", 12, "#7f8999")
+    text(33, y, "One square is one file, in the order of its name. A text check cannot see a wrong or a poor name: blue means nothing was found, green that it was read.", 12, "#7f8999")
     y += 24
     with open(SVG, "w", encoding="utf-8", newline="\n") as f:
         f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {y}" width="{w}" height="{y}" font-family="Segoe UI, Helvetica, Arial, sans-serif">'
@@ -223,12 +270,29 @@ def main():
         print(__doc__)
         return 0
     if args[:1] == ["--show"]:
+        reviews = load_reviews()
         for p in args[1:]:
-            t = read(p).split("\n")
-            for k, v in flags(p.replace("\\", "/"), "\n".join(t)).items():
+            whole = read(p)
+            path, t = p.replace("\\", "/"), whole.split("\n")
+            found = flags(path, whole)
+            for k, v in found.items():
                 for i in v:
                     print(f"{p}:{i}: [{k}] {t[i - 1].strip()[:150]}")
+            print(f"{p}: {review_state(reviews, path, whole, found) or 'not reviewed'}; fingerprint {fingerprint(whole, found)}")
         return 0
+    if args[:1] == ["--record"]:
+        if len(args) != 2:
+            print("usage: qualitymap.py --record NEW.json")
+            return 2
+        old = load_reviews()
+        with open(args[1], encoding="utf-8") as f:
+            new = json.load(f)
+        inventory = {p for p, _text in staged()}
+        reviews, refused = record(new, old, lambda p: read(p) if p in inventory and os.path.exists(p) else None)
+        with open(REVIEWS, "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(reviews, indent=2, ensure_ascii=False) + "\n")
+        print("\n".join(refused + [f"{len(new) - len(refused)} of {len(new)} reviews recorded, {len(reviews)} in all"]))
+        return 1 if refused else 0
     if args[:1] == ["--against"]:
         more = 0
         changed = subprocess.run(["git", "diff", "--name-only", args[1], "--", "src", "include"], capture_output=True, encoding="utf-8", timeout=60, check=True).stdout.split("\n")
@@ -241,19 +305,22 @@ def main():
                 print(f"{p}: {', '.join(up)}")
         print(f"{more} files have more flagged lines than at {args[1]}")
         return 1 if more else 0
-    rows = []
+    rows, reviews = [], load_reviews()
     for p, text in staged():
         f = flags(p, text)
-        rows.append((p, {k: len(v) for k, v in f.items()}, len(set().union(*map(set, f.values())))))
+        rows.append((p, {k: len(v) for k, v in f.items()}, len(set().union(*map(set, f.values()))), review_state(reviews, p, text, f)))
+    for p in sorted(set(reviews) - {r[0] for r in rows}):
+        print(f"docs/quality_reviews.json: {p} is not a source file any more, take its review out")
     draw(rows)
     os.makedirs(os.path.dirname(TSV), exist_ok=True)
     with open(TSV, "w", newline="", encoding="utf-8") as h:
         w = csv.writer(h, delimiter="\t")
-        w.writerow(["file", "lines", *CHECKS])
-        w.writerows([p, n, *k.values()] for p, k, n in sorted(rows, key=lambda r: -r[2]))
+        w.writerow(["file", "lines", *CHECKS, "review"])
+        w.writerows([p, n, *k.values(), v] for p, k, n, v in sorted(rows, key=lambda r: -r[2]))
     for k in CHECKS:
         print(f"{k:12} {sum(r[1][k] for r in rows):6} lines in {sum(1 for r in rows if r[1][k]):4} of {len(rows)} files")
-    print(f"nothing found in {sum(1 for r in rows if not r[2])} files; wrote {SVG} and {TSV}")
+    state = collections.Counter(r[3] for r in rows)
+    print(f"nothing found in {sum(1 for r in rows if not r[2])} files, {state['reviewed']} reviewed, {state['changed']} changed since; wrote {SVG} and {TSV}")
     import readmestatus                     # the numbers in README.md follow the map
     readmestatus.main()
     return 0

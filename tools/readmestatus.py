@@ -43,7 +43,9 @@ def progress():
 
 def quality():
     import qualitymap
-    rows = [qualitymap.flags(p, text) for p, text in qualitymap.staged()]
+    sources, reviews = qualitymap.staged(), qualitymap.load_reviews()
+    rows = [qualitymap.flags(p, text) for p, text in sources]
+    reviewed = sum(1 for (p, text), found in zip(sources, rows) if qualitymap.review_state(reviews, p, text, found) == "reviewed")
     out = ["| Check | Files where it finds nothing |", "|---|---|"]
     label = {"file name": "The file is named after what is in it", "names": "No functions, classes or globals named by address", "members": "No fields named by offset",
              "raw offsets": "No memory read through a cast and a number", "bare numbers": "No bare number for a state, a `case` or a text",
@@ -51,6 +53,7 @@ def quality():
     for k in qualitymap.CHECKS:
         out.append(f"| {label[k]} | {of(sum(1 for r in rows if not r[k]), len(rows))} |")
     out.append(f"| **All of them** | **{of(sum(1 for r in rows if not any(r.values())), len(rows))}** |")
+    out.append(f"| **Read in full, with a recorded review** | **{of(reviewed, len(rows))}** |")
     return "\n".join(out)
 
 

@@ -52,18 +52,17 @@ for which no matching version is available), and our build tool, not the linker,
 | No function with five or more names of one letter | 1,211 of 1,281 (94.5%) |
 | No matching diary in the comments | 1,280 of 1,281 (99.9%) |
 | **All of them** | **924 of 1,281 (72.1%)** |
+| **Read in full, with a recorded review** | **0 of 1,281 (0.0%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
 
 Matching says that the code is right, not that it is easy to read, and much of the game code is not yet. The checks only
-search text, so a blue square means "nothing found", not "read and approved". [The guide](docs/CONTRIBUTING.md) explains
-the odd-looking parts, the style and how to check a change; `python tools/qualitymap.py --show <file>` lists a file's lines.
+search text, so a blue square means "nothing found". Green takes a recorded review: somebody read the whole file, followed
+what it does and wrote down the evidence, and the file has not changed since. [Source quality](docs/SOURCE_QUALITY.md) has the
+rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
 
 ## Quick start
-
-> **At the moment the PC version may not compile from the newest source.** The decompilation went ahead of it; see
-> [Status](#status).
 
 There are no prebuilt downloads yet; you build deburn3 from this repository. On Windows, with the tools listed under
 [Requirements](#requirements):
@@ -122,10 +121,10 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
   - Racing again after a race, and NAT traversal, are tested on one PC.
   - Play between separate machines and home routers is new and still needs wider testing.
   - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
-- **The PC build is behind the decompilation.** Every function of the game, of EA's online library and of RenderWare is
-  decompiled now (see [Progress](#progress)), but the port has not been brought up to date with the latest of it. Until
-  then it may not compile from the newest source, and it still takes some functions and data from your `default.xbe` at
-  start-up.
+- **The PC version is built from the decompiled source** of the game, of EA's online library and of RenderWare's graphics
+  (since 29 December 2026). RenderWare's audio is still a version of our own that differs from the original in places; the
+  original source is replacing it. What the Xbox itself did (graphics chip, sound chip, system) is written for the PC.
+  Data still comes from your `default.xbe` at start-up.
 
 ## Requirements
 

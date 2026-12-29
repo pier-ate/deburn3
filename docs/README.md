@@ -24,6 +24,7 @@ These two are enough to begin:
 
 | Doc | What it covers |
 |---|---|
+| [SOURCE_QUALITY.md](SOURCE_QUALITY.md) | The quality map: what its colours mean, what a readability review takes and how it is recorded ([quality_reviews.json](quality_reviews.json)) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): setting up, where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
 | [research/game-architecture.md](research/game-architecture.md) | How the game is built: code layout, the global objects, start-up and frame, save format, maths library |
 
