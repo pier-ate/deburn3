@@ -57,7 +57,8 @@ for which no matching version is available), and our build tool, not the linker,
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
 
-Matching says that the code is right, not that it is easy to read, and much of the game code is not yet. The checks only
+Matching says that the code is right, not that it is easy to read. Every file has been read for that, but not all of it is easy
+yet: some members have no name because nobody knows what they are for, and some odd forms must stay for the bytes. The checks only
 search text, so a blue square means "nothing found". Green takes a recorded review: somebody read the whole file, followed
 what it does and wrote down the evidence, and the file has not changed since. [Source quality](docs/SOURCE_QUALITY.md) has the
 rules of a review, and [the guide](docs/CONTRIBUTING.md) the style and the parts that look odd but must stay.
