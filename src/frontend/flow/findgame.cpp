@@ -1,5 +1,6 @@
 // Menu-flow state of looking for an online game (CB3OnlineOptimatchState, g_menuFlow+0x808): the screen with the wishes for the
-// game (g_screenMgr.m_onlineOptimatchOptions), then the list of games found (g_screenMgr.m_onlineOptimatchMenu). In mode 1 the wishes are skipped.
+// game (g_screenMgr.m_onlineOptimatchOptions), then the list of games found (g_screenMgr.m_onlineOptimatchMenu). A quick match
+// (m_searchMode SEARCH_QUICK_MATCH) skips the wishes.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

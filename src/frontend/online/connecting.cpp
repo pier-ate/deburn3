@@ -198,7 +198,8 @@ static __forceinline int PollLinkDrop()
 
 // FUNCTION: 0x00096520 ?PollStartNetwork@CB3OnlineConnectingPage@@QAEXXZ
 // Before the connection, by m_phase: waits for the Xbox Live link and prepares the lobby client, prepares the net
-// session, starts its manager and then connects to the lobby server. Activate begins with the manager.
+// session, starts its manager and then connects to the lobby server. Activate begins with the manager and nothing sets
+// PHASE_LINK: the first two steps never run, and RESULT_LINK_FAILED never comes from here.
 void CB3OnlineConnectingPage::PollStartNetwork()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING

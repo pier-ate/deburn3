@@ -34,7 +34,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 
-struct SFilmMenu;
+struct SFilmMenu;                       // filmmenu.cpp's own description of the page CB3MyBurnoutExtrasPage
 bool PrepareVideosPage(SFilmMenu *screen);            // 0x7B970 (filmmenu.cpp)
 extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/mainmenuupdate.cpp)
 
@@ -129,6 +129,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
             case CB3MyBurnoutExtrasPage::ENTRY_SUPER:
                 StartStep(s, FEMOVIE_SUPER_UNLOCKED, TEXT_SUPER_UNLOCKED);
                 break;
+            // The number for Play is the film's place in kUnlockedFilms: all race events, all crash events, the credits.
             case CB3MyBurnoutExtrasPage::ENTRY_CREDITS:
                 movie->Play(2, CB3MoviePage::KIND_UNLOCKED_FILM, true);
                 s->m_filmRunning = 1;

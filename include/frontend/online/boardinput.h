@@ -1,6 +1,5 @@
-// Helpers in src/frontend/screens/boardinput.cpp (0x89FE0-0x8BD20): the online screens' shared
-// functions (CB3OnlineCrashResultsPage has their members), the rows of the results board and the number
-// formatter.
+// What the online result boards share (src/frontend/screens/boardbase.cpp, boardinput.cpp and groupboard.cpp, 0x89FE0-0x8BFF0): the
+// table and its layout, and free functions. The shared member functions are declared in CB3OnlineCrashResultsPage (crashboard.h).
 #ifndef FRONTEND_ONLINE_BOARDINPUT_H
 #define FRONTEND_ONLINE_BOARDINPUT_H
 
@@ -31,7 +30,8 @@ template <class T> inline T &RawAt(void *base, int offset) { return *(T *)((char
 // qsort callback of CB3RoadRageResultsPage's board (cdecl): 0x8B370.
 int __cdecl CompareBoardRows(const void *a, const void *b);
 
-// 0x8BD20 / 0x8BFF0: the board screen's refresh (screen on the stack, ret 4) and its apply step.
+// 0x8BD20 lays the board out (screen on the stack, ret 4) and calls 0x8BFF0, which fills its cells; with `flag` the table is laid
+// out again for the new texts.
 void __stdcall BoardShow(CB3RoadRageResultsPage *screen);        // 0x8BD20
 void __stdcall BoardApply(bool flag);                   // 0x8BFF0
 
@@ -55,7 +55,7 @@ extern SFeBoardTrack g_feBoardTracks[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467
 struct SFeStyle : SBoardStyle {};                       // also the style part of g_feBoardRecordTemplate (0x56D870)
 extern SFeStyle g_feBoardStyleTemplate;                            // 0x0056D660 the template of the player names' style
 
-// 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.
+// 0x8A700 (ret 0xC): writes text `textId` with the seconds that are left, `value` rounded up, in place of its %1.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);
 
 // 0x8A6B0: true when every connected player has finished.

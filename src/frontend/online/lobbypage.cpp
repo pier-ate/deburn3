@@ -9,8 +9,8 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 
-// The icons of the heading (Ready: the car's, HintArrow: the two arrows of the signal column, Voice), of a player who talks (Title)
-// and of a signal bar (Bar).
+// The icons of the heading (the car, the two arrows of the signal column, the voice), of one signal bar and of a player who talks. The
+// "mute" and "signal" icons have no user.
 const float krCarIconWidth   = 21.0f;
 const float krCarIconHeight  = 11.0f;
 const float krSignalArrowWidth   = 9.0f;
@@ -1824,7 +1824,7 @@ inline void CB3OnlineLobbyPage::SetRowRank(int row, int rank, bool notReady, boo
 }
 
 // FUNCTION: 0x000a28f0 ?SetPlayerHeadsetStatus@CB3OnlineLobbyPage@@
-// Shows the voice icon of the visible row `row`; `flags` is a VOICESTATE_ (none: no icon).
+// Shows the voice icon of the visible row `row`; `flags` is a NETVOICE_ (none: no icon).
 void CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -2079,7 +2079,7 @@ void CB3OnlineLobbyPage::UpdateHints()
         if ((m_state == STATE_MENU && !m_items[m_menuPos.pos].disabled) || m_state != STATE_MENU)
             mask = HINT_CHANGE | HINT_SELECT;
         if (m_state == STATE_PLAYERS) {
-            mask |= 0x1000000000ui64;
+            mask |= 0x1000000000ui64;   // "Options", for Y: ShowLobbyMenu
             if (lobby->GetLobbyStatus() == LOBBYREQ_DONE)
                 mask |= HINT_BACK;
         } else {
@@ -2165,7 +2165,7 @@ struct SLobbyEntry
     CgsID m_id;                         // +0x20 the vehicle
     int   m_colour;                     // +0x28 of the car
     char  m_pad2C[4];
-    unsigned char m_voiceState;              // +0x30 the voice state, VOICESTATE_
+    unsigned char m_voiceState;              // +0x30 the voice state, NETVOICE_
     bool  m_inLobby;                      // +0x31 PARAM_IN_LOBBY: the player is on the lobby screen
     bool  m_redTeam;                    // +0x32
 };

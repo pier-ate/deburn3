@@ -40,7 +40,7 @@ enum ENetMsgType
     NETMSGTYPE_PONG        = 0x0E,      // the same time sent back, which gives the round trip
     NETMSGTYPE_KEEP_ALIVE  = 0x0F,      // the host is still there
     NETMSGTYPE_NEW_HOST    = 0x10,      // the host is gone: names the new one
-    NETMSGTYPE_VOICE_STATE = 0x11,      // the sender's voice chat, for the lobby's table (VOICESTATE_)
+    NETMSGTYPE_VOICE_STATE = 0x11,      // the sender's voice chat, for the lobby's table (NETVOICE_, net/netvoice.h)
     NETMSGTYPE_SNAP_HEADER = 0x12,      // the replay of the winner: its header, then its blocks (vehicle/snapshotbuffer.h)
     NETMSGTYPE_SNAP_BLOCK  = 0x13,
     NETMSGTYPE_MODE_STATUS = 0x14       // the state of the game mode (CNetMsgGameModeStatus)

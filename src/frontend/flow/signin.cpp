@@ -180,6 +180,7 @@ void SignInLoginFailedResult(int result, CB3OnlineLoginToLobbyState *state)
     }
 }
 
+// The test for a broken link that SignInLinkErrorResult has written out. Nothing calls it.
 static inline bool FlowState170_LinkDown()
 {
     volatile int &state = g_xnetLink.m_errorKind;
@@ -261,6 +262,8 @@ void SignInLobbiesResult(int result)
     }
 }
 
+// A byte in the sign-in page, behind its m_password. It is only cleared, here, and handed to OnlineTermsShow as `flag`, which keeps
+// it in a member that nothing reads: it has no effect.
 #define g_signInTermsFlag IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@CB3OnlineLoginToLobbyState@@UAEXHHHH@Z

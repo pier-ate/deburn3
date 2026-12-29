@@ -61,7 +61,7 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0xB3020 (this ESI): returns true
 
-    void UpdateSessionStart();                  // 0xB44D0 (this ESI): starts the lobby connection
+    void UpdateSessionStart();                  // 0xB44D0 (this ESI): STATE_CONNECTING
     void PollExitPrompt();              // 0xB4590 (this ESI): the exit prompt's result
     void ShowAccountList();                  // 0xB3340 (this on the stack, ret 4)
     void PollUserState();               // 0xB3A80 (this EBX): maps the Live user's state/error to a message prompt
@@ -71,7 +71,7 @@ public:
     void UpdatePasscode();                  // 0xB4350 (this EDI)
 
     char m_accountName[0x32];           // +0x004 the account that signs in
-    char m_password[0x36];              // +0x036 only emptied, when the screen opens; its real size is not known
+    char m_password[0x36];              // +0x036 only emptied, when the screen opens. 0x32 long at most: +0x068 is a flag (flow/signin.cpp)
     SXlUserList m_users;                // +0x06C the accounts on this console; its list of names runs on into the next member
     const char *m_moreNames[39];        // +0x074
     int  m_state;                       // +0x110 an EState

@@ -103,7 +103,7 @@ static __forceinline bool PollTextDownload(CB3OnlineNewsMenuPage *s, bool skipHe
     } else {
         char *&buffer = s->m_text;
         buffer = (char *)g_termsBuffer;
-        *(buffer + length - 1) = 0;
+        *(buffer + length - 1) = 0;     // the game's mistake: this cuts off the last character
         if (*s->m_text == 0) {
             text = g_textBank->strings[TEXT_NEWS_FAILED];
         } else {

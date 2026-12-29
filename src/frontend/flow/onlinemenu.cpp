@@ -182,7 +182,7 @@ void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
         break;
     case CFrontEndShared::RESULT_DONE:
     {
-        // The chosen lobby is remembered in the flow and also passed on to the next state.
+        // The chosen lobby (CB3OnlineLobbySelectPage::m_roomId) is remembered in the flow and also passed on to the next state.
         int lobbyId = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_onlineLobbySelect) + 4);
         g_menuFlow.m_onlineLoginToLobby.m_lobbyId = lobbyId;
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, lobbyId);

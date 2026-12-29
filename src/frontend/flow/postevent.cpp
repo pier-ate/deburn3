@@ -39,8 +39,8 @@
 #include "core/conv.h"
 #include "frontend/felist.h"
 #include "track/series.h"
-// The sequences of pages for each kind of event: a party crash after a turn, at its end and after a round; a team game, a game
-// of two players, a Grand Prix between its races and at its end, any other event.
+// The sequences of pages for each kind of event, in this order: a party crash after a turn (4EC), at its end (4F0) and after a round
+// (4F4); a team game (4F8), a game of two players (4FC), a Grand Prix between its races (500) and at its end (504), any other event (508).
 #define PAGE_STATISTICS CB3PostEventState::PAGE_STATISTICS
 #define PAGE_RESULTS    CB3PostEventState::PAGE_RESULTS
 #define PAGE_TOTALS     CB3PostEventState::PAGE_TOTALS
@@ -138,7 +138,7 @@ static __forceinline void FlowRestartEvent()
 // ends in `break` must not end in `return`.
 void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 {
-    CFeListPos *list = (CFeListPos *)g_postEventScratch;
+    CFeListPos *list = (CFeListPos *)g_postEventScratch;    // which page of m_sequence is up (see the end of this file)
     switch (msg) {
     case FLOW_MSG_RESULT:
         if (m_asking) {

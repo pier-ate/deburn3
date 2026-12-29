@@ -1,4 +1,5 @@
-// Menu-flow state of a yes/no question (CB3NFSConfirmState, g_menuFlow+0x2B0).
+// Menu-flow state of the question whether to leave the game although unsaved progress is lost (CB3NFSConfirmState, g_menuFlow+0x2B0).
+// A state that the game no longer uses.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

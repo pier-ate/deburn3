@@ -33,7 +33,7 @@ struct STableTrack                      // 0xC bytes: one row or one column
 
 struct STable                           // 0x20 bytes
 {
-    CVec2        maxSize;                  // +0x00 always (-1, -1) here
+    CVec2        maxSize;                  // +0x00 (-1, -1), no limit, in every table that uses this record
     int          numRows;               // +0x08
     int          numCols;               // +0x0C
     STableTrack *rows;                  // +0x10

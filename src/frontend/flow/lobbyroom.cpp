@@ -1,5 +1,5 @@
-// Menu-flow state of being in an online lobby (CB3OnlineOpenLobbyState, g_menuFlow+0x928; screen g_lobbyRoomScreen). +0x18 says which
-// screen is shown: 0 the lobby, 1 a report, 2 a player's statistics.
+// Menu-flow state of being in an online lobby (CB3OnlineOpenLobbyState, g_menuFlow+0x928; screen g_lobbyRoomScreen). m_mode says
+// which screen is shown: the lobby, the report about a player or a player's statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +34,7 @@
 // 0x6EF70: a result of the lobby screen.
 void OpenLobbyResult(int result, CB3OnlineOpenLobbyState *state);
 
-// The same body as PromptResult: the linker folds the two into one at 0x6F0C0. Keep the two bodies identical.
+// The same body as OpenLobbyReportResult: the linker folds the two into one at 0x6F0C0. Keep the two bodies identical.
 void __stdcall OpenLobbyStatisticsResult(int result, CB3OnlineOpenLobbyState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
@@ -55,7 +55,7 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        // 0x463D4B, read at 0x6EF32
+        // Set when an online event ends (raceresults.cpp), cleared when the awards have been shown (awards.cpp).
         if (g_frontEndRequest.m_onlinePending) {
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             return;

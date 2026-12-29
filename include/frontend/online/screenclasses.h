@@ -11,7 +11,8 @@
 #include "frontend/online/signin.h"
 #include "frontend/online/connecting.h"
 #include "frontend/online/creategame.h"
-// Three of these headers use the same names for different row records of their own.
+// These names are from a time when headers here had different row records of the same name. No header uses them now: the lines
+// have no effect.
 #define SOnlineCell  SOnlineCellE74
 #define SOnlineLabel SOnlineLabelE74
 #define SOnlineRow   SOnlineRowE74

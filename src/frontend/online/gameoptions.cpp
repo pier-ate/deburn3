@@ -631,7 +631,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
     }
     // Another mode has other rows, another region other tracks: build the menu again.
     if (m_list.pos == ROW_MODE) {
-        unsigned char oldMode = m_oldMode;
+        unsigned char oldMode = m_oldMode;      // always 0, MODE_RACE: nothing writes it, so the choice of the track stays here
         m_state = STATE_MENU;
         if (oldMode != MODE_RACE && oldMode != MODE_ROAD_RAGE) {
             m_region = 0;

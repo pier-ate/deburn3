@@ -39,7 +39,7 @@
 #include "frontend/textpanel.h"
 #include "frontend/scrollbar.h"
 #include "frontend/fesprite.h"          // Draw2DImage
-#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
+#include "frontend/online/boardinput.h"                 // brings frontend/online/onlinefe.h: FeSetPrompt
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
@@ -298,7 +298,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
         rowSprites[i] = NewRowSprite(tex, rowLayer);
         w->LayoutLabel(i);
     }
-    // The arrows above and below the list, highlighted at its ends, and the bar behind the selected row.
+    // The arrows above and below the list, dimmed at its ends, and the bar behind the selected row.
     w->m_upArrow = NewSprite(tex, layer);
     w->m_downArrow = NewSprite(tex, layer);
     CVec4 colour;

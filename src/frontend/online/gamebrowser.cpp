@@ -1,5 +1,5 @@
 // The online game browser: asks the lobby server for games, shows up to nine that fit as a table and joins the chosen
-// one. Also used to join the first game that fits without asking (mode 1, "quick match").
+// one. Also used to join the first game that fits without asking (MODE_QUICK_MATCH).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

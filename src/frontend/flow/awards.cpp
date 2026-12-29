@@ -1,5 +1,5 @@
 // The menu flow's award state (CB3AwardPresentationState): after an event it shows, one after the other, what was won: movies,
-// unlocked cars, Burnout points, goals.
+// unlocked cars, Burnout points, targets.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

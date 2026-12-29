@@ -158,7 +158,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x6B240 | CB3OnlineEndOfRaceState::ButtonsAllAtOnce | For the pages 2 and 3 the buttons to show were never set | None | Not known; nobody may ask on these pages | read in the code |
 | 0x6B380 | CB3PartyCrashSetupState::OnMessage | A loop over all places clears the same one (`m_index`) each time | `[i]` | Not known; perhaps an old choice left over | read in the code |
 | 0x9BF20 | SelectOnlineTrack | Opens the row of the laps where it should be closed and the other way round | The opposite | Nothing: the next step corrects it | read in the code |
-| 0x9A3A0, 0x9A8D0 | CB3OnlineGameOptionsPage::ChangeTrackOption, ChangeCrashOption | Read a byte as the mode before the change (`m_oldMode`) that nothing writes | The mode before the change | Not known | read in the code |
+| 0x9A3A0, 0x9A8D0 | CB3OnlineGameOptionsPage::ChangeTrackOption, ChangeCrashOption | Read a byte as the mode before the change (`m_oldMode`) that nothing writes, so it is always "race" | The mode before the change | Going from a race or road rage to a crash mode keeps the number of the chosen track as the number of the junction: with the fifth track chosen, the fifth junction is selected and not "random"; with fewer junctions unlocked, an entry behind the list is read. Not tried in the game | read in the code |
 
 ## HUD
 

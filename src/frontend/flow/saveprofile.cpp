@@ -30,16 +30,17 @@
 #include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/conv.h"
 
+// The player came here with "yes" to the autosave's question whether to save (screens/autosave.cpp).
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
-void FlowPickNext();                    // 0x64500 (takedowns.cpp)
+void FlowPickNext();                    // 0x64500 (flow/autosave.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
 // Entering opens the screen (with c set it asks first); every frame the save system runs, and its events go to the screen. Back
 // leads to the profile menu, or on after an event if the player came here from the autosave.
-// The order of the cases and RESULT_OPEN_KEYBOARD must stay (as in 0x68C50).
+// The order of the cases and RESULT_OPEN_KEYBOARD must stay (as in 0x68C50). The events that have only a number (0x32, 0x37, 0x39,
+// 0x3A) are never sent on the Xbox (gamemodes/savestate.h).
 void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
-    // The screen at +0x17E4 (0x55AB74, read at 0x68DC4), not its neighbour at +0x17D8 (0x55AB68).
     CB3MyBurnoutProfileSavePage *flow = &g_screenMgr.m_myBurnoutProfileSave;
     switch (msg) {
     case FLOW_MSG_RESULT:

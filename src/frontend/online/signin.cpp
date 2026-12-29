@@ -233,7 +233,7 @@ void CB3OnlineSignInPage::ShowAccountList()
     if (g_widgetMgr.m_messageBox.m_active) {
         g_widgetMgr.m_messageBox.DoRelease();
     }
-    XlUserRefT *ref = (XlUserRefT *) RawAt < void * > (&g_netSession, 0x9344);
+    XlUserRefT *ref = (XlUserRefT *) RawAt < void * > (&g_netSession, 0x9344);     // g_netSession.m_link.m_users
     if (XlUserGetState(ref) != XLUSER_CHOOSE) {
         XlUserSetState(ref, XLUSER_READING);
     }
@@ -731,7 +731,8 @@ back:
 }
 
 // FUNCTION: 0x000b44d0 ?UpdateSessionStart@CB3OnlineSignInPage@@
-// Starts the lobby connection once the session is up, then opens the sign-in list.
+// Once the network is up: prepares the lobby client (the connecting screen connects it, after the sign-in) and opens the
+// list of accounts.
 void CB3OnlineSignInPage::UpdateSessionStart()
 {
     if (g_netSession.Prepare(1) == 1) {         // the network is up

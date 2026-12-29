@@ -154,9 +154,10 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
 #undef POST_SLOT_PEERS
 
 // FUNCTION: 0x0006a480 ?AddRaceTimes@CB3OnlineEndOfRaceState@@
-// Posts the peers of the online session to the results screen once each: every player slot that
-// is ready and not yet sent, and (turnBased clear) the racers of the race. m_sent[n] says who was sent. As in 0x6A130, each
-// racer arm must have its own tail and the second one read the kind again.
+// Adds the results that are there to the results screen, once each: those of this console's racers (turnBased: of its player
+// alone), then those of the players on other consoles, which came as messages. What was added is noted in m_sent for this
+// console's racers and in the slot's resultShown for the others. As in 0x6A130, each racer arm must have its own tail and the
+// second one read the kind again.
 __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CResultBoardBase *screen, bool turnBased)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -531,7 +532,7 @@ void CB3OnlineEndOfRaceState::OnSecondPageResult(int result)
         View(&g_screenMgr.m_postEvent)->PromptCountdownStart();
         break;
     case CFrontEndShared::RESULT_STAY:
-    case 0x47:
+    case 0x47:                          // no code gives this result
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         break;
     case CFrontEndShared::RESULT_ASK_QUIT:

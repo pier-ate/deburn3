@@ -446,7 +446,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         if (m_favouriteCar != -1 && m_favouriteCar < NUM_CARS)
             id = g_carIds[m_favouriteCar];
         if (id == 0)
-            id = 0x5B55839B95EB4000ui64;
+            id = 0x5B55839B95EB4000ui64;        // "COMPCAR1", the first car
         CgsIDToString(id, name);
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
@@ -474,8 +474,8 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     }
 }
 
-// The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat). OptPercent writes a percentage,
-// OptBankText "count of total".
+// Helpers like StatDigits for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat). OptPercent writes
+// a percentage, OptBankText "count of total".
 static __forceinline void OptDistance(UTF16 *dst, float metres) { FormatDistanceText(dst, metres); }
 static __forceinline void OptPercent(UTF16 *dst, int percent) { FormatPercentText(dst, percent); }
 static __forceinline void OptMoney(UTF16 *dst, int dollars) { FormatMoney(dst, dollars); }
@@ -544,7 +544,7 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int wantValue)
     case STAT_FAVOURITE_CAR: {
         CgsID id = GetCarId(m_favouriteCar);
         if (id == 0)
-            id = 0x5B55839B95EB4000ULL;
+            id = 0x5B55839B95EB4000ULL;         // "COMPCAR1", the first car
         int car = FindCarIndex(id);
         text = 0;
         if (car != -1) {

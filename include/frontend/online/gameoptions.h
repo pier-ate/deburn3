@@ -75,7 +75,7 @@ public:
     int  m_carClass;                    // +0x6F4 index into m_carClasses
     int  m_redTeamCarClass;             // +0x6F8 index into m_carClasses
     int  m_infiniteBoost;               // +0x6FC of the red team
-    unsigned char m_oldMode;                // +0x700 only read, as a mode
+    unsigned char m_oldMode;                // +0x700 only read, as the mode before a change; nothing writes it, so it is always 0
     bool m_randomRegion;                // +0x701
     bool m_randomTrack;                 // +0x702 also: a random crash event
     char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)

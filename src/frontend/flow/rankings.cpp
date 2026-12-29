@@ -243,6 +243,7 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 }
 
 // FUNCTION: 0x0006f760
+// The error message (MODE_ERROR) was answered: to the online menu. Its only cause, a failed OpenRankQuery, never happens.
 bool RankingsErrorResult(int result)
 {
     if (result != CFrontEndShared::RESULT_FRIENDS_LIST) {
@@ -313,6 +314,8 @@ bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 // FUNCTION: 0x0006f900
 // Entering opens the lobby's rank query and the menu, or the screen that was up when the list of friends was opened; leaving
 // closes the query. A result goes to the handler of the screen that is up.
+// "PS2.en" is the name of the rankings on EA's server, the Xbox game uses it too. OpenRankQuery always returns true, so that the error
+// message is never seen; its text (TEXT_LOBBY_KICKED_FROM_ROOM, with an OK) belongs to something else.
 void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

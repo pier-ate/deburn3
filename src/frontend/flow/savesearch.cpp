@@ -70,7 +70,7 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
         case 0x32:
         case SAVEEVENT_LOAD_FAILED:
             return;
-        case 0x37:
+        case 0x37:                      // these two and 0x32 are never sent on the Xbox (gamemodes/savestate.h)
         case 0x3A:
             if (g_screenMgr.m_bootMemoryCard.m_message == CB3BootMemoryCardPage::MESSAGE_SEARCH) {
                 g_screenMgr.m_bootMemoryCard.m_message = CB3BootMemoryCardPage::MESSAGE_LOAD_OR_NEW;

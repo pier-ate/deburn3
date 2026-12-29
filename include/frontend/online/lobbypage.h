@@ -52,8 +52,8 @@ struct SLobbyGameInfo
     const char *m_password;             // +0x04
     int         m_maxPlayers;           // +0x08
     unsigned    m_trackLo;              // +0x0C
-    int         m_rank;
-    int         m_mode;                 // +0x14 CB3OnlineGameOptionsPage::EMode
+    int         m_rank;                 // +0x10 the mean rank of its players (OnlineAverageRank)
+    int         m_mode;                // +0x14 CB3OnlineGameOptionsPage::EMode
     union
     {
         unsigned m_word18;              // +0x18 the next four as the setters below write them

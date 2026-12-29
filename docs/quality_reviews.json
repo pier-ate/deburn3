@@ -723,6 +723,10 @@
     "sha256": "859b2088e01d68114e1f40678624047552d961c19ae4836640cdb8ca8fd40603",
     "evidence": "Compared with screens/newprofile.cpp and the state and message names of CB3MyBurnoutProfileCreateNewPage; FeProfileMenuSetup's mode is a message, not a state. Second reader (sc1): compared the names with the two enums of that class in screenmgr.h; nothing to correct."
   },
+  "include/frontend/online/connecting.h": {
+    "sha256": "5ae454f9fd95d16296121d6227f04ad2159f0f66457558836268c3808192fee8",
+    "evidence": "Second reader after sb3. Compared states, phases and members with connecting.cpp, read whole; the claims that nothing sets PHASE_LINK and that Activate starts with the manager hold."
+  },
   "include/frontend/online/crashboard.h": {
     "sha256": "83883397a23f6113a5e5e9dd9bacfe1c4d30b8e769a95973f6edc0e83a497945",
     "evidence": "The members of SOnlineBoardRow were compared with crashboard.cpp and the road rage board (screens/groupboard.cpp), the shared functions with boardbase.cpp and boardinput.cpp. SetMask sets the button prompts, not a 'widget mask'; the bare answer numbers are now YES, NO and CANCEL. Second reader (sd3): the times of 115 and 20 seconds and the three answers compared with screens/boardinput.cpp; true."
@@ -735,9 +739,49 @@
     "sha256": "38e32489e91365643b0beba8f63722dffdd2b6fda0e23d93bbcad29eafea1430",
     "evidence": "States and members compared with their uses in creategame.cpp, among them the lengths of the UTF-8 copies. Second reader (sc3): read the header beside creategame.cpp; the claims hold. Names changed since (rn4): SMenuHeader -> CFeListPos, nothing else."
   },
+  "include/frontend/online/gamebrowser.h": {
+    "sha256": "d1bb3a058fc3d857dcb62de1128abdcfbb8541ef93e701018a8f0a3f0ef22cb7",
+    "evidence": "Second reader after sd3 and se1. Compared states, columns, the entry record and the room list with their uses in gamebrowser.cpp, read whole in this round; no wrong claim found."
+  },
+  "include/frontend/online/gameoptions.h": {
+    "sha256": "634f38e18a7483e9dba3ecd8d45b4ff7a1bc43bc043d51c63b9cf2790020774c",
+    "evidence": "Second reader after sb3, who had not compared all claims. Compared modes, rows, lists and indices with gameoptions.cpp, read whole; m_oldMode now says that nothing writes it. STATE_SCROLL is indeed never set."
+  },
+  "include/frontend/online/joingame.h": {
+    "sha256": "bf40ab8c00a72eac781a34dbb433bdd3f52f10af2362233bb6523a242adae7d8",
+    "evidence": "Second reader after sb3. Compared the two tables, the states and the names copied from a friend's game with joingame.cpp, read whole; the flags agree with GAMEFLAG_ in onlinescreens.h."
+  },
+  "include/frontend/online/lobbyflow.h": {
+    "sha256": "bc1dcc870966a22ad1ff5421b7df6c38b31162a8c0722b8dd4fde520bb5c2d7d",
+    "evidence": "Second reader after sc3. Compared the three functions with bodies and callers: the claim that `request` is always 0x55DF90 was false, gamelobby.cpp hands over the lobby page's m_gameInfo; corrected with the type."
+  },
+  "include/frontend/online/lobbylist.h": {
+    "sha256": "96f0191826b2ed822fca43288adb53a5710fcf195bec285e2e2d49cbd0855633",
+    "evidence": "Second reader after sb3. Compared the members with lobbylist.cpp (m_pos and m_last are used together as a CFeListPos) and with the flow states that read m_roomId; agrees."
+  },
+  "include/frontend/online/lobbypage.h": {
+    "sha256": "312daee9184c467604903d6f0c08f986a0ff7093c61778b5af553578c35bbcd5",
+    "evidence": "Second reader after sb3, who had not compared all claims. Compared states, menu entries, table members, flags and the game record with lobbypage.cpp, read whole; added what m_rank of the game record is (OnlineAverageRank)."
+  },
+  "include/frontend/online/lobbyroom.h": {
+    "sha256": "383789c3e3e70888366f8f608c15b7023d1ecf11c4e7310c3d00a501af4a40ca",
+    "evidence": "Second reader after sb3 and rv15. Compared states, members and callbacks with lobbyroom.cpp, read whole; agrees, nothing changed."
+  },
   "include/frontend/online/messagereply.h": {
     "sha256": "8be1526ff5584e61de04e7b2ce3aa896d53278b89a3a3eeec78827b993276ac8",
     "evidence": "The four rows, six states and the function of each were compared with Update and the handlers in messagereply.cpp; the comments on the two callbacks agree with the code that stores them. Second reader (sd3): read against messagereply.cpp; nothing to correct."
+  },
+  "include/frontend/online/nameentry.h": {
+    "sha256": "ad1bebc0cc5657966da4e02e15536387fcfe5fd3db6bc3d80fc00a82d81ad349",
+    "evidence": "Second reader after sc3. Compared the states, rows and both flags of Activate with nameentry.cpp and with its caller flow/newaccount.cpp; agrees."
+  },
+  "include/frontend/online/newsandterms.h": {
+    "sha256": "5a2489784d5489fa32396847683870f27cb5ec3f094774690314b9c608e8081a",
+    "evidence": "Second reader after sb3. Compared the text, its converted copy and the scroll position with newsandterms.cpp; agrees."
+  },
+  "include/frontend/online/onlinefe.h": {
+    "sha256": "c69ee326d4fc72b677559fdcafce5fa4790ae79fe2060098acd092cbef8edae5",
+    "evidence": "Second reader after sb3, who had not compared all claims. Compared FeSetPrompt and its macro with messagebox.cpp, and SLobbyRequest with CLobbyClient::Join, which reads it, and with creatinggame.cpp and joingame.cpp, which fill it: with gameId -1 neither name nor password is read, as it says."
   },
   "include/frontend/online/onlinescreens.h": {
     "sha256": "ab93e24ca82cf1a2500cfa54f9ce32582541ec8f8c712ba2194b9c50c9054395",
@@ -747,6 +791,14 @@
     "sha256": "b948cfbf5a7e8b513bcac97a49453a8955f79c48ddf0ef137d8e92575b9052ec",
     "evidence": "Members and states were compared with their uses in playerlist.cpp. The page is at g_screenMgr+0xD020, not +0x5000: 0x6E7F1 loads 0x5663B0 and g_screenMgr is 0x559390; corrected. Second reader (se1): compared the states, actions and columns with playerlist.cpp, read whole; the cells of the last column have texts but no drawing function, as the header says. Holds. Names changed since (rn4): PollFriendPrompt -> PollAddingFriend, PollFriendRequestPrompt -> PollRevokeQuestion, nothing else."
   },
+  "include/frontend/online/playerstats.h": {
+    "sha256": "2d669ec9ac83bbce62fb88a4c9640a5bd5cef0495c73401bc11962a81313f55f",
+    "evidence": "Second reader after sc3. Compared the order of the 16 values, both layouts and the menu with playerstats.cpp, read whole; that nothing sets m_workText and m_numRows holds for this file."
+  },
+  "include/frontend/online/rankingchoice.h": {
+    "sha256": "7ac806f06128f236bf495a6a755d9eda4a4a153a1a899def75bedba8e33628f0",
+    "evidence": "Second reader after sc3. Compared with rankingchoice.cpp and the class in onlineflowscreens.h, where the members are; agrees."
+  },
   "include/frontend/online/rankings.h": {
     "sha256": "a4d1600609c100f038ea7e9330d61973b3b8cd907adae13a3b6099810d359663",
     "evidence": "Boards, phases, pages and columns compared with every switch in rankings.cpp and with the tables flow/rankings.cpp opens; m_start, m_first and m_total with the scroll bar's arithmetic in UpdateBrowsing. Second reader (sd3): read against rankings.cpp and the start of the cursor at 0xB0E50; nothing to correct."
@@ -754,6 +806,14 @@
   "include/frontend/online/reportplayer.h": {
     "sha256": "7bdcb2d470e153c3ea95145e4fa328f6a8136f76238fbd27e9f0d5c8d2d4bd0c",
     "evidence": "Modes and members compared with their uses in reportplayer.cpp and with the calls in gamelobby.cpp and friends.cpp. Second reader (sc3): read beside those files; the claims hold."
+  },
+  "include/frontend/online/screenclasses.h": {
+    "sha256": "9040bfd9a2410bee2078c570a1278f006fcbc0faaf57807f6913de3b8a53b60f",
+    "evidence": "Second reader after sb3. Searched the three names that the #defines replace: no header has them any more, so the comment that three headers use them was false; it now says the lines have no effect. CB3OnlineLoginToLobbyPageStorage is used by terms.cpp and flow/signin.cpp."
+  },
+  "include/frontend/online/signin.h": {
+    "sha256": "adc15a6ffc029c021a1ed1af47680af214cbd2f966333b12e5e98d59aeddb332",
+    "evidence": "Second reader after sb3. Compared states, members and entry points with signin.cpp. Corrected m_password (the byte at +0x068 is a flag of the menu flow) and what UpdateSessionStart does."
   },
   "include/frontend/online/terms.h": {
     "sha256": "a819b8c2789fc0fd6a9671e1d23c99233c8c0b974fd63d1c50296f6e1dc1bbe6",
@@ -1016,8 +1076,8 @@
     "evidence": "Compared with its three users named in the heading (IpToString, CNetPlayerAddr::SetAddress, CNetPlayer::SendMessages): all print the four octets with \"%d.%d.%d.%d\", the top one first. Second reader (rvz): read with ipaddress.cpp and playeraddress.cpp; the order of the numbers and the heading hold."
   },
   "include/net/netmsg.h": {
-    "sha256": "0a7b5cf9350744094ceafafa0f6f4e57ab817113d4adf007f6f908a79b021a4c",
-    "evidence": "Followed each message type from the place that posts it to its handler and compared the header's flags with the sending, the receipts and the repeats in cg1/online/netpeers.cpp. Corrected: a message is marked until it is sent or read, not only until it is read; START carries a time and not the beginning of a countdown; the network clock's 0xFFFF means no stamp, not a stopped clock. Second reader (rvz): compared the types with the handlers in joinhandlers.cpp and snapshothandlers.cpp and NETMSG_PENDING with its writer 0x1B6E10; holds."
+    "sha256": "edf93217c5a19105e7af26eefe000bf0737473586c7c8ac86c6696c3e4d3b338",
+    "evidence": "Followed each message type from the place that posts it to its handler and compared the header's flags with the sending, the receipts and the repeats in cg1/online/netpeers.cpp. Corrected: a message is marked until it is sent or read, not only until it is read; START carries a time and not the beginning of a countdown; the network clock's 0xFFFF means no stamp, not a stopped clock. Second reader (rvz): compared the types with the handlers in joinhandlers.cpp and snapshothandlers.cpp and NETMSG_PENDING with its writer 0x1B6E10; holds. Since then one comment names the right constants (NETVOICE_, found by ta1); nothing else changed."
   },
   "include/net/netsession.h": {
     "sha256": "60d5b423aae555f584c106563a9a0c4381cb15b9a4d2efd56ea2a9186c34517a",
@@ -2143,6 +2203,10 @@
     "sha256": "4fc6c660b05b11cfcc3f0e22f596b7ac64ebfcc5a028fa02f158c62709742e61",
     "evidence": "Followed leaving a screen: FeStartScreenForward -> Update's phases -> the flow state's OnMessage, and m_loading from gameobj.cpp to the loading screen. Corrected a comment that named pausedBy as another variable. r, g, b, a are colours. Second reader (sc1): `at most once a frame` agrees with m_selectStarted and m_backStarted; Update clears m_loading also while a screen is up, which this file says rightly and fefade.h did not (corrected there). Names changed since (rn4): loadscreen -> raceresults, names of moved files, nothing else."
   },
+  "src/frontend/flow/afterrace.cpp": {
+    "sha256": "818624b06d5c65df7fc8bad1d77d6fe7f64f70e0d443cb539f85e298051b58e4",
+    "evidence": "Second reader after sd3. Followed the results from the racers and from SNetPlayerResult into AddRow, both pages, the countdown and restart questions, and AllowRestartButton in the three online crash modes. Corrected the comment of 0x6A480 (m_sent is for this console's racers only, resultShown for the others) and marked 0x47 as a result that nobody gives; m_28 is written and never read."
+  },
   "src/frontend/flow/autosave.cpp": {
     "sha256": "dd2763779d54e11ae203334c4e2a7b36e147dd2e91239f38d8b0338504fc1902",
     "evidence": "Followed an autosave from this state through screens/autosave.cpp and gamemodes/saveflow.cpp, and g_saveFromStart to its writers and readers (0x6FF6B, 0x68D48, 0x645C4). Explained the 0x3D of FlowPickNext from flow/twoplayer.cpp, which only compares with 3. The bare numbers are reports and a state that do not occur; the cases must stay. Second reader (rvv): read the game's table 0x648E4: of the reports 0x2E to 0x3C only 0x33 (SAVEEVENT_DEVICE_ERROR) has no arm, so it never reaches the page, as in this source; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else. Names changed since (rn4): names of moved files, nothing else."
@@ -2151,6 +2215,10 @@
     "sha256": "2205b0bd70171b944feb7b97dea9e019c24ebb46401828b283a1f757f5f3694d",
     "evidence": "Its one result is the one screens/autosaveoff.cpp gives for either answer; both files read, nothing to correct. Second reader (rvv): read with the page and with flow/profilemenu.cpp, which chooses between this state and the one that saves; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else."
   },
+  "src/frontend/flow/awards.cpp": {
+    "sha256": "16b575b84cf3a11de2579e7f3bae8658a9770ead5660192cf6f45dd92d8d1401",
+    "evidence": "Second reader after sa3. Followed the steps from one kind of award to the next, the cars and movies against kUnlockedFilms and the way out, where m_onlinePending is cleared for the lobby state. Corrected 'goals' to 'targets'; the remaining numbers are the layer modes and an empty prompt mask."
+  },
   "src/frontend/flow/carselect.cpp": {
     "sha256": "d83843175e45461bdd287f15d5c804e4980f6a9c90935fb4b4cead567f0b9e60",
     "evidence": "Followed the chosen cars of one and two players into the event request and the opponents' class into CEventRequest::PickRandomCars (eventcars.cpp); corrected the comments. The lookup of a special car's class by the car chosen last (0x66490) is a mistake of the game and is in the report. Second reader (rvp): confirmed that mistake in the disassembly (0x6687A-0x668BD read player 1's class, then the id in 0x559650); corrected that not all special cars race against an ordinary class (HSPCCAR24 and 25 race against each other) and broke an overlong line. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else. Names changed since (rn4): CSeriesInfo -> CChallengeInfo, nothing else."
@@ -2158,6 +2226,10 @@
   "src/frontend/flow/cheatmenu.cpp": {
     "sha256": "813242ec0ee6ebf4517ef9d1e29d1c16fb9868314759eff3a047953f0498f012",
     "evidence": "Short state. Both results lead to the pause menu, which knows this state as one it is returned to from (flow/pause.cpp). No SetState opens it, as screens/cheatmenu.cpp says. Second reader (sd3): read in full; nothing to correct."
+  },
+  "src/frontend/flow/connect.cpp": {
+    "sha256": "3efdbd44357b7cdbf56fcff346253509d7865cb96bfca7b957d5e18b63d95f97",
+    "evidence": "Second reader after sb3. Followed both result handlers and the link error into CXNetLink (m_errorKind is only ever set to 0, xnetlink.cpp). Searched the results 0x1C and 0x29: no code gives them, now said at the cases."
   },
   "src/frontend/flow/connectionfailed.cpp": {
     "sha256": "cdff0e0de0aaffbb75241632c0e5592a03909b23e1ba356bf1cc06ab01bac76d",
@@ -2183,6 +2255,14 @@
     "sha256": "cfd28783dc73632a6ef57c37814ca20ef3c7ef5912903ad29807c59524161c07",
     "evidence": "Followed the call in CB3Game::Update (0x16A6B) and compared it with CB3FrontEnd::Prepare (app/feloadtask.cpp 334), which sets the first state of the menus; corrected the head, which described it as the return to the menus. Second reader (rvp): compared the three ways out with flow/resulttitle.cpp and flow/replay.cpp, which set EVENTSTATE_ENDED before they enter the loading screen; nothing to correct."
   },
+  "src/frontend/flow/films.cpp": {
+    "sha256": "fe13a13ae779662703945391953b3fcf7aecc4ee19cf624f141d1c08389356ab",
+    "evidence": "Second reader after sa3. Followed the menu's entry (m_result) to the five movies with a title and to Play, compared Play's numbers with kUnlockedFilms and added what they are; noted that SFilmMenu is filmmenu.cpp's own description of CB3MyBurnoutExtrasPage."
+  },
+  "src/frontend/flow/findgame.cpp": {
+    "sha256": "41bdc8e61108b36776f0c0ce2e389e1ed160312d5d5105b1cc4e79a818519e83",
+    "evidence": "Second reader after sb3. Followed filter, list of games, join, 'create game' and the return from the friends list; the two halves tested there are kMenuStateOnlineBuddies. Replaced 'mode 1' in the header by the name of the search mode; the raw halves stay as the code needs them."
+  },
   "src/frontend/flow/formattext.cpp": {
     "sha256": "69343bc98e5821027d99232624ab573434fb13957b57b773d3d697dd20d7fc6e",
     "evidence": "The language numbers were compared with ELanguage in flow.h (4 French, 5 Spanish, 6 Italian; feet for 0 and 1, both English) and the three forms of money with UpdateNumberSeparators (0x173D0), which sets the separators. Second reader (sd3): the language numbers compared with ELanguage again; they agree."
@@ -2190,6 +2270,14 @@
   "src/frontend/flow/friends.cpp": {
     "sha256": "fbee62d02ccfd2feab7b0597d46a6bd8c33a738818c678bac87ba95d18f63d38",
     "evidence": "Each result was compared with the screens that send it (friends list, joingame.cpp, lobbylist.cpp). The comments are right; the way back from a friend's lobby that failed is missing in the original and is listed in sb3.md. Second reader (sc3): confirmed that gap in the disassembly (0x6CA3D handles back only for sub-states 0, 1 and 4) and compared RESULT_REPORT_SENDER with messagereply.cpp."
+  },
+  "src/frontend/flow/gamelobby.cpp": {
+    "sha256": "fc3faa64fb683f8a1855e4a94729c46ca12915a04794a07a8b12df2290c2ee93",
+    "evidence": "Second reader after sb3 and sc3. Followed every result of the lobby page (car, options, friends, statistics, report, start) to the screen it opens and back, and what is copied into m_gameInfo, against lobbypage.cpp read whole. Names and comments agree, nothing changed."
+  },
+  "src/frontend/flow/inevent.cpp": {
+    "sha256": "505e2b8e82dcb52df3e756f35673b444e2b6c96fe455023f578a5adc20fbef5f",
+    "evidence": "Second reader after rv7. Followed the update to the pause state, the results of the online pause menu (resume, retire, quit, both option screens) and what each result of an option screen keeps or takes back. Comments agree with the code; nothing changed."
   },
   "src/frontend/flow/joingame.cpp": {
     "sha256": "f2a44383a5fe5ace69fc39a289dbbbe18aed7ea827a8fbaea69457badd481ea2",
@@ -2206,6 +2294,10 @@
   "src/frontend/flow/loadprofile.cpp": {
     "sha256": "1956711cd97d0a783ed18ffbf5719caf9d4242bdb17c8af9ef711e843bb59075",
     "evidence": "Followed the reports of gamemodes/saveflow.cpp to ProcessLoadPageCardEvent and both ways back (the PROFILE menu, or the search at the start while m_profileResetPending). The bare case numbers stand for entries of the game's tables, which the comment names. Second reader (rvv): read with screens/loadprofile.cpp, choicebox.cpp (the reports' other half) and the loading state of saveflow.cpp; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else."
+  },
+  "src/frontend/flow/lobbyroom.cpp": {
+    "sha256": "5e723ef436ac16c2cfdd5702d5a8a0907ae0642839213007fdf0fcc8337274fe",
+    "evidence": "Second reader after sb3. Followed enter, the lobby's results, the report and the statistics. Corrected the name of the function whose twin OpenLobbyStatisticsResult is, replaced an offset by m_mode, and a bare address by what m_onlinePending means (set in raceresults.cpp, cleared in awards.cpp)."
   },
   "src/frontend/flow/logovideos.cpp": {
     "sha256": "e203ff0a0a167986436258a4fb755bfbbe0ece268d4eda9644eedabef5abd62d",
@@ -2235,6 +2327,10 @@
     "sha256": "f4f3fbc71c64a666bb7a8a1c48f1942ee04e1fc63cd79a248d06fb17ac1806a2",
     "evidence": "Short state; its two results were compared with the news page (online/newsandterms.cpp) and with the online menu that opens it. Second reader (sc3): read both files beside it; the claims hold."
   },
+  "src/frontend/flow/onlinemenu.cpp": {
+    "sha256": "8a0ce68d3edd2d5d88efc6c2fbf01f40e8f1fb8874983c8706a8eaaa5a9407b7",
+    "evidence": "Second reader after sb3. Followed each entry of the online menu to its state or page, and the ways back from friends, lobby and rankings. The raw +4 of the lobby list is now named in the comment (m_roomId, lobbylist.h)."
+  },
   "src/frontend/flow/options.cpp": {
     "sha256": "4599fbd202759e5e8aeb211e916be8537bc3b2db9af63490a8f3471c699be906",
     "evidence": "Compared the results it handles with the page that sends them and the states it enters; the comments held. Second reader (rvp): found the senders of the results that arrive while the screen stays up (gameplaysettings.cpp, soundoptions.cpp, vibration.cpp: RESULT_OPTIONS_CHANGED and UNDONE) and checked the copy of g_options that is put back; nothing to correct. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, nothing else."
@@ -2255,6 +2351,10 @@
     "sha256": "77d5dcd4dd22f365f800e78b7afaa317e8d264d964e78f8c94ee01d1afe8e129",
     "evidence": "Checked who enters the state and what it waits for against the pause state and the game modes; corrected its comments. Second reader (rvp): compared it with the same test in flow/inevent.cpp and found the state's id once in default.xbe (0x38A9D0, the table), so no code enters it, as the head says; nothing to correct."
   },
+  "src/frontend/flow/postevent.cpp": {
+    "sha256": "dbb62d839af157a47fd9eed7967ad7296b4f5fbd6c970b6348458a6c3ff65b5e",
+    "evidence": "Second reader after rv7 and sa3. Followed which sequence each kind of event gets, the steps through it, the questions and the replay. The comment of the sequences now names each array, and `list` says that it is the page position kept in g_postEventScratch[0]."
+  },
   "src/frontend/flow/preeventvideos.cpp": {
     "sha256": "b0b04638c00a550d6e68d13404e4890d6902b445ead3a5255d3e815fc63e97ba",
     "evidence": "Followed the choice of the film from the medals (g_calculatedData.m_medalsByKind) to the player's language and on to CEventRequest::Start. The film comes once in each run of the game, not once for good; the crash kind and the leave message have their names now. Every function matches. Second reader (rvp): checked OFFLINETYPE_CRASH (6), and that the two flags are cleared only by the INIT message, which the state machine sends once at the start; set one missing space, the file still matches. Names changed since (rn3): CFeFade -> CFrontEndShared, task -> challenge, nothing else. Names changed since (rn4): names of moved files, nothing else."
@@ -2271,6 +2371,10 @@
     "sha256": "e807ae6dd471a0841f9a1ebf92f57a131d120f65cb88ade23af5d3881cbadc92",
     "evidence": "Followed the end of the title screen into the game modes' OnIntroFinished (raceslots, burninglap, crashmode, onlinemode), which enter the game state and start the race clock; corrected the comments accordingly. Second reader (rvp): corrected the claim that a pause ends when the title is left: resumeRequest is set to 0, and the game's update (gameobj.cpp 1190) ends only a pause of that same player. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else."
   },
+  "src/frontend/flow/rankings.cpp": {
+    "sha256": "fdea6368f88f8f7b7199308c7ef1f31d35c36039d0708546123413592e467a87",
+    "evidence": "Second reader after sb3. Followed menu, choice, table, statistics and the return from the friends list for each mode. OpenRankQuery (cg1/online/openrankquery.cpp) always returns true, so the error message, with a text of something else, is never seen: now said, as is the product name PS2.en; the bare 2 is MSGBOX_OK."
+  },
   "src/frontend/flow/records.cpp": {
     "sha256": "6b90e5ece8993922ca4eef257edb11a741340ba0a0425f5379186a70bc591dc7",
     "evidence": "Read the changes since the first review: only renames (ShowRecordsSelect), and the names agree with what the functions do."
@@ -2283,9 +2387,29 @@
     "sha256": "da0dc8471097b0b1f865084a454b8dd88b8d487848116eb428efa9084bdbc36b",
     "evidence": "Checked who enters the replay state and where it returns to; corrected the head, which placed it at the loading of the front end. Second reader (rvp): followed the start-over from the stage's Update (oneplayerstage.cpp 136, splitscreenstage.cpp 121: GAMESTATE_START_REPLAY) through gameobj.cpp 978, which loads the world again and sets m_loading, back to EnterFromGame; the head is right. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, task -> challenge, nothing else. Names changed since (rn4): names of moved files, nothing else."
   },
+  "src/frontend/flow/resulttitle.cpp": {
+    "sha256": "f2c242ea9e0b9ced134b5fe4a695336e5e6eb21e3a7d210b7d4e1546469f963b",
+    "evidence": "Second reader after rv7. Followed the title screen from the end of an event to the replay or the post-event state, and compared m_canReplay with its three writers in raceresults.cpp. Comments agree; nothing changed."
+  },
   "src/frontend/flow/rewards.cpp": {
     "sha256": "8d66c7a3f11df536d5d3937356a720081d39b0ab4d4a0e5f15ee121faf421b11",
     "evidence": "Followed each entry of the REWARDS menu from screens/rewardsmenu.cpp through the state to the page it opens and back. The three collections (signature, postcard, headline) now use FEICONKIND_ names; an outdated sentence about \"Extras\" removed, the comment on the film's end corrected. The include of frontend/feicons.h, which these names need, was added afterwards; matches in the harness with it."
+  },
+  "src/frontend/flow/saveprofile.cpp": {
+    "sha256": "1a14e703d4d9a095c12051da22272655da5fbb8f0bd94f2fc91ddaba61cff458",
+    "evidence": "Second reader after rv13. Followed each save event to ProcessSavePageCardEvent and the way back. Corrected the file of FlowPickNext (flow/autosave.cpp), said what g_saveFromStart means (screens/autosave.cpp, yes to the first question) and that the four events with a bare number are never sent on the Xbox."
+  },
+  "src/frontend/flow/savesearch.cpp": {
+    "sha256": "11aa695a9a7558cdaf31bd704ea5856b2e3d2d9226a819ae5887851aac89c3a9",
+    "evidence": "Second reader after rv13 and sa3. Followed the search for a profile at the start: the answers to load or create, the events of the memory card and the messages they switch to. Added that 0x32, 0x37 and 0x3A are never sent on the Xbox (gamemodes/savestate.h)."
+  },
+  "src/frontend/flow/signin.cpp": {
+    "sha256": "4353f4d4723809a2f4ec5a8499fa8c7a5136690c26fa0d2ca7310f44e9650d12",
+    "evidence": "Second reader after sb3. Followed every sub-state to its result handler and next state. Found that g_signInTermsFlag is a byte of the sign-in page that is only cleared and handed to OnlineTermsShow, whose copy nothing reads, and that FlowState170_LinkDown has no caller; both are now said."
+  },
+  "src/frontend/flow/singleevent.cpp": {
+    "sha256": "4f44c5ecc2e7a6cb700befd61230e897cd7b7311c92338bfcc2530bff871d931",
+    "evidence": "Second reader after rv7. Followed the menu of kinds to g_gameSubMode, the event screen (crash events or the others), what is copied to the event request before the car selection, and the way back with the argument 3. Comments agree with the code; nothing changed."
   },
   "src/frontend/flow/soundtrack.cpp": {
     "sha256": "283aac36644fa9dbbb33399668205a467417d2bf46d925c8563c19cb0d9df955",
@@ -2327,6 +2451,10 @@
     "sha256": "fe3465e15f1e45f5c86cff2b67f13516a0eddef3cb4a1ac669a39f3baa9ddc33",
     "evidence": "The limits of each field were compared between OnKeyboardDone and IsFormValid, and the results with flow/newaccount.cpp, the only caller, which passes false for nameFixed. That nothing sets STATE_SENDING was confirmed in the file. Second reader (sd3): compared the limits in both functions and the caller again; they agree. Names changed since (rn4): SMenuHeader -> CFeListPos, SelectAccents -> PressAccents, SelectCapsLock -> PressCapsLock, SelectShift -> PressShift, SelectSymbols -> PressSymbols, krItemTextCentreX -> krValueColumnX, numRows -> count, row -> pos, spamA -> contactMe, spamB -> shareInfo, nothing else."
   },
+  "src/frontend/online/connecting.cpp": {
+    "sha256": "fb2964e56b71571361e996a9bb40b0d9844ca85f60b052fb00ad42a73de76366",
+    "evidence": "Second reader after sb3. Followed the phases of starting the network, the login, the terms and the error messages into the lobby client. Added that nothing sets PHASE_LINK, so its steps and RESULT_LINK_FAILED never come from here."
+  },
   "src/frontend/online/crashboard.cpp": {
     "sha256": "acb48d15924348d04c0a391e8bd2bcc284964b6504147d4c6286ea31a4b40433",
     "evidence": "The rows and columns were compared with the texts put into them, the sort with its comment, and the two layouts (one or two players, sum or winner) with Refresh. Second reader (sd3): krFooterTextTop is not the top of the text but the height of its middle (pivot 0.5, 0.5 in BuildText), and the width it also serves as is that of two columns, not three; the comment is corrected."
@@ -2343,9 +2471,37 @@
     "sha256": "8c50a57bd50bb018a8754f4a137fece49db41909fdaa7b001019eebe3cf2bd08",
     "evidence": "The request after the game is made was followed into CLobbyClient::Join: with gameId -1 it only sends the player's car, so 'joins the game, always sends this password' was false and is corrected. Also explained: flag 4 (OnlineListGameCb) and what FindFreeSlot tests. Second reader (sc3): Join (lobbyclient.cpp) with a gameId below 0 reads neither name nor password, FindFreeSlot gives the first empty player slot, and IsEntryJoinable (0x9CB10) refuses flags 1 and 4. Names changed since (rn4): c -> flagsAndColour, nothing else."
   },
+  "src/frontend/online/gamebrowser.cpp": {
+    "sha256": "ffa237ba6c37f76ef1982560cee2a79df3ed124672eeec4d8536b547894b4fa5",
+    "evidence": "Second reader after sd3 and se1. Followed the query, the filter of OnlineAddGame, sorting, browsing, the join through room and request, and the way to 'create game' when nothing fits, against prompts.cpp (0x4000000000) and the mistakes listed for 0xA9A90 and 0xAA8F9. Replaced 'mode 1' by MODE_QUICK_MATCH; bare row numbers are the table's five columns."
+  },
+  "src/frontend/online/gamefilter.cpp": {
+    "sha256": "c339a01fba1c6fe6ad93221d82fe1f6812540cc2af803f6b0d960a2340c5187d",
+    "evidence": "Second reader after sc3. Followed the rows of the wishes into SLobbyFilter and compared each value with the test in OnlineAddGame (gamebrowser.cpp) that uses it. Names and comments agree; the prompt mask without a name is commented."
+  },
+  "src/frontend/online/joingame.cpp": {
+    "sha256": "85da4882a192ba319b6efedd66dc2f52eb73bea85e713aa8d731f1b1ca6a120b",
+    "evidence": "Second reader after sb3. Followed the two tables (received, shown), the cursor and window over the lobby's games, password, room and join. Added at the help text that it is read from the list being received while UpdateList reads the shown one; the remaining numbers are buffer sizes and table columns."
+  },
+  "src/frontend/online/lobbylist.cpp": {
+    "sha256": "bbe1d372de20c783de3e26fad236db20b63095417141c4bf8bcba8f7909743c5",
+    "evidence": "Second reader after sb3. Followed the list of lobbies from the callback to the menu and the chosen room id that the flow states take over. While the page is open m_count only grows (the callback raises it, opening clears it); comments agree, nothing changed."
+  },
+  "src/frontend/online/lobbyroom.cpp": {
+    "sha256": "f4ad7f351180dd2f6aea63f64438b8af9a3ddcc8af7ddd48eebf64d1932c889a",
+    "evidence": "Second reader after sb3 and rv15. Followed chat, player list, the menu of one player with its questions, and the ways out to report, statistics and friends, against the flow state of the same name. Comments hold; nothing changed."
+  },
   "src/frontend/online/messagereply.cpp": {
     "sha256": "f0508cdd993a6fd9f45f698c7d937d110a40634f60f7145fda58037db2809640",
     "evidence": "Each state was followed from the menu to its message box and result, RESULT_REPORT_SENDER to flow/friends.cpp, and the receiver of the answer to CB3BuddyDisplayComponent::GetSelectedName. The swapped texts the comment names are 0xAF9E0 of original-bugs.md. Nothing had to be corrected. Second reader (sd3): the two addresses in comments (g_menuFlow+0x71E, 0x57C2BC) recalculated and the keyboard's buttons compared; true. Names changed since (rn4): SelectAccents -> PressAccents, SelectCapsLock -> PressCapsLock, SelectShift -> PressShift, SelectSymbols -> PressSymbols, nothing else."
+  },
+  "src/frontend/online/nameentry.cpp": {
+    "sha256": "d6efc6e7780a509fd37e1ed5e686642508bd3d7080996cb299b95aabcc521d42",
+    "evidence": "Second reader after sc3. Followed the list, the keyboard, the checks of the typed name and the request with the account form of newaccount.cpp. Corrected two comments: the arrows are dimmed, not highlighted, at the list's ends, and what boardinput.h is included for. The written-out widget code stays for the bytes."
+  },
+  "src/frontend/online/newsandterms.cpp": {
+    "sha256": "a9add87ae3c395e685f71fa73dd877b3e9e1f96a3320eebb9feb17ea0f8a3f2d",
+    "evidence": "Second reader after sb3. Followed the download of both texts, the conversion and the scrolling. Marked the line that cuts off the last character as the game's mistake (original-bugs.md, 0xA6820)."
   },
   "src/frontend/online/onlinemenu.cpp": {
     "sha256": "7b84ab8b051c21c703b349653d44de30659f1c0d38595e45aa4f1e171c1bacfb",
@@ -2359,6 +2515,14 @@
     "sha256": "6300abbd9ac6f679d24e83c3e624fc3eab3d0553b0e91f2f55e6267e27b3c5f5",
     "evidence": "Every state was followed from the list to the menu, its prompts and results; nothing sets STATE_LEAVE and nothing fills m_extra. White is not read from any pad but as MenuAccept(0) reads (GetPads, 0x17BB0), corrected. The flagged m_0B is a member of a widget whose use is not known. Second reader (se1): read whole; each state with its handler, each entry of the menu with its action. PollMutePrompt and CloseWidgets, which misled, have been renamed since (PollBlockMailPrompt, ShowPlayers); corrected the comment at the call of ShowPlayers. Names changed since (rn4): PollFriendPrompt -> PollAddingFriend, PollFriendRequestPrompt -> PollRevokeQuestion, nothing else."
   },
+  "src/frontend/online/playerstats.cpp": {
+    "sha256": "fb493e1928a2ec969e0d1bdc6d8049fd1ac684dbc8082c53c9a58e1827739337",
+    "evidence": "Second reader after sc3. Followed the request, the 16 cells into the members in order, summary, whole list and the texts of FormatValue against the caption table. Named the car behind the bare id (COMPCAR1) and made a comment without antecedent readable; sizes and totals stay as numbers."
+  },
+  "src/frontend/online/rankingchoice.cpp": {
+    "sha256": "34fdf8a28d671dae9302e7714d1fc0429e2e6f43109ac4892c74e76cb36074c9",
+    "evidence": "Second reader after sc3. Followed the choice of track or crash event into m_track and m_crashEvent and from there to the menus and boards opened by flow/rankings.cpp. Names and comments agree; nothing changed."
+  },
   "src/frontend/online/rankings.cpp": {
     "sha256": "b09b0cc07d5d26dcb60c2cefc5ba0b85963f08af8694be0d6f903b4c4f6048fb",
     "evidence": "The six phases were followed from the menu to the table and on to flow/rankings.cpp, and the nine boards compared with FillOwnRow and FormatRankField. ShowResultPrompt does not wait for 'back' but for OK (PollBack), corrected; the cursor's odd start (0xB0E50, 0xB22DB) was checked in the disassembly. Second reader (sd3): SetupRankingData does not clamp the cursor, it takes off one at most (0xB22D2-0xB22DB), corrected; UpdateBrowsing and FormatRankField compared with their comments."
@@ -2370,6 +2534,10 @@
   "src/frontend/online/reportplayer.cpp": {
     "sha256": "56bed8baad76260032594d2c5769f6a7562552897417758ed5b3c805f6d4d0c0",
     "evidence": "The rows of the report were followed into CLobbyClient::ReportPlayer (cg1/online/lobbyservices.cpp) and compared with its FEEDBACK_ numbers, and both callers (gamelobby.cpp, friends.cpp) with the two modes. Second reader (sc3): the order of EReason is that of ReportPlayer's switch; two FEEDBACK_ numbers there both stand for bad language."
+  },
+  "src/frontend/online/signin.cpp": {
+    "sha256": "d709ff9fd41a2d822cfaba1664b9795ba8d63c1ca0937f549a48fc7cbb0222ee",
+    "evidence": "Second reader after sb3. Followed the states from the network to the account, the pass code and the messages, and compared the typed values with XONLINE_PASSCODE_TYPE in the XDK header. Corrected 0xB44D0: it prepares the lobby client, the connecting screen connects; named the member behind g_netSession+0x9344."
   },
   "src/frontend/online/terms.cpp": {
     "sha256": "7e856e2d8d8b1858c5f3e75d1dec0388c30b7296417de0fe9fe05b125be9e80e",

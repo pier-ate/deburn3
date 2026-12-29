@@ -789,6 +789,8 @@ void CB3OnlineJoinGamePage::Update()
         }
         BrowseSfxVertical();
         {
+            // Read from the list that is just being received; UpdateList, which writes this text again in the next frame, reads
+            // m_shown, the list on the screen.
             unsigned char flags = m_received[cursor->pos].m_flags;
             if (((flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
                 g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_RETRIEVING_GAMES], false, true, 80.0f);

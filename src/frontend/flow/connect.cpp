@@ -71,6 +71,7 @@ void ConnectSecondResult(int result, CB3OnlineOpenConnectionState *state)
     case CFrontEndShared::RESULT_LINK_FAILED:
         ShowConnectLinkError(state);
         break;
+    // No code gives the next two results: the first would end the program, the second close the link and go back to screen 0.
     case 0x1C:
         g_game.quit = true;
         g_netSession.m_quitting = true;
