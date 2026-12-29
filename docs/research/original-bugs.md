@@ -226,6 +226,15 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x104E20 | Cars | The pause between two revs on the start line has no effect | None noticed | 1 |
 | 0x106F20 | Damage | A wheel that comes off gets its spin as a torque, not as a momentum: 1/60 of it is left | It hardly spins | 1 |
 | 0x106F20 | Damage | A piece of load takes the swing of the hinged part of the same number, from the seventh on read behind the table | Not known; whether a load has so many pieces is not checked | 1 |
+| 0x12BEB0 | Damage | A front hit on a deformable model without a bonnet uses the index -1: reads wheelState[5], writes wheelWear[5] | Nothing, unless a six-wheeler has no bonnet; not looked up | 2 |
+| 0x12CEF0 | Damage | A ratio of two lengths takes x only on the undamaged side | Not known | 1 |
+| 0x10B500 | Cars | When the normals of a contact cancel out, a normal of the world is turned into the world a second time (0x10BB41) | With opposite faces and a deep contact the push goes the wrong way | 2 |
+| 0x15F0A0 | Cameras | The orbit camera's first pose is in front of the car | Not known | 1 |
+| 0x159750 | Cameras | The fixed path reads a clip that has been cleared | None: it seems nothing leads there | 2 |
+| 0x17C170 | Score | A stealer who was taken by a network car ends the loop | The other racers are not tested in that frame | 1 |
+| 0x17BBC0 | Crash names | A close pair of spins and flips gets no name; one branch is dead | A crash led by flips is never a "Cannonball" | 1 |
+| 0x186030 | Cars | The way of one frame is compared with 12 m/s | Not known | 1 |
+| 0x5C380 | HUD | The black edge of a dissolving letter jumps to half strength when its fade starts | As said | 1 |
 | 0x114910 | Traffic | No check that one of the 64 places for wrecks is free | Not known; not shown that 65 can happen | 1 |
 | 0x19B890 | Traffic | In the state with two crossing cars it reads the empty m_lane3Car (0xFF) and then address 0x4B (also listed under Traffic) | A crash of the game, if a car that turns across comes up while another crosses | 2 |
 | 0x19E160 | Traffic | After walking down the path it takes the length of the segment before; for the second one, the word before the table | Not known | 2 |
@@ -252,6 +261,9 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x521F0 | HUD | In a later lap, with a medal won and the next one missed, time and picture belong to two medals | The missed target's time beside the medal already won | 1 |
 | 0x5EC40 | Events | Would divide by zero for a class without cars | None with the game's data, as far as known | 1 |
 | 0x66490 | Menus | The class of a special car is looked up by the car chosen last | On a split screen, player 1's special car can give opponents of the wrong class | 2 |
+| 0x70400 | Menus | The autosave screen closes its box after some disk errors and then waits for an answer from it | The player is stuck; only when a save cannot be looked up on a damaged disk, not in normal play | 2 |
+| 0x6FDA0, 0x7DBD0, 0x7FC60 | Menus | The same after a failed load or a device error during the search for saves | As above | 1 |
+| 0xEDDC0 | Menus | The hints of the loading screen are counted one too few in two groups (14 of 15, 10 of 11) | "BURNOUT CRASH EVENTS?" and "DODGING THE HEARTBREAKER?" never appear | 1 |
 | 0x776D0 | Menus | Choosing Swedish does nothing | None: nothing found enters that screen | 1 |
 | 0x38FC1C | Menus | The cars' first hint is the text of a track | Not known | 1 |
 | 0x155FD0 | Sound | On a split screen both players share the whoosh's times; its pitch is 1.2 to 1.6, the constants say 0.8 to 1.2 | One player under a roof and one in the open: it repeats every half second | 2 |
