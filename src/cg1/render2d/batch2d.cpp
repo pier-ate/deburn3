@@ -80,7 +80,7 @@ static __forceinline CVec2 MinXYWithProductY(const CVec2 &src, float hy, float h
 #endif
 }
 
-// ---- 2D library internals (names are placeholders) ----------------------------------------
+// ---- 2D library internals -----------------------------------------------------------------
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern const int     g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
 extern int           g_2dPrim;                  // 0x004A1AD0
@@ -115,7 +115,7 @@ void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
 void Set2DTextureAddress(int index);
 void Set2DTextureFilter(int index);
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
-extern int            g_2dScissorMode;                // 0x004A1B60
+extern int            g_2dScissorMode;                // 0x004A1B60: 0 = no scissor rectangle, 1 = one is set, 2 = nothing of it is on the screen, so nothing is drawn
 void Flush2D();
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 void Flush2D();
@@ -187,7 +187,7 @@ unsigned Pack2DColour(const CVec4 *c)
 }
 
 // The g_stageState* arrays are RenderWare's queue of changed texture stage states (carmeshdraw.cpp's SetCarStageState, expanded here for
-// stage 0): state `id` of the stage is at g_stageStateQueued/Value[id * 4]. A = texture addressing, B = texture filter.
+// stage 0): state `id` of the stage is at g_stageStateQueued/Value[id * 4].
 extern int g_2dTextureAddress;                  // 0x004A1B20
 extern int g_2dAddressUTable[];            // 0x004A1B24
 extern int g_2dAddressVTable[];            // 0x004A1B68
@@ -249,7 +249,7 @@ void Set2DTextureOutOfLine(C2DTexture *tex)
     Set2DTexture(tex);
 }
 
-// The 2D library's mode / state tables (placeholder names; defined further down).
+// The 2D library's mode / state tables (defined further down).
 extern int g_2dMode;                    // 0x004A1B5C
 extern int g_2dSourceBlends[];              // 0x004A1A90
 extern int g_2dTargetBlends[];              // 0x004A1AB0
@@ -260,10 +260,10 @@ extern unsigned long g_2dVSHandle;      // 0x004A1B94
 // declared under the library's own name, or the linker does not find it.
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
-// 0x004A1B5C.. : the 2D library's current-state mirrors, reset by Begin2D (placeholder names).
+// 0x004A1B5C.. : the 2D library's copies of the current state, reset by Begin2D.
 extern int            g_2dMode;                 // 0x004A1B5C
 
-// The 2D mode tables (placeholder names) and the queued render-state arrays Set2DMode and Set2DPrimitive feed
+// The 2D mode tables and the queued render-state arrays Set2DMode and Set2DPrimitive feed
 // (one array each in the game, indexed by render-state id).
 extern int g_2dMode;                    // 0x004A1B5C
 extern int g_2dSourceBlends[];              // 0x004A1A90
@@ -556,7 +556,8 @@ void Init2DState()
 D3DVIEWPORT8 g_2dViewport;                               // 0x004A1B7C
 
 // FUNCTION: 0x001c72f0
-// Starts a 2D batch: resets the state mirrors, reads the viewport and sets the shader constants: 94 is the scale from pixels to clip
+// Starts a 2D batch: resets the copies of the state (primitive 10 = none yet; the table has 0 to 9), reads the viewport (the size of
+// the render target is asked for as well, but not used) and sets the shader constants: 94 is the scale from pixels to clip
 // space (2/w, -2/h), which the shader does not use, 95 the place of the viewport and behind it z and w (Set2DDepth).
 void Begin2D()
 {
@@ -611,8 +612,8 @@ void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corn
     if (g_2dScissorMode != 2) {
         unsigned argb = Pack2DColour((const CVec4 *)colour);
         Set2DPrimitive(0);
-        // The room is computed once, so every later pass flushes first; a do-while, so count <= 0 still
-        // queues one rectangle, as in the game.
+        // The room is computed once, so every later pass flushes first. A do-while, as in the game: with
+        // count 0 it still writes the corners of one rectangle, but does not count them, so nothing is drawn.
         int n = MinU(count, (256 - g_2dBatchCount) >> 2);
         do {
             if (n <= 0) {

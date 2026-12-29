@@ -63,6 +63,8 @@ struct SBankOwner
     char  pad04[0x2C - 0x04];
     int   status;                       // +0x2C 1 = idle, 2 = waiting for the file, higher = reading
 };
+// RenderWare Audio's own names (src/renderware/audio/core/rwawavedictread.c): RwaWaveDictReadBegin, RwaWaveDictReadPoll and
+// RwaWaveDictReadInitialize.
 extern "C" void RwBankOpen(const char *name, void *handle, int size, int a, int b, int c, int flags, SBankOwner *owner);   // 0x001F6D40 (cdecl, outside LTCG)
 extern "C" int  RwBankPoll(SBankOwner *owner);                   // 0x001F70C0
 extern "C" void RwBankFinish(SBankOwner *owner);                 // 0x001F6890
@@ -73,12 +75,12 @@ struct SBankRaw
     char          pad000[0x370];
     char          name[0x28];           // +0x370 path, backslash separators
     void         *list;                 // +0x398 (CSoundBank::m_list)
-    void         *slotAddress;               // +0x39C (CSoundBank::m_slotAddress) slot handle
+    void         *slotAddress;               // +0x39C (CSoundBank::m_slotAddress) no handle: the address of its slot in audio memory
     int           size;                 // +0x3A0 the size argument
     int           state;                // +0x3A4 EBankState
     unsigned char refs;                 // +0x3A8
     char          pad3a9;
-    char          searched;                 // +0x3AA the load flags argument
+    char          searched;                 // +0x3AA the load flags argument: not 0 = FindSound looks into this bank
     bool          loaded;               // +0x3AB
 };
 
@@ -394,7 +396,7 @@ inline CListenerRef *CListenerSet::Find(const float *pos)
     return best;
 }
 
-extern int g_soundEngineMonitorId1;                              // 0x003F7B84 (-1 = unset)
+extern int g_soundEngineMonitorId1;                              // 0x003F7B84 (-1 = unset); nothing reads the three but InitEngine
 extern int g_soundEngineMonitorId2;                              // 0x003F7B88
 extern int g_soundEngineMonitorId3;                              // 0x003F7B8C
 
@@ -435,7 +437,8 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
 }
 
 // FUNCTION: 0x001ca4a0
-// Lays out the engine's bank slots and voice slots, a step at a time (m_openState). `c` is unused.
+// Lays out the engine's bank slots and voice slots, a step at a time (m_openState). a = start of the banks' memory, b = start of
+// the stream voices' memory, d = bytes for each voice; `c` is unused.
 bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
 {
     enum { OPEN_VOICES = 2 };
@@ -460,6 +463,7 @@ bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
 struct SStreamVoiceNode { SStreamVoiceNode *next, *prev; CStreamVoice voice; };
 
 // FUNCTION: 0x001ca530
+// The engine's work of one frame (CSoundMgr::Service). b = the factor for every pitch in slow motion, d = the seconds passed.
 void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 {
     CListenerSet *listeners = &m_listeners;
@@ -541,7 +545,7 @@ void CAudioMgrBase::Resume()
 }
 
 // FUNCTION: 0x001ca780 ?IsPaused@CSoundMgr@@
-// Returns the flag byte at +0x2E05.
+// The flag byte at +0x2E05, which Pause sets and Resume clears.
 bool CSoundMgr::IsPaused()
 {
     return *((bool *)this + 0x2E05);
@@ -572,7 +576,7 @@ void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)
     extraB = 0;
 }
 
-// RenderWare audio (cdecl, outside LTCG; placeholder names).
+// RenderWare audio (cdecl, outside LTCG); its own name there is RwaMixLevelsSet.
 extern "C" void RwMixLevelsSet(void *voice, int channel, float level);   // 0x001F5A10
 
 // FUNCTION: 0x001ca820
@@ -645,7 +649,8 @@ struct SChannelRaw
 };
 typedef char CheckSize_SChannelRaw[sizeof(SChannelRaw) == 0x34 ? 1 : -1];
 
-// RenderWare sound-handle calls of the channel set-up (cdecl, outside LTCG; placeholder names).
+// RenderWare Audio's calls on a voice (cdecl, outside LTCG; src/renderware/audio/xbox/rwavoice.c). There the first and the last two
+// are called RwaVoiceSetVelocity, RwaVoiceSetPan and RwaVoiceSetLooped.
 extern "C" void RwSoundSetVelocity(int handle, const float *v);    // 0x0020BC20
 extern "C" void RwaVoiceSetMinDistance(int handle, float value);                 // 0x0020BC40
 extern "C" void RwaVoiceSetMaxDistance(int handle, float value);                 // 0x0020BC60
@@ -1520,7 +1525,7 @@ int CVoiceList::CountOpening()
     return n;
 }
 
-// The same as Base36DigitValue 0x1CC230, for CopyVariantName, which must expand it.
+// The same as Base36DigitValue 0x1CC230 (base 36 too, not hexadecimal), for CopyVariantName, which must expand it.
 static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
 {
     if (c >= 'A' && c <= 'Z') {
@@ -1615,15 +1620,16 @@ void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out
 // The zero store is written before the 1.0 store, after the int/byte stores; the scheduler still emits 1.0 first.
 void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
 {
+    // The voice by offsets. The other views of it in this file have the names.
     struct SRaw
     {
         char  b00;
         char  pad01[3];
-        int   h04, h08, h0c, m10, m14, m18;
-        float f1c, f20, f24, f28;
+        int   h04, h08, h0c, m10, m14, m18;     // mix description, its levels, RenderWare's sound; recording, start serial, position
+        float f1c, f20, f24, f28;               // volume, frequency, release time left, release time
         char  pad2c[0x30 - 0x2C];
-        float f30;
-        char  b34, b35, b36, b37, b38, b39, b3a, b3b, b3c, b3d;
+        float f30;                              // start delay
+        char  b34, b35, b36, b37, b38, b39, b3a, b3b, b3c, b3d; // state, fade step, group, flags, the numbers of the six levels
     };
     SRaw *v = (SRaw *)voice;
     v->m10 = 0;
@@ -1654,7 +1660,7 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
     v->b00 = 0;
 }
 
-// RenderWare sound-object parameter calls (cdecl, outside LTCG; placeholder names).
+// Sets a number of a RenderWare sound (cdecl, outside LTCG); its own name there is RwaObjectRefSetReal.
 extern "C" void RwSoundSetParam(void *handle, int param, int flag, float value);   // 0x001FBB40
 
 // The pooled voice as 0x1CCED0 sees it.
@@ -1673,7 +1679,7 @@ struct SPoolSoundRaw
     unsigned char flags;                // +0x8A bit 1: it plays (rwaSOUNDFLAGPLAYING)
 };
 
-// A voice as 0x1CC700 sees it (CVoice placeholder fields).
+// A voice (CVoice) as 0x1CC700 sees it.
 struct SVoiceUpd
 {
     char           pad00[0x0C];
@@ -1693,7 +1699,7 @@ struct SVoiceUpd
     unsigned char  ignoreVolume;                 // +0x3F the effects volume does not apply
 };
 
-// RenderWare sound-object vector parameter (cdecl, outside LTCG; placeholder name).
+// Sets a vector of a RenderWare sound (cdecl, outside LTCG); its own name there is RwaObjectRefSet.
 extern "C" void RwSoundSetVec(void *handle, int param, int flag, const float *v);   // 0x001FBAE0
 
 // The sound object of a playing voice as 0x1CC3E0 sees it: what has been handed to RenderWare Audio.

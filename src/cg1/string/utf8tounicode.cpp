@@ -16,5 +16,5 @@ UTF16 g_thousandSep = ',';                               // 0x003F7B00
 UTF16 g_decimalPoint = '.';                              // 0x003F7B04
 UTF16 g_plusSign = '+';                                  // 0x003F7B08
 int g_3F7B10 = -1;                                       // 0x003F7B10 (nothing reads it)
-bool g_is60Hz = true;                                // 0x003F7B14
+bool g_is60Hz = true;                                // 0x003F7B14 game/gameobj.cpp sets it to false on a 50 Hz console
 // ==== end of data ====

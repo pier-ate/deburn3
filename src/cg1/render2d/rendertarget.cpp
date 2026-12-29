@@ -14,9 +14,7 @@ const float krDefaultFarClip  = 2000.0f;
 #include "core/vec2.h"
 #include "core/conv.h"
 
-// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The two constants above; where the game's file reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants572(float r) { return r * krDefaultNearClip + r * krDefaultFarClip; }
 
 // ONLY-MATCHING: CONV_ALIGN_OBJ (the aligned stack), and the offset pair written through a float pointer.

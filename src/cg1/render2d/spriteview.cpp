@@ -216,8 +216,8 @@ void Draw2DPool(CFeHeapLayer *rec)
 int InitPoolView2D(int rootAddress, int frameCount, CSpriteView *view, int bytesLeft);   // 0x001C17F0 (does not read bytesLeft)
 
 // FUNCTION: 0x001c6660
-// Sets up a sprite view: `numPools` 16-byte layers at `mem`, then the pool of sprites behind them (nodeCount 0x50-byte blocks,
-// 16-byte aligned), then the root node and `frameCount` more nodes.
+// Sets up a sprite view: `numPools` layers (CFeHeapLayer, 16 bytes) at `mem`, then the one pool of sprites that all layers share
+// (nodeCount sprites of 0x40 bytes, 0x50 with the pool's links and the alignment to 16), then the root node and `frameCount` more nodes.
 // ONLY-MATCHING: CPool::Init and InitPoolView2D are also given the number of bytes left, which neither reads, and both
 // sizes must be computed before the first store.
 void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int frameCount,

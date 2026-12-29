@@ -1,5 +1,6 @@
 // View camera with a texture-projection matrix, src/cg1/render2d/viewcamera.cpp.
-// The graphics manager's instance is at 0x4D6200 (g_graphicsManager + 0x90). Update() is called
+// The graphics manager's instances are the same objects as its CRenderTargets (cg1/rendertarget.h); the one at 0x4D6200
+// (g_graphicsManager + 0x90) is m_halfViews[0]. Update() is called
 // with this=EDI from the frame set-up code (0x134D0, 0x1A6A0, 0x1AD00, 0x20B3F, 0xC093A, 0xC1215).
 #ifndef CG1_VIEWCAMERA_H
 #define CG1_VIEWCAMERA_H
@@ -26,8 +27,9 @@ struct CViewTarget
 // cam=ECX, invWindow=EDX, return slot and offset on the stack, caller-pop.
 CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow);
 
-// The game's camera for a view, on top of RenderWare's: each frame it takes place and field of view from what it follows. There is
-// one per player and view; the game never moves m_camera itself.
+// The game's camera for a view, on top of RenderWare's: each frame it takes place and field of view from what it follows
+// (m_target) and passes them on to m_camera. There are two for the players' views of a race (a
+// single player uses the first) and one for the front end.
 class CViewCamera
 {
 public:

@@ -38,7 +38,7 @@ void CNetClockSync::Update(float *localClock, unsigned short nowTick)
         unsigned short elapsed;
         if ((nowTick >= 0x5555) || (0xAAAA >= m_lastStamp)) {
             elapsed = nowTick - m_lastStamp;
-        } else {
+        } else {                        // the 16-bit clock has started again at 0; it leaves out 0xFFFF
             elapsed = nowTick - m_lastStamp - 1;
         }
         if (elapsed < 6) {

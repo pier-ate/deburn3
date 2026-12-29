@@ -263,9 +263,21 @@
     "sha256": "e414669c79e5e1101eddd8cb2abb359400ce6bec0dfd4038ea83eb08885f0750",
     "evidence": "Read whole, and followed the voices of a channel through CreateChannelVoice, g_soundEngineTable2, CEngineDsp::Init and RenderWare Audio's outputMixBins. Corrected: the mix bins 0x11 and 0x12 are the inputs of the two engine filters, not of the reverb, so the extra output of a channel is no loudspeaker; SListenerObj +0x64 is no gain. Names changed since (rn4): g_soundEngineTable2 -> g_soundFilterOutputs, nothing else."
   },
+  "include/cg1/audiostream.h": {
+    "sha256": "f16ca86c237994b4749ad6afe0df9d37b449ecb78b6cd836a9d8480dd08b547f",
+    "evidence": "Second reader after sc6. Compared the numbers of the states and the ring's fields with audiostream.cpp, read whole; STREAMF_STOPPED is never set there and Play's offset has no effect, as the header says. Nothing changed."
+  },
+  "include/cg1/buddyclient.h": {
+    "sha256": "548ff864c11c05dd39d591e379be3dd0248cddb04994786fa2d85b6c6eb4e373",
+    "evidence": "Second reader after rv15 and sc6. Compared the callbacks and the flag bits with buddyclient.cpp and with BuddyApiEventCode in src/eaonline/buddyapi.cpp; the slip with m_unmuteDone is already in original-bugs.md. Nothing changed."
+  },
   "include/cg1/cgsid.h": {
     "sha256": "eb4caa4d4e23cebadd9a2e4328ca851f09ce5dec353c88ae5c04fbd446e5812d",
     "evidence": "The digits compared with both conversion functions, and STATEID_NONE decoded with numbernames.py (FSM_NOSTATE_). Second reader (rvm): the digit table compared with cgsid.cpp in both directions; nothing to correct."
+  },
+  "include/cg1/fenode.h": {
+    "sha256": "bd030defddcd416478af0f21a7fc45cbafa442f5ad9d9f11c6804e586ef0b44a",
+    "evidence": "Second reader after sb6. Compared the tree's members with the functions of CGt2dFrame in render2d/sprites.cpp and with InitPoolView2D, which make, link and free the nodes. Nothing changed."
   },
   "include/cg1/filedevice.h": {
     "sha256": "cd318d6fe58cc7f9e94a40694cf6ebfd82dec768e47cb6b045db7fb99946a687",
@@ -283,13 +295,41 @@
     "sha256": "2363b0e33630e6bf262b814b2bcc11043d9fbda91a5fcda90544ce0a35a9b6a9",
     "evidence": "All callers of BuildFrustumPlanes were looked up: three belong to the crash camera, not to the traffic, and pass the view's own clip distances. Corrected. Second reader (sc6): the callers were looked up again in the game and in source; the comments hold. Names changed since (rn4): names of moved files, nothing else."
   },
+  "include/cg1/gtcamera.h": {
+    "sha256": "2f211fba8da155d97d3fecb97134352a0f8c52d99b39cd08d8799d9109f18ec6",
+    "evidence": "Second reader after sb6. Compared with gtcamera.cpp and followed the owners: the list of instances was incomplete, each player's CB3PlayerCameraManager has some too (race/playerflow.h, PreparePlayerCamera 0x1674B0) and calls the active behaviour itself. Both comments corrected."
+  },
+  "include/cg1/gtcamerabehaviour.h": {
+    "sha256": "4c2d908c1aceb09661cf7588cb83681e72f8dbe265e8fecbb4da3aec5f583dce",
+    "evidence": "Second reader after sb6. Compared the behaviour's calls and the pair of behaviour and data with the four loops of gtcamera.cpp. Nothing changed."
+  },
   "include/cg1/hddfile.h": {
     "sha256": "2a6928ca9c2bdd97a551f0c30ebc4b76e47d5b0ae024866e4a178023e21f1cde",
     "evidence": "The two tables 0x3AAD58 and 0x3AAD84 compared with the declared virtual functions; writers and readers of m_status and m_deviceStatus followed to CLoadQueue::Update and ShowDiscError, which does not use the error it gets. The error numbers are explained, Exists is always 1. m_2C stays: written as 2, no reader found. Second reader (rvx): read against hddfile.cpp and the set-up in app/discerror.cpp. Holds."
   },
+  "include/cg1/intersection.h": {
+    "sha256": "d71d079c38becb037d5faf5867030c6a04937f7965461f302ecd9ef76a565125",
+    "evidence": "Second reader after sc6. Compared with intersection.cpp, read whole: which corner of CAabb is the upper one, the two kinds of mesh, Fixup's offsets, and that two of the walks always give triangle 0. a and b of CAabb are explained at the struct; better names are a wish."
+  },
+  "include/cg1/lobbyclient.h": {
+    "sha256": "e411446dc3c0bf1ebaa841498133c1d4ea714aedbab966b1eb2ac7d65a1dc63a",
+    "evidence": "Third reader after sc6 and sd3. Compared the members with lobbyclient.cpp, rankrequests.cpp, rankresults.cpp and lobbyservices.cpp. The six members without a name are written and never read, as their comments say."
+  },
   "include/cg1/memstream.h": {
     "sha256": "981232532f307a25788925ca64a46cea6b100d9930cec3900bae559ae512e139",
     "evidence": "The members compared with memstream.cpp and with the members of the same place in CSnapshotBuffer (vehicle/snapshotbuffer.h). The first lines spoke of a save/replay block and two bare addresses; now they name the recording of the controls. Second reader (rvx): the members compared with memstream.cpp; the object 0x64B2E8 is g_snapshot + 0x60, as it says. Holds."
+  },
+  "include/cg1/netclock.h": {
+    "sha256": "3e75a94ee37a02575d425d6e93bbb5614402c20c510e1d36ee28d02a45569b00",
+    "evidence": "Second reader after rvw. Followed a request and its reply through CNetClockSync::Update and the message pairs (netclock.cpp, netpeers.cpp); 0xFFFF as 'no request yet' agrees with both. Nothing changed."
+  },
+  "include/cg1/netconn.h": {
+    "sha256": "d5144e77a6db44794cc666583cf61a224c4dd3b2f17af5278db70b7ae80de4b1",
+    "evidence": "Second reader after sb6 and sc6. Followed the status words from CXNetLink::UpInterface (xnetlink.cpp) and lobbyclient.cpp, which ask for them. Nothing changed."
+  },
+  "include/cg1/netpeers.h": {
+    "sha256": "9234336494fe9c13e94860cfa5caee6dcfb7d38d87e0946bf257bd82921327da",
+    "evidence": "Second reader after sc6. Compared with netpeers.cpp, read whole: the members without a name are only set to start values there, and the header says that nobody reads them; the slots of messages and the resend buffer agree with SendMessages 0x1B6E10."
   },
   "include/cg1/packedtexture.h": {
     "sha256": "5909feefe6a0c224f8f59135a7674c17ed503b9da62f583f695f38d3b19ac80e",
@@ -298,6 +338,10 @@
   "include/cg1/raceclock.h": {
     "sha256": "5329f1ddfcee9fbab991a006495e36146328487387005dd5a31e90b3f7d1e89b",
     "evidence": "Reviewed before; only the comment on CDateTime changed: the date comes from a profile's stamp (frontend/widgets/profilemessagebox.cpp), not from online statistics. Second reader (sc6): the caller was looked up; the new comment is right."
+  },
+  "include/cg1/rendertarget.h": {
+    "sha256": "0d52850a0a7e63b7764d25a20145236e153e4523893f994a7adaed32c366fbc0",
+    "evidence": "Second reader after sb6. Compared with rendertarget.cpp, viewcamera.h and SRenderView (render/graphicsmgr.h), all views of one object, and with CreateViewTargets 0x2ECC0; the target, the field of view and the view scale now name the member of CViewCamera that they are."
   },
   "include/cg1/savedevice.h": {
     "sha256": "89794957d6d88d956c15f80cf49164dba6762f8ac96f693c9dcfb75ef4af075c",
@@ -311,9 +355,25 @@
     "sha256": "c346c5ce655f8460484a298a6408cbd757bbcc04f4ecf01bc85a07e4650adbd7",
     "evidence": "All callers of Init found in the XBE and the owners named from the classes that derive from CStateMachine; how a change of state goes compared with SetState. Second reader (rvm): Corrected: not every owner passes CB3Game::clock, the camera managers pass g_raceClock (push 0x60EA00 at 0x1673E5); the menu table has 58 rows but 57 states (menuflow.cpp, one twice); 'the course of a game' is no state machine; ChangeState is used by twelve files, not by the four that were named."
   },
+  "include/cg1/streambuffer.h": {
+    "sha256": "1423ad773be132655107f51fc51000d8eeb969f33780a4d6233efeca3e955dd8",
+    "evidence": "Second reader after sb6. Followed m_used: it is not set by the first request but where the buffer gets its memory (FeBufInit in app/feloadtask.cpp) and cleared by Release (audioengine.cpp). Corrected."
+  },
+  "include/cg1/twod.h": {
+    "sha256": "3eeed0b7d8e196906734c4946a160773ea1c4ff80e22a453f7599e12c9631094",
+    "evidence": "Second reader after sb6. Compared with batch2d.cpp, depth2d.cpp and state2d.cpp; the comment of g_2dDepth still argued with an old name and now says what the two numbers are. Some functions are declared twice, without harm."
+  },
   "include/cg1/uilist.h": {
     "sha256": "c08b60b22c151fe0164ab1a427efb5836d1033c9f4d527e80ad3bb9b85f67ef6",
     "evidence": "Members compared with uilist.cpp and with its user, the track outline on the map (frontend/widgets/satnav.cpp: thickness 10, flatness 1). Second reader (sc6): members and user compared again; nothing to correct."
+  },
+  "include/cg1/viewcamera.h": {
+    "sha256": "c0d94be1ca1dcf257caac8fa4a79c90b38d89c60508a14c9b2c14de8663741ff",
+    "evidence": "Second reader after sb6. Followed Update in viewcamera.cpp and the graphics manager's members (render/graphicsmgr.h): 0x4D6200 is only the first of the views, now said; dropped 'the game never moves m_camera itself', which nothing proves, and wrote how many there are."
+  },
+  "include/cg1/viewfrustum.h": {
+    "sha256": "4b46b91052c3b7e29b1757da5bc189ae443ddc8797bbce2829a342bfe7f1df40",
+    "evidence": "Second reader after sb6. Followed the function 0x1C8F70 and its caller at 0x4080A; the order of the planes agrees with the .cpp. Nothing changed."
   },
   "include/cg1/xinputpad.h": {
     "sha256": "cf537492f9635176fe948a20e0359ed7583755a953a164db7328f17a13de830e",
@@ -322,6 +382,10 @@
   "include/cg1/xmvmovie.h": {
     "sha256": "52f81ce51020e5eadb7436234041b7f24cd321abf5a546f92250d9921eedd87a",
     "evidence": "All writers of m_time and the flags of all movies (app/feloadtask.cpp) were looked up: the clock is never set and no movie has flag 2. Comments corrected. Second reader (sc6): the writers and flags were looked up again; both statements hold."
+  },
+  "include/cg1/xnetlink.h": {
+    "sha256": "18e268667bffae5a89184837c850f15e8ecd962ef1da3a959682fc0078b47987",
+    "evidence": "Second reader after rvw. Followed the steps of UpInterface in xnetlink.cpp and the invite flags to titlescreen.cpp. New: m_liveC7 has no reader, and ReadDatagram is declared but neither defined nor called. m_2c stays, it is only cleared."
   },
   "include/core/anglebetween.h": {
     "sha256": "3a403f8e3d2472bf3642dd65b682b99f2d0c4fc78d731d0634c00b0ad5c4ba55",
@@ -363,13 +427,49 @@
     "sha256": "6d5c5e56b47ea652aedac13f2c803130660bb9eb5bac22c8cbc6e81275a1895e",
     "evidence": "274 of the 459 files with units.h: counted again and right. Second reader (sc6): counted a third time in the csv, right."
   },
+  "include/core/consts/fadelevel.h": {
+    "sha256": "6d5a7e1752f949e75d309364e0e8d7fb5a508936d1f3b16713abbecf002087a5",
+    "evidence": "Second reader after sb6. Searched the readers of krFadeLevel (stats, playerstats, playercarphysics) and that highlightfade.h takes its value from here. Nothing changed."
+  },
+  "include/core/consts/fardistance.h": {
+    "sha256": "1bcb4a637e08d0b324430d5853d06e972a5cdddb8fec8d2b46384862ebe95707",
+    "evidence": "Second reader after sb6. Compared its place in all files with a script: 431 of 437 have it behind movetime.h, so 'stands behind' became 'nearly every file'."
+  },
+  "include/core/consts/fifty.h": {
+    "sha256": "614de7fb046d85fdf679b7cd463224a0f4cba393527be7e1a36fd9bb0dd17343",
+    "evidence": "Second reader after sb6. Its place, compared by a script over all files, was told wrongly: only 17 of 422 files have it directly behind frametime.h, and mostly sound files, not physics. Corrected. A reader of 50 is hudscore."
+  },
   "include/core/consts/frametime.h": {
     "sha256": "a916d2c8fda5e17ce346328e692806c7fdb199b9a8717edd59537d77ddbfb090",
     "evidence": "Readers of the two lengths found (frontend/flow/preeventvideos.cpp, training.cpp): they are the Crash Training and the Race Training film. Second reader (rvm): both readers opened (crash = 2952 frames, race = 3708) and the seconds worked out. 'NTSC frame time' could be taken for the game's step; now says that it is the films' and where the game's own (1/60 s) is."
   },
+  "include/core/consts/halves.h": {
+    "sha256": "d1c176a96a021bbc43f13fbf7b80731c5aea4808802080a4deff49daedc8e2f1",
+    "evidence": "Second reader after sb6. Searched the readers: only krAboveHalf has one (satnav.cpp), so 'meaning unknown' holds; nearly all files have it behind irradiance.h. Nothing changed."
+  },
+  "include/core/consts/heightrange.h": {
+    "sha256": "469decea181f9f93c3437fa1599cf391cdf5006598ff50de483a48ab8dee9f0a",
+    "evidence": "Second reader after sb6. One pair of limits; searched both names and found no code that reads them, so the use can only be probable, as the comment says. Nothing changed."
+  },
+  "include/core/consts/highlightfade.h": {
+    "sha256": "60f06ac2fc3c89f1b5bff599ce47ecc74a978ce09cf3569a674db7cc7d5f6d22",
+    "evidence": "Second reader after rv8. The two values follow from krFadeLevel (fadelevel.h) as said; counted the files that include it, 87 as said. No code reads the two names. Nothing changed."
+  },
+  "include/core/consts/irradiance.h": {
+    "sha256": "7bd6c45156814c2fdb188aaf42b36776b1fb7def801ee6e22a3abaa3ef919dfc",
+    "evidence": "Second reader after sb6. Followed the five numbers into the lighting of carmeshdraw; they are c1 to c5 of the formula that the comment names. The four others are said to be of unknown use."
+  },
+  "include/core/consts/layout.h": {
+    "sha256": "7fcd88977ec123e6b7e780882ceef667655030f9cc47385eb9ec6ae6410ce27f",
+    "evidence": "Third reader after rvn and rvt. Worked out each derived value again (656, 496, 41, 31, 0.625, 0.9375, 416, 384, 26, 24) and counted the files, 218; all comments are right. Nothing changed."
+  },
   "include/core/consts/mathconsts.h": {
     "sha256": "5c4a398b0f00ba11d4b3af436af3633dffa137202fdaae6c9a9d602cc6cc5c84",
     "evidence": "Counted in header_profiles.csv: every file has one of the three forms, but 439 of 589 have units.h in front, so 'the first header' was wrong; corrected. Second reader (sc6): the counts were made again and are right."
+  },
+  "include/core/consts/matrixaxes.h": {
+    "sha256": "bfb5429c66f84948aadd0bc2f4145ecc29645e66af62fbb180ed7bc4a4d6a7b1",
+    "evidence": "Second reader after sb6. Four rows of the unit matrix, compared with their names; nearly all files (509) have it behind unitscale.h. Nothing changed."
   },
   "include/core/consts/moremaths.h": {
     "sha256": "32dad1aff0822cf01025d6d1e17ca9237b6970b09014d3dbc72f53d6d874daca",
@@ -379,9 +479,17 @@
     "sha256": "cffcdd90cd9cb42651aab39c5e3dac6db98d26ec8ed33cd9e5dc69674848fe87",
     "evidence": "'Uses unknown' was out of date: ai/aiavoidance.cpp reads the reciprocal, nothing the rest. Corrected. Second reader (sc6): the reader and the lack of others were looked up again; it holds."
   },
+  "include/core/consts/objectaxes.h": {
+    "sha256": "6eb369d5a5043af670689e2ad806aa4f8f7a194bf58ddbb1599779240b1cf5bb",
+    "evidence": "Second reader after sb6. Searched the 461 files that have it for speeds.h: all but hull.cpp and utf8checked.cpp have both, so 'only in files that also have' was wrong; corrected. No code uses the three names."
+  },
   "include/core/consts/randomconsts.h": {
     "sha256": "ba97dfaf515e47d390946514cdf23abd152eb06698049481191b5312bd00c192",
     "evidence": "Counted: 532 files, 11 of them without the 2^32 float (the comment had 521 for all). krRandomIntToUnit followed to core/random.h. Second reader (sc6): both counts made again, right."
+  },
+  "include/core/consts/randomfloat.h": {
+    "sha256": "ef7eb405352b901dec00ddf60eaa8a302b2294b6d1ed0abe578ece40cbdbd3a9",
+    "evidence": "Second reader after sb6. One inline function that reads krRandomRange of randomconsts.h, as said; compared both headers. Nothing changed."
   },
   "include/core/consts/readme.h": {
     "sha256": "e55109cbc8d6748178022c9e25772c63a2544d3f9531563d7f675bd6aac86849",
@@ -391,9 +499,17 @@
     "sha256": "8f98f6f11ee834e9e32aa81852087ef6579d5fd87e7f98844d994112317814aa",
     "evidence": "The derived values were worked out again. The files with the optional HUD constants were counted: five, not seven; corrected. Second reader (sc6): the count of five was made again, right."
   },
+  "include/core/consts/smallranges.h": {
+    "sha256": "30791c4f463a30d7fbcaec1ca276a017059013c41e38a6e3abc80674aa320f1c",
+    "evidence": "Second reader after sb6. Its place, compared by a script over all files, is directly behind speeds.h in 365 of 483 and mostly behind frametime.h in the others, never in front as was told. Corrected."
+  },
   "include/core/consts/speeds.h": {
     "sha256": "7888fb572073155553b998120ebf1ba441dfe0b56c05c22ebb67e5995a6d565f",
     "evidence": "50 miles per hour checked against its readers in ai/b3aidriver.cpp, score/score.cpp and vehicle/aicarphysics.cpp. Second reader (sc6): the same three readers looked up; they use it as a speed."
+  },
+  "include/core/consts/twentyfive.h": {
+    "sha256": "5d17def5103b04047d68085e1ff2f2df75c410709b38a911f00b37963024badc",
+    "evidence": "Second reader after sb6. One number of unknown meaning; its copy at 0x3A795C is the one of online/buddycompare.cpp, whose comment agrees. Nothing changed."
   },
   "include/core/consts/units.h": {
     "sha256": "29ca928e641f980d0fc3e7e3de3c2fca486cdf0139d7559a894883db6659ef93",
@@ -402,6 +518,10 @@
   "include/core/consts/unitscale.h": {
     "sha256": "a0f3c2ea5d6c9dfb9ef6632c85ac582e0841c1113aa8176d1c34d7e9b6e6031f",
     "evidence": "'All but 21 files' was counted again and is right. Second reader (sc6): counted once more in header_profiles.csv, right."
+  },
+  "include/core/consts/worldaxes.h": {
+    "sha256": "0631e67d5b476dcc6becdf448b709fd01dd6bed1eee3dbe5c61c9539683305c1",
+    "evidence": "Second reader after sb6. 'Must stand in front of randomconsts.h' is no rule: 15 files have the random constants first. Corrected to 'most files'."
   },
   "include/core/conv.h": {
     "sha256": "29d5d321208b83810e5b68e313bc9b0c37fad3029baf376635cd7ee4ef2848f8",
@@ -1967,6 +2087,14 @@
     "sha256": "b15fb252a8008b2eb8990017461583b285849857ed00a4300752c60e1da1b3dc",
     "evidence": "Looked up the game's texts behind the three tables of names, which now say how they differ (with and without the direction, capitals), and the readers of the map tables in satnav.cpp. Added what the three functions return. Names changed since (rn4): CTrackInfo -> CTrackMapMarks, GetTrackInfo -> GetTrackMapMarks, GetTrackValue -> GetStartFlagAngle, nothing else."
   },
+  "src/cg1/audio/audioengine.cpp": {
+    "sha256": "166843b73a5305886acc50bfeecd919df16ff244421f40c31dcc1908ce79b984",
+    "evidence": "Read whole, after sa5, sb6, sc6 and rv14. Followed a sound from the loading of its bank to channel, voice, fade round a pause and end, and OpenEngine and UpdateEngine from vehicleaudiomgr.cpp and soundmgr.h. Gave RenderWare's calls their own names in the comments, said what OpenEngine's and InitPoolVoice's parts are and that a 'slot handle' is an address. The flagged cases are steps and offsets explained beside them."
+  },
+  "src/cg1/audio/audiostream.cpp": {
+    "sha256": "c898a293efde614a5a1f24ee3a3cb609903dced49a0b830ac9ec2ed6e2697451",
+    "evidence": "Second reader after sc6. Followed a stream from opening through FillRing and the ring's three positions to its end and the pause, against audiostream.h. All comments agree; nothing changed."
+  },
   "src/cg1/audio/memstream.cpp": {
     "sha256": "f579384f780e754bca856c358238ae8395f72e7d5bf948766842814a0849ec87",
     "evidence": "The four calls (0x118410 and CCarControls::Receive) read: both work on the recording g_snapshot. The two Bezier matrices multiplied out by hand against the halves of the curve in UiItemSplit (cg1/render2d/uilist.cpp): right. New: that Read is not stopped at the end of what was written. Second reader (rvx): the two calls of each function found (0x1187E6, 0x190067, 0x1187A5, 0x190005); the object 0x64B2E8 lies 0x60 behind g_snapshot. Holds. Names changed since (rn4): names of moved files, nothing else."
@@ -1979,6 +2107,10 @@
     "sha256": "e9ef64852f88438f3f2e2aab301faacffbc8ebb96d80e02e1ecddc2c9a319f5b",
     "evidence": "The two values of the 2D library were followed to their readers (sprites.cpp, spriteview.cpp), whose comments were corrected. Second reader (sc6): the readers were looked up again; nothing to correct."
   },
+  "src/cg1/audio/soundbanklist.cpp": {
+    "sha256": "d13fd77ae45101144bd942ee4efebf41c0c00fa4a3133c95c41ca404f7e7d27f",
+    "evidence": "Second reader after sb6. Followed Load through BankRead in audioengine.cpp until the bank is loaded, FindSound with its flag, and Unload with the count of users. The two types of a bank are explained at the struct. Nothing changed."
+  },
   "src/cg1/audio/soundformat.cpp": {
     "sha256": "a22a3ea5b5f455f176cdfd6742053100efaab28cc319c5407642adfa0e8c252b",
     "evidence": "Compared with CSoundFormat and the three uses in audioengine.cpp. Added that it counts the samples of all channels together. Names changed since (rn4): names of moved files, nothing else."
@@ -1986,6 +2118,10 @@
   "src/cg1/audio/soundlistener.cpp": {
     "sha256": "ce4777abf569b9b46dbf372eee7fba8b7e3fa996d7a1eb20c28ef6dcbdde66ec",
     "evidence": "The three functions followed from their one caller (audio/listener.cpp, 0x13FCAF to 0x13FCC7) into the listener's data and its flags EListenerDirty; the third axis compared with the comment at m_left (up x at). The first lines and the comment on the 100 m/s written anew. Second reader (rvx): the calls 0x13FCAF, 0x13FCB9 and 0x13FCC7 found, the cross product (up x at) worked out again. Holds. Names changed since (rn4): names of moved files, nothing else."
+  },
+  "src/cg1/audio/streambuffer.cpp": {
+    "sha256": "5981f2852458ac48aed8e504888afb910261266077244f5782bce9baa3191883",
+    "evidence": "Second reader after sb6. Constants only; compared the start-up function 0x2CC050 and the 0.01 at 0x3A7ED8 with the original; its function 0x1C9600 stands in audioengine.cpp as said."
   },
   "src/cg1/audio/streamfade.cpp": {
     "sha256": "3f14ea6ed762f21ed4331ef5d92bf394c071b698b8186057602dcf6d7d6f5485",
@@ -2023,6 +2159,10 @@
     "sha256": "d4e9ed93a4256551d76f9d5816887c45e23faa83add7f599838c3f25180a545a",
     "evidence": "Followed from its callers in render/water.cpp and race/crashcamera.cpp; that `offset` is zero at every call is right. Second reader (sc6): confirmed at crashcamera.cpp 748 and 1076 and water.cpp 446."
   },
+  "src/cg1/math/intersection.cpp": {
+    "sha256": "66a6aa9306ea5bb4f5dbb46b82c63b6839e93f968e6db124b7e153e4fa4020f9",
+    "evidence": "Read whole, after sb6, rvh and sc6. Looked up the callers of eleven functions in the original and followed the line and sphere tests from them through the kd-tree to the triangles. The slips in WalkMesh are described there and in original-bugs.md. The flagged short names are corners of a triangle, limits of a box and distances, each explained."
+  },
   "src/cg1/math/spherequery.cpp": {
     "sha256": "fb519d6ae11b183fa874947a860dc2d8dad176c9c6230a2684c42b3a9aabde47",
     "evidence": "Query and Visit were compared with SphereTest (math/intersection.cpp) and got comments. The flagged 0x14 is the place of a node's link, now explained. Second reader (sc6): SphereTest's results were read again; the comments on the three cases agree with it."
@@ -2043,13 +2183,129 @@
     "sha256": "91da758c6855b837ad2e506431235eb47a11b83c3d9723e3db4e92f88f6d2f62",
     "evidence": "Followed through CCarSlots::Set (frontend/carslots.cpp), which uses GetDataSize, Unfixup and Fixup; the comments hold. Second reader (sc6): read whole beside CCarSlots::Set, nothing to correct."
   },
+  "src/cg1/movie/xmvmovie.cpp": {
+    "sha256": "dc24ac00135ce0590990aa26d7333a0eebf8c9de01c478b892a617ac56803cb6",
+    "evidence": "Second reader after sb6. One function, the end of a movie: decoder, both picture surfaces, state closed; its members are named in xmvmovie.h. Nothing changed."
+  },
+  "src/cg1/online/buddyclient.cpp": {
+    "sha256": "ff5fa2e8ece4f89ed73fd628fcf1a1506fc01ceb1db817a2eb60b8bf25945cfa",
+    "evidence": "Second reader after rv15. Followed the event numbers of the callbacks to BuddyApiEventCode (src/eaonline/buddyapi.cpp) and wrote at the top what 2, 3, 6 and 7 are and that nothing gives 4. The flagged case is result 0, no error."
+  },
+  "src/cg1/online/buddycompare.cpp": {
+    "sha256": "e57a06181a45c8239c8f18aef8d5dd46e21ab521c90b5dece60efdcc25da6210",
+    "evidence": "Second reader after sb6. Went through the order of the buddy list case by case against its comment, and compared the 25 at 0x3A795C with the original. Nothing changed."
+  },
+  "src/cg1/online/buddypresence.cpp": {
+    "sha256": "204e214f63c7785af36586d831e6aecf9f06cba6b7f1f03291fd19dacb7ea800",
+    "evidence": "Second reader after sb6. Compared both functions with the flags in buddyclient.h; `joinable` means 'plays this title', which the comment says. Nothing changed."
+  },
+  "src/cg1/online/lobbyclient.cpp": {
+    "sha256": "a54296490c373f352ade8de2566311ae83a7b488af659b95445ce8a6cd6a7814",
+    "evidence": "Third reader after sd3 and sc6, read whole. Followed login, room, making and joining a game, search and chat from request to callback. New: m_gameName + 0x20 and + 0x40 are m_gamePassword and m_loginName, LobbyRequestGetId of a list is its length (one function with LobbyListTotal), GetRequestStatus2 ignores its arguments. The flagged members are written only, the cases are steps explained in the header."
+  },
+  "src/cg1/online/lobbyservices.cpp": {
+    "sha256": "c4690646341aaa932cec1968e6d2d75a102152a5416bc15a7c7eb59aba6d6f1b",
+    "evidence": "Second reader after sb6. Followed feedback, the fetching of a text page (length, 0, negative) and the locking of a game against lobbyclient.h. Nothing changed."
+  },
+  "src/cg1/online/netclock.cpp": {
+    "sha256": "0386899458469967149864e90e2d9e67087d1c3f4b40fa71ec605a059bb0ed51",
+    "evidence": "Second reader after rvw. Followed request, reply, the average of four round trips and the setting of the clock; said why one is taken off when the 16-bit clock has wrapped (0xFFFF is left out, as in netpeers.cpp)."
+  },
+  "src/cg1/online/netpeers.cpp": {
+    "sha256": "75217cf9bd1c4eb672385653751ffeb77ceeb49cb5a77325cf89ecd588bd4311",
+    "evidence": "Read whole, after sb6, sc6 and rv14. Followed a message from its slot through SendMessages, the resend buffer and the acknowledgement to the receiver, with the wrap of the clock. The slip of SetGameID is described and in original-bugs.md. The flagged members are only set, as netpeers.h says. Nothing changed."
+  },
+  "src/cg1/online/networkheadset.cpp": {
+    "sha256": "30bb3027568918a0f89f11addb053763388846254755b72fc862dfa57806d1d8",
+    "evidence": "Second reader after sb6 and sc6. Followed the states of talking (ask, allowed, another talks, finished) from the status messages through both sides. The members without a name are explained in the header as far as known. Nothing changed."
+  },
+  "src/cg1/online/openrankquery.cpp": {
+    "sha256": "e9fc31a4d24ddc120ee05791f498f041380de5a082820a999b83f6b87efa24be",
+    "evidence": "Second reader after sb6. One function, which makes the query, opens it for a product and marks the client busy until LobbyCallback comes; it always returns true. Compared with rankrequests.cpp, which uses the query. Nothing changed."
+  },
+  "src/cg1/online/pendingsends.cpp": {
+    "sha256": "ae8e6f31d1c801ad3c60765cbe83eb772ffeda6e231f855ab2a8776ef52f9e80",
+    "evidence": "Second reader after sb6. Followed the voice messages waiting for a player from networkheadset.cpp's ClearPendingVoiceMessages to the session's slots; the helper's comment agrees. Nothing changed."
+  },
+  "src/cg1/online/rankrequests.cpp": {
+    "sha256": "26c6518889a4dfc0c8a77c489dca9c77fb61b5b3dad26ee1e7c96cf817e6c701",
+    "evidence": "Second reader after rwc. Followed the three ways of asking for rows (from the top, round the own place, friends) into the numbers of group, board and entry that the comment gives. Nothing changed."
+  },
+  "src/cg1/online/rankresults.cpp": {
+    "sha256": "9349dfa23280cb1d851903d14e038e09e2156a18de964f99ff1b6d84fd031150",
+    "evidence": "Second reader after sb6. Followed a row's text and the sending of the results of a race; the strncat of SubmitRanking is already in original-bugs.md. Nothing changed."
+  },
+  "src/cg1/online/xnetlink.cpp": {
+    "sha256": "93c2c9c6197a59346165f9f249f68ae9af570c389b80c6b2dbccbb87aa399fa1",
+    "evidence": "Second reader after rvw. Followed UpInterface step by step to the open socket, and sending and receiving. The wrong octet of the address text (index 4) is described there; the next step writes the text again. The flagged m_2c is only cleared."
+  },
+  "src/cg1/render2d/anchoredrect.cpp": {
+    "sha256": "dc014d3a106a167a631c393705bb4f3c972c34ae6cbb7c17e6592c73334c800a",
+    "evidence": "Second reader after sb6. Constants only; compared the values with the original and the range 0x1C32C0 to 0x1C35B0 with the grid functions in sprites.cpp."
+  },
+  "src/cg1/render2d/basicsprites.cpp": {
+    "sha256": "a7a4ac5af69978ad2e8e890231d50d40e0f922bc4e42614637815b2f236e95f4",
+    "evidence": "Second reader after sb6. Constants and the table of draw functions at 0x3A7AD8; compared each entry with the original and with the functions 0x1C17A0 to 0x1C1BF0 in sprites.cpp."
+  },
+  "src/cg1/render2d/batch2d.cpp": {
+    "sha256": "76143191b6f7213927b367962a4dba29fafad2b1f93d6319a3283aaf0e412fbc",
+    "evidence": "Read whole, after sb6 and rvt. Followed a rectangle from Draw2DRects through the vertex buffer to Flush2D. Corrected: count 0 draws nothing; removed four remarks on placeholder names; said what the three scissor modes and primitive 10 are, which the flagged comparisons with 2 need."
+  },
+  "src/cg1/render2d/captiontext.cpp": {
+    "sha256": "86cc580cc8458f37b280d441ab954fb5b258bab533eefd862a64a803eed2f3de",
+    "evidence": "Second reader after sb6. Constants only; compared the values with the original and the range 0x1C4FA0 to 0x1C5500 with set B's text functions in sprites.cpp."
+  },
   "src/cg1/render2d/celldraw.cpp": {
     "sha256": "e389876f6ced3c9ad997fdaaf539dcf320331524640a4f65ade9e03a89d2e30a",
     "evidence": "Constants only; its one text, the ellipsis, was followed to its readers in sprites.cpp. Second reader (sc6): the reader in sprites.cpp was looked up again; it holds."
   },
+  "src/cg1/render2d/celltext.cpp": {
+    "sha256": "e87449c136b39b55aa5415dbbcf50c6dc5f7295f7459129c6ada52aedb5107f9",
+    "evidence": "Second reader after rvy. Constants and the table at 0x3A7B80; compared its entries with the original and with set B's draw functions in sprites.cpp."
+  },
+  "src/cg1/render2d/depth2d.cpp": {
+    "sha256": "95e6a95ee43c9cb20a0c4e644dad165ff3ec5e11378f25e5bd0d982afff2b990",
+    "evidence": "Second reader after sb6, who read it as texelbias.cpp. One function: it draws what is waiting and stores z and w; compared with g_2dDepth in twod.h. Nothing changed."
+  },
+  "src/cg1/render2d/fontadvance.cpp": {
+    "sha256": "ac660776a13958fab2a7e24d0f5fb0b0c5b8b21674e0a360b88ef7c27213fb16",
+    "evidence": "Second reader after sb6. Constants only; its function 0x1C0FE0 is MeasureFontAdvance in sprites.cpp, as said."
+  },
+  "src/cg1/render2d/fonttextwidth.cpp": {
+    "sha256": "e99b6542e0fd5a79b66331722cf41b88c74257b96a841540665a33c8d5da1b7c",
+    "evidence": "Second reader after sb6. Constants only; its function 0x1C0F50 is HudFontTextWidth in sprites.cpp, as said."
+  },
+  "src/cg1/render2d/framehierarchy.cpp": {
+    "sha256": "961c68c6f269f955df17800f0bb1b3cc137d2c515b16db433f0db27c1f7e4a3e",
+    "evidence": "Second reader after sb6. Constants only; compared the range 0x1C1250 to 0x1C1740 with the functions of the tree of frames in sprites.cpp."
+  },
+  "src/cg1/render2d/gtcamera.cpp": {
+    "sha256": "6ad4497e096536f5310c186a835ef7a2d0c18f9b22a0c22e90dab4ec6094bf13",
+    "evidence": "Second reader after sb6. Followed Prepare, Update, Release and SetBehaviours through the list and compared the table at 0x3A9AEC with the original. The head said nothing of the race's cameras, which are of this class without a list; added."
+  },
+  "src/cg1/render2d/moviesprite.cpp": {
+    "sha256": "0588acd020aeb9f34c7ce3a5dafc87ef8358b0e30f9f21d7e8010dcdef22cecc",
+    "evidence": "Second reader after sb6. Followed DrawMovieSprite from the movie's picture to the four vertices. SetTexelBiasInline sets the depth and has nothing to do with texels: said at the function, a new name is a wish. Removed a remark on placeholder names."
+  },
   "src/cg1/render2d/packedtexture.cpp": {
     "sha256": "91da758c6855b837ad2e506431235eb47a11b83c3d9723e3db4e92f88f6d2f62",
     "evidence": "Followed through CCarSlots::Set (frontend/carslots.cpp), which uses GetDataSize, Unfixup and Fixup; the comments hold. Second reader (sc6): read whole beside CCarSlots::Set, nothing to correct. Names changed since (rn4): the file (src/cg1/movie/packedtexture.cpp -> src/cg1/render2d/packedtexture.cpp), nothing else."
+  },
+  "src/cg1/render2d/rendertarget.cpp": {
+    "sha256": "fd5282bf4075b5af01228d14d4271d1039369706e0b7a94856b232303c2f1573",
+    "evidence": "Second reader after sb6. Followed both ways to make a target from CreateViewTargets 0x2ECC0 to camera, frame and rasters. A heading announced constants that no longer stood below it; it now speaks of the two at the top."
+  },
+  "src/cg1/render2d/reset2dstate.cpp": {
+    "sha256": "1661c99102f5cd836ce14087b2d6689504138abe39f0fe99c93e96cbf3be3f1c",
+    "evidence": "Second reader after sb6. One function that queues the default of every stage and render state, all by name; found its use, the jump at 0x3D48C. Nothing changed."
+  },
+  "src/cg1/render2d/sprites.cpp": {
+    "sha256": "2f970ad9fa4b6a75f1456b8b8d5310e2c38611392a76adbb4c4fbc74ff644ebc",
+    "evidence": "Read whole, after sb6 and rvy. Followed a text from measuring and line break to both sets of draw functions, and the grid from its cells to their callbacks. Explained set A and set B at the top. Corrected: the draw callback named at 0x1C3A80, 'glyph width scale', 'anchored-rect sprite', the unit of a shadow, and which letter a broken line's width still counts."
+  },
+  "src/cg1/render2d/spriteview.cpp": {
+    "sha256": "69204a31aa54f66670c6605d95292dbf5527e172421fe7f9f113005824e1c32a",
+    "evidence": "Second reader after sb6. Followed the block of memory from InitSpriteView into layers, sprites and nodes, then Render and Reset. The comment now says that a sprite has 0x40 bytes and takes 0x50, and that all layers share one pool."
   },
   "src/cg1/render2d/state2d.cpp": {
     "sha256": "61f1211577d30364dcd2084e2f19d7b56c49903518a761ae037d48152b1e97a7",
@@ -2059,9 +2315,53 @@
     "sha256": "0ddfd4fbd2b33c1033d9fa2f4c18d8579d4aae5cb033de268753c896d7624e7c",
     "evidence": "The outline of a track followed from satnav.cpp through Init, UpdateUiList and the splitting; the two matrices in audio/memstream.cpp are a de Casteljau split at one half. Two comments added. Second reader (sc6): the matrices (memstream.cpp 87-93) were multiplied out: they are that split."
   },
+  "src/cg1/render2d/viewcamera.cpp": {
+    "sha256": "a36596bed1d6caf0ff81090aefd51907bef17b4ee7a043845b9a38734693a4b5",
+    "evidence": "Second reader after sb6. Followed Update from the target's place and field of view to RenderWare's frame and view window, and the matrix for textures. The flagged short names are the scales and offsets of x and y in that matrix, which must stay as they are for the bytes. Nothing changed."
+  },
+  "src/cg1/render2d/viewfrustum.cpp": {
+    "sha256": "7b52ca2664cbd0b727d0952b9c384521e8ccda9d03bd072df9bda9b626478faa",
+    "evidence": "Second reader after sb6. Compared the order of the planes with viewfrustum.h and the caller at 0x4080A; removed 'not movie code', a remark on a folder where the file no longer is."
+  },
+  "src/cg1/render2d/wrapline.cpp": {
+    "sha256": "016122d3533fcf35d4e0a31f55ca62455e370e64f2843fc7f14ea2f7c61ef6c3",
+    "evidence": "Second reader after sb6. Constants only; compared the value at 0x3A7AA0 with the original; its function 0x1C1060 is FeWrapLine in sprites.cpp, as said."
+  },
+  "src/cg1/string/unicode.cpp": {
+    "sha256": "fc7e6148eadf17c710cfc3c304e117c1969fb2b6cc26d8a31d7232b5bd438f9e",
+    "evidence": "Second reader after sb6. Went through one, two and three byte characters in both directions; the flagged cases are the bytes to write or still to read, which fall through from the longest. The missing terminator is in original-bugs.md. Nothing changed."
+  },
+  "src/cg1/string/utf8checked.cpp": {
+    "sha256": "7c8f8704cb95edd8985b419e8f413da1058d42946bbe5109187a0caf1f2efb05",
+    "evidence": "Second reader after sb6. Constants only; compared the start-up function 0x2CBEB0 with the original; its function stands in unicode.cpp."
+  },
+  "src/cg1/string/utf8tounicode.cpp": {
+    "sha256": "416751f52ec259ae3bb5b4af39b37c01db9f4383b73e7413e307c43f46901438",
+    "evidence": "Second reader after sb6. Compared the values from 0x3F7B00 on with the original and followed g_is60Hz to game/gameobj.cpp, which clears it on a 50 Hz console: now said. The flagged g_3F7B10 has no reader in the game."
+  },
+  "src/cg1/string/wstrappend.cpp": {
+    "sha256": "3dd00331a322a7da32dcf644fa251b050c52abca33dd55247a99a28151db7fdf",
+    "evidence": "Second reader after sb6. Constants only; compared the addresses of the start-up function and of the function it belongs to with the original."
+  },
+  "src/cg1/string/wstrcompare.cpp": {
+    "sha256": "7df77e5985581df4bb57e17cc521e5c477b1106161353bdfbbdb203f9217f276",
+    "evidence": "Second reader after sb6. Constants only; compared the addresses of the start-up function and of the function it belongs to with the original."
+  },
+  "src/cg1/string/wstrcopy.cpp": {
+    "sha256": "24800732d03e0ff894dd9042447ad593af507a6232ad92d40c95e5da7d8b895c",
+    "evidence": "Second reader after sb6. Constants only; compared the addresses of the start-up function and of the function it belongs to with the original."
+  },
   "src/cg1/string/wstring.cpp": {
     "sha256": "fa558bc02b451cfcd601083980705d46cba1e96e792381b6601bb0e2a1cfec15",
     "evidence": "Every function followed by hand with short and too long texts. Said what WStrCopy and WStrNCat return and removed a batch name. The flagged numbers are the numbers of the arguments %1 to %4."
+  },
+  "src/cg1/string/wstrnappend.cpp": {
+    "sha256": "983c398586be45bb715a73ee677b22fd17bfd41489ff0fc400550480027a1324",
+    "evidence": "Second reader after sb6. Constants only; compared the addresses of the start-up function and of the function it belongs to with the original."
+  },
+  "src/cg1/string/wstrncopy.cpp": {
+    "sha256": "51f99638fdf6b32aed4c2568cbd482bc0ba5043beeda9336ff38b58a9f162d10",
+    "evidence": "Second reader after sb6. Constants only; compared the addresses of the start-up function and of the function it belongs to with the original."
   },
   "src/cg1/timer/datetime.cpp": {
     "sha256": "ffaf0fb8a031c47ea4c7f1565563c8aa60f8ccbd2ddfae299667bb7f6673c56b",
@@ -2083,13 +2383,37 @@
     "sha256": "f3bb5967e5bd537a531ee9c7c69a4ffa1875941a8b7f1496c874a6a87388da20",
     "evidence": "A variable followed from RegisterFloat through the key, FindValue and Apply, and through ReapplyAll after the load. Added what Apply does and that FindFreeSlot does not end when the table is full. Second reader (rvm): FindFreeSlot compared with 0x1AED70 (its loop leaves only at a free entry), key and searches worked through; nothing to correct."
   },
+  "src/core/gamedata.cpp": {
+    "sha256": "3460b87435e5a249ab4fdb2a8f9362bf4b5ba1aee92e2abe577e5c5fb588c6ce",
+    "evidence": "Third reader after rv3 and rv6. Compared all values with the original; g_hudFontTextDraw is the third entry of the table at 0x3A7B80 (set B's outline text in sprites.cpp), as said. Nothing changed."
+  },
   "src/core/loadqueue.cpp": {
     "sha256": "d3d64a12ad3e1292bf2c5ee5ecd01e73e75aac72e6c53ee7965e2211172d42d6",
     "evidence": "A request followed from Load through Update to the flag, with the cases of a failed read, a cancelled first file and a full queue worked through on the code. Second reader (rvm): Load, Update and the end of Cancel compared with the disassembly and played through in a small model (build/coord/rvm_queue.py). Corrected: after a full queue the waiting files are not saved by the next Load, which only loads its own file; Load also calls Update; the array constructor helper is called by the game's own compiled code too (0x135FA to 0x1A9BDB), not only by RenderWare and the C runtime."
   },
+  "src/core/packedtable.cpp": {
+    "sha256": "3b04d15723c710412c50f22b957c6150fea566ad6953b6b6099258cec6d35040",
+    "evidence": "Second reader after sb6. One function that turns the offsets of a table into addresses; compared with CPackedTable in cg1/spheretree.h. Nothing changed."
+  },
+  "src/core/pool.cpp": {
+    "sha256": "b461c966638ebaa880da892434f36c3436fb33dd3216671e7a5a3e9a1fac49cb",
+    "evidence": "Second reader after rvn, rvx and rv14. Followed Init from InitSpriteView and InitPoolView2D, which work out memoryBytes for nothing, and RebuildFreeList from its four callers in the original; explained the mark 1 in m_prev."
+  },
+  "src/core/pooldata.cpp": {
+    "sha256": "fc3a95aafebffcf26c1d7aa461dc40e637b2555b0ff22173dd13e474f783a70e",
+    "evidence": "Second reader after sb6. Compared all values with the original and looked up the readers that the comment names (rigidbody.cpp, wreckparts.cpp, cameratuning.cpp). Nothing changed."
+  },
   "src/core/vec4.cpp": {
     "sha256": "655feb2d2dfb6f4f85eb8016b1576d7e7c1980b64734945fafe3c0864f043330",
     "evidence": "Only HEADER_INLINE lines; each compared with the declaration in maths.h, vec4.h, matrix.h or colour.h and its address there. Second reader (rvm): all 19 lines compared with the addresses and signatures in the headers again; nothing to correct."
+  },
+  "src/core/vectorconstructor.cpp": {
+    "sha256": "6e9bcf4a017d751cec2c68abe6466d02bcd51245eceb20d4368c10fca8dd7ad8",
+    "evidence": "Second reader after sb6. The compiler's helper 0x11000 that constructs an array element by element, and constants; compared with the original. Nothing changed."
+  },
+  "src/core/zerodata.cpp": {
+    "sha256": "03533d0c7ecd30111cdbdc2527b1d850c334ad3830a7a38ce1b4eaf9a0d76803",
+    "evidence": "Second reader after sb6. The head left out g_appCallback, which app/appstate.cpp sets and nothing reads, and did not say that most of the structs are not used any more; both added after a search for each name in the file."
   },
   "src/eaonline/buddyapi.cpp": {
     "sha256": "06b181bb1f004cb29049273a658b7b37eefef829351da4f82204af982ccf42a8",
@@ -3283,6 +3607,10 @@
     "sha256": "8652caa608aac3afe882cb4a8a69b2b087b25ab8409cd9d5cc93e1ca6c098aa7",
     "evidence": "One function of plain default values: compared the members with their descriptions in vehicletuning.h and the suspension defaults with CVehicleSprings::SetDefaults (vehiclestats.h), which sets the same numbers. Second reader (rvd): checked the caller, the loop over six records at the end of ResetVehicleBank 0x110280 (entitytable.cpp 237-245), and that the cfg is registered later, by AcquireTuning. Nothing to correct."
   },
+  "src/profile/headerconstants.cpp": {
+    "sha256": "d4dd4e4ff492304a80db4ec095718d8a0dbbd1dc51d2f4999e4eea71b473929e",
+    "evidence": "Third reader after sb5 and rvr. Constants only; compared the start-up function 0x258540 with the original; its function 0x1E5C0 is OtherRegionHasNewEvent in profile.cpp."
+  },
   "src/profile/profile.cpp": {
     "sha256": "227bc09ff9e97f51440657a5dfa041ac0b1281494204824ca96e7f64fc234ffa",
     "evidence": "Followed from the end of an event (frontend/loadscreen.cpp) through SetChallengeMedalPending and ApplyProfile to the awards. The percentage was worked out (237 steps), the use of the crash event groups and of LockEverything corrected. Second reader (sc6): the use of the groups holds; include/game/savegame.h still had the old false statement (a count of movies), corrected there. Every function of the file still matches."
@@ -4252,8 +4580,8 @@
     "evidence": "Looked up the tables that hold the two functions (b3world.cpp 143-154, the AI, network and local car tables) and searched for callers of slot 5: only CB3CrashAnalyser::UpdateAnalysis (race/flowrecord.cpp), which drops a car that has left the loaded track. Second reader (rvd): checked the corrected comment about m_wheelsCollided: a scan of the game's code for +0x1352 finds three stores (0x122672, 0x123FA0, 0x123FB3), all of 1, and one read, here. It holds. Names changed since (rn3): SVehicleFlags -> SStreamedBody, nothing else."
   },
   "src/vehicle/vehiclemodel.cpp": {
-    "sha256": "0d581ef2a906a5c1e23fe065b25b8d416279a4c6f3bce1b485de205af6755de2",
-    "evidence": "Read whole; compared the slots with the game's tables, the lane search with FindFreeRoadNode and the steps with loadsteps.h. Corrected the address range, one file name and OnSetActive, and removed a false note on WorldSectionAt. Second reader (sc5): read whole; compared the slots with the tables 0x3B11A0 and 0x3B11C8 again; nothing to correct. Names changed since (rn4): g_modelBlurState -> g_modelDrawVars, names of moved files, nothing else."
+    "sha256": "40636209e1bf86fef23514d1469359a8af945db777e372cc00b4caa653292c6b",
+    "evidence": "Read whole; compared the slots with the game's tables, the lane search with FindFreeRoadNode and the steps with loadsteps.h. Corrected the address range, one file name and OnSetActive, and removed a false note on WorldSectionAt. Second reader (sc5): read whole; compared the slots with the tables 0x3B11A0 and 0x3B11C8 again; nothing to correct. Names changed since (rn4): g_modelBlurState -> g_modelDrawVars, names of moved files, nothing else. Since then one comment corrected (found by ta3): the arena's flag is set by Init, not by the first request."
   },
   "src/world/b3world.cpp": {
     "sha256": "787857c4f31ed61b4d36d18de4a350fa12033cd04047f1349a7b7146835c0127",

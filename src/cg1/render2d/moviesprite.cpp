@@ -109,7 +109,8 @@ static __forceinline void Flush2DInline()
     g_2dBatchCount = 0;
 }
 
-// Set2DDepth (0x1C8650) and Set2DZTest (0x1C8690, state2d.cpp) expanded in place.
+// Set2DDepth (0x1C8650) and Set2DZTest (0x1C8690, state2d.cpp) expanded in place. In spite of its name the first has nothing
+// to do with texels: x and y are the z and w of the vertices drawn next.
 static __forceinline void SetTexelBiasInline(float x, float y)
 {
     if (g_2dBatchCount > 0)
@@ -178,7 +179,7 @@ static __forceinline CVec2 MinXYWithProductY(const CVec2 &src, float hy, float h
 #endif
 }
 
-// ---- 2D library internals (names are placeholders) ----------------------------------------
+// ---- 2D library internals -----------------------------------------------------------------
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern const int     g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
 extern int           g_2dPrim;                  // 0x004A1AD0

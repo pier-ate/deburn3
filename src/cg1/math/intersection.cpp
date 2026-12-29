@@ -32,7 +32,7 @@
 #include "camera/cameratuning.h"      // RecipExtent
 #include "core/normaliseone.h"
 
-// A kd-tree of triangle meshes (the world's collision geometry; placeholder names). A child is
+// A kd-tree of triangle meshes (the world's collision geometry, CCollMesh). A child is
 // either an inner node (KDCHILD_NODE; index = the 16-byte node holding its two children) or a leaf (index = the
 // mesh in m_leaves). A node's axis is stored in its first child.
 enum { KDCHILD_NODE = 0xFF };           // SKdChild::kind

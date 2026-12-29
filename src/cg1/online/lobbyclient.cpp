@@ -242,6 +242,7 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
         g_lobbyMsgCount++;
         return;
     }
+    // The chat callback's type (not the message of buddyclient.h).
     typedef void (*BuddyMsgT)(const char *name, const char *record, int arg);
     if (flags & 0x20000000) {
         client->m_kicked = true;
@@ -546,6 +547,8 @@ bool CLobbyClient::CheckKicked()
 
 // FUNCTION: 0x001b9c10
 // Calls the search's callback once the list of the games found holds as many as the server announced (COUNT).
+// LobbyRequestGetId is, here and in the loops below, the length of a list (LobbyListTotal of eaonline/lobbylist.h): both
+// functions return the member at +0x18 and are one in the game.
 bool CLobbyClient::DispatchListDone()
 {
     if (m_searchCount > -1) {
@@ -992,7 +995,7 @@ void CLobbyClient::LogInToServer(const char *name, const char *pass, int unused)
     m_busy = true;
     m_requestDone = false;
     strcpy(m_userName, name);
-    strncpy(m_gameName + 0x40, name, 0x20);
+    strncpy(m_gameName + 0x40, name, 0x20);     // m_loginName
     GetLobbyStatus();
 }
 void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
@@ -1087,7 +1090,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", 0x40140);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ROOM", *(int *)m_room);
     strcpy(m_gameName, params->m_name);
-    strcpy(m_gameName + 0x20, params->m_password);
+    strcpy(m_gameName + 0x20, params->m_password);      // m_gamePassword
     m_3C8 = (char)params->m_params[3];
     m_playersCb = params->m_playersCb;
     m_playersArg = params->m_playersArg;
@@ -1170,7 +1173,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", request->password);
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "USERPARAMS", text);
         strcpy(m_gameName, request->name);
-        strcpy(m_gameName + 0x20, request->password);
+        strcpy(m_gameName + 0x20, request->password);       // m_gamePassword
         m_gameId = request->gameId;
         m_playersCb = (LobbyListenerT)request->playersCallback;
         m_playersArg = (int)request->userA;
@@ -1588,6 +1591,7 @@ int CLobbyClient::GetAddressText(char *out)
 }
 
 // FUNCTION: 0x001bbb60
+// GetLobbyStatus again; the arguments are not used.
 int CLobbyClient::GetRequestStatus2(int a, int b)
 {
     return GetLobbyStatus();
@@ -1899,7 +1903,7 @@ int CLobbyClient::ChangeGame(const SLobbyCreateParams *params)
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "MINSIZE", 2);
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PARAMS", text);
     strcpy(m_gameName, params->m_name);
-    strcpy(m_gameName + 0x20, params->m_password);
+    strcpy(m_gameName + 0x20, params->m_password);      // m_gamePassword
     m_playersCb = params->m_playersCb;
     m_playersArg = params->m_playersArg;
     char *rec = g_lobbyRecord;

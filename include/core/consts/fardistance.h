@@ -1,4 +1,4 @@
-// 1000 and its reciprocal; stands behind core/consts/movetime.h.
+// 1000 and its reciprocal; nearly every file has it behind core/consts/movetime.h.
 #ifndef CORE_CONSTS_FARDISTANCE_H
 #define CORE_CONSTS_FARDISTANCE_H
 

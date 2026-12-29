@@ -1,4 +1,4 @@
-// 50 and 10 (meaning unknown; in the physics files directly behind core/consts/frametime.h).
+// 50 and 10 (meaning unknown; most files have it behind core/consts/fadelevel.h, some, mostly of the sound, behind core/consts/frametime.h).
 #ifndef CORE_CONSTS_FIFTY_H
 #define CORE_CONSTS_FIFTY_H
 

@@ -8,7 +8,7 @@
 // (g_game + 0x2D0CC), and its exit function 0x2CC1F0 is the destructor of that member.
 struct CFeStreamBuffer
 {
-    char     m_used;                    // +0x00 set by the first request
+    char     m_used;                    // +0x00 set when the buffer gets its memory, cleared by Release
     char     m_pad01[3];
     void    *m_buf;                     // +0x04 a block of its own, freed by Release
     unsigned m_base;                    // +0x08

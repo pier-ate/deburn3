@@ -55,7 +55,8 @@ void CPool::Init(int size, int align, int count, const void *init, void *memory,
 }
 
 // FUNCTION: 0x001beff0
-// Re-chains the free nodes in address order.
+// Re-chains the free nodes in address order. First every free node gets the mark m_prev = 1, which no real address has; then the
+// block is walked from its start and the marked nodes are linked, until all are found.
 void CPool::RebuildFreeList()
 {
     if (m_block == NULL || m_free == NULL)

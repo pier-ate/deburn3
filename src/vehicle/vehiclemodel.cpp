@@ -367,7 +367,7 @@ extern CFeStreamBuffer *g_memHookOwner;    // 0x004A1ED8
 // Hands out pieces of one block of memory, front to back; nothing is given back singly.
 struct SStreamArena
 {
-    char     used;                      // +0x00 set by the first request (CFeStreamBuffer's flag byte)
+    char     used;                      // +0x00 set by Init: it has its block (CFeStreamBuffer::m_used)
     char     pad01[3];
     void    *buf;                       // +0x04
     unsigned base;                      // +0x08

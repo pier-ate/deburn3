@@ -38,7 +38,7 @@ extern float        g_2dTextSlant;      // 0x00752F70 (slant factor of the glyph
 extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)
 
 extern unsigned     g_2dVSConst[8];     // 0x004A1AE0, vertex shader constants 94 and 95 of the 2D shader
-#define g_2dDepth (*(CVec2 *)&g_2dVSConst[6])       // 0x004A1AF8, z and w of all vertices, no texel bias (Set2DDepth)
+#define g_2dDepth (*(CVec2 *)&g_2dVSConst[6])       // 0x004A1AF8, z and w of all vertices (Set2DDepth); the depth on the screen is z / w
 void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
 void Set2DDepth(float x, float y);                              // 0x001C8650
 

@@ -26,9 +26,9 @@ public:
     RwFrame  *m_frame;                  // +0x5C
     RwRaster *m_raster;                 // +0x60
     RwRaster *m_zRaster;                // +0x64
-    int       m_target;                     // +0x68
-    int       m_fov;
-    float     m_viewScale;              // +0x70, 1.0
+    int       m_target;                     // +0x68 what the camera follows (CViewCamera::m_target)
+    int       m_fov;                    // +0x6C a float (CViewCamera::m_fov)
+    float     m_viewScale;              // +0x70, 1.0 (CViewCamera::m_windowScale)
     float     m_aspect;                 // +0x74, 4/3
     int       m_width;                  // +0x78
     int       m_height;                 // +0x7C

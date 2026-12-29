@@ -123,13 +123,13 @@ public:
     bool        m_keyRegistered;        // +0xC4
     bool        m_startedByInvite;               // +0xC5
     bool        m_invitePending;               // +0xC6
-    bool        m_liveC7;               // +0xC7
+    bool        m_liveC7;               // +0xC7 set and cleared with the two in front of it; no reader found
     int         m_port;                 // +0xC8
     DWORD       m_addr;                 // +0xCC host order
     SOCKET      m_socket;               // +0xD0
 
 private:
-    // The recvfrom half of ReceiveFrom, expanded there.
+    // Not defined or called: that half of ReceiveFrom is ReceiveDatagram in xnetlink.cpp.
     int  ReadDatagram(void **buf, DWORD *addr, DWORD *port);
 };
 typedef char CheckSize_CXNetLink[sizeof(CXNetLink) == 0xD4 ? 1 : -1];

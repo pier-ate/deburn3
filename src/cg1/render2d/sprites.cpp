@@ -1,5 +1,7 @@
 // The 2D library of menus and HUD: text measuring and line breaks, the tree of frames (CGt2dFrame), and the sprites
 // (rectangle, image, text, text box, grid) with their set-up functions and draw callbacks.
+// Text is drawn in one of two ways, which the names tell apart: set A draws one strip of triangles, slanted by g_2dTextSlant; set B
+// draws an upright rectangle for each letter.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "cg1/fenode.h"
@@ -55,7 +57,8 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 // space and a first letter that is already too wide, the game returns whatever stands there.
 // Skips leading spaces/newlines (stores the line start in *cursor), then walks the line measuring in font
 // units: a newline ends it; past `maxWidth` (in heights of the text, as the result) the line breaks at the last space (or, with
-// `flag` and no space yet, at the current character). *next gets where the next line starts; returns the line width.
+// `flag` and no space yet, in front of the letter that reaches over it; the width returned then still counts that letter).
+// *next gets where the next line starts; returns the line width.
 float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float maxWidth, const unsigned short **next, bool flag)
 {
     float limit = maxWidth / font->texSize.x;
@@ -530,7 +533,7 @@ void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsi
 struct CFeCaptionStyle
 {
     CVec4 colour;           // of the shadow (its alpha is scaled by the sprite's alpha squared)
-    CVec2 shadow;           // +0x10 the shadow's offset, in the units of the text's size
+    CVec2 shadow;           // +0x10 the shadow's offset, in the units in which the text's height was given
     CVec2 outline;          // +0x18 how far the four copies stand off, in the same units
 };
 // What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
@@ -778,7 +781,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);         // 0x1C2BC0
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);   // 0x1C2D90
 void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);  // 0x1C3020
 // g_2dTextDraw 0x3A7ADC, g_2dEllipsis 0x3A7B60 and g_2dTextDrawB 0x3A7B80 stand in basicsprites.cpp, celldraw.cpp and celltext.cpp, the files whose constants they lie among
-extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08
+extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08 by the lowest two bits of the box's flags: left, left, right, centred
 extern PFN_FeSpriteDraw const g_2dTextBoxDraw[] = {     // 0x003A7B18: text boxes by style (SetupTextBox)
     (PFN_FeSpriteDraw)Draw2DTextBoxA,
     (PFN_FeSpriteDraw)Draw2DTextBoxShadowA,
@@ -1093,7 +1096,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);
 // FUNCTION: 0x001c3750
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
-// ellipsis) until it fits, but one character always stays; the cell's height is the glyph width scale. buf may be null: then the
+// ellipsis) until it fits, but one character always stays; a text is HudFontTextWidth times the cell's height wide. buf may be null: then the
 // cell's own string is used unchanged. The origin is pos + limit * cell pivot.
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
 {
@@ -1155,8 +1158,8 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 
 // FUNCTION: 0x001c3a80
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
-// width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
-// ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
+// width limit->x (set A: draw callbacks 0x1C2080 / 0x1C23E0): the cell's string is copied into buf and cut back (with an
+// ellipsis) until it fits; a text is HudFontTextWidth times the cell's height wide. buf may be null: then the cell's own
 // string is used unchanged. The origin is pos + limit * cell pivot.
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
 {
@@ -1480,7 +1483,7 @@ struct SFeMeasureCell
     void (*measure)(CVec2 *out, int arg, int cellArg);     // +0x04 (cdecl)
     int   cellArg;                                         // +0x08
 };
-// The grid of an anchored-rect sprite (CFeSpriteDef +0x30): a CFeGrid whose cells have the measure callback with its type.
+// The grid of a grid sprite (CFeSpriteDef +0x30): a CFeGrid whose cells have the measure callback with its type.
 struct SFeMeasureGrid
 {
     float             maxW, maxH;                          // +0x00 (maxW -1 = neither is looked at)

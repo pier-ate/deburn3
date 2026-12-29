@@ -1,4 +1,4 @@
-// The planes of a camera's view frustum in the order the culling tests want them (not movie code).
+// The planes of a camera's view frustum in the order the culling tests want them.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"

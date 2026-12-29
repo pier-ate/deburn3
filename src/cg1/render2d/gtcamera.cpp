@@ -1,5 +1,5 @@
 // CGtCamera (vtable 0x3A9AEC), a camera with its list of behaviours, which it starts, updates and stops together; used by the
-// car viewer and by the front end's 3D view of a car.
+// car viewer and by the front end's 3D view of a car. The race's cameras are of this class too, but without a list (cg1/gtcamera.h).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

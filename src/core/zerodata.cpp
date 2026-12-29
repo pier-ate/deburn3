@@ -1,5 +1,6 @@
-// Buffers of the 2D drawing that are zero at the start. Data only, and no game header: the structs have the names and sizes of
-// those in the files named beside them; their members do not matter here.
+// Buffers of the 2D drawing that are zero at the start, and g_appCallback, which app/appstate.cpp sets to DebugReadout and nothing
+// reads. Data only, and no game header: the structs have the names and sizes of those in the files named beside them; their members
+// do not matter here. Only CTexture, S2dScratch and C2DVertex are used below; the others belonged to data that has moved to its own files.
 #include "core/startvalue.h"
 
 typedef unsigned __int64 CgsID;

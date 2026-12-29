@@ -1,4 +1,6 @@
 // EA buddy client: buddy requests, messages and the roster sort. See include/cg1/buddyclient.h; its creation and login are in lobbyclient.cpp.
+// The `event` of a callback is the number that BuddyApiEventCode (src/eaonline/buddyapi.cpp) makes of the reply's tag: 2 'addu' (a user
+// was put on a list), 3 'delu' (taken off), 6 'user' (looked up), 7 'send' (a message was sent). 4 is tested below, but no tag gives it.
 #include <stdio.h>
 #include <string.h>
 #include "cg1/buddyclient.h"
