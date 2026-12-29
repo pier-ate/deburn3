@@ -267,6 +267,7 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0xF31E0 | Menus | The globe is drawn with 65 strips on 64 columns; the last has no width, and its lowest row reads behind the table (DrawGlobe) | Nothing | 2 |
 | 0x62DE0 | Menus | When a slot gets the car it already has, its new colour is not stored | The car's icon in the standings of a Grand Prix, a Crash Party or online games can still have the colour of an earlier event | 2 |
 | 0x8B440 | Menus, online | The row of a team's name is worked out only for 1 to 5 players; for 0 or 6 a loop's last value is used | Nothing: that name lands below the last line. With six in one team its name would be missing, but the lobby starts no game without both teams | 2 |
+| 0xB6BB0 | Crash results, two players | The number of player 2's icon is made from player 1's bonus (0xB6BD2 takes ESI again, not EBX; FeTallyAwardRows) | The number that rises from player 2's icon is player 1's, or none when that player has no bonus | 2 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
