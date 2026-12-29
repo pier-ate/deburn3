@@ -7,7 +7,7 @@
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "own_pads",
+ "link": "own",
  "parts": {
   "C runtime": {
    "libdone": 41421
@@ -21,8 +21,8 @@
   },
   "Game data": {
    "copied": 128810,
-   "done": 466328,
-   "other": 64
+   "done": 466340,
+   "other": 52
   },
   "Graphics libraries": {
    "libdone": 77584
@@ -63,15 +63,15 @@
    "todo": 140
   }
  },
- "placed_by_tool": 434160,
+ "placed_by_tool": 434172,
  "redirected_operands": 46,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
   "copied": 271291,
-  "done": 3121262,
+  "done": 3121274,
   "libdone": 875494,
-  "other": 40793,
+  "other": 40781,
   "todo": 152,
   "wrong": 0
  }

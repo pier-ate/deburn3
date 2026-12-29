@@ -49,9 +49,9 @@ for which no matching version is available), and our build tool, not the linker,
 | No fields named by offset | 1,067 of 1,281 (83.2%) |
 | No memory read through a cast and a number | 1,274 of 1,281 (99.4%) |
 | No bare number for a state, a `case` or a text | 1,210 of 1,281 (94.4%) |
-| No function with five or more names of one letter | 1,233 of 1,281 (96.2%) |
+| No function with five or more names of one letter | 1,278 of 1,281 (99.7%) |
 | No matching diary in the comments | 1,277 of 1,281 (99.6%) |
-| **All of them** | **976 of 1,281 (76.1%)** |
+| **All of them** | **998 of 1,281 (77.9%)** |
 | **Read in full, with a recorded review** | **1,281 of 1,281 (100.0%)** |
 <!-- /quality -->
 
