@@ -22,13 +22,14 @@ struct CTrafficRoute
     char          m_pad00[0x28];
     float         m_lateral;            // +0x28 how far it has moved over from its place on the lane (dodging), positive: to the right
     float         m_speed;              // +0x2C
-    float         m_pathParam;                 // +0x30 path parameter
+    float         m_pathParam;                 // +0x30 path parameter: the number of the path's point it has passed, plus the share of the
+                                               //       way to the next one. It counts points, not metres
     char          m_pad34[0x40 - 0x34];
     unsigned char m_owner;              // +0x40 the vehicle that has turned off in front of it and that it gives way to, 0xFF = none
     unsigned char m_path;               // +0x41
     char          m_pad42[0x45 - 0x42];
     unsigned char m_carFollowing;                 // +0x45 the car that FOLLOWS on the lane, 0xFF = none
-    unsigned char m_state;              // +0x46
+    unsigned char m_state;              // +0x46 TRAFFICCAR_DRIVING .. (CTrafficCar::mode)
     char          m_pad47;
     unsigned char m_lanesToExit;         // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
     unsigned char m_index;                 // +0x49 index of this car (g_trafficFrames)
@@ -73,8 +74,8 @@ struct __declspec(align(16)) CTrafficRacer
     CVec4         velocity;             // +0x40 of its car
     CVec4         rangePos;             // +0x50 the position that decides which traffic is in range of the racer
     char          m_pad60[0x68 - 0x60];
-    unsigned char active;               // +0x68
-    unsigned char hornOn;                 // +0x69
+    unsigned char active;               // +0x68 a player on this console; only near these does the traffic really drive
+    unsigned char hornOn;                 // +0x69 only ever set for such a player
     char          m_pad6A[0x70 - 0x6A];
 };
 
@@ -168,7 +169,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_leaveParam;               // +0x160 the point (path parameter) of its own lane at which it leaves for m_link
     float          m_nextScan;          // +0x164 g_worldTime of the next racer scan
     float          m_mass;              // +0x168 kg (CVehicleSprings::mass of its model)
-    int            m_slot;               // +0x16C
+    int            m_slot;               // +0x16C its CEntitySlot in the entity table (vehicle/entitytable.h), as a number
     signed char    m_hornRacer;         // +0x170 racer honked at, -1 = none
     unsigned char  m_payload;           // +0x171 which of the model's loads it carries (SCarPartModel::payloads)
     unsigned char  m_hornState;         // +0x172 0 idle, 1 done, 2 honking
@@ -180,12 +181,12 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_hornCycle;         // +0x178
     unsigned char  m_hornStep;          // +0x179
     unsigned char  m_placeFlags;               // +0x17A flags (1: removed / needs placing, 2: the camera is inside it)
-    unsigned char  m_racersInRange;               // +0x17B one bit per racer within 250 m; no reader found
+    unsigned char  m_racersInRange;               // +0x17B one bit per player within 250 m; no reader found
 
     void Reset();                       // 0x1A8C90 (this=EDX)
     void TryLink();                     // 0x1A8E80 (this=EAX)
     void UpdateLink();                  // 0x1A8EE0 (this=EAX)
-    void EnterLink(CTrafficPath *link, float dist);   // 0x1A9040 (this=ECX, link=EAX)
+    void EnterLink(CTrafficPath *link, float linkParam);   // 0x1A9040 (this=ECX, link=EAX)
     void DoTrafficBehaviour(CTrafficRacer *racers, int count);         // 0x1A9170 (this=EAX)
     bool ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist);    // 0x1A9360 (this=ECX)
     bool ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist);   // 0x1A9600 (this=ESI, dist=XMM0)

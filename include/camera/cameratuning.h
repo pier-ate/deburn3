@@ -246,12 +246,12 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
 struct CChaseState
 {
     char  pad00[0x54];
-    float m_yawOffset;                 // +0x54 yaw offset (degrees)
-    float m_sideSign;                 // +0x58 side sign
-    float m_angularSpeed;                 // +0x5C
-    float m_height;                 // +0x60
-    float m_radius;                 // +0x64
-    float m_lookHeight;                 // +0x68
+    float m_yawOffset;                 // +0x54 where on the circle it starts, degrees (180 = behind the car)
+    float m_sideSign;                 // +0x58 the sense of the turn: 1 or -1
+    float m_angularSpeed;                 // +0x5C degrees per second
+    float m_height;                 // +0x60 above the car
+    float m_radius;                 // +0x64 of the circle
+    float m_lookHeight;                 // +0x68 of the point looked at, above the car
     int   m_racerSlot;                 // +0x6C racer slot
     char  pad70[4];
     bool  m_74;                 // +0x74 no reader found

@@ -1,5 +1,5 @@
-// The camera that circles round a car, used after a takedown among others (vtable 0x3A94FC, installed by 0x15900 at +0x2F0 of the
-// player flow).
+// The camera that circles round a car, used after a takedown by race/incamerastate.cpp (vtable 0x3A94FC, installed by 0x15900 at
+// +0x2F0 of the player flow).
 #ifndef CAMERA_ORBITCAMERA_H
 #define CAMERA_ORBITCAMERA_H
 
@@ -11,7 +11,7 @@
 class CB3BehaviourRotate : public CCameraBase
 {
 public:
-    virtual bool Prepare(CCamOut *out);                     // 0x15F0A0 Enter: the first pose, straight along the car's lane from it (m_angle is not used yet)
+    virtual bool Prepare(CCamOut *out);                     // 0x15F0A0 Enter: the first pose, in front of the car along its lane (m_angle is not used yet)
     virtual void Release(int) {}                            // 0x249B0
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x15F270
 
@@ -25,7 +25,7 @@ public:
     float   m_radius;           // +0x64 orbit radius
     float   m_lookHeight;       // +0x68 of the point looked at
     int     m_slot;             // +0x6C racer slot
-    int     m_stream;           // +0x70 world stream for the ground snap
+    int     m_stream;           // +0x70 the part of the world in which the ground is looked for
 
     CMatrix &Mat() { return *(CMatrix *)m_matRaw; }
 };

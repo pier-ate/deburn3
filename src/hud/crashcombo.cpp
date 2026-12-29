@@ -295,7 +295,7 @@ void CB3HUDCrashCombo::Update(float dt)
 }
 
 // FUNCTION: 0x0004ef50
-// Slides the bar sprite in from below and fades the root sprite's alpha.
+// Slides the panel in from below and fades panel and text together (the root's alpha).
 void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))

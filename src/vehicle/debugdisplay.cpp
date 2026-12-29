@@ -15,6 +15,7 @@
 #include "core/random.h"
 #include "core/colour.h"
 #include "fx/fxtypes.h"
+#include "gamemodes/carparts.h"         // EPartState
 
 // Contacts: g_fxContacts (0x00731FC4, the +4 view of g_fxContactTable 0x00731FC0) and g_fxContactCount
 // (0x00734FA0), both from fx/fxtypes.h.
@@ -72,15 +73,14 @@ void CEntityTable::ResetRacerSlot(int index)
     }
     for (i = 0; i < racer->model->parts->count; i++) {
         unsigned char *p = (unsigned char *)&racer->partState->state[i];
-        if (*p == 3)
-            *p = 4;
+        if (*p == PART_FLYING)
+            *p = PART_GONE;
     }
 }
 
-
-
 // FUNCTION: 0x00116080
-// Turns nearly every debug display flag off and sets the default sizes.
+// Turns the debug display off and sets its defaults, once at boot. The two flags set to true (b12, b13) are no display: they
+// choose how loose parts and props collide (debugdisplay.h).
 void ResetDebugDisplay(CDebugDisplay *d)
 {
     d->f18 = 1.5f;
@@ -251,9 +251,6 @@ static __forceinline void SetColourOutOfLine(CRGBA &dst, const CVec4 &col) { dst
 // The callbacks' working copy of a triangle's corners. Must be one struct, not three locals.
 struct STri3 { CVec4 a, b, c; };
 #undef V
-#undef V
-#undef V
-#undef V
 
 // The surface of a triangle of the track.
 struct SDebugSurf
@@ -265,6 +262,8 @@ struct SDebugSurf
 // WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's trackColourMode): queues a
 // triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
+// The surface types are those of g_surfaceNames (vehicle/entitytable.cpp). Mode 1 leaves out what only the camera hits (0x22) and
+// the shadows (0x23); modes 2 and 3 also what only driven cars hit (0x24) and the event's chevrons (0x20).
 // FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
 // `type` must be read before `flags`, and the line's two scales must be two floats in their own blocks.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
@@ -299,6 +298,7 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
             goto queue;                 // must stay a jump: mode 3 has its colour, the switch must not touch it
         }
     }
+    // Grey: the road; brown: off the road; light blue: walls; green: chevrons; dark blue: only for driven cars; black: the rest.
     switch (type) {
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11:
         colour.r = 0.25f;

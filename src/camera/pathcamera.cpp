@@ -1,5 +1,6 @@
-// A camera that flies along a path (vtable 0x3A93BC) and looks at a point a little further along it. The points come from the
-// replay camera's data; without m_fixed the speed follows the number of cars ahead.
+// The camera that flies along a path over the wrecks after a crash event (vtable 0x3A93BC) and looks at a point a little further
+// along it. The points come from Data\After.kfs (race/playerflow.cpp loads it); without m_fixed the more wrecks lie ahead, the
+// slower it flies.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,16 +36,17 @@ extern int g_cameraBuffer;          // 0x0047A134
 struct CFlowPathV; struct CFlowRecordV;    // crashcamera.cpp's views of the path and the record
 void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec, float *lo, float *hi);   // 0x165140 (crashcamera.cpp)
 
-// A replay-camera record: key points (x, y, z + a flag word at +0x10, stride 0x20) at +0x994, or a
-// plain list of CVec4 points at +0x10 with the count at +0.
+// The points of the flight lie twice in the camera data (CRaceCamData): as the clip came from the file (keys of 0x20 bytes at
+// +0x994, that is m_afterClip + 0x14), and as a plain list at its beginning. PrepareCameraBuffer 0x167220 makes the list from the
+// clip and then clears the clip.
 struct SReplayCamKey
 {
     float x, y, z;
     float w;
-    unsigned int flags;
+    unsigned int flags;                 // the top bit is set in every key; the first one without it ends the list
     char pad[0x20 - 0x14];
 };
-// The loaded camera move of the event as its path is built from it: the plain list of points.
+// The plain list of points.
 struct SReplayCamData
 {
     int   count;
@@ -54,7 +56,8 @@ struct SReplayCamData
 
 // FUNCTION: 0x00159750
 // Enter: builds the path from the points, finds the part of it with cars on it (from 40 m before the first to 16 m behind the
-// last; m_fixed takes the whole path) and works out the first pose.
+// last; m_fixed takes the whole path) and works out the first pose. (With m_fixed the points are read from the clip, which
+// PrepareCameraBuffer has cleared by then, so such a path would be empty (sic); m_fixed seems never to be set in play.)
 bool CB3BehaviourAftermath::Prepare(CCamOut *out)
 {
     ((CVec4 *)&m_pad0C[4])->v = _mm_setzero_ps();
@@ -174,7 +177,7 @@ void CB3BehaviourAftermath::Update(CCamOut *out, float dt)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 const char *g_challengeDataPaths[5] = { "/ProgData", "/Champ", "/Series", "/Chall", "/Stage" }; // 0x003F70F0 (nothing reads them)
-float g_camScanSpeed0 = 30.0f;                           // 0x003F7104
-float g_camScanSpeedMid = 12.0f;                         // 0x003F7108
-float g_camScanSpeedHigh = 7.5f;                         // 0x003F710C
+float g_camScanSpeed0 = 30.0f;                           // 0x003F7104 m/s with no wreck in the next 40 m
+float g_camScanSpeedMid = 12.0f;                         // 0x003F7108 with 1 to 7
+float g_camScanSpeedHigh = 7.5f;                         // 0x003F710C with more
 // ==== end of data ====

@@ -40,7 +40,8 @@ struct CDebugHullEntry
     char           pad45[0x70 - 0x45];
 };
 
-// Which overlays are on, and what they have collected to draw this frame.
+// Which overlays are on, and what they have collected to draw this frame. For the members without a name no reader was found,
+// except for b12 and b13.
 struct CDebugDisplay
 {
     bool            enabled;            // +0x00
@@ -61,8 +62,8 @@ struct CDebugDisplay
     bool            b0F;                // +0x0F
     bool            showHulls;          // +0x10 -> 0x1170B0
     bool            b11;                // +0x11
-    bool            b12;                // +0x12 (reset to true)
-    bool            b13;                // +0x13 (reset to true)
+    bool            b12;                // +0x12 always true: loose parts and props hit the world as boxes (BodyContactStep)
+    bool            b13;                // +0x13 always true: ... and each other as boxes, not hulls (entitytable.cpp)
     int             trackColourMode;                // +0x14 how StreamDebugCallbackLines colours the track, and what it leaves out (0..3)
     float           f18;                // +0x18 (reset to 1.5)
     float           f1C;                // +0x1C (reset to 0.3)

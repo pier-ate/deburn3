@@ -7,8 +7,8 @@ struct CNetSession;
 // The multiplier pickups a player took in a crash (CBreakerState::m_multiplierPickups).
 enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
 
-// The Crash Breaker state object at 0x739C60 (also declared opaque in hud/crashbreakerwidget.h).
-// The arrays go by local player (0, 1) or by tracked car (0..0x41).
+// The count of a crash event, at 0x739C60: the same object as CB3CrashScore (fx/breakerstate.h).
+// The arrays go by player (0, 1) or by car (0..0x41).
 struct CBreakerState
 {
     int            m_pad00, m_04, m_08;     // never used
@@ -26,7 +26,7 @@ struct CBreakerState
     unsigned char  m_numCars;               // +0x4AF
     bool           m_hit[0x42];             // +0x4B0
     unsigned char  m_numCashBonuses[2];     // +0x4F2 per player
-    unsigned char  m_breakerGiven[2];       // +0x4F4 per player: CrashBreakerVehiclesRemaining has nothing left to count
+    unsigned char  m_breakerGiven[2];       // +0x4F4 per player: CrashBreakerVehiclesRemaining has nothing left to count (no place that sets it was found)
     unsigned char  m_breakerUsed[2];        // +0x4F6 per player
     bool           m_battleScoring;         // +0x4F8 the rules of the game mode (CB3CrashScore::Prepare)
     bool           m_crashBattle;           // +0x4F9
@@ -178,7 +178,7 @@ struct SFxCar                                   // the car an effects object fol
     char    pad20f[0x215 - 0x20f];
     signed char m_driverKind;       // +0x215 DRIVERKIND_
     char    pad216[0x218 - 0x216];
-    signed char m_slot;             // +0x218
+    signed char m_slot;             // +0x218 the racer; of a wreck the one that crashed it (CCarFields::m_racerIndex)
     char    pad219[0xcc4 - 0x219];
     struct SCarDamage *m_damage;    // +0xCC4 (physics/cardamage.h)
     char    padcc8[0x13f4 - 0xcc8];
@@ -255,7 +255,7 @@ struct SFxObj
     SFxCar     *m_items[0x40];      // +0x230 the cars hit
     int         m_itemCount;        // +0x330
     int         m_itemsLeft;        // +0x334 of them without a record
-    // Cars with the same slot number (UpdateComboCollidingPairs)
+    // The wrecks of this crash: those whose m_slot is the racer's (UpdateComboCollidingPairs)
     int         m_slotAll;          // +0x338
     int         m_slotBuses;        // +0x33C traffic of kind 5
     int         m_slotCars;        // +0x340 traffic of kind 1 and racers' cars

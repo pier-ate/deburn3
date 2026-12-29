@@ -10,7 +10,7 @@
 #include "camera/tracktables.h"
 
 // The file's own constants, in the game's order: twenty of each, for the signature takedowns
-// (two per place). No function of this file reads them; the readers are in the front end.
+// (two per place). No function of this file reads them; the readers are in the front end and in hud/letterbox.cpp.
 extern const signed char g_signatureTracks[20] = {         // 0x0039E960 track of each, as g_headlineTracks; no reader found
     4, 4, 2, 2, 0, 0, 12, 12, 14, 14, 16, 16, 18, 18, 28, 28, 30, 30, 32, 32,
 };
@@ -50,7 +50,7 @@ int GetTrackNameId(int index)
     if (index > -1)
         *result = g_trackNameIds[index];
     else
-        *result = 0x4EA;
+        *result = 0x4EA;                // "UNKNOWN TRACK" (TEXT_UNKNOWN_TRACK_CAPITALS)
     return id;
 }
 

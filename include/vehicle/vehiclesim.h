@@ -51,16 +51,17 @@ struct CVehicle : public CCarEntity
     void NoHitsWhenRetired();
     // 0x00118E30 (this=ECX, two stack arguments, ret 8; virtual): saves the damage state, then StartCrashing (0x11FC60).
     void StartCrashingPlayer(int crasher, int crashInfo);
-    // 0x0011A470 (this=ECX; virtual).
+    // 0x0011A470 (this=ECX; virtual slot 1 of the loose props): the prop's body is free again.
     void FreeProp();
-    // 0x00104C70 (this=ECX; virtual).
+    // 0x00104C70 (this=ECX; virtual slot 1 of the cars): gives the tuning record back to the bank.
     void ReleaseTuning();
-    // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of the loose props, vehicle/propphysics.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
+    // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of the loose props, vehicle/propphysics.cpp): air drag, then the
+    // step of the rigid body (0x109560); the w parts of the matrix rows are kept. dtBits = the frame time, as its bits.
     void UpdateProp(int dtBits);
     // (0x00109560 is CVehicleBaseView::Integrate, below.)
-    // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
+    // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, and each wheel's spin to match it.
     void SetVelocityRatios(const CVec4 &v);
-    // 0x0011FC10 (this=EAX).
+    // 0x0011FC10 (this=EAX): after the car has been moved: finds the ground around it again and lets the wheels settle.
     void Refresh();
     // 0x00117730 (this=EAX): sets up a local player's car: ConstructVehiclePhysics, then the fields of its own.
     void SetUpLocalCar();
@@ -80,7 +81,8 @@ struct CVehicle : public CCarEntity
     void CopyDriveState();
     // 0x001204C0 (this=EAX, forwardSpeed=XMM0; holds an aligned frame): the car straight ahead at that speed, its wheels and gear too.
     void SetForwardSpeed(float forwardSpeed);
-    // 0x00109BB0 (this=EAX; holds an aligned frame): the tensor from the box half-sizes (+0x1D0/+0x1E0, mass +0x1F0), via SetInertia.
+    // 0x00109BB0 (this=EAX; holds an aligned frame): the inverse inertia of a crashed car, from its box
+    // (+0x1D0 / +0x1E0) and mass (+0x1F0), via SetInertia.
     void SetRealisticMomentsOfInertia();
 
     void DoPhysicalEffects(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to m_force
@@ -95,11 +97,12 @@ struct CVehicle : public CCarEntity
     void CrashStep(float dt);               // 0x00123000 (this=ECX, dt on the stack, ret 4; slot 0 of CB3VehiclePhysics): wreck step
     void SuspensionStep(float dt);          // UpdateSuspension's body (forceinline, src/vehicle/playercarphysics.cpp)
     void StartCrashing(int crasher, int crashInfo);   // 0x0011FC60 (this=ECX, ret 8)
-    // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
+    // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): ties the car to its racer and clears the player's own state.
     bool InitRacerSlot(void *racer);
     bool InitRacerSlotBase(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
 
-    // 0x0011A490 (this=ECX; virtual slot 4 of the loose props): re-collects the contact triangles when the car left its anchor radius.
+    // 0x0011A490 (this=ECX; virtual slot 4 of the loose props): contacts of the prop with the world; gathers the
+    // triangles near it again when it has left the sphere for which they were gathered.
     void CollidePropWithWorld();
     void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp): see CVehicleBaseView
     // 0x00117F90 (this=ECX; virtual slot 9 of the local player's car): pad -> controls, packed input; then the 0x11ECF0 all cars share.
@@ -135,7 +138,7 @@ public:
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src/world/entitymgr.cpp
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
-// 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.
+// 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker, and cuts the block at the next "%{".
 char *SkipBlockHeader(char *text);
 
 // 0x001176F0 (session=ESI): has every connected player told, five times over, that this player's wreck exploded.
@@ -174,7 +177,7 @@ void ConstructVehiclePhysics(CVehicle *car);
 // 0x00125E20 (car=ESI, caller-pop; traffic/wreckparts.cpp): the wheels of a wreck that still steers.
 void UpdateCrashSteering(CVehicle *car);
 
-// 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record for the car's racer.
+// 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record of the car's model.
 CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car);
 // 0x00132D10 (record=EAX, car=EBX) and 0x00134710 (car=EAX, record=ECX): callees of AcquireTuning.
 void RegisterTuning(CVehicleTuning *record, CVehicle *car);

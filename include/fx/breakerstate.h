@@ -1,5 +1,5 @@
-// The Crash Breaker object in the world (g_world + 0x12B260 = 0x739C60, table 0x003B122C): which cars each racer hit in a crash and how
-// near the racer is to a Crash Breaker.
+// The count of a crash event (g_world + 0x12B260 = 0x739C60, table 0x003B122C): the wrecks, what each is worth and how they are shared
+// out between two players, the pickups taken, and what is known about the Crash Breaker.
 #ifndef FX_BREAKERSTATE_H
 #define FX_BREAKERSTATE_H
 

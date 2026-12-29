@@ -50,13 +50,14 @@ inline CVec2 GetLayoutPoint(int layout, int index)
 }
 
 // 0x001587E0 (layout=ECX, return slot=EAX, index on the stack): the same as an ordinary function, called by 0xE0080 and 0xE1F10.
-// It does not read `vehicle`.
-CVec2 GetLayoutPointAt(int layout, int index, bool vehicle);
+// It does not read `crashJunction`.
+CVec2 GetLayoutPointAt(int layout, int index, bool crashJunction);
 
 // 0x001588A0 (layout=ECX, index=EDX, return slot=EAX): GetLayoutBoxEnd below as an ordinary function, called by 0xE12D0.
 CVec2 GetLayoutBoxEndAt(int layout, int index);
 
-// GetLayoutBoxPos below as an ordinary function (layout=ECX, return slot=EAX, index on the stack), called by 0xDB4E0.
+// GetLayoutBoxPos below as an ordinary function (layout=ECX, return slot=EAX, index on the stack), called by 0xDAED0 and
+// 0xDB4E0.
 CVec2 GetLayoutBoxPosAt(int layout, int index);     // 0x00158840
 
 // The top left corner of a box (expanded in 0xE0CA0 and 0xE1300).

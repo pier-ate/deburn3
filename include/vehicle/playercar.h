@@ -86,7 +86,7 @@ public:
         m_pushOut.v = _mm_setzero_ps();
     }
 
-    void UpdateNetworkCar(int arg);          // the body of CNetworkCarSlots::Update (networkcarphysics.cpp, inline)
+    void UpdateNetworkCar(int dtBits);       // dtBits: the frame time, a float passed as an int, here and below. The body of CNetworkCarSlots::Update (networkcarphysics.cpp, inline)
     void UpdateDetailLevel();                 // 0x105BD0 (this=ESI)
     // 0x11BE50 is CCarSlot9Base::StepPhysics (below): the car base's own slot 0.
     void Brake(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
@@ -96,8 +96,8 @@ public:
     // 0x11F890: defined as CVehicle::ResetOnTrack (src/vehicle/playercarphysics.cpp).
     bool ResetOnTrack(bool a, int b) { return ((CVehicle *)this)->ResetOnTrack(a, b); }
     void AdvanceSteps(int dtBits, int steps);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarphysics.cpp)
-    // 0x10F200 (stdcall, car/arg/out on the stack): prepares the steps towards the received place, run on by its age.
-    static bool __stdcall PredictCorrection(CPlayerCar *car, int arg, CMatrix *out);
+    // 0x10F200 (stdcall, all on the stack): prepares the steps towards the received place, run on by its age.
+    static bool __stdcall PredictCorrection(CPlayerCar *car, int dtBits, CMatrix *out);
     // 0x1204C0 (this=EAX, speed=XMM0; holds an aligned frame): defined as CVehicle::SetForwardSpeed (playercarphysics.cpp).
     void SetForwardSpeed(float speed) { ((CVehicle *)this)->SetForwardSpeed(speed); }
     void EnterFullPhysics();                 // 0x106290 (this=EAX): comes near a player: placed on the road, full physics
@@ -128,7 +128,7 @@ class CCarSlot9Base : public CPlayerCar
 public:
     virtual void GetDrivingControls();               // 0x11ECF0 (src/vehicle/playercarphysics.cpp): the drive-force step
     // Slot 0: called by 0x104A90, 0x117870 and at 0x10F65D.
-    virtual void StepPhysics(int arg);  // 0x11BE50 (src/vehicle/playercarphysics.cpp)
+    virtual void StepPhysics(int dtBits);  // 0x11BE50 (src/vehicle/playercarphysics.cpp)
     // Slot 6: called by 0x1049A0 and 0x10EDF0; returns true.
     virtual bool PrepareCar(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarphysics.cpp)
 };

@@ -80,7 +80,8 @@ extern CVec4F g_partProbeT[7];          // 0x0040B050
 #include "core/vec4init.h"
 extern CVec4F g_partProbeTZero;         // 0x004A38F0
 struct SPartMeshVerts { char pad00[8]; const CVec4 *verts; };   // SPartMesh +0x08 is the vertex array
-// 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): the height of the mesh at the four corners of the car, at least 0.05.
+// 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): the height of the mesh at the four corners of the car, at least 0.05;
+// (sic) all four get the height at the first corner.
 // Must take (mesh, probe, out) in this order.
 void PartProbeExtents(const SPartMesh *mesh, SCarPartFx *probe, float *out);
 // 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest point of the mesh's

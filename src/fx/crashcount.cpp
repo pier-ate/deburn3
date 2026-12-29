@@ -168,7 +168,8 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
     state->m_numCars++;
 }
 
-// `player`'s car has crashed `car` (0: the car itself): it counts from now on, with a share of at least 0.1 for that player.
+// `player`'s car has crashed `car` (0: the racer whose crash the wreck belongs to, CCarFields::m_racerIndex): it counts from now
+// on, with a share of at least 0.1 for that player.
 // FUNCTION: 0x0017dab0
 void BreakerHit(char *player, char *car, CBreakerState *state)
 {

@@ -729,7 +729,7 @@ void CB3HUD::SetState(int newState)
 }
 
 // FUNCTION: 0x00053de0
-// Adds the widget to a player's HUD and reserves its share of pools, sprites and texts.
+// Adds the widget to a player's HUD and reserves its share of pools, sprites and nodes (`nTexts`, CGt2dFrame).
 void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
 {
     CB3HUD *p = &owner->players[player];

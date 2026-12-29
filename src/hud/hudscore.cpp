@@ -300,7 +300,7 @@ static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float
 // A distance in miles, or in kilometres where the language uses them.
 static __forceinline float BarUnits(float d)
 {
-    if (g_language == 0 || g_language == 1)
+    if (g_language == LANGUAGE_ENGLISH_UK || g_language == LANGUAGE_ENGLISH)
         d *= 0.0006213712f;
     else
         d *= 0.001f;
@@ -330,7 +330,7 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
 // lastMsg: one left), and online lost players and the way out to the lobby. The first due one is shown: the
 // network's before all others, then the damage, the final lap, and the rest in the order given here; then its sound plays.
 // Must stay: `#pragma inline_depth(0)` around Post and Max only (the game calls these two), RaceLength in both arms of each
-// point-to-point test, and `entry` declared before `fresh`.
+// point-to-point test, and `entry` declared before `hold`.
 void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
 {
     UTF16 buf[64];
@@ -338,7 +338,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     int   type = AWARDKIND_GOOD_NEWS;
     const UTF16 *shown = 0;
     CBarEntry *entry = (CBarEntry *)&widget->m_messageText;
-    bool  fresh = false;
+    bool  hold = false;                 // the two network messages stay as long as they are due
 
     if (widget->m_progress->time < 0.01f)
         return;
@@ -612,7 +612,7 @@ afterRank:
     if (othersGone) {
         shown = BarText(TEXT_LOST_CONNECTION);
         type = AWARDKIND_TEXT_BOX;
-        fresh = true;
+        hold = true;
         show = false;
     } else if (countdown) {
         SShortText arg;
@@ -627,7 +627,7 @@ afterRank:
         WStrFormat(buf, fmt, arg.heap ? arg.heap : arg.text, 0, 0, 0);
         shown = buf;
         type = AWARDKIND_TEXT_BOX;
-        fresh = true;
+        hold = true;
         show = false;
     } else if (heavyDamage && BarWindow(widget, entry, widget->m_progress->time)) {
         widget->m_messageShown[3] = true;
@@ -656,7 +656,7 @@ afterRank:
         shown = BarText(TEXT_ONE_BLUE_TO_CATCH);
     }
 
-    ShowBarEntry(shown, entry, widget, type, dt, fresh);
+    ShowBarEntry(shown, entry, widget, type, dt, hold);
     if (!shown || !show)
         return;
 
@@ -762,9 +762,9 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w);
 // FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z
 // Sets up or refreshes one text bar: formats the string into the entry, allocates its text sprite
 // from the owner's player view, lays the text out by `type` and then (once the sprite exists)
-// places the gauge, restarting the slide time when `fresh` and otherwise running it down; when it
-// has run out the sprite is freed.
-void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner, int type, float dt, bool fresh)
+// places the gauge. With `hold` the bar stands still in the middle (its slide time is set to the end of the stay in every frame);
+// otherwise the slide time runs down, and when it has run out the sprite is freed.
+void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner, int type, float dt, bool hold)
 {
     if (text) {
         CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
@@ -845,7 +845,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         e->savedText = *(int *)e->text;
     }
     if (e->text) {
-        if (fresh) {
+        if (hold) {
             e->slide = krGaugeSettledAtValue;
             PlaceBarGauge(e, owner);
         } else {

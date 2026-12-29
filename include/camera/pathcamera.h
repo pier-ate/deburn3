@@ -1,5 +1,5 @@
-// A camera that flies along a path and looks at a point a little further along it (vtable 0x3A93BC). The points come from the
-// replay camera's data.
+// The camera that flies along a path over the wrecks after a crash event and looks at a point a little further along it
+// (vtable 0x3A93BC). The points come from Data\After.kfs.
 #ifndef CAMERA_PATHCAMERA_H
 #define CAMERA_PATHCAMERA_H
 
@@ -53,8 +53,9 @@ public:
     float        m_speed;       // +0x38
     char         m_pad3C[0x44 - 0x3C];  // two floats: where on the path (metres) the stretch with cars to see begins and ends
     float        m_limit;       // +0x44
-    bool         m_reached;     // +0x48
-    bool         m_fixed;       // +0x49
+    bool         m_reached;     // +0x48 the end of the stretch is in view: the results may begin (AftermathReached, race/playerflow.cpp)
+    bool         m_fixed;       // +0x49 fly the whole path at 25 m/s; set for CAMTRACK_AFTERMATH (CFlowCamera::Start), which no
+                                //       track that the game starts seems to have
 
     CVec4 &Target() { return *(CVec4 *)m_targetRaw; }
 };

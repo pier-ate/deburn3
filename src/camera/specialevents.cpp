@@ -9,7 +9,8 @@
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
-// The file's own constants, in the game's order: the ten special events and their two texts.
+// The file's own constants, in the game's order: the ten special events, and for each the text that says what its postcard unlocks
+// ("UNLOCK THE SPECIAL EVENT IN WINTER CITY") and the postcard's name ("WINTER CITY POSTCARD").
 extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = {      // 0x0039E880
     0x13F2A13A4AB65454ui64, 0x13F2A138626E5A94ui64, 0x13F2A1376E4A6714ui64, 0x13F2A13FEAD63A94ui64,
     0x13F2A136616E40D4ui64, 0x13F2A1393DDA3454ui64, 0x13F2A13BA040EC95ui64, 0x13F2A13C330B0C95ui64,

@@ -119,13 +119,14 @@ static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
 // The trailer removal and the -0.06 / -0.03 brake test must each be written as two cases that do the same.
 // FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z
 // Per frame, per traffic vehicle: works out which racers are close and puts it into their lists in g_trafficSystem, removes a
-// vehicle that ran off the end of its lane, then changes its lane, lets it react and drives it (only within 275 m of a racer;
-// farther away it just moves with its place in the flow), and runs the timers of the brake lights, indicators and horn.
+// vehicle that ran off the end of its lane, then changes its lane, lets it react and drives it (only within 275 m of a player on
+// this console, CTrafficRacer::active; farther away it just moves with its place in the flow), and runs the timers of the brake
+// lights, indicators and horn.
 void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
     bool nearAny = false;
     m_lights = CARLIGHT_ON | CARLIGHT_FRONT | CARLIGHT_REAR;
-    // The racers within 275 m, and a bit for each within 250 m. m_inRangeIndices lists the vehicles in range of a racer.
+    // The players within 275 m, and a bit for each within 250 m. m_inRangeIndices lists the vehicles in range of each player.
     for (int i = 0; i < count; i++) {
         if (!racers[i].active)
             continue;
@@ -251,7 +252,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 m_hornState = HORN_DONE;
                 m_hornTime = -1.0f;
             }
-        } else {                        // no racer near: just carry it along with the flow
+        } else {                        // no player near: just carry it along with the flow
             m_placeFlags |= 1;
             m_matrix = g_trafficFrames[m_route->m_index].m;
             m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_wheelRadius);
@@ -331,7 +332,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_rollCos = 1.0f;
     m_pitchSin = 0.0f;
     m_pitchCos = 1.0f;
-    if (body) {
+    if (body) {                         // (sic) the pitch by the width, the roll by the length
         m_pitchGain = krLeanGain / body->boxMax.x;
         m_rollGain = krLeanGain / body->boxMax.z;
     } else {
@@ -848,7 +849,8 @@ void CB3TrafficVehicle::TryLink()
 
 // FUNCTION: 0x001a8ee0
 // With a place found to change lanes (m_link): goes over once it has reached it. On the way there it makes room for the next car
-// that comes to that place on the new lane, when that one is less than 3 m from it: slower if that car is nearer, else faster.
+// that comes to that place on the new lane, when that one is less than 3 points of the lane from it (a path parameter counts
+// points, not metres): slower if that car is nearer, else faster.
 // Without one, but with a turn or a change of lanes to make: looks for the place and sets the indicators.
 void CB3TrafficVehicle::UpdateLink()
 {
@@ -892,9 +894,9 @@ void CB3TrafficVehicle::UpdateLink()
 }
 
 // FUNCTION: 0x001a9040
-// Moves the vehicle onto the lane `link` at the point `dist` (a path parameter), a random 0.4 to 0.6 of the way across it. The car
-// that followed it on the old lane gives way to it, or to its trailer, until it is gone.
-void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
+// Moves the vehicle onto the lane `link` at the point `linkParam` (a path parameter), a random 0.4 to 0.6 of the way across it. The
+// car that followed it on the old lane gives way to it, or to its trailer, until it is gone (m_owner: the vehicle it lets go first).
+void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float linkParam)
 {
     float offset = (float)((int)(g_trafficRandom.Int() % 1000) - 500) * 0.0002f + 0.5f;
     unsigned char follower = m_route->m_carFollowing;
@@ -908,7 +910,7 @@ void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
         }
     }
     m_route->Clear();
-    m_route->Place(link, dist, offset, 1);
+    m_route->Place(link, linkParam, offset, 1);
     m_route->GetFrame(m_route->m_pathParam, &g_trafficFrames[m_route->m_index]);
     bool special = (m_flags >> 2) & 1;              // TRAFFICFLAG_SPECIAL
     m_route->Attach(link, special, false);
@@ -1022,9 +1024,10 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
 }
 
 // FUNCTION: 0x001a9600
-// A racer that comes towards the vehicle: swerve if it is 1 to 6 m to the side, seen from a place on the lane a sixth of the way
-// (counted in points of the lane) to the racer. One that has passed counts only within 20 m, seen from where the vehicle is. Honks at
-// one that is still ahead. The failed tests must jump to the one `return dodged` at the end.
+// A racer that comes towards the vehicle: swerve if it is 1 to 6 m to the side, seen from a place farther along the lane: one point
+// of the lane for every 6 m that the racer is ahead, so beside the racer if the points are 6 m apart. One that has passed counts
+// only within 20 m, seen from where the vehicle is. Honks at one that is still ahead. The failed tests must jump to the one
+// `return dodged` at the end.
 bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_index];

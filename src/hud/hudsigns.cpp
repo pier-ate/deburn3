@@ -163,8 +163,8 @@ static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPo
 }
 
 // FUNCTION: 0x0004e100
-// Puts the widget into its player's HUD, with so many pools, sprites and texts, and makes its root node at the anchor
-// (EHudAnchor). flags = EHudFlags.
+// Puts the widget into its player's HUD, with so many pools, sprites and nodes (`nTexts`: they place sprites, and are no texts),
+// and makes its root node, the one more, at the anchor (EHudAnchor). flags = EHudFlags.
 bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();

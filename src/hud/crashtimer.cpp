@@ -66,7 +66,8 @@ static __forceinline void CrashTimerTick()
 
 // FUNCTION: 0x0004fa10
 // Shows the last five seconds as a big red digit that grows as it fades, with a tick at each new second. They are those of
-// the player's crash (with m_allRacers of the crash that ends first), and before any crash those of the event's time limit.
+// the player's crash, or, while his car is not wrecked, those of the event's time limit (without a limit timeLimit is -1, and no
+// digit appears). With m_allRacers it is the crash that ends first, and the limit only while nobody is wrecked.
 void CB3HUDCrashTimer::Refresh()
 {
     bool any = false;

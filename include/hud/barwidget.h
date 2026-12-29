@@ -70,9 +70,9 @@ struct CBarEntry : CBarGauge
     short layer;                        // +0x98 pool layer
 };
 
-// 0x00057FA0 (entry=EBX, text=EAX, owner/type/dt/fresh on the stack, ret 0x10). Types: 1 centred bar
-// text, 9-12 prompt text, 24 text box (or the type-9 style text when the string is not longer).
-void __stdcall ShowBarEntry(const unsigned short *text, CBarEntry *e, class CB3HUDScore *owner, int type, float dt, bool fresh);
+// 0x00057FA0 (entry=EBX, text=EAX, owner/type/dt/hold on the stack, ret 0x10). `type` is an AWARDKIND_ (audio/sfxplayer.h): 1 plain
+// text, 9 red and 10-12 gold prompt text, 24 one plain line, or a text box when the text is too long for `string`.
+void __stdcall ShowBarEntry(const unsigned short *text, CBarEntry *e, class CB3HUDScore *owner, int type, float dt, bool hold);
 
 // 0x000584F0: store a held-back amount in slot `idx` and keep the counter on the screen (value=ECX, idx=EDX,
 // widget on the stack, ret 4).

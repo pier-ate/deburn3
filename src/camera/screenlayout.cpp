@@ -29,8 +29,8 @@
 extern const int g_pickBgIcons[18] = {                  // 0x0039F7E8 textures of the map's background, six per region
     72, 73, 74, 75, 76, 77, 84, 85, 86, 87, 88, 89, 96, 97, 98, 99, 100, 101,
 };
-extern const int kPickerBackTex[6] = { 69, 70, 81, 82, 93, 94 }; // 0x0039F830
-extern const int kPickerFrontTex[6] = { 66, 67, 78, 79, 90, 91 }; // 0x0039F848
+extern const int kPickerBackTex[6] = { 69, 70, 81, 82, 93, 94 }; // 0x0039F830 the pictures as the map opens, two per region, behind
+extern const int kPickerFrontTex[6] = { 66, 67, 78, 79, 90, 91 }; // 0x0039F848 and in front
 extern const CLayoutPoint g_layoutPoints[28] = {        // 0x0039F860
     { 140, 493 }, { 225, 256 }, { 461, 445 }, { 539, 687 }, { 742, 530 }, { 910, 676 }, { 1035, 465 }, { 1320, 465 },
     { 1400, 600 }, { 140, 411 }, { 210, 645 }, { 318, 303 }, { 500, 610 }, { 675, 390 }, { 886, 503 }, { 935, 375 },
@@ -44,22 +44,22 @@ extern const CLayoutBox g_layoutBoxes[28] = {           // 0x0039F8D0
     { 1109, 378, 397 }, { 749, 20, 830 }, { 1038, 370, 519 }, { 161, 460, 550 }, { 161, 452, 519 }, { 180, -80, 1190 },
     { 902, 103, 550 }, { 902, 103, 550 }, { 931, 463, 522 }, { 931, 463, 522 },
 };
-extern const int g_pickKindMode[6] = { 47, 47, 50, 48, 48, 51 };        // 0x0039F978
-extern const unsigned char g_pickKindIdx[28] = {        // 0x0039F990
+extern const int g_pickKindMode[6] = { 47, 47, 50, 48, 48, 51 };        // 0x0039F978 icons (FEICON_); only 0 (a race) and 2 (a crash junction) are used
+extern const unsigned char g_pickKindIdx[28] = {        // 0x0039F990 what each place is: index into g_pickKindMode
     0, 2, 0, 0, 2, 0, 0, 2, 0, 0, 2, 0, 2, 0, 0, 0, 2, 0, 2, 0, 0, 0, 2, 0, 0, 2, 0, 2,
 };
-extern const int g_pickTitleText[28] = {                // 0x0039F9B0 text ids
+extern const int g_pickTitleText[28] = {                // 0x0039F9B0 text ids of the places' names
     1261, 1261, 1263, 1259, 1259, 1265, 1264, 1260, 1260, 1266, 1266, 1270, 1267, 1267, 1273, 1272, 1268, 1268, 1269,
     1271, 1269, 1276, 1276, 1277, 1274, 1274, 1275, 1275,
 };
-extern const unsigned char g_pickReverse[28] = {        // 0x0039FA20 the box opens to the other side
+extern const unsigned char g_pickReverse[28] = {        // 0x0039FA20 1 = the panels at the place open to its left
     0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1,
 };
 
 // FUNCTION: 0x001587e0 ?GetLayoutPointAt@@
 // The header's GetLayoutPoint as an ordinary function, which 0xE0080 needs. The byte offset worked out once must stay.
-// `vehicle` is not read here; 0xE0080 passes its m_isCrashJunction.
-CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
+// `crashJunction` is not read.
+CVec2 GetLayoutPointAt(int layout, int index, bool crashJunction)
 {
     int off = (LayoutBase(layout) + index) << 2;
     CVec2 r;

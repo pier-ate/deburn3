@@ -103,7 +103,7 @@ struct CHudSprite
     float        v;             // 0x24
     int          m_pad28;          // 0x28
     struct SHudSignStyle *style;        // 0x2C the countdown's text (hud/signstyle.h); other callbacks keep something else here
-    CVec2        textScale;     // 0x30 font text: 2 / size (awards)
+    CVec2        textScale;     // 0x30 font text: 1 / size or 2 / size (how wide its outline is)
     CHudSprite  *parent;        // 0x38
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
@@ -204,9 +204,9 @@ struct CB3HUD
     int           viewNumPools; // 0x44 (the view's pool count, CSpriteView +0x30)
     CVec2         rectMin;      // 0x48 view rectangle
     CVec2         rectMax;      // 0x50
-    int           nPools;       // 0x58 pool, sprite and text counts of the registered widgets
+    int           nPools;       // 0x58 how many pools, sprites and nodes the registered widgets need
     int           nSprites;     // 0x5C
-    int           nTexts;       // 0x60
+    int           nTexts;       // 0x60 no texts: the nodes (CGt2dFrame)
     int           rootFrame;         // 0x64 with two players a node (CGt2dFrame *) as large as the player's half of the screen, else 0
     class CB3HUDComponent *widgets;  // 0x68 registered widgets (CB3HUDComponent::m_next)
     char          pad6C[0x70 - 0x6C];
@@ -240,7 +240,7 @@ struct CB3HUDManager
     CVec4      shadowColour;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
     int        hudLayout;           // 0x174 the game mode's HUD layout (CB3StageLogic::GetHUDType)
-    int        setupStage;           // 0x178 set-up stage (0x17 once CB3HUDManager::Setup has run)
+    int        setupStage;           // 0x178 set-up stage (LOADSTEP_READY, 0x17, once CB3HUDManager::Setup has run)
 
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
     void Render();              // 0x000536C0 (this=EBX)

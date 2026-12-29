@@ -26,7 +26,8 @@ struct CEventText
     int listText;                       // its name in the World Tour map's list, "RACE 1"
 };
 
-// Per-track record copied out whole by GetTrackInfo (40 bytes; contents unknown).
+// The marks of a track on the World Tour map (satnav.cpp): five points, x and y as floats (-1 = none). The first is the start flag,
+// the others are takedown icons.
 struct CTrackInfo
 {
     int data[10];
@@ -38,8 +39,8 @@ extern const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS];    // 0x0039E880
 extern const CgsID      g_trackVariants[NUM_TRACKS];         // 0x0039EBC0
 extern const int        g_trackNameIds[NUM_TRACKS];     // 0x0039EE00
 extern const CTrackInfo g_trackInfo[NUM_TRACKS];        // 0x0039EF00
-extern const float      g_trackValues[NUM_TRACKS];      // 0x0039F4A0
-extern const CVec2      g_trackPoints[NUM_TRACKS];      // 0x0039F5C0
+extern const float      g_trackValues[NUM_TRACKS];      // 0x0039F4A0 the direction of the start flag, degrees
+extern const CVec2      g_trackPoints[NUM_TRACKS];      // 0x0039F5C0 where the panel with the event's name opens on the map
 
 bool  IsBonusEvent(CgsID id);                   // 0x001585A0 (cdecl)
 int   GetEventHelpTextId(int event, bool locked);   // 0x001585F0 (event=EAX, locked=CL)

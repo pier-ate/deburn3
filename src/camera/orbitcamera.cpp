@@ -1,5 +1,5 @@
-// The camera that circles round a car (vtable 0x3A94FC), used after a takedown among others. CChaseState is the same object
-// seen by its Setup.
+// The camera that circles round a car (vtable 0x3A94FC), used after a takedown (race/incamerastate.cpp). CChaseState is the same
+// object seen by its Setup.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,7 +55,8 @@ const float krChaseLargestHeight = 5.5f;
 // FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z
 // Sets the camera up for the car of racer `slot`. The mode (EChaseSetup) gives the angle from straight behind (circling starts at
 // 90 degrees on a blocked piece of road, else at 35) and the speed it turns at. The side is the one with a free lane, or follows
-// from the car's place across its lane, the other way round on a blocked piece.
+// from the car's place across its lane, the other way round on a blocked piece. The camera starts on that side and swings round
+// behind the car to the other. The search along the road goes over one node only, the car's own (n is 1).
 void CChaseState::Setup(int slot, int mode)
 {
     m_racerSlot = slot;
@@ -123,8 +124,9 @@ done:
 }
 
 // FUNCTION: 0x0015f0a0
-// Enter: the orbit camera's first pose. Same maths as Update but the basis is built facing along the
-// lane (AILaneForward + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
+// Enter: takes the direction of the lane as the frame that the circle lies in (Emit), which Update keeps, and works out a first
+// pose. That pose is not the one Update starts from: it is straight in front of the car, whatever m_angle says, and `lift` is
+// added to the car's height instead of the road's (sic). No ground snap and no Place. Which vector is used for what must stay.
 bool CB3BehaviourRotate::Prepare(CCamOut *out)
 {
     CCarEntity *car = g_slotCars[m_slot].car;
@@ -163,8 +165,9 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
 }
 
 // FUNCTION: 0x0015f270 ?Update@CB3BehaviourRotate@@
-// Orbits the followed car: the camera sits on a circle (angle m_angle, radius m_radius, height m_height) around the
-// car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
+// Orbits the followed car: the camera sits on a circle (angle m_angle, 180 = behind; radius m_radius, height m_height) around the
+// car, lifted where the ground rises, and looks at the car; the shot's pose goes to `out`. A car that flies is followed up only
+// until the camera is krChaseLargestHeight above the road.
 void CB3BehaviourRotate::Update(CCamOut *out, float dt)
 {
     m_angle += m_side * (m_angularSpeed * dt);
@@ -177,7 +180,7 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     Mat().row[3].v = live->row[3].v;
     y += lift;
     Mat().row[3].y = y;
-    // Its place on the circle, a metre above the ground.
+    // Its place on the circle, at least a metre above the ground (SnapToGroundShort only ever lifts a point).
     float rad = m_angle * kDegToRad;
     CVec4 onCircle;
     onCircle.x = Sin(rad);

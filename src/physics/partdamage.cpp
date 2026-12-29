@@ -541,7 +541,7 @@ void SCarPartFx::NearestParts(CVec4 *pos, signed char *nearA, signed char *nearB
 }
 
 // FUNCTION: 0x00128c30
-// Where the crushable end of the car begins: the point partScale ahead of bone 3 (`atFront`, the front end) or bone 0 (the rear
+// Where the crushable end of the car begins: the point partScale away from bone 3 (`atFront`, the front end) or bone 0 (the rear
 // end) along the bone's row 2, raised by a share of the height between that bone and the roof's (7 or 6).
 // fromModel: on the undamaged car, else as the car is now.
 // model and damage must be read at every use, without locals, and the y offset must stay one `+=` of a ternary.
@@ -615,7 +615,9 @@ static __forceinline __m128 PartBoxScale(int part)
 // the rest place scaled per axis, nearer the middle of the car. The scale depends on the point and on the weight class
 // (weightClass); the corners of an end can go as far in as where that end begins (ModelAnchor). In the result .max holds the
 // greater coordinates and .min the smaller.
-// Used by GetBox and five times by the wear level 0x12EBA0. Types 0 and 2 must each have their own arm.
+// For weight class 3 the scale is 1: the corners can still go in to where the end begins, the other points cannot move.
+// Used by GetBox and with `Split` by DentBody, UpdatePartStates and UpdateWearLevel. The weight classes 0 and 2 must each have
+// their own arm.
 template <bool Split>
 static __forceinline void GetBoxFrom(SCarPartFx *self, int part, const CVec4 &anchor, CDebugBox *out)
 {
@@ -957,7 +959,7 @@ static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm
 
 extern CVec4F g_partAngleAxis2;  // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
 
-// SCarPartFx::PartPos (0x1289B0) again, for IsRoofDown; nothing to do with wheels.
+// SCarPartFx::PartPos (0x1289B0) again, for IsRoofDown.
 static __forceinline CVec4 RoofPointPos(SCarPartFx *dyn, int part)
 {
     SCarPartFx *fx = dyn;
@@ -1147,9 +1149,9 @@ static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix &src)
 #endif
 
 // FUNCTION: 0x00129d00
-// Bends a door (type 0 or 1, one on each side) in the middle: its two pieces turn against each other about z, by at most 20
-// degrees, towards an angle of 40 * intensity. Adds to the door's wear. The sound is that of the side windows and of a large
-// part; none for a loudness of 0.
+// Bends a door (type 0 or 1, one on each side) in the middle: its two pieces, one above the other, turn against each other
+// about z. Each call bends them by 40 * intensity degrees more than they are (`angle`, measured from the upright), up to 20 each.
+// Adds to the door's wear. The sound is that of the side windows and of a large part; none for a loudness of 0.
 void SCarPartFx::DeformDoor(int type, float loudness, float intensity)
 {
     CONV_STACK(type);
@@ -1536,8 +1538,8 @@ void SCarPartFx::DentBody(CCarEntity *car, CgsID id, float intensity, float dura
 }
 
 // FUNCTION: 0x0012b280
-// Bends part number `part` of the car by the function for its type, eight times in a row; nothing flashes. Used by the
-// game modes before a part comes off.
+// Bends part number `part` of the car by the function for its type, eight times in a row. Used by the road rages
+// (gamemodes/gamemode.cpp) on the local player's car before a part comes off; they pass a time for the loudness, 0.5.
 void SCarPartFx::BendPart(CCarEntity *car, int part, float intensity, float loudness)
 {
     CONV_STACK(part);
@@ -1763,7 +1765,9 @@ static __forceinline int PartIndexOf4(SCarPartFx *d)
 // sounds: at the front the front bumper (type 2) and the bonnet, which comes to hang loose in one step of ten if the nearest
 // point is in front; at the rear the parts of types 6, 5 and 3; at a side, if that is the nearest point, its door. Wheels
 // that were moved too far come off.
-// `strength` is that of this step, `whole` that of the whole hit in its first step and 0 later: only then is there a sound.
+// `strength` is that of this step, `whole` that of the whole hit in its first step and 0 later: only the first step has a sound.
+// (sic) A car without a bonnet is not left out: number -1 then reads the state of the sixth wheel instead, and one step in ten
+// writes that wheel's wear (partWear[-1] is wheelWear[5]), so that a lorry with six wheels can lose it.
 void SCarPartFx::UpdateFlyingBitsBones(float strength, float whole)
 {
     char bonnetState;    // must be declared here (see where it is read below)
@@ -1883,8 +1887,8 @@ int SCarPartFx::GetClosestBitToPoint(const CVec4 *v)
 }
 
 // FUNCTION: 0x0012c530
-// Advances the car's wear by (random + 1) * t and raises its level (healthy, worn, worst; a change flag is set for
-// the last) when it crosses the thresholds, which depend on how heavy the car counts.
+// Advances the car's wear by (random + 1) * t and raises its level (healthy, worn, worst; with the last the glass breaks)
+// when it crosses the thresholds, which are five times lower for all but the ordinary cars (weight class 0).
 void SCarPartFx::AddWear(float t)
 {
     CRandom *rng = (CRandom *)this;
@@ -1897,7 +1901,7 @@ void SCarPartFx::AddWear(float t)
     pose = damage;
     if (pose->wear > hi && pose->level != DAMAGELEVEL_WORST) {
         pose->level = DAMAGELEVEL_WORST;
-        pose->pending |= 1;
+        pose->pending |= DAMAGEFX_GLASS;
     } else if (pose->wear > lo && pose->level == DAMAGELEVEL_HEALTHY) {
         pose->level = DAMAGELEVEL_WORN;
     }
@@ -1970,8 +1974,8 @@ static __forceinline float PartSign(float v)
     return c.f;
 }
 
-// The factor on the wear that tears a part off (wearToTear); no time. 0.5 for a racer's car that a rival has just taken
-// down, 0 for the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), 0.3 for a traffic car in a crash event, otherwise 1.
+// The factor on the wear that tears a part off (wearToTear). 0.5 for a racer's car that a rival has just taken down, 0 for the
+// cars HSPCCAR24 and HSPCCAR25, which lose a part at the least wear, 0.3 for a traffic car in a crash event, otherwise 1.
 static __forceinline float TearWearScale(SCarPartFx *dyn)
 {
     // The car pointer must be read from the member at each use.
@@ -2065,8 +2069,10 @@ void SCarPartFx::UpdatePartStates()
 
 // FUNCTION: 0x0012cef0
 // Turns the two corner bones of one end of the car (4 and 5 for `atFront`, the front; else 1 and 2) to the crushed shape: row 0,
-// which lies along the car, points along the line between the corner and the place where the end begins (PartAnchor), as long
-// as that line is against the undamaged car's; rows 1 and 2 are set at right angles to it.
+// which lies along the car, points along the line between the corner and the place where the end begins (PartAnchor), seen from
+// the side and without the slope that the line has on the undamaged car. Its length is that of the line against the undamaged
+// car's, and there the distance to the side counts too, so an unhurt corner comes out below 1. Rows 1 and 2 are set at right
+// angles to it.
 void SCarPartFx::AimLinkParts(bool atFront)
 {
     int n = atFront ? BONE_FRONT_PLUS_X : BONE_REAR_PLUS_X;
@@ -2273,7 +2279,9 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 }
 
 // The main step of a hit on the body (called by WorkInHit):
-// - pushes the point nearest to the hit (fx->nearestPartA) in the direction of the hit; for a side (2, 3) or the roof that is all;
+// - pushes the point nearest to the hit (fx->nearestPartA) in the direction of the hit; for a side (2, 3) that is all, and the
+//   roof never comes here (NearestParts leaves it out);
+// - keeps only a random part, at most 0.3, of the hit's direction up or down for all that follows;
 // - for a corner, pushes the other corner of the same end too, by a random share, if it is the second nearest (fx->nearestPartB);
 // - turns that whole end of the car: both corners by the angle that the push has given the hit corner about its EdgeAnchor;
 //   then the turn is made anew, from the same places, by the smaller of the angles that the two corners have made;
@@ -2487,9 +2495,9 @@ static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { sk
 // - a car whose model cannot deform only gains wear (AddWear), and that is all;
 // - a hit from above (IsRoofHit) presses the roof down (DeformRoof);
 // - any other hit moves the corners or sides nearest to it (NearestParts, SidewaysDeformation);
-// - `fragile` cars: the middle bone of the end that was hit, 3 or 0, is tilted so that the distances from the corners to the
-//   place where the end begins, and from there to the bone, stay as on the undamaged car; the front end also
-//   lifts the roof with it;
+// - `fragile` cars (no place that sets the flag was found): the middle bone of the end that was hit, 3 or 0, is tilted so that
+//   the distances from the corners to the place where the end begins, and from there to the bone, stay as on the undamaged
+//   car; the front end also lifts the roof with it;
 // - the corner bones of that end are turned to the new shape (AimAtPartner, AimLinkParts), all bones that moved get their
 //   matrices (PosePart), and the wheels and parts follow (MovePartsWithBones) and bend (UpdateFlyingBitsBones);
 // - if the model's hull has a skin, the car's own hull is made again from the moved points (PartMeshRefit);
@@ -2690,7 +2698,7 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
         float hi = !fx->weightClass ? krPartWearHigh : krPartWornHigh;
         if (v > hi) {
             damage->level = DAMAGELEVEL_WORST;
-            damage->pending |= 1;
+            damage->pending |= DAMAGEFX_GLASS;
         } else {
             float lo = !fx->weightClass ? krPartWearLow : krPartWornLow;
             if (v > lo)
@@ -2850,7 +2858,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
         return;
     if (0.0f >= dist)
         return;
-    if (fx->fragile && hitKind == 2)
+    if (fx->fragile && hitKind == 2)        // a hard landing
         return;
     // A weak hit that points up: only its sideways part.
     CVec4 d;
@@ -2874,6 +2882,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
             fx->weightClass = HIT_WEIGHT_LONG;
         else
             fx->weightClass = HIT_WEIGHT_CAR;
+        // HEVYCAR7, 8, 9 and 10 and HSPCCAR36; then HEVYCAR29.
         if (owner == 0x7704283867D5A000ULL || owner == 0x7704283867FCB000ULL || owner == 0x770428386823C000ULL ||
             owner == 0x7704283866EE2E00ULL || owner == 0x790798FBA1422A00ULL)
             fx->weightClass = HIT_WEIGHT_LONG;
@@ -2928,7 +2937,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
             *v *= g_dentScaleB;
         else
             *v *= g_dentScaleA;
-        if (hitKind != 2) {
+        if (hitKind != 2) {                 // a hard landing keeps its strength as it is
             fx->hitStrength = v->Length() * fx->damageScale;
             fx->hitDir[1] = fx->hitDir[1] / fx->damageScale;
         }
@@ -3363,7 +3372,8 @@ void SCarPartFx::GetHullPoints(CVec4 *frontPlusLow, CVec4 *frontPlusHigh, CVec4 
 // FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSCarPartFx@@PAUSPartRefitHull@@PBUCVec4@@@Z
 // Makes the car's collision hull anew from its deformed points `src`: copies them in and works out every triangle's plane
 // (unit normal, w = -n.v0; (0,0,1) for a degenerate one). Then takes the sixteen points of GetHullPoints from that mesh and
-// makes the simpler hull of twelve points from them. g_partVerts points at the sixteen meanwhile.
+// makes the simpler hull of twelve points from them, in the same `hull`: BuildPartHull writes over the first one, and its
+// planes have w = +n.v0. g_partVerts points at the sixteen points and at the hull meanwhile.
 void __stdcall PartMeshRefit(SCarPartFx *probe, SPartRefitHull *hull, const CVec4 *src)
 {
     for (int i = 0; i < hull->numVerts; i++)

@@ -22,7 +22,7 @@ struct CHull
     void MakeBox(const struct CHullVec &mn, const struct CHullVec &mx);
 };
 
-// A rigid body as the contact generator sees it (only the fields it reads).
+// A rigid body as the contact generator sees it: some of CRigidBodyFields (vehicle/carfields.h), at the same offsets.
 struct CCollisionBody
 {
     char           pad000[0x70];
@@ -30,8 +30,8 @@ struct CCollisionBody
     char           pad0B0[0x140 - 0xB0];
     CVec4          axis;                // +0x140 contact axis when `fixedAxis` is set
     char           pad150[0x1D0 - 0x150];
-    char           shapeData[0x30];     // +0x1D0 (the pair keeps its address)
-    void          *shape;               // +0x200
+    char           shapeData[0x30];     // +0x1D0 its box (the pair keeps the address)
+    void          *shape;               // +0x200 no shape of the body: m_contacts, the world's triangles near it
     CMatrix       *matrix;              // +0x204 world matrix
     CHull         *hull;                // +0x208
     char           pad20C[0x214 - 0x20C];
@@ -46,25 +46,26 @@ struct CCollisionPair
     char           pad004[0x30 - 0x04];
     CMatrix        matrixA;             // +0x030
     CMatrix        invMatrixA;         // +0x070
-    // Results of BuildContactManifold (a car against the world). It also leaves the bounds of the touching area (smallest
-    // and largest corner, in the car's space) in the first two rows of matrixB, which is not used for the world.
+    // Results of BuildContactManifold (a crashed car or a loose object against the world), all in the world's space. It also
+    // leaves the bounds of the touching area (smallest and largest corner, in the body's space) in the first two rows of
+    // matrixB, which is not used for the world.
     CVec4          point;               // +0x0B0
-    CVec4          worldNormal;         // +0x0C0 in the world, not in the car's space
-    CVec4          push;                // +0x0D0
-    unsigned short faceInfo;            // +0x0E0 the surface of the face that was hit
+    CVec4          worldNormal;         // +0x0C0
+    CVec4          push;                // +0x0D0 the way out for the body, metres
+    unsigned short faceInfo;            // +0x0E0 the surface of the last triangle that was hit
     char           pad0E2[0xF0 - 0xE2];
-    CHull         *hullB;               // +0x0F0
-    void          *dataB;               // +0x0F4
+    CHull         *hullB;               // +0x0F0 against the world no hull, but the triangles near the body (CContactStore)
+    void          *dataB;               // +0x0F4 no reader found
     char           pad0F8[0x100 - 0xF8];
-    CVec4          axis;                // +0x100
+    CVec4          axis;                // +0x100 the normal to use when those of the triangles cancel out; fixedAxis: it was used
     char           pad110[0x111 - 0x110];
     bool           fixedAxis;           // +0x111
     char           pad112[0x120 - 0x112];
     CMatrix        matrixB;             // +0x120
     CMatrix        invMatrixB;         // +0x160
     char           pad1A0[0x1E0 - 0x1A0];
-    int            flag;                // +0x1E0
-    int            touching;                // +0x1E4 set to 1 once a contact was found
+    int            flag;                // +0x1E0 0 for two racers that drive, 1 for all others; no reader found
+    int            touching;                // +0x1E4 set to 1 once CollideHulls has moved the two matrices apart
     char           pad1E8[0x1F0 - 0x1E8];
     CVec4          contactNormal;       // +0x1F0 (written by CollideHulls 0x10AC20)
     CVec4          contactPoint;        // +0x200

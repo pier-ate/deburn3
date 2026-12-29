@@ -245,11 +245,11 @@ struct CDebugBox;                       // physics/physicsdebug.h
 struct SPartMesh;                       // physics/partfx.h
 
 // The damage solver embedded at damage+0x300 (0x190 bytes: the next field of the damage block starts at +0x490): the present
-// hit and what it does to the car. `this` of every method in src/physics/partdamage.cpp. Reset by 0x12FEE0
-// (this=EAX, def and damage on the stack), which writes every dword from +0x00 to +0x18C.
+// hit and what it does to the car. `this` of every method in src/physics/partdamage.cpp. Prepare sets it up for a model;
+// Reset clears the hit and the damage, but not the measures of the model, roofCrushed and the generator.
 struct SCarPartFx
 {
-    int             rngSeed;            // +0x000 x87 CRandom state (0x12FEE0: seed = seed*0x10000 + (seed>>16) + step)
+    int             rngSeed;            // +0x000 the solver's own random generator: a CRandom (core/random.h), used through a cast
     int             rngStep;            // +0x004
     CgsID           carId;            // +0x008 the car model's id (0x12FA40), zeroed by 0x12FEE0, 0x12AD60, 0x1314D0
     SCarDefinition *def;                // +0x010 its m is the car's matrix
@@ -257,13 +257,18 @@ struct SCarPartFx
     SCarPartModel  *model;              // +0x018 def->model
     CCarEntity     *car;                // +0x01C
     char            pad020[4];
-    float           damageScale;              // +0x024 factor on the strength of a hit, = 1.0 on reset, 3 after the first hit (0x12FA40)
-    float           meshExtents[4];           // +0x028 the height of the body at its four corners (0x130C80)
+    float           damageScale;              // +0x024 factor on the strength of a hit: 1 on reset, 3 after the first hit (0x12FA40);
+                                             //        0.2 on a crash ramp and 1.2 after it (CVehicle::CastWheelRay 0x123790)
+    float           meshExtents[4];           // +0x028 the height of the body at its corners, front and rear at +x, then at -x;
+                                             //        (sic) all four hold that of the first one (0x131780)
     int             weightClass;              // +0x038 EHitWeight (physics/partfx.h)
     int             ownSlotType;            // +0x03C ESlotType of this car, the one that is hit; 8 on reset;
                                              //        no reader found
     int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 2 a hard landing on a wheel, 3 the car viewer; 4 on reset
-    unsigned char   wreckOnWall, hullRefitted, fragile, roofCrushed; // +0x044 flags; fragile: hits count one and a half times
+    unsigned char   wreckOnWall;        // +0x044 a racer's wreck lies against a wall (0x110AF0); no reader found
+    unsigned char   hullRefitted;       // +0x045 the hull has been fitted to the dented body (0x12E4D0); no reader found
+    unsigned char   fragile;            // +0x046 hits count one and a half times, hard landings not at all; no place that sets it was found
+    unsigned char   roofCrushed;        // +0x047 DentBody was here: from then on the wheels do not follow the bones (0x12B390)
     char            pad048[0x50 - 0x48];
     CVec4           part2Pos;              // +0x050 the two sides of the undamaged car, points 2 and 3
     CVec4           part3Pos;              // +0x060
@@ -303,10 +308,10 @@ struct SCarPartFx
     void  UpdateFlyingBitsBones(float strength, float whole);
     // 0x12C860 (this=EAX): which parts come loose or off by their wear.
     void  UpdatePartStates();
-    // For the game modes. 0x12B280 (this=ESI, car=EAX, ret 0xC): bends a part of the car's body.
-    void  BendPart(CCarEntity *car, int part, float intensity, float duration);
+    // For the game modes. 0x12B280 (this=ESI, car=EAX, ret 0xC): bends part number `part` of the car.
+    void  BendPart(CCarEntity *car, int part, float intensity, float loudness);
     // 0x12AD60 (this=EBX, car=EAX, ret 0x10): dents the whole body of the car (the roof down, the rear corners forward). `id`
-    // is the racer's car id; it must be one 64-bit value, not two ints.
+    // is the racer's car id; it must be one 64-bit value, not two ints. `duration` is not used.
     void  DentBody(CCarEntity *car, CgsID id, float intensity, float duration);
 
     // -- the points and bones, and the parts that bend with them --

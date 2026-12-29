@@ -82,7 +82,8 @@ extern CVec4 g_contactScratch[0x139];                                       // 0
 #include "core/vec4init.h"
 
 // FUNCTION: 0x0010a9d0
-// Fills a pair from two bodies and tests them. CONV_ALIGN16_OBJ stands for an unused vector of the original.
+// Fills a pair from two bodies and tests them. The callers read how far the test has moved the two matrices from the bodies' own
+// and push the bodies apart by that. CONV_ALIGN16_OBJ stands for an unused vector of the original.
 bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBody *b)
 {
     CONV_STACK(pair); CONV_STACK(flag);
@@ -99,6 +100,9 @@ bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBod
 }
 
 // FUNCTION: 0x0010aad0
+// A body's hull against the world: `hullB` gets the list of triangles near the body (its m_contacts), which is no CHull but a
+// CFaceSet (below). `axis` is the way to push if the triangles' normals cancel out: straight back, or the same axis again while
+// they go on doing so (body->fixedAxis is what the last test found).
 bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
 {
     pair->hullA = body->hull;
@@ -325,16 +329,16 @@ struct CManifoldWork
 };
 typedef char CheckSize_CManifoldWork[sizeof(CManifoldWork) <= sizeof(g_contactScratch) ? 1 : -1];
 
-// Hull B as the manifold builder walks it: 'count' faces of 0x40 bytes (three corners and the face plane), and the
-// per-face info words at +8 (the same hull layout CHull describes for the vertex/plane view).
+// What BuildContactManifold takes for hull B: not a CHull but the list of the world's triangles near the body, the head of a
+// CContactStore (vehicle/contactstore.h).
 struct CFaceSet
 {
     int              count;             // +0x00
-    CVec4          (*faces)[4];         // +0x04
-    unsigned short  *info;              // +0x08
+    CVec4          (*faces)[4];         // +0x04 each three corners and the normal
+    unsigned short  *info;              // +0x08 the surface of each
 };
 
-// The fields of the pair 0x10B500 writes besides the ones CCollisionPair names.
+// The results in the pair (CCollisionPair::point to faceInfo), seen through a type of its own.
 struct CManifoldOut
 {
     char    pad000[0xB0];
@@ -390,15 +394,17 @@ static __forceinline void ScaleOutOfLine(CVec4 &v, float s)
     v *= s;
 }
 #pragma inline_depth()
-extern SVec4Init g_hullBoundsInitMaxData;  // 0x0040A740 (-1000 x4)
+// The bounds before the first point: the upper ones start low and the lower ones high.
+extern SVec4Init g_hullBoundsInitMaxData;  // 0x0040A740 (-1000, -1000, -1000, 0)
 #define g_hullBoundsInitMax ((CVec4 &)g_hullBoundsInitMaxData)
-extern SVec4Init g_hullBoundsInitMinData;  // 0x0040A750 (1000 x4)
+extern SVec4Init g_hullBoundsInitMinData;  // 0x0040A750 (1000, 1000, 1000, 0)
 #define g_hullBoundsInitMin ((CVec4 &)g_hullBoundsInitMinData)
 
 // FUNCTION: 0x0010b500
-// Builds the contact manifold of a pair: walks the faces of hull B, clips each against hull A's planes and sums the
-// clipped centres, face normals and penetration depths into the contact point, normal and push vector. The bounds of
-// the clipped area go to the first two rows of pair->matrixB.
+// The contact of a body's hull (A) with the world's triangles near it (B): clips each triangle against the hull's planes. The
+// means of the clipped pieces' middles, of their normals and of the ways out of the hull are the contact point, normal and push,
+// all three in the world; the surface is that of the last triangle touched. The bounds of the clipped area, in the body's
+// space, go to the first two rows of pair->matrixB. False if no triangle reaches into the hull.
 // Most vectors must be declared at the top, and `used` must be cleared between the sums.
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
 {
@@ -466,7 +472,8 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     sumNormal *= inv;
     if (LengthSq(sumNormal) < krMinNormalSq) {
         // The faces' normals cancel out, so the pair's own axis is used. The push is multiplied by `used` because it is
-        // divided by it again below.
+        // divided by it again below. (sic) The ray goes along the axis, not against it as with `away` above, and `sumNormal` is
+        // now in the world, but is turned into it once more for `dir`.
         sumNormal = pair->axis;
         TransformDirectionsInline(&xf, &axisInA, &sumNormal, 1);
         pair->fixedAxis = true;
@@ -505,8 +512,8 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
 
 // FUNCTION: 0x0010bcc0
 // Clips the ray start -> start + dir * 100 against the planes of `hull`, writing the index of the
-// last plane it crosses to *plane and returning the distance travelled inside (min 0.005).
-// `end` and `delta` must each be made in two statements.
+// last plane it crosses to *plane and returning the distance travelled inside (min 0.005, also for a start outside).
+// `end` and `delta` must each be made in two statements. `depth` is only written, in the original too.
 float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4 *start)
 {
     float depth[39];

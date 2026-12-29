@@ -38,8 +38,7 @@ struct SVoice
 
 struct CEngineEmitterPlayer;
 
-// The first outputs of a layer's curves: the volume, the frequency in Hz, and how loud the recording is on
-// the left (a) and on the right (b).
+// The first outputs of a layer's curves: the volume, the frequency in Hz, and how loud the recording's left and right channel are.
 struct SBalance
 {
     float volume, frequency, left, right;

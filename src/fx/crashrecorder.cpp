@@ -1,6 +1,6 @@
 // The crash recorder: from the start of a crash it watches the car (turns, slides, time in the air, cars hit), keeps the
-// last 15 things that happened for the HUD (a ring of 16, one stays free), and at the end names the whole crash with one score event. In front of it the
-// texts of the score messages.
+// last 15 things that happened for the HUD (a ring of 16, one stays free), and at the end names the whole crash with one score
+// event. In front of it the texts of the score messages.
 #define OWN_g_textBank
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -359,7 +359,8 @@ void FxBeginResult(const CRaceResult *result, SFxObj *fx)
 }
 
 // FUNCTION: 0x0017ace0
-// Counts the cars that share the owner's slot: all of them, the cars, big rigs and buses of the traffic, and the racers' cars.
+// Counts the wrecks of this crash (their m_slot is the racer that crashed them): all of them, the cars, big rigs and buses of the
+// traffic, and the racers' cars.
 void UpdateComboCollidingPairs(SFxObj *recorder)
 {
     SFxObj *fx = recorder;
@@ -835,8 +836,9 @@ void CalculateCrashDescription(SFxObj *fx)
         }
     }
 
-    // The axis that turned most (first) and the runner-up (second); "close" when the runner-up turned
-    // at least twice and within a third of the leader.
+    // The axis that turned most (first) and the one that led before it (second); "close" when that one turned at least twice and
+    // within a third of the leader. (sic) So `second` is not always the runner-up: it is -1 when the flips lead, it can never be
+    // the rolls, and a close pair of spins and flips gets no name below.
     const int *axis = o->m_allHalfTurns;
     int first = -1;
     int second = -1;

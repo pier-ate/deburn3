@@ -492,8 +492,8 @@ static __forceinline bool InBox(const CVec4 &lp, const CVec4 &boxMax, const CVec
 static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 
 // FUNCTION: 0x00162440
-// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: when car `slot` has crashed, the other wrecks
-// of its crash (the flow cars), then any racer, or the traffic cars in range of racer `slot`.
+// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: when car `slot` has crashed, the wrecked
+// traffic of its crash (g_crashedTraffic), then any racer, or the traffic cars in range of racer `slot`.
 bool IsCameraInVehicle(const CVec4 &pos, int slot)
 {
     CVec4 box[2];                       // must be one array, not two vectors
