@@ -144,13 +144,13 @@ static __forceinline CVec4 BoxSum(const CVec4 &a, const CVec4 &b)
 
 static __forceinline void InitBoxHull(CLooseBodyPart *o)
 {
-    CBoxHull *b = &o->m_hullStorage;
-    b->m_planes = b->m_planeStore;
-    b->m_tris = b->m_triStore;
-    b->m_verts = b->m_vertStore;
-    b->m_edges = b->m_edgeStore;
-    b->m_10 = b->m_store10;
-    ((CHull *)b)->MakeBox(*(const CHullVec *)&o->m_boxMin, *(const CHullVec *)&o->m_boxMax);
+    CBoxHull *hull = &o->m_hullStorage;
+    hull->m_planes = hull->m_planeStore;
+    hull->m_tris = hull->m_triStore;
+    hull->m_verts = hull->m_vertStore;
+    hull->m_edges = hull->m_edgeStore;
+    hull->m_10 = hull->m_store10;
+    ((CHull *)hull)->MakeBox(*(const CHullVec *)&o->m_boxMin, *(const CHullVec *)&o->m_boxMax);
 }
 
 // FUNCTION: 0x001069c0
@@ -500,14 +500,14 @@ void ProjectBox(const COrientedBox *box, const CVec4 *axis, float *outMin, float
 
 // FUNCTION: 0x00107fd0
 // Whether `axis` separates the two boxes; if not, *overlap gets how far they overlap along it.
-bool IsSeparatingAxis(const CVec4 *axis, const COrientedBox *a, const COrientedBox *b, float *overlap)
+bool IsSeparatingAxis(const CVec4 *axis, const COrientedBox *boxA, const COrientedBox *boxB, float *overlap)
 {
-    float a0, b1, b0, a1;
-    ProjectBox(a, axis, &a0, &a1);
-    ProjectBox(b, axis, &b0, &b1);
-    if (a0 > b1 || b0 > a1)
+    float minA, maxB, minB, maxA;
+    ProjectBox(boxA, axis, &minA, &maxA);
+    ProjectBox(boxB, axis, &minB, &maxB);
+    if (minA > maxB || minB > maxA)
         return true;
-    *overlap = MinF(a1, b1) - MaxF(a0, b0);
+    *overlap = MinF(maxA, maxB) - MaxF(minA, minB);
     return false;
 }
 
@@ -610,39 +610,39 @@ CVec4 *SnapToBoxFace(const COrientedBox *box, float *out6, CVec4 *res, const CVe
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
 
 // FUNCTION: 0x001084e0 ?BoxVsBox@@
-// Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
-// three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
+// Separating-axis test of box B (its two corners cornersB, placed by the matrix placeB) against box C (cornersC, identity
+// axes): the three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
 // from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
-// point of the two edges, and *s1 gets the overlap. The 15 tests must be written out, and the x product of B's centre
+// point of the two edges, and *overlapOut gets the overlap. The 15 tests must be written out, and the x product of B's centre
 // must go through ScaleRow.
-bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
+bool BoxVsBox(const void *cornersB, int cornersC, const CMatrix *placeB, const void *overlapOut, CVec4 *pt, CVec4 *dir)
 {
-    CVec4 p;                            // the middle of box B, then the contact point (must be one variable)
-    CVec4 n;                            // the contact normal
-    CVec4 m;                            // the edge plane's normal in the edge arm
+    CVec4 point;                        // the middle of box B, then the contact point (must be one variable)
+    CVec4 normal;                       // the contact normal
+    CVec4 edgePlane;                    // the edge plane's normal in the edge arm
     COrientedBox boxC, boxB;
     CVec4 axes[15];
     float overlap[15];
-    const CVec4 *bb = (const CVec4 *)b;
-    const CVec4 *cc = (const CVec4 *)c;
-    p = Vec4Add(bb[1], bb[0]) * 0.5f;
-    CVec4 alongZ = a->row[2] * p.z;
-    CVec4 alongY = a->row[1] * p.y;
-    boxB.m_centre.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(a->row[3].v, ScaleRow(a->row[0].v, p.x)), alongY.v), alongZ.v);
-    boxB.m_corner[0] = bb[0];
-    boxB.m_corner[1] = bb[1];
-    boxB.m_half = Vec4Sub(bb[0], bb[1]) * 0.5f;
-    boxB.m_axis[0] = a->row[0];
-    boxB.m_axis[1] = a->row[1];
-    boxB.m_axis[2] = a->row[2];
-    boxC.m_centre = Vec4Add(cc[1], cc[0]) * 0.5f;
+    const CVec4 *boundsB = (const CVec4 *)cornersB;
+    const CVec4 *boundsC = (const CVec4 *)cornersC;
+    point = Vec4Add(boundsB[1], boundsB[0]) * 0.5f;
+    CVec4 alongZ = placeB->row[2] * point.z;
+    CVec4 alongY = placeB->row[1] * point.y;
+    boxB.m_centre.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(placeB->row[3].v, ScaleRow(placeB->row[0].v, point.x)), alongY.v), alongZ.v);
+    boxB.m_corner[0] = boundsB[0];
+    boxB.m_corner[1] = boundsB[1];
+    boxB.m_half = Vec4Sub(boundsB[0], boundsB[1]) * 0.5f;
+    boxB.m_axis[0] = placeB->row[0];
+    boxB.m_axis[1] = placeB->row[1];
+    boxB.m_axis[2] = placeB->row[2];
+    boxC.m_centre = Vec4Add(boundsC[1], boundsC[0]) * 0.5f;
     boxC.m_axis[0] = *(const CVec4 *)&kXAxis;
     boxC.m_axis[1] = *(const CVec4 *)&kYAxis;
     boxC.m_axis[2] = *(const CVec4 *)&kZAxis;
-    boxC.m_corner[0] = cc[0];
-    boxC.m_corner[1] = cc[1];
-    boxC.m_half = Vec4Sub(cc[0], cc[1]) * 0.5f;
+    boxC.m_corner[0] = boundsC[0];
+    boxC.m_corner[1] = boundsC[1];
+    boxC.m_half = Vec4Sub(boundsC[0], boundsC[1]) * 0.5f;
 #define SAT_TEST(k) \
     if (IsSeparatingAxis(&axes[k], &boxB, &boxC, &overlap[k])) return false
 #define SAT_CROSS(k, i, j) axes[k] = Vec4Cross(boxB.m_axis[i], boxC.m_axis[j]); SAT_TEST(k)
@@ -659,6 +659,8 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
 #undef SAT_TEST
     if (!pt)
         return true;
+    // The axis of least overlap. The cross products are not unit vectors yet, so each overlap is divided by the axis's length;
+    // two parallel edges give no axis.
     float best = 3.4028235e+38f;
     int bestAxis = -1;
     for (int i = 0; i < 15; i++) {
@@ -673,68 +675,69 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
     }
     if (bestAxis == -1)
         return false;
-    CVec4 d;
-    d.v = _mm_sub_ps(boxC.m_centre.v, boxB.m_centre.v);
+    CVec4 toC;
+    toC.v = _mm_sub_ps(boxC.m_centre.v, boxB.m_centre.v);
     // Each case below must have its own result stores and return.
-    n = axes[bestAxis];
-    if (d.Dot(n) > 0.0f)
-        n *= -1.0f;
+    normal = axes[bestAxis];
+    if (toC.Dot(normal) > 0.0f)
+        normal *= -1.0f;
     if (bestAxis < 3) {                 // a face of B
-        p = DeepestCorner(&boxC, &(const CVec4 &)-n);
+        point = DeepestCorner(&boxC, &(const CVec4 &)-normal);
         {
             float deep = best;          // must be read once for both uses
-            p.v = _mm_sub_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
-            *(float *)s1 = deep;
+            point.v = _mm_sub_ps(point.v, _mm_mul_ps(normal.v, _mm_load1_ps(&deep)));
+            *(float *)overlapOut = deep;
         }
-        *pt = p;
-        *dir = n;
+        *pt = point;
+        *dir = normal;
         return true;
     }
     if (bestAxis < 6) {                 // a face of C
-        p = DeepestCorner(&boxB, &n);
+        point = DeepestCorner(&boxB, &normal);
         {
             float deep = best;
-            p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
-            *(float *)s1 = deep;
+            point.v = _mm_add_ps(point.v, _mm_mul_ps(normal.v, _mm_load1_ps(&deep)));
+            *(float *)overlapOut = deep;
         }
-        *pt = p;
-        *dir = n;
+        *pt = point;
+        *dir = normal;
         return true;
     }
-    // Edge i of B against edge j of C.
+    // Edge i of B against edge j of C: from B's edge nearest to C (point), along it to where it meets the plane through C's
+    // edge and the normal, but not past the ends of B's edge (reach).
     int k = bestAxis - 6;
     int i = s_satAxisOrder[k / 3];
     k -= k / 3 * 3;             // must not be `%`
     int j = s_satAxisOrder[k];
-    float lim[6];
+    float reach[6];
     {
         CVec4 res;                      // must be in a block of its own
-        p = *SnapToBoxFace(&boxB, lim, &res, &n);
+        point = *SnapToBoxFace(&boxB, reach, &res, &normal);
     }
-    CVec4 q;
-    q = DeepestCorner(&boxC, &(const CVec4 &)-n);
-    m = Vec4Cross(n, boxC.m_axis[j]);
-    float dd = boxB.m_axis[i].Dot(m);
-    if (Abs(dd) < krEdgeEpsilon)
+    CVec4 cornerC;
+    cornerC = DeepestCorner(&boxC, &(const CVec4 &)-normal);
+    edgePlane = Vec4Cross(normal, boxC.m_axis[j]);
+    float slope = boxB.m_axis[i].Dot(edgePlane);
+    if (Abs(slope) < krEdgeEpsilon)
         return false;
-    float t = (m.Dot(q) - p.Dot(m)) / dd;
-    t = ClampF(t, lim[2 * i], lim[2 * i + 1]);
-    p += boxB.m_axis[i] * t;
+    float t = (edgePlane.Dot(cornerC) - point.Dot(edgePlane)) / slope;
+    t = ClampF(t, reach[2 * i], reach[2 * i + 1]);
+    point += boxB.m_axis[i] * t;
     {
         float deep = best;
-        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_load1_ps(&deep)));
-        *(float *)s1 = deep;
+        point.v = _mm_add_ps(point.v, _mm_mul_ps(normal.v, _mm_load1_ps(&deep)));
+        *(float *)overlapOut = deep;
     }
-    *pt = p;
-    *dir = n;
+    *pt = point;
+    *dir = normal;
     return true;
 }
 
 // 0x108EF0 must call the box test through this wrapper, and must be compiled with inline_depth(1): then the wrapper
 // is expanded, but the transforms and the matrix product stay calls.
-static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
+static __forceinline bool SatTest(const CMatrix *placeB, const void *cornersB, int cornersC, const void *overlap, CVec4 *pt, CVec4 *dir)
 {
-    return BoxVsBox(b, c, a, s1, pt, dir);
+    return BoxVsBox(cornersB, cornersC, placeB, overlap, pt, dir);
 }
 #pragma inline_depth(1)
 // The address of a returned temporary.
@@ -933,118 +936,119 @@ static __forceinline CMat3 Mat3Transposed(const CMat3 &r)
 
 __forceinline void CVehicle::IntegrateStep(float dt)
 {
-    CB3CollidingBody *b = (CB3CollidingBody *)this;
-    CVec4 g = g_gravity4;
+    CB3CollidingBody *body = (CB3CollidingBody *)this;
+    CVec4 weight = g_gravity4;          // the gravity, then the force from it
     CVec4 dtv;
     dtv.x = dt;
     dtv.y = dt;
     dtv.z = dt;
-    if (b->m_touchingCar)
-        b->m_atRest = 0;
+    if (body->m_touchingCar)
+        body->m_atRest = 0;
     // Gravity: on a wreck and a prop it acts at the point m_comHeight above the origin, so that it turns them too.
-    CVec4 s;
-    s.x = kUnity;
-    s.y = b->m_mass;
-    s.z = kUnity;
-    g *= s;
-    if (!b->m_crashed && b->m_driverKind != DRIVERKIND_PROP) {
-        b->m_force.v = _mm_add_ps(b->m_force.v, g.v);
+    CVec4 massY;                        // the gravity has only a y part
+    massY.x = kUnity;
+    massY.y = body->m_mass;
+    massY.z = kUnity;
+    weight *= massY;
+    if (!body->m_crashed && body->m_driverKind != DRIVERKIND_PROP) {
+        body->m_force.v = _mm_add_ps(body->m_force.v, weight.v);
     } else {
-        CMatrix *mat = b->m_matrix;
+        CMatrix *mat = body->m_matrix;
         __m128 pos = mat->row[3].v;
         __m128 up = mat->row[1].v;
-        float arm = b->m_comHeight;
+        float arm = body->m_comHeight;
         CVec4 point;
         point.v = _mm_add_ps(_mm_mul_ps(up, _mm_load1_ps(&arm)), pos);
-        ((CCarEntity *)b)->ApplyForce(g, point);
+        ((CCarEntity *)body)->ApplyForce(weight, point);
     }
     // A body at rest stays where it is.
-    if (b->m_atRest) {
-        b->m_angVelocity.v = _mm_setzero_ps();
-        b->m_angMomentum.v = _mm_setzero_ps();
-        float *vel0 = &b->m_velocityX;
+    if (body->m_atRest) {
+        body->m_angVelocity.v = _mm_setzero_ps();
+        body->m_angMomentum.v = _mm_setzero_ps();
+        float *vel0 = &body->m_velocityX;
         vel0[0] = 0.0f;
         vel0[1] = 0.0f;
         vel0[2] = 0.0f;
         vel0[3] = 0.0f;
-        b->m_direction = b->m_matrix->row[2];
-        b->m_force.v = _mm_setzero_ps();
-        b->m_torque.v = _mm_setzero_ps();
-        b->m_impulse.v = _mm_setzero_ps();
-        b->m_angImpulse.v = _mm_setzero_ps();
-        b->m_pushOut.v = _mm_setzero_ps();
-        b->m_hitStrength = 0.0f;
-        b->m_contactKind = CONTACTKIND_NONE;
-        b->m_touching = 0;
-        b->m_pushedBack = 0;
+        body->m_direction = body->m_matrix->row[2];
+        body->m_force.v = _mm_setzero_ps();
+        body->m_torque.v = _mm_setzero_ps();
+        body->m_impulse.v = _mm_setzero_ps();
+        body->m_angImpulse.v = _mm_setzero_ps();
+        body->m_pushOut.v = _mm_setzero_ps();
+        body->m_hitStrength = 0.0f;
+        body->m_contactKind = CONTACTKIND_NONE;
+        body->m_touching = 0;
+        body->m_pushedBack = 0;
     }
     // Forces to impulses, impulses to velocity and angular momentum.
-    b->m_impulse += CVec4(_mm_mul_ps(b->m_force.v, dtv.v));
-    CVec4 da;
-    da.v = _mm_mul_ps(b->m_torque.v, dtv.v);
+    body->m_impulse += CVec4(_mm_mul_ps(body->m_force.v, dtv.v));
+    CVec4 turnImpulse;
+    turnImpulse.v = _mm_mul_ps(body->m_torque.v, dtv.v);
     CVec4 zero(_mm_setzero_ps());
-    b->m_force = zero;
-    b->m_angImpulse += da;
-    float mass = b->m_mass;
-    CVec4 sum;
-    sum.v = _mm_add_ps(b->Velocity().v, _mm_div_ps(b->m_impulse.v, _mm_load1_ps(&mass)));
-    b->m_torque = zero;
-    b->m_velocityX = sum.x;
-    b->m_velocityY = sum.y;
-    b->m_velocityZ = sum.z;
-    CVec4 v;
-    v.v = b->Velocity().v;
-    b->m_impulse = zero;
-    if (v.y > 120.0f) {
-        b->m_velocityX = v.x;
-        b->m_velocityY = 120.0f;
-        b->m_velocityZ = v.z;
+    body->m_force = zero;
+    body->m_angImpulse += turnImpulse;
+    float mass = body->m_mass;
+    CVec4 newVel;
+    newVel.v = _mm_add_ps(body->Velocity().v, _mm_div_ps(body->m_impulse.v, _mm_load1_ps(&mass)));
+    body->m_torque = zero;
+    body->m_velocityX = newVel.x;
+    body->m_velocityY = newVel.y;
+    body->m_velocityZ = newVel.z;
+    CVec4 capped;                       // no faster than 120 m/s upwards
+    capped.v = body->Velocity().v;
+    body->m_impulse = zero;
+    if (capped.y > 120.0f) {
+        body->m_velocityX = capped.x;
+        body->m_velocityY = 120.0f;
+        body->m_velocityZ = capped.z;
     }
-    b->m_angMomentum += b->m_angImpulse;
-    b->m_angImpulse = zero;
-    float x = b->m_angMomentum.x, y = b->m_angMomentum.y, z = b->m_angMomentum.z;
-    __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
-    __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));
-    __m128 px = _mm_mul_ps(b->m_invInertia.row[0].v, _mm_load1_ps(&x));
-    b->m_angVelocity = Vec4Add(CVec4(_mm_add_ps(px, py)), CVec4(pz));
-    float len2 = b->m_angVelocity.Dot(b->m_angVelocity);
+    body->m_angMomentum += body->m_angImpulse;
+    body->m_angImpulse = zero;
+    // The angular velocity: the inverse inertia times the angular momentum.
+    float x = body->m_angMomentum.x, y = body->m_angMomentum.y, z = body->m_angMomentum.z;
+    __m128 pz = _mm_mul_ps(body->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(body->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(body->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    body->m_angVelocity = Vec4Add(CVec4(_mm_add_ps(px, py)), CVec4(pz));
+    float len2 = body->m_angVelocity.Dot(body->m_angVelocity);
     if (len2 > 10000.0f) {
         // Meant as a limit of 100 rad/s, but the vector is divided by its length twice: what is left is 100 / length, less than
         // 1 rad/s, so for this step the body all but stops turning. A mistake of the original.
-        b->m_angVelocity.Normalise();
-        float k = (kUnity / Sqrt(len2)) * 100.0f;
-        b->m_angVelocity *= k;
-        b->m_angMomentum *= 0.95f;
+        body->m_angVelocity.Normalise();
+        float cut = (kUnity / Sqrt(len2)) * 100.0f;
+        body->m_angVelocity *= cut;
+        body->m_angMomentum *= 0.95f;
     }
     // Move and turn it, then push it out of what it touches.
-    b->m_matrix->row[3] += CVec4(_mm_mul_ps(b->Velocity().v, dtv.v));
-    CMatrix *m = b->m_matrix;
-    CVec4 w;
-    w.v = _mm_mul_ps(b->m_angVelocity.v, dtv.v);
-    m->row[2].v = _mm_sub_ps(m->row[2].v, Vec4Cross(m->row[2], w).v);
-    m->row[1].v = _mm_sub_ps(m->row[1].v, Vec4Cross(m->row[1], w).v);
-    m->row[0].v = _mm_sub_ps(m->row[0].v, Vec4Cross(m->row[0], w).v);
-    m->Orthonormalise();
-    m->row[3].v = _mm_add_ps(m->row[3].v, b->m_pushOut.v);
-    b->m_pushOut = zero;
-    // The inverse inertia in the world for the new place.
+    body->m_matrix->row[3] += CVec4(_mm_mul_ps(body->Velocity().v, dtv.v));
+    CMatrix *place = body->m_matrix;
+    CVec4 turn;                         // the turn of this step, radians about each axis
+    turn.v = _mm_mul_ps(body->m_angVelocity.v, dtv.v);
+    place->row[2].v = _mm_sub_ps(place->row[2].v, Vec4Cross(place->row[2], turn).v);
+    place->row[1].v = _mm_sub_ps(place->row[1].v, Vec4Cross(place->row[1], turn).v);
+    place->row[0].v = _mm_sub_ps(place->row[0].v, Vec4Cross(place->row[0], turn).v);
+    place->Orthonormalise();
+    place->row[3].v = _mm_add_ps(place->row[3].v, body->m_pushOut.v);
+    body->m_pushOut = zero;
+    // The inverse inertia in the world for the new place: rt * the body's own * r, where r is the rotation and rt its transpose.
     CMat3 r;
-    r = *(const CMat3 *)m;
-    CMat3 t;
+    r = *(const CMat3 *)place;
+    CMat3 product;
     // The transpose must be written out here (not Mat3Transposed), or Mat3Transpose (0x108F90) changes.
     CMat3 rt;
     rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
     rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
     rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
-    Mat3Mul(&t, CMat3(rt), b->m_invInertiaBody);
-    b->m_invInertia = t;
-    CMat3 t2;
-    Mat3Mul(&t2, b->m_invInertia, r);
-    b->m_invInertia = t2;
-    b->m_invMatrix = *b->m_matrix;
-    InvertRigid(&b->m_invMatrix);
+    Mat3Mul(&product, CMat3(rt), body->m_invInertiaBody);
+    body->m_invInertia = product;
+    CMat3 rotated;
+    Mat3Mul(&rotated, body->m_invInertia, r);
+    body->m_invInertia = rotated;
+    body->m_invMatrix = *body->m_matrix;
+    InvertRigid(&body->m_invMatrix);
     CVec4 vel;
-    vel.v = b->Velocity().v;
+    vel.v = body->Velocity().v;
     SetVelocity(vel);
 }
 // 0x000FF270 is CMatrix::Orthonormalise (core/matrix.h; src/net/networkplayer.cpp).

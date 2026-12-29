@@ -150,12 +150,12 @@ void CVehicleBaseView::CollideWithWorld()
 }
 __forceinline void CB3CollidingBody::BodyContactStep()
 {
-    CVehicle *c = (CVehicle *)this;
-    c->m_pushedBack = 0;
-    if (c->m_contacts->count == 0) {
-        c->m_touching = 0;
-        c->m_contactKind = CONTACTKIND_NONE;
-        c->m_hitStrength = 0.0f;
+    CVehicle *car = (CVehicle *)this;           // the body: a car, a loose part or a prop
+    car->m_pushedBack = 0;
+    if (car->m_contacts->count == 0) {
+        car->m_touching = 0;
+        car->m_contactKind = CONTACTKIND_NONE;
+        car->m_hitStrength = 0.0f;
         return;
     }
     // Kept as one record: as two locals they get other places on the stack.
@@ -163,96 +163,96 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         CVec4                      push;
         __declspec(align(16)) char pair[0x140];     // the used part of the 0x210-byte CCollisionPair
     } contact;
-    if (c->m_hullKind == HULLKIND_BOX && g_app.debug.looseHitWorldAsBoxes) {
-        c->m_touching = BoxContactTriangles(&c->m_boxMax, c->m_matrix, &c->m_invMatrix, c->m_contacts,
-                                            &c->m_contactPoint, &c->m_contactNormal, &c->m_contactSurface,
-                                            &c->m_contactEnds[0], &c->m_contactEnds[1], &contact.push);
+    if (car->m_hullKind == HULLKIND_BOX && g_app.debug.looseHitWorldAsBoxes) {
+        car->m_touching = BoxContactTriangles(&car->m_boxMax, car->m_matrix, &car->m_invMatrix, car->m_contacts,
+                                            &car->m_contactPoint, &car->m_contactNormal, &car->m_contactSurface,
+                                            &car->m_contactEnds[0], &car->m_contactEnds[1], &contact.push);
     } else {
         CCollisionPair *pair = (CCollisionPair *)contact.pair;
-        char *hit = &c->m_touching;
-        *hit = SetupPairFromBody(pair, (CCollisionBody *)c);
-        c->m_contactAxis.v = pair->axis.v;
-        char *fixedAxis = &c->m_fixedAxis;
+        char *hit = &car->m_touching;
+        *hit = SetupPairFromBody(pair, (CCollisionBody *)car);
+        car->m_contactAxis.v = pair->axis.v;
+        char *fixedAxis = &car->m_fixedAxis;
         *fixedAxis = *(char *)&pair->fixedAxis;
-        c->m_contactPoint.v = pair->point.v;
-        c->m_contactNormal = pair->worldNormal;
-        unsigned short *surface = &c->m_contactSurface;
+        car->m_contactPoint.v = pair->point.v;
+        car->m_contactNormal = pair->worldNormal;
+        unsigned short *surface = &car->m_contactSurface;
         *surface = pair->faceInfo;
-        c->m_contactEnds[0].v = pair->matrixB.row[0].v;
-        c->m_contactEnds[1].v = pair->matrixB.row[1].v;
+        car->m_contactEnds[0].v = pair->matrixB.row[0].v;
+        car->m_contactEnds[1].v = pair->matrixB.row[1].v;
         contact.push.v = pair->push.v;
     }
-    if (!c->m_touching) {
-        c->m_contactKind = CONTACTKIND_NONE;
-        c->m_hitStrength = 0.0f;
+    if (!car->m_touching) {
+        car->m_contactKind = CONTACTKIND_NONE;
+        car->m_hitStrength = 0.0f;
         return;
     }
-    const CVec4 &point = c->m_contactPoint;
-    const CVec4 &n = c->m_contactNormal;
+    const CVec4 &point = car->m_contactPoint;
+    const CVec4 &n = car->m_contactNormal;
     CVec4 v;
-    v.v = ((CPlayerCar *)c)->VelocityAt(&point).v;
+    v.v = ((CPlayerCar *)car)->VelocityAt(&point).v;
     CVec4 imp;
-    float j = ContactImpulse((CB3CollidingBody *)c, &n, &point, &v, c->m_restitution, &imp);
+    float j = ContactImpulse((CB3CollidingBody *)car, &n, &point, &v, car->m_restitution, &imp);
     if (j > 0.0f) {
-        ((CCarEntity *)c)->ApplyImpulse(imp, point);
-        c->m_hitStrength = j;
-        c->m_pushedBack = 1;
+        ((CCarEntity *)car)->ApplyImpulse(imp, point);
+        car->m_hitStrength = j;
+        car->m_pushedBack = 1;
     } else {
-        c->m_hitStrength = 0.0f;
+        car->m_hitStrength = 0.0f;
     }
-    bool driven = c->m_driverKind == DRIVERKIND_LOCAL || c->m_driverKind == DRIVERKIND_AI || c->m_driverKind == DRIVERKIND_NETWORK;
+    bool driven = car->m_driverKind == DRIVERKIND_LOCAL || car->m_driverKind == DRIVERKIND_AI || car->m_driverKind == DRIVERKIND_NETWORK;
     if (!driven)
         v = Vec4Add(v, g_gravity4);
     float d = v.Dot(n);
-    v = Vec4Sub(v, n * d) * c->m_mass * -0.6f;
-    CVec4 &vel = c->Velocity();
+    v = Vec4Sub(v, n * d) * car->m_mass * -0.6f;
+    CVec4 &vel = car->Velocity();
     if (driven) {
         if (LengthSq(v) > 1.0f) {
-            ((CCarEntity *)c)->ApplyForce(v, point);
+            ((CCarEntity *)car)->ApplyForce(v, point);
         } else {
             float k = 0.95f;
             v = vel * k;
             vel.x = v.x; vel.y = v.y; vel.z = v.z;
-            c->m_speed *= k;
+            car->m_speed *= k;
         }
     } else if (LengthSq(v) > krSkidMinSq) {
-        ((CCarEntity *)c)->ApplyForce(v, point);
+        ((CCarEntity *)car)->ApplyForce(v, point);
     } else {
         float k;
-        if (c->m_driverKind == DRIVERKIND_PROP)
+        if (car->m_driverKind == DRIVERKIND_PROP)
             k = 0.7f;
-        else if (c->m_driverKind == DRIVERKIND_PART)
-            k = ((CLooseBodyPart *)c)->m_partKind == LOOSEPART_PAYLOAD ? 0.6f : 0.9f;
+        else if (car->m_driverKind == DRIVERKIND_PART)
+            k = ((CLooseBodyPart *)car)->m_partKind == LOOSEPART_PAYLOAD ? 0.6f : 0.9f;
         else
             k = 0.875f;
         v = vel * k;
         vel.x = v.x; vel.y = v.y; vel.z = v.z;
-        c->m_speed *= k;
+        car->m_speed *= k;
     }
-    CVec4 &w = c->m_angMomentum;
-    c->m_angMomentum *= krSpinKept;
-    if (c->m_driverKind == DRIVERKIND_PROP || c->m_driverKind == DRIVERKIND_PART) {
+    CVec4 &w = car->m_angMomentum;
+    car->m_angMomentum *= krSpinKept;
+    if (car->m_driverKind == DRIVERKIND_PROP || car->m_driverKind == DRIVERKIND_PART) {
         float k = 0.95f;
         w.v = (w * k).v;
         v = vel * k;
         vel.x = v.x; vel.y = v.y; vel.z = v.z;
     }
     if (1.0f > vel.w) {
-        if (Abs(n.Dot(c->m_matrix->row[1])) > 0.99f
-            || Abs(n.Dot(c->m_matrix->row[2])) > 0.99f
-            || Abs(n.Dot(c->m_matrix->row[0])) > 0.99f) {
+        if (Abs(n.Dot(car->m_matrix->row[1])) > 0.99f
+            || Abs(n.Dot(car->m_matrix->row[2])) > 0.99f
+            || Abs(n.Dot(car->m_matrix->row[0])) > 0.99f) {
             w *= 0.5f;
             if (0.3f > vel.w) {
-                if (krRestSpin2 > LengthSq(c->m_angVelocity))
-                    c->m_atRest = 1;
+                if (krRestSpin2 > LengthSq(car->m_angVelocity))
+                    car->m_atRest = 1;
             }
         }
     }
     if (1.0f > vel.w)
         w *= 0.9f;
-    c->m_contactPush.v = contact.push.v;
-    c->m_pushOut += contact.push;
-    c->m_contactKind = CONTACTKIND_WALL;
+    car->m_contactPush.v = contact.push.v;
+    car->m_pushOut += contact.push;
+    car->m_contactKind = CONTACTKIND_WALL;
 }
 
 // Componentwise |a|. HAND-ASM: Criterion wrote this in inline asm; see AbsVec in net/networkplayer.cpp.
@@ -1282,18 +1282,19 @@ struct SWheelRide                       // CWheelRec from its radius on
 void CVehicle::CollideWheels()
 {
     CONV_STACK_THIS();
-    CVehicle *c = this;
-    CVec4 up0 = m_matrix->row[1];
+    CVehicle *car = this;
+    CVec4 up0 = m_matrix->row[1];       // the car's up axis
     for (int w = 0; w < m_numWheels; w++) {
-        c->m_wheels[w].m_lastPos = c->m_wheels[w].m_pos;
-        c->m_wheels[w].m_lastContactPoint = c->m_wheels[w].m_contactPoint;
+        car->m_wheels[w].m_lastPos = car->m_wheels[w].m_pos;
+        car->m_wheels[w].m_lastContactPoint = car->m_wheels[w].m_contactPoint;
     }
+    // The two ends of each wheel's line, first in the car's space (topY and botY stay so), then in the world.
     // Up to six wheels: trucks have six.
     CVec4 top[6], bot[6];
     float topY[6], botY[6];
     for (int w = 0; w < m_numWheels; w++) {
-        const CMatrix *wm = m_wheelMounts[w];
-        top[w] = wm->row[3];
+        const CMatrix *mount = m_wheelMounts[w];
+        top[w] = mount->row[3];
         bot[w] = top[w];
         float travel = w < 2 ? m_travelFront : m_travelRear;
         const SWheelRide *ride = &CarAt<SWheelRide>(this, 0x870 + w * 0xC0);    // must be this address
@@ -1310,11 +1311,13 @@ void CVehicle::CollideWheels()
     }
     TransformPointsInline(m_matrix, top, top, m_numWheels);
     TransformPointsInline(m_matrix, bot, bot, m_numWheels);
-    float hi = MaxF(topY[1], topY[m_numWheels - 1]);
-    float lo = MinF(botY[1], botY[m_numWheels - 1]);
-    CVec4 dir = up0 * (0.0f - (hi - lo));
+    // Down along the car, as long as the lines of the second and the last wheel together reach; the contact points use only its
+    // direction.
+    float highest = MaxF(topY[1], topY[m_numWheels - 1]);
+    float lowest = MinF(botY[1], botY[m_numWheels - 1]);
+    CVec4 dir = up0 * (0.0f - (highest - lowest));
     for (int w = 0; w < m_numWheels; w++) {
-        CWheelRec *wheel = &c->m_wheels[w];
+        CWheelRec *wheel = &car->m_wheels[w];
         int idx;
         float dist;
         if (m_damage->wheelState[w] != PART_FLYING && CastWheelRay(&top[w], &bot[w], &idx, &dist)) {
@@ -1323,21 +1326,22 @@ void CVehicle::CollideWheels()
                 wheel->m_contactNormal = m_matrix->row[1];
             else
                 wheel->m_contactNormal = m_contacts->tris[idx].row[3];
-            CSurfaceId sid = ((const CSurfaceId *)m_contacts->ids)[idx];
-            int b = sid.Type();
-            if ((b >= 0 && b <= 0xB) || (b >= 0xC && b <= 0x14) || sid.Type() == 0x26)
-                *(CSurfaceId *)&wheel->m_surface = sid;
+            CSurfaceId surface = ((const CSurfaceId *)m_contacts->ids)[idx];
+            int type = surface.Type();
+            if ((type >= 0 && type <= 0xB) || (type >= 0xC && type <= 0x14) || surface.Type() == 0x26)
+                *(CSurfaceId *)&wheel->m_surface = surface;
             float len = dir.Length();
             wheel->m_contactPoint = MvpAdd(top[w], dir * (dist / len));
             wheel->m_rideHeight = (topY[w] - dist) + wheel->m_radius;
         } else {
-            float r = wheel->m_radius;
+            float radius = wheel->m_radius;
             wheel->m_onGround = 0;
             wheel->m_landed = 0;
-            wheel->m_contactPoint = Vec4Sub(wheel->m_pos, m_matrix->row[1] * r);
+            wheel->m_contactPoint = Vec4Sub(wheel->m_pos, m_matrix->row[1] * radius);
             wheel->m_contactNormal = m_matrix->row[1];
         }
     }
+    // The ground below the car's origin.
     m_surface = m_wheels[0].m_surface;
     float best = 1000.0f;
     CVec4 seg[2];
@@ -1386,21 +1390,21 @@ extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, explained there) as the game expands it in SuspensionStep: damages the
 // car by one hit. Without the scaling of hits on the body by damageScale, because the only caller passes DAMAGECAUSE_LANDING
 // on a wheel. The ids are heavy cars: HEVYCAR7, 8, 9, 10 and HSPCCAR36, then HEVYCAR29.
-static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, SCarPartFx *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
+static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, SCarPartFx *fx, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int slotType, int damageCause, const CVec4 *at, const CVec4 *dir, float strength, bool atOnce)
 {
-    D->damage = damage;
+    fx->damage = damage;
     if (!damage)
         return;
-    D->def = def;
+    fx->def = def;
     if (!def)
         return;
-    D->model = D->def->model;
-    if (!D->model)
+    fx->model = fx->def->model;
+    if (!fx->model)
         return;
     if (0.0f >= strength)
         return;
-    if (D->fragile && damageCause == DAMAGECAUSE_LANDING)
+    if (fx->fragile && damageCause == DAMAGECAUSE_LANDING)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -1415,88 +1419,88 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
     }
     float length = def->model->boxMax.z - def->model->boxMin.z;
     if (trafficType >= 6 && trafficType <= 10) {
-        D->weightClass = HIT_WEIGHT_3;
+        fx->weightClass = HIT_WEIGHT_3;
     } else {
         if (length > 5.5f)
-            D->weightClass = HIT_WEIGHT_LONG;
+            fx->weightClass = HIT_WEIGHT_LONG;
         else
-            D->weightClass = HIT_WEIGHT_CAR;
+            fx->weightClass = HIT_WEIGHT_CAR;
         if (id == 0x7704283867D5A000ui64 || id == 0x7704283867FCB000ui64 || id == 0x770428386823C000ui64
             || id == 0x7704283866EE2E00ui64 || id == 0x790798FBA1422A00ui64)
-            D->weightClass = HIT_WEIGHT_LONG;
+            fx->weightClass = HIT_WEIGHT_LONG;
         else if (id == 0x77042838671E0800ui64)
-            D->weightClass = HIT_WEIGHT_2;
+            fx->weightClass = HIT_WEIGHT_2;
     }
-    D->ownSlotType = slotType;
-    D->damageCause = damageCause;
-    D->hitStrength = strength;
-    D->car = car;
-    D->carId = id;
-    D->m_188 = 0;
+    fx->ownSlotType = slotType;
+    fx->damageCause = damageCause;
+    fx->hitStrength = strength;
+    fx->car = car;
+    fx->carId = id;
+    fx->m_188 = 0;
     // HIT_WEIGHT_LONG must keep its own label although the default does the same.
-    switch (D->weightClass) {
+    switch (fx->weightClass) {
     case HIT_WEIGHT_LONG:
-        D->hitStrength *= 0.00015625f;
+        fx->hitStrength *= 0.00015625f;
         break;
     case HIT_WEIGHT_2:
-        D->hitStrength *= 0.00020833334f;
+        fx->hitStrength *= 0.00020833334f;
         break;
     case HIT_WEIGHT_CAR:
-        D->hitStrength *= 0.0003125f;
+        fx->hitStrength *= 0.0003125f;
         break;
     default:
-        D->hitStrength *= 0.00015625f;
+        fx->hitStrength *= 0.00015625f;
         break;
     }
-    if (D->fragile)
-        D->hitStrength *= 1.5f;
-    const CMatrix *om = (const CMatrix *)D->def;
+    if (fx->fragile)
+        fx->hitStrength *= 1.5f;
+    const CMatrix *om = (const CMatrix *)fx->def;
     CMatrix inv;
     inv.row[0].v = om->row[0].v;
     inv.row[1].v = om->row[1].v;
     inv.row[2].v = om->row[2].v;
     inv.row[3].v = om->row[3].v;
     InvertRigid(&inv);
-    D->hitPos = TransformPoint(inv, *at);
-    *(CVec4 *)D->hitDir = TransformDirection(inv, d);
-    for (int i = 0; i < D->def->model->numParts; i++)
-        D->wearBefore[i] = D->damage->partWear[i];
-    if (D->hitStrength > 5.0f)
-        D->WearByHit(D->hitStrength);
-    CVec4 *hd = (CVec4 *)D->hitDir;
-    if (D->IsRoofHit()) {
-        D->hitStrength = D->damageScale * D->hitStrength;
+    fx->hitPos = TransformPoint(inv, *at);
+    *(CVec4 *)fx->hitDir = TransformDirection(inv, d);
+    for (int i = 0; i < fx->def->model->numParts; i++)
+        fx->wearBefore[i] = fx->damage->partWear[i];
+    if (fx->hitStrength > 5.0f)
+        fx->WearByHit(fx->hitStrength);
+    CVec4 *hd = (CVec4 *)fx->hitDir;
+    if (fx->IsRoofHit()) {
+        fx->hitStrength = fx->damageScale * fx->hitStrength;
     } else {
-        float mag17c = D->hitStrength;
+        float mag17c = fx->hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (D->fragile)
+        if (fx->fragile)
             *hd *= g_dentScaleB;
         else
             *hd *= g_dentScaleA;
-        if (1.52587890625e-05f > D->hitStrength)      // 1/65536 (0x384208)
+        if (1.52587890625e-05f > fx->hitStrength)      // 1/65536 (0x384208)
             return;
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->model->canDeform) {
-            D->NearestParts(&D->hitPos, &D->nearestPointA, &D->nearestPointB, &D->nearestShare);
-            D->ClearOpposedHit(D->nearestPointA);
-            D->ClearOpposedHit(D->nearestPointB);
+        if (fx->model->canDeform) {
+            fx->NearestParts(&fx->hitPos, &fx->nearestPointA, &fx->nearestPointB, &fx->nearestShare);
+            fx->ClearOpposedHit(fx->nearestPointA);
+            fx->ClearOpposedHit(fx->nearestPointB);
         }
     }
-    if (D->damageScale <= 1.0f)
-        D->damageScale = 3.0f;
-    D->hitStrength *= 0.0125f;
-    D->hitStrength = ClampF(D->hitStrength, 0.0f, 1.0f);
-    D->fullHitStrength = D->hitStrength;
+    if (fx->damageScale <= 1.0f)
+        fx->damageScale = 3.0f;
+    fx->hitStrength *= 0.0125f;
+    fx->hitStrength = ClampF(fx->hitStrength, 0.0f, 1.0f);
+    fx->fullHitStrength = fx->hitStrength;
     if (!atOnce) {
         float lim = g_frameTime * 20.0f;
-        if (D->hitStrength > lim) {
-            AddHit(D->hitDir, D, &D->hitPos, D->hitStrength - lim);
-            D->hitStrength = lim;
+        if (fx->hitStrength > lim) {
+            AddHit(fx->hitDir, fx, &fx->hitPos, fx->hitStrength - lim);
+            fx->hitStrength = lim;
         }
     }
-    D->WorkInHit();
+    fx->WorkInHit();
 }
 // The suspension and the wheels, the body of UpdateSuspension 0x123FD0 below. Three loops over the wheels: the springs, the
 // landing impulses, and the wheels' spin and model matrices.
@@ -1519,27 +1523,27 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     zAxis.y = 0.0f;
     zAxis.z = 1.0f;
     CVec4 imp[6];                       // one per wheel, up to six (see CollideWheels)
-    CVec4 lp;                           // the wheel's place on the car: its mount at the present ride height
-    CMatrix t;                          // the wheel model's scale (last loop)
+    CVec4 mountPos;                     // the wheel's place on the car: its mount at the present ride height
+    CMatrix modelScale;                 // the wheel model's scale (last loop)
     if (m_numWheels <= 0)
         return;
     const CVec4 *up = (m_matrix ? m_matrix : 0)->row + 1;   // the null test has no effect: it only changes the registers
     for (w = 0; w < m_numWheels; w++) {
-        CVec4 &nrm = WHEEL.m_contactNormal;
+        CVec4 &normal = WHEEL.m_contactNormal;
         WHEEL.m_bump = 0;
         WHEEL.m_landed = 0;
         if (m_damage->wheelState[w] == PART_FLYING)
             continue;
         float rest = WHEEL.m_restHeight;
-        float k, travel, damp;
+        float stiffness, travel, damping;
         if (w < 2) {
-            k = m_stiffnessFront;
+            stiffness = m_stiffnessFront;
             travel = m_travelFront;
-            damp = m_dampingFront;
+            damping = m_dampingFront;
         } else {
             travel = m_travelRear;
-            k = m_stiffnessRear;
-            damp = m_dampingRear;
+            stiffness = m_stiffnessRear;
+            damping = m_dampingRear;
         }
         if (WHEEL.m_onGround) {
             // The wheel cannot go up further than to a quarter of the travel: what is missing pushes the car out of the
@@ -1556,8 +1560,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 if (m_speed > 1.0f || !m_crashed)
                     bottomedOut = 1;
                 if (missing > 0.001f) {
-                    lp = nrm * missing; // must go through lp, though it is no place of a wheel here
-                    sumPush = Vec4Add(sumPush, lp);
+                    mountPos = normal * missing;    // must go through mountPos, though it is no place of a wheel here
+                    sumPush = Vec4Add(sumPush, mountPos);
                     numPushes++;
                 }
             } else if (m_crashed && hang > travel * 0.75f) {
@@ -1565,45 +1569,45 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             }
             // The force of the spring and its damper, along the ground's normal. On a 50 Hz PAL console a frame is 1.2 times
             // as long, and only the damper takes that into account here.
-            float x = hang - travel;
-            float dy = y1 - y0;
-            float vel;
+            float stretch = hang - travel;          // below 0: the spring is pressed together
+            float rise = y1 - y0;
+            float riseSpeed;
             if (g_graphicsManager.m_pal50)
-                vel = dy / (dt * 1.2f);
+                riseSpeed = rise / (dt * 1.2f);
             else
-                vel = dy / dt;
+                riseSpeed = rise / dt;
             y0 = y1;
-            float ycur = y0;
+            float height = y0;
             {
-                lp.v = m_wheelMounts[w]->row[3].v;
-                lp.y = ycur;
-                pos = TransformPoint(*m_matrix, lp);
+                mountPos.v = m_wheelMounts[w]->row[3].v;
+                mountPos.y = height;
+                pos = TransformPoint(*m_matrix, mountPos);
             }
-            float F = (0.0f - x * k) + vel * damp;
-            CVec4 f = nrm * F;
+            float strength = (0.0f - stretch * stiffness) + riseSpeed * damping;
+            CVec4 springForce = normal * strength;
             if (m_crashed) {
                 // A wreck's spring gets weaker the further the wheel hangs down, from half of the way to its lowest place on.
                 float t = hang / (travel * 0.75f);
                 if (t > 0.5f)
-                    f *= (1.0f - t) * 2.0f;
+                    springForce *= (1.0f - t) * 2.0f;
             }
-            m_force = Vec4Add(m_force, f);
-            CVec4 tq;
-            ((CCarEntity *)this)->TorqueAt(tq, pos, f);
-            m_torque = Vec4Add(m_torque, tq);
+            m_force = Vec4Add(m_force, springForce);
+            CVec4 torque;
+            ((CCarEntity *)this)->TorqueAt(torque, pos, springForce);
+            m_torque = Vec4Add(m_torque, torque);
             WHEEL.m_landed = 0;
             if (bottomedOut) {
-                CVec4 v;
-                v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
+                CVec4 wheelVel;
+                wheelVel.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse goes along the car's up row, not along the wheel's contact normal.
-                float j = ContactImpulse((CB3CollidingBody *)this, up, &pos, &v, 0.0f, &imp[w]);
-                if (j > 0.0f) {
+                float impulse = ContactImpulse((CB3CollidingBody *)this, up, &pos, &wheelVel, 0.0f, &imp[w]);
+                if (impulse > 0.0f) {
                     WHEEL.m_landed = 1;
                     hits++;
                     // A hard landing on a front wheel damages the local player's crashed car.
-                    if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
+                    if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && impulse > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        ImpactVehicleDeformInl(m_damage, 0, &m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, DAMAGECAUSE_LANDING, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, &m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, DAMAGECAUSE_LANDING, &pos, &normal, impulse * 0.5f, false);
                     }
                 }
             }
@@ -1615,35 +1619,35 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             if (m_crashed && !m_crashSteering) {
                 WHEEL.m_skidState = WHEEL_WRECKED;
                 if (m_speed > 0.1f) {
-                    CVec4 *cp = &WHEEL.m_contactPoint;
-                    CVec4 dirv;
-                    dirv.v = ((CPlayerCar *)this)->VelocityAt(cp).v;
-                    dirv.Normalise();
-                    float lat = dirv.Dot(m_matrix->row[0]);
+                    CVec4 *contact = &WHEEL.m_contactPoint;
+                    CVec4 friction;             // first the wheel's direction of travel
+                    friction.v = ((CPlayerCar *)this)->VelocityAt(contact).v;
+                    friction.Normalise();
+                    float sideways = friction.Dot(m_matrix->row[0]);
                     // Must stay double arithmetic with float literals.
-                    float s = (float)((fabs(lat) + 1.0f) * m_mass * (int)m_numWheels * -0.75f);
-                    dirv *= s;
+                    float size = (float)((fabs(sideways) + 1.0f) * m_mass * (int)m_numWheels * -0.75f);
+                    friction *= size;
                     if (!isRacer && !m_damage->deformed)
-                        dirv *= 0.5f;
-                    ((CCarEntity *)this)->ApplyForce(dirv, *cp);
+                        friction *= 0.5f;
+                    ((CCarEntity *)this)->ApplyForce(friction, *contact);
                 }
             }
         } else {
             // In the air: the wheel hangs at its lowest place, three quarters of the travel below its rest height. The rest of
-            // this arm changes nothing: `fr` is always 0 (1 - 4 / 3, clamped).
-            float maxd = travel * 0.75f;
-            y0 = rest - maxd;
-            float fr = ClampF(1.0f - travel / (rest - y0), 0.0f, 1.0f);
-            float lo = travel * 0.25f;
-            y0 = y0 - fr * k * dt * dt * dt;
-            float d = rest - y0;
-            if (lo > d)
-                y0 = rest - lo;
-            else if (d > travel * 0.75f)
+            // this arm changes nothing: `share` is always 0 (1 - 4 / 3, clamped).
+            float mostHang = travel * 0.75f;
+            y0 = rest - mostHang;
+            float share = ClampF(1.0f - travel / (rest - y0), 0.0f, 1.0f);
+            float leastHang = travel * 0.25f;
+            y0 = y0 - share * stiffness * dt * dt * dt;
+            float hang = rest - y0;
+            if (leastHang > hang)
+                y0 = rest - leastHang;
+            else if (hang > travel * 0.75f)
                 y0 = rest - travel * 0.75f;     // must be written out again
-            lp.v = m_wheelMounts[w]->row[3].v;
-            lp.y = y0;
-            pos = TransformPoint(*m_matrix, lp);
+            mountPos.v = m_wheelMounts[w]->row[3].v;
+            mountPos.y = y0;
+            pos = TransformPoint(*m_matrix, mountPos);
         }
     }
     if (numPushes > 0)
@@ -1651,11 +1655,11 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     // The landing impulses, shared among the wheels that landed. They replace the upward part of the impulses so far. The fifth and
     // sixth wheel of a truck are counted in `hits` but get no impulse here.
     if (hits > 0) {
-        CVec4 upr;
-        upr.v = m_matrix->row[1].v;
-        float d = m_impulse.Dot(upr);
-        upr *= d;
-        m_impulse -= upr;
+        CVec4 upward;                       // the car's up axis, then the impulses' part along it
+        upward.v = m_matrix->row[1].v;
+        float size = m_impulse.Dot(upward);
+        upward *= size;
+        m_impulse -= upward;
         for (w = 0; w < 4; w++) {
             CVec4 &force = imp[w];          // must be declared before wheel
             CWheelRec *wheel = &m_wheels[w];
@@ -1666,77 +1670,78 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         }
     }
     // Each wheel's spin angle, and its model's matrix from the steering angle (front wheels), the spin and the model's scale.
-    float s = SteerSin(m_steerAngle * -0.017453292f);
-    float cs = Sqrt(MaxF(0.0f, 1.0f - s * s));
+    float sinSteer = SteerSin(m_steerAngle * -0.017453292f);
+    float cosSteer = Sqrt(MaxF(0.0f, 1.0f - sinSteer * sinSteer));
     for (w = 0; w < m_numWheels; w++) {
         if (m_damage->wheelState[w] == PART_FLYING)
             continue;
-        char st = m_driverKind;
-        bool driven = st == DRIVERKIND_LOCAL || st == DRIVERKIND_AI || st == DRIVERKIND_NETWORK;
+        char driver = m_driverKind;
+        bool driven = driver == DRIVERKIND_LOCAL || driver == DRIVERKIND_AI || driver == DRIVERKIND_NETWORK;
         if (m_crashed || !driven) {
             WHEEL.m_spinRate *= 0.99f;
             if (WHEEL.m_onGround)
                 WHEEL.m_spinRate *= 0.8f;
         }
         WHEEL.m_spinAngle += dt * WHEEL.m_spinRate;
-        float a = WHEEL.m_spinAngle;
-        if (a > 628.31854f)
-            WHEEL.m_spinAngle = a - 628.31854f;
-        else if (-628.31854f > a)
-            WHEEL.m_spinAngle = a + 628.31854f;
-        float r = WHEEL.m_spinAngle;
-        r = r - (float)(int)(r * 0.15915494f) * 6.2831855f;
-        if (r > 3.1415927f)
-            r -= 6.2831855f;
-        float sa = WheelSinPoly(r);
-        float ca = MaxF(0.0f, 1.0f - sa * sa);
-        ca = Sqrt(ca);
-        if (fabs(r) > 1.5707964f)
-            ca *= -1.0f;
-        float sy = s, cy = 1.0f;
+        // The angle stays within a hundred turns; its sine and cosine are worked out from what is left without whole turns (radians).
+        float angle = WHEEL.m_spinAngle;
+        if (angle > 628.31854f)
+            WHEEL.m_spinAngle = angle - 628.31854f;
+        else if (-628.31854f > angle)
+            WHEEL.m_spinAngle = angle + 628.31854f;
+        float turned = WHEEL.m_spinAngle;
+        turned = turned - (float)(int)(turned * 0.15915494f) * 6.2831855f;
+        if (turned > 3.1415927f)
+            turned -= 6.2831855f;
+        float sinSpin = WheelSinPoly(turned);
+        float cosSpin = MaxF(0.0f, 1.0f - sinSpin * sinSpin);
+        cosSpin = Sqrt(cosSpin);
+        if (fabs(turned) > 1.5707964f)
+            cosSpin *= -1.0f;
+        float sinYaw = sinSteer, cosYaw = 1.0f;     // only the front wheels are steered
         if (w < 2)
-            cy = cs;
+            cosYaw = cosSteer;
         else
-            sy = 0.0f;
-        CMatrix *wm = m_wheelMounts[w];
-        CVec4 sc;
+            sinYaw = 0.0f;
+        CMatrix *mount = m_wheelMounts[w];
+        CVec4 scale;
         if (w & 1) {                    // odd wheels are mirrored; each arm must set the whole vector
-            sc.x = WHEEL.m_scaleX;
-            sc.y = WHEEL.m_scaleY;
-            sc.z = 0.0f - WHEEL.m_scaleY;
+            scale.x = WHEEL.m_scaleX;
+            scale.y = WHEEL.m_scaleY;
+            scale.z = 0.0f - WHEEL.m_scaleY;
         } else {
-            sc.x = WHEEL.m_scaleX;
-            sc.y = WHEEL.m_scaleY;
-            sc.z = WHEEL.m_scaleY;
+            scale.x = WHEEL.m_scaleX;
+            scale.y = WHEEL.m_scaleY;
+            scale.z = WHEEL.m_scaleY;
         }
-        CVec4 *r0 = &wm->row[0];        // row pointers keep the stores in this order
-        CVec4 *r1 = &wm->row[1];
-        CVec4 *r2 = &wm->row[2];
-        r0->x = cy;
-        r0->y = 0.0f;
-        r0->z = sy;
-        r1->x = 0.0f - sy * sa;
-        r1->y = ca;
-        r1->z = cy * sa;
-        r2->x = 0.0f - sy * ca;
-        r2->y = 0.0f - sa;
-        r2->z = cy * ca;
-        *(int *)&wm->row[3].y = *(int *)&WHEEL.m_lastRideHeight;    // copied as an integer
+        CVec4 *row0 = &mount->row[0];   // row pointers keep the stores in this order
+        CVec4 *row1 = &mount->row[1];
+        CVec4 *row2 = &mount->row[2];
+        row0->x = cosYaw;
+        row0->y = 0.0f;
+        row0->z = sinYaw;
+        row1->x = 0.0f - sinYaw * sinSpin;
+        row1->y = cosSpin;
+        row1->z = cosYaw * sinSpin;
+        row2->x = 0.0f - sinYaw * cosSpin;
+        row2->y = 0.0f - sinSpin;
+        row2->z = cosYaw * cosSpin;
+        *(int *)&mount->row[3].y = *(int *)&WHEEL.m_lastRideHeight;    // copied as an integer
         // A bent wheel is tilted by 20 degrees.
         if (m_damage->wheelState[w] == PART_DETACHED) {
             CMatrix rot;
             rot = CMatrix::Rotation(zAxis, 20.0f);
-            *wm = rot * *wm;
+            *mount = rot * *mount;
         }
-        t.row[0].v = g_vecX.v;
-        t.row[1].v = g_vecY.v;
-        t.row[2].v = g_vecZ.v;
-        t.row[3].v = g_vecOrigin.v;
-        t.row[0].x = sc.x;
-        t.row[1].y = sc.y;
-        t.row[2].z = sc.z;
-        CMatrix scaled = t * *wm;
-        *wm = scaled;
+        modelScale.row[0].v = g_vecX.v;
+        modelScale.row[1].v = g_vecY.v;
+        modelScale.row[2].v = g_vecZ.v;
+        modelScale.row[3].v = g_vecOrigin.v;
+        modelScale.row[0].x = scale.x;
+        modelScale.row[1].y = scale.y;
+        modelScale.row[2].z = scale.z;
+        CMatrix scaled = modelScale * *mount;
+        *mount = scaled;
         *(int *)&m_damage->wheelSpinRate[w] = *(int *)&WHEEL.m_spinRate;
     }
 #undef WHEEL
@@ -1779,17 +1784,17 @@ struct CMvpWallCrash
 // whose normal has no part in the car's own plane, and while the car's contact with the world is off.
 //
 // ONLY-MATCHING: the volatile store of countSteep, the volatile last read, and the tests whose arms are equal. The mass in
-// `fr` must be read through `this`, and the vector `tg` through c, not through n.
+// `pushSize` must be read through `this`, and the vector `pushDir` through car, not through n.
 int CVehicle::DoDrivingWorldCollision()
 {
-    CVehicle *c = this;
+    CVehicle *car = this;
     CB3StageLogic *mode = g_session->mode;
-    if (!(c->m_collisionOff & 5)) {
+    if (!(car->m_collisionOff & 5)) {
         int i = 0;                      // must be set first and used as the counts' zero
         CContactAccum acc;
-        CRacer *racer = c->m_racer;
-        CVehicle *self = (racer->progress.kind != RACERKIND_PLAYER) ? 0 : c;
-        acc.m = c->m_invMatrix;
+        CRacer *racer = car->m_racer;
+        CVehicle *self = (racer->progress.kind != RACERKIND_PLAYER) ? 0 : car;      // only for a car of a player at this console
+        acc.m = car->m_invMatrix;
         acc.type = 0;
         CVec4 zero;
         zero.v = _mm_setzero_ps();
@@ -1800,15 +1805,15 @@ int CVehicle::DoDrivingWorldCollision()
         acc.nHi = zero;
         acc.pad90[0] = zero;
         acc.pad90[1] = zero;
-        acc.box = *(CAabb *)&c->m_boxMax;
+        acc.box = *(CAabb *)&car->m_boxMax;
         *(MATCH_VOLATILE int *)&acc.countSteep = i;      // the game loads the count again behind the loop
         acc.countFloor = i;
         acc.car = this;
-        for (; i < c->m_contacts->count; i++)
-            AddContactTriangle(this, (const CContactTri *)&c->m_contacts->tris[i],
-                               ((unsigned short *)c->m_contacts->ids)[i], &acc);
+        for (; i < car->m_contacts->count; i++)
+            AddContactTriangle(this, (const CContactTri *)&car->m_contacts->tris[i],
+                               ((unsigned short *)car->m_contacts->ids)[i], &acc);
         // equal arms: they only give the count its register
-        if (self && ((int)self > (int)c ? self->m_numWallQuads : self->m_numWallQuads) > 0) {
+        if (self && ((int)self > (int)car ? self->m_numWallQuads : self->m_numWallQuads) > 0) {
             // Must be this union, as in CContactAccum::surface: it is stored as a 16-bit value.
             union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } surf;
             surf.w = 0x20;
@@ -1817,18 +1822,19 @@ int CVehicle::DoDrivingWorldCollision()
             for (int i = 0; i < self->m_numWallQuads; i++)
                 AddContactTriangle(this, (const CContactTri *)&self->m_wallQuads[i], surf.w, &acc);
             if (acc.countSteep > before) {
-                CVec4 &f = c->m_force;
-                float mass = c->m_mass;
-                float k = -1000.0f;
+                // A chevron wall is touched: a force against the direction of travel, 1000 m/s2 times the mass.
+                CVec4 &force = car->m_force;
+                float mass = car->m_mass;
+                float accel = -1000.0f;
                 // Both factors must be named locals.
-                CVec4 t;
-                t.v = _mm_mul_ps(_mm_mul_ps(c->m_direction.v, _mm_load1_ps(&mass)), _mm_load1_ps(&k));
-                f.v = _mm_add_ps(f.v, t.v);
+                CVec4 back;
+                back.v = _mm_mul_ps(_mm_mul_ps(car->m_direction.v, _mm_load1_ps(&mass)), _mm_load1_ps(&accel));
+                force.v = _mm_add_ps(force.v, back.v);
             }
         }
-        c->m_contactKind = CONTACTKIND_NONE;
+        car->m_contactKind = CONTACTKIND_NONE;
         if (acc.countSteep != 0) {
-            CVec4 s;
+            CVec4 touched;                  // the middle of the touched faces, in the car's space
             // The wall's normal, made horizontal: nLo + nHi or, when they cancel (walls on both sides), one of the two.
             CVec4 dir = MvpAdd(acc.nLo, acc.nHi);
             if (dir.Dot(dir) < 2.3283064e-10f) {
@@ -1842,111 +1848,119 @@ int CVehicle::DoDrivingWorldCollision()
 #pragma inline_depth(0)
             dir.Normalise();
 #pragma inline_depth()
-            CVec4 &pt = c->m_contactPoint;
+            CVec4 &pt = car->m_contactPoint;
             pt = acc.sumSteep;
-            c->m_contactPoint.y = (c->m_boxMax.y - c->m_boxMin.y) * 0.33f + c->m_boxMin.y;
+            car->m_contactPoint.y = (car->m_boxMax.y - car->m_boxMin.y) * 0.33f + car->m_boxMin.y;
 #pragma inline_depth(0)
             pt.v = TransformPoint(*m_matrix, pt).v;     // must be a call here
 #pragma inline_depth()
-            CVec4 &n = c->m_contactNormal;
+            CVec4 &n = car->m_contactNormal;
             n = dir;
-            c->m_hitStrength = 0.0f;
-            c->m_contactSurface = acc.surface;
-            c->m_contactKind = CONTACTKIND_WALL;
+            car->m_hitStrength = 0.0f;
+            car->m_contactSurface = acc.surface;
+            car->m_contactKind = CONTACTKIND_WALL;
+            // The push out of the wall: along the part of the normal in the car's own plane, one and a half times the distance
+            // from the touched place to the nearest side of the car's box.
             CVec4 row0 = m_matrix->row[0];
             CVec4 row2 = m_matrix->row[2];
-            s = acc.sumSteep;
-            float pen = Abs(s.x - c->m_boxMax.x);
-            pen = MinF(pen, Abs(s.x - c->m_boxMin.x));
-            pen = MinF(pen, Abs(s.z - c->m_boxMax.z));
-            pen = MinF(pen, Abs(s.z - c->m_boxMin.z));
-            float a = dir.Dot(row0);
-            float b = dir.Dot(row2);
-            CVec4 v;
-            // a and b must be named locals, and the row 2 product must come first.
-            v.v = _mm_add_ps(_mm_mul_ps(row2.v, _mm_load1_ps(&b)), _mm_mul_ps(row0.v, _mm_load1_ps(&a)));
-            if (v.Dot(v) < 2.3283064e-10f)
+            touched = acc.sumSteep;
+            float depth = Abs(touched.x - car->m_boxMax.x);
+            depth = MinF(depth, Abs(touched.x - car->m_boxMin.x));
+            depth = MinF(depth, Abs(touched.z - car->m_boxMax.z));
+            depth = MinF(depth, Abs(touched.z - car->m_boxMin.z));
+            float sidePart = dir.Dot(row0);
+            float lengthPart = dir.Dot(row2);
+            CVec4 inPlane;
+            // sidePart and lengthPart must be named locals, and the row 2 product must come first.
+            inPlane.v = _mm_add_ps(_mm_mul_ps(row2.v, _mm_load1_ps(&lengthPart)), _mm_mul_ps(row0.v, _mm_load1_ps(&sidePart)));
+            if (inPlane.Dot(inPlane) < 2.3283064e-10f)
                 return 0;
-            n = v;
+            n = inPlane;
             n.Normalise();
-            CVec4 &push = c->m_pushOut;
-            push = MvpAdd(push, v * (pen * 1.5f));
-            float along = Abs(dir.Dot(c->m_direction));
-            float head = Abs(dir.Dot(row2));
-            CVec4 &vel4 = c->Velocity();
+            CVec4 &push = car->m_pushOut;
+            push = MvpAdd(push, inPlane * (depth * 1.5f));
+            // The loss of speed: up to 3% when the car points at the wall (within 45 degrees), then the player's own penalty,
+            // or 1% for another car, but not while m_behindPlayer is set.
+            float along = Abs(dir.Dot(car->m_direction));       // how squarely the car moves at the wall, 0..1
+            float head = Abs(dir.Dot(row2));                    // how squarely it points at it
+            CVec4 &vel4 = car->Velocity();
             if (Abs(head) > 0.707f) {
-                float k = 1.0f - (head - 0.707f) * 0.1f;
-                CVec4 t = vel4 * k;
-                vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
-                vel4.w *= k;
+                float kept = 1.0f - (head - 0.707f) * 0.1f;
+                CVec4 slowed = vel4 * kept;
+                vel4.x = slowed.x; vel4.y = slowed.y; vel4.z = slowed.z;
+                vel4.w *= kept;
             }
             if (self) {
-                CVec4 t = vel4 * self->m_wallCollisionPenalty;
-                vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
-                float w = self->m_wallCollisionPenalty;       // the factor is loaded first
-                w *= vel4.w;
-                vel4.w = w;
+                CVec4 slowed = vel4 * self->m_wallCollisionPenalty;
+                vel4.x = slowed.x; vel4.y = slowed.y; vel4.z = slowed.z;
+                float speed = self->m_wallCollisionPenalty;       // the factor is loaded first
+                speed *= vel4.w;
+                vel4.w = speed;
                 if (self->m_gearbox.m_gear == -1)
-                    c->m_1434 *= -1.0f;
-            } else if (!c->m_behindPlayer) {
-                CVec4 t = vel4 * 0.99f;
-                vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
+                    car->m_1434 *= -1.0f;
+            } else if (!car->m_behindPlayer) {
+                CVec4 slowed = vel4 * 0.99f;
+                vel4.x = slowed.x; vel4.y = slowed.y; vel4.z = slowed.z;
                 vel4.w *= 0.99f;
             }
-            s = acc.sumSteep;
+            // The impact, as the change of speed that would stop the touched point (m/s), and the push off the wall: less at
+            // speed (none of that share from 200 mph on) and the more squarely the car hits.
+            touched = acc.sumSteep;
             CVec4 point;
             CVec4 imp;
-            CVec4 pv;
-            point.v = TransformPoint(*m_matrix, s).v;
-            pv.v = ((CPlayerCar *)this)->VelocityAt(&point).v;
-            float jm = ContactImpulse((CB3CollidingBody *)this, &n, &point, &pv, 0.0f, &imp) / c->m_mass;
-            if (jm > 0.0f) {
-                float spd = MinF(c->m_speed, 89.408f);
-                float g = MinF(0.9f, along * 1.75f);
-                float fr = ((1.0f - spd * 0.011184681f) * 0.9f + (1.0f - g)) * jm * m_mass * 0.175f;
-                CVec4 tg = c->m_contactNormal;      // = n, but must be reached from c
-                c->m_hitStrength = fr;
-                float d = m_matrix->row[1].Dot(tg);
-                tg.v = _mm_sub_ps(tg.v, (m_matrix->row[1] * d).v);
-                tg.Normalise();
-                if (c->m_brake > 0.1f) {
-                    CVec4 &f = c->m_impulse;
-                    f = MvpAdd(f, tg * fr);
+            CVec4 pointVel;
+            point.v = TransformPoint(*m_matrix, touched).v;
+            pointVel.v = ((CPlayerCar *)this)->VelocityAt(&point).v;
+            float impact = ContactImpulse((CB3CollidingBody *)this, &n, &point, &pointVel, 0.0f, &imp) / car->m_mass;
+            if (impact > 0.0f) {
+                float speed = MinF(car->m_speed, 89.408f);
+                float squareness = MinF(0.9f, along * 1.75f);
+                float pushSize = ((1.0f - speed * 0.011184681f) * 0.9f + (1.0f - squareness)) * impact * m_mass * 0.175f;
+                CVec4 pushDir = car->m_contactNormal;      // = n, but must be reached from car
+                car->m_hitStrength = pushSize;
+                float upPart = m_matrix->row[1].Dot(pushDir);
+                pushDir.v = _mm_sub_ps(pushDir.v, (m_matrix->row[1] * upPart).v);
+                pushDir.Normalise();
+                if (car->m_brake > 0.1f) {
+                    CVec4 &impulse = car->m_impulse;
+                    impulse = MvpAdd(impulse, pushDir * pushSize);
                 } else {
-                    ApplyImpulseCapped(this, point, tg * fr);
+                    ApplyImpulseCapped(this, point, pushDir * pushSize);
                 }
             }
+            // Hard and squarely enough: the car crashes. Never against a chevron wall, except in the crash modes.
             CMvpWallCrash rec;          // must be declared outside its if
             bool crash;
             if (g_game.IsCrashMode())
-                crash = jm > c->m_crashResistance * 10.0f && head > c->m_crashResistance * krCrashModeHeadOnShare;
+                crash = impact > car->m_crashResistance * 10.0f && head > car->m_crashResistance * krCrashModeHeadOnShare;
             else
-                crash = *(char *)&c->m_contactSurface != 0x20 && !(c->m_collisionOff & 8)
-                        && jm > c->m_crashResistance * krWallCrashImpact && head > c->m_crashResistance * 0.707f;
-            if (c->m_racer->progress.kind != RACERKIND_NETWORK && crash) {
-                unsigned short sf = c->m_contactSurface;
+                crash = *(char *)&car->m_contactSurface != 0x20 && !(car->m_collisionOff & 8)
+                        && impact > car->m_crashResistance * krWallCrashImpact && head > car->m_crashResistance * 0.707f;
+            if (car->m_racer->progress.kind != RACERKIND_NETWORK && crash) {
+                unsigned short surface = car->m_contactSurface;
                 rec.b1 = 0;
                 rec.kind = 1;
-                rec.surface = sf & 0xFF;
+                rec.surface = surface & 0xFF;
                 rec.z8 = 0;
                 rec.zC = 0;
-                // equal arms: they only keep sf in its register
-                if ((int)sf > 0)
-                    c->m_racer->progress.m4FC = (unsigned char)((sf >> 15) & 1);
+                // equal arms: they only keep `surface` in its register
+                if ((int)surface > 0)
+                    car->m_racer->progress.m4FC = (unsigned char)((surface >> 15) & 1);
                 else
-                    c->m_racer->progress.m4FC = (unsigned char)((sf >> 15) & 1);
-                CrashStartRacer(this, c->m_racer->progress.slot, 0, (const CRaceResult *)&rec);
+                    car->m_racer->progress.m4FC = (unsigned char)((surface >> 15) & 1);
+                CrashStartRacer(this, car->m_racer->progress.slot, 0, (const CRaceResult *)&rec);
                 return acc.countSteep;
             }
-            CVec4 rel;
-            rel.v = _mm_sub_ps(c->m_carContactPoint.v, point.v);
-            if (c->m_touchingCar == 1 && n.Dot(rel) >= 0.0f) {
-                racer = c->m_racer;
+            // Another car that rubs this one on the side away from the wall grinds it along the wall.
+            CVec4 toOther;
+            toOther.v = _mm_sub_ps(car->m_carContactPoint.v, point.v);
+            if (car->m_touchingCar == 1 && n.Dot(toOther) >= 0.0f) {
+                racer = car->m_racer;
                 int slot = racer->progress.slot;
-                int other = racer->progress.rubbingSlot;
-                CRacer *o = other != -1 ? ((CRacer **)g_scoreRacers)[other] : 0;
-                if (o && (o->progress.touching[slot] || o->progress.touchedBefore[slot])) {
-                    mode->OnRaceCarCollision(RACECONTACT_GRINDING, *(CCarEntity **)(g_racerSlotCars + o->progress.slot * 0x30), (CCarEntity *)c, 1.0f);
+                int otherSlot = racer->progress.rubbingSlot;
+                CRacer *other = otherSlot != -1 ? ((CRacer **)g_scoreRacers)[otherSlot] : 0;
+                if (other && (other->progress.touching[slot] || other->progress.touchedBefore[slot])) {
+                    mode->OnRaceCarCollision(RACECONTACT_GRINDING, *(CCarEntity **)(g_racerSlotCars + other->progress.slot * 0x30), (CCarEntity *)car, 1.0f);
                     return acc.countSteep;
                 }
             }
@@ -1954,23 +1968,23 @@ int CVehicle::DoDrivingWorldCollision()
         }
         if (acc.countFloor != 0) {
             acc.sumFloor = acc.sumFloor * (1.0f / (float)acc.countFloor);
-            c->m_contactKind = CONTACTKIND_GROUND;
-            c->m_contactPoint = TransformPoint(*m_matrix, acc.sumFloor);
-            c->m_contactEnds[0] = c->m_contactPoint;
-            c->m_contactEnds[1] = c->m_contactPoint;
-            CVec4 &n = c->m_contactNormal;
+            car->m_contactKind = CONTACTKIND_GROUND;
+            car->m_contactPoint = TransformPoint(*m_matrix, acc.sumFloor);
+            car->m_contactEnds[0] = car->m_contactPoint;
+            car->m_contactEnds[1] = car->m_contactPoint;
+            CVec4 &n = car->m_contactNormal;
             n = acc.nFloor;
             n.Normalise();
-            c->m_contactSurface = acc.surface;
+            car->m_contactSurface = acc.surface;
             CVec4 vel;
-            vel.v = ((CPlayerCar *)this)->VelocityAt(&c->m_contactPoint).v;
+            vel.v = ((CPlayerCar *)this)->VelocityAt(&car->m_contactPoint).v;
             CVec4 imp;
-            c->m_hitStrength = ContactImpulse((CB3CollidingBody *)this, &n, &c->m_contactPoint, &vel, 0.0f, &imp);
+            car->m_hitStrength = ContactImpulse((CB3CollidingBody *)this, &n, &car->m_contactPoint, &vel, 0.0f, &imp);
             return acc.countSteep;
         }
         return *(MATCH_VOLATILE int *)&acc.countSteep;   // always 0 here, but must be this read, not `return 0`
     }
-    c->m_contactKind = CONTACTKIND_NONE;
+    car->m_contactKind = CONTACTKIND_NONE;
     return 0;
 }
 
@@ -2008,24 +2022,24 @@ static __forceinline float FieldValue(const float &v) { return v; }
 // Must stay: stores and calls written out in both arms of an if, and fields read again rather than kept in locals.
 void CCarSlot9Base::GetDrivingControls()
 {
-    CCarSlot9Base *c = this;
-    float mph = c->m_speed * 2.2374146f;
-    float awayTime = c->m_hitSteerAwayTime;
-    float hitMaxAngle = c->m_hitSteeringMaxAngle;
-    float outOfControlTime = c->m_hitTotalOutOfControlTime;
+    CCarSlot9Base *car = this;
+    float mph = car->m_speed * 2.2374146f;
+    float awayTime = car->m_hitSteerAwayTime;
+    float hitMaxAngle = car->m_hitSteeringMaxAngle;
+    float outOfControlTime = car->m_hitTotalOutOfControlTime;
     MATCH_VOLATILE int slide = 0;
     bool steersAway = false;
     bool outOfControl = false;
     bool tradedPaint = false;
-    float spd = c->m_speed;
+    float spd = car->m_speed;
     // The largest steering angle. After a slam the car steers away by itself for a time (steersAway), then the angle goes back
     // to its normal value until outOfControlTime is over; after traded paint the same with 0.6 of the times.
-    if (c->m_driverKind != DRIVERKIND_NETWORK) {
-        CRacer *racer = c->m_racer;
+    if (car->m_driverKind != DRIVERKIND_NETWORK) {
+        CRacer *racer = car->m_racer;
         if (!InGap(racer, &CRaceProgress::slammedTime, outOfControlTime)) {
             awayTime *= 0.6f;
             outOfControlTime *= 0.6f;
-            outOfControl = InGap(c->m_racer, &CRaceProgress::tradePaintTime, outOfControlTime);
+            outOfControl = InGap(car->m_racer, &CRaceProgress::tradePaintTime, outOfControlTime);
             if (outOfControl) {
                 tradedPaint = true;
                 hitMaxAngle *= krSteerShareC;
@@ -2033,224 +2047,226 @@ void CCarSlot9Base::GetDrivingControls()
         } else {
             outOfControl = true;
         }
-        char contact = c->m_touching;
+        char contact = car->m_touching;
         if (!contact) {
             if (!tradedPaint)
-                steersAway = InGap(c->m_racer, &CRaceProgress::slammedTime, awayTime);
+                steersAway = InGap(car->m_racer, &CRaceProgress::slammedTime, awayTime);
             else
-                steersAway = InGap(c->m_racer, &CRaceProgress::tradePaintTime, awayTime);
+                steersAway = InGap(car->m_racer, &CRaceProgress::tradePaintTime, awayTime);
         }
         if (outOfControl && !contact) {
             if (steersAway)
-                c->m_steerMaxAngle = c->m_hitSteeringMaxAngle;
+                car->m_steerMaxAngle = car->m_hitSteeringMaxAngle;
             else {
                 float share;                // the call must stand in each arm
                 if (!tradedPaint)
                     share = GapShare(racer->progress.slammedTime + awayTime, outOfControlTime - awayTime, racer->progress.time);
                 else
                     share = GapShare(racer->progress.tradePaintTime + awayTime, outOfControlTime - awayTime, racer->progress.time);
-                CVehicleTuning *t = c->m_tuning;
-                c->m_steerMaxAngle = (hitMaxAngle - t->m_steerMaxAngle) * share + t->m_steerMaxAngle;
+                CVehicleTuning *tuning = car->m_tuning;
+                car->m_steerMaxAngle = (hitMaxAngle - tuning->m_steerMaxAngle) * share + tuning->m_steerMaxAngle;
             }
-            c->m_steerMaxVelocity = c->m_hitSteeringMaxVelocity;
-            c->m_steerDragCoef = c->m_hitSteeringDragCoef;  // must be stored in each arm
+            car->m_steerMaxVelocity = car->m_hitSteeringMaxVelocity;
+            car->m_steerDragCoef = car->m_hitSteeringDragCoef;  // must be stored in each arm
             goto haveLock;              // out of two blocks, past the tuning's values
         }
     }
     {
-        CVehicleTuning *t = c->m_tuning;
-        c->m_steerMaxAngle = t->m_steerMaxAngle;
-        c->m_steerMaxVelocity = t->m_steerMaxVelocity;
-        c->m_steerDragCoef = t->m_steerDragCoef;
+        CVehicleTuning *tuning = car->m_tuning;
+        car->m_steerMaxAngle = tuning->m_steerMaxAngle;
+        car->m_steerMaxVelocity = tuning->m_steerMaxVelocity;
+        car->m_steerDragCoef = tuning->m_steerDragCoef;
     }
 haveLock:
-    CRacer *racer = c->m_racer;
+    CRacer *racer = car->m_racer;
     if (racer->progress.driveStage == DRIVESTAGE_RACING) {
         // Racing: full throttle for the first 3 s of a boost start; the choice of reverse or first gear by the pedal that is
         // held at low speed; and the shifts of a manual gearbox.
-        if (c->m_boostStart) {
-            c->m_brake = 0.0f;
-            c->m_throttle = 1.0f;
-            c->m_pedal = 1.0f;
-            if (c->m_driverKind != DRIVERKIND_NETWORK && g_worldTime - racer->progress.startTime > 3.0f)
-                c->m_boostStart = 0;
+        if (car->m_boostStart) {
+            car->m_brake = 0.0f;
+            car->m_throttle = 1.0f;
+            car->m_pedal = 1.0f;
+            if (car->m_driverKind != DRIVERKIND_NETWORK && g_worldTime - racer->progress.startTime > 3.0f)
+                car->m_boostStart = 0;
         }
-        int g = c->m_gearbox.m_gear;
-        if (g <= 1 && c->m_gearbox.m_shifting == 0) {
-            const CMatrix *m = ((CVehicle *)this)->m_matrix;
-            CVec4 v;
-            v.v = c->Velocity().v;
-            float fwd = SlotDotOutOfLine(v, m->row[2]);
-            if (g != -1 && c->m_brake > c->m_throttle && c->m_brake > 0.1f && 0.5f > fwd
-                && !c->m_boostStart) {
-                c->m_gearbox.m_gear = -1;
-                c->m_gearbox.m_shifting = 1;
-                c->m_gearbox.m_shiftTime = kPoint35;
-            } else if (g != 1 && c->m_throttle > c->m_brake && c->m_throttle > 0.1f
-                       && fwd > -10.5f) {
-                c->m_gearbox.m_gear = 1;
-                c->m_gearbox.m_shifting = 1;
-                c->m_gearbox.m_shiftTime = kPoint35;
-            } else if (g == 0 && c->m_speed > 0.1f) {
-                c->m_brake = 1.0f;
+        int gear = car->m_gearbox.m_gear;
+        if (gear <= 1 && car->m_gearbox.m_shifting == 0) {
+            const CMatrix *place = ((CVehicle *)this)->m_matrix;
+            CVec4 velocity;
+            velocity.v = car->Velocity().v;
+            float forwardSpeed = SlotDotOutOfLine(velocity, place->row[2]);
+            if (gear != -1 && car->m_brake > car->m_throttle && car->m_brake > 0.1f && 0.5f > forwardSpeed
+                && !car->m_boostStart) {
+                car->m_gearbox.m_gear = -1;
+                car->m_gearbox.m_shifting = 1;
+                car->m_gearbox.m_shiftTime = kPoint35;
+            } else if (gear != 1 && car->m_throttle > car->m_brake && car->m_throttle > 0.1f
+                       && forwardSpeed > -10.5f) {
+                car->m_gearbox.m_gear = 1;
+                car->m_gearbox.m_shifting = 1;
+                car->m_gearbox.m_shiftTime = kPoint35;
+            } else if (gear == 0 && car->m_speed > 0.1f) {
+                car->m_brake = 1.0f;
             }
         }
-        if (c->m_gearbox.m_manual != 0) {
-            if (c->m_buttons & CARBUTTON_SHIFT_UP) {
-                if (c->m_gearbox.m_shiftUpHeld == 0) {
-                    c->m_gearbox.ShiftUp();
-                    c->m_gearbox.m_shiftUpHeld = 1;
+        if (car->m_gearbox.m_manual != 0) {
+            if (car->m_buttons & CARBUTTON_SHIFT_UP) {
+                if (car->m_gearbox.m_shiftUpHeld == 0) {
+                    car->m_gearbox.ShiftUp();
+                    car->m_gearbox.m_shiftUpHeld = 1;
                 }
             } else
-                c->m_gearbox.m_shiftUpHeld = 0;
-            if (c->m_buttons & CARBUTTON_SHIFT_DOWN) {
-                if (c->m_gearbox.m_shiftDownHeld == 0) {
-                    c->m_gearbox.ShiftDown();
-                    c->m_gearbox.m_shiftDownHeld = 1;
+                car->m_gearbox.m_shiftUpHeld = 0;
+            if (car->m_buttons & CARBUTTON_SHIFT_DOWN) {
+                if (car->m_gearbox.m_shiftDownHeld == 0) {
+                    car->m_gearbox.ShiftDown();
+                    car->m_gearbox.m_shiftDownHeld = 1;
                 }
             } else
-                c->m_gearbox.m_shiftDownHeld = 0;
+                car->m_gearbox.m_shiftDownHeld = 0;
         }
-    } else if (c->m_driverKind != DRIVERKIND_NETWORK) {
+    } else if (car->m_driverKind != DRIVERKIND_NETWORK) {
         // Before the start: the boost start. m_goodStart is set by the brake and ends when the throttle is let go. With it the
         // wheels must still spin half a second before the start (stage A, set anew each frame from 1 s to 0.5 s before it); in the
         // last half second the throttle must be let go (stage B) and pressed again.
         float left = racer->progress.startTime - g_worldTime;
-        if (c->m_brake > 0.5f)
-            c->m_goodStart = 1;
-        if (c->m_goodStart && c->m_throttle < 0.5f && c->m_throttle < c->m_lastThrottle)
-            c->m_goodStart = 0;
+        if (car->m_brake > 0.5f)
+            car->m_goodStart = 1;
+        if (car->m_goodStart && car->m_throttle < 0.5f && car->m_throttle < car->m_lastThrottle)
+            car->m_goodStart = 0;
         if (left <= 1.0f && left >= krGoodStartWindowEnd) {
-            if (c->m_goodStart)
-                c->m_startStageA = c->m_wheelspin != 0;
+            if (car->m_goodStart)
+                car->m_startStageA = car->m_wheelspin != 0;
             else
-                c->m_startStageA = 0;
+                car->m_startStageA = 0;
         }
         if (left < 0.5f) {
-            if (c->m_startStageA && !c->m_startStageB) {
-                if (c->m_throttle < kFifth)
-                    c->m_startStageB = 1;
-            } else if (c->m_startStageA && c->m_startStageB && c->m_throttle > 0.8f) {
-                if (!c->m_boostStart)
+            if (car->m_startStageA && !car->m_startStageB) {
+                if (car->m_throttle < kFifth)
+                    car->m_startStageB = 1;
+            } else if (car->m_startStageA && car->m_startStageB && car->m_throttle > 0.8f) {
+                if (!car->m_boostStart)
                     HandleBoostStart(&racer->progress);
-                c->m_boostStart = 1;
+                car->m_boostStart = 1;
             }
         }
-        c->m_gearbox.m_wheelsSlipping = 1;
-        c->m_gearbox.m_gear = c->m_goodStart != 0;
-        float *vel = &c->m_velocityX;
+        car->m_gearbox.m_wheelsSlipping = 1;
+        car->m_gearbox.m_gear = car->m_goodStart != 0;
+        float *vel = &car->m_velocityX;
         vel[0] = 0.0f;
         vel[1] = 0.0f;
         vel[2] = 0.0f;
         vel[3] = 0.0f;
     }
     // In reverse the two pedals change places.
-    if (c->m_gearbox.m_gear < 0) {
-        float t = c->m_brake;
-        c->m_brake = c->m_throttle;
-        c->m_throttle = t;
+    if (car->m_gearbox.m_gear < 0) {
+        float brake = car->m_brake;
+        car->m_brake = car->m_throttle;
+        car->m_throttle = brake;
     }
     // The wheel angle: less at speed, and no faster than m_steerResponse per frame. In spite of its name in the tuning file ("Max
     // Velocity") m_steerMaxVelocity is an angle here: `lock` is that many degrees at m_steerMinVelocity (m/s), and 1.4 less for
     // every m/s more, between the two limits.
-    float lock = c->m_steerMaxVelocity - (spd - c->m_steerMinVelocity) * 1.4f;
-    if (lock < c->m_steerMinAngle)
-        lock = c->m_steerMinAngle;
-    if (lock > c->m_steerMaxAngle)
-        lock = c->m_steerMaxAngle;
-    if (c->m_steer > c->m_lastSteer) {
-        float d = c->m_steer - c->m_lastSteer;
-        if (d > c->m_steerResponse)
-            c->m_steer = c->m_lastSteer + c->m_steerResponse;
+    float lock = car->m_steerMaxVelocity - (spd - car->m_steerMinVelocity) * 1.4f;
+    if (lock < car->m_steerMinAngle)
+        lock = car->m_steerMinAngle;
+    if (lock > car->m_steerMaxAngle)
+        lock = car->m_steerMaxAngle;
+    if (car->m_steer > car->m_lastSteer) {
+        float change = car->m_steer - car->m_lastSteer;
+        if (change > car->m_steerResponse)
+            car->m_steer = car->m_lastSteer + car->m_steerResponse;
     } else {
-        float d = c->m_steer - c->m_lastSteer;
-        if (d < 0.0f - c->m_steerResponse)
-            c->m_steer = c->m_lastSteer - c->m_steerResponse;
+        float change = car->m_steer - car->m_lastSteer;
+        if (change < 0.0f - car->m_steerResponse)
+            car->m_steer = car->m_lastSteer - car->m_steerResponse;
     }
     if (outOfControl && steersAway)
-        c->m_steer = c->m_steerAwaySide ? 1.0f : -1.0f;
-    float turn = c->m_steer;
+        car->m_steer = car->m_steerAwaySide ? 1.0f : -1.0f;
+    float turn = car->m_steer;
     turn *= lock;
-    c->m_steerAngle = 0.0f - turn;
+    car->m_steerAngle = 0.0f - turn;
     // The drive force, from the faster of the back wheels; none above the car's top speed with boost. While it boosts in top
     // gear below that speed, the engine never brakes it.
-    CGearbox *gearbox = &c->m_gearbox;  // must be declared here, not at the top
-    if (c->m_wheels[2].m_spinRate > c->m_wheels[3].m_spinRate)
-        c->m_driveForce = gearbox->Step(c->m_throttle - c->m_brake, c->m_wheels[2].m_spinRate,
-                                              c->m_buttons & CARBUTTON_BOOST, AutoBox(c->m_racer));
+    CGearbox *gearbox = &car->m_gearbox;  // must be declared here, not at the top
+    if (car->m_wheels[2].m_spinRate > car->m_wheels[3].m_spinRate)
+        car->m_driveForce = gearbox->Step(car->m_throttle - car->m_brake, car->m_wheels[2].m_spinRate,
+                                              car->m_buttons & CARBUTTON_BOOST, AutoBox(car->m_racer));
     else
-        c->m_driveForce = gearbox->Step(c->m_throttle - c->m_brake, c->m_wheels[3].m_spinRate,
-                                              c->m_buttons & CARBUTTON_BOOST, AutoBox(c->m_racer));
-    if (c->m_buttons & CARBUTTON_BOOST)
-        c->m_boosting = 1;
+        car->m_driveForce = gearbox->Step(car->m_throttle - car->m_brake, car->m_wheels[3].m_spinRate,
+                                              car->m_buttons & CARBUTTON_BOOST, AutoBox(car->m_racer));
+    if (car->m_buttons & CARBUTTON_BOOST)
+        car->m_boosting = 1;
     else
-        c->m_boosting = 0;
-    if (c->m_boosting && c->m_driveForce < 0.0f && gearbox->m_gear == gearbox->m_count
-        && spd < c->m_maxSpeedInBoost * 0.44704f)
-        c->m_driveForce *= -0.5f;
-    if (c->m_maxSpeedInBoost * 0.44704f < spd)
-        c->m_driveForce = 0.0f;
-    float k = (c->m_driftMaxSpeedPressure - 1.0f) / (130.0f - c->m_driftMinDriftSpeed);
-    float brakeTh = (1.0f - FieldValue(c->m_driftMinDriftSpeed) * k) + k * mph;
-    c->m_gearbox.m_wheelsSlipping = 0;
-    brakeTh = MaxF(0.1f, brakeTh);
-    if (c->m_racer->progress.state != RACESTATE_FINISHED
-        && (brakeTh < c->m_brake || (c->m_throttle > kFifth && c->m_brake > kFifth)))
+        car->m_boosting = 0;
+    if (car->m_boosting && car->m_driveForce < 0.0f && gearbox->m_gear == gearbox->m_count
+        && spd < car->m_maxSpeedInBoost * 0.44704f)
+        car->m_driveForce *= -0.5f;
+    if (car->m_maxSpeedInBoost * 0.44704f < spd)
+        car->m_driveForce = 0.0f;
+    // How far the brake must be pressed for a powerslide: all the way at m_driftMinDriftSpeed (mph), m_driftMaxSpeedPressure at
+    // 130 mph, on a straight line between and beyond them, at least 0.1. Throttle and brake together do it too.
+    float slope = (car->m_driftMaxSpeedPressure - 1.0f) / (130.0f - car->m_driftMinDriftSpeed);
+    float brakeNeeded = (1.0f - FieldValue(car->m_driftMinDriftSpeed) * slope) + slope * mph;
+    car->m_gearbox.m_wheelsSlipping = 0;
+    brakeNeeded = MaxF(0.1f, brakeNeeded);
+    if (car->m_racer->progress.state != RACESTATE_FINISHED
+        && (brakeNeeded < car->m_brake || (car->m_throttle > kFifth && car->m_brake > kFifth)))
         slide = 1;
     // The powerslide: its blend while it lasts, or else its start, by the brake (slide) or by full steering for long enough (held).
     // The blend goes from m_driftSlideMax while the car still points the way it goes to m_driftSlideMin at the largest drift angle;
     // the brake raises it, the throttle lowers it.
     float blend;
-    int st = c->m_powerslide;
-    if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
-        const CMatrix *m = ((CVehicle *)this)->m_matrix;
-        float side = Abs(c->m_direction.Dot(m->row[0]));
-        float x = (1.0f - side / c->m_cosMaxDriftAngle) * (c->m_driftSlideMax - c->m_driftSlideMin)
-                  + c->m_driftSlideMin;
-        x += c->m_brake;
-        c->m_driftPushShare = x;
-        if (c->m_pedal > 0.5f)
-            c->m_driftPushShare = x - (c->m_pedal - 0.5f);
-        if (c->m_driftPushShare < c->m_driftSlideMin)
-            c->m_driftPushShare = c->m_driftSlideMin;
-        if (c->m_driftPushShare > c->m_driftSlideMax)
-            c->m_driftPushShare = c->m_driftSlideMax;
-        blend = c->m_driftPushShare;
+    int powerslide = car->m_powerslide;
+    if (powerslide == POWERSLIDE_RIGHT || powerslide == POWERSLIDE_LEFT) {
+        const CMatrix *place = ((CVehicle *)this)->m_matrix;
+        float side = Abs(car->m_direction.Dot(place->row[0]));
+        float share = (1.0f - side / car->m_cosMaxDriftAngle) * (car->m_driftSlideMax - car->m_driftSlideMin)
+                      + car->m_driftSlideMin;
+        share += car->m_brake;
+        car->m_driftPushShare = share;
+        if (car->m_pedal > 0.5f)
+            car->m_driftPushShare = share - (car->m_pedal - 0.5f);
+        if (car->m_driftPushShare < car->m_driftSlideMin)
+            car->m_driftPushShare = car->m_driftSlideMin;
+        if (car->m_driftPushShare > car->m_driftSlideMax)
+            car->m_driftPushShare = car->m_driftSlideMax;
+        blend = car->m_driftPushShare;
     } else
-        blend = c->m_driftSlideMax;
-    c->m_driftPushShare = (blend - c->m_lastDriftPushShare) * g_frameTime + c->m_lastDriftPushShare;
-    if (c->m_powerslide == POWERSLIDE_NONE) {
-        float steer = Abs(c->m_steer);
-        if (steer > 0.9f && c->m_throttle > 30.0f / spd)
-            c->m_fullSteerTime = g_frameTime + c->m_fullSteerTime;
+        blend = car->m_driftSlideMax;
+    car->m_driftPushShare = (blend - car->m_lastDriftPushShare) * g_frameTime + car->m_lastDriftPushShare;
+    if (car->m_powerslide == POWERSLIDE_NONE) {
+        float steer = Abs(car->m_steer);
+        if (steer > 0.9f && car->m_throttle > 30.0f / spd)
+            car->m_fullSteerTime = g_frameTime + car->m_fullSteerTime;
         else
-            c->m_fullSteerTime = 0.0f;
-        float th = ((1.5f - c->m_throttle) - (spd - 43.0f) * 0.04f) + c->m_driftAutoDriftDelay;
-        if (th < kFifth)
-            th = kFifth;
-        int held = spd > 43.0f && c->m_fullSteerTime > th;
+            car->m_fullSteerTime = 0.0f;
+        float timeNeeded = ((1.5f - car->m_throttle) - (spd - 43.0f) * 0.04f) + car->m_driftAutoDriftDelay;
+        if (timeNeeded < kFifth)
+            timeNeeded = kFifth;
+        int held = spd > 43.0f && car->m_fullSteerTime > timeNeeded;
         if (slide || held) {
-            if (c->m_steer > 0.1f) {
-                c->m_powerslide = POWERSLIDE_RIGHT;
-                c->m_slideTime = 0.0f;
-                c->m_lastDriftPushShare = c->m_driftSlideMax;
-            } else if (c->m_steer < -0.1f) {
-                c->m_powerslide = POWERSLIDE_LEFT;
-                c->m_slideTime = 0.0f;
-                c->m_lastDriftPushShare = c->m_driftSlideMax;
+            if (car->m_steer > 0.1f) {
+                car->m_powerslide = POWERSLIDE_RIGHT;
+                car->m_slideTime = 0.0f;
+                car->m_lastDriftPushShare = car->m_driftSlideMax;
+            } else if (car->m_steer < -0.1f) {
+                car->m_powerslide = POWERSLIDE_LEFT;
+                car->m_slideTime = 0.0f;
+                car->m_lastDriftPushShare = car->m_driftSlideMax;
             }
         }
     } else {
-        c->m_fullSteerTime = 0.0f;
-        c->m_slideTime += g_frameTime;
+        car->m_fullSteerTime = 0.0f;
+        car->m_slideTime += g_frameTime;
     }
-    if (c->m_gearbox.m_gear == 0)
-        c->m_lastThrottle = 0.0f;
+    if (car->m_gearbox.m_gear == 0)
+        car->m_lastThrottle = 0.0f;
     else
-        c->m_lastThrottle = c->m_throttle;
-    c->m_lastBrake = c->m_brake;
-    c->m_lastSteer = c->m_steer;
-    c->m_lastDriftPushShare = c->m_driftPushShare;
+        car->m_lastThrottle = car->m_throttle;
+    car->m_lastBrake = car->m_brake;
+    car->m_lastSteer = car->m_steer;
+    car->m_lastDriftPushShare = car->m_driftPushShare;
 }
 
 // The four trig values of a bicycle sub-step (wheel yaw sin/cos, steer sin/cos) as one vector built from a temporary.
@@ -2289,144 +2305,151 @@ static __forceinline CVec4 PointVelocity(const CPlayerCar *car, const CVec4 &p)
 // damps its turning; the front wheels roll. A car that stands almost still out of gear is slowed to a stop.
 //
 // The place of each declaration and the order of the statements must stay: both change the registers and the rounding.
-void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
+void __stdcall CPlayerCar_TyreBicycle(CVehicle *carArg, float dt)
 {
-    CVehicle *c = car;
-    const CMatrix *m = car->m_matrix;
-    int backwards = m->row[2].Dot(c->Velocity()) < 0.0f;
-    float inertia = c->m_invInertiaBody.row[1].y;
-    float invMass = 1.0f / c->m_mass;
-    float h = dt * 0.25f;
-    float yaw = 0.0f;
-    c->m_steerAngle = 0.0f - c->m_lsdmSteeringAngle * c->m_steer;
-    c->m_powerslide = POWERSLIDE_NONE;
-    float w0 = c->m_angVelocity.Dot(m->row[1]);
-    float w = w0;
-    CVec4 lv;
+    CVehicle *car = carArg;             // the same car; which of the two a line uses must stay
+    const CMatrix *place = carArg->m_matrix;
+    int backwards = place->row[2].Dot(car->Velocity()) < 0.0f;
+    float inertia = car->m_invInertiaBody.row[1].y;     // for turns about the car's up axis; the value is the inverse
+    float invMass = 1.0f / car->m_mass;
+    float step = dt * 0.25f;
+    float yaw = 0.0f;                   // how far the car has turned in the sub-steps so far, radians
+    car->m_steerAngle = 0.0f - car->m_lsdmSteeringAngle * car->m_steer;
+    car->m_powerslide = POWERSLIDE_NONE;
+    float yawRate0 = car->m_angVelocity.Dot(place->row[1]);
+    float yawRate = yawRate0;           // radians a second, advanced by the four sub-steps
+    CVec4 localVel;
     {
-        CVec4 v;
-        v = c->Velocity();
-        lv.v = TransformDirection(c->m_invMatrix, v).v;
+        CVec4 velocity;
+        velocity = car->Velocity();
+        localVel.v = TransformDirection(car->m_invMatrix, velocity).v;
     }
-    CVec2 vel(lv.x, lv.z);              // sideways / forward velocity, advanced by the four sub-steps
+    CVec2 vel(localVel.x, localVel.z);  // sideways / forward velocity, advanced by the four sub-steps
     const CVec2 vel0 = vel;
-    CVec4 p;                            // the wheel mount, then its world position
+    CVec4 wheelAt;                      // the wheel mount, then its world position
     float slipMag;                      // the rear slip speed of the last sub-step
     // These must be declared here, not in the loop.
-    float rlat = 0.0f, rlon = 0.0f;     // the rear axle's slip: sideways, lengthways
-    float g = 0.0f;                     // the rear tyre's force at this slip
-    float frl = 0.0f, frn = 0.0f;       // the rear tyre's force: sideways, lengthways
-    float ff = 0.0f;                    // the front tyre's force
+    float rearSlipSide = 0.0f, rearSlipLength = 0.0f;
+    float rearGrip = 0.0f;              // the size of the rear tyre's force at this slip
+    float rearForceSide = 0.0f, rearForceLength = 0.0f;
+    float frontForce = 0.0f;            // the front tyre's force, sideways to the wheel
     for (int i = 0; i < 4; i++) {
         // m_steerAngle must be read through the parameter, here and below.
-        float steerRad = SteerRadians(car->m_steerAngle) + yaw;
+        float steerRad = SteerRadians(carArg->m_steerAngle) + yaw;
         CVec4 trig = CBicycleTrig(yaw, steerRad);
-        // rx and front.x must be set to 0 between s and co: no code, but it decides the order of factors below.
-        float s = trig.x;
+        // rearX and front.x must be set to 0 between sinYaw and cosYaw: no code, but it decides the order of factors below.
+        // The turning adds the yaw rate times 1 m to the axles' speeds: they count as 1 m in front of and behind the middle.
+        float sinYaw = trig.x;
         CVec2 front;                    // the front axle's velocity
-        float rx = 0.0f;                // the rear axle's: sideways, forward
+        float rearX = 0.0f;             // the rear axle's: sideways, forward (rearZ)
         front.x = 0.0f;
-        float co = trig.y, ss = trig.z, cs = trig.w;
-        float ns = 0.0f - s;
-        float nss = 0.0f - ss;
-        front.x = vel.x + co * w;
-        front.y = vel.y + ns * w;
-        rx = vel.x - co * w;
-        float rz = vel.y - ns * w;
-        float drive = c->m_driveForce * c->m_throttle;
+        float cosYaw = trig.y, sinSteer = trig.z, cosSteer = trig.w;
+        float minusSinYaw = 0.0f - sinYaw;
+        float minusSinSteer = 0.0f - sinSteer;
+        front.x = vel.x + cosYaw * yawRate;
+        front.y = vel.y + minusSinYaw * yawRate;
+        rearX = vel.x - cosYaw * yawRate;
+        float rearZ = vel.y - minusSinYaw * yawRate;
+        // The rear wheels' spin from the engine and the brake.
+        float drive = car->m_driveForce * car->m_throttle;
         float engine = 0.0f;            // the engine's drag torque, off the throttle
-        if (c->m_throttle < 0.1f && c->m_speed > 1.0f)
-            engine = ((c->m_gearbox.m_engineSpeed * 9.549296f) / c->m_gearbox.m_maxRpm) * c->m_engineBrakingFactor * 0.5f;
-        float tq;
-        if (c->m_wheels[3].m_spinRate < 0.0f)
-            tq = (c->m_brakingFactor * c->m_brake * 6000.0f + drive) - engine;
+        if (car->m_throttle < 0.1f && car->m_speed > 1.0f)
+            engine = ((car->m_gearbox.m_engineSpeed * 9.549296f) / car->m_gearbox.m_maxRpm) * car->m_engineBrakingFactor * 0.5f;
+        float torque;
+        if (car->m_wheels[3].m_spinRate < 0.0f)
+            torque = (car->m_brakingFactor * car->m_brake * 6000.0f + drive) - engine;
         else
-            tq = (drive - c->m_brakingFactor * c->m_brake * 5000.0f) + engine;
-        float spin = tq * h * 0.04f + c->m_wheels[3].m_spinRate;
-        c->m_wheels[3].m_spinRate = spin;
-        rlat = rx * co + rz * ns;
-        float wv = spin * c->m_wheels[3].m_radius;
-        rlon = (rx * s + rz * co) - wv;
-        slipMag = Sqrt(rlat * rlat + rlon * rlon);
+            torque = (drive - car->m_brakingFactor * car->m_brake * 5000.0f) + engine;
+        float spin = torque * step * 0.04f + car->m_wheels[3].m_spinRate;
+        car->m_wheels[3].m_spinRate = spin;
+        // The rear tyre: its slip over the ground, the force against it, and the wheels' spin again from that force.
+        rearSlipSide = rearX * cosYaw + rearZ * minusSinYaw;
+        float treadSpeed = spin * car->m_wheels[3].m_radius;
+        rearSlipLength = (rearX * sinYaw + rearZ * cosYaw) - treadSpeed;
+        slipMag = Sqrt(rearSlipSide * rearSlipSide + rearSlipLength * rearSlipLength);
         if (slipMag == 0.0f)
             slipMag = 1e-12f;
-        float mc = MinF(c->m_mass, 2000.0f) * 16.0f;
-        float ra = MinF(Abs(ATan2(slipMag, wv) * 57.29578f), krMaxRearSlipDegrees) * 0.33333334f;
-        g = ra * mc;
-        frl = 0.0f - rlat * g / slipMag;    // must stay two divisions
-        frn = 0.0f - rlon * g / slipMag;
+        float rearMaxForce = MinF(car->m_mass, 2000.0f) * 16.0f;
+        float rearSlipShare = MinF(Abs(ATan2(slipMag, treadSpeed) * 57.29578f), krMaxRearSlipDegrees) * 0.33333334f;
+        rearGrip = rearSlipShare * rearMaxForce;
+        rearForceSide = 0.0f - rearSlipSide * rearGrip / slipMag;    // must stay two divisions
+        rearForceLength = 0.0f - rearSlipLength * rearGrip / slipMag;
         CVec2 force;                    // the rear tyre's force
-        force.x = s * frn + co * frl;
-        force.y = ns * frl + co * frn;
-        spin = c->m_wheels[3].m_spinRate;
-        float grab = frn * c->m_wheels[3].m_radius;  // the ground's torque on the wheel
-        spin = spin - grab * h * 0.04f;
-        float nfrl = 0.0f - frl;
-        c->m_wheels[3].m_spinRate = spin;
-        c->m_wheels[2].m_spinRate = spin;
-        if (c->m_numWheels > 4) {
-            c->m_wheels[4].m_spinRate = spin;
-            c->m_wheels[5].m_spinRate = spin;
+        force.x = sinYaw * rearForceLength + cosYaw * rearForceSide;
+        force.y = minusSinYaw * rearForceSide + cosYaw * rearForceLength;
+        spin = car->m_wheels[3].m_spinRate;
+        float grab = rearForceLength * car->m_wheels[3].m_radius;  // the ground's torque on the wheel
+        spin = spin - grab * step * 0.04f;
+        float minusRearSide = 0.0f - rearForceSide;
+        car->m_wheels[3].m_spinRate = spin;
+        car->m_wheels[2].m_spinRate = spin;
+        if (car->m_numWheels > 4) {
+            car->m_wheels[4].m_spinRate = spin;
+            car->m_wheels[5].m_spinRate = spin;
         }
-        float flat = front.x * cs + front.y * nss;
-        float flong = front.x * ss + front.y * cs;
-        float mc2 = MinF(c->m_mass, 2000.0f);
-        float fa = MinF(Abs(ATan2(flat, flong) * 57.29578f), 8.0f);
-        fa *= 0.125f;
-        mc2 *= 12.0f;
-        ff = fa * mc2;
-        if (flat > 0.0f)
-            ff = ff * -1.0f;
-        // Both sums must come before the four steps.
-        CVec2 total(cs * ff + force.x, nss * ff + force.y);
-        float tz = Cos(SteerRadians(car->m_steerAngle)) * ff + nfrl;
-        vel.x = total.x * h * invMass + vel.x;
-        vel.y = total.y * h * invMass + vel.y;
-        w = tz * h * inertia + w;
-        yaw = w * h + yaw;
+        // The front tyre: a force to the side, by the angle between the way the wheel points and the way it goes.
+        float frontSide = front.x * cosSteer + front.y * minusSinSteer;
+        float frontAhead = front.x * sinSteer + front.y * cosSteer;
+        float frontMaxForce = MinF(car->m_mass, 2000.0f);
+        float frontSlipShare = MinF(Abs(ATan2(frontSide, frontAhead) * 57.29578f), 8.0f);
+        frontSlipShare *= 0.125f;
+        frontMaxForce *= 12.0f;
+        frontForce = frontSlipShare * frontMaxForce;
+        if (frontSide > 0.0f)
+            frontForce = frontForce * -1.0f;
+        // The sub-step: speed, yaw rate and yaw. Both sums must come before the four steps.
+        CVec2 total(cosSteer * frontForce + force.x, minusSinSteer * frontForce + force.y);
+        float yawTorque = Cos(SteerRadians(carArg->m_steerAngle)) * frontForce + minusRearSide;
+        vel.x = total.x * step * invMass + vel.x;
+        vel.y = total.y * step * invMass + vel.y;
+        yawRate = yawTorque * step * inertia + yawRate;
+        yaw = yawRate * step + yaw;
     }
     if (!(kNearZero >= Abs(vel.y)) && Abs(slipMag / vel.y) > 0.5f)
-        c->m_gearbox.m_wheelsSlipping = 1;
-    const CVec2 dv = vel - vel0;
-    float k = c->m_mass / dt;
-    CVec2 push(dv.x * k, dv.y * k);     // must go through the constructor
+        car->m_gearbox.m_wheelsSlipping = 1;
+    // The force that gives the whole change of speed in this step.
+    const CVec2 gained = vel - vel0;
+    float massPerTime = car->m_mass / dt;
+    CVec2 push(gained.x * massPerTime, gained.y * massPerTime);     // must go through the constructor
     // Must be ScaleRow, not operator*.
-    CVec4 f;
-    f.v = _mm_add_ps(ScaleRow(m->row[0].v, push.x), ScaleRow(m->row[2].v, push.y));
+    CVec4 worldPush;
+    worldPush.v = _mm_add_ps(ScaleRow(place->row[0].v, push.x), ScaleRow(place->row[2].v, push.y));
     // The push acts half of m_rollSteerForceHeight above the car's origin. The division by inertia * dt must be written twice below.
-    CVec4 off = m->row[1] * (c->m_rollSteerForceHeight * -0.5f);
-    CVec4 at = ((CCarEntity *)car)->GetPosition();
-    c->m_force += f;
-    at -= off;
-    CVec4 r = Vec4Sub(at, ((CCarEntity *)car)->GetPosition());
-    c->m_torque += Vec4Cross(r, f);
+    CVec4 below = place->row[1] * (car->m_rollSteerForceHeight * -0.5f);
+    CVec4 pushAt = ((CCarEntity *)carArg)->GetPosition();
+    car->m_force += worldPush;
+    pushAt -= below;
+    CVec4 arm = Vec4Sub(pushAt, ((CCarEntity *)carArg)->GetPosition());
+    car->m_torque += Vec4Cross(arm, worldPush);
+    // The torque that gives the change of the yaw rate, then the one that damps the turning, less the more the car is steered.
     float inertiaDt = inertia * dt;
-    c->m_torque.v = _mm_add_ps(c->m_torque.v, ScaleRow(m->row[1].v, (w - w0) / inertiaDt));
-    float damp = (c->m_lsdmTorque1 - Abs(c->m_steer)) * c->m_lsdmTorque2 * w;
+    car->m_torque.v = _mm_add_ps(car->m_torque.v, ScaleRow(place->row[1].v, (yawRate - yawRate0) / inertiaDt));
+    float damp = (car->m_lsdmTorque1 - Abs(car->m_steer)) * car->m_lsdmTorque2 * yawRate;
     damp /= inertia * dt;
     damp = 0.0f - damp;
-    c->m_torque.v = _mm_add_ps(c->m_torque.v, ScaleRow(m->row[1].v, damp));
-    CWheelRec *wheel = c->m_wheels;     // must be a walking pointer
+    car->m_torque.v = _mm_add_ps(car->m_torque.v, ScaleRow(place->row[1].v, damp));
+    // The front wheels roll as fast as they move.
+    CWheelRec *wheel = car->m_wheels;     // must be a walking pointer
     for (int i = 0; i < 2; i++, wheel++) {
-        const CMatrix *mount = c->m_wheelMounts[i];
-        p.v = mount->row[3].v;
-        p.y = wheel->m_restHeight;
-        p = TransformPoint(*car->m_matrix, p);
-        float len = PointVelocity((const CPlayerCar *)car, p).Length();
+        const CMatrix *mount = car->m_wheelMounts[i];
+        wheelAt.v = mount->row[3].v;
+        wheelAt.y = wheel->m_restHeight;
+        wheelAt = TransformPoint(*carArg->m_matrix, wheelAt);
+        float speed = PointVelocity((const CPlayerCar *)carArg, wheelAt).Length();
         if (backwards)
-            wheel->m_spinRate = 0.0f - len / wheel->m_radius;
+            wheel->m_spinRate = 0.0f - speed / wheel->m_radius;
         else
-            wheel->m_spinRate = len / wheel->m_radius;
+            wheel->m_spinRate = speed / wheel->m_radius;
     }
-    if (c->m_speed < kFifth && !c->m_touchingCar && c->m_gearbox.m_gear == 0) {
-        for (int i = 0; i < c->m_numWheels; i++)
-            c->m_wheels[i].m_spinRate = 0.0f;
-        CVec4 slow = c->Velocity() * 0.9f;
-        c->m_velocityX = slow.x;
-        c->m_velocityY = slow.y;
-        c->m_velocityZ = slow.z;
-        c->m_speed *= 0.9f;
-        c->m_angVelocity = c->m_angVelocity * 0.9f;
+    if (car->m_speed < kFifth && !car->m_touchingCar && car->m_gearbox.m_gear == 0) {
+        for (int i = 0; i < car->m_numWheels; i++)
+            car->m_wheels[i].m_spinRate = 0.0f;
+        CVec4 slow = car->Velocity() * 0.9f;
+        car->m_velocityX = slow.x;
+        car->m_velocityY = slow.y;
+        car->m_velocityZ = slow.z;
+        car->m_speed *= 0.9f;
+        car->m_angVelocity = car->m_angVelocity * 0.9f;
     }
 }
 
@@ -2435,19 +2458,19 @@ static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.v = _mm_add_ps(acc
 
 // The torque with which the steering turns a car in a powerslide: grows with the square of the steering, and is less the greater
 // m_driftPushShare is.
-static __forceinline float MvpSlideTarget(CVehicle *c, const float &steer, float k)
+static __forceinline float MvpSlideTarget(CVehicle *car, const float &steer, float scale)
 {
-    float a = Abs(steer);
-    float t = (1.0f - c->m_driftPushShare * 0.75f) * c->m_driftTurnRate;
-    t = t * steer;
-    t = t * a;
-    return t * k;
+    float size = Abs(steer);
+    float torque = (1.0f - car->m_driftPushShare * 0.75f) * car->m_driftTurnRate;
+    torque = torque * steer;
+    torque = torque * size;
+    return torque * scale;
 }
 // The same with the factors in another order, for steering left in a slide to the right.
-static __forceinline float MvpSlideTargetAbsFirst(CVehicle *c, const float &steer, float k)
+static __forceinline float MvpSlideTargetAbsFirst(CVehicle *car, const float &steer, float scale)
 {
-    float a = Abs(steer);
-    return (1.0f - c->m_driftPushShare * 0.75f) * c->m_driftTurnRate * a * steer * k;
+    float size = Abs(steer);
+    return (1.0f - car->m_driftPushShare * 0.75f) * car->m_driftTurnRate * size * steer * scale;
 }
 
 // A point at which ApplyDrivingForces damps the motion of a car in the air: on the car's length axis (z), the direction that is
@@ -2495,9 +2518,9 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 // of a powerslide. Last, on the ground, uphill: gravity pulls towards the car's floor instead of straight down, so that a
 // climb does not slow it.
 //
-// ONLY-MATCHING: `i < 2 ? pull : pull`, and the yaw limit in both arms of a test of `sl`. The scope of the vectors matters
-// too, and any new named variable in this function changes the order of factors elsewhere in it.
-void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
+// ONLY-MATCHING: `i < 2 ? pull : pull`, and the yaw limit in both arms of a test of `slideSine`. The scope of the vectors
+// matters too, and any new named variable in this function changes the order of factors elsewhere in it.
+void __stdcall ApplyDrivingForces(CVehicle *carArg, float dt)
 {
     // The constants of the wheel model; the names are ours. They must have names and must be local to the function.
     static const float kMvpMpsToMph = 2.2374146f;
@@ -2517,380 +2540,390 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
     static const float kMvpDriftPushGain = 6400.0f;
     static const float kMvpDriftLoss = 0.6666667f;
     // ONLY-MATCHING: these reads must go through CarAt: its parameters decide the operand order of two sums below.
-#define CAR_AT(type, member) CarAt<type>(c, offsetof(CVehicle, member))
-    CVehicle *c = car;
-    CCarEntity *ent = (CCarEntity *)car;
+#define CAR_AT(type, member) CarAt<type>(car, offsetof(CVehicle, member))
+    CVehicle *car = carArg;                     // the same car; which of the two a line uses must stay
+    CCarEntity *ent = (CCarEntity *)carArg;
     float pull = 0.0f;                          // the slip formula's sum and its scale: both must be set here, before the rest
-    float g = 0.0f;
-    CVec4 fl;                                   // a force and its application point, reused by every push
-    const CMatrix M = *car->m_matrix;
-    CVec4 pt;
-    CVec4 sumLat;
+    float slipScale = 0.0f;
+    CVec4 force;                                // a force and its application point, reused by every push
+    const CMatrix place = *carArg->m_matrix;
+    CVec4 forceAt;
+    CVec4 sumSide;                              // the tyres' sideways forces together
     CVec4 upAxis;
-    CVec4 p;                                    // a wheel's mount, then its world point
-    CVec4 airP;                                 // an airborne probe point
+    CVec4 wheelAt;                              // a wheel's mount, then its world point
+    CVec4 probeAt;                              // an airborne probe point
     CMatrix rot;                                // the wheel angle's rotation
-    sumLat.x = 0.0f;                           // (w of these two stays unset, as in the game)
-    sumLat.y = 0.0f;
-    sumLat.z = 0.0f;
+    sumSide.x = 0.0f;                           // (w of these two stays unset, as in the game)
+    sumSide.y = 0.0f;
+    sumSide.z = 0.0f;
     upAxis.x = 0.0f;
     upAxis.y = 1.0f;
     upAxis.z = 0.0f;
-    bool rightOn = c->m_wheels[0].m_onGround || c->m_wheels[2].m_onGround;
-    bool leftOn = c->m_wheels[1].m_onGround || c->m_wheels[3].m_onGround;
-    CVec4 v;
-    v.v = c->Velocity().v;
-    const float &spd = c->m_speed;       // the game re-reads the speed and the steer input at every use
-    const float &steer = c->m_steer;
+    bool rightOn = car->m_wheels[0].m_onGround || car->m_wheels[2].m_onGround;
+    bool leftOn = car->m_wheels[1].m_onGround || car->m_wheels[3].m_onGround;
+    CVec4 velocity;
+    velocity.v = car->Velocity().v;
+    const float &spd = car->m_speed;       // the game re-reads the speed and the steer input at every use
+    const float &steer = car->m_steer;
     const float &drive = CAR_AT(float, m_driveForce);   // the engine force: re-read at both wheel-spin updates
-    int reverse = 0.0f > MvpDot3(M.row[2], v);
+    int reverse = 0.0f > MvpDot3(place.row[2], velocity);
     float mph = spd * kMvpMpsToMph;
-    float side = MvpDot3(c->m_direction, M.row[0]);
-    char wasAir = c->m_inAir;
-    c->m_wasInAir = wasAir;
-    if (!c->m_wheels[0].m_onGround && !c->m_wheels[1].m_onGround && !c->m_wheels[2].m_onGround
-        && !c->m_wheels[3].m_onGround) {
+    float side = MvpDot3(car->m_direction, place.row[0]);       // the sine of the drift angle
+    // Leaving the ground and landing. A car that lands at more than a certain angle to its way goes on in a powerslide.
+    char wasAir = car->m_inAir;
+    car->m_wasInAir = wasAir;
+    if (!car->m_wheels[0].m_onGround && !car->m_wheels[1].m_onGround && !car->m_wheels[2].m_onGround
+        && !car->m_wheels[3].m_onGround) {
         if (!wasAir)
-            c->m_airTime = 0.0f;
-        c->m_inAir = 1;
-        float airT = dt + c->m_airTime;
-        c->m_airTime = airT;
-        c->m_gearbox.m_wheelsSlipping = 1;
+            car->m_airTime = 0.0f;
+        car->m_inAir = 1;
+        float airT = dt + car->m_airTime;
+        car->m_airTime = airT;
+        car->m_gearbox.m_wheelsSlipping = 1;
     } else {
         if (wasAir == 1) {
-            c->m_gearbox.m_wheelsSlipping = 0;
-            if (c->m_airTime > 0.1f) {
+            car->m_gearbox.m_wheelsSlipping = 0;
+            if (car->m_airTime > 0.1f) {
                 if (side > CAR_AT(float, m_sinMinDriftAngleInAir)) {
                     if (CAR_AT(int, m_powerslide) == POWERSLIDE_NONE) {
                         CAR_AT(float, m_slideTime) = 0.0f;
                         CAR_AT(float, m_lastDriftPushShare) = CAR_AT(float, m_driftSlideMax);
                     }
-                    c->m_powerslide = POWERSLIDE_RIGHT;
+                    car->m_powerslide = POWERSLIDE_RIGHT;
                 } else if (side < 0.0f - CAR_AT(float, m_sinMinDriftAngleInAir)) {
-                    if (c->m_powerslide == POWERSLIDE_NONE) {
+                    if (car->m_powerslide == POWERSLIDE_NONE) {
                         CAR_AT(float, m_slideTime) = 0.0f;
                         CAR_AT(float, m_lastDriftPushShare) = CAR_AT(float, m_driftSlideMax);
                     }
-                    c->m_powerslide = POWERSLIDE_LEFT;
+                    car->m_powerslide = POWERSLIDE_LEFT;
                 }
             }
         }
-        c->m_inAir = 0;
+        car->m_inAir = 0;
     }
     // Drag against the velocity, more when steering; none below the top speed while the car boosts in top gear or below the
     // revs at which it shifts up.
-    float sq;
-    if (c->m_powerslide == POWERSLIDE_NONE && !c->m_noSteerDrag) {
-        sq = c->m_steerDragCoef * spd;
-        sq *= steer;
-        sq *= steer;
+    float steerDrag;
+    if (car->m_powerslide == POWERSLIDE_NONE && !car->m_noSteerDrag) {
+        steerDrag = car->m_steerDragCoef * spd;
+        steerDrag *= steer;
+        steerDrag *= steer;
     } else
-        sq = 0.0f;
-    CVec4 rollF;                                    // the game adds a zero vector when the drag is off
-    if ((c->m_boosting || c->m_boostStart) && c->m_maxSpeedInBoost * kMvpMphToMps > spd
-        && (c->m_gearbox.m_gear == c->m_gearbox.m_count
-            || c->m_gearbox.m_limit > c->m_gearbox.m_engineSpeed * kMvpRadsToRpm)) {
-        rollF.v = _mm_setzero_ps();
+        steerDrag = 0.0f;
+    CVec4 dragForce;                                // the game adds a zero vector when the drag is off
+    if ((car->m_boosting || car->m_boostStart) && car->m_maxSpeedInBoost * kMvpMphToMps > spd
+        && (car->m_gearbox.m_gear == car->m_gearbox.m_count
+            || car->m_gearbox.m_limit > car->m_gearbox.m_engineSpeed * kMvpRadsToRpm)) {
+        dragForce.v = _mm_setzero_ps();
     } else {
-        float k = (0.0f - c->m_dragCoef * spd) - sq;
-        rollF = MvpScale(v, k);
+        float perSpeed = (0.0f - car->m_dragCoef * spd) - steerDrag;
+        dragForce = MvpScale(velocity, perSpeed);
     }
-    MvpAddTo(c->m_force, rollF);
-    if (c->m_inAir) {
+    MvpAddTo(car->m_force, dragForce);
+    if (car->m_inAir) {
         // In the air: at a point near the front and at one behind the car the up and the sideways motion are damped.
         MvpProbe probes[4];
-        float zf = c->m_boxMax.z * 0.5f;
-        MvpInitProbe(probes[0], zf, false);
-        MvpInitProbe(probes[1], zf, true);
-        float zr = c->m_boxMin.z * 2.0f;
-        MvpInitProbe(probes[2], zr, false);
-        MvpInitProbe(probes[3], zr, true);
+        float frontZ = car->m_boxMax.z * 0.5f;
+        MvpInitProbe(probes[0], frontZ, false);
+        MvpInitProbe(probes[1], frontZ, true);
+        float rearZ = car->m_boxMin.z * 2.0f;
+        MvpInitProbe(probes[2], rearZ, false);
+        MvpInitProbe(probes[3], rearZ, true);
         for (int i = 0; i < 4; i++) {
-            const MvpProbe *pr = &probes[i];            // must have a name: it affects the wheel loop below
+            const MvpProbe *probe = &probes[i];         // must have a name: it affects the wheel loop below
             if (reverse) {
-                airP.v = pr->p.v;
-                airP.z = airP.z * -1.0f;
-                airP = TransformPoint(*car->m_matrix, airP);
+                probeAt.v = probe->p.v;
+                probeAt.z = probeAt.z * -1.0f;
+                probeAt = TransformPoint(*carArg->m_matrix, probeAt);
             } else
-                airP = TransformPoint(*car->m_matrix, pr->p);
-            CVec4 dw;
-            dw = TransformDirection(*car->m_matrix, pr->d);
-            CVec4 pv;
-            pv = ((const CPlayerCar *)car)->VelocityAt(&airP);
-            fl = MvpScale(dw, 0.0f - probes[i].k * MvpDot3(dw, pv));
-            MvpAddTo(CAR_AT(CVec4, m_force), fl);
-            const CVec4 pos = car->m_matrix->row[3];
-            CVec4 r = Vec4Sub(airP, pos);
-            c->m_torque += Vec4Cross(r, fl);
+                probeAt = TransformPoint(*carArg->m_matrix, probe->p);
+            CVec4 worldDir;
+            worldDir = TransformDirection(*carArg->m_matrix, probe->d);
+            CVec4 probeVel;
+            probeVel = ((const CPlayerCar *)carArg)->VelocityAt(&probeAt);
+            force = MvpScale(worldDir, 0.0f - probes[i].k * MvpDot3(worldDir, probeVel));
+            MvpAddTo(CAR_AT(CVec4, m_force), force);
+            const CVec4 pos = carArg->m_matrix->row[3];
+            CVec4 arm = Vec4Sub(probeAt, pos);
+            car->m_torque += Vec4Cross(arm, force);
         }
-        car->DampAirRoll();
-        float down = (c->m_downforceCoef * mph * krDownforcePerMph + krAirDownforce) * c->m_mass;
-        fl.x = 0.0f;                                    // the downforce
-        fl.y = 0.0f - down;
-        fl.z = 0.0f;
-        MvpAddTo(CAR_AT(CVec4, m_force), fl);
+        carArg->DampAirRoll();
+        float down = (car->m_downforceCoef * mph * krDownforcePerMph + krAirDownforce) * car->m_mass;
+        force.x = 0.0f;                                 // the downforce
+        force.y = 0.0f - down;
+        force.z = 0.0f;
+        MvpAddTo(CAR_AT(CVec4, m_force), force);
         CAR_AT(float, m_wheels[2].m_driveTorque) += drive * 0.5f;
         CAR_AT(float, m_wheels[3].m_driveTorque) += drive * 0.5f;
-        for (int i = 0; i < c->m_numWheels; i++) {
+        for (int i = 0; i < car->m_numWheels; i++) {
             // Must be indexed from the car at each use: it affects the wheel loop below.
-            c->m_wheels[i].m_spinRate = dt * (c->m_wheels[i].m_driveTorque * 0.04f) + c->m_wheels[i].m_spinRate;
-            c->m_wheels[i].m_driveTorque = 0.0f;
+            car->m_wheels[i].m_spinRate = dt * (car->m_wheels[i].m_driveTorque * 0.04f) + car->m_wheels[i].m_spinRate;
+            car->m_wheels[i].m_driveTorque = 0.0f;
         }
         return;
     }
-    if (!c->m_boostStart && (mph < c->m_lsdmSpeedLimit || c->m_gearbox.m_gear == -1)) {
-        CPlayerCar_TyreBicycle(car, dt);
+    if (!car->m_boostStart && (mph < car->m_lsdmSpeedLimit || car->m_gearbox.m_gear == -1)) {
+        CPlayerCar_TyreBicycle(carArg, dt);
         goto tail;
     }
     {
         CAR_AT(float, m_wheels[2].m_driveTorque) += drive * 0.5f;
         CAR_AT(float, m_wheels[3].m_driveTorque) += drive * 0.5f;
-        pt = MvpScale(M.row[1], CAR_AT(float, m_rollBrakeForceHeight));
-        MvpAddTo(pt, ent->GetPosition());
-        int st = CAR_AT(int, m_powerslide);
-        float coast = (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT || c->m_throttle > 0.1f) ? 0.0f : 1.0f;
-        float fA = (c->m_engineBrakingFactor * coast - c->m_brakingFactor * c->m_brake * 20000.0f)
-                   * (spd + 1.0f) * 0.014285714f;
-        if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
-            if (c->m_slideTime < 0.3f)
-                fA = 0.0f;
-            pt = ent->GetPosition();
+        // The brakes and the engine's braking, along the direction of travel, stronger with speed, m_rollBrakeForceHeight above
+        // the car's origin. In a powerslide they act at the origin itself, and not in its first 0.3 s.
+        forceAt = MvpScale(place.row[1], CAR_AT(float, m_rollBrakeForceHeight));
+        MvpAddTo(forceAt, ent->GetPosition());
+        int powerslide = CAR_AT(int, m_powerslide);
+        float coast = (powerslide == POWERSLIDE_RIGHT || powerslide == POWERSLIDE_LEFT || car->m_throttle > 0.1f) ? 0.0f : 1.0f;
+        float braking = (car->m_engineBrakingFactor * coast - car->m_brakingFactor * car->m_brake * 20000.0f)
+                        * (spd + 1.0f) * 0.014285714f;
+        if (powerslide == POWERSLIDE_RIGHT || powerslide == POWERSLIDE_LEFT) {
+            if (car->m_slideTime < 0.3f)
+                braking = 0.0f;
+            forceAt = ent->GetPosition();
         }
-        fl = MvpScale(c->m_direction, fA);
-        ent->ApplyForce(fl, pt);
+        force = MvpScale(car->m_direction, braking);
+        ent->ApplyForce(force, forceAt);
         // The front wheels' axes: the car's, turned about its up axis by the steering angle.
-        c->m_steerMatrix.row[0].v = M.row[0].v;     // must be copied before `steered` is declared
-        CMatrix &steered = c->m_steerMatrix;
-        steered.row[1].v = M.row[1].v;
-        steered.row[2].v = M.row[2].v;
-        steered.row[3].v = M.row[3].v;
-        rot = CMatrix::Rotation(upAxis, c->m_steerAngle);
+        car->m_steerMatrix.row[0].v = place.row[0].v;     // must be copied before `steered` is declared
+        CMatrix &steered = car->m_steerMatrix;
+        steered.row[1].v = place.row[1].v;
+        steered.row[2].v = place.row[2].v;
+        steered.row[3].v = place.row[3].v;
+        rot = CMatrix::Rotation(upAxis, car->m_steerAngle);
         steered = rot * steered;
-        CVec4 T0;
-        T0.v = c->m_torque.v;
+        CVec4 torqueBefore;
+        torqueBefore.v = car->m_torque.v;
         // Both must be walked as pointers.
-        const CMatrix *const *mnt = &CAR_AT(const CMatrix *, m_wheelMounts);
-        // Per wheel: the slip of the tyre over the ground gives a force sideways (lat) and lengthways (lonF), which push the car
-        // and turn the wheel.
+        const CMatrix *const *mount = &CAR_AT(const CMatrix *, m_wheelMounts);
+        // Per wheel: the slip of the tyre over the ground gives a force sideways (lat) and lengthways (lengthForce), which push
+        // the car and turn the wheel.
         // Must be a pointer to the wheel's drive torque, not to the start of the wheel.
 #define wheel ((CWheelRec *)(torque - 0x54))
 #define drivePart ((MvpWheel *)(torque - 4))
-        char *torque = (char *)&c->m_wheels[0].m_driveTorque;
-        for (int i = 0; i < 4; i++, mnt++, torque += sizeof(CWheelRec)) {
-            float mass5 = c->m_mass * 5.0f;
-            p.v = (*mnt)->row[3].v;
-            p.y = wheel->m_restHeight;
-            p = TransformPoint(*car->m_matrix, p);
-            CVec4 pv;
-            pv = ((const CPlayerCar *)car)->VelocityAt(&p);
-            CVec4 fwd, sdr;
+        char *torque = (char *)&car->m_wheels[0].m_driveTorque;
+        for (int i = 0; i < 4; i++, mount++, torque += sizeof(CWheelRec)) {
+            float mass5 = car->m_mass * 5.0f;
+            // The speed of the car at the wheel, sideways and lengthways as the wheel stands. The front wheels simply roll with it.
+            wheelAt.v = (*mount)->row[3].v;
+            wheelAt.y = wheel->m_restHeight;
+            wheelAt = TransformPoint(*carArg->m_matrix, wheelAt);
+            CVec4 wheelVel;
+            wheelVel = ((const CPlayerCar *)carArg)->VelocityAt(&wheelAt);
+            CVec4 forward, sideways;
             if (i < 2) {
-                fwd.v = steered.row[2].v;
-                sdr.v = steered.row[0].v;
+                forward.v = steered.row[2].v;
+                sideways.v = steered.row[0].v;
             } else {
-                fwd.v = M.row[2].v;
-                sdr.v = M.row[0].v;
+                forward.v = place.row[2].v;
+                sideways.v = place.row[0].v;
             }
 #define WHEEL_AT(member) CarAt<float>(torque, offsetof(CWheelRec, member) - offsetof(CWheelRec, m_driveTorque))
-            float wv = WHEEL_AT(m_spinRate) * WHEEL_AT(m_radius);
+            float treadSpeed = WHEEL_AT(m_spinRate) * WHEEL_AT(m_radius);
 #undef WHEEL_AT
-            float lat = MvpDot3(sdr, pv);
-            float lon = MvpDot3(fwd, pv);
+            float lat = MvpDot3(sideways, wheelVel);    // first the sideways slip (m/s), then the force
+            float lon = MvpDot3(forward, wheelVel);
             if (i < 2)
                 drivePart->spin = lon / drivePart->radius;
-            float slon = lon - wv;
-            float m2 = Sqrt(lat * lat + slon * slon);
-            if (wv == 0.0f)
-                wv = 1e-06f;
-            if (m2 == 0.0f)
-                m2 = 1e-07f;
-            float c1, a, kk;
+            float lengthSlip = lon - treadSpeed;
+            float slipSpeed = Sqrt(lat * lat + lengthSlip * lengthSlip);
+            if (treadSpeed == 0.0f)
+                treadSpeed = 1e-06f;
+            if (slipSpeed == 0.0f)
+                slipSpeed = 1e-07f;
+            // The tyre's curve: the slip, as a share of the one that uses the whole curve, picks a place between +0.4 and -0.4.
+            // There a part from a sine, times the grip, and a straight part, times the stiffness, make the force.
+            float fullSlipForce, grip, stiffness;
             if (i < 2) {
-                c1 = kMvpFrontSlipForce;
-                a = (1.0f - c->m_throttle) * kMvpFrontGripGain + kMvpFrontGrip;
-                kk = kMvpFrontStiffness;
+                fullSlipForce = kMvpFrontSlipForce;
+                grip = (1.0f - car->m_throttle) * kMvpFrontGripGain + kMvpFrontGrip;
+                stiffness = kMvpFrontStiffness;
             } else {
-                float s = c->m_speed * kMvpRearSpeedScale;
-                c1 = kMvpRearSlipForce;
-                a = (1.0f - c->m_throttle) * kMvpRearGripGain + kMvpRearGrip;
-                if (0.5f > s)
-                    s = 0.5f;
-                else if (s > 1.0f)
-                    s = 1.0f;
-                kk = s * kMvpRearStiffness;
-                a = s * a;
+                float speedShare = car->m_speed * kMvpRearSpeedScale;
+                fullSlipForce = kMvpRearSlipForce;
+                grip = (1.0f - car->m_throttle) * kMvpRearGripGain + kMvpRearGrip;
+                if (0.5f > speedShare)
+                    speedShare = 0.5f;
+                else if (speedShare > 1.0f)
+                    speedShare = 1.0f;
+                stiffness = speedShare * kMvpRearStiffness;
+                grip = speedShare * grip;
             }
-            float rr = kk * m2 / (c1 * wv * mass5);
-            rr = Abs(rr);
-            if (rr > 1.0f)
-                rr = 1.0f;
-            float x = krSlipAngle - rr * kMvpSlipRange;
-            float sx = Sin(x);
-            float h = ((x - -krSlipAngle) / wv) * kk * m2 * 0.5f;
-            pull = ((x - krSlipAngle) * krSlipCos + (krSlipSin - sx)) * a * mass5 * krTyreCurveNorm + h;
-            g = -1.0f / m2;
-            g *= i < 2 ? pull : pull;                 // ONLY-MATCHING: both arms are the same
-            lat *= g;                                 // must come before slon
-            float lonF = slon * g;
-            if (c->m_boostStart && lonF > 0.0f) {
+            float slipShare = stiffness * slipSpeed / (fullSlipForce * treadSpeed * mass5);
+            slipShare = Abs(slipShare);
+            if (slipShare > 1.0f)
+                slipShare = 1.0f;
+            float curveAt = krSlipAngle - slipShare * kMvpSlipRange;
+            float curveSine = Sin(curveAt);
+            float straightPart = ((curveAt - -krSlipAngle) / treadSpeed) * stiffness * slipSpeed * 0.5f;
+            pull = ((curveAt - krSlipAngle) * krSlipCos + (krSlipSin - curveSine)) * grip * mass5 * krTyreCurveNorm + straightPart;
+            // The force goes against the slip.
+            slipScale = -1.0f / slipSpeed;
+            slipScale *= i < 2 ? pull : pull;         // ONLY-MATCHING: both arms are the same
+            lat *= slipScale;                         // must come before lengthSlip
+            float lengthForce = lengthSlip * slipScale;
+            if (car->m_boostStart && lengthForce > 0.0f) {
                 // Boost start: the tyres pull harder (4 times in the two online crash modes, else 8). Two heavy cars do not
                 // turn in the first moment.
                 void *mode = g_onlineStage ? g_session->mode : 0;
                 if (mode && (mode == (void *)g_onlineCoOpCrash || mode == (void *)g_onlineCompCrash))
-                    lonF *= krLaunchPullSpecial;
+                    lengthForce *= krLaunchPullSpecial;
                 else
-                    lonF *= krLaunchPull;
+                    lengthForce *= krLaunchPull;
                 char name[13];                    // 12 characters and the end
-                CRacer *racer = c->m_racer;
+                CRacer *racer = car->m_racer;
                 CgsIDToTrimmedString(racer->progress.CarId(), name);
                 if ((strcmp(name, "HEVYCAR9") == 0 || strcmp(name, "HEVYCAR36") == 0)
-                    && g_worldTime - c->m_racer->progress.startTime < kFifth) {
-                    CVec4 &L = c->m_angMomentum;
-                    const CMatrix *m = car->m_matrix;
-                    L = Vec4Sub(L, MvpScale(m->row[1], MvpDot3(m->row[1], L)));
+                    && g_worldTime - car->m_racer->progress.startTime < kFifth) {
+                    CVec4 &spin = car->m_angMomentum;
+                    const CMatrix *now = carArg->m_matrix;
+                    spin = Vec4Sub(spin, MvpScale(now->row[1], MvpDot3(now->row[1], spin)));
                 }
             }
-            drivePart->AddTorque(0.0f - lonF * drivePart->radius);
+            drivePart->AddTorque(0.0f - lengthForce * drivePart->radius);
             drivePart->Step(dt);
-            st = CAR_AT(int, m_powerslide);
-            if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
-                CVec4 latF = MvpScale(sdr, lat);
-                float cosSlip = MvpDot3(c->m_direction, M.row[2]);
-                float blend = c->m_driftPushShare;
-                float gd = (1.0f - blend * kMvpDriftLoss) * (cosSlip * kMvpDriftPushGain + kMvpDriftPush);
-                float push = lat > 0.0f ? gd : 0.0f - gd;
-                const float &slideTime = c->m_slideTime;     // this and `slide` must be references: they decide the order of the factors
+            // The sideways force. In a powerslide it is mixed, by m_driftPushShare, with a push of a fixed size to the same side,
+            // which comes in over the first second.
+            powerslide = CAR_AT(int, m_powerslide);
+            if (powerslide == POWERSLIDE_RIGHT || powerslide == POWERSLIDE_LEFT) {
+                CVec4 tyreForce = MvpScale(sideways, lat);
+                float cosSlip = MvpDot3(car->m_direction, place.row[2]);
+                float blend = car->m_driftPushShare;
+                float pushSize = (1.0f - blend * kMvpDriftLoss) * (cosSlip * kMvpDriftPushGain + kMvpDriftPush);
+                float push = lat > 0.0f ? pushSize : 0.0f - pushSize;
+                const float &slideTime = car->m_slideTime;     // this and `slide` must be references: they decide the order of the factors
                 if (slideTime < 1.0f)
                     push = push * slideTime;
-                const float &slide = c->m_driftPushShare;
+                const float &slide = car->m_driftPushShare;
                 push = push * slide;
-                fl = MvpAdd(MvpScale(sdr, push), MvpScale(latF, 1.0f - slide));
-                pt.x = 0.0f;
-                pt.y = 0.0f;
-                pt.z = 0.0f;
+                force = MvpAdd(MvpScale(sideways, push), MvpScale(tyreForce, 1.0f - slide));
+                forceAt.x = 0.0f;
+                forceAt.y = 0.0f;
+                forceAt.z = 0.0f;
                 if (i < 2) {
-                    if ((c->m_wheels[0].m_onGround || c->m_wheels[1].m_onGround) && rightOn && leftOn)
-                        pt = MvpScale(M.row[1], CAR_AT(float, m_rollDriftForceHeight));
+                    if ((car->m_wheels[0].m_onGround || car->m_wheels[1].m_onGround) && rightOn && leftOn)
+                        forceAt = MvpScale(place.row[1], CAR_AT(float, m_rollDriftForceHeight));
                 } else if (wheel->m_onGround && rightOn && leftOn)
-                    pt = MvpScale(M.row[1], CAR_AT(float, m_rollDriftForceHeight));
-                MvpAddTo(pt, p);
-                MvpAddTo(CAR_AT(CVec4, m_force), fl);
-                CVec4 t;
-                ent->TorqueAt(t, pt, fl);
-                MvpAddTo(c->m_torque, t);
-                MvpAddTo(sumLat, fl);                 // must be summed in each arm
+                    forceAt = MvpScale(place.row[1], CAR_AT(float, m_rollDriftForceHeight));
+                MvpAddTo(forceAt, wheelAt);
+                MvpAddTo(CAR_AT(CVec4, m_force), force);
+                CVec4 turn;
+                ent->TorqueAt(turn, forceAt, force);
+                MvpAddTo(car->m_torque, turn);
+                MvpAddTo(sumSide, force);             // must be summed in each arm
             } else {
-                fl = MvpScale(sdr, lat);
-                pt.x = 0.0f;
-                pt.y = 0.0f;
-                pt.z = 0.0f;
+                force = MvpScale(sideways, lat);
+                forceAt.x = 0.0f;
+                forceAt.y = 0.0f;
+                forceAt.z = 0.0f;
                 if (i < 2) {
-                    if (c->m_wheels[0].m_onGround || c->m_wheels[1].m_onGround)
-                        pt = MvpScale(M.row[1], CAR_AT(float, m_rollSteerForceHeight));
+                    if (car->m_wheels[0].m_onGround || car->m_wheels[1].m_onGround)
+                        forceAt = MvpScale(place.row[1], CAR_AT(float, m_rollSteerForceHeight));
                 } else if (wheel->m_onGround)
-                    pt = MvpScale(M.row[1], CAR_AT(float, m_rollSteerForceHeight));
-                MvpAddTo(pt, p);
-                ent->ApplyForce(fl, pt);
-                MvpAddTo(sumLat, fl);
+                    forceAt = MvpScale(place.row[1], CAR_AT(float, m_rollSteerForceHeight));
+                MvpAddTo(forceAt, wheelAt);
+                ent->ApplyForce(force, forceAt);
+                MvpAddTo(sumSide, force);
             }
-            fl = MvpScale(fwd, lonF);
-            pt = MvpScale(M.row[1], c->m_rollAccelForceHeight);    // the height must come before the position
-            CVec4 at = ent->GetPosition();
-            pt = MvpAdd(at, pt);
-            if (!c->m_boostStart) {
-                MvpAddTo(CAR_AT(CVec4, m_force), fl);
-                CVec4 t;
-                ent->TorqueAt(t, pt, fl);
-                MvpAddTo(c->m_torque, t);
+            // The lengthways force, m_rollAccelForceHeight above the car's origin; in a boost start it gives the car no torque.
+            force = MvpScale(forward, lengthForce);
+            forceAt = MvpScale(place.row[1], car->m_rollAccelForceHeight);    // the height must come before the position
+            CVec4 origin = ent->GetPosition();
+            forceAt = MvpAdd(origin, forceAt);
+            if (!car->m_boostStart) {
+                MvpAddTo(CAR_AT(CVec4, m_force), force);
+                CVec4 turn;
+                ent->TorqueAt(turn, forceAt, force);
+                MvpAddTo(car->m_torque, turn);
             } else
-                MvpAddTo(CAR_AT(CVec4, m_force), fl);
+                MvpAddTo(CAR_AT(CVec4, m_force), force);
         }
 #undef wheel
 #undef drivePart
-        if (c->m_numWheels > 4) {
-            c->m_wheels[4].m_spinRate = c->m_wheels[2].m_spinRate;
-            c->m_wheels[5].m_spinRate = c->m_wheels[3].m_spinRate;
+        if (car->m_numWheels > 4) {
+            car->m_wheels[4].m_spinRate = car->m_wheels[2].m_spinRate;
+            car->m_wheels[5].m_spinRate = car->m_wheels[3].m_spinRate;
         }
         // The powerslide ends when the car goes straight again and is not steered into the slide, or slow without pedals.
-        st = CAR_AT(int, m_powerslide);
-        float sl = MvpDot3(c->m_direction, M.row[0]);
-        if ((st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) && c->m_slideTime > 0.5f) {
-            if (st == POWERSLIDE_LEFT) {
-                if (sl >= -0.01f && c->m_steer >= -0.005f)
-                    c->m_powerslide = POWERSLIDE_NONE;
-            } else if (sl <= 0.01f && c->m_steer <= 0.005f)
-                c->m_powerslide = POWERSLIDE_NONE;
+        powerslide = CAR_AT(int, m_powerslide);
+        float slideSine = MvpDot3(car->m_direction, place.row[0]);      // the sine of the drift angle; below 0 in a slide to the left
+        if ((powerslide == POWERSLIDE_RIGHT || powerslide == POWERSLIDE_LEFT) && car->m_slideTime > 0.5f) {
+            if (powerslide == POWERSLIDE_LEFT) {
+                if (slideSine >= -0.01f && car->m_steer >= -0.005f)
+                    car->m_powerslide = POWERSLIDE_NONE;
+            } else if (slideSine <= 0.01f && car->m_steer <= 0.005f)
+                car->m_powerslide = POWERSLIDE_NONE;
         }
-        st = CAR_AT(int, m_powerslide);
-        if ((st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) && c->m_throttle < 0.5f && c->m_brake < 0.5f
-            && c->m_steer == 0.0f && mph < 40.0f)
-            c->m_powerslide = POWERSLIDE_NONE;
+        powerslide = CAR_AT(int, m_powerslide);
+        if ((powerslide == POWERSLIDE_RIGHT || powerslide == POWERSLIDE_LEFT) && car->m_throttle < 0.5f && car->m_brake < 0.5f
+            && car->m_steer == 0.0f && mph < 40.0f)
+            car->m_powerslide = POWERSLIDE_NONE;
         // Turning. In a powerslide the steering turns the car directly: its torque takes the place of the one the wheels'
         // forces gave in this step. In any case the torque is cut when the car turns too fast already.
-        CVec4 &T = c->m_torque;
-        CVec4 dT = Vec4Sub(T, T0);
-        float target = MvpDot3(dT, M.row[1]);
-        dT = Vec4Sub(dT, MvpScale(M.row[1], target));
-        float yawL = MvpDot3(c->m_angMomentum, M.row[1]);
-        if (c->m_powerslide == POWERSLIDE_RIGHT) {
+        CVec4 &torqueNow = car->m_torque;
+        CVec4 torqueGained = Vec4Sub(torqueNow, torqueBefore);
+        float target = MvpDot3(torqueGained, place.row[1]);     // the part about the car's up axis
+        torqueGained = Vec4Sub(torqueGained, MvpScale(place.row[1], target));
+        float yawMomentum = MvpDot3(car->m_angMomentum, place.row[1]);
+        if (car->m_powerslide == POWERSLIDE_RIGHT) {
             if (-0.05f > steer)
-                target = MvpSlideTargetAbsFirst(c, steer, -10000.0f);
-            else if (c->m_cosMaxDriftAngle > sl) {
+                target = MvpSlideTargetAbsFirst(car, steer, -10000.0f);
+            else if (car->m_cosMaxDriftAngle > slideSine) {
                 if (steer > 0.05f)
-                    target = MvpSlideTarget(c, steer, -5000.0f);
+                    target = MvpSlideTarget(car, steer, -5000.0f);
                 else
-                    target = c->m_pedal * 1000.0f;
+                    target = car->m_pedal * 1000.0f;
             } else
                 target = 1000.0f;
-        } else if (c->m_powerslide == POWERSLIDE_LEFT) {
+        } else if (car->m_powerslide == POWERSLIDE_LEFT) {
             if (steer > 0.05f)
-                target = MvpSlideTarget(c, steer, -10000.0f);
-            else if (sl > 0.0f - c->m_cosMaxDriftAngle) {
+                target = MvpSlideTarget(car, steer, -10000.0f);
+            else if (slideSine > 0.0f - car->m_cosMaxDriftAngle) {
                 if (-0.05f > steer)
-                    target = MvpSlideTarget(c, steer, -5000.0f);
+                    target = MvpSlideTarget(car, steer, -5000.0f);
                 else
-                    target = c->m_pedal * -1000.0f;
+                    target = car->m_pedal * -1000.0f;
             } else
                 target = -1000.0f;
         }
         // The limit goes from ...Fast at 60 mph to ...Slow at 110, and jumps back to ...Fast above that: probably a mistake of the
         // original.
-        float lim;
+        float maxYaw;
         if (mph < 60.0f)
-            lim = 800.0f;
+            maxYaw = 800.0f;
         else if (mph < 110.0f) {
             float t = (mph - 60.0f) * 0.02f;
-            lim = (1.0f - t) * c->m_driftTurnMomentumFast + c->m_driftTurnMomentumSlow * t;
+            maxYaw = (1.0f - t) * car->m_driftTurnMomentumFast + car->m_driftTurnMomentumSlow * t;
         } else
-            lim = c->m_driftTurnMomentumFast;
-        if (c->m_slideTime < 0.25f)
-            lim *= c->m_slideTime + 0.75f;
-        // ONLY-MATCHING: the game compares sl with 0 here (0x11EAC4) and does not use the result, so both arms are the same.
-        if (sl > 0.0f)
-            target = MvpLimitYaw(target, yawL, lim);
+            maxYaw = car->m_driftTurnMomentumFast;
+        if (car->m_slideTime < 0.25f)
+            maxYaw *= car->m_slideTime + 0.75f;
+        // ONLY-MATCHING: the game compares slideSine with 0 here (0x11EAC4) and does not use the result, so both arms are the same.
+        if (slideSine > 0.0f)
+            target = MvpLimitYaw(target, yawMomentum, maxYaw);
         else
-            target = MvpLimitYaw(target, yawL, lim);
-        MvpAddTo(dT, MvpScale(M.row[1], target));
-        T = MvpAdd(T0, dT);
+            target = MvpLimitYaw(target, yawMomentum, maxYaw);
+        MvpAddTo(torqueGained, MvpScale(place.row[1], target));
+        torqueNow = MvpAdd(torqueBefore, torqueGained);
         // In a powerslide on the throttle the tyres' sideways force does not slow the car: the part of it against the
         // direction of travel is turned sideways instead.
-        CVec4 across = Vec4Cross(M.row[1], c->m_direction);
-        const CVec4 &dir = c->m_direction;
-        float back = MvpDot3(sumLat, dir);
-        if (back < 0.0f && (c->m_powerslide == POWERSLIDE_RIGHT || c->m_powerslide == POWERSLIDE_LEFT) && c->m_throttle > 0.1f) {
-            MvpAddTo(c->m_force, MvpScale(dir, 0.0f - back));
-            CVec4 x = MvpScale(across, back);
-            if (MvpDot3(dir, M.row[0]) < 0.0f)
-                x *= -1.0f;
-            MvpAddTo(c->m_force, x);
+        CVec4 across = Vec4Cross(place.row[1], car->m_direction);
+        const CVec4 &dir = car->m_direction;
+        float back = MvpDot3(sumSide, dir);
+        if (back < 0.0f && (car->m_powerslide == POWERSLIDE_RIGHT || car->m_powerslide == POWERSLIDE_LEFT) && car->m_throttle > 0.1f) {
+            MvpAddTo(car->m_force, MvpScale(dir, 0.0f - back));
+            CVec4 turned = MvpScale(across, back);
+            if (MvpDot3(dir, place.row[0]) < 0.0f)
+                turned *= -1.0f;
+            MvpAddTo(car->m_force, turned);
         }
     }
 tail:
     // Uphill, above 1 m/s: takes away the gravity (20 m/s2) that Integrate will add, and puts as much along the car's own
     // down axis.
-    if (c->m_speed > 1.0f && car->m_matrix->row[2].y > 0.0f) {
-        c->m_force = Vec4Sub(c->m_force, MvpScale(g_gravity4, c->m_mass));
-        MvpAddTo(c->m_force, MvpScale(M.row[1], c->m_mass * -20.0f));
+    if (car->m_speed > 1.0f && carArg->m_matrix->row[2].y > 0.0f) {
+        car->m_force = Vec4Sub(car->m_force, MvpScale(g_gravity4, car->m_mass));
+        MvpAddTo(car->m_force, MvpScale(place.row[1], car->m_mass * -20.0f));
     }
 }
 #undef MvpDot3
@@ -3101,26 +3134,26 @@ extern CVec4 g_contactScratch[];                                    // 0x005A62D
 // The room for a ramp is tested with n0, the count before the first one: with both ramps on and n0 of 0x57..0x59 the list would
 // get more than its 0x60 triangles. Probably a mistake of the original.
 // Must stay: do-while loops with a walking pointer, stepped before the tail in the first and after it in the second.
-void __fastcall CarGatherContacts(CVehicle *car)
+void __fastcall CarGatherContacts(CVehicle *carArg)
 {
-    CVehicle *c = car;
-    if (!c->m_crashed || (c->m_collisionOff & 5))
+    CVehicle *car = carArg;
+    if (!car->m_crashed || (car->m_collisionOff & 5))
         return;
-    c->m_contacts = (CContactList *)&g_contactStore;
+    car->m_contacts = (CContactList *)&g_contactStore;
     g_contactStore.m_count = 0;
     g_contactStore.m_triList = g_contactStoreTris;
     g_contactStore.m_idList = g_contactStoreIds;
-    ((CB3CollidingBody *)c)->CollectSurfaces();
+    ((CB3CollidingBody *)car)->CollectSurfaces();
     // Every statement must read m_contacts again.
-#define CONTACT_STORE ((CContactStore *)c->m_contacts)
+#define CONTACT_STORE ((CContactStore *)car->m_contacts)
 #define CONTACT_TAIL(surf_) \
     ((CSurfaceId *)CONTACT_STORE->m_idList)[CONTACT_STORE->m_count].word = 0; \
     ((CSurfaceId *)CONTACT_STORE->m_idList)[CONTACT_STORE->m_count].SetType(surf_); \
     CONTACT_STORE->m_count++
     int n0 = CONTACT_STORE->m_count;
-    if (c->m_rampFacesOn) {
+    if (car->m_rampFacesOn) {
         if (n0 < 0x5C) {
-            const char *src = (const char *)&c->m_hullFaces[0].row[2];   // 0x20 into each triangle, as in the game
+            const char *src = (const char *)&car->m_hullFaces[0].row[2];   // 0x20 into each triangle, as in the game
             int i = 4;
             do {
                 CContactStore *h = CONTACT_STORE;
@@ -3129,12 +3162,12 @@ void __fastcall CarGatherContacts(CVehicle *car)
                 CONTACT_TAIL(0x26);
             } while (--i);
         } else {
-            c->m_rampFacesOn = 0;
+            car->m_rampFacesOn = 0;
         }
     }
-    if (c->m_crashRampFacesOn) {
+    if (car->m_crashRampFacesOn) {
         if (n0 < 0x5A) {
-            const char *src = (const char *)&c->m_hullFaces[0].row[2];
+            const char *src = (const char *)&car->m_hullFaces[0].row[2];
             int i = 6;
             do {
                 CContactStore *h = CONTACT_STORE;
@@ -3143,44 +3176,44 @@ void __fastcall CarGatherContacts(CVehicle *car)
                 src += 0x40;
             } while (--i);
         } else {
-            c->m_rampFacesOn = 0;     // sic: the original clears this one here too, not m_crashRampFacesOn
+            car->m_rampFacesOn = 0;     // sic: the original clears this one here too, not m_crashRampFacesOn
         }
     }
-    if (c->m_driverKind == DRIVERKIND_LOCAL) {
-        if (c->m_numWallQuads > 0) {
-            for (int i = 0; i < c->m_numWallQuads; i++) {
+    if (car->m_driverKind == DRIVERKIND_LOCAL) {
+        if (car->m_numWallQuads > 0) {
+            for (int i = 0; i < car->m_numWallQuads; i++) {
                 CContactStore *h = CONTACT_STORE;
                 int n = h->m_count;
                 if (n >= 0x60)
                     break;
-                ((CContactTri *)h->m_triList)[n] = ((const CContactTri *)c->m_wallQuads)[i];
+                ((CContactTri *)h->m_triList)[n] = ((const CContactTri *)car->m_wallQuads)[i];
                 CONTACT_TAIL(0x21);
             }
         }
-        if (c->m_numWallTris > 0) {
-            for (int i = 0; i < c->m_numWallTris; i++) {
+        if (car->m_numWallTris > 0) {
+            for (int i = 0; i < car->m_numWallTris; i++) {
                 CContactStore *h = CONTACT_STORE;
                 int n = h->m_count;
                 if (n >= 0x60)
                     break;
-                ((CContactTri *)h->m_triList)[n] = ((const CContactTri *)c->m_wallTris)[i];
+                ((CContactTri *)h->m_triList)[n] = ((const CContactTri *)car->m_wallTris)[i];
                 CONTACT_TAIL(0x21);
             }
         }
     }
 #undef CONTACT_TAIL
 #undef CONTACT_STORE
-    ((CVehicleBaseView *)c)->CVehicleBaseView::CollideWithWorld();
-    SCarDefinition *def = c->m_def;
+    ((CVehicleBaseView *)car)->CVehicleBaseView::CollideWithWorld();
+    SCarDefinition *def = car->m_def;
     for (int p = 0; p < def->model->numParts; p++) {
-        if (c->m_damage->partState[p] == PART_DETACHED)
-            car->CollideHingedPartWithWorld(p);
-        def = c->m_def;
+        if (car->m_damage->partState[p] == PART_DETACHED)
+            carArg->CollideHingedPartWithWorld(p);
+        def = car->m_def;
     }
-    if (c->m_numWheels)
-        car->CollideWheels();
-    if (c->m_touching)
-        HandleCrashingVehicleWorldCollision(&g_crashActionDirector, car);
+    if (car->m_numWheels)
+        carArg->CollideWheels();
+    if (car->m_touching)
+        HandleCrashingVehicleWorldCollision(&g_crashActionDirector, carArg);
 }
 
 // Must stay a wrapper (see the note at the declaration of CarGatherContacts above).
@@ -3197,80 +3230,80 @@ static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
 // player's); any other goes on (UpdateSuspension). Last, the parts that hang loose swing.
 void CVehicle::CrashStep(float dt)
 {
-    CVehicle *c = this;
+    CVehicle *car = this;
     bool half = false;
     if (g_onlineStage) {
         void *mode = g_session->mode;
         if (mode && (mode == g_onlineCoOpCrash || mode == g_onlineCompCrash))
             half = true;
     }
-    c->m_inAir = 1;
+    car->m_inAir = 1;
     bool allDown = true;
     bool allGone = true;
     int i;
-    for (i = 0; i < c->m_numWheels; i++) {
-        if (c->m_damage->wheelState[i] != PART_FLYING) {
+    for (i = 0; i < car->m_numWheels; i++) {
+        if (car->m_damage->wheelState[i] != PART_FLYING) {
             allGone = false;
-            if (c->m_wheels[i].m_onGround)
-                c->m_inAir = 0;
+            if (car->m_wheels[i].m_onGround)
+                car->m_inAir = 0;
             else
                 allDown = false;
         }
     }
     if (allGone)
         allDown = false;
-    float spd = c->m_speed;
+    float spd = car->m_speed;
     float drag = spd * spd * -1.0f;
     CVec4 dragForce;
-    dragForce = c->m_direction * drag;
-    c->m_force += dragForce;
+    dragForce = car->m_direction * drag;
+    car->m_force += dragForce;
     // Both damage loops must keep this form: a byte offset of their own (`off`), set inside the if, stepped after i.
     i = 0;
-    if (c->m_def->model->numParts > 0) {
+    if (car->m_def->model->numParts > 0) {
         int off = 0xF90;    // partWear; the part's wearToHang is 0x30 above it
         do {
-            SCarDamage *damage = c->m_damage;
+            SCarDamage *damage = car->m_damage;
             if (CarAt<float>(damage, off) > CarAt<float>(damage, off + 0x30)) {
                 char s = damage->partState[i];
                 if (s == PART_ATTACHED || s == PART_LOOSE)
                     damage->partState[i] = PART_DETACHED;
             }
-            if (CarAt<float>(c->m_damage, off) > krPartRipOffLimit)
-                DetachPart((CCarEntity *)c, i);
+            if (CarAt<float>(car->m_damage, off) > krPartRipOffLimit)
+                DetachPart((CCarEntity *)car, i);
             i++;
             off += 4;
-        } while (i < c->m_def->model->numParts);
+        } while (i < car->m_def->model->numParts);
     }
     i = 0;
-    if (c->m_numWheels > 0) {
+    if (car->m_numWheels > 0) {
         int off = 0xF78;    // wheelWear; the wheel's radius (wheelRadius, +0x4D0) is 0xAA8 below it
         do {
-            SCarDamage *damage = c->m_damage;
+            SCarDamage *damage = car->m_damage;
             if (CarAt<float>(damage, off) > 0.3f) {
                 char s = damage->wheelState[i];
                 if (s == PART_ATTACHED || s == PART_LOOSE)
                     damage->wheelState[i] = PART_DETACHED;
             }
-            damage = c->m_damage;
+            damage = car->m_damage;
             if (CarAt<float>(damage, off) > 0.5f && damage->wheelState[i] == PART_DETACHED
                 && !(0.05f >= CarAt<float>(damage, off - 0xAA8))) {
                 damage->wheelState[i] = PART_FLYING;
-                CCarView *found = CrashFindWheel((CCarView *)c, i);
+                CCarView *found = CrashFindWheel((CCarView *)car, i);
                 if (!found)                 // no free object: tried again in the next step
-                    c->m_damage->wheelState[i] = PART_DETACHED;
+                    car->m_damage->wheelState[i] = PART_DETACHED;
                 else
                     found->StartLoosePart();
             }
             i++;
             off += 4;
-        } while (i < c->m_numWheels);
+        } while (i < car->m_numWheels);
     }
-    if (c->m_crashSteering) {
-        SCarDamage *damage = c->m_damage;
+    if (car->m_crashSteering) {
+        SCarDamage *damage = car->m_damage;
         if (!damage->wheelState[0] && !damage->wheelState[1] && spd > 5.0f)
             UpdateCrashSteering(this);
         else
-            c->m_crashSteering = 0;
+            car->m_crashSteering = 0;
     }
     int steps;
     if (half) {
@@ -3280,65 +3313,65 @@ void CVehicle::CrashStep(float dt)
         steps = 1;
     }
     for (; steps > 0; steps--) {
-        if (!c->m_touchingCar && allDown && 1.0f > spd) {
-            c->m_angMomentum.y = c->m_angMomentum.y * 0.95f;
-            CVec4 d = c->Velocity() * 0.95f;
-            c->m_velocityX = d.x;
-            c->m_velocityY = d.y;
-            c->m_velocityZ = d.z;
-            c->m_speed *= 0.95f;
-        } else if (c->m_inAir) {
-            c->m_angMomentum.x *= 0.99f;
-            c->m_angMomentum.y *= 0.99f;
-            c->m_angMomentum.z *= 0.97f;
+        if (!car->m_touchingCar && allDown && 1.0f > spd) {
+            car->m_angMomentum.y = car->m_angMomentum.y * 0.95f;
+            CVec4 d = car->Velocity() * 0.95f;
+            car->m_velocityX = d.x;
+            car->m_velocityY = d.y;
+            car->m_velocityZ = d.z;
+            car->m_speed *= 0.95f;
+        } else if (car->m_inAir) {
+            car->m_angMomentum.x *= 0.99f;
+            car->m_angMomentum.y *= 0.99f;
+            car->m_angMomentum.z *= 0.97f;
         }
-        if (1.0f > spd && (((CCarView *)c)->IsTouchingHorizontalSurface(true) || c->m_atRest)) {
-            c->m_angMomentum *= 0.9f;
-            CVec4 d = c->Velocity() * 0.95f;
-            CVec4 &vel = c->Velocity();
+        if (1.0f > spd && (((CCarView *)car)->IsTouchingHorizontalSurface(true) || car->m_atRest)) {
+            car->m_angMomentum *= 0.9f;
+            CVec4 d = car->Velocity() * 0.95f;
+            CVec4 &vel = car->Velocity();
             vel.x = d.x;
             vel.y = d.y;
             vel.z = d.z;
-            c->m_speed = c->m_speed * 0.95f;
-            c->m_settleFrames = c->m_settleFrames + 1;
+            car->m_speed = car->m_speed * 0.95f;
+            car->m_settleFrames = car->m_settleFrames + 1;
             bool flat = true;
-            if (c->m_touching) {
-                const CVec4 &n = c->m_contactNormal;
-                if (!(Abs(n.Dot(c->m_matrix->row[1])) > 0.99f)
-                    && !(Abs(n.Dot(c->m_matrix->row[2])) > 0.99f)
-                    && !(Abs(n.Dot(c->m_matrix->row[0])) > 0.99f))
+            if (car->m_touching) {
+                const CVec4 &n = car->m_contactNormal;
+                if (!(Abs(n.Dot(car->m_matrix->row[1])) > 0.99f)
+                    && !(Abs(n.Dot(car->m_matrix->row[2])) > 0.99f)
+                    && !(Abs(n.Dot(car->m_matrix->row[0])) > 0.99f))
                     flat = false;
             } else {
-                for (int w = 0; w < c->m_numWheels; w++) {
-                    const CWheelRec *wheel = &c->m_wheels[w];
-                    if (wheel->m_onGround && 0.98f > c->m_matrix->row[1].Dot(wheel->m_contactNormal)) {
+                for (int w = 0; w < car->m_numWheels; w++) {
+                    const CWheelRec *wheel = &car->m_wheels[w];
+                    if (wheel->m_onGround && 0.98f > car->m_matrix->row[1].Dot(wheel->m_contactNormal)) {
                         flat = false;
                         break;
                     }
                 }
             }
             // ramKick[3] is the time of the last kick (FireAirRamWithDirection): not in the frame of one.
-            if (0.5f > spd && krSettleSpinSpeed > LengthSq(c->m_angVelocity)
-                && g_worldTime > c->m_damage->ramKick[3] && (flat || allDown)
-                && c->m_settleFrames > g_crashSettleFrames) {
-                for (int w = 0; w < c->m_numWheels; w++)
-                    c->m_wheels[w].m_spinRate = 0.0f;
-                if (c->m_driverKind != DRIVERKIND_LOCAL)
-                    g_trackAudio.AddCarAlarm((CCarEntity *)c);
-                c->m_atRest = 1;
+            if (0.5f > spd && krSettleSpinSpeed > LengthSq(car->m_angVelocity)
+                && g_worldTime > car->m_damage->ramKick[3] && (flat || allDown)
+                && car->m_settleFrames > g_crashSettleFrames) {
+                for (int w = 0; w < car->m_numWheels; w++)
+                    car->m_wheels[w].m_spinRate = 0.0f;
+                if (car->m_driverKind != DRIVERKIND_LOCAL)
+                    g_trackAudio.AddCarAlarm((CCarEntity *)car);
+                car->m_atRest = 1;
             }
         } else {
-            c->m_atRest = 0;
-            c->m_settleFrames = 0;
+            car->m_atRest = 0;
+            car->m_settleFrames = 0;
         }
-        if (!c->m_atRest)
+        if (!car->m_atRest)
             UpdateSuspension(dt);
         ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(dt);
     }
     if (half)
         dt *= 2.0f;
-    for (i = 0; i < c->m_def->model->numParts; i++) {
-        if (c->m_damage->partState[i] == PART_DETACHED)
+    for (i = 0; i < car->m_def->model->numParts; i++) {
+        if (car->m_damage->partState[i] == PART_DETACHED)
             UpdateHingedPart(this, i, dt);
     }
 }

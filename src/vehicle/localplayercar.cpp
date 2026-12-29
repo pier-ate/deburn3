@@ -263,23 +263,23 @@ extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 // k = the angle from the y axis in 0..511, and in its ring, which begins at k * k, the arc sine of x in 2k steps.
 unsigned PackQuat(const CQuat *q)
 {
-    CVec4 v = AbsOfQ(*q);
-    unsigned mag = (unsigned)(v.w * 1023.0f);
-    if (mag > 0x3FF)
-        mag = 0x3FF;
+    CVec4 positive = AbsOfQ(*q);
+    unsigned lowBits = (unsigned)(positive.w * 1023.0f);
+    if (lowBits > 0x3FF)
+        lowBits = 0x3FF;
     if (q->x < 0.0f)
-        mag |= 0x400;
+        lowBits |= 0x400;
     if (q->y < 0.0f)
-        mag |= 0x800;
+        lowBits |= 0x800;
     if (q->z < 0.0f)
-        mag |= 0x1000;
+        lowBits |= 0x1000;
     if (q->w < 0.0f)
-        mag |= 0x2000;
-    CVec4 u;
-    u.x = v.x;
-    u.y = v.y;
-    u.z = v.z;
-    float len = u.Length();
+        lowBits |= 0x2000;
+    CVec4 dir;
+    dir.x = positive.x;
+    dir.y = positive.y;
+    dir.z = positive.z;
+    float len = dir.Length();
     float polar, azimuth;
     if (len < kThousandth) {
         polar = kHalfPi;
@@ -287,20 +287,21 @@ unsigned PackQuat(const CQuat *q)
     } else {
         const float one = kUnity;
         float inv = one / len;
-        u = u * inv;
-        u.x = ClampF(u.x, kMinusOne, one);
-        u.y = ClampF(u.y, kMinusOne, one);
-        u.z = ClampF(u.z, kMinusOne, one);
-        float s = u.y;
-        polar = kHalfPi - ATan2(s, Sqrt(one - s * s));
-        azimuth = ATan2(u.x, Sqrt(one - u.x * u.x));
+        dir = dir * inv;
+        dir.x = ClampF(dir.x, kMinusOne, one);
+        dir.y = ClampF(dir.y, kMinusOne, one);
+        dir.z = ClampF(dir.z, kMinusOne, one);
+        float height = dir.y;
+        polar = kHalfPi - ATan2(height, Sqrt(one - height * height));
+        azimuth = ATan2(dir.x, Sqrt(one - dir.x * dir.x));
     }
-    float p = polar * 0.63661975f;
-    int k = (int)(p * 511.0f);
+    // Both angles as shares of a right angle (2 / pi).
+    float polarShare = polar * 0.63661975f;
+    int k = (int)(polarShare * 511.0f);
     // Must be `long double` (8 bytes with this compiler), not `double`: that would change the caller 0x118410.
-    long double t = azimuth * 0.63661975f;
-    int j = (int)((float)t * (k * 2));
-    return (unsigned)(j + k * k) << 14 | mag;
+    long double azimuthShare = azimuth * 0.63661975f;
+    int inRing = (int)((float)azimuthShare * (k * 2));
+    return (unsigned)(inRing + k * k) << 14 | lowBits;
 }
 
 // FUNCTION: 0x00117520 UnpackQuat
@@ -632,7 +633,7 @@ void CVehicle::GetDrivingControls()
 void __stdcall GetCrashingDrivingControls(CVehicle *car)
 {
     CVec4 up;
-    CQuat q;                            // q and rot must be declared here
+    CQuat camera;                       // the camera's rotation; camera and rot must be declared here
     CMatrix rot;
     up.x = 0.0f;
     up.y = 1.0f;
@@ -667,6 +668,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     CPad *pad = *racer->progress.pads;
     if (racer->progress.aiControlled)
         return;
+    // The controls from the pad, and the camera's rotation packed with them, as the replay needs it for the aftertouch.
     float accel = pad->Value(kPadRightTrigger);
     if (accel > 1.0f)
         accel = 1.0f;
@@ -681,18 +683,18 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     if (!g_replayPlaying) {
         int slot = car->m_playerRacer->progress.playerIndex;
 #if defined(_M_IX86) && _MSC_VER < 1400
-        const CMatrix *m = &((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();
+        const CMatrix *pose = &((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();
 #else
-        const CMatrix &mRef = ((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();     // the reference keeps the temporary alive
-        const CMatrix *m = &mRef;
+        const CMatrix &poseRef = ((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();     // the reference keeps the temporary alive
+        const CMatrix *pose = &poseRef;
 #endif
-        CMatrix m2;
-        m2.row[0].v = m->row[0].v;
-        m2.row[1].v = m->row[1].v;
-        m2.row[2].v = m->row[2].v;
-        m2.row[3].v = m->row[3].v;
-        GetQuatOf(q, m2);
-        car->Controls().packedCamera = PackQuat(&q);
+        CMatrix poseCopy;
+        poseCopy.row[0].v = pose->row[0].v;
+        poseCopy.row[1].v = pose->row[1].v;
+        poseCopy.row[2].v = pose->row[2].v;
+        poseCopy.row[3].v = pose->row[3].v;
+        GetQuatOf(camera, poseCopy);
+        car->Controls().packedCamera = PackQuat(&camera);
     }
     // Must read the buttons through the helpers, not with the clamp written here.
     if (PadButton17(pad) > kTenth)
@@ -703,16 +705,16 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         car->m_buttons |= CARBUTTON_BOOST;
     // Record the controls, or take them from the recording. In both cases the car gets the packed and unpacked ones, so that the
     // replay does exactly the same.
-    CMemStream *s = (CMemStream *)&g_snapshot.m_error;
-    if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) >= 8) {
+    CMemStream *stream = (CMemStream *)&g_snapshot.m_error;
+    if ((unsigned)(stream->m_size + (stream->m_base - stream->m_cur)) >= 8) {
         CControlPacket pkt;
-        CtlStreamRead(s, &pkt, 8);
+        CtlStreamRead(stream, &pkt, 8);
         if (!g_snapshot.replaying) {
-            s->m_cur -= 8;
-            if (s->m_cur > s->m_high)
-                s->m_high = s->m_cur;
+            stream->m_cur -= 8;
+            if (stream->m_cur > stream->m_high)
+                stream->m_high = stream->m_cur;
             car->Controls().PackFull(&pkt, 0);
-            CtlStreamWrite(s, pkt.Data(), 8);
+            CtlStreamWrite(stream, pkt.Data(), 8);
             g_snapshot.packetsWritten++;
         }
         memset(&car->Controls(), 0, sizeof(CCarControls));     // all 0x20 bytes
@@ -768,13 +770,14 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
     if (aftertouchOn && (car->m_crashTime < krAftertouchTime || crashSlowMo) && 1.0f < car->m_speed &&
         0.5f < Abs(car->m_steer) + Abs(car->m_stickY)) {
-        q.v = UnpackQuat(car->Controls().packedCamera).v;
-        CMatrix m;                      // must be a copy of the whole matrix
-        m = q.ToMatrix();
+        // The direction that the player holds, level on the ground, as the camera sees it.
+        camera.v = UnpackQuat(car->Controls().packedCamera).v;
+        CMatrix cameraAxes;             // must be a copy of the whole matrix
+        cameraAxes = camera.ToMatrix();
         CVec4 camLeft;
         CVec4 want;                     // the wanted direction; first the camera's forward
-        camLeft.v = m.row[0].v;
-        want.v = m.row[2].v;
+        camLeft.v = cameraAxes.row[0].v;
+        want.v = cameraAxes.row[2].v;
         camLeft.y = 0.0f;
         camLeft.Normalise();
         want.y = 0.0f;
@@ -790,13 +793,14 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
             else
                 AddXYZ(car->Velocity(), want * krPushShareLow);
         }
+        // The angle from the car's way to the wanted one, in degrees with its sign; the velocity is turned by at most `cap` of it.
         CVec4 side;
         side.v = Vec4Cross(up, want).v;
         const CVec4 *dir = &car->m_direction;
-        float s = dir->Dot(side);       // the car's direction against the wanted one: sideways, ahead
-        float c = dir->Dot(want);
-        float ang = ACosDeg(c);
-        if (0.0f < s)
+        float sideways = dir->Dot(side);        // the car's direction against the wanted one
+        float ahead = dir->Dot(want);
+        float ang = ACosDeg(ahead);
+        if (0.0f < sideways)
             ang = ang * -1.0f;
         if (Abs(ang) > krSteerDeadAngle) {
             float div = car->m_crashTime + 1.0f;

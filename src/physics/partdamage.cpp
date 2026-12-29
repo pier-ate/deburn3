@@ -851,32 +851,32 @@ void SCarPartFx::SetPointMatrix(int part, const CMatrix *m)
 CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
 {
 #if defined(_M_IX86)
-    const CVec4 *pa = bounds + 1;
-    CVec4 r1;
+    const CVec4 *lower = bounds + 1;
+    CVec4 raised;                       // no lower than the lower bound
     __asm
     {
-        mov     esi, pa
+        mov     esi, lower
         mov     edi, v
         movaps  xmm0, [esi]
         maxps   xmm0, [edi]
-        movaps  r1, xmm0
+        movaps  raised, xmm0
     }
-    CVec4 t = r1;
-    const CVec4 *pt = &t;
-    CVec4 r2;
+    CVec4 copy = raised;
+    const CVec4 *copyPtr = &copy;
+    CVec4 clamped;
     __asm
     {
         mov     esi, bounds
-        mov     edi, pt
+        mov     edi, copyPtr
         movaps  xmm0, [esi]
         minps   xmm0, [edi]
-        movaps  r2, xmm0
+        movaps  clamped, xmm0
     }
-    return r2;
+    return clamped;
 #else
-    CVec4 r;
-    r.v = _mm_min_ps(bounds[0].v, _mm_max_ps(bounds[1].v, v->v));
-    return r;
+    CVec4 clamped;
+    clamped.v = _mm_min_ps(bounds[0].v, _mm_max_ps(bounds[1].v, v->v));
+    return clamped;
 #endif
 }
 
@@ -1263,13 +1263,13 @@ static __forceinline bool TriangleAngles(float a, float b, float base, float *an
     return true;
 }
 
-// a + b * s; must stay one expression.
-static __forceinline CVec4 AddScaled(const CVec4 &a, const CVec4 &b, float s)
+// start + step * scale; must stay one expression.
+static __forceinline CVec4 AddScaled(const CVec4 &start, const CVec4 &step, float scale)
 {
-    float t = s;
-    CVec4 r;
-    r.v = _mm_add_ps(a.v, _mm_mul_ps(b.v, _mm_load1_ps(&t)));
-    return r;
+    float factor = scale;
+    CVec4 sum;
+    sum.v = _mm_add_ps(start.v, _mm_mul_ps(step.v, _mm_load1_ps(&factor)));
+    return sum;
 }
 static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 {
@@ -2114,17 +2114,17 @@ void SCarPartFx::AimLinkParts(bool atFront)
 }
 
 // FUNCTION: 0x0012d280
-// How far b lies along the edge a-c, seen from the side (x ignored): *out from a, *outNeg from c.
-void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg)
+// How far `point` lies along the edge start-end, seen from the side (x ignored): *fromStart from its start, *fromEnd from its end.
+void __stdcall EdgeDots(const CVec4 *start, const CVec4 *point, const CVec4 *end, float *fromStart, float *fromEnd)
 {
-    CVec4 v1 = Vec4Sub(*b, *a);
-    CVec4 v2 = Vec4Sub(*c, *a);
-    v1.x = 0.0f;
-    v2.x = 0.0f;
-    float len = v2.NormaliseLength();
-    float d = v1.Dot(v2);
-    *out = d;
-    *outNeg = len - d;
+    CVec4 toPoint = Vec4Sub(*point, *start);
+    CVec4 edge = Vec4Sub(*end, *start);
+    toPoint.x = 0.0f;
+    edge.x = 0.0f;
+    float len = edge.NormaliseLength();
+    float along = toPoint.Dot(edge);
+    *fromStart = along;
+    *fromEnd = len - along;
 }
 
 #pragma inline_depth(0)                 // the game calls IsNearZero and Normalise out of line here
@@ -2485,9 +2485,9 @@ static __forceinline void HitPartLoad(SCarPartFx *d, float a, float b) { d->Bend
 static __forceinline void SolveHitHinge(SCarPartFx *fx) { SidewaysDeformation(fx); }
 static __forceinline void PairPart(SCarPartFx *fx, int part) { fx->AimAtPartner(part); }
 static __forceinline void MarkParts(SCarPartFx *dyn) { dyn->UpdatePartStates(); }
-static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o, float *n)
+static __forceinline void HitEdgeDots(const CVec4 *start, const CVec4 *point, const CVec4 *end, float *fromStart, float *fromEnd)
 {
-    EdgeDots(a, b, c, o, n);
+    EdgeDots(start, point, end, fromStart, fromEnd);
 }
 static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { skin->Skin(g_partSkinPoints, bones); }
 // FUNCTION: 0x0012e4d0 ?WorkInHit@SCarPartFx@@QAEXXZ
@@ -3160,25 +3160,25 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v
 }
 
 // FUNCTION: 0x001309f0
-// The point of a mesh's surface nearest to p (*out) and its distance; FLT_MAX for a mesh without triangles.
-float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
+// The point of a mesh's surface nearest to `point` (*out) and its distance; FLT_MAX for a mesh without triangles.
+float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *point, CVec4 *out)
 {
     float bestSq = 3.4028235e38f;
     CVec4 bestPt;
     const unsigned char *tri = mesh->tris;
     const CVec4 *normal = mesh->normals;
     for (int i = mesh->triCount; i > 0; i--) {
-        CVec4 n, v0, v1, v2;
-        n = *normal;
-        v0 = verts[tri[0]];
-        v1 = verts[tri[1]];
-        v2 = verts[tri[2]];
+        CVec4 triNormal, corner0, corner1, corner2;
+        triNormal = *normal;
+        corner0 = verts[tri[0]];
+        corner1 = verts[tri[1]];
+        corner2 = verts[tri[2]];
         CVec4 hit;
-        if (TriProject(&v1, &v2, p, &v0, &n, &hit, bestSq)) {
-            CVec4 d = Vec4Sub(*p, hit);
-            float dSq = LengthSq(d);
-            if (bestSq > dSq) {
-                bestSq = dSq;
+        if (TriProject(&corner1, &corner2, point, &corner0, &triNormal, &hit, bestSq)) {
+            CVec4 toPoint = Vec4Sub(*point, hit);
+            float distSq = LengthSq(toPoint);
+            if (bestSq > distSq) {
+                bestSq = distSq;
                 bestPt = hit;
             }
         }
