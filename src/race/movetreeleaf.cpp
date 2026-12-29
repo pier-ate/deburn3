@@ -55,8 +55,8 @@ const float krFlowValueB  = 1.5f;
 inline float UnplacedConstants446(float r) { return r * krFlowValueA + r * krFlowValue30 + r * krFlowValue5 + r * krFlowValueB; }
 
 // FUNCTION: 0x00163df0
-// Moves a sphere-tree leaf to `pos`; once it has drifted out of its parent's slack it is detached
-// and queued for re-insertion.
+// Moves a sphere-tree leaf to `pos`. When its sphere then no longer lies wholly inside its parent's (their centres are further apart
+// than the difference of the radii; m_slackSq is that difference squared), it is detached and queued for re-insertion.
 void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 {
     node->m_sphere.x = pos->x;

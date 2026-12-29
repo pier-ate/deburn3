@@ -267,7 +267,7 @@ enum EChaseSetup                        // CChaseState::Setup: from where it loo
 
 enum EKfsMode                           // KfsLoadStep: which file; any other value means Data\Replay.kfs
 {
-    KFS_INTRO = 1,                      // Data\Intro.kfs, the tour before an event
+    KFS_INTRO = 1,                      // Data\Intro.kfs, the tour before a crash event
     KFS_AFTER = 3                       // Data\After.kfs, the flight after a crash event
 };
 enum EKfsState                          // CB3CameraEditor::m_state: what KfsLoadStep does next

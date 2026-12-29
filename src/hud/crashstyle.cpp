@@ -1,5 +1,5 @@
 // CB3HUDCrashStyle: "CRASHBREAKER in <n>", how many more cars have to crash before the player gets the crashbreaker; at 0
-// "CRASHBREAKER" with the B button, which pulses.
+// "CRASHBREAKER" with the B button, and the whole widget pulses.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

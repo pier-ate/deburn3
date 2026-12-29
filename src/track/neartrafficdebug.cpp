@@ -1,6 +1,6 @@
 // Draws the traffic near the first racer, for debugging: the racer's collision box in green and, in red, the box of every traffic
 // car that the traffic update found within 16 m of it (g_nearTraffic, at most 8), made larger by g_nearTrafficMargin on each side:
-// that far a near miss reaches (score/score.cpp). A box is four lines on the ground at the height of the car's origin.
+// that far a near miss reaches (score/score.cpp). A box is four lines round the car at the height of its origin, and tilts with it.
 #include "core/matrix.h"
 #include "assets/hulldebug.h"           // CLine3D, CColourF
 #include "game/racers.h"

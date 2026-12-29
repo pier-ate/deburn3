@@ -2,8 +2,9 @@
 #ifndef VEHICLE_SLOTTABLES_H
 #define VEHICLE_SLOTTABLES_H
 
-// The per-slot arrays that 0x1049A0 resets for the racer's slot (0x478934-0x478A1C).
-// The throttle with which an AI car revs on the start line: it rises to a level, stays there and falls back to 0.
+// The per-slot arrays that 0x1049A0 resets for the racer's slot (0x478934-0x478A30).
+// The throttle with which an AI car in an odd slot revs on the start line: it rises to a level and falls
+// back to 0 at once (StepRevEase 0x104890).
 struct CSlotRecord                      // 0x1C bytes, array at 0x478950
 {
     float m_level;                      // +0x00 now

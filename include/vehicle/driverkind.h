@@ -4,7 +4,7 @@
 
 enum EDriverKind
 {
-    DRIVERKIND_NONE      = 0,           // the slot is free
+    DRIVERKIND_NONE      = 0,           // only while the object is being set up at the start
     DRIVERKIND_LOCAL     = 1,           // a player at this console
     DRIVERKIND_AI        = 2,
     DRIVERKIND_NETWORK   = 3,           // a player at another console

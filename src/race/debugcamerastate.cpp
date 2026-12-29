@@ -38,7 +38,8 @@
 #include "race/flowstates.h"
 
 // Shows the free camera. The view button goes back to the state before, a new state of the race changes which one that is, and 24
-// (nothing sends it) lets the free camera circle round its car.
+// (nothing sends it) lets the free camera circle round its car. Nothing found enters this state: the game's code has no
+// SetState with CAMSTATE_DEBUG.
 // FUNCTION: 0x00168170
 void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
 {

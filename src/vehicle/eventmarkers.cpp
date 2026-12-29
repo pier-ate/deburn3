@@ -38,8 +38,8 @@ enum
 {
     kMarkerStart         = 0x01,        // the start markers, until the racer has crossed the line
     kMarkerFinishLastLap = 0x02,        // the finish markers, in the last lap
-    kMarkerSplit         = 0x04,        // the checkpoints
-    kMarkerLapLine       = 0x18         // the finish markers in every lap, before the last one as checkpoints
+    kMarkerSplit         = 0x04,        // the checkpoints; no mode found asks for them, so they are never drawn
+    kMarkerLapLine       = 0x18         // either bit: the finish markers in every lap, before the last one as checkpoints
 };
 
 // DrawMarkers must call CPickupMarker::Update through this wrapper, or both change.

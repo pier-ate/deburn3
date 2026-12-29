@@ -34,8 +34,9 @@ static const CgsID kCameraStateEditor      = CAMSTATE_EDITOR;
 #include "race/flowstates.h"     // CB3PlayerCameraStateOutro
 
 // FUNCTION: 0x00168bf0
-// Watches the player's own racer from a place ahead on the road (m_trackSideMode 1), and goes to the state that an event asks for
-// (the order of the inner cases must stay; jump table 0x168CC0).
+// Watches the player's own racer from a place ahead on the road (m_trackSideMode 1: the camera stands still and looks back along the
+// road, it does not turn after the car), and goes to the state that an event asks for (the order of the inner cases must stay; jump
+// table 0x168CC0).
 void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
 {
     unsigned code = msg;    // must be switched on as unsigned

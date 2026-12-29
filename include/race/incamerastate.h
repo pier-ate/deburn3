@@ -1,5 +1,6 @@
 // A player's camera state while racing (vtable 0x3A9398, race/playerflow.h): the two views, looking back and the look at a car
-// taken down. Only for src/race/incamerastate.cpp: keep it out of widely included headers, as it has a vtable.
+// taken down. Only for src/race/incamerastate.cpp and src/game/gameobj.cpp, which constructs it: keep it out of widely included
+// headers, as it has a vtable.
 #pragma once
 #include "cg1/statemachine.h"
 #include "core/random.h"

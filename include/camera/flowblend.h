@@ -10,7 +10,7 @@ enum ECameraShake                       // CFlowBlend::m_mode: which waves it ad
 {
     SHAKE_CRASHBREAKER = 0,             // the player blows his wreck up
     SHAKE_PICTURE      = 1,             // a picture of a signature takedown is taken
-    SHAKE_SWAY         = 2,             // a small sway without an end; set at the start, nothing starts it
+    SHAKE_SWAY         = 2,             // a fine, fast tremble without an end; set at the start, nothing starts it
     SHAKE_BOOST        = 3              // the boost comes on
 };
 enum { SHAKECLOCK_GAME = 0, SHAKECLOCK_REAL = 1 };      // CFlowBlend::m_clockKind: with or without the slow motion
@@ -34,7 +34,7 @@ public:
     int        m_clockKind;                    // +0x1C SHAKECLOCK_
 };
 
-// The camera shake (vtable 0x3AA118): each mode adds up some decaying sine waves.
+// The camera shake (vtable 0x3AA118): each mode adds up some sine waves.
 class CB3BehaviourEffect : public CFlowBlend
 {
 public:
@@ -45,15 +45,15 @@ public:
     void Start(int mode, int clock);    // 0x15B690 (this=EAX, mode=ECX, clock=EDX)
 };
 
-// A decaying sine wave (six floats; static instances at 0x003F7140, 0x003F7158 and 0x004A1DDC).
+// A sine wave that can die away (BlendWaveValue has the formula).
 struct CBlendWave
 {
     float m_start;                      // +0x00 time it starts
     float m_duration;                   // +0x04 decay time (0: no decay)
-    float m_amplitude;                  // +0x08
+    float m_amplitude;                  // +0x08 degrees for a turn or the field of view, metres for a shift
     float m_freq;                       // +0x0C half-cycles per second
-    float m_freq2;                      // +0x10 modulating frequency (0: none)
-    float m_decayPower;                 // +0x14
+    float m_freq2;                      // +0x10 the same of a second sine that multiplies the first (0: none)
+    float m_decayPower;                 // +0x14 1: it dies away evenly, more: faster at first, 0: not at all
 };
 
 // The object CB3BehaviourEffect::Update turns (the current camera's pose, CCamOut): a float at +0x10 and a pose at +0x20.

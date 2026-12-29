@@ -21,7 +21,7 @@ public:
     CHudSprite  *m_targetBar;                  // +0x30 the bar behind them
     CRaceProgress *m_racer;             // +0x34
     float        m_shown;               // +0x38 the time currently shown
-    float        m_target;              // +0x3C the medal time that can still be reached
+    float        m_target;              // +0x3C the best medal time that can still be reached; when none is left, the last one that could
     unsigned short m_text[0x20];        // +0x40 the time as text
     unsigned short m_upperText[0x20];   // +0x80 the text of the upper bar: m_target or the best time
     int          m_icons[3];            // +0xC0 textures of the medals: bronze, silver, gold

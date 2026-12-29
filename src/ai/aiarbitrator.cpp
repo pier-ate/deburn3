@@ -1,4 +1,4 @@
-// The AI planner's steering: whether a computer driver steers for its target or just cruises on. Names are placeholders.
+// The AI planner's steering: whether a computer driver steers for its target or just cruises on. The function names are ours.
 // The planner is CRacer+0x1A00 (include/ai/aiplanner.h); its m_racer is the racer it drives.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -94,7 +94,8 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlanner *planner, 
 // cruising. It cruises when the greatest risk where the car is now is over a threshold, or when steering at the target is
 // too much riskier than the way the avoidance chose: the risk at m_targetPoint (half of that along the path while it is
 // diverted) less the risk of the chosen side (m_leftRisk .. m_rightRiskSum, or the map's risk of the best channel). A risk is
-// 8 less the seconds of free road, so 8 is the greatest. With `keep` it steers at the target whatever the risk; no caller sets it.
+// 8 less the seconds of free road, so 8 is the greatest; `crowded` and the two RiskSums add up several and can be more. With `keep`
+// it steers at the target whatever the risk; no caller sets it.
 void CAIPlanner::UpdateSteering(bool keep)
 {
     CONV_STACK_THIS();
@@ -232,8 +233,8 @@ void CAIPlanner::TargetSteering()
 }
 
 // FUNCTION: 0x0016aea0
-// Notes whether this racer is ahead of the first local player on the lap (1) or behind (2); 0 for that player and for a car that
-// is simulated in full. No reader of the result was found.
+// Notes whether this racer is ahead of the first local player in the race, all laps counted (1), or behind (2); 0 for that player
+// and for a car that is simulated in full. No reader of the result was found.
 void CAIPlanner::UpdateAheadOfPlayer()
 {
     if (g_raceState.numLocal == 0) {

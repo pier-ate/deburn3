@@ -15,9 +15,9 @@ CCarHull *__stdcall CopyCarHull(CCarHull *dst, const CCarHull *src);
 class CB3VehiclePhysics : public CB3CollidingBody
 {
 public:
-    // Slot 2 (0x125B30, ret 8) and slot 3 (0x125BF0). Must stay declared non-virtual, like CB3CollidingBody's: a real table pointer
-    // would move the 16-byte aligned members.
-    void Arm(char value, int unused);
+    // Slot 2 (0x125B30, ret 8), the car has been crashed by `racer`, and slot 3 (0x125BF0), it is whole again. Must stay declared
+    // non-virtual, like CB3CollidingBody's: a real table pointer would move the 16-byte aligned members.
+    void Arm(char racer, int unused);
     void Reset();
 
     CCarHull   m_hullStorage;        // +0x220 the car's own hull
@@ -31,8 +31,8 @@ public:
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A;
-    char          m_crashSteering;               // +0x116B
-    float         m_crashStartHeight;               // +0x116C
+    char          m_crashSteering;               // +0x116B 1 = a wreck that still steers at a car (UpdateCrashingTraffic, vehicle/crashprops.cpp)
+    float         m_crashStartHeight;               // +0x116C height at which its crash began, to notice a deep fall; 9999 = not crashed
 
     CCarHull *OwnHull() { return &m_hullStorage; }
 };

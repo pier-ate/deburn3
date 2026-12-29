@@ -83,7 +83,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_restartOrdered = false;
     m_messageDelivered = false;
     m_state = MODE_STATE_LAUNCH;
-    RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: a picture every refresh
+    RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: wait for the refresh, but show a late picture at once
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
     m_resultsSent = false;
@@ -202,7 +202,8 @@ void CB3OnlineCompCrashLogic::Update()
         break;
     }
     // The results are up. The owner's second Continue sends the order for the next round (status 0x10) if one is left; his own
-    // start waits until a message was delivered. STATE_RESULTS_GUEST has no case: m_restartOrdered above ends it.
+    // start waits for m_messageDelivered, which any status message sets, also the 8 of before, so probably it does not wait for the
+    // order itself. STATE_RESULTS_GUEST has no case: m_restartOrdered above ends it.
     case STATE_RESULTS_OWNER:
         if (m_secondContinuePressed) {
             CStageBase *cur = g_game.current;   // must stay read before the GetNumRoundsPlayed call

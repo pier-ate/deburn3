@@ -802,8 +802,8 @@ void __fastcall HandleNonFatalCollision(CRaceProgress *p, int arg)
 }
 
 // FUNCTION: 0x00194490
-// Starts a new lap measurement: remembers the current distance as the lap start (once the gate,
-// if any, has been crossed).
+// Starts the first lap: remembers the current distance as the lap start (once the gate, if any, has been crossed). The later
+// laps begin in ScoreLapEvent, which leaves lapStart alone.
 void ProgressStartLap(CRaceProgress *p)
 {
     if (p->startGate && !CrossedGate(p->startGate, &p->Movement()))

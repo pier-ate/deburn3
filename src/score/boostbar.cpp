@@ -90,7 +90,8 @@ void UnregisterBoostBarTuning()
 }
 
 // FUNCTION: 0x0017a3c0
-// An empty bar of level 0, for the racer's set-up. Always succeeds.
+// An empty bar of level 0, for the racer's set-up; in crash events the level is then 2, but the size and the other values stay those
+// of level 0. Always succeeds.
 bool CBoostBar::Reset()
 {
     m_2c = 0;

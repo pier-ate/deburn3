@@ -7,14 +7,15 @@
 enum { kNumGoals = 20 };
 
 // The takedowns of one race, counted by kind: the index of CRaceStats::counts, CGoalSet::values and SProfileRecord::goalCounts
-// (the best of each). What each one counts: CRaceStats::Record (profile/profile.cpp).
+// (the best of each). What each one counts: CRaceStats::Record (profile/profile.cpp). In a road rage bus, tram, trailer, wall and
+// aftertouch are not counted.
 enum ETakedownCount
 {
     TDCOUNT_CAR        = 0,             // into a traffic car, and so on
     TDCOUNT_BUS        = 1,
     TDCOUNT_TRAM       = 2,
     TDCOUNT_BIG_RIG    = 3,
-    TDCOUNT_TRAILER    = 4,             // a big rig counts here too, except in a road rage
+    TDCOUNT_TRAILER    = 4,             // a big rig counts here too
     TDCOUNT_WALL       = 5,
     TDCOUNT_AFTERTOUCH = 6,
     TDCOUNT_PSYCHE_OUT = 7,
@@ -92,7 +93,7 @@ struct CRaceStats
         counts[10] = 0;
         counts[11] = 0;
         counts[12] = 0;
-        counts[13] = 0;                 // the game leaves counts[14] as it is (0x2426C-0x242C4 end with [0x44D668])
+        counts[13] = 0;                 // the game leaves counts[14] as it is (the last store, 0x242BE, is to 0x44D668)
     }
 };
 typedef char CheckSize_CRaceStats[sizeof(CRaceStats) == 0x50 ? 1 : -1];

@@ -198,7 +198,7 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 }
 
 // FUNCTION: 0x0018ee10
-// Draws the money tag of every crashed car.
+// Draws the money tag of every crashed traffic car.
 void __stdcall DrawTrafficValues(void *tags)
 {
     bool begun = false;
@@ -394,8 +394,9 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 //   a money tag (moneyTag) is the amount, the car's name above it and an upright line beside both. It takes its colour from the
 //   amount and fades with its `age` in seconds: in until 0.5 and out from 1.25 to 1.75 (DrawTrafficValues always passes 0.5);
 //   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (positionType, from the game mode)
-//   say (ETagStyle), with a bar for the car's health and the racer's name (always for a local player). By the style it is red
-//   for a racer with a revenge due, a pursuer or one whose car is nearly gone, and orange for the one just hit.
+//   say (ETagStyle), with a bar for the car's health or the racer's name (a local player's in every style but the health one).
+//   By the style it is red for a racer with a revenge due, a pursuer or one whose car is nearly gone, and orange for the one
+//   just hit.
 // - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
 // `tags` is the CB3RacePosition, `place` the tag's place in the drawing order, `racer` whose tag it is, `viewer` the local
 // racer who sees it (both CRacer pointers, 0 for a money tag). `pivotX` is where the text lies: 0 = to the right of the

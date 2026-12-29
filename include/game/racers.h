@@ -75,7 +75,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     startTime;                // 0x280 (racer+0x1350) world time of the start, < 0 not set
     float     timeLeft;                 // 0x284 (racer+0x1354) of timeLimit, set only by the online road rage; else -1
     float     cleanDistance;            // 0x288 metres moved while not crashing
-    float     lapStart;                 // 0x28C distance at the start of the lap, -1 if none
+    float     lapStart;                 // 0x28C distance at the start of the first lap (later laps leave it), -1 before
     const CScoreGateRef *startGate;     // 0x290 the gate that begins the first lap, or 0
     const CScoreGateRef *lapGate;       // 0x294 the gate that ends a lap
     int       m298;                     // 0x298

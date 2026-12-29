@@ -8,7 +8,8 @@
 
 struct CCarView;
 
-// It turns the pedal into the force on the driven wheels, and changes gear by itself unless the player chose to do it (m_manual).
+// It turns the pedal into the force on the driven wheels, and changes gear by itself. With m_manual set the player would do that with
+// two buttons (CARBUTTON_SHIFT_UP, CARBUTTON_SHIFT_DOWN), but nothing found sets it.
 struct CGearbox
 {
     // The three belong together: the ratio of every gear is read as m_ratio[m_gear - 1], which is one of the first two for
@@ -24,7 +25,7 @@ struct CGearbox
     float m_maxRpm;                     // +0x38
     float m_torque;                     // +0x3C
     float m_currentMaxRpm;              // +0x40
-    float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
+    float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees, rad/s: full torque between them
     float m_boost, m_boostRange;        // +0x4C / +0x50 the kick when a boost starts: extra torque, and seconds until it is gone
     float m_engineSpeed;                // +0x54 engine speed, rad/s
     float m_shiftTime;                         // +0x58 seconds until the gear change is done
@@ -62,7 +63,8 @@ struct CGearbox
         z[3] = 0;
     }
     // 0x00121B50 (this=ECX, one stack argument, ret 4; speed = XMM2, radius on the stack): returns the gear for a car speed
-    // (EAX) and sets m_engineSpeed to the engine speed in it. radius is that of the wheels; a and b are not used.
+    // (EAX) and sets m_engineSpeed to the engine speed in it (for the top gear: in the gear below). radius is that of the
+    // wheels; a and b are not used.
     int Select(float a, float b, float speed, float radius);
 };
 typedef char CheckSize_CGearbox[sizeof(CGearbox) == 0x94 ? 1 : -1];

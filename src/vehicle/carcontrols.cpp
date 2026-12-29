@@ -1,4 +1,4 @@
-// Packs a car's controls (steering, pedal, buttons) into a few bytes for the recording of a race, and unpacks them
+// Packs a car's controls (steering, throttle, brake, buttons) into a few bytes for the recording of a race, and unpacks them
 // (0x18FE20-0x190110).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -46,6 +46,7 @@ void CCarControls::PackFull(CControlPacket *out, char extra)
 // FUNCTION: 0x0018fef0 ?UnpackControls@@YAEPBUCControlPacket@@PAUCCarControls@@@Z
 unsigned char UnpackControls(const CControlPacket *in, CCarControls *c)
 {
+    // The game unpacks the basic controls twice, to the same values; only the second result is returned.
     unsigned tmp0 = c->UnpackBasic(in);
     c->packedCamera = in->packedCamera;
     tmp0;

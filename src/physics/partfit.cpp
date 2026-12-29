@@ -70,8 +70,8 @@ struct SPartMatrixSlot { float m[4][4]; };
 static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
 
 // FUNCTION: 0x001318f0 ?Prepare@SCarPartFx@@
-// Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
-// two anchor rows from the matrices of the two sides, then resets everything (0x12FEE0).
+// Prepares the effects object for a car definition: measures the model's mesh (meshExtents), takes the places of its two sides
+// from their matrices, then resets everything else (0x12FEE0). No car is bound to it afterwards; each hit does that anew.
 bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
 {
     SPartMatrixSlot sidePlus, sideMinus;

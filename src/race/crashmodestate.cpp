@@ -35,17 +35,17 @@
 // CB3Game +0x2E210 (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
-// The two players' scores.
-#define g_score0 IN_OBJECT(g_world, 0x129d48, int *)  // 0x00738748
-#define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
+// How many cars each player's crash has set off: g_flowRecords[0 and 1].m_numCrashed (race/flowrecord.h).
+#define g_numCrashed0 IN_OBJECT(g_world, 0x129d48, int *)  // 0x00738748
+#define g_numCrashed1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 
 // FUNCTION: 0x00167ec0
-// The end of a crash event: starts the camera's flight over the wrecks. In split screen only for the player with
-// the higher score, whose view then is the one shown; the other player's cameras go to rest.
+// The end of a crash event: starts the camera's flight over the wrecks. In split screen only for the player whose crash has set off
+// more cars (the second player if both have as many), whose view then is the one shown; the other player's cameras go to rest.
 void StartAftermathCamera()
 {
     if (g_session && g_session == &g_special) {
-        int lead = g_score0 <= g_score1;
+        int lead = g_numCrashed0 <= g_numCrashed1;
         ((CStateMachine *)&g_playerFlows[lead])->Notify(CAMEVENT_AFTERMATH, 0);
         ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(CAMEVENT_INACTIVE, 0);
         g_graphicsManager.SetView(lead);    // 0x2F380
@@ -120,7 +120,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
         case CAMEVENT_INTRO:
             sm->SetState(CAMSTATE_INTRO, b);
             return;
-        case 0x19:                      // the tally of a crash event begins (resulttally.cpp): show the crash again
+        case 0x19:                      // the tally of a crash event begins (resulttally.cpp): a still view of the largest group of wrecks
             ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
             return;
         case CAMEVENT_CRASHBREAKER:

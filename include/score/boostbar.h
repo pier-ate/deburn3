@@ -38,7 +38,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     float      m_blurStrength;          // +0x08 the same from 100 to 165 mph
     float      m_lateRamp;              // +0x0C follows m_boostRamp, once that is above a half; no reader found
     float      m_boostRamp;             // +0x10 rises in 1.75 s of boost: the cameras widen their view and move with it
-    float      m_flame;                // +0x14 flame strength: 2.0 when a boost starts, then decays
+    float      m_flame;                // +0x14 flame strength: 2 when a boost starts, falls to 1 while it lasts and to 0 after it
     float      m_pending;               // +0x18 seconds without boost since the last one started
     float      m_carried;               // +0x1C strength of this boost's effects: min(fill / max size, m_pending * 0.4)
     float      m_onsetPulse;            // +0x20 0 to 1: a short rise when the boost begins, for the blur (render/blursetup.cpp)
@@ -53,7 +53,8 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     float      m_minFill;               // +0x44 g_minBoostTime * m_rate
     float      m_multiplier;            // +0x48 g_boostEarningMult[level]
     float      m_bonus;                 // +0x4C added to the multiplier: more the farther ahead the others are, at most 8 (UpdateRacerGaps)
-    bool       m_full;                  // +0x50 keeps the bar full: a takedown at the highest level, until the next crash
+    bool       m_full;                  // +0x50 keeps the bar full until the next crash: online a takedown at the highest level or the red team's
+                                        //       option in the road rage, in a crash event the boost pickup
     bool       m_infinite;              // +0x51 keeps the bar full too; nothing found sets it
     bool       m_boosting;              // +0x52
     bool       m_boostRelease;          // +0x53 the boost is to end, but not before g_minBoostTime

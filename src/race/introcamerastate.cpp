@@ -1,5 +1,6 @@
-// A player's camera state (vtable 0x3A9C3C, race/playerflow.h): the camera move in front of an event ("intro"), from the clip
-// Data\Intro.kfs that PrepareCameraBuffer (playerflow.cpp) has loaded.
+// A player's camera state (vtable 0x3A9C3C, race/playerflow.h): before the start of an event ("intro"). Crash events begin with a camera
+// move over the junction, from the clip Data\Intro.kfs that PrepareCameraBuffer (playerflow.cpp) has loaded; their modes set
+// g_crashSceneActive for it. The online Crash Party does not, so there, as in all other events, the camera just stands behind the car.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -87,8 +88,8 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00168b80
-// Starts the intro's camera move (up to 50 keys, by time) when it is loaded, otherwise the view behind the car. Without a clip there
-// is no key to end the intro: m_introRunning stays set until another state is entered.
+// Starts the camera move of a crash event (up to 50 keys, by time) if its clip is loaded, otherwise the view behind the car. Without
+// the move there is no key to end the intro: m_introRunning stays set until another state is entered.
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
     if (g_crashSceneActive && g_introClipLoaded) {

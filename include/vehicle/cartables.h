@@ -28,9 +28,9 @@ struct CAICarSlots
 // The car of a player on another console, driven by the controls that arrive from there.
 struct CNetworkCarSlots
 {
-    void Update(int arg);                           // 0x0010F370 (this=ECX, ret 4; slot 0 of 0x3B1138): per-frame input/replay step
+    void Update(int arg);                           // 0x0010F370 (this=ECX, ret 4; slot 0 of 0x3B1138): each frame, takes over a state that has arrived, then the physics
     bool SetInput(CPlayerInput *in);                // 0x0010EDF0 (this=ECX, ret 4; slot 6)
-    void ApplyInput();                              // 0x0010F770 (this=ECX; slot 7)
+    void ApplyInput();                              // 0x0010F770 (this=ECX; slot 7): no collisions while it is out of the race or not simulated here
     void Controls();                                // 0x0010F670 (this=ECX; slot 9)
 };
 
@@ -40,7 +40,8 @@ struct SPropCarTable { CarSlot slot[6]; };
 // The same six with names, for a car; the second one takes a plain function as its update (a crashed traffic car, a player's own car).
 struct SCarTable { CarSlot update, release, arm, reset; const void *contacts; CarSlot idle; };
 struct SPoolCarTable { const void *update; CarSlot release, arm, reset; const void *contacts; CarSlot idle; };
-// ... 6 input / racer taken over, 7 input applied, 8 the crashed car explodes (DoCrashBreaker), 9 controls
+// ... 6 (`setInput`) tied to its racer, 7 (`applyInput`) which collisions it takes part in (m_collisionOff; nothing is applied,
+// despite the name, and an AI car has none), 8 the crashed car explodes (DoCrashBreaker), 9 controls
 struct SRaceCarTable { SCarTable base; CarSlot setInput, applyInput, crashBreaker, controls; };
 // The same for the car of a player on this console.
 struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, applyInput, crashBreaker, controls; };

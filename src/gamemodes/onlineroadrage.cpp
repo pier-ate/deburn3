@@ -382,8 +382,9 @@ void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029140 ?OnWorldPrepared@CB3OnlineRoadRageRaceLogic@@UAEXXZ
-// Slot 27: the time limit follows from the track and the number of laps. It goes to every runner; the pursuers have no end of their
-// own, and their boost bar may be kept full. Then the base reset. The track ids are numbers here. Each pair is one track in its two
+// Slot 27: the time limit follows from the track and the number of laps. It goes to every runner. The pursuers have none, and on a
+// circuit no last lap either (numLaps -1; a point-to-point track ends for them too); their boost bar may be kept full. Then the
+// base reset. The track ids are numbers here. Each pair is one track in its two
 // versions (EU_C1_V1 and EU_C1_V2); the names stand at the end of the group, in the same order.
 void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 {
@@ -461,8 +462,8 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 }
 
 // FUNCTION: 0x000296c0
-// Slot 23: when the player at this console is taken down by a car of the other team, the
-// player's car is wrecked at once; the attacker gets 2000 points for a takedown of the racing team.
+// Slot 23: a pursuer has taken down a runner: the pursuer gets 2000 points, and if the runner is the player at this console, their car
+// is wrecked at once. Any other takedown gets only what every online mode gives (the call at the end).
 void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
     if (victim == &g_raceState.racerPool[0]) {
@@ -508,7 +509,7 @@ int CB3OnlineRoadRageRaceLogic::GetRacePositionType()
 }
 
 // FUNCTION: 0x00029800
-// The linker uses this body for every `return true` override (slots 1, 35, 38-40, 42, 44-46, 48 of sixteen modes).
+// The linker uses this body for every `return true` override (slots 35, 38-40, 42, 44-46 and 48 of the modes).
 bool ModeReturnTrue()
 {
     return true;

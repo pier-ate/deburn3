@@ -88,7 +88,8 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 }
 
 // FUNCTION: 0x00051910
-// Starts the pulse in a new lap: the number is a quarter larger for a tenth of a second and shrinks back.
+// Starts the pulse in a new lap: the number jumps to a quarter larger and shrinks back within a tenth of a second. After the
+// finish it stays large: the lap counted is then above the one Refresh shows, so each frame starts the pulse again.
 void CB3HUDLapTimer::Update(float dt)
 {
     CRaceProgress *progress = m_progress;

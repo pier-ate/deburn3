@@ -114,8 +114,8 @@ CMatrix LookAt(const CVec4 &up, const CVec4 &fwd);
 void __fastcall ClearContactState(int unused, CPlayerCar *car);
 // 0x001213C0 (car=EDX).
 void ResetForces(CCarView *car);
-// 0x00111340 (entitytable.cpp; same shape, returns the car).
-CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b);
+// 0x00111340 (entitytable.cpp): makes a part that came off the car a loose object; returns that object, or 0.
+CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind);
 // 0x00115130 (entitytable.cpp; the manager, then three stack arguments, ret 0x10).
 void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool wide, bool narrow);
 

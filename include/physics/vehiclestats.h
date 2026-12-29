@@ -8,8 +8,8 @@
 #include "core/rdataconst.h"
 
 // Mass and suspension: the nine values both CVehicleStats and CVehicleTuning register.
-// SetDefaults must read the damping default from the named constant 0x3A3408, not a literal 5000.0f
-// (0x1A1770, 0x17DBE0).
+// Nothing calls SetDefaults: CVehicleTuning::SetDefaults and the loading of the traffic models (0x1A1770) write the same numbers out
+// in an order of their own. Leave its k5000 (the constant at 0x3A3408) as it is, not a literal 5000.0f.
 struct CVehicleSprings
 {
     float mass;                         // +0x00 "Physics/Vehicle" "Mass (Kg)"

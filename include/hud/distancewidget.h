@@ -16,7 +16,7 @@ public:
     enum { NUMBER, LABEL, UNIT, BAR, NUM_SPRITES };
     CHudSprite *m_sprites[NUM_SPRITES]; // 0x20
     wchar_t     m_text[8];              // 0x30 the distance, e.g. L"-12.3"
-    bool        m_active;               // 0x40
+    bool        m_active;               // 0x40 Init has run (no reader found)
     int         m_initAnchor;           // 0x44 set by the HUD manager before Init
     int         m_initFlags;            // 0x48
 };

@@ -37,8 +37,8 @@ public:
     wchar_t        m_text[4];       // 0x3C the count, e.g. L"3"
     int            m_shown;         // 0x44 count last shown
     int            m_localPlayer;   // 0x48 local player index
-    float          m_time;          // 0x4C pulse start time / countdown
-    CVec2          m_size;          // 0x50 size of the number at rest; at 0 cars that of the whole widget
+    float          m_time;          // 0x4C seconds left for a new number to shrink; at 0 cars the time at which the pulse began
+    CVec2          m_size;          // 0x50 size of the number at rest; at 0 cars the scale of the whole widget (its root's size)
     CVec2          m_centre;        // 0x58 centre of the number; at 0 cars the whole widget's position
 };
 

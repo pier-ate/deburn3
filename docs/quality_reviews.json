@@ -3,17 +3,125 @@
     "sha256": "5f3aec3b011da3deb8f56edec6db569f85746f445d0379ef9dcfa91ec62c5649",
     "evidence": "Compared the members with the names under which aituning.cpp registers them: the names come from the game's own keys. Nothing to correct. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "include/camera/placedcamera.h": {
+    "sha256": "b8343c0d72761cb511aecac05ae16de21e4daeb5cdd522cd41ba8987bdb4eb7e",
+    "evidence": "Read with placedcamera.cpp; its members agree with their use there and with race/placement.h. Nothing to correct. Second reader (rvf): compared the three kinds with both switches in placedcamera.cpp (only PLACEMENT_ON_CAR multiplies by the car's matrix), the editor's words with g_camShotKindNames in cameratuning.cpp, and the slots with CCameraBase in camerarig.h. Nothing to correct."
+  },
+  "include/gamemodes/racestats.h": {
+    "sha256": "4150a6ffdc4bf79c937f7f60abe0121c1288dbcfa79ac1598f77f94aef435752",
+    "evidence": "Compared each ETakedownCount and its comment with CRaceStats::Record in profile/profile.cpp, among them the big rig that falls through to the trailer. Recomputed that the last store of the reset, 0x44D668, is counts[13], so counts[14] is indeed left. Second reader (rve): compared the goals with g_goalTypes and their texts. Corrected: in a road rage not only the trailer but also bus, tram, wall and aftertouch are not counted (profile.cpp 259-305), and the address of the last store is 0x242BE (disassembled)."
+  },
+  "include/hud/crashbreakerwidget.h": {
+    "sha256": "ef2bf4f9b62a8fa19991043c044238b38295f8a1147d7afd2833219d5c65e9fa",
+    "evidence": "Compared the members with their use in crashstyle.cpp and the declared function with its definition in fx/crashcount.cpp, which returns the cars still missing in crash mode and otherwise 0. Second reader (rvf): checked the earlier correction of m_size and m_centre against Update: at 0 they hold the root's size and position; a root's size is a scale (hud/hudwidget.h), which the comment now says, and m_time's two meanings are written out."
+  },
+  "include/hud/distancewidget.h": {
+    "sha256": "b141190113c038517497fcbe3abef74d5ff9706bc90ab53d4fb39dea14a115ac",
+    "evidence": "Compared the members with Init and Refresh in escapedistance.cpp and m_initAnchor / m_initFlags with their only writer, hudmanager.cpp (7 and 1). Second reader (rvf): m_active had no explanation; it is cleared by the HUD manager and set by Init, and no reader was found, which the comment now says."
+  },
   "include/hud/lapwidget.h": {
     "sha256": "24e7f4f6732ecb2ae3ba8bcf9eb609cae07067e3f9c8a7efdd4f52a29fd8cdf6",
     "evidence": "Compared the members and the sprite order with Init, Update and Refresh in laptimer.cpp; it does show the lap and no time, as its head says. Nothing to correct. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
+  },
+  "include/hud/scorelist.h": {
+    "sha256": "e99ebd1c94e876167a87f158f052a8e5d88c9cffd3dc9d726a851c6b83d2c601",
+    "evidence": "Compared each array with its writes in Init and RefreshScoreList, and m_anchor0 / m_flags0 with their writer in hudmanager.cpp. Corrected the rows, icons, bars and pools; no reader of m_ready was found, and the comment says so. Second reader (rvf): worked out the indexes for five cars of the blue team among six racers: the title's text is at 10 of 12 and its bar at 6 of 7. Nothing to correct."
+  },
+  "include/hud/signstyle.h": {
+    "sha256": "69f8d07b8cfd48a186fd5311acf78eee8ddde46f552dfa38b454866d9616ef78",
+    "evidence": "Compared the three shadow offsets and the shared colour and spread with HudResetSigns in hudsigns.cpp, which fills the table. Second reader (rvf): searched all uses of g_signStyle: DrawBoostMessage (render/hudboostbar.cpp) reads entry 0 directly and only the countdown keeps a pointer (entry 1), so texts in general do not; no user of entry 2 was found. Corrected the head, and said that the colour is the shadow's."
+  },
+  "include/hud/speedwidget.h": {
+    "sha256": "4fe93a2b802bf4cda279aeb91be961651d327fe39a0998dc7056a374195bdd3d",
+    "evidence": "Compared every member with its writes in speedo.cpp (Init, Update) and the two instances with their definitions in hud/hudmanager.cpp. Second reader (rvf): took out the unexplained tag V083 and said that m_shownSpeed is the car's speed in metres per second, not the number shown."
+  },
+  "include/hud/timerwidget.h": {
+    "sha256": "c88f120518ebd63177d47b2dd0f5c4b1e3b1f038157358e33b9079c1b665a96a",
+    "evidence": "Compared the members with timer.cpp and the use of the widget with the set-up in hudmanager.cpp. Corrected the description of FormatTitleText: a code is a backslash and a digit, two characters, not one control character. Second reader (rvf): compared the four codes with the glyph scales that MeasurePromptText uses (0.5, 0.625, 0.8, 1): 2 and 1 are indeed the smaller pair. Nothing to correct."
+  },
+  "include/hud/timewidget.h": {
+    "sha256": "08f9ca8b86c7d90938b6a71fb6cc7f42a9b7a080242dcaad6ad41fbb6e84300a",
+    "evidence": "Compared the members with Init, ShowRaceTime and UpdateRaceTimeView in timewidget.cpp. Added that the label is the medal's picture or BEST; m_inSeries is set from g_game.IsInSeries() in hudmanager.cpp and no reader was found. Second reader (rvf): followed m_target through UpdateRaceTimeView: when no better medal can be reached any more it is not written again and the bar goes on showing the last one, which the comment left out."
+  },
+  "include/physics/impactbody.h": {
+    "sha256": "f29875ca22f72479b1129d42b1e4aef89eca0b3f2165134b43f2ff93f8d7f9f7",
+    "evidence": "Read together with contactimpulse.cpp: the three members are all that ContactImpulse2 reads, and their offsets are those of the colliding body (matrix at +0x204 and mass at +0x1F0, as in traffic/carview.h and vehicle/carfields.h). Second reader (rvd): corrected the comment about the include: carview.h does have an include guard, and CMat3 is defined in core/mat3.h, which it brings."
+  },
+  "include/physics/vehiclestats.h": {
+    "sha256": "9645321b94f9968e06fa86e08a644e64ae0a88c0a9e97bec1b9ab99f6d25e89c",
+    "evidence": "Followed the record from the loading of the traffic models (trafficmodels.cpp 1253, defaults) to its use when a car becomes a wreck (SetTrafficMassAndSuspension, called in entitytable.cpp 1937). Replaced the bare address of the count by the member's name, m_numModels. Second reader (rvd): searched for callers of CVehicleSprings::SetDefaults and found none; the comment now says so, and who writes the same numbers instead."
+  },
+  "include/physics/vehicletuning.h": {
+    "sha256": "8ccc91f679c3d64999b86ff3761c5ce5e19bbf13d657178cbc657ba5bf56ceb8",
+    "evidence": "Searched for readers of the members named by offset (none; SetDefaults writes three of them) and followed three speed limits to their comparisons, which are in mph (for example m_maxSpeedInBoost in CGearbox::Step). Added the units, what the quoted texts are, and what the offset names mean. Second reader (rvd): CopyTuning skips the offset-named members too. Corrected the bank's comment: AcquireTuning looks for the car's model and not for a slot, and 0x1AABD0 is DestructWorld."
+  },
+  "include/race/flowstates.h": {
+    "sha256": "b0573e3f3bdf3cb64aaa901aa411edbb17c73ce22c56ed6bc3568e9e920dc296",
+    "evidence": "Compared each class comment with its OnMessage in the files named there. One comment gave the event as 0x17 and now says what it means. Second reader (rve): compared the classes with their source files again. Corrected three comments: the camera move of the intro belongs to crash events only (not the online Crash Party), and nothing found enters the editor's or the debug camera's state."
+  },
+  "include/race/incamerastate.h": {
+    "sha256": "767d67a8085598f7d34d94310ca88f2681cb72f14be97527d0ebb0382df0cbfe",
+    "evidence": "Compared each member with src/race/incamerastate.cpp: the two phases, the two pictures of a signature takedown, and m_lookBack, whose comment gave only an event number and now says that the next update ends the look back. Second reader (rve): searched who includes the header: also src/game/gameobj.cpp (line 51), which constructs the states. The comment said only incamerastate.cpp; corrected."
+  },
+  "include/race/placement.h": {
+    "sha256": "7a83141d8638274a0006d57c8aa00c030fe77bf297ca56bda6a04519fd574aa8",
+    "evidence": "Found that CPlacement and CCamKey are two views of one record: CB3PlayerCameraManager::m_curKey at +0xAB8 is CB3BehaviourKeyFrame::m_place of the camera at +0xAB0. Said so in both the struct's comment and at its first member, and named the kinds (EPlacementKind). Second reader (rve): compared the kinds and the field-of-view byte (times 120/255) with camera/placedcamera.cpp. Nothing had to be changed."
+  },
+  "include/race/rollingstartcamerastate.h": {
+    "sha256": "e66a5ba4ce3402670d4e7e1ec82ce8c815a7b31736950fbba33c480e6bf9263c",
+    "evidence": "Compared the class comment (three cameras, slow glides, m_restartDelay with -1 while none rests) with the whole of src/race/rollingstartcamerastate.cpp. Second reader (rve): compared the places with the tables in camera/carviewcamera.cpp: 12 sets of three, one set chosen at random. The comment now says so, and the needless remark that the state has nothing to do with crashes is gone."
+  },
+  "include/score/boostbar.h": {
+    "sha256": "ef4faae0c11c0d67b26f545f85c80e7333c805735112c1f54439cdd69d936050",
+    "evidence": "Nine members had no comment or only half of one; each was traced to its writers and readers (boostfx.cpp, blursetup.cpp, mountcamera.cpp, raceslots.cpp, UpdateRacerGaps in vehiclemodel.cpp). Noted that no code was found that sets m_locked or m_infinite. m_2c and m_54 stay: no reader was found. Second reader (rve): searched the writers of m_full: not only the online takedown at the highest level (onlinemode.cpp 237) but also the crash events' boost pickup (crashpickups.cpp 183) and the red team's option (onlineroadrage.cpp); corrected, and m_flame's course completed."
+  },
+  "include/track/racetasks.h": {
+    "sha256": "5baffa5fb35148857a4cb78081356e3729046ccbb9f524641765a481dfdb2162",
+    "evidence": "Compared the members with their use in tournament.cpp and m_type with CHALLENGETYPE_ in gamemodes/task.h. Corrected race to turn in the comments of the three virtual functions; added what the round, the player and the number of players count, and that no reader of m_carsCrashed was found. Second reader (rvf): took out a sentence about a word that the file no longer uses; m_score is the score of a player's last turn, not of the round now played (postevent.cpp takes it off the total for the old standing); and named the second, shorter description of the same object in track/crashtournament.h."
+  },
+  "include/traffic/carbody.h": {
+    "sha256": "1f22bad798b08789de2f0b60f8562b85173eb4f9b62125fe83b73dffd01975ff",
+    "evidence": "Compared the slots with g_vtCarBase and g_vtPoolCar in b3world.cpp, Arm and Reset with their bodies in wreckparts.cpp, ReleaseCrashed and StopCrashing with trafficwreck.cpp, and the shared table slot with cg1/lobbyclient.h (slot 14, 0x1213A0). Second reader (rvd): renamed Arm's parameter from value to racer, as its body has it (wreckparts.cpp still matches), and explained m_crashSteering and m_crashStartHeight from their writers and readers in entitytable.cpp and crashprops.cpp."
   },
   "include/vehicle/carcontrols.h": {
     "sha256": "6aa21fe5744d3db75db6aad7b904de0cd06ab526c596abada390d3532ab02484",
     "evidence": "Followed one packet from CCarControls::Receive through localplayercar.cpp (916 driving, 1077 in a crash) to the replay flag set in b3world.cpp. Corrected: the packed form belongs to the recording of a race, not to the network, and the race itself uses the rounded values so that a replay is exact. The scale factors 1/127, 1/31 and 1/7 agree with Pack. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "include/vehicle/contactstore.h": {
+    "sha256": "6ab57eb750360d51bfcd1fede4115df7ccde16c6ded73c4268bd1ac780512f30",
+    "evidence": "Compared the layout with the writers and readers of the list: AddContactTri (vtcar.cpp, at most 96 triangles, three corners then the normal), CollectSurfaces, which empties it for each car, and BoxContactTriangles (carbody.cpp), which reads 0x40 bytes per triangle. Second reader (rvd): checked the corrected comments against all places that point m_contacts here (carbody.cpp 261, playercarphysics.cpp 3115, propphysics.cpp 480 and 621, rigidbody.cpp 112 and 345): cars, props and parts, as it now says."
+  },
+  "include/vehicle/driverkind.h": {
+    "sha256": "a1fb4345e3c330144f0bb067632f0b3f13264e2fcfd5e58db7d22f67962ad1fa",
+    "evidence": "Compared every value with the places that assign m_driverKind (entitytable.cpp, localplayercar.cpp, propphysics.cpp, rigidbody.cpp, carbody.cpp); nothing assigns 5, which vehicledamage.cpp and crashrecorder.cpp test together with 4, as the comment says. Second reader (rvd): 0 does not mean a free slot: the three set-up functions store it and it is replaced by the real kind at once (propphysics.cpp 478-486, rigidbody.cpp 110-117, entitytable.cpp 195-218), and nothing tests it. Corrected."
+  },
+  "include/vehicle/gearbox.h": {
+    "sha256": "4fe42a52fc2d9692367019c0c82d93d7c9491253678d489f0b79e8e370417ef4",
+    "evidence": "Compared the meaning and unit of each member with CGearbox::Step, Init and Select (trafficwreck.cpp). Added why the reverse and neutral ratios stand in front of m_ratio (it is read with m_gear - 1). m_74 stays: it is only cleared and no reader is known. Second reader (rvd): compared the members with CopyTuning, which fills them (knees in rad/s, added). No code found sets m_manual, so the player cannot choose it; Select stores the engine speed of the gear below for the top gear (0x121B80-0x121BA0). Corrected both."
+  },
+  "include/vehicle/poolcar.h": {
+    "sha256": "71589b83f11b2fc773d981e3041af52849b8e126a73a9ff93222d1c0eb981ab8",
+    "evidence": "Followed a hit traffic car into its copy (entitytable.cpp 1912-1960: type, model index, driver index, racer slot, tow partner) and on to PoolCarUpdate (trafficwreck.cpp), which keeps m_sectionLoaded. Second reader (rvd): m_racerSlot is not the racer that hit it: the callers of CrashTrafficBody here all pass the slot of racerPool[0] (entitytable.cpp 939, 1024, 1262), ApplyCarPose the slot of the player who sent the wreck (networkplayer.cpp 1367), and Category tells own wrecks from others by it. Corrected."
+  },
   "include/vehicle/raceposition.h": {
     "sha256": "4eadc00e7be2c4d46d5a3777aab187a1e29b91d47f63091ad2852ce157a7dec6",
     "evidence": "Compared the tag styles with every GetRacePositionType (they return 0, 1, 2, 4 and 5) and with the cases of DrawTagSprite. Added that no mode chooses TAGSTYLE_HEALTH, that localSlot has no reader, and that enabled[0] is the farthest rival (order of drawing in DrawRacePositions). Second reader (rvc): read whole and compared with the code the evidence names; it holds."
+  },
+  "include/vehicle/slottables.h": {
+    "sha256": "7d61e903cf5f1ddf95bdcc486610babeb47f69422f6a4e907d72f5087d1c532f",
+    "evidence": "Followed one rev through GetPreRaceDrivingControls (aicarphysics.cpp): the pattern chosen, the record started and eased, its level used as the throttle. Added what g_revPattern, g_revsUntilNewPattern and g_slotRand are for, and that nothing depends on g_slotValue: it is counted down, then overwritten. Second reader (rvd): StepRevEase starts the fall in the frame in which the rise ends, so the level does not stay up; corrected that, the end of the address range (0x478A30), and that only cars in odd slots rev."
+  },
+  "src/ai/aiarbitrator.cpp": {
+    "sha256": "bb54fc86b4cc855536a5d0f1e10edbb83a650de1a611875cf6444ef86d7cc871",
+    "evidence": "Followed UpdateSteering from its only caller in b3aidriver.cpp, which never sets keep, to the risks of the avoidance map (ai/aiavoidance.cpp: 8 less the seconds of free road), and UpdateAttack against aiplanner.h and aituning.h. Replaced two comments that only named a caller; added the unit of a risk and the three results of UpdateAheadOfPlayer, for which no reader was found. Second reader (rvf): 8 is the greatest for the average and the largest risk, but the crowded risk and the two sums add up several channels and can be more (GetChannelRisk, GenerateTarget); UpdateAheadOfPlayer compares the whole race, laps included, not the place on the lap (LapDistance). Both corrected; the head called the names placeholders."
+  },
+  "src/ai/aigaps.cpp": {
+    "sha256": "e7b44e8d602a65baffbfb9118fa02bebdb8a4f619cc5adc952cb8e1700635bd9",
+    "evidence": "Checked the sign of CarGapAhead (b less a, along a's road) and followed kiRankSlack to its reader HumanJustAhead in b3aidriver.cpp and HasFullPhysics to b3aicar.cpp. Rewrote the comments with metres, the sign and what the table and the question are for. Second reader (rvf): worked the sign out again, and compared the table's use (rank less slack up to rank, by the first player's car category) and the call in CB3AICar's update, which runs UpdateOutOfRange only when the answer is false. Nothing to correct."
+  },
+  "src/ai/aituning.cpp": {
+    "sha256": "077f178bd0fe60af391f927de815e0c421da76900cda491f2bd0ec4e2c71be7b",
+    "evidence": "Compared the defaults and the registrations with the members of ai/aituning.h; there are 73 registrations, as the head says. That Data/vdb.xml replaces the defaults agrees with cg1/valuedb/valuedb.cpp and the load in game/gameobj.cpp. Nothing to correct. Second reader (rvf): compared by script: 73 defaults, 73 registrations, the same members, groups and names as in the header; 0x16538 is the only call to it in the game. Nothing to correct."
   },
   "src/camera/placedcamera.cpp": {
     "sha256": "7a029ec795d6962ceb596418eb8f43f0e759277f326d326ea9aaf1f0ccfa3884",
@@ -23,24 +131,164 @@
     "sha256": "b889b4477bf46085859bd60ec73db62d8eaf5cc63bb64c1e7bbb37646d779065",
     "evidence": "Followed the end of a lap: CB3OfflineLapEliminatorLogic::Update takes out the last racer (EliminateRacer), ClearCrashingBodies (vehicle/entitytable.cpp) then asks ClearUpCrash. Compared the slots with the vtable 0x3A9D50, corrected four comments, renamed a parameter that was called finisher and is the racer put out. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "src/gamemodes/onlinerace.cpp": {
+    "sha256": "1a6042d74ed709f7ac73cea3caa993252c36a5d5319c57217e8deda22a6c0ced",
+    "evidence": "Followed the state machine from Prepare through UpdateLaunch and the two WAIT_INIT functions of onlinemode.cpp to UpdateSendResults. Checked in the vtables that 0x298D0 is slot 32 of just the three modes that the comment names. Second reader (rve): searched all 16 mode vtables for 0x298D0 with a script: slot 32 of online race, road rage and co-operative crash only. Nothing had to be changed."
+  },
+  "src/gamemodes/onlineroadrage.cpp": {
+    "sha256": "5fbb74d43dbcbe08ed2316875c83bb63645f2374eedb78a107c3d418fdf93aa1",
+    "evidence": "Followed the time limit and the damage (OnRaceCarCollision, DamageRaceCar, OnPreCrashReset, OnPlayerCarDeath) and compared the slots with the vtable 0x3AA240. The local startTime was the time limit and is renamed, the 36 track ids are decoded into names, pad input 18 is kPadX, and 5 is the tag style (vehicle/cartags.cpp). Second reader (rve): decoded the track ids again (all agree). Corrected OnTakedown (only a pursuer taking down a runner counts), the pursuers' end (no last lap on a circuit, but a point-to-point track ends for them, score.cpp) and the slot list of 0x29800 (not slot 1, by the vtables)."
+  },
+  "src/gamemodes/onlineturncrash.cpp": {
+    "sha256": "484b038bb225261dab46b4db037bebad3c8ef8758a63895c2cfdd194f7a2a9de",
+    "evidence": "Followed the order for the next round from Update through net/sessionslots.cpp to SetGameModeStatusMessageDelivered, whose game bug was confirmed in the disassembly at 0x2BE90; its consequence for STATE_WAIT_ORDER_SENT is now noted. The flagged comparison with 0 stays: that member holds a block of memory here, as gamemode.h explains. Second reader (rve): AcquireForOwner's parameters are renamed after CB3MemoryManager::AcquireBlock (game/locks.cpp) and its comment says what it takes; OnCrashStart's result is the crash's cause; followed SyncSnapshotToSession through GAMESTATE_START_REPLAY to StartReplay and wrote down that STATE_WATCH is the wait for the replay to load. 22 of 22 functions match."
+  },
+  "src/gamemodes/roadrage2p.cpp": {
+    "sha256": "5a18ea6eccd36536701acc6afab15697f98c4e7a901705d9a386baabdb54efbf",
+    "evidence": "Followed UpdatePlayingState into the base's 0x25500 and FinishLocalRacer; compared the slots with the vtable 0x3A9B18. The locals said absent and missing for wrecked racers and are renamed. m_4d stays: it is written here and no reader was found. Second reader (rve): compared the win and lose rules with the base's UpdatePlayingState in roadrage.cpp and FinishLocalRacer with CRaceProgress::SetFinished; looked up slots 1 and 67 in the vtables. Nothing had to be changed."
+  },
+  "src/hud/crashstyle.cpp": {
+    "sha256": "cf22836ec742437c9087f93c7138894c2acd0d71d9de1e4c0043cec7b99704e2",
+    "evidence": "Followed the count from CrashBreakerVehiclesRemaining (fx/crashcount.cpp) through Update to the number, its pulse and the B button at zero. Added what m_time means in each of the two animations and what each helper draws; noted that Init places the label before the icon beside which it stands. layoutMode == 2 stays a number with its comment. Second reader (rvf): followed m_crashbreakerReady through ActivateCrashBreaker and its use on B in localplayercar.cpp, which is when the sprites go. Corrected the head: at 0 the whole widget pulses, not the button alone."
+  },
+  "src/hud/escapedistance.cpp": {
+    "sha256": "f82a61f9f5b1084e70ae51e80fe03188002e564a238f63f764f1aabc8262d7bc",
+    "evidence": "Followed the choice of the leader (no pursuer, not retired, best rank) and his distance left through RaceLength and the splits to the text, and hudmanager.cpp, which stores anchor and flags before Init. Added where the sprites stand and the unit conversion, and named the text flags. Second reader (rvf): compared the expanded distance with CRaceProgress::LapDistance in score/score.cpp and the start of lapStart in ProgressStartLap, and the places of number and unit with Refresh. Nothing to correct."
+  },
+  "src/hud/laptimer.cpp": {
+    "sha256": "316381b0b1fd538f95837d9a11e6987cfe5781da6dbbe5c908e3e2b4f9b6bfaa",
+    "evidence": "Followed CRaceProgress::lap and numLaps through Update (the pulse of a new lap) to Refresh, where the lap is limited to 0 .. GetNumLaps() - 1. Added what the pulse looks like and what stands there before the start and after the finish; the local called align held text flags and is textFlags now. layoutMode == 2 stays a number with its comment. Second reader (rvf): the number does not stay large for a tenth of a second, it shrinks during it; and after the finish (ScoreLapEvent counts lap up to numLaps) every frame starts the pulse again. Both are in the comment now."
+  },
+  "src/hud/scorelist.cpp": {
+    "sha256": "a3e06545b22eaaa91fef532fc29387e94167805e0f58978f0e7f2d9982ef152d",
+    "evidence": "Followed the rows from the choice of the racers to name, distance and skull. Corrected who is listed (the blue team's cars, not every unfinished racer) and what the red team reads (how far a car is ahead of the player); noted that the game forgets to multiply the ellipsis by the letter height (0x59716). Text flags are named. Second reader (rvf): compared the sign of the gaps with UpdateRacerGaps. Corrected RacerDriven: lapStart is set once, when the first lap begins (ProgressStartLap; ScoreLapEvent leaves it alone), so it is the distance of all laps. The macro g_strikePipTexture is the skull, as its comment says."
+  },
+  "src/hud/speedo.cpp": {
+    "sha256": "49189bd6f7b68d8e8df724bb1f67042eac6d6fd4f5d33b769b047f4d1665226d",
+    "evidence": "Followed the speed from CVehicle::m_speed through Update to the text, and the set-up from the Init calls in hudmanager.cpp (anchor 5, bottom right) to the places of the sprites. Added where the sprites stand, that the number is cut off and not rounded, and names for the text flags. layoutMode == 2 stays a number with its comment. Second reader (rvf): worked out the places of bar, unit and number from Init, and read the assignments to m_speed in vehicle/, traffic/ and net/: none seen stores a negative value. Nothing to correct."
+  },
   "src/hud/timer.cpp": {
     "sha256": "d86b2b419fd2ee6cdd12005c9b7a190b986c27c00bdc31d4dc8bcdc16687d668",
     "evidence": "Followed the time limit from CRaceProgress through Update (a pursuer's timer goes over to the first racer who is not one) to Refresh, and compared the two Init calls in hudmanager.cpp. Checked the flash below 11 seconds and the hiding below 2; added a note where the game takes the pool flags from the wrong pool. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
+  },
+  "src/hud/titletext.cpp": {
+    "sha256": "c1afc33e6e6fc204c257d9b7b04985f7b0a0ae9922e56db4fcf69bb99460c314",
+    "evidence": "Went through the loop for both values of lastWord, for digits and for a text that has codes already, and looked at the callers. Corrected how a code is written; added the hyphen, the meaning of size, and the slip that can put the final 0 one place behind the buffer. Second reader (rvf): three callers pass lastWord (heading.cpp, messagewidget.cpp, strikeout.cpp), not one. The slip does not need 120 letters: the buffers have 32, 64, 80 or 128 places, and FeSplitTitleText gives only twice the text's length; corrected, and said that what does not fit is cut off."
+  },
+  "src/physics/partfit.cpp": {
+    "sha256": "35f70af890adf54196de55ebe353c7f0b604af1f1e1c4141f60fbe28ffba0f54",
+    "evidence": "Compared the eight probe corners with the names of the locals and followed the four heights to their use in partdamage.cpp (3271-3286), which wants one for each upright edge; so the noted mistake, that the last loop copies out[0] into all four, is one. Second reader (rvd): Prepare does not bind the object to a car: SCarPartFx::Reset, which it calls last, clears def, damage, model and car again, and each hit sets them (ImpactVehicleDeform). Corrected its comment."
+  },
+  "src/physics/vehicledamage.cpp": {
+    "sha256": "f547a285b6aa713664fb9ff3acb670887387ad21ea7245c5b3f4e693244b4888",
+    "evidence": "Followed a hit from CCarView::DoCrashBreaker through HitAtBoxPoint into ImpactVehicleDeform (partdamage.cpp) and explained its bare arguments from there and from cardamage.h. The noted mistake (-1 as a fraction of the box) was worked out from the interpolation in HitAtBoxPoint. Second reader (rvd): worked out the five points and the -1 again and read both callers of HitAllSides in entitytable.cpp (an exploding traffic vehicle, and a tanker near a blast). Nothing to correct."
+  },
+  "src/physics/vehicletuning.cpp": {
+    "sha256": "8652caa608aac3afe882cb4a8a69b2b087b25ab8409cd9d5cc93e1ca6c098aa7",
+    "evidence": "One function of plain default values: compared the members with their descriptions in vehicletuning.h and the suspension defaults with CVehicleSprings::SetDefaults (vehiclestats.h), which sets the same numbers. Second reader (rvd): checked the caller, the loop over six records at the end of ResetVehicleBank 0x110280 (entitytable.cpp 237-245), and that the cfg is registered later, by AcquireTuning. Nothing to correct."
+  },
+  "src/race/crashmodestate.cpp": {
+    "sha256": "c73952fd6f47571aaa9d75d4e8eda01fe92c4f5185fc3305015dcb4591a20065",
+    "evidence": "Followed the entry from CVehicle::StartCrashing (vehicle/playercarphysics.cpp), so that it is not only for the crash mode, and the event 0x19 from frontend/screens/resulttally.cpp into CB3CrashCameraDirector::Start(true). playerflow.h said that nothing sends 0x19; corrected. The number stays, it has no name yet. Second reader (rve): 0x738748 and 0x739798 are not scores but m_numCrashed of the two flow records, counted up only at 0x125B71 and 0x125BAC (wreckparts.cpp): renamed, and StartAftermathCamera's comment corrected. Event 0x19 shows a still view of the largest group of wrecks (crashcamera.cpp). 2 of 2 functions match."
+  },
+  "src/race/debugcamerastate.cpp": {
+    "sha256": "474640c4af99a767c9bea0bba83d0d52019c0153695ae90db9be11cb9c74b35e",
+    "evidence": "Checked each event against its senders: CAMEVENT_LEAVE_DEBUG is sent only here, and nothing sends 24, as the comment says. The flagged 24 stays a number for that reason; its effect is written above the function. Second reader (rve): searched for a way into the state: the id's upper half 0xBA38E615 stands in the game's file only in the state table (0x3A1CBC) and no SetState names it. The comment now says so."
+  },
+  "src/race/introcamerastate.cpp": {
+    "sha256": "c08221faef2d14381de0a04ce4c19b56991bb464e018928ea1ac1e536651a29a",
+    "evidence": "Followed the clip from PrepareCameraBuffer (playerflow.cpp) into Begin, and m_introRunning to flowcamera.cpp and CModeCOnline::UpdateLaunch, which waits for it. Owner offsets in the header comment replaced by where the clip comes from; noted that without a clip nothing ends the intro. Second reader (rve): followed g_crashSceneActive to its writers (crashmode.cpp, onlinecrash.cpp, onlinecrashtour.cpp, onlinemode.cpp): only crash events set it, and the online Crash Party does not. So the clip belongs to the other crash events, and all else shows the view behind the car; both comments corrected."
+  },
+  "src/race/keytrackstate.cpp": {
+    "sha256": "6bfa48a0a8e14a6ef82489a2312e1e95488a55e6006ad96819ed4c80e3a23e8e",
+    "evidence": "Searched for writers of g_cameraEditorMode and readers of m_prevId (none) and wrote down that this is what is left of the developers' camera editor. The flagged modes 2 and 3 stay numbers: only that the camera runs in both is known (camera/cameratuning.h). Second reader (rve): checked the correction made after rvc's report: 0x47A100 is only read (0x16791D, 0x16826E), no sender of CAMEVENT_EDITOR was found, and only the release of the cameras in playerflow.cpp leads out of the state. All true."
+  },
+  "src/race/movetreeleaf.cpp": {
+    "sha256": "e4dd50c96baa566f36a8e7692de6dbec94023151622dc567f8d5812db33bf125",
+    "evidence": "Followed the leaf from flowrecord.cpp, which calls this for every car that is not at rest, to the m_pending list and its re-insertion in cg1/math/spheretree.cpp, where m_slackSq is set too. The four krFlowValue constants stay as they are: no reader is known and the comment says so. Second reader (rve): m_slackSq is the leaf's own, the square of the parent's radius less its own (spheretree.cpp), not a slack of the parent. The comment now says when a leaf is detached."
+  },
+  "src/race/placement.cpp": {
+    "sha256": "e2f8d5ed3ec15929f9c2c38c56198fb973235613de847006b688516191045fb0",
+    "evidence": "Followed GetMatrix into CB3BehaviourKeyFrame::Prepare (camera/placedcamera.cpp) and Reset into crashmodestate.cpp and CB3Game's request to let the world run. Second reader (rve): compared the blend with crashmodestate.cpp, which holds the world still while it lasts, and the use of the player's car with g_slotCars (0x64B380). Comments agree; nothing had to be changed."
   },
   "src/race/replaycamerastate.cpp": {
     "sha256": "81d854ae2a55bd070444946e7c4eb39550715bfbba2e2bb9c8e19d56ef95244a",
     "evidence": "Recomputed the length of a shot from SetNextCut for slow, middle and high speeds against both comments (3 s below 25 m/s, shorter above), and followed the events to the CAMSTATE_ ids. Numbers of sub-states removed from the comments. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "src/race/requestcamerastate.cpp": {
+    "sha256": "98b5eab9e5e44a65e23cea3a3d2a8f2a946f7c7362078e0ffabc4a574a202045",
+    "evidence": "Followed the request into CFlowCamera::Start and Update (flowcamera.cpp) and searched for a SetState with CAMSTATE_PLAYER: none. The raw state id and event 0x0E now have their names, and the comment explains the fall through. Second reader (rve): searched the game's file for the id's upper half 0xBA38E7E5: it stands only in the state table (0x3A1D0C), so nothing enters the state by its id. Nothing had to be changed."
+  },
+  "src/race/rollingstartcamerastate.cpp": {
+    "sha256": "217145e623d1acb937c9e62377df6f94b24b29b1377e1056a5a50c408bbd21cc",
+    "evidence": "Followed the three glides from BeginRollingStart through the updates to the view behind the car, and m_point into the tables of 12 sets of three places in camera/carviewcamera.cpp, which explains the start value 12. Removed the outdated remark that the names are placeholders. Second reader (rve): checked the correction made after rvc's report against carviewcamera.cpp 105-150: one set for all three cameras, a place of its own for each. True; nothing more had to be changed."
+  },
   "src/race/waitcamerastate.cpp": {
     "sha256": "9b7b84a4ccb65aa5fa03ca91d4cf58674beec6dbaa5ffe2e74f39a35c98c38ad",
     "evidence": "Followed CAMEVENT_INTRO from the modes' Prepare to the CAMEVENT_WORLD_READY that PreparePlayerCamera (playerflow.cpp) sends. Constants named after event numbers (kNext0F ..) gave way to the CAMSTATE_ names, and the file comment now says when the state is used. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
+  },
+  "src/score/boostbar.cpp": {
+    "sha256": "cddf5c8e1d10a937183b0df73ed8cd11d95adc08e0e086467f1a1febdc3cece9",
+    "evidence": "Followed a boost from CLocalPlayerCar's controls (vehicle/localplayercar.cpp) through TryStart and Update to its end, and the event it sends to the camera shake in race/incamerastate.cpp. A list of caller addresses became words. m_2c and m_54 stay: no reader was found. Second reader (rve): Reset's comment said level 0, but in crash events the level becomes 2 while size, rate and multiplier stay those of level 0; corrected."
   },
   "src/score/scoregate.cpp": {
     "sha256": "91fbd6c87d743bce9a69caa66df77b7b9ae6f318a04c590a8b24e672c373ac75",
     "evidence": "Followed CrossedGate from CheckNextGate, CheckLapGate and the start gate in score/score.cpp and checked the sign of the last test against the comment: the racer must end up on the side that the gate's direction points to. Nothing had to be changed here; the header's addresses became words. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "src/track/neartrafficdebug.cpp": {
+    "sha256": "dcf33ff3d7ed9bfa579474682b187cfcab83a4336cc6f45df1c9f0d6fd10339d",
+    "evidence": "Compared the boxes with the near-miss check in score/score.cpp, which uses the same list and margin. Corrected the caller (CAppState::DrawDebug, not the main loop) and added the limit of 8 cars and the shape of a box. The names p and q0 to q3 are corners of one box and stay. Second reader (rvf): checked the 16 m and the 8 cars where the list is filled (traffic/trafficvehicle.cpp). The lines do not lie on the ground: they are at the height of the car's origin and turn with its matrix; corrected."
+  },
+  "src/track/texdict.cpp": {
+    "sha256": "e080a15cf7c3111fc3f6c6ca330bb23df9b6fb5e88d503caedd3d521cf9fa41e",
+    "evidence": "One function of ten lines: read against CTexDict in track/texdict.h. It searches without regard to upper and lower case and returns 0 for an unknown name. Nothing to correct. Second reader (rvf): compared it with the expanded copy in hud/hudsigns.cpp and with two callers (hudsigns.cpp, crashstyle.cpp), which pass texture names. Nothing to correct."
+  },
+  "src/track/tournament.cpp": {
+    "sha256": "ab057511e12da3815a490d74430489a2826c31d4a97352170f23a5512ffa197f",
+    "evidence": "Followed a turn from Prepare through OnChallengeFinishDriving and OnEndOfChallenge to the next player, the next round and the front end, and the set-up in SetupCrashParty (game/eventrecords.cpp). Corrected the head: this is Crash Party, what follows is a turn and not a race, and a restart begins the whole tournament again. Second reader (rvf): found the caller of Prepare (game/gameobj.cpp, with each stage's set-up) and of Release (the stages' own Release), and compared the order of the totals with its reader in frontend/widgets/postevent.cpp. Nothing to correct."
+  },
+  "src/vehicle/applyforce.cpp": {
+    "sha256": "1beb7892b9d54ab35a2f5dce95c10ddd112598e7e0a214d6580a0b5a679b79a8",
+    "evidence": "Checked ApplyImpulse and TorqueAt against ApplyForce in carentity.h (torque = (point - position) x force) and followed a caller, the tow spring in PoolCarUpdate (trafficwreck.cpp). The six unused constants are stated as unplaced in the file. Second reader (rvd): listed the callers of the three functions in the game; 0x1064B0 does call 0x106590 (at 0x1064D9), as the comment about noinline says. Nothing to correct."
+  },
+  "src/vehicle/b3playercar.cpp": {
+    "sha256": "78c0449d15d18a233f0cb37d3809e33961c5faea95c007b33da1439836352583",
+    "evidence": "SetCar is the file's only function: checked the category it stores against the table g_vehicleCategory (camera/cartables.cpp) and the same member as racers.h sees it (+0x1980). The two unused constants are stated as unplaced in the file. Second reader (rvd): listed the four calls to 0x18E670 in the game (0xC02C3 to 0xC0798): all are the show cars of the menus in frontend/widgets/carstats.cpp, none is in a race; added that to the head."
+  },
+  "src/vehicle/carcontrols.cpp": {
+    "sha256": "537fc992eeffeb966389cbc520dc0b4037d50516a48e8a7bfbfc71f7a0204934",
+    "evidence": "Compared Pack, PackFull and UnpackControls bit by bit with each other and with the packet's comments, and Receive with the written-out copy in localplayercar.cpp 1077-1092. Corrected the head and Receive's comment (a recording, not network traffic; the first read only moves the stream on). Second reader (rvd): compared Receive with both users in localplayercar.cpp and UnpackControls with the disassembly at 0x18FEF0, which does the basic controls twice; said so in a comment, and named the brake in the head."
+  },
+  "src/vehicle/cartags.cpp": {
+    "sha256": "23f01688d62c4cdfa41cd672313f564b6631b7606b87736a0124cd0d3504a543",
+    "evidence": "Followed the money tag from DrawTrafficValues and CB3CrashScore::Draw (fx/crashtags.cpp) through DrawTag to DrawTagSprite, and the distances and fading times against the constants. Corrected: the listed cars are crashed traffic only, and in Road Rage the place counts the racers ahead that are not pursuers. Second reader (rvd): checked the drawing order, the fading and each case of the style switch; corrected that a local player's name is always shown (the health style shows none), and that DrawTrafficValues draws traffic only."
+  },
   "src/vehicle/contactimpulse.cpp": {
     "sha256": "5162f2d3fd318df81dac0b634cc388f4a3cfc8a279c4d08db4747295d8d512d6",
     "evidence": "Checked the formula in the comments (restitution, inverse masses, angular parts of both bodies, sign of the result) term by term against the code and against the one-body form PartContactImpulse in carbody.cpp; callers: the tow link in trafficwreck.cpp and the car pairs in entitytable.cpp 1413 and 1657. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
+  },
+  "src/vehicle/eventmarkers.cpp": {
+    "sha256": "8d2e874f65eef71907fe54c5a1fb29def82b9e6a33c69e052ed95040b7d91f60",
+    "evidence": "Compared the marker flags with every GetCheckpointMarkerFlags (3, 18, 0 and 9) and the claim that start markers are never drawn with the writers of m_isFinish in world/eventdata.cpp (false at 58 and 275, true only for the finish markers at 288). Second reader (rvd): none of those four values holds the bit 4, so the checkpoints' markers are never drawn either, and 18 and 9 each hold one bit of kMarkerLapLine; added both to the enum."
+  },
+  "src/vehicle/getposition.cpp": {
+    "sha256": "34b114e2c9f36d13088ed12d72c3e7acf9d632d83e61e23a5557dca5cb782418",
+    "evidence": "The file holds one line, the stand-alone copy of CCarEntity::GetPosition; checked it against the definition in vehicle/carentity.h (the matrix's position row) and its use in applyforce.cpp. Where the original's file began is marked as a guess in the file. Second reader (rvd): listed the calls to 0x106600 in the game: exactly the two that the comment names, 0x13FD0B and 0x17699D."
+  },
+  "src/vehicle/hulldebugdraw.cpp": {
+    "sha256": "a5ffdad7dd2d0f02fb512cfe590945ca8a19af5b354982f7c3cedfc075e660d5",
+    "evidence": "Checked the noted mistake (the points are indexed by j and k only, never by the triangle t) and searched for writers of the hull queue: debugdisplay.cpp only clears it. Added that nothing in the game fills it. Second reader (rvd): a scan of the game's code for the count's offset +0x1ED0 finds only the reset at 0x1160DB and this function, so the queue is never filled."
+  },
+  "src/vehicle/raceposition.cpp": {
+    "sha256": "87d5204d6f8c180a942995bc81044790438c019f88a5c856c87646f0c6dbd6d5",
+    "evidence": "Followed the order from UpdateWorld (b3world.cpp 589) through UpdateRacePosition and CompareRacers to IsAheadOf (score.cpp 0x194200), and rank to its reader DrawRacePositions in cartags.cpp. The Road Rage order in the comment (active, takedowns, crashes, slot) and the every-30th-call claim agree with the code. Second reader (rvd): checked the same order branch by branch, takedownRank's reader in hud/pos.cpp, every GetRacePositionType, and that localSlot leaves out a player who is last; nothing to correct."
+  },
+  "src/vehicle/trackdebugdraw.cpp": {
+    "sha256": "1c62799100b9702cd28b3fead93f868b3a1f40031d71c6bca0dee91268cd1379",
+    "evidence": "Compared the colours and the order of drawing in the comment with the code and searched for writers of numTriCars, triCars and m_debugSlot: only the reset in debugdisplay.cpp and a zero in rigidbody.cpp. Added that nothing records triangles in the retail game. Second reader (rvd): a scan of the game's code for the count's offset +0x1B40 finds only the reset at 0x1160D5 and this function; the pending triangle is the one behind the recorded ones, as CDebugTriList says."
+  },
+  "src/vehicle/vehicleflags.cpp": {
+    "sha256": "6968ed7b4bc0955450e881554cbc066ea42698a49ee1ad6e42b6dda318d5b261",
+    "evidence": "Looked up the tables that hold the two functions (b3world.cpp 143-154, the AI, network and local car tables) and searched for callers of slot 5: only CB3CrashAnalyser::UpdateAnalysis (race/flowrecord.cpp), which drops a car that has left the loaded track. Second reader (rvd): checked the corrected comment about m_wheelsCollided: a scan of the game's code for +0x1352 finds three stores (0x122672, 0x123FA0, 0x123FB3), all of 1, and one read, here. It holds."
   }
 }

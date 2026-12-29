@@ -15,7 +15,8 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168CF0
 };
 
-// Moves the camera along a track of keys, from a file, while g_cameraEditorMode is 2 or 3 (src/race/keytrackstate.cpp).
+// Steps the player's track of camera keys (CB3PlayerCameraManager::m_camera) while g_cameraEditorMode is 2 or 3. Left over from the
+// developers' camera editor: nothing found enters it (src/race/keytrackstate.cpp).
 class CB3PlayerCameraStateEditor : public CState
 {
 public:
@@ -43,7 +44,8 @@ public:
     float m_wait;                       // +0x1C how long it lasts
 };
 
-// The camera move in front of an event (src/race/introcamerastate.cpp).
+// Before the start of an event: in a crash event (but not the online Crash Party) a camera move over the junction, else the view
+// behind the car (src/race/introcamerastate.cpp).
 class CB3PlayerCameraStateIntro : public CState
 {
 public:
@@ -61,7 +63,7 @@ public:
     CgsID m_next;                       // +0x18
 };
 
-// The developers' free camera; remembers the state to return to (src/race/debugcamerastate.cpp).
+// The developers' free camera; remembers the state to return to. Nothing found enters it (src/race/debugcamerastate.cpp).
 class CB3PlayerCameraStateDebug : public CState
 {
 public:

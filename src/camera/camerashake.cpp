@@ -160,8 +160,8 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
 }
 
 // FUNCTION: 0x0015bc50
-// sin(pi f t), scaled by an amplitude that decays to 0 over m_duration and optionally modulated
-// by a second sine; 0 before m_start.
+// sin(pi f t) times an amplitude and, if m_freq2 is set, times a second sine; 0 before m_start. The amplitude falls to 0 over
+// m_duration, by the power m_decayPower of the time left; it stays the same if either of the two is 0.
 float BlendWaveValue(const CBlendWave *wave, float t)
 {
     if (wave->m_start > t)

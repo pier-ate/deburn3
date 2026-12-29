@@ -1,4 +1,4 @@
-// CB3OnlineTurnBasedCrashLogic, the online crash event in turns: its state machine from loading the track to the replays, the
+// CB3OnlineTurnBasedCrashLogic, the online crash event in turns (Crash Party): its state machine from loading the track to the replays, the
 // results and the next round. The base class it shares with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -69,15 +69,17 @@ static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;      // CB3Lo
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
-// Takes the local owner's lock of one of three families (0x3FA5B4 / 0x3FA0F4 / 0x3F9DD4 and +0x10).
-inline int AcquireForOwner(int *forOwner0, int *forOwner2, int *other)
+// Takes one of three blocks of memory (each a CLock, game/locks.h), by what the memory is laid out for now: the menus, split screen or
+// a race. Returns its address, 0 while it is taken. The mode takes the blocks of the car models 1 and 2 this way (in the menus the
+// globe's instead of 2); nothing found uses them.
+inline int AcquireForOwner(int *inMenus, int *inSplitScreen, int *inRace)
 {
-    int owner = g_memoryManager.mode;
-    if (owner == MEMMODE_FRONT_END)
-        return reinterpret_cast<CLock *>(forOwner0)->TryAcquire(owner);
-    if (owner == MEMMODE_SPLIT_SCREEN)
-        return reinterpret_cast<CLock *>(forOwner2)->TryAcquire(owner);
-    return reinterpret_cast<CLock *>(other)->TryAcquire(owner);
+    int memoryMode = g_memoryManager.mode;
+    if (memoryMode == MEMMODE_FRONT_END)
+        return reinterpret_cast<CLock *>(inMenus)->TryAcquire(memoryMode);
+    if (memoryMode == MEMMODE_SPLIT_SCREEN)
+        return reinterpret_cast<CLock *>(inSplitScreen)->TryAcquire(memoryMode);
+    return reinterpret_cast<CLock *>(inRace)->TryAcquire(memoryMode);
 }
 #include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
@@ -132,7 +134,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     }
     // What goes before the state: the owner's order for the next round; the first Continue, once all results are in (on to the best
     // player's replay); the second Continue (leave after the last round; before it the owner sends the order). Neither Continue
-    // counts in STATE_WATCH.
+    // counts in STATE_WATCH, while a replay is being loaded.
     if (m_nextRoundOrdered) {
         m_state = STATE_START_ROUND;
     } else if (m_firstContinuePressed && !m_firstContinueDone && m_state != STATE_WATCH && m_allResultsAreIn) {
@@ -238,7 +240,8 @@ void CB3OnlineTurnBasedCrashLogic::Update()
             break;
         }
     // Send the result, then play a recording: the player's own, or after the first Continue the best player's, which has to be
-    // passed round first.
+    // passed round first. SyncSnapshotToSession starts it, and StartReplay below then puts the state back to MODE_STATE_RACING; at its
+    // end it comes through here again and starts anew.
     case STATE_SEND_RESULT :
         ClearOnlinePadShort();
         if (g_replayPlaying || UpdateSendResults()) {
@@ -538,7 +541,7 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 }
 
 // FUNCTION: 0x0002bfe0
-// A car's crash starts: the racer who drives it gets the result, and the road
+// A car's crash starts: the score of the racer who drives it notes the crash and its cause (`result`), and the road
 // node where they are is remembered per slot.
 void CModeCRacing::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {

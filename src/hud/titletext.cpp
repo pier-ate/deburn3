@@ -26,8 +26,8 @@ inline float UnplacedConstants119(float r) { return r * krTitleWords + r * krTit
 // Copies src and puts a code (a backslash and a digit 1 to 4) in front of each change of the letter size: the first letter of a
 // word, digits, ! and ? are larger (4) than the rest (3), and with lastWord the words before the last one are smaller than it
 // (2 and 1). A word also begins behind a hyphen. A text that has codes already is copied as it is.
-// `size` is the room in dst. A code that is written into the last two places leaves none for the 0, which then goes one
-// behind the end: a slip of the game that needs a text of some 120 letters.
+// `size` is the room in dst; what does not fit is cut off. A code that is written into the last two places leaves none for the 0,
+// which then goes one behind the end: a slip of the game that needs a text which fills dst with its codes.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
     const wchar_t *end = src;

@@ -15,7 +15,7 @@ struct CPoolCar : public CBodyFieldsAfter<CCarVtbl>     // m_crashed: this one i
     char           m_isTrailer;         // +0x2428 1 = the towed one of the two
     unsigned char  m_driver;            // +0x2429 index in g_trafficDrivers
     unsigned char  m_modelIndex;        // +0x242A index in g_trafficCarIds and g_vehicleStats
-    signed char    m_racerSlot;         // +0x242B slot of the racer that hit it
+    signed char    m_racerSlot;         // +0x242B whose wreck it is: the race slot of the first player at the console that crashed it, not of the car that hit it
     char           m_sectionLoaded;              // +0x242C it is in the loaded part of the world (m_streamSection is not -1)
 
     void ExplodeVehicle(const CVec4 *boxMax, int unused, float hitZ, bool noNet);    // 0x0010EC10 (src/vehicle/crashprops.cpp)

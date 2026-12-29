@@ -125,9 +125,10 @@ void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0), slot 0 of
-// CB3TrafficPhysics: keeps m_sectionLoaded in step with the section of the track it is in, lets it rest (m_atRest) while it or
-// its tow partner is on no loaded section, and keeps both awake otherwise; pulls a trailer and its truck together by their
-// hitch points or lets them go (ReleaseTowed 0x121400), then runs the wreck step 0x123000.
+// CB3TrafficPhysics: keeps m_sectionLoaded in step with the section of the track it is in, and does nothing more while that one is
+// not loaded. Otherwise it is kept awake, but rests (m_atRest) with its tow partner while that one's section is not loaded;
+// pulls a trailer and its truck together by their hitch points or lets them go (ReleaseTowed 0x121400), then runs the wreck
+// step 0x123000.
 // Must call even the small vector operators (0x115C0, 0x13C60, 0x38BC0, 0x11570), so the body is under inline_depth(0),
 // copy vectors with .v, and keep its locals (damp, spring, closing, force) and the two `if (!POOL->m_sectionLoaded)` tests.
 #pragma inline_depth(0)
@@ -331,9 +332,10 @@ static __forceinline float RandStep(CRandom *r)
 
 // FUNCTION: 0x00121560
 // Engine and gearbox for one frame: changes gear, moves the engine speed towards what the wheels turn it at (with the
-// rev limiter, and some jitter when idling), and returns the drive force. `pedal` is the throttle, `wheel` the wheels'
-// speed of rotation; boost gives more revs, and a kick that is strongest when the boost starts and is gone after
-// m_boostRange seconds (while the boost bar is locked it stays at full strength).
+// rev limiter, and some jitter when idling), and returns the drive force. `pedal` is the throttle less the brake, so the
+// force can be negative; `wheel` is the speed of rotation of the faster back wheel; boost gives more revs, and a kick that is
+// strongest when the boost starts and is gone after m_boostRange seconds (while the boost bar is locked it stays at full
+// strength).
 // Speeds of rotation are in rad/s; 0.10471976 turns rpm into that, 2.2369363 m/s into mph.
 // `target`, the engine speed that goes with the wheels', must be made in two statements, products must have the parameter first,
 // and the cases must keep their order.
@@ -353,7 +355,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int onGrid)
     float shiftUp = m_limit * 0.10471976f;
     if (gear == 0)                      // neutral: the pedal alone sets it
         target = pedal * (revCur * 0.10471976f);
-    // Change gear. A change takes 0.35 s (0.1 s with boost), and until it is done the engine pulls with a tenth of the pedal.
+    // Change gear. A change takes 0.35 s (one up with boost 0.1 s), and until it is done the engine pulls with a tenth of the pedal.
     // Down: below the lower speed with less than half throttle, or below 3/4 of it in any case. Up: above the upper one while
     // the wheels grip. After a change up it waits 1 s (0.1 s with boost) before one down, and after one down 1 s before one up.
     if (m_shifting != 0) {
@@ -484,8 +486,9 @@ float CGearbox::Step(float pedal, float wheel, int boost, int onGrid)
 }
 
 // FUNCTION: 0x00121b50
-// The lowest gear that keeps the engine below its limit at this speed of the car, and the engine speed there in
-// m_engineSpeed. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
+// The lowest gear that keeps the engine below the speed for changing up (m_limit) at this speed of the car, and the engine speed
+// there in m_engineSpeed. (sic) When only the top gear is left, the loop ends before it works that one's engine speed out, and
+// stores the one for the gear below. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
 int CGearbox::Select(float a, float b, float speed, MATCH_VOLATILE float radius)   // MATCH_VOLATILE: must be read again in the else
 {
     float limit = m_limit * 0.10471976f;

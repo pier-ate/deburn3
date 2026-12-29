@@ -238,7 +238,7 @@ static __forceinline float RacerLapDistance(CRaceProgress *p)
     return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 
-// The distance driven since the lap's start mark (0 before it is set).
+// The distance driven since the first lap began, all laps together (0 before that).
 static __forceinline float RacerDriven(CRaceProgress *p)
 {
     if (p->lapStart == -1.0f)
@@ -302,7 +302,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
 
         bool showIcon = r->progress.retired || (r->progress.kind == RACERKIND_NETWORK && r->progress.ai->disabled);
         if (showIcon) {
-            // Icon.
+            // The skull in the distance's place.
             if (w->m_sprites[slot * 2 + 1]) {
                 dict->FreeInline(w->m_sprites[slot * 2 + 1], w->m_poolNext);
                 w->m_sprites[slot * 2 + 1] = 0;
