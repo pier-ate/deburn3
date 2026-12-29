@@ -195,7 +195,8 @@ public:
     int    m_locationEntries[12][12];   // +0x304 per location
     int    m_kindCounts[14];            // +0x544 events listed, per kind
     int    m_ids[3][0x1C];              // +0x57C per region
-    int    m_entryTexts[12];            // +0x6CC text ids
+    enum { NO_ENTRY_TEXT = 0 };         // the row of the list has no entry, it stays empty
+    int    m_entryTexts[12];            // +0x6CC text ids, or NO_ENTRY_TEXT
     char   m_6fc;                       // +0x6FC only cleared
     char   m_pad6FD[3];
     int    m_nextEvent;                 // +0x700 where the search for the next entry goes on

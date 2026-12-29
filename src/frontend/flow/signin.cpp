@@ -140,7 +140,7 @@ void SignInTermsResult(int result, CB3OnlineLoginToLobbyState *state)
         case -6:
             g_screenMgr.m_error.Show(TEXT_SIGNING_IN_TITLE, TEXT_ALREADY_SIGNED_IN_TO_EA, MSGBOX_OK);
             break;
-        case 0:
+        case CB3OnlineLoginToLobbyState::FAILURE_NONE:
             break;
         default:
             g_screenMgr.m_error.Show(TEXT_SIGNING_IN_TITLE, TEXT_EA_SIGN_IN_ODD_ERROR, MSGBOX_OK);

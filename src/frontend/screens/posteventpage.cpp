@@ -100,7 +100,7 @@ void CPostEventView::BuildMenu(bool underFigures)
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
         switch (g_frontEndRequest.m_promptRows & bit) {
-        case 0:                         // this row is not asked for
+        case PROMPTROW_NONE:
             continue;
         case PROMPTROW_CONTINUE:
             if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds)

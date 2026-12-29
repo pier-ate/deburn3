@@ -112,29 +112,27 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
             // An event was picked: look for it in the event database, by the list's selected id.
             g_eventRequest.m_region = g_screenMgr.m_crashNav.m_region;
             CgsID want = g_widgetMgr.m_satNav.SelectedId();
-            // ONLY-MATCHING: the search reads CB3ProgressionDataStruct (sets, groups, challenges[].stages->event) and the found entry by offsets, and
-            // the stage's two ids through one pointer; with the members, two loads of the outer loop change places.
-            char *db = (char *)g_progressionData;
+            CB3ProgressionDataStruct *db = g_progressionData;
             int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)
             // The bounds of the two outer loops must stand in their conditions, without a local.
-            for (i = 0; i < *(int *)(db + 8); i++) {
-                for (k = 0; k < *(int *)(*(char **)(db + 4) + i * 8 + 4); k++) {
-                    char *grp = *(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18;
-                    int nitems = *(int *)(grp + 4);
+            for (i = 0; i < db->numSets; i++) {
+                // ONLY-MATCHING: k < db->sets[i].numGroups and &db->sets[i].groups[k], in bytes; as members, two loads of the
+                // outer loop change places.
+                for (k = 0; k < *(int *)((char *)db->sets + i * sizeof(CChallengeSet) + offsetof(CChallengeSet, numGroups)); k++) {
+                    CChallengeGroup *grp = (CChallengeGroup *)(*(char **)((char *)db->sets + i * sizeof(CChallengeSet)) + k * sizeof(CChallengeGroup));
+                    int nitems = grp->numChallenges;
                     for (j = 0; j < nitems; j++) {
-                        char *stage = *(char **)(*(char **)grp + j * 0x40 + 0x34);
-                        if (*(CgsID *)(stage + 8) == want)
+                        if (grp->challenges[j].stages->event == want)
                             goto found;
                     }
                 }
             }
         found:
             // The request gets the event with all its races.
-            db = (char *)g_progressionData;
-            g_eventRequest.m_series = (CChallengeInfo *)(*(char **)(*(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18) + j * 0x40);
+            db = g_progressionData;
+            g_eventRequest.m_series = &db->sets[i].groups[k].challenges[j];
             for (int t = 0; t < g_eventRequest.m_series->numStages; t++)
-                // m_stages[t] = &m_series->stages[t]
-                *(char **)((char *)&g_eventRequest + 0x12C + t * 4) = *(char **)((char *)g_eventRequest.m_series + 0x34) + t * 0x20;
+                g_eventRequest.m_stages[t] = &g_eventRequest.m_series->stages[t];
             const CChallengeStage *first = g_eventRequest.m_stages[0];
             const CgsID *key = &first->track;       // the stage's track, then its event
             g_eventRequest.m_track = key[0];

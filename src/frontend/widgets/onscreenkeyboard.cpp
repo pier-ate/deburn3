@@ -483,7 +483,8 @@ void FeDrawKeyBox(const CVec2 *pos, const CFeIconXform *xf, const CVec2 *cellSiz
     rect.size = rect.size * xf->scale;
     CVec4 tinted = rect.colour * xf->tint;
     rect.colour = Vec4Min(tinted, maxColour);
-    ((void (*)(SFeIconRect *, void *))sprite.draw)(&rect, (char *)&sprite + 0x20);  // ONLY-MATCHING: not &sprite.invSize
+    // ONLY-MATCHING: not &sprite.invSize
+    ((void (*)(SFeIconRect *, void *))sprite.draw)(&rect, (char *)&sprite + offsetof(CFeSpriteDef, invSize));
 }
 
 #include "core/vec4init.h"

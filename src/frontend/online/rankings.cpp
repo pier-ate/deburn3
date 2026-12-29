@@ -698,9 +698,11 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
                 m_phase = PHASE_BROWSING;
                 m_startCopy = m_start = RankQueryGetSize(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
                 int rows = Max(m_total, RankQueryCount(g_netSession.m_lobby.m_rankQuery) + m_start);
-                // The store and the reads must go through `list` (+0x20 = m_total, +0x18 = m_start, +0x10 = m_first).
-                *(int *)((char *)list + 0x20) = rows;
-                list->pos = (unsigned short)(*(unsigned short *)((char *)list + 0x18) + *(unsigned short *)((char *)list + 0x10));
+                // The store and the reads must go through `list`: `page` is this page again.
+                CB3OnlineRecordsDisplayMenuPage *page =
+                    (CB3OnlineRecordsDisplayMenuPage *)((char *)list - offsetof(CB3OnlineRecordsDisplayMenuPage, m_list));
+                page->m_total = rows;
+                list->pos = (unsigned short)(*(unsigned short *)&page->m_start + *(unsigned short *)&page->m_first);
                 list->count = rows;
                 if (g_widgetMgr.m_messageBox.m_active) {
                     g_widgetMgr.m_messageBox.DoRelease();

@@ -328,8 +328,8 @@ bool OnlineListGameCb(const char *name, int id, int trackLo, int rank, int gameM
     int pl = *(MATCH_VOLATILE int *)&players;
     ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&crashEventLo;
     int k = screen->m_count * 9;
-    int old = *(int *)((char *)screen + k * 8 + 0x161C);
-    int *mx = (int *)((char *)screen + k * 8 + 0x161C);
+    int old = (&screen->m_received[0].m_numPlayers)[k * 2];         // k * 8 bytes are m_count rows
+    int *mx = &(&screen->m_received[0].m_numPlayers)[k * 2];
     BLOCK_BORDER(listMax)
     if ((int)mx > pl) {                                             // equal arms: decides nothing
         if (pl >= old)

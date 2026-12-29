@@ -211,7 +211,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *corner, const float *size
     CONV_STACK(answer);
     int tex = g_frontEndShared.m_spritePool.m_rootNode;
     int panelFlags = FEPANEL_BOX;
-    if (m_mode != 1 && !m_keepPrompts)
+    if (m_mode != MSGBOX_TEXT_USUAL_PANEL && !m_keepPrompts)
         panelFlags = FEPANEL_BOX | FEPANEL_OTHER_TEX;
     CVec2 zero(0.0f, 0.0f);
     ((CFeSpriteSetup *)m_panel)->SetupPanelEx((const CVec2 *)corner, &zero, (const CVec2 *)size, panelFlags, 0);
@@ -290,7 +290,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *corner, const float *size
             spr->drawParam = -1.0f;
         }
     }
-    if (m_mode == MSGBOX_TEXT || m_mode == 1)
+    if (m_mode == MSGBOX_TEXT || m_mode == MSGBOX_TEXT_USUAL_PANEL)
         extra = 0.0f;
     // the bar behind the answer under the cursor, then the text in the room that is left
     m_bar = 0;
@@ -606,7 +606,7 @@ void CB3MessageBoxComponent::SetText(const unsigned short *text)
     char mode = m_mode;
     if (mode == MSGBOX_LANGUAGES)
         h = kPromptIconSize.y;
-    else if (mode != MSGBOX_TEXT && mode != 1)
+    else if (mode != MSGBOX_TEXT && mode != MSGBOX_TEXT_USUAL_PANEL)
         h = kThirty;
     if (m_tall) {
         CVec2 pivot(0.5f, 0.5f);

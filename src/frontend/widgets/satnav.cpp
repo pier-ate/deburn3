@@ -703,7 +703,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
     int rowLayer = w.m_layer + 0x13;
     int badgeLayer = w.m_layer + 0x14;
     bool show = false;                              // whether this entry has something to show
-    int textId = 0;
+    int textId = CB3SatNavComponent::NO_ENTRY_TEXT;
     int n;
     // In the records and rankings the map is used for crash junctions only.
     if (g_menuFlow.m_current) {
@@ -759,11 +759,11 @@ void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
             w.m_nextJunction = v;
         }
     } else if (!w.m_isCrashJunction) {
-        // Must be set first and then cleared: `if (textId != 0) show = true` turns the branches round.
+        // Must be set first and then cleared: `if (textId != NO_ENTRY_TEXT) show = true` turns the branches round.
         GetEventType(e->index);
         textId = w.m_entryTexts[idx];
         show = true;
-        if (textId == 0)
+        if (textId == CB3SatNavComponent::NO_ENTRY_TEXT)
             show = false;
     } else {
         show = true;

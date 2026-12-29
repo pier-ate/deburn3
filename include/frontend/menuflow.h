@@ -643,7 +643,8 @@ public:
     bool m_uploadResults;                          // +0x81 (0x567821)
     bool m_returnToLobby;                          // +0x82 (0x567822)
     char m_pad83;
-    int  m_failure;                     // +0x84 index of the failure message
+    enum { FAILURE_NONE = 0 };          // m_failure: no message is shown
+    int  m_failure;                     // +0x84 the lobby's error code (CNetSession::ErrorTextId) that chooses the message; nothing sets it
     enum                                // m_sub: the screen that is up
     {
         SUB_CONNECTING,

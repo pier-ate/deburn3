@@ -73,7 +73,8 @@ enum
 // The kinds of the smaller CB3MessageBoxComponent (SetPrompt, FeSetPrompt), after g_promptButtons.
 enum
 {
-    MSGBOX_TEXT           = 0,          // only the text, no answers (1 is nearly the same; no caller with it found)
+    MSGBOX_TEXT           = 0,          // only the text, no answers
+    MSGBOX_TEXT_USUAL_PANEL = 1,        // the same on a panel with the usual corners, without FEPANEL_OTHER_TEX; no caller with it found
     MSGBOX_OK             = 2,
     MSGBOX_CANCEL         = 3,
     MSGBOX_OK_CANCEL      = 4,
@@ -739,6 +740,14 @@ public:
     char                 m_rows;                // +0x58
     signed char          m_centreRow;           // +0x59 the row of the selected entry
     bool                 m_showGreyed;          // +0x5A also: the labels do not fade with the distance
+
+    enum                                // LayoutLabel: how many rows from the selected one, of the seven that are shown
+    {
+        ROW_SELECTED   = 0,
+        ROW_NEIGHBOUR  = 1,
+        ROW_FAR        = 2,             // drawn fainter
+        ROW_AT_EDGE    = 3              // the first and the last row, fainter still
+    };
 };
 
 // The frame around the chosen row of a CB3TableComponent.

@@ -202,17 +202,17 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
     CVec4 colour;
     if (!m_showGreyed) {
         switch (AbsInt(delta)) {                // how many rows from the selected one
-        case 0:
+        case ROW_SELECTED:
             colour = g_frontEndShared.m_selected;
             height = krSelectedLabelHeight;
             break;
-        case 1:
+        case ROW_NEIGHBOUR:
             colour = g_frontEndShared.colour;
             break;
-        case 2:
+        case ROW_FAR:
             colour = g_frontEndShared.colour * kFarRowColour;
             break;
-        case 3:
+        case ROW_AT_EDGE:
             colour = g_frontEndShared.colour * kEdgeRowColour;
             break;
         }

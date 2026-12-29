@@ -58,6 +58,7 @@ enum ENewList
 // m_promptRows: the rows of the menu after the event.
 enum EPromptRow
 {
+    PROMPTROW_NONE     = 0,             // of one bit of m_promptRows: the row is not asked for
     PROMPTROW_CONTINUE = 1,             // or the next race of a Grand Prix
     PROMPTROW_RETRY    = 2,
     PROMPTROW_RESTART  = 4,
