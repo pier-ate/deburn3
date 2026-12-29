@@ -1,5 +1,6 @@
-// The tournament (CB3TurnBasedCrashChallenge, vtable 0x003AA0F8), in which players take turns on a list of events: each round has one race per
-// player (in g_special one per pair of players), with running totals and a running order.
+// Crash Party (CB3TurnBasedCrashChallenge, vtable 0x003AA0F8): the players at one console hand on the pad and take turns on a list of
+// crash events. A round is one event, which every player (in split screen, g_special, every pair) drives once; the totals of all
+// rounds give the running order. SetupCrashParty (game/eventrecords.cpp) fills in the events, the rounds and the players.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,7 +47,7 @@ __declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
 // Slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
 __forceinline void CB3TurnBasedCrashChallenge::Clear()
 {
-    m_type = 2;
+    m_type = 2;                         // CHALLENGETYPE_CRASH_TOURNAMENT
     m_started = false;
     for (int r = 0; r < kTourRounds; r++) {
         m_events[r] = 0;
@@ -78,6 +79,7 @@ void CB3TurnBasedCrashChallenge::Construct()
 }
 
 // FUNCTION: 0x0002d880
+// Called before each turn; only the first time it clears the scores.
 bool CB3TurnBasedCrashChallenge::Prepare()
 {
     if (m_started)
@@ -136,7 +138,7 @@ void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 }
 
 // FUNCTION: 0x0002d9f0
-// The next race: the next player's turn, or the first player's in the next round, or the end.
+// What comes next: the next player's turn, or the first player's in the next round, or the front end.
 void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 {
     unsigned char turns;
@@ -158,6 +160,7 @@ void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 }
 
 // FUNCTION: 0x0002dab0
+// Starts the whole tournament again from the first event, with no scores.
 void CB3TurnBasedCrashChallenge::OnChallengeRestart()
 {
     m_round = 0;

@@ -49,10 +49,10 @@ for which no matching version is available), and our build tool, not the linker,
 | No fields named by offset | 1,064 of 1,281 (83.0%) |
 | No memory read through a cast and a number | 1,274 of 1,281 (99.4%) |
 | No bare number for a state, a `case` or a text | 1,136 of 1,281 (88.6%) |
-| No function with five or more names of one letter | 1,212 of 1,281 (94.6%) |
+| No function with five or more names of one letter | 1,213 of 1,281 (94.6%) |
 | No matching diary in the comments | 1,280 of 1,281 (99.9%) |
 | **All of them** | **925 of 1,281 (72.2%)** |
-| **Read in full, with a recorded review** | **29 of 1,281 (2.2%)** |
+| **Read in full, with a recorded review** | **11 of 1,281 (0.8%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
@@ -121,10 +121,9 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
   - Racing again after a race, and NAT traversal, are tested on one PC.
   - Play between separate machines and home routers is new and still needs wider testing.
   - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
-- **The PC version is built from the decompiled source** of the game, of EA's online library and of RenderWare's graphics
-  (since 29 December 2026). RenderWare's audio is still a version of our own that differs from the original in places; the
-  original source is replacing it. What the Xbox itself did (graphics chip, sound chip, system) is written for the PC.
-  Data still comes from your `default.xbe` at start-up.
+- **The PC version is built from the decompiled source** of the game, of EA's online library and of RenderWare,
+  graphics and audio (since 29 December 2026). What the Xbox itself did (graphics chip, sound chip, system) is written for
+  the PC; the reverb and the engine's sound filter are imitations. Data still comes from your `default.xbe` at start-up.
 
 ## Requirements
 

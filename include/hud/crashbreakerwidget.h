@@ -38,8 +38,8 @@ public:
     int            m_shown;         // 0x44 count last shown
     int            m_localPlayer;   // 0x48 local player index
     float          m_time;          // 0x4C pulse start time / countdown
-    CVec2          m_size;          // 0x50 size of the pulsing sprite at rest
-    CVec2          m_centre;        // 0x58 its centre
+    CVec2          m_size;          // 0x50 size of the number at rest; at 0 cars that of the whole widget
+    CVec2          m_centre;        // 0x58 centre of the number; at 0 cars the whole widget's position
 };
 
 #endif

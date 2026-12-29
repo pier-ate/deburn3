@@ -1,4 +1,4 @@
-// The camera mounted on the racer's car (behind it, on the bumper, ...): it turns with the car, with a delay in yaw and pitch
+// The camera behind the player's car in normal driving: it turns with the car, with a delay in yaw and pitch.
 // (vtable 0x3A9C28; slots: 0 0x15B160, 1 0x15EF00, 2 0x15E060 (ret 4), 3 0x249B0, 4 0x15E550).
 #ifndef CAMERA_MOUNTCAMERA_H
 #define CAMERA_MOUNTCAMERA_H
@@ -24,7 +24,9 @@ public:
     virtual void Update(CCamOut *out, float dt);   // 0x15E550 (callee-pop 8)
 
     char           m_pad04[4];
-    const CMatrix *m_mount;     // +0x08 the mount point (row 0 = position, row 1 = offset on the car, row 2 x and y = rates of pitch and yaw, row 3 x = tilt, degrees)
+    // No matrix, but CCarCameraTuning's four "Camera/Follow/" vectors: row 0 the camera's place from the point it turns round,
+    // row 1 that point on the car, row 2 x and y the rates of pitch and yaw, row 3 x the tilt in degrees.
+    const CMatrix *m_mount;     // +0x08
     char           m_pad0C[4];
     unsigned __int64 m_tuningCar;  // +0x10 id of the car whose camera tuning it holds
     float          m_yaw;        // +0x18 accumulated yaw (degrees)

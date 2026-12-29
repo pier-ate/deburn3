@@ -103,7 +103,7 @@ bool CB3OfflineSingleCrashLogic::Prepare()
     return true;
 }
 
-// SetMode(6) with the scaled fade (the music player's inline SetMode).
+// The music of a crash event (MUSICMODE_CRASH is 6), by the music player's inline SetMode. Must stay a helper of its own.
 static __forceinline void SetMusicMode6()
 {
     g_musicPlayer.SetModeForwarded(MUSICMODE_CRASH);
@@ -311,7 +311,7 @@ int CB3OfflineSingleCrashLogic::GetTitleType()
 }
 
 // FUNCTION: 0x000268d0 ?OnIntroFinished@CB3OfflineSingleCrashLogic@@UAEXXZ
-// The derived crash modes (two-player party, crash party, team crash) use it too.
+// The info screen closes: the run begins. The four derived crash modes use it too.
 void CB3OfflineSingleCrashLogic::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
@@ -341,6 +341,7 @@ void CB3OfflineSingleCrashLogic::StartLoadingTrack()
 int CB3OfflineSingleCrashLogic::GetHUDType() { return HUDTYPE_CRASH; }
 
 // FUNCTION: 0x000269d0
+// The player's crash is over, and with it their event, unless they had already finished. The wrecks stay where they are.
 bool CB3OfflineSingleCrashLogic::ClearUpCrash(int racerIndex)
 {
     CRacer *racer = g_raceState.racers[racerIndex];
@@ -376,13 +377,14 @@ static __forceinline void KickSlotCar(CSlotCar *car)
 }
 
 // FUNCTION: 0x00026a70 ?OnNonFatalCollision@CB3OfflineSingleCrashLogic@@UAEXPAUCCarEntity@@PAUCB3TrafficVehicle@@@Z
-// Slot 21: a car has hit a traffic vehicle without crashing. If the vehicle's flags say so (8, and not a trailer), it is made to
-// crash and thrown up.
+// Slot 21: a car has hit a traffic vehicle without crashing. If it is the one scripted vehicle of the event (trafficcar.h) and still
+// whole, it is made to crash and thrown up and forwards, a short slow motion begins, and the car that hit it goes on: no hits with
+// cars in this frame (m_collisionOff), and m_trafficInvulnerable for a while.
 void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CCarEntity *hitter, CB3TrafficVehicle *vehicle)
 {
     HandleNonFatalCollision(&hitter->m_racer->progress, (int)vehicle);
     unsigned char flags = vehicle->m_flags;
-    if ((flags & 8) && !(flags & 2)) {
+    if ((flags & TRAFFICFLAG_SCRIPTED) && !(flags & TRAFFICFLAG_CRASHED)) {
         unsigned char state = hitter->m_collisionOff | 2;
         hitter->m_trafficInvulnerable = true;
         hitter->m_collisionOff = state;
@@ -446,8 +448,8 @@ void CB3OfflineSingleCrashLogic::EndEvent()
 {
     m_finished51 = true;
     g_game.runWorldRequest = true;
-    bool paused = g_replayPlaying;
-    if (!paused) {
+    bool replaying = g_replayPlaying;
+    if (!replaying) {
         CStageBase *session = g_session;
         CTask *owner = session->owner;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400

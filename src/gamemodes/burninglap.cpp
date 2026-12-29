@@ -67,7 +67,9 @@ const float krEventTimeLimit = 300.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants38(float r) { return r * krStartCountdown; }
 
-float g_lapMedalPercent[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
+// 0x003C84A8 the lap times in seconds for bronze, silver and gold; no percentages in spite of the name. OnWorldPrepared
+// overwrites all three with those of the event.
+float g_lapMedalPercent[3] = { 100.0f, 80.0f, 70.0f };
 
 // FUNCTION: 0x00024750 ?Construct@CB3OfflineBurningLapLogic@@UAEXXZ
 void CB3OfflineBurningLapLogic::Construct()
@@ -114,7 +116,7 @@ int CB3OfflineBurningLapLogic::GetTitleType()
 
 // FUNCTION: 0x00024800 ?OnIntroFinished@CModeSlots@@UAEXXZ
 // Slot 7 (of all six modes that are not crash), called when the info screen closes: the event begins. The menus go to their state
-// for the game, the cameras start (0x10 with a countdown, else 0x11), and the race clock runs.
+// for the game, the cameras show the rolling start, and the race clock runs. (All six have a countdown: the other arm never runs.)
 void CModeSlots::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
@@ -199,7 +201,8 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 }
 
 // FUNCTION: 0x00024a40 ?OnWorldPrepared@CB3OfflineBurningLapLogic@@UAEXXZ
-// Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer.
+// Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer. The targets count only
+// in a series; outside one the player may drive as many laps as they like (numLaps 0) on a circuit.
 // The tables must stay indexed through bar.m_level, not the number 3.
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {

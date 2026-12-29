@@ -60,7 +60,7 @@
 
 static __forceinline float PadClamped18(CPad &pad)
 {
-    float v = pad.Value(18);
+    float v = pad.Value(kPadX);
     if (v > 1.0f)
         v = 1.0f;
     return v;
@@ -382,19 +382,20 @@ void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029140 ?OnWorldPrepared@CB3OnlineRoadRageRaceLogic@@UAEXXZ
-// Slot 27: the time limit (`startTime`) follows from the track (by its id) and the number of laps. It goes to every runner;
-// the others have no end of their own, and their boost bar may be kept full. Then the base reset.
+// Slot 27: the time limit follows from the track and the number of laps. It goes to every runner; the pursuers have no end of their
+// own, and their boost bar may be kept full. Then the base reset. The track ids are numbers here. Each pair is one track in its two
+// versions (EU_C1_V1 and EU_C1_V2); the names stand at the end of the group, in the same order.
 void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 {
-    float startTime;
+    float timeLimit;
     switch (*(CgsID *)&g_raceState.trackIdLo) {
     case 0x67E5FE5A1F445000i64:
     case 0x67E5FE5A1F1D4000i64:
-        startTime = 180.0f;
+        timeLimit = 180.0f;     // EU_C1
         break;
     case 0x67E5FE8044BD4000i64:
     case 0x67E5FE8044E45000i64:
-        startTime = 300.0f;
+        timeLimit = 300.0f;     // EU_C2
         break;
     case 0x505305F59F1D4000i64:
     case 0x505305F59F445000i64:
@@ -412,7 +413,7 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
     case 0xC4BD58A3C4E45000i64:
     case 0xC4BD58C9EA5D4000i64:
     case 0xC4BD58C9EA845000i64:
-        startTime = 240.0f;
+        timeLimit = 240.0f;     // AS_C1, AS_C2, AS_C3, EU_C3, EU_C4, US_C1, US_C2, US_C3
         break;
     case 0x67E63A1B0EBD4000i64:
     case 0x67E63A1B0EE45000i64:
@@ -426,16 +427,16 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
     case 0x67E64BFCB1BD4000i64:
     case 0x67E64BD68C445000i64:
     case 0x67E64BD68C1D4000i64:
-        startTime = 420.0f;
+        timeLimit = 420.0f;     // EU_M2, AS_M1, US_M1, EU_M1, EU_P2, EU_P1
         break;
     case 0xC4BDA5FA0C1D4000i64:
     case 0xC4BDA5FA0C445000i64:
     case 0xC4BDA62031BD4000i64:
     case 0xC4BDA62031E45000i64:
-        startTime = 360.0f;
+        timeLimit = 360.0f;     // US_P1, US_P2
         break;
     }
-    startTime *= (float)g_game.current->GetNumLaps();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
+    timeLimit *= (float)g_game.current->GetNumLaps();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         CRacer *racer;
@@ -453,7 +454,7 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
             BarSetFull(racer->progress.boostBar, g_redTeamInfiniteBoost);
         } else {
             racer->progress.isPursuer = false;
-            racer->progress.timeLimit = startTime;
+            racer->progress.timeLimit = timeLimit;
         }
     }
     CB3StageLogic::OnWorldPrepared();
@@ -503,7 +504,7 @@ int CB3OnlineRoadRageRaceLogic::GetHUDType()
 // FUNCTION: 0x000297f0
 int CB3OnlineRoadRageRaceLogic::GetRacePositionType()
 {
-    return 5;
+    return 5;           // TAGSTYLE_PURSUER (vehicle/raceposition.h)
 }
 
 // FUNCTION: 0x00029800

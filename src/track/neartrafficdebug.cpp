@@ -1,6 +1,6 @@
 // Draws the traffic near the first racer, for debugging: the racer's collision box in green and, in red, the box of every traffic
-// car that the traffic update found within 16 m of it (g_nearTraffic), made larger by g_nearTrafficMargin on each side: that far
-// a near miss reaches.
+// car that the traffic update found within 16 m of it (g_nearTraffic, at most 8), made larger by g_nearTrafficMargin on each side:
+// that far a near miss reaches (score/score.cpp). A box is four lines on the ground at the height of the car's origin.
 #include "core/matrix.h"
 #include "assets/hulldebug.h"           // CLine3D, CColourF
 #include "game/racers.h"
@@ -8,7 +8,7 @@
 
 // FUNCTION: 0x0002c140
 // Must stay: the block around the racer's box, and `count` read before corner[3].z is set.
-// Called from the main loop (0x1400F) when the app's debug flag at +0x25F0 is set.
+// Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F0 is set.
 void DrawNearTrafficBounds()
 {
     CColourF red = { 1.0f, 0.0f, 0.0f, 1.0f };

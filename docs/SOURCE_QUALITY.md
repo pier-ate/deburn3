@@ -32,7 +32,11 @@ The checks and what to do about each are in [CONTRIBUTING.md](CONTRIBUTING.md#be
 6. **Record it only if nothing is left** that you would have to explain to the next reader. Open questions are allowed when the file itself says that they are open.
    A file that needs more work stays blue; write down what it needs.
 
-Whoever wrote the file's names and comments should not be the one who reviews it.
+7. **A second reader checks the review** against the code before it is recorded, and says so in the evidence. In the first round three of 18 checked reviews held a false statement, though
+   the reviewers had followed real code. Their usual slips: they looked for a value's readers but not for everything that writes it; stopped one step early (the second index of a
+   table); compared a header with the usual case only; and let a misleading file name pass.
+
+Whoever wrote the file's names and comments should not be the one who reviews it, and the second reader is neither of them.
 
 ## Recording one
 

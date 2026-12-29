@@ -84,8 +84,8 @@ static __forceinline void SetAIControlledInline(CRacer *racer, bool on)
     CCarEntity *car = racer->progress.car;
     car->m_crashResistance = 1.0f;
     car = racer->progress.car;
-    if (car->m_powerslide == 4)
-        car->m_powerslide = 0;
+    if (car->m_powerslide == POWERSLIDE_OFF)
+        car->m_powerslide = POWERSLIDE_NONE;
 }
 
 // A frame's idle time of the pads a player may use (CInput::IdleTime, 0x181C0, inlined).
@@ -149,17 +149,18 @@ void CModeSlots::Update()
         g_game.pauseRequest = 0;     // 0x4D5380: the player who asks for the pause
 }
 
-// Slot 3: the players' camera buttons: message 8 to the player flow looks back (not while a takedown is shown), 7 goes to the
-// next view (race/incamerastate.cpp).
+// Slot 3: the players' camera buttons, sent to the player's camera (race/incamerastate.cpp): X looks back as long as it is held
+// (not while a takedown is shown), Y goes to the next view. g_onlinePlayers are the pads of this console, g_onlineActivePlayer
+// the first of the numbers that say which pad a player uses (CInput::pads and padOfPlayer); nothing here is online.
 // FUNCTION: 0x000277e0 ?UpdateCameras@CModeSlotsBase@@UAEXXZ
 void CModeSlotsBase::UpdateCameras()
 {
     if (!CanAdjustCameras())
         return;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        bool paused = g_replayPlaying;
+        bool replaying = g_replayPlaying;
         CPad *pad = &g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
-        if (!paused) {
+        if (!replaying) {
             if (g_playerCars[i].m_buttons & CARBUTTON_SHIFT_DOWN_2) {
                 if (!m_takedownCameras[i].armed) {
                     CStateMachine *flow = &g_playerFlows[i];
@@ -192,8 +193,8 @@ void CModeSlotsBase::OnTakedown(CRacer *victim, CRacer *attacker)
     }
 }
 
-// Starts showing the player's last takedown: slow motion, the camera goes to the other car (message 9 to the player flow, 0xB
-// for a signature takedown), and the HUD changes to its takedown state.
+// Starts showing the player's last takedown: slow motion (a fifth of the speed), the camera goes to the other car, with pictures
+// for a signature takedown, and the HUD changes to its takedown state.
 // FUNCTION: 0x00027920 ?Activate@SModeSlot@@QAEXXZ
 void SModeSlot::Activate()
 {
@@ -223,8 +224,8 @@ void SModeSlot::Release()
     racer->progress.crashProtected = false;
     SetAIControlledInline(racer, false);
     CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
-    if (car->m_powerslide == 4)
-        car->m_powerslide = 0;
+    if (car->m_powerslide == POWERSLIDE_OFF)
+        car->m_powerslide = POWERSLIDE_NONE;
     g_timeScaleMode = 1;
     armed = false;
     active = false;
@@ -247,9 +248,9 @@ bool SModeSlot::Check()
 }
 
 // FUNCTION: 0x00027ad0 ?Update@SModeSlot@@QAEXXZ
-// The showing of a takedown, per frame. After 2.5 s the camera (message 10) and the HUD go back to the player's own car; until
-// 2.8 s the AI drives it (boosting if the player was) and time runs slowly; until 4.8 s it is still safe from collisions. It
-// ends early when the player's race is over or they crash.
+// The showing of a takedown, per frame. After 2.5 s the camera and the HUD go back to the player's own car; until 2.8 s the AI
+// drives it (boosting if the player was) and time runs slowly; until 4.8 s neither walls nor traffic make it crash
+// (m_collisionOff). It ends early when the player's race is over or they crash.
 void SModeSlot::Update()
 {
     if (!active)
@@ -272,8 +273,8 @@ void SModeSlot::Update()
     bool aiMode = krEarlyEndTime > time;
     if (racer->progress.aiControlled && !beforeEarlyEnd) {
         CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
-        if (car->m_powerslide == 4)
-            car->m_powerslide = 0;
+        if (car->m_powerslide == POWERSLIDE_OFF)
+            car->m_powerslide = POWERSLIDE_NONE;
     }
     SetAIControlled((CB3AICar *)racer, beforeEarlyEnd);
     g_timeScaleMode = aiMode ? 5 : 1;

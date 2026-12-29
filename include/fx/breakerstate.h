@@ -14,7 +14,7 @@ public:
     virtual void Release() {}
     virtual void Destruct() {}
 
-    // The amounts of money over the last eight cars hit (src/fx/crashtags.cpp).
+    // The amounts of money over the last eight wrecks that the camera has come to (src/fx/crashtags.cpp).
     void Render();                                  // 0x0017E100 (this on the stack, ret 4): only while the camera shows the wrecks
     bool Draw();                                    // 0x0017E2F0 (this=EAX)
 
@@ -26,7 +26,7 @@ public:
     float          m_shares[2][0x42];             // +0x228
     int            m_cashBonuses[2][5];               // +0x438
     int            m_460[2];                     // +0x460 written, never read
-    int            m_recentCars[8];              // +0x468 ring of the last eight hits
+    int            m_recentCars[8];              // +0x468 ring of the last eight wrecks the camera has come to
     float          m_recentTimes[8];             // +0x488
     unsigned char  m_recentHead;                 // +0x4A8
     bool           m_multiplierPickups[2][3];               // +0x4A9

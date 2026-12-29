@@ -145,7 +145,7 @@ void CB3HUDScoreList::Init()
     }
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, krScoreListTitleHeight, 1.0f, g_textBank->strings[id], 0x21, FLT_MAX);
+    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, krScoreListTitleHeight, 1.0f, g_textBank->strings[id], FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
     RefreshScoreList(this);
 }
 
@@ -268,8 +268,8 @@ static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeTexDict *
 }
 
 // FUNCTION: 0x00058f80 ?RefreshScoreList@@YGXPAVCB3HUDScoreList@@@Z
-// Fills the rows, one per unfinished racer in position order: name left, right the distance to the finish (for a player of
-// the red team the gap to the player) or, for a car that is out, a skull. Must stay:
+// Fills the rows, one per car of the blue team in position order: name left, right the distance to the finish (for a player of
+// the red team how far the car is ahead of the player, in red if it is behind) or, for a car that is out, a skull. Must stay:
 // w->m_distances[slot] written out at each use, not through a local.
 void __stdcall RefreshScoreList(CB3HUDScoreList *w)
 {
@@ -292,11 +292,11 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
         if (r == &g_raceState.racerPool[0]) {
             colA = g_hudManager.barColour;
             colB = g_hudManager.lightBlue;
-            flags = 1;
+            flags = FETEXT_OUTLINE;
         } else {
             colA = g_hudManager.lightBlue;
             colB = g_hudManager.lightBlue;
-            flags = 9;
+            flags = FETEXT_OUTLINE | FETEXT_ONE_COLOUR;
         }
         float y = (float)slot * krScoreListRowPitch + krScoreListTop;
 
@@ -339,7 +339,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
                 distance = DistanceToGo(p);
 
             const UTF16 *unitText;
-            if (g_language == 0 || g_language == 1) {
+            if (g_language == 0 || g_language == 1) {               // the two kinds of English
                 distance *= krMetresToMiles;
                 unitText = g_textBank->strings[TEXT_UNIT_MILES];
             } else {
@@ -361,10 +361,11 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
                 colA = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
                 colB = g_hudManager.colourHi;
             }
-            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(krValueColumnRight, y), &CVec2(1.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, w->m_distances[slot], 0x41, FLT_MAX);
+            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(krValueColumnRight, y), &CVec2(1.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, w->m_distances[slot], FETEXT_OUTLINE | FETEXT_KEEP_OFFSET, FLT_MAX);
         }
 
-        // The racer's name, shortened with an ellipsis to fit left of the distance.
+        // The racer's name, shortened with an ellipsis to fit left of the distance. The game forgets to multiply the width of the
+        // ellipsis by the letter height, so a shortened name can still reach into the distance (0x59716).
         float avail;
         if (w->m_sprites[slot * 2 + 1])
             avail = w->m_sprites[slot * 2 + 1]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
@@ -372,14 +373,14 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             avail = w->m_icons[slot]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
         UTF16 *name = w->m_names[slot];
         HudNCpy((const UTF16 *)r->progress.name, name, 16);
-        float width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
+        float width = MeasureFeText(name, flags | FETEXT_KEEP_OFFSET) * krScoreListTextHeight;
         if (width > avail) {
-            float ellipsis = MeasureFeText(kEllipsisText, flags | 0x40);
+            float ellipsis = MeasureFeText(kEllipsisText, flags | FETEXT_KEEP_OFFSET);
             int len = WStrLen(name);
             while (len > 1 && width + ellipsis > avail) {
                 len--;
                 name[len] = 0;
-                width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
+                width = MeasureFeText(name, flags | FETEXT_KEEP_OFFSET) * krScoreListTextHeight;
             }
             HudCat(name, kEllipsisText);
         }

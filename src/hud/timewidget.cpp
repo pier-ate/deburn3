@@ -72,7 +72,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasTarget, bool i
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     int pool2 = pool + 1;
-    float k19 = 19.0f;
+    float k19 = 19.0f;                  // the width of a bar's right end in the texture (DrawSplitBar)
     m_racer = &g_raceState.racerPool[player].progress;
     m_hasTarget = hasTarget;
     m_inSeries = inSeries;
@@ -111,7 +111,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasTarget, bool i
     uv2[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
     bar2->Place(pos2, pivot2, size2, g_hudManager.barColour, DrawSplitBar);
 
-    float raw = m_racer->lapTime;
+    float raw = m_racer->lapTime;           // cut to hundredths, as in Update
     float t;
     if (raw == NO_TIME || raw == 0.0f) {
         t = raw;
@@ -164,7 +164,8 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - krTimeTextInset, krHudTextTop + by - krBottomMargin);
-            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)w->m_text, 0x61, FLT_MAX);
+            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)w->m_text,
+                                   FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
         }
     }
     if (w->m_hasTarget)
@@ -214,7 +215,8 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
     r = w->m_racer;
     bool showText;
     float time;
-    // What the bar shows: the target, or once gold is won the best time (this race's or the track's record).
+    // What the bar shows: the target, or once gold is won, and where there are no medals, the best time (this race's or the
+    // track's record).
     if (r->lapTimeTargets && state != MEDAL_NONE && r->lapTimeMedal != MEDAL_GOLD) {
         time = w->m_target;
         showText = false;
@@ -251,14 +253,16 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
             pos.x = x;
             y = krHudTextTop - krBottomMargin;
             pos.y = y;
-            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->m_upperText, 0x61, FLT_MAX);
+            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->m_upperText,
+                                     FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
         }
     }
     if (showText) {
         // The label: left edge, the time's line, clipped 2 short of the time text.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, y);
-        w->m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_BEST], 0x49, x - 2.0f);
+        w->m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_BEST],
+                            FETEXT_OUTLINE | FETEXT_ONE_COLOUR | FETEXT_KEEP_OFFSET, x - 2.0f);
     } else {
         // The medal: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);
@@ -354,6 +358,7 @@ extern class CB3HUDLap g_impactTimeWidget;  // 0x003FF304
 extern void *g_hudViewMem[2];
 extern char  g_hudViewBlock0[0x1880], g_hudViewBlock1[0x1880];      // defined at the end of this file
 
+// A player's HUD has room for 47 sprites in 18 pools, and for 18 frames (the widgets' root nodes) beside the root.
 // Must stay a wrapper: a direct call from Construct changes how CPool::Init 0x1BEF30 takes its arguments.
 static __forceinline void InitHudSpriteView(CSpriteView *view, void *mem)
 {
@@ -461,7 +466,7 @@ void CB3HUDManager::Construct()
     colourMid = HudByteColour(194.0f, 41.0f, 35.0f, 255.0f);
     colourLo = HudByteColour(249.0f, 240.0f, 40.0f, 255.0f);
     HudResetSigns();
-    setupStage = 1;
+    setupStage = 1;                         // LOADSTEP_BEGIN: Setup has not run yet
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

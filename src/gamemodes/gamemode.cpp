@@ -72,7 +72,7 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner, vtable 0x3AC188)
 void __stdcall OnRaceFinished(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
 
-static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;
+static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;    // the number of kMenuStateEventFinished (frontend/menustates.h)
 
 // FUNCTION: 0x00023bd0
 // Called from a mode's update (0x267FF) once its end timer has run out.
@@ -171,9 +171,9 @@ void DetachNextPart(CRacer *racer)
 }
 
 // FUNCTION: 0x00023de0
-// Makes the damage visible: a car keeps only as many parts as its state allows (`kept`). First its structural parts break off
-// until few enough are left, then the others are knocked loose, both in the order of kiPartPriority. Each part comes with its
-// effect and sound.
+// Makes the damage visible, per frame in the road rages: a car keeps only as many whole parts as its state allows (`kept`). First
+// the front bumper and the bonnet (IsStructuralPart) break off until few enough of the two are left, then other parts are knocked
+// loose until at most `kept` are whole, both in the order of kiPartPriority. Each part comes with its effect and sound.
 void UpdateCarDamage()
 {
     for (int slot = 0; slot < g_raceState.numRacers; slot++) {

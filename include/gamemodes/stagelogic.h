@@ -107,7 +107,7 @@ public:
     virtual bool HasStageFinished();                    // slot 8, 0x2BC90 (most modes: m_finished): the stage may go on to the replay
     virtual bool StartReplay();                         // slot 9, 0x23C10 (base): sets the mode up for the replay; false = there is none
     virtual int  GetHUDType() = 0;                      // slot 10: which set of widgets CB3HUDManager shows (its hudLayout)
-    virtual int  GetRacePositionType();                 // slot 11 (+0x2C): how the racers are ranked (0x18E820)
+    virtual int  GetRacePositionType();                 // slot 11 (+0x2C): how the tags over the rivals' cars look, ETagStyle (vehicle/raceposition.h); not how they are ranked
     virtual int  GetResultsPageType();                  // slot 12: how OnRaceFinished (frontend/loadscreen.cpp) fills the results page
     virtual int  GetTitleType() = 0;                    // slot 13 (+0x34): the name of the event the front end shows
     virtual int  GetAIMode();                           // slot 14, 0x24B90 (base: 0): how the AI drives; 1 in road rage
@@ -168,9 +168,11 @@ public:
     bool  m_worldPrepared;              // +0x05
     bool  m_scoresSwapped;              // +0x06 a score stealer has swapped the crash scores (CRacerEndBlock::SwapStolenScores)
     char  m_pad07;
-    float m_timerA[2];                  // +0x08 (0x241E0: 0 per local player)
-    float m_timerB[2];                  // +0x10 (10.0)
-    float m_timerC[2];                  // +0x18 (4.0)
+    // Per local player, set by OnWorldPrepared, B and C again after a crash (OnPostCrashReset). No reader found: probably the remains
+    // of a rule that was taken out.
+    float m_timerA[2];                  // +0x08 0
+    float m_timerB[2];                  // +0x10 10.0, after a crash 4.0
+    float m_timerC[2];                  // +0x18 4.0
 
     void RecordGoals(const CRaceEvent *event, CRacer *racer);   // 0x000242E0 (this=ECX, ret 8)
 };

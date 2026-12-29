@@ -41,26 +41,26 @@ public:
     virtual void Release();
     virtual void Destruct();               // NullFunction
     virtual void Update();               // NullFunction
-    virtual void OnEndOfChallenge();               // 0x0002D9F0 next race
-    virtual void OnChallengeRestart();               // 0x0002DAB0 restart
-    virtual void OnChallengeFinishDriving();               // 0x0002D8F0 race finished
+    virtual void OnEndOfChallenge();               // 0x0002D9F0 next turn
+    virtual void OnChallengeRestart();               // 0x0002DAB0 restart the whole tournament
+    virtual void OnChallengeFinishDriving();               // 0x0002D8F0 turn finished
 
     void Clear();                       // slots 0 and 2 (inline)
     void LoadRace();                    // 0x0002DB60 (this on the stack, ret 4)
 
-    int   m_type;                         // +0x04
+    int   m_type;                         // +0x04 CHALLENGETYPE_ (gamemodes/task.h), as in all these classes
     CgsID m_events[kTourRounds];        // +0x08
     CgsID m_tracks[kTourRounds];        // +0x30
     int   m_score[kTourPlayers];          // +0x58 this round's score, by player (or pair), like the next two
     int   m_total[kTourPlayers];          // +0x78 the score of all rounds
-    char  m_carsCrashed[kTourPlayers];          // +0x98 cars crashed in all rounds
+    char  m_carsCrashed[kTourPlayers];          // +0x98 cars crashed in all rounds; no reader found
     char  m_order[kTourPlayers];          // +0xA0 player by position, the highest total first
     char  m_lastOrder[kTourPlayers];      // +0xA8 the same before the round now played
-    unsigned char m_round;              // +0xB0
-    unsigned char m_player;               // +0xB1
+    unsigned char m_round;              // +0xB0 from 0
+    unsigned char m_player;               // +0xB1 whose turn it is, from 0; with two at once the pair
     unsigned char m_numRounds;          // +0xB2
-    unsigned char m_numPlayers;           // +0xB3
-    bool  m_started;                    // +0xB4
+    unsigned char m_numPlayers;           // +0xB3 people, not pairs
+    bool  m_started;                    // +0xB4 Prepare has run since the reset
 };
 
 // The one instance: g_game's member in the place of its crashTournament.

@@ -62,9 +62,10 @@ extern CB3World g_world;                  // 0x0060EA00
 extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
-// CB3PlayerCameraStateCrashMode (vtable 0x003A9510, installed by 0x15900 at owner+0x200): entering it starts the crash camera and
+// CB3PlayerCameraStateCrashMode (vtable 0x003A9510). CVehicle::StartCrashing (vehicle/playercarphysics.cpp) sends the event that
+// leads here, for every crash of a player and not only in the crash mode. Entering it starts the crash camera and
 // the list of cars worth showing (g_flowRecords), each update runs the camera, and a notification leads to one of the
-// other camera states (CStateMachine::SetState with the state ids below).
+// other camera states.
 #include "race/flowstates.h"
 
 // Re-arms the flow's crash camera director: clears its counters and clocks and marks it live.
@@ -119,7 +120,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
         case CAMEVENT_INTRO:
             sm->SetState(CAMSTATE_INTRO, b);
             return;
-        case 0x19:
+        case 0x19:                      // the tally of a crash event begins (resulttally.cpp): show the crash again
             ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
             return;
         case CAMEVENT_CRASHBREAKER:

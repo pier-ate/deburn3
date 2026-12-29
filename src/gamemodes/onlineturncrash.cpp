@@ -65,7 +65,7 @@ static __forceinline void ClearOnlinePadShort()
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
+static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;      // CB3LoadingState (frontend/menustates.h)
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
@@ -469,7 +469,8 @@ void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId,
 }
 
 // Slot 49: player `playerId` has got the order for the next round. GAME BUG (0x2BE90, kept for matching): the loop goes on after
-// it has written the id, so the first player fills all free entries and no other one is noted.
+// it has written the id, so the first player fills all free entries and no other one is noted. With more than one other player
+// STATE_WAIT_ORDER_SENT therefore ends only when the ones not noted have dropped out.
 // FUNCTION: 0x0002be90
 void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int playerId)
 {

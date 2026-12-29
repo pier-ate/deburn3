@@ -1,5 +1,5 @@
-// The amounts of money over the cars hit in a crash (src/fx/crashtags.cpp). CB3CrashScore (fx/breakerstate.h) remembers the last
-// eight cars that scored and draws their tags sorted by distance.
+// The amounts of money over the wrecks at the end of a crash event (src/fx/crashtags.cpp). CB3CrashScore (fx/breakerstate.h)
+// remembers the last eight cars that the camera has come to and draws their tags sorted by distance.
 #ifndef FX_CRASHTAGS_H
 #define FX_CRASHTAGS_H
 
@@ -12,7 +12,7 @@ struct CTagEntry
     float distance;                     // 0x04
     int   value;                        // 0x08
     int   index;                        // 0x0C
-    float age;                          // 0x10 seconds since the hit
+    float age;                          // 0x10 seconds since the amount appeared
 };
 
 int __cdecl CompareTagDistance(const void *a, const void *b);  // 0x0017E2C0 (qsort callback)

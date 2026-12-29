@@ -248,6 +248,10 @@ void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 //   4 Burning Lap of the World Tour, 5 any other         10 crash event, 14 the same for two players
 //   6 eliminator                                         11 online crash in turns, 13 co-operative, 15 competitive
 //   7 Road Rage, 8 split-screen Road Rage                12 no mode asks for it
+// Here and in the next three functions a widget's Init takes the player, the anchor (HUDANCHOR_: 0 top, 1 top left, 3 bottom left,
+// 5 bottom right, 7 top right, 8 the whole screen) and the states in which it shows (HUDSHOW_: 1 driving, 2 crash, 4 takedown);
+// the boost bar, the blank widget and the score take the anchor and the states first, then the player.
+// The last argument of the score's Prepare switches its parts (its bits are explained there).
 void CB3HUDManager::PrepareNormalComponents()
 {
     switch (hudLayout) {
@@ -414,6 +418,8 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 }
 
 // FUNCTION: 0x00053540
+// Split screen: the message that tells each player how the race ended (messagewidget.cpp). These two have no Init of their own:
+// the arguments are those of CB3HUDComponent::Init, with the anchor bottom right (5) and shown when the race is over (8).
 void HudInitMessageWidgets(CB3HUDManager *hud)
 {
     switch (hud->hudLayout) {
@@ -441,6 +447,7 @@ void CB3HUDManager::Update(float dt)
 }
 
 // FUNCTION: 0x00053620
+// Brings up the widgets for driving on all views: called by the race's start (score.cpp), at most 1.4 seconds before it.
 void __stdcall HudSetAllStates(CB3HUDManager *hud)
 {
     CONV_STACK(hud);
@@ -449,6 +456,7 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud)
 }
 
 // FUNCTION: 0x00053660
+// After the race: takes everything off the screen and out of the widget lists. The widgets themselves are static objects.
 void CB3HUDManager::Shutdown()
 {
     for (int i = 0; i < layoutMode; i++) {
@@ -526,7 +534,7 @@ void CB3HUDManager::SetViews(int count)
 
 // FUNCTION: 0x000538b0
 // Drops the player's sprites and widgets' pools, resets the view and rescales its root node to the
-// safe area (640x480 layout units), then returns to state 0 with state 5 as the previous one.
+// safe area (640x480 layout units), then returns to HUDSTATE_NOTHING with HUDSTATE_ALL as the previous one.
 void CB3HUD::ResetView()
 {
     CGt2dFrame *root = (CGt2dFrame *)view.layer;
@@ -546,6 +554,8 @@ void CB3HUD::ResetView()
 }
 
 // FUNCTION: 0x00053970
+// Per-frame step of one player's HUD: goes on with a change of state (0.4 seconds, so times 2.5 gives 0 to 1), starts the state
+// that has waited for its end, then updates the widgets.
 void CB3HUD::Update(float dt)
 {
     CB3HUDComponent *w = widgets;

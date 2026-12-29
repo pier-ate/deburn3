@@ -34,7 +34,8 @@ extern int  g_aiAvoidanceMonitorId;                 // 0x003F72C0 (starts at -1)
 extern bool g_aiRandomSeeded;           // 0x004A1E28
 
 // FUNCTION: 0x0016a9f0
-// Caller 0x170645 (the AI driver set-up).
+// What all AI drivers share is set up once: the random numbers' seed and the monitor ids, probably of counters for the running
+// time, which only their set-up touches. Called from ResetAIDriver (0x1705F0) for each of them.
 void AIResetShared()
 {
     if (g_aiArbitratorMonitorId == -1)
@@ -51,7 +52,7 @@ void AIResetShared()
 }
 
 // FUNCTION: 0x0016aa50
-// Caller 0x1719EB (the planner set-up).
+// The start of a race for one driver: steers at nothing, attacks nobody, then prepares the planner and the avoidance map.
 bool CAIPlanner::InitSteering()
 {
     m_steerDir.v = _mm_setzero_ps();
@@ -92,7 +93,8 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlanner *planner, 
 // Updates the target, the avoidance map and the heading, then decides between steering at the target and
 // cruising. It cruises when the greatest risk where the car is now is over a threshold, or when steering at the target is
 // too much riskier than the way the avoidance chose: the risk at m_targetPoint (half of that along the path while it is
-// diverted) less the risk of the chosen side (m_leftRisk .. m_rightRiskSum, or the map's risk of the best channel).
+// diverted) less the risk of the chosen side (m_leftRisk .. m_rightRiskSum, or the map's risk of the best channel). A risk is
+// 8 less the seconds of free road, so 8 is the greatest. With `keep` it steers at the target whatever the risk; no caller sets it.
 void CAIPlanner::UpdateSteering(bool keep)
 {
     CONV_STACK_THIS();
@@ -230,8 +232,8 @@ void CAIPlanner::TargetSteering()
 }
 
 // FUNCTION: 0x0016aea0
-// Whether this racer is ahead of local player 0 on the lap (not for player 0 itself, or a car
-// with m_fullPhysics set).
+// Notes whether this racer is ahead of the first local player on the lap (1) or behind (2); 0 for that player and for a car that
+// is simulated in full. No reader of the result was found.
 void CAIPlanner::UpdateAheadOfPlayer()
 {
     if (g_raceState.numLocal == 0) {

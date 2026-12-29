@@ -1,5 +1,6 @@
-// Shakes and sways the camera (vtable 0x3AA118): each mode adds up some decaying sine waves and turns and shifts the pose of
-// the current camera by them.
+// Shakes and sways the camera (vtable 0x3AA118): each kind of shake adds up some sine waves (those of the crashbreaker and the
+// boost die away) and turns and shifts the pose of the current camera by them. The states of the player's camera start it: on a crashbreaker
+// (race/crashmodestate.cpp), and for a picture of a signature takedown and when the boost comes on (race/incamerastate.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,6 +38,7 @@ void CB3BehaviourEffect::Reset()
 }
 
 // FUNCTION: 0x0015b690 ?Start@CB3BehaviourEffect@@
+// Starts a shake (SHAKE_, SHAKECLOCK_) on top of the current camera; a running one begins again.
 void CB3BehaviourEffect::Start(int mode, int clock)
 {
     CB3PlayerCameraManager *owner = m_owner;
@@ -48,6 +50,7 @@ void CB3BehaviourEffect::Start(int mode, int clock)
 }
 
 // FUNCTION: 0x0015b6d0 ?Begin@CB3BehaviourEffect@@
+// Sets how long the shake lasts. For a boost the caller then sets m_strength again, by the boost's own strength.
 bool CB3BehaviourEffect::Begin(float t)
 {
     m_time = 0.0f;
@@ -57,7 +60,7 @@ bool CB3BehaviourEffect::Begin(float t)
         m_strength = 1.0f;
         break;
     case SHAKE_PICTURE:
-        m_duration = g_blendWaves[2].m_duration;            // the shake ends with its longest wave
+        m_duration = g_blendWaves[2].m_duration;            // the shake ends with its only wave
         m_strength = 1.0f;
         break;
     case SHAKE_SWAY:
@@ -175,6 +178,9 @@ float BlendWaveValue(const CBlendWave *wave, float t)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// The waves by their use in Update: 0 and 1 the crashbreaker's tilt and roll, 2 a picture's field of view, 3 to 5 the sway's tilt,
+// sideways and forward shift, 6 and 7 the boost's forward shift and roll. The three of g_blendWavesB are the crashbreaker's
+// shifts and field of view: all zero, so they do nothing.
 CBlendWave g_blendWaves[8] = {                           // 0x003F7140
     { 0.0f, 0.5f, 7.0f, 6.0f, 17.0f, 1.0f }, { 0.1f, 0.4f, 12.0f, 3.0f, 17.0f, 1.0f }, { 0.0f, 0.25f, 60.0f, 8.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.25f, 57.0f, 23.0f, 0.0f }, { 0.0f, 0.0f, 0.01f, 23.0f, 27.0f, 0.0f },

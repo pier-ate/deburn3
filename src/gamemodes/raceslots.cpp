@@ -137,20 +137,22 @@ bool CModeRaceSlots::Prepare()
 // The per-frame state machine of a race: single race, burning lap and split-screen race (and the end of the eliminator's
 // Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. Before the start: once the world is
 // ready the menus go to the event's info screen, but a mode with a countdown (CanRestart) closes it at once and gives the racers
-// their start time of 4.5 seconds; the race runs when that has passed. In the race: when every local racer has finished, it is
-// over and the menus go to "event finished", else a player's START button pauses the game.
+// their start time of 4.5 seconds; the race runs when that has passed. All six modes that use this class have a countdown, so
+// the arms for !CanRestart never run. In the race: when every local racer has finished, it is over and the menus go to "event
+// finished", else a player's START button pauses the game.
 void CModeRaceSlots::Update()
 {
     CModeSlots *self = (CModeSlots *)this;
     self->UpdateSlots();
     switch (self->m_state) {
     case RACEMODE_RUN: {
-        // The music of the race; a song of the menus or of the DJ makes room for it.
+        // The music of the race: CMusicPlayer::SetMode(MUSICMODE_RACE) written out. A song of the menus makes room for it, but the
+        // DJ, who talks before the race, may finish.
         int prevMusicMode = g_musicPlayer.m_mode;
         bool canRestartMusic = true;
         bool restarted = false;
         bool canStopMusic = true;
-        g_musicSongFlags |= 4;
+        g_musicSongFlags |= SONGF_IN_RACE;
         g_musicPlayer.m_fade = g_eventMusicFadeScale;
         g_musicOn = true;
         if (prevMusicMode != MUSICMODE_RACE) {
@@ -220,7 +222,7 @@ void CModeRaceSlots::Update()
             }
         } else if (g_game.pausedBy == -1 && !g_replayPlaying) {
             for (char pad = 0; pad < 2; pad++) {
-                if ((&g_raceViewReset)[pad * 0x24]) {
+                if ((&g_raceViewReset)[pad * 0x24]) {       // this player takes part (one entry of 0x24 bytes per player)
                     if (g_game.input.StartButtonPressed(true, pad))
                         g_game.pauseRequest = pad;
                 }
@@ -299,8 +301,8 @@ bool CModeRaceSlots::StartReplay()
 }
 
 // FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z
-// Slot 18 of two-player road rage, the single race and the eliminator (0x3A9B18, 0x3A9770, 0x3A9D50): the racer of the
-// crashed car gets the result, and their boost bar loses a level, or all of them if boost was used while the bar was locked.
+// Slot 18 of both races, both road rages and the eliminator (all six but the burning lap): the score of the crashed car's racer
+// notes the crash and its cause, and their boost bar loses a level, or all of them if boost was used while the bar was locked.
 void CModeRaceSlots::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);

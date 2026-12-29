@@ -138,8 +138,9 @@ extern float g_camFollowGain;       // 0x3F7204 (1.0)
 extern float g_camFollowDamp;       // 0x3F7208 (15.0)
 
 // The first argument of g_playerFlows[..].Notify: what the camera of a player is to do. Most of them ask for one of the
-// CAMSTATE_ states; the state that is current decides (src/race/*camerastate.cpp). Not named: 0x18 and 0x19
-// (nothing sends them).
+// CAMSTATE_ states; the state that is current decides (src/race/*camerastate.cpp). Not named: 0x18, which nothing sends (the free
+// camera circles round its car), and 0x19, with which the tally after a crash starts the crash camera again
+// (frontend/screens/resulttally.cpp; crashmodestate.cpp).
 enum ECameraEvent
 {
     CAMEVENT_BOOST           = 0,       // the player starts to boost: a shake
@@ -223,7 +224,7 @@ struct SFlowPose
 struct SFlowStartShot
 {
     char          pad00[8];
-    unsigned char m_point;              // +0x08 its place on the car: index into the table of points
+    unsigned char m_point;              // +0x08 which set of places round the car: first index of g_camEyePts
     char          pad09[0x40 - 0x09];
 };
 
@@ -276,7 +277,7 @@ struct CB3PlayerCameraManager : CStateMachine
     bool             m_live;             // +0xC44 sub-states are live (enter/leave are called)
     bool             m_fixedFov;        // +0xC45 the field of view is set back to 90 degrees each frame (only Setup's store, false, is known)
     bool             m_cutThisFrame;             // +0xC46
-    bool             m_introRunning;             // +0xC47 set while the 0x3A9C3C state runs
+    bool             m_introRunning;             // +0xC47 from the start of the intro until the key that ends it, or until its state is left
     char             m_padC48[0xC50 - 0xC48];
 
     bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/streaks.cpp)

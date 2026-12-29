@@ -96,7 +96,7 @@ public:
     virtual void OnWorldPrepared();                        // 0x28900
     virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x2BFE0
     virtual void GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out);  // 0x2BF70
-    virtual int  GetRacePositionType() { return 1; }                 // folded into 0x1E8760
+    virtual int  GetRacePositionType() { return 1; }                 // TAGSTYLE_PLAIN; folded into 0x1E8760
     virtual bool IsCrashType() { return true; }                 // folded into 0x29800
 };
 
@@ -113,6 +113,8 @@ public:
 
     int   m_numRoundsPlayed;                                         // +0x64
     int   m_totalScore;                                         // +0x68
+    // The names are the competitive mode's; the co-operative one uses m_guestsReady for the owner's order and m_restartOrdered for
+    // "my message was delivered" (onlinecrash.cpp).
     bool  m_crashBegan, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
 };
 typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
@@ -151,9 +153,9 @@ public:
     virtual void Update();                                 // 0x29970 (the mode's state machine)
     virtual int  GetTitleType();                              // 0x00015690: 16 (gameobj)
     virtual int  GetHUDType() { return HUDTYPE_ONLINE_RACE; }  // folded into 0x17740, 0x1F30D0, 0x1E8760, 0x24B90
-    virtual int  GetRacePositionType() { return 4; }
-    virtual int  GetResultsPageType() { return 1; }
-    virtual int  GetOnlineGameModeType() { return 0; }
+    virtual int  GetRacePositionType() { return 4; }             // TAGSTYLE_REVENGE_NAMED
+    virtual int  GetResultsPageType() { return RESULTSPAGE_RACE; }
+    virtual int  GetOnlineGameModeType() { return ONLINETYPE_RACE; }
     char  m_pad64[0x74 - 0x64];
 };
 
@@ -165,7 +167,7 @@ public:
     virtual void Update();                                 // 0x289D0 (the mode's state machine)
     virtual void OnWorldPrepared();                        // 0x29140 (slot 27)
     virtual int  GetHUDType();                                 // 0x297E0 (returns 9)
-    virtual int  GetRacePositionType();                              // 0x297F0 (returns 5)
+    virtual int  GetRacePositionType();                              // 0x297F0: TAGSTYLE_PURSUER
     virtual int  GetTitleType();                              // 0x000156A0: 17 (gameobj)
     virtual void OnNetworkCarDeath(CRacer *racer);                    // 0x28FD0
     virtual void OnRaceCarFinished(CRacer *racer, int reason);         // 0x29780 (ret 8)
@@ -176,12 +178,12 @@ public:
     virtual void OnPostCrashReset(CCarEntity *car);                  // 0x29080 (ret 4)
     virtual void OnPlayerCarDeath(CRacer *racer);                    // 0x28F10 (ret 4)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // 0x296C0 (ret 8)
-    virtual int  GetResultsPageType() { return 3; }                    // folded into 0x17740, 0x29800, 0x271E0
+    virtual int  GetResultsPageType() { return RESULTSPAGE_ROAD_RAGE; }  // folded into 0x17740, 0x29800, 0x271E0
     virtual bool CarsBecomeFragileAfterBeingSlammed() { return true; }
-    virtual int  GetOnlineGameModeType() { return 2; }
+    virtual int  GetOnlineGameModeType() { return ONLINETYPE_ROAD_RAGE; }
     virtual bool IsRoadRage() { return true; }
 
-    float m_carHealth[6];                                      // +0x64 (100.0 at start)
+    float m_carHealth[6];                                      // +0x64 set to 100 at the start, no reader found: a car's health is CRaceProgress::carHealth
     int   m_numPursuersPlaced;                                         // +0x7C
     int   m_numRunnersPlaced;                                         // +0x80
 };
@@ -217,7 +219,7 @@ public:
     virtual int  GetHUDType();                                 // 0x00015640: 15 (gameobj)
     virtual int  GetTitleType();                              // 0x000156D0: 19 (gameobj)
     virtual int  GetNumRoundsPlayed();                                 // 0x000156E0: m_numRoundsPlayed (gameobj)
-    virtual int  GetOnlineGameModeType() { return 4; }                    // folded into 0x1F30D0, 0x29800
+    virtual int  GetOnlineGameModeType() { return ONLINETYPE_CRASH_COMPETITIVE; }  // folded into 0x1F30D0, 0x29800
     virtual bool IsCrashBattle() { return true; }
 };
 
@@ -239,8 +241,8 @@ public:
     virtual bool Prepare();                                 // 0x28450
     virtual void Update();                                 // 0x284E0 (the mode's state machine)
     virtual void OnIntroFinished();                              // 0x287A0
-    virtual int  GetTitleType() { return 18; }                // folded into 0x156B0, 0x297F0, 0x29800
-    virtual int  GetOnlineGameModeType() { return 5; }
+    virtual int  GetTitleType() { return EVENTTITLE_ONLINE_TEAM_CRUSH; }  // folded into 0x156B0, 0x297F0, 0x29800
+    virtual int  GetOnlineGameModeType() { return ONLINETYPE_CRASH_COOPERATIVE; }
     virtual bool IsCooperative() { return true; }
     virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId);           // 0x28840
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);       // 0x28850
@@ -292,7 +294,7 @@ public:
     virtual int  GetNumRoundsPlayed();                                 // 0x00015710: m_numRoundsPlayed (gameobj)
     // 0x2BCB0 (slot 17): the line above the results: what is being waited for, or whose replay runs.
     virtual const unsigned short *GetResultsPageString();
-    virtual int  GetOnlineGameModeType() { return 3; }                    // folded into 0x17740, 0x29800
+    virtual int  GetOnlineGameModeType() { return ONLINETYPE_CRASH_TURNS; }  // folded into 0x17740, 0x29800
     virtual bool IsTurnBased() { return true; }
 
     // +0x60: CModeCRun's m_state holds the lock taken in the status table here

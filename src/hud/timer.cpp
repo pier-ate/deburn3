@@ -36,8 +36,8 @@ const float krTimerTextHeight = krHudIconHeight;                        // 0x005
 inline float UnplacedConstants118(float r) { return r * krHudPanelGap; }
 
 // FUNCTION: 0x0005a3f0
-// Makes the sprites: label, bar and time. The bar's u and v must stay written through the pointer, v first.
-
+// Makes the sprites, to the left of the anchor (top right): label, bar and time. The bar's u and v must stay written through
+// the pointer, v first.
 bool CB3HUDTimer::Init(int player, int anchor, int flags, bool hideAtEnd)
 {
     CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);
@@ -53,15 +53,15 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool hideAtEnd)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, krHudTextTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, 27.0f, 1.0f, g_textBank->strings[TEXT_TIME], 9, FLT_MAX);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, 27.0f, 1.0f, g_textBank->strings[TEXT_TIME], FETEXT_OUTLINE | FETEXT_ONE_COLOUR, FLT_MAX);
 
     CHudSprite *label = m_sprites[LABEL];
     CVec2 size(krHudPanelWidth, 27.0f);
     CVec2 right(label->size.x + label->pos.x + 30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
-    float *uv = &bar->u;                // u, v
+    float *uv = &bar->u;                // u, v: a left end 38 pixels wide in its own shape, none at the right (DrawSplitBar)
     uv[1] = 0.0f;
-    // must stay: 38 (0x399654) is divided first, then multiplied by 27/174 (0x3B2094)
+    // must stay: 38 (0x399654) is divided first, then multiplied by the bar's height / width, 27/174 (0x3B2094)
     uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 174.0f);
     bar->Place(right, pivot, size, g_hudManager.barColour, DrawSplitBar);
     Refresh();
@@ -117,8 +117,10 @@ void CB3HUDTimer::Refresh()
 
     CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
     CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, krHudPanelHeight);
-    m_sprites[TIME]->SetText(&pos, &pivot, &colour, &colour2, 56.0f, 1.25f, m_text, 0x61, FLT_MAX);
+    m_sprites[TIME]->SetText(&pos, &pivot, &colour, &colour2, 56.0f, 1.25f, m_text,
+                             FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
 
+    // Bit 0 hides the pool. The game takes the other bits from the view's first pool, not from the timer's own: surely a slip.
     if ((m_hideAtEnd && t < 2.0f) || m_progress->timeLimit < 0.0f)
         ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags | 1;
     else

@@ -42,7 +42,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool
                            bool compact)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->layoutMode == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;
@@ -66,7 +66,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool
         // Must stay a block, with CFeSprite::SetText called directly and not through CHudSprite.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, krHudTextTop - 22.0f);
-        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
+        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], FETEXT_OUTLINE | FETEXT_ONE_COLOUR, FLT_MAX);
     }
 
     float width;
@@ -76,6 +76,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool
         width = krPositionBarWidth;
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, krHudPanelGap);
+    // A right end in its own shape and none at the left, where the bar touches the edge of the screen (DrawSplitBar).
     float texScale = 19.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float *uv = &bar->u;
     uv[0] = 0.0f;
@@ -104,7 +105,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool
         *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, 1, FLT_MAX);
+    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, FETEXT_OUTLINE, FLT_MAX);
     return true;
 }
 
@@ -138,7 +139,8 @@ done:
     Refresh();
 }
 
-// Must stay a wrapper: a direct call from Refresh changes how FindSound 0x1C9E50 takes its arguments.
+// The tick that warns the player in the last place (in spite of the name). Must stay a wrapper: a direct call from Refresh
+// changes how FindSound 0x1C9E50 takes its arguments.
 static __forceinline void LeadFlashTick()
 {
     g_sfx.PlayTimerTick(0.9f);
@@ -197,7 +199,7 @@ void CB3HUDPos::Refresh()
         pivot.y = g_graphicsManager.m_font->baseline;
         height = krHudIconHeight;
     }
-    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, krHudScaleB, m_posText, 0x41, FLT_MAX);
+    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, krHudScaleB, m_posText, FETEXT_OUTLINE | FETEXT_KEEP_OFFSET, FLT_MAX);
 
     CVec2 *ps = &m_sprites[POSITION]->pos;
     *ps = m_sprites[POSITION]->pos -m_sprites[POSITION]->size * scale * 0.5f;

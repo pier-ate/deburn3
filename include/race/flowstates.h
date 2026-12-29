@@ -52,7 +52,7 @@ public:
     static void Begin(CB3PlayerCameraManager *flow);   // 0x168B80 (flow=EAX)
 };
 
-// Remembers which state comes next and goes there when notified with 0x17 (src/race/waitcamerastate.cpp).
+// Remembers which state comes next and goes there when the world is loaded (src/race/waitcamerastate.cpp).
 class CB3PlayerCameraStateInactive : public CState
 {
 public:

@@ -97,6 +97,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
 }
 
 // FUNCTION: 0x00054610
+// 1 when the message's last stage has begun: from then on the next one may take its place.
 int CB3HUDPrimaryMessageHandler::IsDone()
 {
     if (duration <= time)
@@ -109,7 +110,7 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHPAVCB3HUDScore@@@Z
 bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *scoreWidget)
 {
-    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);     // two pools (the second one for the icon's texts), 3 sprites, no text
+    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);     // two pools: the icon's, and in front of it that of the title and the points
     if (m_owner->layoutMode == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
     AdjustScalingForSplitScreen();
@@ -145,7 +146,7 @@ void CB3HUDPrimaryMessage::Refresh()
     const SAwardRow *row = FindAward();
     if (!row)
         return;
-    CVec2 pos;                          // the pivot, then the screen position, then its share of the root sprite
+    CVec2 pos;                          // the share of the safe area, then the place on the screen, then in the scale of the root sprite
     bool centred;
     bool special = manager->letterbox;
     int state = manager->players[m_player].state;
@@ -172,11 +173,11 @@ void CB3HUDPrimaryMessage::Refresh()
     // The message's place in the view.
     if (!centred) {                     // must stay a test of its own: it decides the order of the arms
         if (row->kind == AWARDKIND_TAKEDOWN || row->kind == AWARDKIND_CRASHED) {
-            pos = manager->players[m_player].GetAlignPos(1);
+            pos = manager->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
             pos.x += 64.0f;
             pos.y -= 4.0f;
         } else {
-            pos = manager->players[m_player].GetAlignPos(1);
+            pos = manager->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
             pos.x += 48.0f;
             pos.y -= 4.0f;
             atLeftEdge = true;
@@ -184,7 +185,7 @@ void CB3HUDPrimaryMessage::Refresh()
     } else {
         if (m_owner->layoutMode == 2) {
             if (row->kind == AWARDKIND_CRASHED) {
-                pos = m_owner->players[m_player].GetAlignPos(1);
+                pos = m_owner->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
                 pos.x += 64.0f;
                 pos.y -= 4.0f;
                 centred = false;
@@ -285,6 +286,7 @@ void CB3HUDPrimaryMessage::Tick(float dt)
 #pragma inline_depth()
 
 // FUNCTION: 0x00054bf0 ?FindAward@CB3HUDPrimaryMessage@@QAEPBUSAwardRow@@XZ
+// The table row of the award that is posted and not yet shown, 0 if there is none. Searched from the end of the table.
 const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 {
     CRaceProgress *p = m_progress;
@@ -303,13 +305,15 @@ const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 }
 
 // FUNCTION: 0x00054c30 ?UpdateTransition@CB3HUDPrimaryMessage@@UAEXM_NHH@Z
-void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b)
+// The message does not slide or fade with the HUD: at the end of a transition it is taken away.
+void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     if (t == 1.0f && m_icon.titleSprite)
         m_icon.Free();
 }
 
 // FUNCTION: 0x00054c60 ?StartTransition@CB3HUDPrimaryMessage@@UAEX_NHH@Z
+// When the HUD changes its state the message goes on to its last stage at once. A crash starts Tick's half second.
 void CB3HUDPrimaryMessage::StartTransition(bool on, int state, int prevState)
 {
     if (m_icon.titleSprite && m_icon.duration > m_icon.time)

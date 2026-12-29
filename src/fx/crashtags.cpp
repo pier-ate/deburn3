@@ -1,4 +1,5 @@
-// The amounts of money that appear over the cars hit in a crash (CB3CrashScore): the last eight cars, drawn from far to near.
+// The amounts of money that appear over the wrecks while the camera flies along them at the end of a crash event (CB3CrashScore): the
+// last eight cars it has come to, drawn from far to near.
 #include "core/inobject.h"
 #include "fx/crashtags.h"
 #include "game/b3game.h"
@@ -41,7 +42,8 @@ static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
 #define BreakerPoolCap(p) (g_raceState.racerPool[p].progress.finalScore.crashDamage)
 
 // FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVCB3CrashScore@@PAD@Z
-// A car has been hit: puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
+// The camera has come to a wreck (FlowScanEntries in race/crashcamera.cpp; nothing is hit any more, whatever the name says):
+// puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
 // by their m_shares in the two-player crash game), up to each player's limit. The limits must stay locals.
 void BreakerAddHit(CB3CrashScore *state, char *car)
 {

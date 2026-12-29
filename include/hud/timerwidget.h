@@ -23,10 +23,9 @@ public:
     wchar_t        m_text[8];           // 0x36
 };
 
-// 0x0005A920 (hud/titletext.cpp). Copies `src` into `dst` (at most `size` characters) with codes for
-// the letter size: "\4" before the first letter of a word, digits, '!' and '?', and "\3" before the
-// rest; with `lastWord` only the last word gets these, the words before it the smaller \2 and \1.
-// Text that already holds codes is copied unchanged.
+// 0x0005A920 (hud/titletext.cpp). Copies `src` into `dst` (at most `size` characters) with codes for the letter size, a
+// backslash and a digit: 4 before the first letter of a word, digits, '!' and '?', and 3 before the rest; with `lastWord`
+// only the last word gets these, the words before it the smaller 2 and 1. Text that already holds codes is copied unchanged.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);
 
 #endif

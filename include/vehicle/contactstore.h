@@ -1,4 +1,4 @@
-// The shared contact list every car's m_contacts (+0x200) starts with: the head and, behind it, the room for 96 triangles (0x40
+// The shared contact list that the m_contacts of every body (cars, loose parts, props) points to: the head and, behind it, the room for 96 triangles (0x40
 // bytes each: three corners and the plane's normal, as CMatrix) and their surface ids (g_contactStoreTris, g_contactStoreIds).
 // Must stay one object with constructed vectors, which places it among the start-up objects at 0x5A3AA0.
 #ifndef VEHICLE_CONTACTSTORE_H
@@ -6,8 +6,8 @@
 
 #include "core/vec4.h"
 
-// The triangles of the track that a car touches or is about to touch. One list serves all cars, so it only holds good while one car
-// is being moved.
+// The triangles of the track, ramps and walls near the body that is being moved. One list serves all bodies, so it only holds good
+// while one of them is being moved.
 struct CContactStore
 {
     int   m_count;                          // +0x0000 number of contacts

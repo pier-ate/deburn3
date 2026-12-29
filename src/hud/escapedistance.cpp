@@ -39,6 +39,7 @@ inline float UnplacedConstants103(float r) { return r * krDistanceUnitOffset; }
 
 
 // FUNCTION: 0x00050200 ?Init@CB3HUDEscapeDistance@@QAEXXZ
+// Makes the sprites, to the left of the anchor (top right): the title, its bar, and below them the number and its unit.
 void CB3HUDEscapeDistance::Init()
 {
     m_active = true;
@@ -55,12 +56,12 @@ void CB3HUDEscapeDistance::Init()
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 labelPos(0.0f, krHudTextTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_BLUE_TEAM_GOAL], 9, FLT_MAX);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_BLUE_TEAM_GOAL], FETEXT_OUTLINE | FETEXT_ONE_COLOUR, FLT_MAX);
     CVec2 barSize(krDistanceBarWidth, krHudPanelGap);
     CVec2 barPos(30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
     float *uv = &bar->u;
-    uv[1] = 0.0f;
+    uv[1] = 0.0f;                       // a left end 38 pixels wide in its own shape, none at the right (DrawSplitBar)
     uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / krDistanceBarWidth);
     bar->Place(barPos, pivot, barSize, g_hudManager.barColour, DrawSplitBar);
     Refresh();
@@ -128,7 +129,7 @@ void CB3HUDEscapeDistance::Refresh()
 
     int unit;
     if (g_language == 0 || g_language == 1) {
-        distance *= 0.000621371204f;
+        distance *= 0.000621371204f;            // metres to miles
         unit = TEXT_UNIT_MILES;
     } else {
         distance *= 0.001f;
@@ -153,7 +154,8 @@ void CB3HUDEscapeDistance::Refresh()
     {
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(x, y);
-        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krDistanceTextHeight, 1.0f, m_text, 0x61, FLT_MAX);
+        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krDistanceTextHeight, 1.0f, m_text,
+                                   FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
     }
     {
         CHudSprite *number = m_sprites[NUMBER];
@@ -163,6 +165,6 @@ void CB3HUDEscapeDistance::Refresh()
         colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(nw + nx + krDistanceUnitGap, y);
-        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krUnitLabelHeight, 1.0f, text, 1, FLT_MAX);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krUnitLabelHeight, 1.0f, text, FETEXT_OUTLINE, FLT_MAX);
     }
 }

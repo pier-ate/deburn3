@@ -12,7 +12,7 @@
 struct SAwardRow
 {
     unsigned char award;                // +0
-    unsigned char kind;                 // +1 while the picture has black bars only 3, 4, 0xA, 0xB and 0xC are shown
+    unsigned char kind;                 // +1 AWARDKIND_
     unsigned char textLow;
     unsigned char textHigh;
 };
@@ -55,7 +55,7 @@ struct CStrikePipCtx
     int          count;                 // +0x08
     bool         struckOut;                  // +0x0C (StrikePipDrawFar: draw the finishing icon)
 };
-// The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail. With `flag` it is struck out.
+// The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail.
 struct CStrikePip
 {
     CVec2        pos;                   // +0x00
@@ -68,9 +68,8 @@ struct CStrikePip
     char         pad2d[0x3C - 0x2D];
     HudDrawFn    draw;                  // +0x3C
 
-    // 0x00054CB0 (this=EAX, count=ECX, origin=ESI, the others on the stack, ret 8): a 72 x 72 white square
-    // centred on `origin`; the callback depends on count > 0.
-    void Setup(const CVec2 *origin, int count, int a, bool flag);
+    // 0x00054CB0 (this=EAX, numIcons=ECX, origin=ESI, the others on the stack, ret 8): 72 x 72 pixels, centred on `origin`.
+    void Setup(const CVec2 *origin, int numIcons, int iconTexture, bool crossedOut);
 };
 
 // One award message on the screen: title, icon and points. It plays through three timed stages (in, stay, out), calling the
@@ -78,8 +77,8 @@ struct CStrikePip
 struct CB3HUDPrimaryMessageHandler
 {
     CFeTexDict *dict;                   // +0x00
-    int         layerA;                 // +0x04
-    int         layerB;                 // +0x08
+    int         layerA;                 // +0x04 the pool of the title and the points
+    int         layerB;                 // +0x08 the pool of the icon, drawn before them
     void       *titleSprite;                   // +0x0C the title's sprite
     void       *iconSprite;                   // +0x10 the icon's sprite (a CStrikePip; layerB), 0 for an award without one
     void       *pointsSprite;                   // +0x14 the points' sprite
@@ -89,11 +88,11 @@ struct CB3HUDPrimaryMessageHandler
     CVec2       center;                 // +0x28 the icon's centre
     CVec2       extent;                 // +0x30 the icon's full size
     int         score;                  // +0x38 (0 = none)
-    char        pad03C[0x13C - 0x3C];
+    char        pad03C[0x13C - 0x3C];   // the title with its letter size codes (wchar_t[0x80])
     wchar_t     text[8];                // +0x13C the score digits (CreateScoreObject)
-    int         state;                  // +0x14C 0..2 stages, 3 = done
-    float       time;                   // +0x150
-    float       duration;               // +0x154
+    int         state;                  // +0x14C AWARDSTAGE_
+    float       time;                   // +0x150 seconds since the start
+    float       duration;               // +0x154 the time at which the last stage begins
     bool      (*stage[3])(CB3HUDPrimaryMessageHandler *);   // +0x158
 
     // Used by CB3HUDPrimaryMessage::Init 0x54630. Must stay a function: written out there, the stores
@@ -106,7 +105,7 @@ struct CB3HUDPrimaryMessageHandler
         stage[0] = 0;
         stage[1] = 0;
         stage[2] = 0;
-        state = 3;
+        state = 3;                      // AWARDSTAGE_DONE
         dict = d;
         layerA = a;
         layerB = b;
@@ -168,7 +167,7 @@ class CB3HUDPrimaryMessage : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);                                          // 0x00054B20
-    virtual void UpdateTransition(float t, bool fadeIn, int a, int b);               // 0x00054C30
+    virtual void UpdateTransition(float t, bool fadeIn, int state, int prevState);   // 0x00054C30
     virtual void StartTransition(bool on, int state, int prevState);                  // 0x00054C60
 
     void                Tick(float dt);             // 0x00054B50 (this=EAX, dt on the stack, ret 4)
@@ -176,13 +175,13 @@ public:
     void                Refresh();                  // 0x00054700 (this=EDI)
     bool                Init(int player, int anchor, int flags, class CB3HUDScore *scoreWidget);   // 0x00054630 (this=ESI, player=EDX, anchor=ECX, flags=EAX, scoreWidget on the stack, ret 4)
 
-    int            m_player;            // +0x20
+    int            m_player;            // +0x20 the same number as CB3HUDComponent::m_player, which it hides
     CRaceProgress   *m_progress;        // +0x24
     class CB3HUDScore *m_scoreWidget;   // +0x28 the player's score counter, or 0
     int            m_2c;                // +0x2C no reader found
     int            m_30;                // +0x30 (-1 until the first award) no reader found
-    float          m_timer;             // +0x34
-    int            m_award;             // +0x38 the award message last posted
+    float          m_timer;             // +0x34 seconds left in a crash until Tick posts its message
+    int            m_award;             // +0x38 the crash message that Tick has posted for this crash, 0 for none
     char           m_pad3C[0x40 - 0x3C];
     CB3HUDPrimaryMessageHandler    m_icon;              // +0x40
 };

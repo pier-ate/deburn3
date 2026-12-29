@@ -3,9 +3,13 @@
 // Every widget (position, lap, speed, boost, ...) is a static object, set up by an Init() called from the HUD
 // manager (src/hud/hudmanager.cpp) and then driven through three virtuals (tables 0x3AB2FC-0x3AB3C8):
 //   Update(float dt)                              each frame (the base's 0x249B0 does nothing)
-//   UpdateTransition(float t, bool in, int, int)  sliding or fading in and out (0x4E1B0, used by almost all)
-//   StartTransition(bool, int, int)                         empty (0x4E2F0)
-// Many field names are guesses.
+//   UpdateTransition(t, fadeIn, state, prevState) sliding or fading in and out (0x4E1B0, used by almost all)
+//   StartTransition(on, state, prevState)         when a transition begins (the base's 0x4E2F0 does nothing)
+//
+// Places and sizes are in the pixels of a 640 x 480 screen. A widget's sprites hang from its root node, which stands at one
+// of nine points (EHudAnchor) of the player's safe area: 30 pixels from the sides of the screen, 22 from its top and bottom.
+// So x = -30 at the left and x = 30 at the right are the edges of the screen, and y = 14 is 36 below its top.
+// The names of the members are ours; a comment says where the use is not known.
 #ifndef HUD_HUDWIDGET_H
 #define HUD_HUDWIDGET_H
 
@@ -42,7 +46,32 @@ enum EHudState
     HUDSTATE_NONE      = 6                  // CB3HUD::pending: no change waits
 };
 
-// The colours of a SetPromptText text (its colourStyle).
+// CB3HUDComponent::m_flags: the states in which the widget is on the screen, the bits of g_hudStateMasks, and how it comes.
+enum EHudFlags
+{
+    HUDSHOW_DRIVING   = 1,
+    HUDSHOW_CRASH     = 2,
+    HUDSHOW_TAKEDOWN  = 4,
+    HUDSHOW_RACE_OVER = 8,
+    HUDFLAG_NO_SLIDE  = 0x10                // it only fades (CB3HUDComponent::UpdateTransition)
+};
+
+// CB3HUDComponent::m_anchor: the point of the safe area at which the widget's root stands (g_hudAnchors), and the side from
+// which it slides in (g_hudSlideDirs).
+enum EHudAnchor
+{
+    HUDANCHOR_TOP          = 0,
+    HUDANCHOR_TOP_LEFT     = 1,
+    HUDANCHOR_LEFT         = 2,
+    HUDANCHOR_BOTTOM_LEFT  = 3,
+    HUDANCHOR_BOTTOM       = 4,
+    HUDANCHOR_BOTTOM_RIGHT = 5,
+    HUDANCHOR_RIGHT        = 6,
+    HUDANCHOR_TOP_RIGHT    = 7,
+    HUDANCHOR_SCREEN       = 8              // the corner of the screen itself, without margins; does not slide
+};
+
+// The colours of a SetPromptText text (its `style`).
 enum EPromptStyle
 {
     PROMPTSTYLE_PLAIN  = 0,                 // the sprite's colour
@@ -130,13 +159,12 @@ struct CSpriteLayer
     }
 };
 
-// A view's sprite pool record (CHudView::pools, 16 bytes); bit 0 of the first word hides the
-// pool's sprites.
+// A view's sprite pool record (CHudView::pools, 16 bytes), the same as CFeHeapLayer (frontend/feheap.h).
 struct CHudPoolRec
 {
-    unsigned int flags;                 // 0x00
-    int          pad04[2];
-    int          layer;                 // 0x0C (CB3HUD::rootFrame, set by AdjustScalingForSplitScreen)
+    unsigned int flags;                 // 0x00 how the pool is drawn: 1 hidden, 8 textures without a filter (cg1/render2d/spriteview.cpp has all)
+    int          pad04[2];              // the pool's sprites
+    int          layer;                 // 0x0C the node to whose rectangle the sprites are clipped (CB3HUD::rootFrame), 0 = none
 };
 
 // A player's HUD sprite pools (the cg1 2D library's sprite view, render/eatrax.h), at
@@ -168,9 +196,9 @@ struct CHudView
 struct CB3HUD
 {
     float         fade;         // 0x00 seconds left of a state change (SetState queues meanwhile)
-    int           state;        // 0x04 HUD state (indexes g_hudStateMasks): 0 nothing, 1 driving, 2 crash, 3 takedown, 4 race over, 5 all
+    int           state;        // 0x04 HUDSTATE_ (indexes g_hudStateMasks)
     int           prevState;    // 0x08
-    int           pending;      // 0x0C queued state (6 = none)
+    int           pending;      // 0x0C queued state, HUDSTATE_NONE for none
     int           player;       // 0x10
     CHudView      view;         // 0x14
     int           viewNumPools; // 0x44 (the view's pool count, CSpriteView +0x30)
@@ -179,7 +207,7 @@ struct CB3HUD
     int           nPools;       // 0x58 pool, sprite and text counts of the registered widgets
     int           nSprites;     // 0x5C
     int           nTexts;       // 0x60
-    int           rootFrame;         // 0x64 copied into every pool record's +0xC (0x4E360)
+    int           rootFrame;         // 0x64 with two players a node (CGt2dFrame *) as large as the player's half of the screen, else 0
     class CB3HUDComponent *widgets;  // 0x68 registered widgets (CB3HUDComponent::m_next)
     char          pad6C[0x70 - 0x6C];
 
@@ -241,12 +269,12 @@ class CB3HUDComponent
 {
 public:
     virtual void Update(float dt) {}
-    virtual void UpdateTransition(float t, bool fadeIn, int a, int b);     // 0x0004E1B0
+    virtual void UpdateTransition(float t, bool fadeIn, int state, int prevState);     // 0x0004E1B0
     virtual void StartTransition(bool on, int state, int prevState);                    // 0x0004E2F0 (empty)
 
     bool Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags);   // 0x0004E100
     void SetVisible(bool show);         // 0x0004E300 (this=EDI, ret 4): shows or hides the pools
-    void AdjustScalingForSplitScreen();               // 0x0004E360 (this=EAX)
+    void AdjustScalingForSplitScreen();               // 0x0004E360 (this=EAX): scales nothing; clips the pools to the player's half
     void Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts);          // 0x00053DE0
 
     CB3HUDManager        *m_owner;       // 0x04
@@ -259,7 +287,11 @@ public:
     char         m_player;      // 0x1C
 };
 
-void DrawSplitBar(CHudSprite *spr, void *ctx);                    // 0x00048430
+// 0x00048430 (render/hudbar.cpp). The dark bar behind a text. The sprite's u and v are the shares of its width that the left
+// and the right end of the texture take; 0 = no such end, for a bar that touches the edge of the screen. The ends are 38 and
+// 19 pixels wide in a texture 32 high, of which the bar takes (g_hudGridBottom - g_hudGridTop); the widgets work out u and v
+// so that the ends keep their shape.
+void DrawSplitBar(CHudSprite *spr, void *ctx);
 void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud/aftertouchicon)
 
 // Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same
@@ -328,7 +360,7 @@ extern const int g_hudStateMasks[];     // 0x00388F78 widget flag mask shown in 
 extern int g_hudMaxTexts;               // 0x004A1D38 largest per-view counts (CB3HUDComponent::Register)
 extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
-extern float g_hudGridBottom;            // 0x0054F374
+extern float g_hudGridBottom;            // 0x0054F374 where the bar of DrawSplitBar ends and begins in its texture, 0..1
 extern float g_hudGridTop;             // 0x0054F394
 // The HUD palette (0x54FA00..0x54FA5F) is CB3HUDManager's colour members (g_hudManager.barColour ...).
 

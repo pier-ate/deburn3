@@ -44,7 +44,7 @@ inline float UnplacedConstants46(float r) { return r * krStartCountdown; }
 struct CFrontEndRequest;
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
+static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;      // CB3LoadingState (frontend/menustates.h)
 
 // The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
 // crash does not count as Continue.
@@ -72,7 +72,8 @@ void CModeCRun::Construct()
 }
 
 // FUNCTION: 0x00027d50
-// The mode starts: clears the per-race flags, enters state 1 and tells player flow 0 (0xF).
+// The mode starts: clears what belongs to one round (the total score and the number of rounds stay), and the camera shows the event's
+// introduction. The first state is the one that loads the track.
 bool CB3OnlineCompCrashLogic::Prepare()
 {
     m_clearUpRequested = false;

@@ -73,8 +73,8 @@ void FillCrashScore(CRaceProgress *p);      // 0x198390
 
 #define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
-// The racer `r` is done for the local player: tell the mode, remember its position/car, mark its
-// progress as finished and, outside replays, copy the score to finalScore.
+// Ends the race of the racer `r` for `reason` (CRacer::Retire written out): tells the mode, remembers where the car was, marks the
+// progress as finished and, outside replays, copies the score to finalScore. The parts for crash events never run in a road rage.
 static __forceinline void FinishLocalRacer(CRacer *r, int reason)
 {
     g_session->mode->OnRaceCarFinished(r, reason);
@@ -104,18 +104,18 @@ static __forceinline void FinishLocalRacer(CRacer *r, int reason)
 }
 
 // FUNCTION: 0x00024400 ?UpdatePlayingState@CB3Offline2PRoadRageLogic@@UAEXXZ
-// Slot 67: the rules of 0x3A99A8, then: when a player's car is wrecked, the other player has won. When a player has
-// made the number of takedowns at 0x463C60, that player has won and the other has lost.
+// Slot 67: the rivals as in the road rage for one player, then: when a player's car is wrecked, the other player has won. When a
+// player has made g_takedownTarget takedowns, that player has won and the other has lost, unless both got there in this frame.
 // `takedowns` must stay an array like the other three.
 void CB3Offline2PRoadRageLogic::UpdatePlayingState()
 {
     bool anyReached = false;
-    bool anyAbsent = false;
-    int missing = 0;
+    bool anyWrecked = false;
+    int numWrecked = 0;
     CB3OfflineRoadRageLogic::UpdatePlayingState();
     CRacer *racers[2];
     bool reached[2];
-    bool absent[2];
+    bool wrecked[2];
     int takedowns[2];
     int i;
     for (i = 0; i < 2; i++) {
@@ -125,15 +125,15 @@ void CB3Offline2PRoadRageLogic::UpdatePlayingState()
         reached[i] = takedowns[i] >= g_takedownTarget;
         if (reached[i])
             anyReached = true;
-        absent[i] = r->progress.livesLeft == 0;
-        if (absent[i]) {
-            anyAbsent = true;
-            missing++;
+        wrecked[i] = r->progress.livesLeft == 0;
+        if (wrecked[i]) {
+            anyWrecked = true;
+            numWrecked++;
         }
     }
-    if (anyAbsent) {
+    if (anyWrecked) {
         for (i = 0; i < 2; i++) {
-            if (!absent[i] && racers[i]->progress.finishReason == FINISH_NONE && missing == g_raceState.numLocal - 1)
+            if (!wrecked[i] && racers[i]->progress.finishReason == FINISH_NONE && numWrecked == g_raceState.numLocal - 1)
                 FinishLocalRacer(racers[i], FINISH_WON);
         }
     } else if (anyReached) {

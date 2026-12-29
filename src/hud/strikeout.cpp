@@ -78,13 +78,13 @@ const float krFadeOutBackTime    = 0.4f;                                // 0.65 
 const float krFadeOutTime        = 1.0f;
 const float krFadeOutEnd         = 0.0f;
 
-// How one kind of award message looks (0x3895E8; StrikeIconStart's `mode` is the index).
+// How one kind of award message looks (0x3895E8; StrikeIconStart's `mode`, EAwardLook, is the index).
 struct StrikeAwardDef
 {
     int          colourStyle;                     // +0x00 the title's colours (PROMPTSTYLE_)
     int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in; also the title's PROMPTTYPE_
-    int          type;                  // +0x08 the icon (g_hudIconTextures; 0x11 = none); 2 = bursts out
-    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) bit0 stands at the left edge, bit1/2 where the icon is, bit3 stays longer
+    int          type;                  // +0x08 the icon (g_hudIconTextures; 0x11 = none); a message with the star, 2, bursts at the end
+    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) 1 stands at the left edge, 6 where the icon is (StrikeIconStart), 8 stays longer
 };
 extern const StrikeAwardDef g_strikeAwardDefs[17] = {      // 0x003895E8
     { 1, 1, 0, 0 }, { 4, 2, 1, 2 }, { 1, 1, 2, 6 }, { 1, 1, 4, 0 }, { 2, 1, 5, 0 }, { 3, 1, 6, 0 }, { 1, 1, 3, 13 },
@@ -111,15 +111,15 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx);
 void StrikePipDrawFar(CHudSprite *spr, void *vctx);
 
 // FUNCTION: 0x00054cb0 ?Setup@CStrikePip@@QAEXPBUCVec2@@HH_N@Z
-// Sets up the award's icon, 72 x 72 around `origin`: n icons in a row, or with n = 0 one icon with a trail. b: struck out.
-void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
+// Sets up the award's icon, 72 x 72 around `origin`: numIcons icons in a row, or with 0 one icon with a trail.
+void CStrikePip::Setup(const CVec2 *origin, int numIcons, int iconTexture, bool crossedOut)
 {
     CVec2 box(krPipSize, krPipSize);
-    texture = (CTexture *)a;
+    texture = (CTexture *)iconTexture;
     time = 0.0f;
-    count = n;
-    struckOut = b;
-    HudDrawFn fn = n > 0 ? StrikePipDrawNear : StrikePipDrawFar;
+    count = numIcons;
+    struckOut = crossedOut;
+    HudDrawFn fn = numIcons > 0 ? StrikePipDrawNear : StrikePipDrawFar;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -335,67 +335,67 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     wchar_t *title = (wchar_t *)&icon->pad03C;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
     const StrikeAwardDef *def = &g_strikeAwardDefs[mode];
-    int pipLayer = (def->type == 0x11) ? 0 : g_hudIconTextures[def->type];
-    CVec2 scale;
-    float off;
-    {   // the title. The block must stay: the game uses the stack place of `p` again below
+    int iconTexture = (def->type == 0x11) ? 0 : g_hudIconTextures[def->type];
+    CVec2 iconPlace;                        // the icon's centre from the title's, in sizes of the title,
+    float iconShift;                        // and to the right of that, pixels
+    {   // the title. The block must stay: the game uses the stack place of `pivot` again below
     float maxWidth;
-    CVec2 p;
+    CVec2 pivot;
     if (atLeftEdge) {
-        p.x = 0.0f;
-        p.y = 0.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
         maxWidth = 272.0f;
     } else if ((def->flags & 1) && !centred) {
-        p.x = 0.0f;
-        p.y = 0.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
         maxWidth = 272.0f;
     } else {
-        p.x = 0.5f;
-        p.y = 0.0f;
+        pivot.x = 0.5f;
+        pivot.y = 0.0f;
         maxWidth = (g_hudManager.layoutMode == 2 && g_graphicsManager.m_splitSideBySide) ? 256.0f : 512.0f;
     }
     switch (def->flags & 6) {           // where the icon stands: 0 before the title, 2 behind it, 4 lower left, 6 on its first letter
     case 0:
-        scale.x = -0.5f;
-        scale.y = 0.0f;
-        off = -18.0f;
+        iconPlace.x = -0.5f;
+        iconPlace.y = 0.0f;
+        iconShift = -18.0f;
         break;
     case 2:
-        scale.x = 0.5f;
-        scale.y = 0.0f;
-        off = 18.0f;
+        iconPlace.x = 0.5f;
+        iconPlace.y = 0.0f;
+        iconShift = 18.0f;
         break;
     case 4:
-        scale.x = -0.6f;
-        scale.y = 0.25f;
-        off = 0.0f;
+        iconPlace.x = -0.6f;
+        iconPlace.y = 0.25f;
+        iconShift = 0.0f;
         break;
     case 6:
-        scale.x = -0.5f;
-        scale.y = 0.0f;
-        off = 18.0f;
+        iconPlace.x = -0.5f;
+        iconPlace.y = 0.0f;
+        iconShift = 18.0f;
         break;
     }
     CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
     icon->titleSprite = spr;
-    spr->SetPromptText(g_graphicsManager.m_font, pos, &p, &colour, def->colourStyle, 2, def->stages, krTitleTextHeight, title, 0, maxWidth);
+    spr->SetPromptText(g_graphicsManager.m_font, pos, &pivot, &colour, def->colourStyle, 2, def->stages, krTitleTextHeight, title, 0, maxWidth);
     }
-    CHudSprite *t0 = (CHudSprite *)icon->titleSprite;
-    icon->width = t0->size.x;
-    icon->height = t0->size.y;
-    icon->base = t0->pos + *(CVec2 *)&icon->width * 0.5f;
+    CHudSprite *titleSpr = (CHudSprite *)icon->titleSprite;
+    icon->width = titleSpr->size.x;
+    icon->height = titleSpr->size.y;
+    icon->base = titleSpr->pos + *(CVec2 *)&icon->width * 0.5f;    // width and height as one vector, here and below
     // The icon beside it.
-    if (pipLayer) {
-        CVec2 o = *(CVec2 *)&icon->width * scale;
-        CVec2 org = o + icon->base;
-        org.x = org.x + off;
+    if (iconTexture) {
+        CVec2 offset = *(CVec2 *)&icon->width * iconPlace;
+        CVec2 centre = offset + icon->base;
+        centre.x = centre.x + iconShift;
         CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->layerB);
         icon->iconSprite = pip;
-        pip->Setup(&org, extra, pipLayer, struckOut);
-        CHudSprite *t2 = (CHudSprite *)icon->iconSprite;
-        icon->extent = t2->size;
-        CVec2 h2 = icon->extent * 0.5f;
-        icon->center = t2->pos + h2;
+        pip->Setup(&centre, extra, iconTexture, struckOut);
+        CHudSprite *iconSpr = (CHudSprite *)icon->iconSprite;
+        icon->extent = iconSpr->size;
+        CVec2 half = icon->extent * 0.5f;
+        icon->center = iconSpr->pos + half;
     }
     // How it comes, stays and goes.
     switch (def->stages) {              // 0 not at all, 1 spins in, 2 slides in
@@ -458,6 +458,7 @@ void CB3HUDPrimaryMessageHandler::Advance(float dt)
 }
 
 // FUNCTION: 0x000561a0 ?Free@CB3HUDPrimaryMessageHandler@@QAEXXZ
+// Ends the message at once and gives its sprites back.
 void CB3HUDPrimaryMessageHandler::Free()
 {
     if (titleSprite) {
@@ -472,7 +473,7 @@ void CB3HUDPrimaryMessageHandler::Free()
         dict->Free(layerB, iconSprite);
         iconSprite = 0;
     }
-    state = 3;
+    state = AWARDSTAGE_DONE;
 }
 
 // FUNCTION: 0x00056200 ?CreateScoreObject@CB3HUDPrimaryMessageHandler@@QAEXH@Z
@@ -524,13 +525,13 @@ bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
     static const float kSpinAngleY = 59.6902618f;       // 19 pi (0x3B20E4)
     static const float kSpinScoreEnd = 0.75f;
     float t = icon->time;
-    float rise = 0.0f;
+    float angle = 0.0f;                     // the title turns back by 216 degrees in the first quarter of a second
     if (t < krSpinRiseTime) {
-        rise = krSpinAngle * kSpinRiseRate;
-        rise *= krSpinRiseTime - t;
+        angle = krSpinAngle * kSpinRiseRate;
+        angle *= krSpinRiseTime - t;
     }
     CStrikeSprite *front = (CStrikeSprite *)icon->titleSprite;
-    front->progress = rise;
+    front->progress = angle;
     float fade = kSpinFull;
     if (t < krSpinFadeTime)
         fade = t * kSpinFadeRate;
@@ -765,13 +766,14 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
 }
 
 // FUNCTION: 0x00056cf0
-// Last stage of an award that slid in: the title fades out over a second, the icon from 0.25 to 0.65 s.
+// Last stage of an award that slid in: the title dissolves within a second (it changes to the draw callback for that), the icon
+// fades out from 0.25 to 0.65 s.
 bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
 {
     CStrikeSprite *spr = (CStrikeSprite *)icon->titleSprite;
     float t = icon->time - icon->duration;
-    if (spr->type != 3) {
-        spr->type = 3;
+    if (spr->type != PROMPTTYPE_DISSOLVING) {
+        spr->type = PROMPTTYPE_DISSOLVING;
         spr->progress = 1.0f;
         __m128 keep = _mm_load_ps(&spr->colour.x);      // a self-copy of the colour: only an explicit load/store
         _mm_store_ps(&spr->colour.x, keep);             // keeps its place after the stores above

@@ -40,7 +40,7 @@ inline float UnplacedConstants107(float r) { return r * krHudIconHeight + r * kr
 bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->layoutMode == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;
@@ -60,7 +60,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, krHudTextTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_LAP], 9, FLT_MAX);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_LAP], FETEXT_OUTLINE | FETEXT_ONE_COLOUR, FLT_MAX);
     Refresh();
 
     float width;
@@ -76,6 +76,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, krHudPanelGap);
+    // A left end in its own shape and none at the right, where the bar touches the edge of the screen (DrawSplitBar).
     float texScale = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
     float *uv = &bar->u;
     uv[1] = 0.0f;
@@ -87,6 +88,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 }
 
 // FUNCTION: 0x00051910
+// Starts the pulse in a new lap: the number is a quarter larger for a tenth of a second and shrinks back.
 void CB3HUDLapTimer::Update(float dt)
 {
     CRaceProgress *progress = m_progress;
@@ -101,29 +103,31 @@ void CB3HUDLapTimer::Update(float dt)
 }
 
 // FUNCTION: 0x00051970
+// Lays out "/<laps>" and to its left the lap, counted from 1: before the start line it shows the first, after the finish
+// the last one.
 void CB3HUDLapTimer::Refresh()
 {
     CVec2 pivot, pos;
-    unsigned char align;
+    unsigned char textFlags;
     if (m_compact) {
         pos.x = 0.0f;
         pos.y = m_sprites[LABEL]->pos.y;
         pivot.x = 1.0f;
         pivot.y = 0.0f;
-        align = 0x61;
+        textFlags = FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET;
     } else {
         pos.x = m_sprites[LABEL]->pos.x;
         pos.y = krHudPanelHeight;
         pivot.x = 0.0f;
         pivot.y = g_graphicsManager.m_font->baseline;
-        align = 0x21;
+        textFlags = FETEXT_OUTLINE | FETEXT_NARROW;
     }
 
     m_shownLaps = m_progress->numLaps;
     m_totalText[1] = (wchar_t)(m_shownLaps + '0');
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, align, FLT_MAX);
+        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, textFlags, FLT_MAX);
     }
 
     float height;
@@ -141,7 +145,7 @@ void CB3HUDLapTimer::Refresh()
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, height, krHudScaleB, m_currentText, align, FLT_MAX);
+        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, height, krHudScaleB, m_currentText, textFlags, FLT_MAX);
     }
 
     float s = m_pulse * 2.5f;

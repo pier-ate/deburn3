@@ -44,8 +44,8 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 
 // Members of CB3Game (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
+#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
+#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
 #include "game/locks.h"
 #include "camera/cameratuning.h"
 #include "audio/musicstream.h"  // g_memoryManager.mode
@@ -59,7 +59,8 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
 // FUNCTION: 0x00166f80
-// Starts the track: positions it at the key for the current progress.
+// Starts the track at the last key that the race (or the clock) has already passed; one that is not `active` starts at its first key
+// and counts the frame time from there. CAMTRACK_AFTERMATH has no keys: it shows the aftermath camera at its fixed place.
 void CFlowCamera::Start()
 {
     CFlowCameraTrack *self = (CFlowCameraTrack *)this;
@@ -93,7 +94,9 @@ void CFlowCamera::Start()
 }
 
 // FUNCTION: 0x00167040
-// Steps the track: advances the time and enters the next key once it is reached.
+// Steps the track: advances the time and enters the next key once it is reached. The bits of a key's flags are explained at CCamKey:
+// a key without a move type (0xF0) is a cut, so the next one is switched to; from the others Advance glides there. On a track that is
+// `active` a key may also stop the world or let it run again.
 void CFlowCamera::Update()
 {
     CFlowCameraTrack *track = (CFlowCameraTrack *)this;

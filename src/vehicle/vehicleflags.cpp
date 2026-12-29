@@ -16,7 +16,8 @@ bool SVehicleFlags::IsOutsideStream()
     return m_streamSection == -1;
 }
 
-// The version of the cars: also true if the wheels found no ground.
+// The version of the cars: also true before the car's wheels have been collided with the world. That test seems never to matter:
+// the constructor sets the flag already, and nothing found clears it.
 // FUNCTION: 0x001a98d0
 int SVehicleFlags::IsCarOutsideStream()
 {

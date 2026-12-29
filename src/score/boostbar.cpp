@@ -158,7 +158,7 @@ void CBoostBar::Update(CRacer *racer)
 
 // FUNCTION: 0x0017a530
 // Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not in
-// crash events. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
+// crash events. The score's handlers, the game modes and the AI call it.
 void CBoostBar::Add(float amount)
 {
     if (g_game.IsCrashMode())

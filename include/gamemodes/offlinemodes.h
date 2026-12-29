@@ -28,6 +28,8 @@ struct SModeSlot
     void Update();                  // 0x00027AD0 (this=ESI; once per frame)
 };
 
+// The slow motion: g_raceClock.m_newRate, the frames of the game that make one tick of the race's clock (cg1/raceclock.h). 1 is the
+// normal speed, 5 a fifth of it.
 #define g_timeScaleMode IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
 struct CB3CrashActionDirector;                           // vehicle/crashprops.h
 #define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, CB3CrashActionDirector *)  // 0x0064ACE8
@@ -73,8 +75,8 @@ void __stdcall OnRaceFinished(const void *request);
 #define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared when a crash event starts)
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisY;  // 0x0040ADF0 (0,1,0,0)
-extern int   g_roadRageMedalTakedowns[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
-extern float g_lapMedalPercent[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
+extern int   g_roadRageMedalTakedowns[3];                // 0x003C84B4 for bronze, silver, gold (2/4/6; 0x25AB0 overwrites them with the event's targets, truncated)
+extern float g_lapMedalPercent[3];               // 0x003C84A8 lap times in seconds, no percentages (100/80/70; 0x24A40 overwrites them with the event's)
 struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0): returns the slot car.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
@@ -115,7 +117,7 @@ public:
     virtual bool CanRestart() { return true; }      // folded into 0x29800
 
     char  m_pad44;
-    bool  m_secondHitPossible;                         // +0x45
+    bool  m_secondHitPossible;                         // +0x45 the message TAKE HIM DOWN! can still come: two racers, no slam given (0x27500)
     bool  m_slamCount;                         // +0x46 a number: how often the player has been slammed (0x27500)
     char  m_pad47;
     float m_48;                         // +0x48 no reader found
@@ -181,9 +183,9 @@ public:
     virtual bool CanAdjustCameras();                                 // 0x000155F0: m_state == 3 (gameobj)
     virtual bool IsCrashIntroPlaying();                                 // 0x00015610: m_state is 1 or 4 (gameobj)
     virtual int  GetHUDType();                                 // 0x000269C0: 10 (also 0x3A9650)
-    virtual void GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out);   // 0x26BB0 (slot 57, ret 0xC; also 0x3A93E8/0x3A9650/0x3A9C40)
+    virtual void GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out);   // 0x26BB0 (slot 57 of all five, ret 0xC)
 
-    virtual void Update();                                 // 0x00026050 (slot 2; shared with 0x3A93E8/0x3A9650/0x3A9C40)
+    virtual void Update();                                 // 0x00026050 (slot 2 of all five crash modes)
 
     float m_slowMotionStart;                                         // +0x44
     float m_finishTime;                                         // +0x48
@@ -277,8 +279,7 @@ public:
     virtual int  GetOfflineGameModeType() { return 3; }
     virtual bool IsRoadRage() { return true; }
     void OnCarWrecked(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack)
-    // 0x25500 (slot 67): every remote (AI) racer that is not out gets released/refilled on a timer
-    // against the local racer it is racing (m_nextResetTime).
+    // 0x25500 (slot 67), per frame: puts new, wrecked and lost rivals on the road near the player.
     virtual void UpdatePlayingState();
 
     bool  m_playerCanBeWrecked;                                         // +0x4C

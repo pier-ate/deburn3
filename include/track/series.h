@@ -1,5 +1,6 @@
-// CB3ChampionshipChallenge: a series of races with points for the places, probably a Grand Prix. It decides what follows each race
-// (one instance, g_game.series, vtable 0x003A962C); also its list of stages. src/track/gamedata.cpp.
+// CB3ChampionshipChallenge: the task of every World Tour event. A Grand Prix is a series of races with points for the places; any
+// other event has one stage. It decides what follows each race (one instance, g_game.series, vtable 0x003A962C); also the list of
+// stages. src/track/gamedata.cpp.
 #ifndef TRACK_SERIES_H
 #define TRACK_SERIES_H
 
@@ -61,17 +62,17 @@ public:
     void Abort() { ((CRaceTaskBase *)this)->CRaceTaskBase::OnChallengeRestart(); }   // the base's slot 6, this=ECX
     void Score();                       // 0x0002D6C0 (this on the stack, ret 4)
 
-    int          m_type;                  // +0x04
-    CSeriesInfo *m_info;                // +0x08
-    int          m_event;                  // +0x0C
-    int          m_stage;               // +0x10
-    int          m_points[kSeriesRacers];       // +0x14
+    int          m_type;                  // +0x04 CHALLENGETYPE_SERIES (gamemodes/task.h)
+    CSeriesInfo *m_info;                // +0x08 the event picked on the map
+    int          m_event;                  // +0x0C the stage at the start: a CSeriesStage *, one of g_seriesTable
+    int          m_stage;               // +0x10 the stage being played, from 0; -1 = none
+    int          m_points[kSeriesRacers];       // +0x14 by racer index
     int          m_lastPoints[kSeriesRacers];   // +0x2C
     char         m_order[kSeriesRacers];        // +0x44 racer index by position
     char         m_lastOrder[kSeriesRacers];    // +0x4A
-    int          m_totalPoints;                  // +0x50
-    int          m_totalTakedowns;                  // +0x54
-    bool         m_started;             // +0x58
+    int          m_totalPoints;                  // +0x50 the player's burnout points in all stages (added up in frontend/loadscreen.cpp)
+    int          m_totalTakedowns;                  // +0x54 the same for the takedowns
+    bool         m_started;             // +0x58 Prepare has run since the start of the event
 };
 
 // The front-end flow's "loading" state.

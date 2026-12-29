@@ -1,4 +1,5 @@
-// A player's camera state (vtable 0x3AA0DC, race/playerflow.h) that watches the player's own racer.
+// A player's camera state (vtable 0x3AA0DC, race/playerflow.h) that watches the player's own racer: the end of an event, when the
+// player has finished (the game modes send CAMEVENT_OUTRO).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,16 +25,16 @@
 #include "race/playerflow.h"
 #include "core/conv.h"
 
-static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
-static const CgsID kCameraStateIntro      = 0xBA38E6DCF8C737FFui64;
-static const CgsID kCameraStateInGame      = 0xBA38E6DCA6D42A7Fui64;
-static const CgsID kCameraStateReplay      = 0xBA38E82B9CC11F7Fui64;
-static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
+static const CgsID kCameraStateInactive = CAMSTATE_INACTIVE;
+static const CgsID kCameraStateIntro      = CAMSTATE_INTRO;
+static const CgsID kCameraStateInGame      = CAMSTATE_IN_GAME;
+static const CgsID kCameraStateReplay      = CAMSTATE_REPLAY;
+static const CgsID kCameraStateEditor      = CAMSTATE_EDITOR;
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateOutro
 
 // FUNCTION: 0x00168bf0
-// Watches the flow's own racer from a place ahead on the road (sub-state 8, m_trackSideMode 1), and maps the NOTIFY codes to states
+// Watches the player's own racer from a place ahead on the road (m_trackSideMode 1), and goes to the state that an event asks for
 // (the order of the inner cases must stay; jump table 0x168CC0).
 void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
 {

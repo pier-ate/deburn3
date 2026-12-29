@@ -71,13 +71,13 @@
 // Defined in the header; DrawMarkers (eventmarkers.cpp) expands it.
 HEADER_INLINE(int CEventMarkers::NumSplitMarkers() const)
 
-// The three amounts in the reverse of their order in the event file.
+// The money for each medal; the event file holds them with gold first.
 // FUNCTION: 0x0018c280
-void CEventMarkers::GetMedalLimits(int *a, int *b, int *c) const
+void CEventMarkers::GetMedalLimits(int *bronze, int *silver, int *gold) const
 {
-    *a = (int)m_header->m_medalLimits[2];
-    *b = (int)m_header->m_medalLimits[1];
-    *c = (int)m_header->m_medalLimits[0];
+    *bronze = (int)m_header->m_medalLimits[2];
+    *silver = (int)m_header->m_medalLimits[1];
+    *gold = (int)m_header->m_medalLimits[0];
 }
 
 // FUNCTION: 0x0018c2c0

@@ -19,8 +19,11 @@
 
 #include "camera/cameratuning.h"        // g_cameraEditorMode
 
-// Installed by 0x15900 at owner+0x218.
 #include "race/flowstates.h"
+
+// Keeps the camera on its track of keys. It answers no camera event, so only the release of the cameras (playerflow.cpp) leads out of
+// it, and m_prevId has no reader: both were for the developers' camera editor, of which only this and a few members are left
+// (camera/cameratuning.h). Nothing found sends CAMEVENT_EDITOR, which enters the state, or sets g_cameraEditorMode to 2 or 3.
 
 // FUNCTION: 0x00168260
 void CB3PlayerCameraStateEditor::OnMessage(int msg, int context, int a, int b)

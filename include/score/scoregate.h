@@ -1,5 +1,5 @@
-// Score gates: positions the scoring code checks a racer's movement against (score.cpp
-// handlers 0x194490/0x194550/0x1945A0, through the per-racer score object's +0x290/+0x294/+0x2E4).
+// Score gates: the places on the track that a racer has to pass, in order, for a lap to count: the start line, the gates between
+// and the one that ends the lap (CheckNextGate, CheckLapGate in score/score.cpp).
 #ifndef SCORE_SCOREGATE_H
 #define SCORE_SCOREGATE_H
 
@@ -12,7 +12,7 @@ struct CScoreGate
     CVec4 dir;                          // +0x10 the way a racer goes through: it must end up on the side this points to
 };
 
-// 8-byte entries (arrays indexed `lea eax,[eax+edi*8]` in 0x1945A0).
+// How a racer's progress (CRaceProgress::gates) names a gate.
 struct CScoreGateRef
 {
     const CScoreGate *gate;             // +0x00

@@ -1,4 +1,6 @@
-// The camera mounted on the racer's car (behind it, on the bumper, ...): it turns with the car, with a delay in yaw and pitch.
+// The camera behind the player's car in normal driving (CAMVIEW_BEHIND): it turns with the car, with a delay in yaw and pitch. The
+// "mount" is its place in the car's tuning ("Camera/Follow/": by default 6.8 m behind a point 2 m ahead of the car's middle). The
+// views from the bumper and backwards are another class (carviewcamera.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,8 +58,8 @@ const float krMountFramesPerSecond = 60.0f;
 inline float UnplacedConstants440(float r) { return r * krMountFovWide + r * krMountFovNormal + r * krMountFramesPerSecond; }
 
 // FUNCTION: 0x0015e060 ?Prepare@CB3BehaviourRaceCarFollow@@
-// Mounts the camera on the racer's car: it takes the car's yaw (m_yaw) and pitch (m_pitch) but not its roll, and is tilted up
-// or down by the mount's own angle.
+// Puts the camera behind the car at once, without the delay: it takes the car's yaw (m_yaw) and pitch (m_pitch) but not its roll,
+// and is tilted up or down by the mount's own angle.
 bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 {
     m_turnYaw = true;

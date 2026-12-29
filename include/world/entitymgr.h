@@ -19,7 +19,7 @@ struct SVehicleFlags
     char m_streamSection;
     char pad217[0x1352 - 0x217];
     char m_wheelsCollided;
-    int  IsCarOutsideStream();              // 0x1A98D0 (the cars' classes: also true if the wheels found no ground)
+    int  IsCarOutsideStream();              // 0x1A98D0 (the cars' classes: also true before the wheels were first collided)
     bool IsOutsideStream();                 // 0x1A98C0 (the loose parts and props, vtables 0x3B1108 and 0x3B1120)
     SVehicleFlags *EmptyConstructor();       // 0x1A9C40 (returns this; a virtual, class unknown)
 };

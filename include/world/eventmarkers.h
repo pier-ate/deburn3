@@ -246,7 +246,7 @@ struct CEventMarkers
     // Draws the markers for one local player. 0x0018BF70 (vehicle/eventmarkers; this=ESI, player on the stack, ret 4).
     void DrawMarkers(int player);
     // The money for the three medals of a crash event.
-    void GetMedalLimits(int *a, int *b, int *c) const;
+    void GetMedalLimits(int *bronze, int *silver, int *gold) const;
 };
 typedef char CheckSize_CEventMarkers[sizeof(CEventMarkers) == 0x590 ? 1 : -1];
 

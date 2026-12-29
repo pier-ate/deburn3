@@ -81,7 +81,8 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
 // light blue. The timer (ctx +0) runs down from 0.6 s for a new message: for the first 0.1 s it slides in from the
-// right, 1.5 times its size and white, then it shrinks to its size and turns light blue.
+// right, 1.5 times its size and white, then it shrinks to its size and turns light blue. A crash that is a rival's takedown
+// has no line.
 void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
 {
     CPopupBarCtx *ctx = (CPopupBarCtx *)ctxp;
@@ -251,6 +252,8 @@ void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
 }
 
 // FUNCTION: 0x0004edc0 ?Init@CB3HUDCrashCombo@@QAE_NHHH@Z
+// Makes the line of text and the panel behind it, both as wide as the screen and just above the lower black bar of
+// hud/letterbox.cpp.
 bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();

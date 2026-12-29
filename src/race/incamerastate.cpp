@@ -34,8 +34,8 @@ void Flow_PickSubState(CB3PlayerCameraManager *flow)
 
 extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (its head is a timer)
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
+#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
+#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
 extern float g_soundPitchScale;                 // 0x003EBFD0
 #define g_takeTimeLeft IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
@@ -76,7 +76,7 @@ static __forceinline void StartTimer(CFlowTimer *t, int to, int curve, int from,
 // A picture of a signature takedown is taken: a jolt of the camera, the flash over the screen and its sound.
 static __forceinline void TakePicture(CB3PlayerCameraManager *flow)
 {
-    ShakeOf(flow)->Start(1, 1);
+    ShakeOf(flow)->Start(SHAKE_PICTURE, SHAKECLOCK_REAL);
     StartScreenFlash(&g_effectsManager.m_flash);
     PlayFlash();
 }
@@ -88,8 +88,7 @@ static __forceinline int CurrentView(CB3PlayerCameraManager *flow)
     return flow->TestFlag(CAMVIEW_BUMPER) ? CAMVIEW_BUMPER : CAMVIEW_LOOK_BACK;
 }
 
-// Glides to the car taken down, whose slot `b` points to (setupMode 2 circles round it, 1 stands behind it);
-// two expanded copies in the game.
+// Glides to the car taken down, whose slot `b` points to; setupMode is an EChaseSetup. Two expanded copies in the game.
 static __forceinline void GlideToTakedown(CB3PlayerCameraStateInGame *self, CB3PlayerCameraManager *flow, int b, int setupMode)
 {
     if (flow->TestFlag(CAMVIEW_SHAKE))
@@ -129,7 +128,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
                 TakePicture(flow);
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
-                ChaseCameraOf(flow)->Setup(m_slot, 0);
+                ChaseCameraOf(flow)->Setup(m_slot, CHASE_FROM_SIDE);
                 flow->SetActiveBehaviour(CAMVIEW_TAKEDOWN);
                 TakePicture(flow);
             }
@@ -164,7 +163,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         m_lookBack = true;
         return;
         case CAMEVENT_SHOW_TAKEDOWN:
-            GlideToTakedown(this, flow, b, 2);
+            GlideToTakedown(this, flow, b, CHASE_CIRCLE);
             return;
         case CAMEVENT_END_TAKEDOWN:
             StartTimer(&flow->m_timer, flow->m_viewState, BLENDCURVE_VERY_SMOOTH, CAMVIEW_TAKEDOWN, 0.5f, BLENDCLOCK_REAL);
@@ -174,7 +173,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             }
             return;
         case CAMEVENT_SHOW_SIGNATURE:
-            GlideToTakedown(this, flow, b, 1);
+            GlideToTakedown(this, flow, b, CHASE_FROM_BEHIND);
             m_phase = PHASE_SIGNATURE;      // only this copy has the two pictures (game 0x168526)
             m_step = 0;
             m_time = 0.0f;
@@ -182,7 +181,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         case CAMEVENT_BOOST:
             if (flow->TestFlag(CAMVIEW_BEHIND) || flow->TestFlag(CAMVIEW_BUMPER)) {
                 CRacer *racer = g_raceState.racers[flow->m_racer];
-                ShakeOf(flow)->Start(3, 0);
+                ShakeOf(flow)->Start(SHAKE_BOOST, SHAKECLOCK_GAME);
                 float f = racer->progress.boostBar.m_carried - 1.0f;
                 ShakeOf(flow)->m_strength = 1.0f - f * f;
             }

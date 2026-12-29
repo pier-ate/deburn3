@@ -1,4 +1,4 @@
-// A player's camera state during the rolling start of a race (vtable 0x3A94F4, race/playerflow.h). Names are placeholders.
+// A player's camera state during the rolling start of a race (vtable 0x3A94F4, race/playerflow.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,7 +41,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
     switch (msg)
     {
     case STATEMSG_INIT:
-        flow->m_startShots[0].m_point = 12;
+        flow->m_startShots[0].m_point = 12;     // one past the 12 sets of places, until BeginRollingStart chooses one
         m_restartDelay = -1.0f;
         return;
     case STATEMSG_ENTER:
@@ -144,8 +144,8 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
 }
 
 // FUNCTION: 0x00169390
-// Enters the state: seeds a random generator from the performance counter, picks a random place on the car (0-11) for the
-// three start cameras (the same for all three), and starts the blend from the first to the second.
+// Enters the state: seeds a random generator from the performance counter, picks one of the 12 sets of places
+// round the car (g_camEyePts, camera/carviewcamera.cpp; each of the three start cameras has its own place in the set), and starts the blend from the first to the second.
 void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self)
 {
     __declspec(align(8)) LARGE_INTEGER now;

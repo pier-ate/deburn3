@@ -24,12 +24,13 @@
 #include "race/playerflow.h"
 #include "core/conv.h"
 
-static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
+static const CgsID kCameraStateInactive = CAMSTATE_INACTIVE;
 
 #include "race/flowstates.h"     // CB3PlayerCameraStatePlayer
 
 // FUNCTION: 0x00168cf0
-// Plays the camera request passed in b, then returns to the default state on 0x0E.
+// Plays the camera track passed in b (a CFlowCamera) until CAMEVENT_INACTIVE ends it. No caller that enters this state
+// (CAMSTATE_PLAYER) is known. An update has a = 0, so falling through to the notify's test does nothing.
 void CB3PlayerCameraStatePlayer::OnMessage(int msg, int context, int a, int b)
 {
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
@@ -42,7 +43,7 @@ void CB3PlayerCameraStatePlayer::OnMessage(int msg, int context, int a, int b)
         flow->m_camera.Update();
         // fall through
     case STATEMSG_NOTIFY:
-        if (a == 0x0E)
+        if (a == CAMEVENT_INACTIVE)
             flow->SetState(kCameraStateInactive, b);
         break;
     }

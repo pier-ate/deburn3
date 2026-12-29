@@ -63,8 +63,9 @@
 void FillCrashScore(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?Update@CB3OfflineLapEliminatorLogic@@UAEXXZ
-// Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numActiveRacers counts all that still
-// race), that racer has won, and the score is copied to finalScore. Then the shared 0x26D30.
+// Slot 2: an AI racer that is out is taken off the road once its crash is over; when only one racer is left (numActiveRacers
+// counts all that still race), that racer has won, and the score is copied to finalScore. Then the shared 0x26D30.
+// The end of the race is CRacer::Retire written out; its parts for the crash events never run here.
 void CB3OfflineLapEliminatorLogic::Update()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -119,6 +120,7 @@ void CB3OfflineLapEliminatorLogic::Update()
 }
 
 // FUNCTION: 0x00024df0
+// One lap for each racer but the winner.
 void CB3OfflineLapEliminatorLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
@@ -156,6 +158,7 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
 }
 
 // FUNCTION: 0x00024ee0
+// Every car goes back on the road after a crash, except the player's once they are out.
 bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 {
     if (g_playerCar->m_racerIndex == racerIndex && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
@@ -165,32 +168,32 @@ bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
-// Puts a racer out of the race: it gets the next number, retires, and its car crashes, thrown into the air. The players who
-// still race see which place is out ("6th PLACE ELIMINATED!" and so on, four messages in a row).
-void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
+// Puts a racer out of the race: it gets the next number, retires, and its car blows up, sent spinning by a kick from below. The
+// players who still race see which place is out ("6th PLACE ELIMINATED!" to "3rd", the four messages from AWARD_6TH_ELIMINATED).
+void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *racer)
 {
-    finisher->progress.eliminationOrder = (short)++m_numEliminated;
-    finisher->Retire(FINISH_OUT);
-    bool wasZero = finisher->progress.livesLeft == 0;
-    finisher->progress.livesLeft = 0;
+    racer->progress.eliminationOrder = (short)++m_numEliminated;
+    racer->Retire(FINISH_OUT);
+    bool wasZero = racer->progress.livesLeft == 0;
+    racer->progress.livesLeft = 0;
     if (wasZero != true) {
         if (wasZero)
             g_raceState.numActiveRacers++;
         else
             g_raceState.numActiveRacers--;
     }
-    int slot = finisher->progress.slot;
+    int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
-    if (!finisher->progress.crashing) {
+    if (!racer->progress.crashing) {
         StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
         car->FireAirRamWithDirection(RAM_REAR | RAM_RIGHT, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
-        ((CCarEntity *)car)->m_damage->pending |= 0x18;
+        ((CCarEntity *)car)->m_damage->pending |= DAMAGEFX_EXPLOSION | DAMAGEFX_BURNT;
     }
-    if (finisher->progress.kind == RACERKIND_PLAYER)
+    if (racer->progress.kind == RACERKIND_PLAYER)
         g_trafficSpawnStopped = 1;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
-        if (other && other->progress.active && other != finisher) {
+        if (other && other->progress.active && other != racer) {
             int place = 5 - g_raceState.numActiveRacers;
             if (place >= 0 && place < 4)
                 other->progress.combo.Post(AWARD_6TH_ELIMINATED + place, 0, -1, false);

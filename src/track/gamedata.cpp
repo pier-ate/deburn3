@@ -1,5 +1,6 @@
-// What comes after a race: CB3ChampionshipChallenge (vtable 0x003A962C, at g_game+0x2E070) runs a cup, a list of stages with points for each racer
-// and a running order, and points the game at the next track's Gamedata.bgd; CB3SingleChallenge goes back to the front end.
+// What comes after a race: CB3ChampionshipChallenge (vtable 0x003A962C, at g_game+0x2E070) runs a World Tour event, in a Grand Prix a
+// list of stages with points for each racer and a running order, and points the game at the next track's Gamedata.bgd;
+// CB3SingleChallenge goes back to the front end.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +46,7 @@ void SeriesFinish()
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
-// Restarts the race that was just run (state 7 of the game, game/b3game.h).
+// Restarts the race that was just run.
 // FUNCTION: 0x0002d300
 void SeriesRestart()
 {
@@ -74,7 +75,7 @@ void CB3ChampionshipChallenge::Update()
 // FUNCTION: 0x0002d380
 void CB3ChampionshipChallenge::Construct()
 {
-    m_type = 1;
+    m_type = 1;                         // CHALLENGETYPE_SERIES
     m_started = false;
     m_info = 0;
     m_event = 0;
@@ -84,6 +85,7 @@ void CB3ChampionshipChallenge::Construct()
 }
 
 // FUNCTION: 0x0002d3a0
+// No points for anybody, and the order in which the racers stand in the race.
 void CB3ChampionshipChallenge::ResetStandings()
 {
     for (int i = 0; i < kSeriesRacers; i++) {
@@ -95,6 +97,8 @@ void CB3ChampionshipChallenge::ResetStandings()
 }
 
 // FUNCTION: 0x0002d400
+// Runs before each stage. Before the first one it clears the standings; only the first time it takes the event that the player
+// has picked on the map from the event request.
 bool CB3ChampionshipChallenge::Prepare()
 {
     if (m_stage <= 0) {
@@ -168,11 +172,11 @@ void CB3ChampionshipChallenge::OnChallengeRestart()
 }
 
 // FUNCTION: 0x0002d560
-// After a stage: retire the racers still running, then score it.
+// After a race of a Grand Prix: retire the racers still running, then score it. The other events have no standings.
 void CB3ChampionshipChallenge::OnChallengeFinishDriving()
 {
     switch (m_info->kind) {
-    case 2:
+    case 2:                             // CHALLENGEKIND_SERIES, for points
         for (int i = 0; i < g_raceState.numRacers; i++) {
             if (g_raceState.racers[i]->progress.finishReason == FINISH_NONE)
                 g_raceState.racers[i]->Retire(FINISH_OUT);
@@ -183,17 +187,17 @@ void CB3ChampionshipChallenge::OnChallengeFinishDriving()
 }
 
 // FUNCTION: 0x0002d5b0
-// Starts loading the given stage of the series: fills the link setup with the stage's track and event,
-// builds the track's gamedata path and switches the menu flow and game to the loading state.
+// Starts loading the given stage of the series: puts the stage's track and event into the race set-up, builds the path of the
+// track's gamedata file and switches the menu flow and the game to the loading state.
 void CB3ChampionshipChallenge::LoadStage(int stage)
 {
-    SRaceSetupData *linkSetup = &g_game.current->setup;
+    SRaceSetupData *setup = &g_game.current->setup;
     m_stage = stage;
     CSeriesStage *stageInfo = &m_info->stages[stage];
-    linkSetup->track = stageInfo->track;
-    linkSetup->event = stageInfo->event;
-    g_game.trackList.GetTrackPath(linkSetup->trackPath, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
-    strcat(linkSetup->trackPath, g_gameDataFile);
+    setup->track = stageInfo->track;
+    setup->event = stageInfo->event;
+    g_game.trackList.GetTrackPath(setup->trackPath, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
+    strcat(setup->trackPath, g_gameDataFile);
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = GAMESTATE_NEXT_TRACK;
     g_replayRunning = false;
@@ -201,7 +205,8 @@ void CB3ChampionshipChallenge::LoadStage(int stage)
 
 // FUNCTION: 0x0002d6c0 ?Score@CB3ChampionshipChallenge@@QAEXXZ
 // Adds the stage's points, then re-sorts the running order (bubble sort, most points first;
-// ties keep human racers ahead). The pointer `p` and the locals of the sort must stay.
+// ties put the human racer ahead). Two human racers with the same points would be swapped for ever; a Grand Prix has only one.
+// The pointer `p` and the locals of the sort must stay.
 void CB3ChampionshipChallenge::Score()
 {
     int n = g_raceState.numRacers;
@@ -240,7 +245,7 @@ void CB3ChampionshipChallenge::Score()
 // FUNCTION: 0x0002d780
 void CB3SingleChallenge::Construct()
 {
-    m_type = 0;
+    m_type = 0;                         // CHALLENGETYPE_SINGLE
 }
 
 void CB3SingleChallenge::Release()

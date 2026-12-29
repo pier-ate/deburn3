@@ -48,7 +48,7 @@ void CMessageWidget::Update(float dt)
                     m_sprite = view->AllocSprite(pool, m_root);
                     CVec2 pos(0.0f, 0.0f);
                     CVec2 pivot = g_hudAnchors[m_anchor];
-                    (*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, 0, krMessageTextHeight, m_text, 0, FLT_MAX);
+                    (*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, PROMPTTYPE_STILL, krMessageTextHeight, m_text, 0, FLT_MAX);
                     return;
                 }
                 m_timer += g_timeStep;

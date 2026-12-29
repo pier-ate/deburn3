@@ -110,12 +110,12 @@ void CB3OfflineRoadRageLogic::Update()
     UpdateSlots();
     switch (m_state) {
     case RACEMODE_RUN: {
-        // The music of the race; a song of the menus or of the DJ makes room for it.
+        // The music of the race, as in CModeRaceSlots::Update: a song of the menus makes room for it, the DJ may finish.
         int prevMusicMode = g_musicPlayer.m_mode;
         bool canRestartMusic = true;
         bool restarted = false;
         bool canStopMusic = true;
-        g_musicSongFlags |= 4;
+        g_musicSongFlags |= SONGF_IN_RACE;
         g_musicPlayer.m_fade = g_eventMusicFadeScale;
         g_musicOn = true;
         if (prevMusicMode != MUSICMODE_RACE) {
@@ -235,9 +235,10 @@ void CB3OfflineRoadRageLogic::Update()
 }
 
 // FUNCTION: 0x00025500 ?UpdatePlayingState@CB3OfflineRoadRageLogic@@UAEXXZ
-// Slot 67, per frame, the rivals (AI racers) that are not out: a rival that has fallen too far behind or got too far ahead of
-// its target player is put 30 track points in front of or behind that player with a whole car and some speed (at most every 4
-// seconds); one that has not started yet is put in front of the player once its staggered start time passes.
+// Slot 67, per frame, the rivals (AI racers): a rival that has fallen too far behind or got too far ahead of its target player is
+// put 30 track points in front of or behind that player with a whole car and some speed (at most every 4 seconds). One that is
+// not on the road is put in front of the player once its staggered start time has passed. That is how the event begins, and
+// how a wrecked rival comes back: when its crash is over CB3AICar::UpdateDead takes it off the road, and here it returns whole.
 void CB3OfflineRoadRageLogic::UpdatePlayingState()
 {
     for (int i = 0; i < g_raceState.numAIDrivers; i++) {
@@ -245,22 +246,22 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
         CCarEntity **pcar = &racer->progress.car;
         if (!racer->progress.crashing) {
             CRacer *target = g_raceState.numLocal == 0 ? 0 : &g_raceState.racerPool[(*pcar)->m_comparedPlayer];
-            if (!g_raceState.pointToPoint || target->progress.slice < g_raceState.numSplits - 0x1E) {
+            if (!g_raceState.pointToPoint || target->progress.slice < g_raceState.numSplits - 30) {
                 if (racer->progress.active) {
                     if (m_nextResetTime[racer->progress.slot] < g_worldTime) {
                         // On the road: too far behind goes in front of the player, too far ahead goes behind.
                         float gap = racer->progress.gaps[target->progress.slot];
-                        if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == 3 && gap > krGapBehindWarning) {
-                            if (!g_raceState.pointToPoint || target->progress.slice + 0x1E < g_raceState.numSplits - 0x19) {
-                                ResetCarInSlice(target->progress.slice + 0x1E, target->progress.car->m_matrix, racer);
+                        if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == PLAYERPLACE_BEHIND && gap > krGapBehindWarning) {
+                            if (!g_raceState.pointToPoint || target->progress.slice + 30 < g_raceState.numSplits - 25) {
+                                ResetCarInSlice(target->progress.slice + 30,target->progress.car->m_matrix, racer);
                                 ResetCarDamage(racer);
                                 static float s0 = StaticIdentity(13.4112f);     // 30 mph, so that the player catches up
                                 ((CVehicle *) *pcar)->SetForwardSpeed(s0);
                                 m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                             }
-                        } else if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == 2 && gap < -krGapAheadWarning) {
-                            if (!g_raceState.pointToPoint || target->progress.slice - 0x1E > 0) {
-                                ResetCarInSlice(target->progress.slice - 0x1E, target->progress.car->m_matrix, racer);
+                        } else if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == PLAYERPLACE_AHEAD && gap < -krGapAheadWarning) {
+                            if (!g_raceState.pointToPoint || target->progress.slice - 30 > 0) {
+                                ResetCarInSlice(target->progress.slice - 30,target->progress.car->m_matrix, racer);
                                 ResetCarDamage(racer);
                                 static float s1 = StaticIdentity(44.704f);      // 100 mph, to catch up with the player
                                 ((CVehicle *) *pcar)->SetForwardSpeed(s1);
@@ -269,7 +270,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                         }
                     }
                 } else {
-                    // Not on the road yet: one more rival every 5 seconds (with two players, two more).
+                    // Not on the road: at the start one more rival every 5 seconds (with two players, two more).
                     bool startTimePassed;
                     if (g_raceState.numLocal == 1)
                         startTimePassed = g_worldTime > i * 5.0f;
@@ -277,7 +278,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                         startTimePassed = g_worldTime > (i / 2) * 5.0f;
                     if (racer->progress.livesLeft == 0) {
                         if (startTimePassed) {
-                            ResetCarInSlice(target->progress.slice + 0x1E, target->progress.car->m_matrix, racer);
+                            ResetCarInSlice(target->progress.slice + 30, target->progress.car->m_matrix, racer);
                             bool wasZero = racer->progress.livesLeft == 0;
                             racer->progress.livesLeft = 1;
                             if (wasZero != false) {
@@ -447,6 +448,8 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
 }
 
 // FUNCTION: 0x00025c50 ?OnPlayerCarDeath@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@@Z
+// Slot 29: wrecks the player's car at once and blows it up. Nothing in the game calls it for an offline mode: OnPreCrashReset and
+// OnTakedown wreck a car by OnCarWrecked.
 void CB3OfflineRoadRageLogic::OnPlayerCarDeath(CRacer *racer)
 {
     OnCarWrecked(racer, 0);
@@ -454,7 +457,7 @@ void CB3OfflineRoadRageLogic::OnPlayerCarDeath(CRacer *racer)
     CSlotCar *car = g_slotCars[slot].car;
     StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
     car->FireAirRamWithDirection(RAM_REAR | RAM_RIGHT, 0.3f, &((CCarEntity *)car)->m_matrix->row[1]);
-    ((CCarEntity *)car)->m_damage->pending |= 0x18;
+    ((CCarEntity *)car)->m_damage->pending |= DAMAGEFX_EXPLOSION | DAMAGEFX_BURNT;
 }
 
 // FUNCTION: 0x00025cc0 ?OnCarWrecked@CB3OfflineRoadRageLogic@@QAEXPAUCRacer@@0@Z

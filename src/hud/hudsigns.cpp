@@ -124,8 +124,8 @@ static __forceinline CTexture *FindInline2(CTexDict *dict, const char *name)
 }
 
 // FUNCTION: 0x0004dd00 ?HudLoadSignTextures@@YA_NXZ
-// Looks the HUD's sign and boost-effect textures up by name in the HUD texture dictionary (called
-// from 0x6362A, the HUD set-up).
+// Looks the HUD's sign and boost-effect textures up by name in the HUD's texture dictionary, when the front end starts
+// (CFeFade::Restart).
 bool HudLoadSignTextures()
 {
     char name[16];
@@ -163,6 +163,8 @@ static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPo
 }
 
 // FUNCTION: 0x0004e100
+// Puts the widget into its player's HUD, with so many pools, sprites and texts, and makes its root node at the anchor
+// (EHudAnchor). flags = EHudFlags.
 bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -184,16 +186,18 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
 }
 
 // FUNCTION: 0x0004e1b0
-// Moves the widget in from its side of the screen (or out) and fades it; with flag 0x10 it only fades. t runs from 0 to 1.
-void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
+// Moves the widget in from its side of the screen (or out) and fades it; with HUDFLAG_NO_SLIDE it only fades. t runs from 0
+// to 1; the sprites are shown from the first step in, and hidden at the last step out.
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
         SetVisible(fadeIn);
+    // From here on t is how far out the widget is, 0 = in its place: fast far out, slow near its place.
     if (fadeIn)
         t = 1.0f - (1.0f - (1.0f - t) * (1.0f - t));
     else
         t = t * t;
-    if (!(m_flags & 0x10)) {
+    if (!(m_flags & HUDFLAG_NO_SLIDE)) {
         CVec2 anchorPos = m_owner->players[m_player].GetAlignPos(m_anchor);
         float slideDist = krSlideRange * t;
         CVec2 slideOffset = g_hudSlideDirs[m_anchor] * slideDist;
@@ -210,6 +214,7 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 }
 
 // FUNCTION: 0x0004e2f0
+// For the widgets that have something to do when a transition begins.
 void CB3HUDComponent::StartTransition(bool on, int state, int prevState)
 {
 }
@@ -235,6 +240,8 @@ void CB3HUDComponent::SetVisible(bool show)
 }
 
 // FUNCTION: 0x0004e360
+// Clips the widget's pools to the player's half of the screen (rootFrame; none for one player). It scales nothing: the name
+// is that of the PS2 prototype.
 void CB3HUDComponent::AdjustScalingForSplitScreen()
 {
     CHudView *view = &m_owner->players[m_player].view;

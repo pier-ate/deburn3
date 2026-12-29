@@ -21,5 +21,5 @@ public:
     int   m_phase;                          // +0x24 EPhase
     int   m_step;                           // +0x28 how many of its two pictures have been taken
     int   m_slot;                           // +0x2C slot of the car taken down (from the notify's b)
-    bool  m_lookBack;                       // +0x30 notify 8 this frame
+    bool  m_lookBack;                       // +0x30 CAMEVENT_LOOK_BACK came this frame; without it the next update ends the look back
 };

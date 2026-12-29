@@ -41,6 +41,8 @@ const CVec2 kInverseBarSize(1.0f / krScreenWidth, 1.0f / (krGameScreenHeightInLi
 const CVec2 kTextLeftEdge(krScreenRight, krGameScreenHeightInLines * krBottomBarShare - 16.0f); // 0x0054F7A0 610 404
 
 // FUNCTION: 0x000509b0
+// Makes the sprites. They hang from the screen's root and not from m_root, so their places are places on the screen; the
+// text has a pool of its own, because it is hidden and shown by itself.
 bool CLetterboxWidget::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(3, player, 6, 0, anchor, flags);
@@ -50,7 +52,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     // ONLY-MATCHING: volatile, so that the sum is worked out here and kept on the stack
     MATCH_VOLATILE int promptPool = pool + 2;
     m_progress = &g_raceState.racerPool[player].progress;
-    view->pools[pool].flags = 8;
+    view->pools[pool].flags = 8;            // textures without a filter
     m_topBar = view->AllocSprite(pool, parent);
     m_topLine = view->AllocSprite(pool, parent);
     m_bottomBar = view->AllocSprite(pool, parent);
@@ -161,8 +163,9 @@ void CLetterboxWidget::Rebuild(int mode)
         clear.x = clear.y = clear.z = clear.w = 0.0f;
         if (text) {
             CVec2 one(1.0f, 1.0f);
-            m_prompt->SetPromptText(g_graphicsManager.m_font, &kTextLeftEdge, &one, &clear, 1, 1, 0, krPromptTextHeight, text, 1, FLT_MAX);
-            view->pools[pool].flags = 0;
+            m_prompt->SetPromptText(g_graphicsManager.m_font, &kTextLeftEdge, &one, &clear, PROMPTSTYLE_GOLD, 1,
+                                    PROMPTTYPE_STILL, krPromptTextHeight, text, 1, FLT_MAX);
+            view->pools[pool].flags = 0;    // shown; 1 below = hidden
             return;
         }
         SetPlainSprite(m_prompt, kTextLeftEdge, CVec2(1.0f, 1.0f), clear);

@@ -1,5 +1,5 @@
-// A player's camera state (vtable 0x3A9C3C, race/playerflow.h), installed by 0x15900 at owner+0x120.
-// The camera move in front of an event ("intro"). Two sister states, +0x190 (0x3AA0DC) and +0x238 (0x3A9044), have their own files.
+// A player's camera state (vtable 0x3A9C3C, race/playerflow.h): the camera move in front of an event ("intro"), from the clip
+// Data\Intro.kfs that PrepareCameraBuffer (playerflow.cpp) has loaded.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,11 +36,11 @@ inline float UnplacedConstants458(float r) { return r * krReplayTimeScale; }
 extern bool g_introClipLoaded;             // 0x0047A132
 extern int  g_cameraBuffer;         // 0x0047A134
 
-static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
-static const CgsID kCameraStateRollingStart      = 0xBA38E8350DC6A797ui64;
-static const CgsID kCameraStateInGame      = 0xBA38E6DCA6D42A7Fui64;
-static const CgsID kCameraStateReplay      = 0xBA38E82B9CC11F7Fui64;
-static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
+static const CgsID kCameraStateInactive = CAMSTATE_INACTIVE;
+static const CgsID kCameraStateRollingStart      = CAMSTATE_ROLLING_START;
+static const CgsID kCameraStateInGame      = CAMSTATE_IN_GAME;
+static const CgsID kCameraStateReplay      = CAMSTATE_REPLAY;
+static const CgsID kCameraStateEditor      = CAMSTATE_EDITOR;
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateIntro
 
@@ -87,7 +87,8 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00168b80
-// Starts the intro's camera move (up to 50 keys, by time) when it is loaded, otherwise the view behind the car.
+// Starts the intro's camera move (up to 50 keys, by time) when it is loaded, otherwise the view behind the car. Without a clip there
+// is no key to end the intro: m_introRunning stays set until another state is entered.
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
     if (g_crashSceneActive && g_introClipLoaded) {
