@@ -51,8 +51,9 @@ enum EHitWeight
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.
 void __stdcall AddHit(const float *dir, SCarPartFx *hits, const CVec4 *pos, float t);
 
-// 0x12D280 (a=EAX, b=ECX, c=EDX, ret 8): *out = dot(b-a, normalise(c-a)) over y,z; *outNeg = |c-a| - *out.
-void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg);
+// 0x12D280 (start=EAX, point=ECX, end=EDX, ret 8): how far along the edge the point lies, over y and z only: *fromStart from its
+// start, *fromEnd from its end.
+void __stdcall EdgeDots(const CVec4 *start, const CVec4 *point, const CVec4 *end, float *fromStart, float *fromEnd);
 
 // 0x1292B0 (result slot=EAX, args on the stack, caller-pop): v clamped to bounds[0] (upper) / bounds[1] (lower).
 CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
@@ -86,9 +87,9 @@ extern CVec4F g_partProbeTZero;         // 0x004A38F0
 // (sic) all four get the height at the first corner.
 // Must take (mesh, probe, out) in this order.
 void PartProbeExtents(const SPartMesh *mesh, SCarPartFx *probe, float *out);
-// 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest point of the mesh's
-// surface; *out = that point. FLT_MAX for a mesh without triangles.
-float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);
+// 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from `point` to the nearest point of the mesh's
+// surface; *out = that one. FLT_MAX for a mesh without triangles.
+float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *point, CVec4 *out);
 // 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/partdamage.cpp):
 // *out = the point of triangle (v0,v1,v2) with normal n nearest to p; false when p is further than sqrt(maxSq) from its plane.
 // n must come after v0.

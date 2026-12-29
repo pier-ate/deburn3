@@ -451,15 +451,15 @@ CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 // as in the game (0x1C09E0).
 extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const float *v)
 {
-    __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
+    __m128 row0 = m->row[0].v, row1 = m->row[1].v, row2 = m->row[2].v, row3 = m->row[3].v;
     float x = v[0], y = v[1], z = v[2], w = v[3];
-    r3 = _mm_mul_ps(r3, _mm_load1_ps(&w));
-    r2 = _mm_mul_ps(r2, _mm_load1_ps(&z));
-    r1 = _mm_mul_ps(r1, _mm_load1_ps(&y));
-    r0 = _mm_mul_ps(r0, _mm_load1_ps(&x));
-    CVec4 o;
-    o.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(r0, r1), r2), r3);
-    return o;
+    row3 = _mm_mul_ps(row3, _mm_load1_ps(&w));
+    row2 = _mm_mul_ps(row2, _mm_load1_ps(&z));
+    row1 = _mm_mul_ps(row1, _mm_load1_ps(&y));
+    row0 = _mm_mul_ps(row0, _mm_load1_ps(&x));
+    CVec4 out;
+    out.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(row0, row1), row2), row3);
+    return out;
 }
 
 // FUNCTION: 0x00162350 ?RecipExtent@CMoveSegment@@QBE?AUCVec4@@XZ
@@ -915,50 +915,50 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
 }
 
 // FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z
-// The cubic Hermite segment from this (the previous key) to *next with tangents m0/m1 at parameter t:
-// the geometry matrix (this, next, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1).
+// The cubic Hermite segment from this (the previous key) to *next with their tangents at parameter t:
+// the geometry matrix (this, next, tangent, nextTangent) is run through the basis, then evaluated at (t^3, t^2, t, 1).
 // The result keeps w = 1.
-CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
+CVec4 CKey::Hermite(const CVec4 *tangent, const CKey *next, const CVec4 *nextTangent, float t)
 {
-    CVec4 o;
-    CMatrix g;
+    CVec4 out;
+    CMatrix coeffs;                     // first the geometry matrix, then the cubic's coefficients
     {
-        g.row[0].x = pos.x;
+        coeffs.row[0].x = pos.x;
     }
-    g.row[0].y = pos.y;
-    g.row[0].z = pos.z;
-    g.row[0].w = 0.0f;
-    g.row[1].x = next->pos.x;
-    g.row[1].y = next->pos.y;
-    g.row[1].z = next->pos.z;
-    g.row[2].x = m0->x;
-    g.row[2].y = m0->y;
-    g.row[2].z = m0->z;
-    g.row[1].w = 0.0f;
-    g.row[2].w = 0.0f;
-    g.row[3].x = m1->x;
-    g.row[3].y = m1->y;
-    g.row[3].z = m1->z;
-    g.row[3].w = 0.0f;
-    CMatrix basis = HermiteBasis(&g, &g_hermiteK[0].x);
-    g = basis;
-    float v[4];
-    v[0] = t * (t * t);
-    v[1] = t * t;
-    v[2] = t;
-    v[3] = 1.0f;
+    coeffs.row[0].y = pos.y;
+    coeffs.row[0].z = pos.z;
+    coeffs.row[0].w = 0.0f;
+    coeffs.row[1].x = next->pos.x;
+    coeffs.row[1].y = next->pos.y;
+    coeffs.row[1].z = next->pos.z;
+    coeffs.row[2].x = tangent->x;
+    coeffs.row[2].y = tangent->y;
+    coeffs.row[2].z = tangent->z;
+    coeffs.row[1].w = 0.0f;
+    coeffs.row[2].w = 0.0f;
+    coeffs.row[3].x = nextTangent->x;
+    coeffs.row[3].y = nextTangent->y;
+    coeffs.row[3].z = nextTangent->z;
+    coeffs.row[3].w = 0.0f;
+    CMatrix product = HermiteBasis(&coeffs, &g_hermiteK[0].x);
+    coeffs = product;
+    float powers[4];
+    powers[0] = t * (t * t);
+    powers[1] = t * t;
+    powers[2] = t;
+    powers[3] = 1.0f;
     {
-        CVec4 r;
-        r = TransformVec4(&g, v);
-        o.x = r.x;
-        o.y = r.y;
-        o.z = r.z;
+        CVec4 point;
+        point = TransformVec4(&coeffs, powers);
+        out.x = point.x;
+        out.y = point.y;
+        out.z = point.z;
     }
-    // PORT: o.w is never assigned here. The game returns w = 1 because o.w and v[3] share a place on the stack. Portable
-    // would be `o.w = v[3];`, but that is other code than the game's.
-    CVec4 tmp1 = o;
-    tmp1.w = v[3];
-    return o;
+    // PORT: out.w is never assigned here. The game returns w = 1 because out.w and powers[3] share a place on the stack. Portable
+    // would be `out.w = powers[3];`, but that is other code than the game's.
+    CVec4 unusedCopy = out;
+    unusedCopy.w = powers[3];
+    return out;
 }
 
 // FUNCTION: 0x001637c0 ?AddPoint@@YAXPAUCCamPathObj@@PBUCVec4@@@Z

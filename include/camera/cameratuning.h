@@ -65,9 +65,9 @@ struct CKey
     char  pad24[0x30 - 0x24];
 
     CVec4 Tangent(int i);       // 0x163D60 (this on the stack, i in ECX)
-    // 0x163630: the cubic segment from *this to *next: this=ECX, next=ESI, m1=EAX,
-    // return slot=EDI, m0 and t on the stack (ret 8).
-    CVec4 Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t);   // 0x163630 (this = the previous key)
+    // 0x163630: the cubic segment from *this to *next: this=ECX, next=ESI, nextTangent=EAX,
+    // return slot=EDI, tangent and t on the stack (ret 8).
+    CVec4 Hermite(const CVec4 *tangent, const CKey *next, const CVec4 *nextTangent, float t);  // 0x163630 (this = the previous key)
 };
 
 // ---- the road under a camera ----

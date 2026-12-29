@@ -373,18 +373,18 @@ void CB3EffectsManager::Construct()
 }
 
 // HAND-ASM: the largest of three (one asm block, `maxss` twice), as cg1/math/intersection.cpp's MaxF3.
-static __forceinline float FxMaxF3(float a, float b, float c)
+static __forceinline float FxMaxF3(float first, float second, float third)
 {
 #if defined(_M_IX86)
-    float r;
-    __asm movss xmm0, a
-    __asm maxss xmm0, b
-    __asm maxss xmm0, c
-    __asm movss r, xmm0
-    return r;
+    float largest;
+    __asm movss xmm0, first
+    __asm maxss xmm0, second
+    __asm maxss xmm0, third
+    __asm movss largest, xmm0
+    return largest;
 #else
-    float m = a > b ? a : b;
-    return m > c ? m : c;
+    float larger = first > second ? first : second;
+    return larger > third ? larger : third;
 #endif
 }
 
@@ -395,7 +395,7 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
 {
     CB3EffectsManager *mgr = fx;        // both copies must stay
-    CB3EffectsManager *f = mgr;
+    CB3EffectsManager *effects = mgr;
     if (g_fxMemOff[0] == -1) g_fxMemOff[0] = 0;
     if (g_fxMemOff[4] == -1) g_fxMemOff[4] = 0;
     if (g_fxMemOff[5] == -1) g_fxMemOff[5] = 0;
@@ -406,91 +406,97 @@ bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
     if (g_fxMemOff[1] == -1) g_fxMemOff[1] = 0;
     if (g_fxMemOff[2] == -1) g_fxMemOff[2] = 0;
     if (g_fxMemOff[3] == -1) g_fxMemOff[3] = 0;
-    f->m_time = 0.0f;
-    f->m_frameCount = 0;
-    float ex = FxEnvColour().x;
-    float ey = FxEnvColour().y;
-    float ez = FxEnvColour().z;
-    float sum = ez + ey + ex;
+    effects->m_time = 0.0f;
+    effects->m_frameCount = 0;
+    // The tint: each part of the light's colour is mixed with the sum of all three, then all are scaled until the largest is 1.
+    float red = FxEnvColour().x;
+    float green = FxEnvColour().y;
+    float blue = FxEnvColour().z;
+    float sum = blue + green + red;
     if (sum <= 0.001f) {
-        f->m_ambient.x = 0.0f;
-        f->m_ambient.y = 0.0f;
-        f->m_ambient.z = 0.0f;
-        f->m_ambient.w = 1.0f;
+        effects->m_ambient.x = 0.0f;
+        effects->m_ambient.y = 0.0f;
+        effects->m_ambient.z = 0.0f;
+        effects->m_ambient.w = 1.0f;
     } else {
-        float cx = (ex + sum) * krQuarter;
-        float cy = (ey + sum) * 0.25f;
-        float cz = (ez + sum) * 0.25f;
-        float m = FxMaxF3(cx, cy, cz);
-        CVec4 *amb = &f->m_ambient;
-        amb->z = cz;
-        float inv = 1.0f / m;
-        amb->y = cy;
-        amb->x = cx;
-        amb->w = 1.0f;
-        f->m_ambient *= inv;
-        f->m_ambient.w = 1.0f;
+        float paleRed = (red + sum) * krQuarter;
+        float paleGreen = (green + sum) * 0.25f;
+        float paleBlue = (blue + sum) * 0.25f;
+        float largest = FxMaxF3(paleRed, paleGreen, paleBlue);
+        CVec4 *tint = &effects->m_ambient;
+        tint->z = paleBlue;
+        float inv = 1.0f / largest;
+        tint->y = paleGreen;
+        tint->x = paleRed;
+        tint->w = 1.0f;
+        effects->m_ambient *= inv;
+        effects->m_ambient.w = 1.0f;
     }
-    for (int l = 0; l < 3; l++) {
-        SFxList &list = f->lists[l];
+    // The glow lists.
+    for (int listIndex = 0; listIndex < 3; listIndex++) {
+        SFxList &list = effects->lists[listIndex];
         for (int i = 0; i < list.end; i++)
             list.items[i].m_time = 0.0f;
         list.start = 0;
-        f->m_listTextures[l] = g_hudTextures->Find(g_fxListInfo[l].texture);
+        effects->m_listTextures[listIndex] = g_hudTextures->Find(g_fxListInfo[listIndex].texture);
     }
-    for (int p = 0; p < 4; p++) {
-        CShapeParticlePool &pool = f->pools[p];
+    // The solid debris. A time of -9999 marks a particle that is long over, here and below.
+    for (int poolIndex = 0; poolIndex < 4; poolIndex++) {
+        CShapeParticlePool &pool = effects->pools[poolIndex];
         for (unsigned i = 0; i < (unsigned)pool.maxParticles; i++) {
             pool.particles[i].startTime = -9999.0f;
             pool.particles[i].endTime = -9999.0f;
         }
         pool.next = 0;
     }
+    // The types of smoke, fire, dust and glass, each with two rings.
     for (int n = 0; n < 24; n++) {
-        CParticleType &y = f->particleTypes[n];
-        y.texture = g_hudTextures->Find(y.def->name);
-        for (unsigned i = 0; i < (unsigned)y.lists[0].count; i++)
-            y.lists[0].segs[i].time = -9999.0f;
-        y.lists[0].next = y.lists[0].count - 1;
-        y.lists[0].m_10 = 1.0f;
-        int *as = (int *)&y.lists[0].life;      // the interval is copied as an int
-        *as = *(int *)&y.fF4;
-        float *an = &y.lists[0].lastTime;
-        *an = -9999.0f;
-        for (unsigned i = 0; i < (unsigned)y.lists[1].count; i++)
-            y.lists[1].segs[i].time = -9999.0f;
-        y.lists[1].next = y.lists[1].count - 1;
-        float *bo = &y.lists[1].m_10;
-        *bo = 1.0f;
-        y.lists[1].lastTime = -9999.0f;
-        *(int *)&y.lists[1].life = *(int *)&y.fF4;
-        y.time = 0.0f;
+        CParticleType &type = effects->particleTypes[n];
+        type.texture = g_hudTextures->Find(type.def->name);
+        for (unsigned i = 0; i < (unsigned)type.lists[0].count; i++)
+            type.lists[0].segs[i].time = -9999.0f;
+        type.lists[0].next = type.lists[0].count - 1;
+        type.lists[0].m_10 = 1.0f;
+        int *lifeBits = (int *)&type.lists[0].life;     // the life is copied as an int
+        *lifeBits = *(int *)&type.fF4;
+        float *lastTime = &type.lists[0].lastTime;
+        *lastTime = -9999.0f;
+        for (unsigned i = 0; i < (unsigned)type.lists[1].count; i++)
+            type.lists[1].segs[i].time = -9999.0f;
+        type.lists[1].next = type.lists[1].count - 1;
+        float *unread = &type.lists[1].m_10;            // set to 1, but nothing reads it
+        *unread = 1.0f;
+        type.lists[1].lastTime = -9999.0f;
+        *(int *)&type.lists[1].life = *(int *)&type.fF4;
+        type.time = 0.0f;
     }
-    for (int s = 0; s < 4; s++) {
-        CSparkPool &sp = f->sparks[s];
-        sp.texture = g_hudTextures->Find(sp.config->name);
-        for (int b = 0; b < kMaxSparks / 4; b++) {
-            sp.blocks[b].startTime[0] = -9999.0f;
-            sp.blocks[b].startTime[1] = -9999.0f;
-            sp.blocks[b].startTime[2] = -9999.0f;
-            sp.blocks[b].startTime[3] = -9999.0f;
+    // The small sparks, in blocks of four.
+    for (int poolIndex = 0; poolIndex < 4; poolIndex++) {
+        CSparkPool &pool = effects->sparks[poolIndex];
+        pool.texture = g_hudTextures->Find(pool.config->name);
+        for (int block = 0; block < kMaxSparks / 4; block++) {
+            pool.blocks[block].startTime[0] = -9999.0f;
+            pool.blocks[block].startTime[1] = -9999.0f;
+            pool.blocks[block].startTime[2] = -9999.0f;
+            pool.blocks[block].startTime[3] = -9999.0f;
         }
-        sp.next = 0;
+        pool.next = 0;
     }
-    float t = g_worldTime;
+    // The flying sparks, and the camera history of both views that they are drawn with.
+    float now = g_worldTime;
     for (int i = 0; i < 2; i++)
         for (int j = 0; j < 18; j++)
-            g_trailCamHist[i][j].time = t;
+            g_trailCamHist[i][j].time = now;
     for (int n = 0; n < 6; n++) {
-        CTrailSparkType &tr = f->sparkTypes[n];
-        tr.texture = g_hudTextures->Find(tr.def->texture);
-        tr.pools[0].Clear();
-        tr.pools[1].Clear();
+        CTrailSparkType &type = effects->sparkTypes[n];
+        type.texture = g_hudTextures->Find(type.def->texture);
+        type.pools[0].Clear();
+        type.pools[1].Clear();
     }
     mgr->skidMgr.Init();
     mgr->ScrapeMgr()->Init();
-    f->m_rng.b = 0x02B9D6F8;            // b must be set first
-    f->m_rng.a = (int)0xFD462907;
+    effects->m_rng.b = 0x02B9D6F8;      // b must be set first
+    effects->m_rng.a = (int)0xFD462907;
     AssignRef(g_fxRng.a, (int)0xFD462907);  // must stay AssignRef
     g_fxRng.b = 0x02B9D6F8;
     return true;
@@ -848,20 +854,21 @@ inline void ReadFxPoints(const float *src, SFxLighting *out)
     static float g_fxPtsScaleD = 1.0f;          // 0x0041A550
     static float g_fxPtsScaleC = 1.0f;          // 0x0041A54C
     static float g_fxPtsScaleB = 1.0f;          // 0x0041A548
-    float a2 = src[0] * 2.0f;
-    float b2 = src[1] * 2.0f;
-    float lo = MinF(b2, a2);
-    float ca = ClampF((a2 - g_fxPtsOffA) * g_fxPtsScaleA, 0.0f, 1.0f);
-    float cb = ClampF((b2 - g_fxPtsOffB) * g_fxPtsScaleD, 0.0f, 1.0f);
-    float s = (ca + cb) * (ca + cb);
-    float m;
-    if (cb > ca)
-        m = ca + s;
+    // The first two coefficients of the light (BuildIrradianceMatrix): the same from all sides, and what comes from above.
+    float allRound = src[0] * 2.0f;
+    float fromAbove = src[1] * 2.0f;
+    float darker = MinF(fromAbove, allRound);
+    float allRoundPart = ClampF((allRound - g_fxPtsOffA) * g_fxPtsScaleA, 0.0f, 1.0f);
+    float fromAbovePart = ClampF((fromAbove - g_fxPtsOffB) * g_fxPtsScaleD, 0.0f, 1.0f);
+    float sumSquared = (allRoundPart + fromAbovePart) * (allRoundPart + fromAbovePart);
+    float level;
+    if (fromAbovePart > allRoundPart)
+        level = allRoundPart + sumSquared;
     else
-        m = cb + s;
-    float v = ClampF(g_fxPtsScaleB * m, 0.0f, 1.0f);
-    out->lightRange = v;
-    out->darkLight = ClampF(g_fxPtsScaleC * lo, 0.0f, 1.0f - v);
+        level = fromAbovePart + sumSquared;
+    float lightRange = ClampF(g_fxPtsScaleB * level, 0.0f, 1.0f);
+    out->lightRange = lightRange;
+    out->darkLight = ClampF(g_fxPtsScaleC * darker, 0.0f, 1.0f - lightRange);
 }
 
 // FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUCVehicle@@HPBUCMatrix@@PAUSFxLighting@@_NC@Z
@@ -1263,32 +1270,33 @@ void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fxArg, const CVe
     float scaled = length * def->density * more;
     float base = (float)*(unsigned char *)carry * 0.00390625f;
     float number = scaled * ((float)fx->m_rng.Int() * g_breakerRandScale * 0.25f + 0.875f);
-    int n0, n1;                         // how many for the first ring and the second
+    int firstRingCount, secondRingCount;
     float frac;
     if ((char)secondRing != 0) {
-        float s0 = def->firstRingShare * number * 0.75f + base;
-        n0 = (int)s0;
-        frac = (s0 - (float)n0) + def->secondRingShare * number;
-        n1 = (int)frac;
-        frac -= (float)n1;              // both arms keep only the fraction
+        float firstSum = def->firstRingShare * number * 0.75f + base;
+        firstRingCount = (int)firstSum;
+        frac = (firstSum - (float)firstRingCount) + def->secondRingShare * number;
+        secondRingCount = (int)frac;
+        frac -= (float)secondRingCount; // both arms keep only the fraction
     } else {
         float sum = number * 0.75f + base;
-        n0 = (int)sum;
-        n1 = 0;
-        frac = sum - (float)n0;
+        firstRingCount = (int)sum;
+        secondRingCount = 0;
+        frac = sum - (float)firstRingCount;
     }
     *(unsigned char *)carry = (unsigned char)(frac * 255.99f);
-    // The ranges to draw from: rsize = opacity, spin, size; rpos = velocity; rjit = place; rcol = brightness.
-    if (n0 + n1 == 0)
+    if (firstRingCount + secondRingCount == 0)
         return;
-    n0 = Min(n0, 8);
-    n1 = Min(n1, 8);
-    SFxRandRange rsize, rcol, rpos, rjit;
+    firstRingCount = Min(firstRingCount, 8);
+    secondRingCount = Min(secondRingCount, 8);
+    // The ranges to draw from: opacity, spin and size; brightness of the dark side, how much brighter the light side is and the weights
+    // of two parts of the velocity; velocity; distance from the line.
+    SFxRandRange lookRange, lightRange, velRange, offsetRange;
     float drag = def->velocityShare, half2 = 0.5f;
     CVec4 up;
     up.v = _mm_setzero_ps();
     up.y = fxArg->m_invFrameTime * def->upPush * length;
-    CVec4 vh;                           // a quarter of the dragged velocity
+    CVec4 quarterVel;                   // of the velocity that the particles take along
     {
         CVec4 hi, lo;
         hi.x = def->opacityMax * opacity;
@@ -1297,90 +1305,92 @@ void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fxArg, const CVe
         lo.x = def->opacityMin * opacity;
         lo.y = 0.0f - def->spin;
         lo.z = def->sizeMin;
-        rsize.base = lo;
-        rsize.scale = Vec4Sub(hi, lo);
+        lookRange.base = lo;
+        lookRange.scale = Vec4Sub(hi, lo);
     }
     {
-        CVec4 c, d;
-        c.x = 0.0f - def->sideSpeed;
-        c.y = 0.0f;
-        c.z = 0.0f - def->sideSpeed;
-        d.x = def->sideSpeed;
-        d.y = def->upSpeed;
-        d.z = def->sideSpeed;
+        CVec4 slowest, fastest;             // the kind's own velocity
+        slowest.x = 0.0f - def->sideSpeed;
+        slowest.y = 0.0f;
+        slowest.z = 0.0f - def->sideSpeed;
+        fastest.x = def->sideSpeed;
+        fastest.y = def->upSpeed;
+        fastest.z = def->sideSpeed;
         float half = 0.5f;
-        vh.v = _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(vel->v, _mm_load1_ps(&drag)), _mm_load1_ps(&half)), _mm_load1_ps(&half2));
-        rpos.base = Vec4Add(c, vh);
-        rpos.scale = Vec4Sub(Vec4Add(d, vh), rpos.base);
+        quarterVel.v = _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(vel->v, _mm_load1_ps(&drag)), _mm_load1_ps(&half)), _mm_load1_ps(&half2));
+        velRange.base = Vec4Add(slowest, quarterVel);
+        velRange.scale = Vec4Sub(Vec4Add(fastest, quarterVel), velRange.base);
     }
     {
-        CVec4 e, f;
-        e.x = def->spread;
-        e.y = def->spread;
-        e.z = def->spread;
-        f = -e;
-        rjit.base = f;
-        rjit.scale = Vec4Sub(e, f);
+        CVec4 farthest, opposite;
+        farthest.x = def->spread;
+        farthest.y = def->spread;
+        farthest.z = def->spread;
+        opposite = -farthest;
+        offsetRange.base = opposite;
+        offsetRange.scale = Vec4Sub(farthest, opposite);
     }
     {
         static float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538 (.data)
-        CVec4 g0, g1;
-        float u = uv->x * g_fxSparkRange[3];
-        g1.x = u + g_fxSparkRange[2];
-        g1.y = (g_fxSparkRange[1] + g_fxSparkRange[0]) * uv->y;
-        g1.z = 1.0f;
-        g1.w = 1.0f;
-        g0.x = u;
-        g0.y = uv->y * g_fxSparkRange[1];
-        g0.z = 0.0f;
-        g0.w = 0.0f;
-        rcol.base = g0;
-        rcol.scale = Vec4Sub(g1, g0);
+        CVec4 least, most;
+        float leastDark = uv->x * g_fxSparkRange[3];
+        most.x = leastDark + g_fxSparkRange[2];
+        most.y = (g_fxSparkRange[1] + g_fxSparkRange[0]) * uv->y;
+        most.z = 1.0f;
+        most.w = 1.0f;
+        least.x = leastDark;
+        least.y = uv->y * g_fxSparkRange[1];
+        least.z = 0.0f;
+        least.w = 0.0f;
+        lightRange.base = least;
+        lightRange.scale = Vec4Sub(most, least);
     }
     // The second ring's particles first, then the first ring's, evenly along the way and through the frame's time.
     do {
-        int count = (char)secondRing ? n1 : n0;
+        int count = (char)secondRing ? secondRingCount : firstRingCount;
         if (count > 0) {
             float inv = 1.0f / (float)count;
             CVec4 step;
             step = Vec4Sub(*to, *from) * inv;
-            CVec4 p;
-            CVec4 jit;                      // the product must be named
-            jit = step * ((float)fx->m_rng.Int() * g_breakerRandScale);
-            p = Vec4Add(*from, jit);
+            CVec4 linePoint;
+            CVec4 startOffset;              // the product must be named
+            startOffset = step * ((float)fx->m_rng.Int() * g_breakerRandScale);
+            linePoint = Vec4Add(*from, startOffset);
             float dtStep = fx->m_frameTime * inv;
             float time = fx->m_time - fx->m_frameTime;
             do {
-                CVec4 v1;
-                v1 = RandPointInRange(&fx->m_rng, &rsize);
-                if (v1.x > 0.01f) {
-                    CVec4 r2, j;
-                    r2 = RandVec4InRange(&fx->m_rng, &rcol);
-                    j = RandPointInRange(&fx->m_rng, &rjit);
-                    CVec4 o;
-                    o = RandPointInRange(&fx->m_rng, &rpos);
-                    float velWeight = r2.z, upWeight = r2.w, jitWeight = 0.5f;
-                    CVec4 q, at;
-                    q.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(o.v, _mm_mul_ps(vh.v, _mm_load1_ps(&velWeight))),
-                                                _mm_mul_ps(up.v, _mm_load1_ps(&upWeight))),
-                                     _mm_mul_ps(j.v, _mm_load1_ps(&jitWeight)));
-                    float wd = r2.GetY();       // must be GetY(), and GetX() below
-                    float inner;
-                    if (wd >= 1.0f) {
-                        wd = 1.0f;
-                        inner = 0.0f;
+                CVec4 look;                 // opacity, spin, size
+                look = RandPointInRange(&fx->m_rng, &lookRange);
+                if (look.x > 0.01f) {
+                    CVec4 light, offset;    // light: a value of lightRange
+                    light = RandVec4InRange(&fx->m_rng, &lightRange);
+                    offset = RandPointInRange(&fx->m_rng, &offsetRange);
+                    CVec4 ownVel;
+                    ownVel = RandPointInRange(&fx->m_rng, &velRange);
+                    float velWeight = light.z, upWeight = light.w, offsetWeight = 0.5f;
+                    // Half the offset is taken from the velocity: the particles draw together towards the line.
+                    CVec4 velocity, at;
+                    velocity.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(ownVel.v, _mm_mul_ps(quarterVel.v, _mm_load1_ps(&velWeight))),
+                                                       _mm_mul_ps(up.v, _mm_load1_ps(&upWeight))),
+                                            _mm_mul_ps(offset.v, _mm_load1_ps(&offsetWeight)));
+                    // The light side, which is both together, is at most 1.
+                    float lighter = light.GetY();       // must be GetY(), and GetX() below
+                    float dark;
+                    if (lighter >= 1.0f) {
+                        lighter = 1.0f;
+                        dark = 0.0f;
                     } else {
-                        float x = r2.GetX();
-                        inner = x;
-                        if (wd + x > 1.0f)
-                            inner = 1.0f - wd;
+                        float x = light.GetX();
+                        dark = x;
+                        if (lighter + x > 1.0f)
+                            dark = 1.0f - lighter;
                     }
-                    at = Vec4Add(p, j);
-                    // `at` is the place, `q` the velocity. Refused (the ring is full of living particles): this pass ends.
-                    if (!streak->AddParticle(at, q, time, inner, wd, v1.z, v1.x, v1.y, force, secondRing))
+                    at = Vec4Add(linePoint, offset);
+                    // Refused (the ring is full of living particles): this pass ends.
+                    if (!streak->AddParticle(at, velocity, time, dark, lighter, look.z, look.x, look.y, force, secondRing))
                         break;
                 }
-                p = Vec4Add(p, step);
+                linePoint = Vec4Add(linePoint, step);
                 time += dtStep;
             } while (--count);
         }
@@ -1403,24 +1413,24 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     CB3EffectsManager *tf = fx;
     CRandom *rng = &tf->m_rng;
     number = number * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
-    int n0, n1;                         // how many for the first ring and the second
+    int firstRingCount, secondRingCount;
     float sum, frac;
     if (secondRing) {
-        float s0 = def->firstRingShare * number * 0.75f + base;
-        n0 = (int)s0;
-        sum = (s0 - (float)n0) + def->secondRingShare * number;
-        n1 = (int)sum;
-        frac = sum - (float)n1;
+        float firstSum = def->firstRingShare * number * 0.75f + base;
+        firstRingCount = (int)firstSum;
+        sum = (firstSum - (float)firstRingCount) + def->secondRingShare * number;
+        secondRingCount = (int)sum;
+        frac = sum - (float)secondRingCount;
     } else {
         sum = number * 0.75f + base;
-        n0 = (int)sum;
-        n1 = 0;
-        frac = sum - (float)n0;
+        firstRingCount = (int)sum;
+        secondRingCount = 0;
+        frac = sum - (float)firstRingCount;
     }
     if (carry)
         *carry = (unsigned char)(frac * 255.99f);
-    // The ranges to draw from: rsize = opacity, spin, size; rjit = velocity of its own; rvel = velocity taken along;
-    // rlife = brightness (x, y) and the share of rvel (z).
+    // The ranges to draw from: opacity, spin and size; the velocity of its own; the velocity taken along; the light (x: how much brighter
+    // the light side is, y: how much of the rest goes to the dark side) with the share of the velocity taken along (z).
     CVec4 hi, lo;
     hi.x = def->opacityMax * intensity;
     hi.y = def->spin;
@@ -1428,53 +1438,54 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     lo.x = def->opacityMin * intensity;
     lo.y = 0.0f - def->spin;
     lo.z = def->sizeMin;
-    SFxRandRange rsize;
-    rsize.base = lo;
-    rsize.scale.v = _mm_sub_ps(hi.v, lo.v);
-    CVec4 c, d;
-    c.x = 0.0f - def->sideSpeed;
-    c.y = 0.0f;
-    c.z = 0.0f - def->sideSpeed;
-    d.x = def->sideSpeed;
-    d.y = def->upSpeed;
-    d.z = def->sideSpeed;
-    SFxRandRange rjit;
-    rjit.base = c;
-    rjit.scale.v = _mm_sub_ps(d.v, c.v);
-    CVec4 za;
-    za = *minVelocity;
-    SFxRandRange rvel;
-    rvel.base = za;
-    rvel.scale.v = _mm_sub_ps(maxVelocity->v, za.v);
-    CVec4 e, f;
-    e.x = lighting->lightRange;
-    e.y = 1.0f;
-    e.z = def->velocityShare * 1.1f;
-    f.x = lighting->lightRange * 0.5f;
-    f.y = 0.0f;
-    f.z = def->velocityShare * 0.75f;
-    SFxRandRange rlife;
-    rlife.base = f;
-    rlife.scale.v = _mm_sub_ps(e.v, f.v);
-    CVec4 p;
-    CONV_EXPOSE(p);     // must stay
-    int n = n1 + n0;
+    SFxRandRange lookRange;
+    lookRange.base = lo;
+    lookRange.scale.v = _mm_sub_ps(hi.v, lo.v);
+    CVec4 slowest, fastest;
+    slowest.x = 0.0f - def->sideSpeed;
+    slowest.y = 0.0f;
+    slowest.z = 0.0f - def->sideSpeed;
+    fastest.x = def->sideSpeed;
+    fastest.y = def->upSpeed;
+    fastest.z = def->sideSpeed;
+    SFxRandRange ownVelRange;
+    ownVelRange.base = slowest;
+    ownVelRange.scale.v = _mm_sub_ps(fastest.v, slowest.v);
+    CVec4 minVel;
+    minVel = *minVelocity;
+    SFxRandRange takenVelRange;
+    takenVelRange.base = minVel;
+    takenVelRange.scale.v = _mm_sub_ps(maxVelocity->v, minVel.v);
+    CVec4 most, least;
+    most.x = lighting->lightRange;
+    most.y = 1.0f;
+    most.z = def->velocityShare * 1.1f;
+    least.x = lighting->lightRange * 0.5f;
+    least.y = 0.0f;
+    least.z = def->velocityShare * 0.75f;
+    SFxRandRange lightRange;
+    lightRange.base = least;
+    lightRange.scale.v = _mm_sub_ps(most.v, least.v);
+    CVec4 velocity;
+    CONV_EXPOSE(velocity);      // must stay
+    // The second ring's particles first, then the first ring's.
+    int n = secondRingCount + firstRingCount;
     while (n > 0) {
         n--;
-        CVec4 v1;
-        v1 = RandPointInRange(rng, &rsize);
-        if (v1.x > 0.01f) {
-            CVec4 r2;
-            r2 = RandPointInRange(rng, &rlife);
-            float rf = (float)(unsigned)rng->Int() * g_breakerRandScale;
-            p = Vec4Add(rvel.base, rvel.scale * rf);
-            float scale = r2.z;                         // must be read before the call and used after it
-            CVec4 jitter;
-            jitter = RandPointInRange(rng, &rjit);
-            p.v = _mm_mul_ps(p.v, _mm_load1_ps(&scale));
-            p += jitter;
-            streak->AddParticle(*pos, p, tf->m_time, (lighting->lightRange - r2.x) * r2.y + lighting->darkLight, r2.x, v1.z, v1.x, v1.y,
-                               force, n > n0);
+        CVec4 look;                                     // opacity, spin, size
+        look = RandPointInRange(rng, &lookRange);
+        if (look.x > 0.01f) {
+            CVec4 light;
+            light = RandPointInRange(rng, &lightRange);
+            float between = (float)(unsigned)rng->Int() * g_breakerRandScale;
+            velocity = Vec4Add(takenVelRange.base, takenVelRange.scale * between);
+            float share = light.z;                      // must be read before the call and used after it
+            CVec4 ownVel;
+            ownVel = RandPointInRange(rng, &ownVelRange);
+            velocity.v = _mm_mul_ps(velocity.v, _mm_load1_ps(&share));
+            velocity += ownVel;
+            streak->AddParticle(*pos, velocity, tf->m_time, (lighting->lightRange - light.x) * light.y + lighting->darkLight, light.x,
+                               look.z, look.x, look.y, force, n > firstRingCount);
         }
     }
 }
@@ -1495,87 +1506,88 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *carry, CB3EffectsManager *f
     CB3EffectsManager *tf = fx;
     CRandom *rng = &tf->m_rng;
     number = number * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
-    int n0, n1;                         // how many for the first ring and the second
+    int firstRingCount, secondRingCount;
     float sum, frac;
     if (secondRing) {
-        float s0 = def->firstRingShare * number * 0.75f + base;
-        n0 = (int)s0;
-        sum = (s0 - (float)n0) + def->secondRingShare * number;
-        n1 = (int)sum;
-        frac = sum - (float)n1;
+        float firstSum = def->firstRingShare * number * 0.75f + base;
+        firstRingCount = (int)firstSum;
+        sum = (firstSum - (float)firstRingCount) + def->secondRingShare * number;
+        secondRingCount = (int)sum;
+        frac = sum - (float)secondRingCount;
     } else {
         sum = number * 0.75f + base;
-        n0 = (int)sum;
-        n1 = 0;
-        frac = sum - (float)n0;
+        firstRingCount = (int)sum;
+        secondRingCount = 0;
+        frac = sum - (float)firstRingCount;
     }
     if (carry)
         *carry = (unsigned char)(frac * 255.99f);
-    // The ranges to draw from: rdir = velocity of its own; rvel = the car's velocity it takes along; rsize = opacity;
-    // rlife = spin, size and brightness (z, w).
-    SFxRandRange rdir, rvel;
+    // The ranges to draw from: the velocity of its own; the car's velocity it takes along; opacity; and in one vector spin, size, how much
+    // brighter the light side is and how much of the rest goes to the dark side.
+    SFxRandRange ownVelRange, takenVelRange;
     {
-        CVec4 a;
-        a.x = def->sideSpeed;
-        a.y = def->upSpeed;
-        a.z = def->sideSpeed;
-        CVec4 w = *vel * def->velocityShare;
-        CVec4 na = -a;
-        rdir.base = na;
-        rdir.scale.v = _mm_sub_ps(a.v, na.v);
-        CVec4 hv = w * 0.5f;
-        rvel.base = hv;
-        rvel.scale.v = _mm_sub_ps(w.v, hv.v);
+        CVec4 fastest;
+        fastest.x = def->sideSpeed;
+        fastest.y = def->upSpeed;
+        fastest.z = def->sideSpeed;
+        CVec4 taken = *vel * def->velocityShare;
+        CVec4 opposite = -fastest;
+        ownVelRange.base = opposite;
+        ownVelRange.scale.v = _mm_sub_ps(fastest.v, opposite.v);
+        CVec4 halfTaken = taken * 0.5f;
+        takenVelRange.base = halfTaken;
+        takenVelRange.scale.v = _mm_sub_ps(taken.v, halfTaken.v);
     }
-    float lo = def->opacityMin * intensity;
-    SFxFloatRange rsize;
-    rsize.base = lo;
-    rsize.scale = def->opacityMax * intensity - lo;
-    CVec4 e, f;
-    e.x = def->spin;
-    e.y = def->sizeMax;
-    e.z = lighting->lightRange;
-    e.w = 1.0f;
-    f.x = 0.0f - def->spin;
-    f.y = def->sizeMin;
-    f.z = lighting->lightRange * 0.5f;
-    f.w = 0.0f;
-    SFxRandRange rlife;
-    rlife.base = f;
-    rlife.scale.v = _mm_sub_ps(e.v, f.v);
-    CVec4 v;        // must be declared here, not in the loop
-    int n = n1 + n0;
+    float leastOpacity = def->opacityMin * intensity;
+    SFxFloatRange opacityRange;
+    opacityRange.base = leastOpacity;
+    opacityRange.scale = def->opacityMax * intensity - leastOpacity;
+    CVec4 most, least;
+    most.x = def->spin;
+    most.y = def->sizeMax;
+    most.z = lighting->lightRange;
+    most.w = 1.0f;
+    least.x = 0.0f - def->spin;
+    least.y = def->sizeMin;
+    least.z = lighting->lightRange * 0.5f;
+    least.w = 0.0f;
+    SFxRandRange lookRange;
+    lookRange.base = least;
+    lookRange.scale.v = _mm_sub_ps(most.v, least.v);
+    CVec4 velocity;     // must be declared here, not in the loop
+    // The second ring's pieces first, then the first ring's.
+    int n = secondRingCount + firstRingCount;
     if (n) {
         do {
             n--;
-            float rf = ((float)(unsigned)rng->Int() * g_breakerRandScale) * rsize.scale + rsize.base;
-            if (rf > 0.01f) {
-                v = RandPointInRange(rng, &rdir);
-                if (v.Dot(*axis) < 0.0f)
-                    v = -v;
-                float rf2 = (float)(unsigned)rng->Int() * g_breakerRandScale;
-                CVec4 dv;
-                dv = rvel.base;
-                dv += rvel.scale * rf2;
-                v += dv;
-                CVec4 r;
-                r = RandVec4InRange(rng, &rlife);
-                streak->AddParticle(*pos, v, tf->m_time, (lighting->lightRange - r.z) * r.w + lighting->darkLight, r.z, r.y, rf, r.x,
-                                   force, n >= n0);
+            float opacity = ((float)(unsigned)rng->Int() * g_breakerRandScale) * opacityRange.scale + opacityRange.base;
+            if (opacity > 0.01f) {
+                velocity = RandPointInRange(rng, &ownVelRange);
+                if (velocity.Dot(*axis) < 0.0f)
+                    velocity = -velocity;
+                float between = (float)(unsigned)rng->Int() * g_breakerRandScale;
+                CVec4 takenVel;
+                takenVel = takenVelRange.base;
+                takenVel += takenVelRange.scale * between;
+                velocity += takenVel;
+                CVec4 look;
+                look = RandVec4InRange(rng, &lookRange);
+                streak->AddParticle(*pos, velocity, tf->m_time, (lighting->lightRange - look.z) * look.w + lighting->darkLight, look.z,
+                                   look.y, opacity, look.x, force, n >= firstRingCount);
             }
         } while (n);
     }
 }
 
-void __stdcall FxSpawnImpact(bool crashed, void *fx, const CVec4 *p, const CVec4 *vel1, const CVec4 *vel2,
-                             const CVec4 *up, float number, float h);
+void __stdcall FxSpawnImpact(bool crashed, void *fx, const CVec4 *place, const CVec4 *vel1, const CVec4 *vel2,
+                             const CVec4 *up, float number, float height);
 
 // FUNCTION: 0x00182920 ?FxSpawnImpact@@YGX_NPAXPBUCVec4@@222MM@Z
-// The sparks of one hit at p: `number` of them, and seven times as many more if `crashed`, which only a crashing player sees.
+// The sparks of one hit at `place`: `number` of them, and seven times as many more if `crashed`, which only a crashing player sees.
 // Each keeps a quarter to a half of a velocity between vel1 and vel2, is thrown up, and does not fly into the surface with the
 // normal `up`. Then 0.6 * number of the small sparks of pool 0, which only a crashing player sees too.
-void __stdcall FxSpawnImpact(bool crashed, void *fxArg, const CVec4 *p, const CVec4 *vel1, const CVec4 *vel2,
-                             const CVec4 *up, float number, float h)
+void __stdcall FxSpawnImpact(bool crashed, void *fxArg, const CVec4 *place, const CVec4 *vel1, const CVec4 *vel2,
+                             const CVec4 *up, float number, float height)
 {
     // Must have no CONV_STACK on the parameters.
     CB3EffectsManager *fx = (CB3EffectsManager *)fxArg;
@@ -1589,55 +1601,57 @@ void __stdcall FxSpawnImpact(bool crashed, void *fxArg, const CVec4 *p, const CV
         count = (int)big;
         g_fxImpactAcc = big - (float)count;
     }
+    // The random part of the velocity grows with the speed, up to 50 m/s.
     float lenSq = LengthSq(*vel1);
-    float k;
+    float speedShare;
     if (lenSq > 2500.0f)
-        k = 1.0f;
+        speedShare = 1.0f;
     else
-        k = Sqrt(lenSq) * 0.02f;
+        speedShare = Sqrt(lenSq) * 0.02f;
     count += n;
-    CVec4 u = *up * 1.2f;
+    CVec4 longNormal = *up * 1.2f;
     CVec4 lo, hi, quarter;
     lo.x = -3.0f; lo.y = 0.5f; lo.z = -3.0f;
     hi.x = 3.0f; hi.y = 13.0f; hi.z = 3.0f;
     quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
-    CVec4 lo1 = lo * k;
-    CVec4 hi1 = hi * k;
-    SFxRandRange rangeA, rangeB;            // the position and the velocity jitter
-    CVec4 pmax = Vec4Add(*p, quarter);
-    CVec4 pmin = Vec4Sub(*p, quarter);
-    rangeA.base = pmin;
-    rangeA.scale.v = _mm_sub_ps(pmax.v, pmin.v);
-    rangeB.base = lo1;
-    rangeB.scale.v = _mm_sub_ps(hi1.v, lo1.v);
-    SFxRandRange rangeV;                    // between the two contact velocities
-    rangeV.base = *vel1;
-    rangeV.scale.v = _mm_sub_ps(vel2->v, vel1->v);
+    CVec4 slowest = lo * speedShare;
+    CVec4 fastest = hi * speedShare;
+    SFxRandRange placeRange, ownVelRange;
+    CVec4 maxPlace = Vec4Add(*place, quarter);
+    CVec4 minPlace = Vec4Sub(*place, quarter);
+    placeRange.base = minPlace;
+    placeRange.scale.v = _mm_sub_ps(maxPlace.v, minPlace.v);
+    ownVelRange.base = slowest;
+    ownVelRange.scale.v = _mm_sub_ps(fastest.v, slowest.v);
+    SFxRandRange takenVelRange;             // between the two contact velocities
+    takenVelRange.base = *vel1;
+    takenVelRange.scale.v = _mm_sub_ps(vel2->v, vel1->v);
     if (count != 0) {
         do {
             count--;
-            float r = (float)fx->m_rng.Int() * g_breakerRandScale;
-            CVec4 vel = Vec4Add(rangeV.base, rangeV.scale * r);
+            float between = (float)fx->m_rng.Int() * g_breakerRandScale;
+            CVec4 vel = Vec4Add(takenVelRange.base, takenVelRange.scale * between);
             // Must stay two statements.
-            float s = (float)fx->m_rng.Int() * g_breakerRandScale * 0.25f;
-            s = s + 0.25f;
-            CVec4 jitter;
-            jitter = RandPointInRange(&fx->m_rng, &rangeB);
-            vel.v = _mm_mul_ps(vel.v, _mm_load1_ps(&s));
-            vel += jitter;
-            float dot = u.Dot(vel);
+            float share = (float)fx->m_rng.Int() * g_breakerRandScale * 0.25f;
+            share = share + 0.25f;
+            CVec4 ownVel;
+            ownVel = RandPointInRange(&fx->m_rng, &ownVelRange);
+            vel.v = _mm_mul_ps(vel.v, _mm_load1_ps(&share));
+            vel += ownVel;
+            // One that would fly into the surface is turned away from it.
+            float dot = longNormal.Dot(vel);
             if (dot < 0.0f) {
                 CVec4 push;
-                push = u;
+                push = longNormal;
                 push *= dot;
                 vel -= push;
             }
             CVec4 pos;
-            pos = RandPointInRange(&fx->m_rng, &rangeA);
-            fx->sparkTypes->AddSpark(pos, vel, h, fx->m_time, count > n);
+            pos = RandPointInRange(&fx->m_rng, &placeRange);
+            fx->sparkTypes->AddSpark(pos, vel, height, fx->m_time, count > n);
         } while (count != 0);
     }
-    SpawnBits(vel1, BITS_SPARKS, fx, p, *vel2, 0, *up, number * 0.6f, h);
+    SpawnBits(vel1, BITS_SPARKS, fx, place, *vel2, 0, *up, number * 0.6f, height);
 }
 
 // SpawnSparkBurst and SpawnBits must call CSparkPool::Add (0x43FC0) through this wrapper.
@@ -1650,46 +1664,49 @@ static __forceinline void FxAddSpark(CSparkPool *pool, const RwV3d &pos, const R
 // Sparks from a line: `number` of them spread from pos to pos + line, and with half of them one small spark of pool 0. They keep a
 // quarter to a half of the velocity `vel`; the random part grows with its length. If `crashed`, seven times as many come first,
 // which only a crashing player sees.
-void __stdcall SpawnSparkBurst(const CVec4 *vel, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *line, float number, float h, bool crashed)
+void __stdcall SpawnSparkBurst(const CVec4 *vel, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *line, float number, float startHeight,
+                               bool crashed)
 {
     static float g_fxSparkAcc = 0.999f;     // 0x0041A530 (.data): fractional spark count carried between calls
-    CB3EffectsManager *f = fx;
+    CB3EffectsManager *effects = fx;
     float lenSq = LengthSq(*vel);
-    float k;
+    float speedShare;                       // of 50 m/s
     if (lenSq > 2500.0f)
-        k = 1.0f;
+        speedShare = 1.0f;
     else
-        k = Sqrt(lenSq) * 0.02f;
-    SFxRandRange rangeA, rangeB, rangeC;
+        speedShare = Sqrt(lenSq) * 0.02f;
+    // The random velocity of the flying sparks and of the small ones, and how far off the line they start.
+    SFxRandRange flyingRange, offsetRange, smallRange;
     {
-        CVec4 a;
-        a.x = -3.0f; a.y = 0.5f; a.z = -3.0f;
-        CVec4 b;
-        b.x = 3.0f; b.y = 13.0f; b.z = 3.0f;
-        CVec4 c;
-        c.x = -8.0f; c.y = 0.25f; c.z = -8.0f;
-        CVec4 d;
-        d.x = 8.0f; d.y = 8.25f; d.z = 8.0f;
+        CVec4 flyingLo;
+        flyingLo.x = -3.0f; flyingLo.y = 0.5f; flyingLo.z = -3.0f;
+        CVec4 flyingHi;
+        flyingHi.x = 3.0f; flyingHi.y = 13.0f; flyingHi.z = 3.0f;
+        CVec4 smallLo;
+        smallLo.x = -8.0f; smallLo.y = 0.25f; smallLo.z = -8.0f;
+        CVec4 smallHi;
+        smallHi.x = 8.0f; smallHi.y = 8.25f; smallHi.z = 8.0f;
         CVec4 quarter;
         quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
-        CVec4 lo1 = a * k;
-        CVec4 hi1 = b * k;
-        CVec4 lo2 = c;                  // must be copied, then scaled
-        lo2 *= k;
-        CVec4 hi2 = d * k;
-        CVec4 nq = -quarter;
-        rangeB.base.v = nq.v;
-        rangeB.scale.v = _mm_sub_ps(quarter.v, nq.v);
-        rangeA.base = lo1;
-        rangeA.scale.v = _mm_sub_ps(hi1.v, lo1.v);
-        rangeC.base = lo2;
-        rangeC.scale.v = _mm_sub_ps(hi2.v, lo2.v);
+        CVec4 flyingSlowest = flyingLo * speedShare;
+        CVec4 flyingFastest = flyingHi * speedShare;
+        CVec4 smallSlowest = smallLo;   // must be copied, then scaled
+        smallSlowest *= speedShare;
+        CVec4 smallFastest = smallHi * speedShare;
+        CVec4 minusQuarter = -quarter;
+        offsetRange.base.v = minusQuarter.v;
+        offsetRange.scale.v = _mm_sub_ps(quarter.v, minusQuarter.v);
+        flyingRange.base = flyingSlowest;
+        flyingRange.scale.v = _mm_sub_ps(flyingFastest.v, flyingSlowest.v);
+        smallRange.base = smallSlowest;
+        smallRange.scale.v = _mm_sub_ps(smallFastest.v, smallSlowest.v);
     }
-    CVec4 half = *vel * 0.5f;
-    CVec4 q = *vel * 0.25f;
-    SFxRandRange rangeD;                    // the drift: a quarter to half of vel
-    rangeD.base = q;
-    rangeD.scale.v = _mm_sub_ps(half.v, q.v);
+    CVec4 halfVel = *vel * 0.5f;
+    CVec4 quarterVel = *vel * 0.25f;
+    SFxRandRange takenVelRange;             // a quarter to half of vel
+    takenVelRange.base = quarterVel;
+    takenVelRange.scale.v = _mm_sub_ps(halfVel.v, quarterVel.v);
+    // Once, or twice if `crashed`: first those that only a crashing player sees, then the usual ones.
     for (;;) {
         float total;
         if (crashed)
@@ -1699,30 +1716,31 @@ void __stdcall SpawnSparkBurst(const CVec4 *vel, CB3EffectsManager *fx, const CV
         int n = (int)total;
         g_fxSparkAcc = total - (float)n;
         if (n > 0) {
-            float height = h;
-            CVec4 p;
-            p.v = pos->v;
+            float height = startHeight;
+            CVec4 linePoint;
+            linePoint.v = pos->v;
             float inv = 1.0f / (float)n;
             CVec4 step = *line * inv;
-            CVec4 v;
+            CVec4 velocity;
             do {
-                float r = (float)(unsigned)f->m_rng.Int() * g_breakerRandScale;
-                CVec4 vec = Vec4Add(rangeD.base, rangeD.scale * r);
-                v = RandPointInRange(&f->m_rng, &rangeA);
-                v += vec;
-                CVec4 p1;
-                p1.v = _mm_add_ps(p.v, RandPointInRange(&f->m_rng, &rangeB).v);
-                f->sparkTypes[0].AddSpark(p1, v, height, f->m_time, crashed);
-                f->m_rng.Int();
-                if (f->m_rng.a & 1) {
-                    float r2 = (float)(unsigned)f->m_rng.Int() * g_breakerRandScale;
-                    CVec4 vec2 = Vec4Add(rangeD.base, rangeD.scale * r2);
-                    v = RandPointInRange(&f->m_rng, &rangeC);
-                    v += vec2;
-                    FxAddSpark(&f->sparks[0], *(const RwV3d *)&p1, *(const RwV3d *)&v, height, f->m_time);
+                float between = (float)(unsigned)effects->m_rng.Int() * g_breakerRandScale;
+                CVec4 takenVel = Vec4Add(takenVelRange.base, takenVelRange.scale * between);
+                velocity = RandPointInRange(&effects->m_rng, &flyingRange);
+                velocity += takenVel;
+                CVec4 place;
+                place.v = _mm_add_ps(linePoint.v, RandPointInRange(&effects->m_rng, &offsetRange).v);
+                effects->sparkTypes[0].AddSpark(place, velocity, height, effects->m_time, crashed);
+                // Every second time, by chance, a small spark at the same place.
+                effects->m_rng.Int();
+                if (effects->m_rng.a & 1) {
+                    float smallBetween = (float)(unsigned)effects->m_rng.Int() * g_breakerRandScale;
+                    CVec4 smallTakenVel = Vec4Add(takenVelRange.base, takenVelRange.scale * smallBetween);
+                    velocity = RandPointInRange(&effects->m_rng, &smallRange);
+                    velocity += smallTakenVel;
+                    FxAddSpark(&effects->sparks[0], *(const RwV3d *)&place, *(const RwV3d *)&velocity, height, effects->m_time);
                 }
                 height += step.y;
-                p.v = _mm_add_ps(p.v, step.v);
+                linePoint.v = _mm_add_ps(linePoint.v, step.v);
             } while (--n);
         }
         if (!crashed)
@@ -1736,16 +1754,16 @@ void __stdcall SpawnSparkBurst(const CVec4 *vel, CB3EffectsManager *fx, const CV
 // takes a velocity between vel1 and vel2, plus a random one, and does not fly into the surface with this normal. The random part
 // grows with the length of gritVel for BITS_GRIT, with that of vel1 for the others.
 void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fxArg, const CVec4 *pos, const CVec4 &vel2, const CVec4 *gritVel,
-                                  const CVec4 &normal, float number, float h)
+                                  const CVec4 &normal, float number, float height)
 {
     CB3EffectsManager *fx = fxArg;
-    const SFxGlassKind *gk = &g_fxGlassCone[kind];
+    const SFxGlassKind *cone = &g_fxGlassCone[kind];
     static float g_fxGlassAcc = 0.9999f;    // 0x0041A52C (.data): fractional spark count carried between calls
     float total = g_fxGlassAcc + number;
-    CSparkPool *pool = (CSparkPool *)(gk->pool * 0xE150 + (int)fx + 0x1890);
+    CSparkPool *pool = (CSparkPool *)(cone->pool * 0xE150 + (int)fx + 0x1890);     // &fx->sparks[cone->pool]
     int n = (int)total;
     g_fxGlassAcc = total - (float)n;
-    SFxFloatRange rangeS;                   // how much of the velocity a spark keeps
+    SFxFloatRange shareRange;               // how much of the velocity a bit keeps
     float lo, hi;
     if (kind == BITS_GLASS) {
         lo = 0.95f;
@@ -1754,60 +1772,62 @@ void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fxArg, 
         lo = 0.25f;
         hi = 0.5f;
     }
-    CVec4 u = normal * 1.2f;
-    float len;
+    CVec4 longNormal = normal * 1.2f;
+    float speed;
     if (kind == BITS_GRIT)
-        len = gritVel->Length();
+        speed = gritVel->Length();
     else
-        len = vel1->Length();
-    CVec4 a, b, quarter;
-    a.x = -gk->spread; a.y = 0.25f; a.z = -gk->spread;
-    b.x = gk->spread; b.y = gk->rise + 0.25f; b.z = gk->spread;
+        speed = vel1->Length();
+    // The random part of the velocity: the spread and rise of the kind at 20 m/s, more or less in proportion.
+    CVec4 coneLo, coneHi, quarter;
+    coneLo.x = -cone->spread; coneLo.y = 0.25f; coneLo.z = -cone->spread;
+    coneHi.x = cone->spread; coneHi.y = cone->rise + 0.25f; coneHi.z = cone->spread;
     quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
-    float k = len * 0.05f;
-    CVec4 lo1 = a * k;
-    CVec4 hi1 = b * k;
-    SFxRandRange rangeA, rangeB;            // the position and the velocity jitter
-    CVec4 pmax = Vec4Add(*pos, quarter);
-    CVec4 pmin = Vec4Sub(*pos, quarter);
-    rangeA.base = pmin;
-    rangeA.scale.v = _mm_sub_ps(pmax.v, pmin.v);
-    rangeB.base = lo1;
-    rangeB.scale.v = _mm_sub_ps(hi1.v, lo1.v);
-    SFxRandRange rangeV;                    // between the two velocities
-    rangeV.base = *vel1;
-    rangeV.scale.v = _mm_sub_ps(vel2.v, vel1->v);
-    rangeS.base = lo;
-    rangeS.scale = hi - lo;
+    float speedFactor = speed * 0.05f;
+    CVec4 slowest = coneLo * speedFactor;
+    CVec4 fastest = coneHi * speedFactor;
+    SFxRandRange placeRange, ownVelRange;
+    CVec4 maxPlace = Vec4Add(*pos, quarter);
+    CVec4 minPlace = Vec4Sub(*pos, quarter);
+    placeRange.base = minPlace;
+    placeRange.scale.v = _mm_sub_ps(maxPlace.v, minPlace.v);
+    ownVelRange.base = slowest;
+    ownVelRange.scale.v = _mm_sub_ps(fastest.v, slowest.v);
+    SFxRandRange takenVelRange;             // between the two velocities
+    takenVelRange.base = *vel1;
+    takenVelRange.scale.v = _mm_sub_ps(vel2.v, vel1->v);
+    shareRange.base = lo;
+    shareRange.scale = hi - lo;
     for (; n > 0; n--) {
-        float r = (float)fx->m_rng.Int() * g_breakerRandScale;
-        CVec4 vel = Vec4Add(rangeV.base, rangeV.scale * r);
+        float between = (float)fx->m_rng.Int() * g_breakerRandScale;
+        CVec4 vel = Vec4Add(takenVelRange.base, takenVelRange.scale * between);
         CONV_EXPOSE(vel);       // must stay
-        float s = (float)fx->m_rng.Int() * g_breakerRandScale;
-        s = s * rangeS.scale + rangeS.base;
-        CVec4 jitter;
-        jitter = RandPointInRange(&fx->m_rng, &rangeB);
-        vel.v = _mm_mul_ps(vel.v, _mm_load1_ps(&s));
-        vel += jitter;
-        float dot = u.Dot(vel);
+        float share = (float)fx->m_rng.Int() * g_breakerRandScale;
+        share = share * shareRange.scale + shareRange.base;
+        CVec4 ownVel;
+        ownVel = RandPointInRange(&fx->m_rng, &ownVelRange);
+        vel.v = _mm_mul_ps(vel.v, _mm_load1_ps(&share));
+        vel += ownVel;
+        // One that would fly into the surface is turned away from it.
+        float dot = longNormal.Dot(vel);
         if (dot < 0.0f) {
             CVec4 push;
-            push = u;
+            push = longNormal;
             push *= dot;
             vel -= push;
         }
-        CVec4 p;
-        p = RandPointInRange(&fx->m_rng, &rangeA);
-        FxAddSpark(pool, *(const RwV3d *)&p, *(const RwV3d *)&vel, h, fx->m_time);
+        CVec4 place;
+        place = RandPointInRange(&fx->m_rng, &placeRange);
+        FxAddSpark(pool, *(const RwV3d *)&place, *(const RwV3d *)&vel, height, fx->m_time);
     }
 }
 
 // FxBodyPartBurst must call AddParticle (0x3C0D0) through this wrapper.
-static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVec4 &colour, float size,
+static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVec4 &colour, float turnsPerSecond,
                                              float time, float height, const RwV3d &spin,
                                              const RwV3d &vel, const RwV3d &pos)
 {
-    pool->AddParticle(colour, size, time, height, vel, spin, pos);
+    pool->AddParticle(colour, turnsPerSecond, time, height, vel, spin, pos);
 }
 
 // FUNCTION: 0x001834e0 ?FxBodyPartBurst@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxLighting@@_N1@Z
@@ -1815,7 +1835,7 @@ static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVe
 // shape pools in turn. `start` and `end` are two velocities, between which every piece gets its own; nothing flies into the
 // surface with this normal. If `crashed`, more of the flat debris, which only a crashing player sees.
 void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *MATCH_VOLATILE start,
-                             const CVec4 *normal, float count, float h, const SFxLighting *pts, bool crashed, const CVec4 *end)
+                             const CVec4 *normal, float count, float height, const SFxLighting *pts, bool crashed, const CVec4 *end)
 {
     // `start` must stay MATCH_VOLATILE: the game reads it from the stack at every use.
     CB3EffectsManager *tf = fx;
@@ -1823,67 +1843,71 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
     FxSpawnSteam(PARTICLE_DEBRIS_2, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, crashed);
     FxSpawnSteam(PARTICLE_DEBRIS_3, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, crashed);
     FxSpawnSteam(PARTICLE_DEBRIS_4, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, crashed);
-    SpawnBits(start, BITS_DEBRIS, fx, pos, *end, 0, *normal, count * 16.0f, h);
+    SpawnBits(start, BITS_DEBRIS, fx, pos, *end, 0, *normal, count * 16.0f, height);
+    // The solid pieces. The first shape pool is picked by chance.
     tf->m_rng.Int();
-    unsigned idx = (unsigned)tf->m_rng.a;
-    idx -= idx / 4 * 4;
-    CVec4 dir12 = *normal * 1.2f;
-    CVec4 lo, hi;
-    SFxRandRange rE, rA, rC;
+    unsigned poolIndex = (unsigned)tf->m_rng.a;
+    poolIndex -= poolIndex / 4 * 4;
+    CVec4 longNormal = *normal * 1.2f;
+    CVec4 lo, hi;                           // used for one range after the other
+    SFxRandRange ownVelRange, spinAxisRange, lookRange;
     hi.x = 4.0f; hi.y = 2.9f; hi.z = 4.0f;
     lo.x = -4.0f; lo.y = 2.0f; lo.z = -4.0f;
-    rE.scale.v = _mm_sub_ps(hi.v, lo.v);
-    rE.base = lo;
-    CVec4 s;
-    s = *start;
-    SFxRandRange rP;
-    rP.scale.v = _mm_sub_ps(end->v, s.v);
-    rP.base = s;
+    ownVelRange.scale.v = _mm_sub_ps(hi.v, lo.v);
+    ownVelRange.base = lo;
+    CVec4 startVel;
+    startVel = *start;
+    SFxRandRange takenVelRange;
+    takenVelRange.scale.v = _mm_sub_ps(end->v, startVel.v);
+    takenVelRange.base = startVel;
     hi.x = 1.0f; hi.y = 1.0f; hi.z = 1.0f;
     lo.x = 0.001f; lo.y = 0.001f; lo.z = 0.001f;
-    rA.base = lo;
-    rA.scale.v = _mm_sub_ps(hi.v, lo.v);
-    // rC = size, a number whose result nothing reads (r.y below), brightness and tint. Here `hi` and High are the least values, `lo`
-    // and Low the largest.
+    spinAxisRange.base = lo;
+    spinAxisRange.scale.v = _mm_sub_ps(hi.v, lo.v);
+    // lookRange = turns per second, a number whose result nothing reads (look.y below), brightness and tint. Here `hi` and High are the
+    // least values, `lo` and Low the largest.
     static const float kBurstDragHigh = 0.66874f;       // 0x003B03E8 (must be the function's own, like the next one)
     static const float kBurstDragLow = 0.905006f;       // 0x003B03E4
     lo.x = 5.0f; lo.y = kBurstDragLow; lo.z = pts->darkLight; lo.w = 1.0f;
     hi.x = 0.8f; hi.y = kBurstDragHigh; hi.z = 0.0f; hi.w = 0.75f;
-    rC.base = hi;
-    rC.scale.v = _mm_sub_ps(lo.v, hi.v);
+    lookRange.base = hi;
+    lookRange.scale.v = _mm_sub_ps(lo.v, hi.v);
     int n = (int)count;
     for (; n > 0; n--) {
-        CVec4 r, p;
-        r = RandVec4InRange(&tf->m_rng, &rC);
-        p = RandPointInRange(&tf->m_rng, &rE);
-        unsigned u1 = tf->m_rng.Int();
-        unsigned u2 = tf->m_rng.Int();
-        float t = (float)u2 * g_breakerRandScale;
-        float sc = (float)u1 * g_breakerRandScale * 0.399999976f + 0.5f;   // game 0x3B1844 = 0x3ECCCCCC
-        CVec4 q = Vec4Add(s, rP.scale * t);
-        p.v = _mm_add_ps(p.v, (q * sc).v);
-        float dot = dir12.Dot(p);
+        CVec4 look, velocity;
+        look = RandVec4InRange(&tf->m_rng, &lookRange);
+        velocity = RandPointInRange(&tf->m_rng, &ownVelRange);
+        // It keeps 0.5 to 0.9 of a velocity between `start` and `end`.
+        unsigned shareRandom = tf->m_rng.Int();
+        unsigned betweenRandom = tf->m_rng.Int();
+        float between = (float)betweenRandom * g_breakerRandScale;
+        float share = (float)shareRandom * g_breakerRandScale * 0.399999976f + 0.5f;   // game 0x3B1844 = 0x3ECCCCCC
+        CVec4 takenVel = Vec4Add(startVel, takenVelRange.scale * between);
+        velocity.v = _mm_add_ps(velocity.v, (takenVel * share).v);
+        // One that would fly into the surface is turned away from it.
+        float dot = longNormal.Dot(velocity);
         if (dot < 0.0f) {
             CVec4 push;
-            push = dir12;
+            push = longNormal;
             push *= dot;
-            p -= push;
+            velocity -= push;
         }
-        CVec4 v;
-        v = RandPointInRange(&tf->m_rng, &rA);
-        v.Normalise();
-        // ONLY-MATCHING: the game computes r.y^4 here and stores it (0x183954..0x183970), but nothing reads it. The
+        CVec4 spinAxis;
+        spinAxis = RandPointInRange(&tf->m_rng, &spinAxisRange);
+        spinAxis.Normalise();
+        // ONLY-MATCHING: the game computes look.y^4 here and stores it (0x183954..0x183970), but nothing reads it. The
         // compiler removes the computation unless the store is volatile.
-        float fade = r.y * r.y;
+        float fade = look.y * look.y;
         *(MATCH_VOLATILE float *)&fade = fade * fade;
         // The colour must be built in `hi` itself (w stays 0.75).
-        hi.x = r.z;
-        hi.y = r.z;
-        hi.z = r.w * r.z;
-        FxAddShapeParticle(&fx->pools[idx], hi, r.x, tf->m_time, h, *(const RwV3d *)&v, *(const RwV3d *)&p, *(const RwV3d *)pos);
-        idx++;
-        if (idx == 4)
-            idx = 0;
+        hi.x = look.z;
+        hi.y = look.z;
+        hi.z = look.w * look.z;
+        FxAddShapeParticle(&fx->pools[poolIndex], hi, look.x, tf->m_time, height, *(const RwV3d *)&spinAxis, *(const RwV3d *)&velocity,
+                           *(const RwV3d *)pos);
+        poolIndex++;
+        if (poolIndex == 4)
+            poolIndex = 0;
     }
 }
 
@@ -2038,62 +2062,63 @@ static __forceinline void FxImpactBody(CVehicle *car, void *arg, const CPlayerCa
 void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
 
 // FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCCollidingPair@@@Z
-// The effect of one contact between two entities, by their kinds (p has the lower one). A racer's car (0 to 2) against another
+// The effect of one contact between two entities, by their kinds (`first` has the lower one). A racer's car (0 to 2) against another
 // one: FxHitCars; against traffic (3, 4): FxHitEffects; against a loose prop (6) or part (7): FxImpact, and the part's sound. A
 // loose prop against a loose part: only the part's sound. Then the sound of the contact itself. Cars that are not simulated in
 // full here, and racers whose crash is over, do nothing at all.
 void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
 {
-    CCollidingSlot *b = pair->m_b;
-    signed char tb = b->m_type;
-    CCollidingSlot *a = pair->m_a;
-    CCollidingSlot *p, *s;
-    if (a->m_type < tb) {
-        p = a;
-        s = b;
+    CCollidingSlot *slotB = pair->m_b;
+    signed char typeB = slotB->m_type;
+    CCollidingSlot *slotA = pair->m_a;
+    CCollidingSlot *first, *second;
+    if (slotA->m_type < typeB) {
+        first = slotA;
+        second = slotB;
     } else {
-        p = b;
-        s = a;
+        first = slotB;
+        second = slotA;
     }
-    switch (p->m_type) {
+    // The cases of the racers' cars run on into the next one: only the first test of each differs.
+    switch (first->m_type) {
     case SLOTTYPE_AI_CAR:
-        if (!((CVehicle *)p->m_car)->m_fullPhysics)
+        if (!((CVehicle *)first->m_car)->m_fullPhysics)
             return;
     case SLOTTYPE_NETWORK_CAR:
-        if (p->m_type == SLOTTYPE_NETWORK_CAR) {
-            if (!((CPlayerCar *)p->m_car)->m_input->m_localPhysics)
+        if (first->m_type == SLOTTYPE_NETWORK_CAR) {
+            if (!((CPlayerCar *)first->m_car)->m_input->m_localPhysics)
                 return;
         }
     case SLOTTYPE_PLAYER_CAR: {
-        CVehicle *pc = (CVehicle *)p->m_car;    // p is a racer's car here
-        if (pc->m_racer->progress.stoppedCrashing != 0)
+        CVehicle *racerCar = (CVehicle *)first->m_car;
+        if (racerCar->m_racer->progress.stoppedCrashing != 0)
             return;
-        switch (s->m_type) {
+        switch (second->m_type) {
         case SLOTTYPE_AI_CAR:
-            if (!((CVehicle *)s->m_car)->m_fullPhysics)
+            if (!((CVehicle *)second->m_car)->m_fullPhysics)
                 return;
         case SLOTTYPE_NETWORK_CAR:
-            if (s->m_type == SLOTTYPE_NETWORK_CAR) {
-                if (!((CPlayerCar *)s->m_car)->m_input->m_localPhysics)
+            if (second->m_type == SLOTTYPE_NETWORK_CAR) {
+                if (!((CPlayerCar *)second->m_car)->m_input->m_localPhysics)
                     return;
             }
         case SLOTTYPE_PLAYER_CAR:
-            if (((CVehicle *)s->m_car)->m_racer->progress.stoppedCrashing != 0)
+            if (((CVehicle *)second->m_car)->m_racer->progress.stoppedCrashing != 0)
                 return;
-            CallFxHitCars(pair, pc, fx, (CVehicle *)s->m_car);
+            CallFxHitCars(pair, racerCar, fx, (CVehicle *)second->m_car);
             break;
         case SLOTTYPE_TRAFFIC:
         case SLOTTYPE_WRECK:
-            CallFxHitEffects(pair, pc, fx, (SFxHitEnt *)s);
+            CallFxHitEffects(pair, racerCar, fx, (SFxHitEnt *)second);
             break;
         case SLOTTYPE_PROP:
             break;
         case SLOTTYPE_LOOSE_PROP:
-            FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, PropKind(s->m_car));
+            FxImpact(racerCar, fx, (const CPlayerCar *)second->m_car, &pair->m_pos, PropKind(second->m_car));
             break;
         case SLOTTYPE_PART:
-            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, IMPACT_CAR_PART);
-            HitCarSound(s->m_car, s->m_car->m_hitStrength);
+            FxImpactBody(racerCar, fx, (const CPlayerCar *)second->m_car, &pair->m_pos, IMPACT_CAR_PART);
+            HitCarSound(second->m_car, second->m_car->m_hitStrength);
             break;
         default:
             break;
@@ -2105,20 +2130,20 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
     case SLOTTYPE_PROP:
         break;
     case SLOTTYPE_LOOSE_PROP:
-        switch (s->m_type) {
+        switch (second->m_type) {
         case SLOTTYPE_LOOSE_PROP: {
-            float t = pair->m_impulse;
+            float unusedImpulse = pair->m_impulse;
             break;
         }
         case SLOTTYPE_PART:
-            HitCarSound(s->m_car, pair->m_impulse);
+            HitCarSound(second->m_car, pair->m_impulse);
             break;
         default:
             break;
         }
         break;
     case SLOTTYPE_PART: {
-        float t = pair->m_impulse;
+        float unusedImpulse = pair->m_impulse;
         break;
     }
     default:
@@ -2384,30 +2409,30 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
 }
 
 // CParticleType::AddParticle (0x35C00, src/render/streaks.cpp) as 0x184BE0 and 0x18AB50 expand it: same body, inlined.
-static __forceinline bool StreakAddSegment(CParticleType *streak, const CVec4 &pos, const CVec4 &colour, float segTime, float inner,
-                                           float width, float u, float v, float alpha, bool force, bool second)
+static __forceinline bool StreakAddSegment(CParticleType *streak, const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
+                                           float lightRange, float size, float opacity, float spin, bool force, bool second)
 {
     CParticleRing *list = second ? &streak->lists[1] : &streak->lists[0];
     CParticle *seg = &list->segs[list->next];
-    float *c0 = seg->vel;
+    float *segVel = seg->vel;
     if (!force) {
         if (streak->time - seg->time < list->life)
             return false;
     }
-    CVec4 c;
-    c.v = colour.v;
+    CVec4 vel;
+    vel.v = velocity.v;
     seg->pos[0] = pos.x;
     seg->pos[1] = pos.y;
     seg->pos[2] = pos.z;
     seg->time = segTime;
-    c0[0] = c.x;
-    c0[1] = c.y;
-    c0[2] = c.z;
-    seg->spin = alpha;
-    seg->halfLightRange = width * 0.5f;
-    seg->midLight = inner + seg->halfLightRange;
-    seg->size = u;
-    seg->opacity = v;
+    segVel[0] = vel.x;
+    segVel[1] = vel.y;
+    segVel[2] = vel.z;
+    seg->spin = spin;
+    seg->halfLightRange = lightRange * 0.5f;
+    seg->midLight = darkLight + seg->halfLightRange;
+    seg->size = size;
+    seg->opacity = opacity;
     list->lastTime = segTime;
     if (!list->next)
         list->next = list->count;
@@ -2428,23 +2453,25 @@ void CVehicle::DoRamSmoke(CB3EffectsManager *fxArg, SFxLighting pts)
     CVec4 vel;
     vel = car->Velocity();
     float age = fx->m_time - car->m_damage->ramKick[3];
-    const CMatrix *m = car->m_matrix;
+    const CMatrix *carMatrix = car->m_matrix;
+    // The burst of fire: from the car's frame into the world, and not higher than the ground, or a metre below a car in the air.
     if ((car->m_damage->pending & DAMAGEFX_RAM_FIRE) && age > 0.025f) {
         float height = MinF(car->m_damage->groundDist, 1.0f);
-        CVec4 p;
-        p = *(const CVec4 *)car->m_damage->ramKick;
-        float z = MaxF(0.0f, p.z + 0.25f);
-        p.y = 0.0f;
-        p.x = p.x * 0.5f;
-        p.z = z;
-        p = TransformPoint(*m, p);
+        CVec4 firePlace;
+        firePlace = *(const CVec4 *)car->m_damage->ramKick;
+        float z = MaxF(0.0f, firePlace.z + 0.25f);
+        firePlace.y = 0.0f;
+        firePlace.x = firePlace.x * 0.5f;
+        firePlace.z = z;
+        firePlace = TransformPoint(*carMatrix, firePlace);
         CVec4 up;
-        up.v = m->row[1].v;
-        float top = m->row[3].y - height;
-        p.y = MinF(p.y, top);
-        g_fxFireSys.SpawnFireBurst(&p, &up, &vel);
+        up.v = carMatrix->row[1].v;
+        float top = carMatrix->row[3].y - height;
+        firePlace.y = MinF(firePlace.y, top);
+        g_fxFireSys.SpawnFireBurst(&firePlace, &up, &vel);
         car->m_damage->pending &= ~DAMAGEFX_RAM_FIRE;
     }
+    // The smoke: `life` goes from 1 to 0.
     if (car->m_driverKind == DRIVERKIND_LOCAL)
         age *= 0.5f;
     else
@@ -2456,40 +2483,43 @@ void CVehicle::DoRamSmoke(CB3EffectsManager *fxArg, SFxLighting pts)
     }
     float speed = vel.Length();
     float one = 1.0f;                           // must stay in both products below
-    float n = fx->m_frameTime * speed * life * (10.0f * one);
+    float number = fx->m_frameTime * speed * life * (10.0f * one);
     ReadFxPoints(car->m_def->light, &pts);
     static float g_fxEmitFracA;                // 0x007547D0: fractional emit counts carried between frames
     static float g_fxEmitFracB;                 // 0x007547D4
-    float nb = n * 0.0f + g_fxEmitFracB;
-    float na = (n * one) + g_fxEmitFracA;
-    int ib = (int)nb;
-    int ia = (int)na;
-    g_fxEmitFracB = nb - (float)ib;
-    g_fxEmitFracA = na - (float)ia;
-    int count = ia + ib;
+    // The first ring's share of them is 0, the second ring's 1.
+    float firstSum = number * 0.0f + g_fxEmitFracB;
+    float secondSum = (number * one) + g_fxEmitFracA;
+    int firstRingCount = (int)firstSum;
+    int secondRingCount = (int)secondSum;
+    g_fxEmitFracB = firstSum - (float)firstRingCount;
+    g_fxEmitFracA = secondSum - (float)secondRingCount;
+    int count = secondRingCount + firstRingCount;
     CParticleType *streak = &fx->particleTypes[9];
     if (count <= 0)
         return;
     SFxBodyBox box;                     // must be one struct
     box.max = car->m_boxMax;
     box.min = car->m_boxMin;
+    // The middle of the box's floor in the world, and the floor's two sides, which shrink with `life`.
     // The z offset must come first, and the x offset must be built from a float of its own.
-    CVec4 offsetZ = m->row[2] * box.min.z;
-    float hx = box.min.x;
+    CVec4 offsetZ = carMatrix->row[2] * box.min.z;
+    float minX = box.min.x;
     CVec4 offsetX;
-    offsetX.v = _mm_mul_ps(m->row[0].v, _mm_load1_ps(&hx));
-    CVec4 center = Vec4Add(Vec4Add(m->row[3], offsetX), offsetZ);
-    CVec4 r0, r2;
-    r0 = m->row[0] * (box.max.x - box.min.x);
-    r2 = m->row[2] * (box.max.z - box.min.z);
-    center += Vec4Add(r0, r2) * 0.5f;
-    r0 = r0 * life;
-    r2 = r2 * life;
+    offsetX.v = _mm_mul_ps(carMatrix->row[0].v, _mm_load1_ps(&minX));
+    CVec4 center = Vec4Add(Vec4Add(carMatrix->row[3], offsetX), offsetZ);
+    CVec4 widthSide, lengthSide;
+    widthSide = carMatrix->row[0] * (box.max.x - box.min.x);
+    lengthSide = carMatrix->row[2] * (box.max.z - box.min.z);
+    center += Vec4Add(widthSide, lengthSide) * 0.5f;
+    widthSide = widthSide * life;
+    lengthSide = lengthSide * life;
     SFxRandRange rangeX, rangeZ, rangeV;        // across the body box (x, z) and along the car's velocity
-    FxSetRange(rangeX, r0 * -0.5f, r0 * 0.5f);
-    FxSetRange(rangeZ, r2 * -0.5f, r2 * 0.5f);
+    FxSetRange(rangeX, widthSide * -0.5f, widthSide * 0.5f);
+    FxSetRange(rangeZ, lengthSide * -0.5f, lengthSide * 0.5f);
     FxSetRange(rangeV, vel * krSparkSpreadLow, vel * 0.3f);
-    SFxRandRange range;                         // (outward speed, spin, brightness range, brightness of the dark side)
+    // Speed away from the middle (it is negative: they draw together), spin, brightness range, brightness of the dark side.
+    SFxRandRange lookRange;
     CVec4 hi, lo;
     hi.x = -1.2f;
     hi.y = 0.8f;
@@ -2499,28 +2529,29 @@ void CVehicle::DoRamSmoke(CB3EffectsManager *fxArg, SFxLighting pts)
     lo.y = -0.8f;
     lo.z = pts.lightRange * 0.5f;
     lo.w = pts.darkLight * 0.1f;
-    FxSetRange(range, lo, hi);
+    FxSetRange(lookRange, lo, hi);
     while (count != 0) {
-        CVec4 r;
-        r = RandVec4InRange(&fx->m_rng, &range);
-        CVec4 dz;
-        dz = rangeZ.scale * ((float)fx->m_rng.Int() * g_breakerRandScale);
-        CVec4 offZ = Vec4Add(rangeZ.base, dz);
+        CVec4 look;
+        look = RandVec4InRange(&fx->m_rng, &lookRange);
+        CVec4 randomZ;
+        randomZ = rangeZ.scale * ((float)fx->m_rng.Int() * g_breakerRandScale);
+        CVec4 offZ = Vec4Add(rangeZ.base, randomZ);
         CVec4 off = Vec4Add(FxRandInRange(rangeX, fx->m_rng), offZ);
         CVec4 pos = Vec4Add(center, off);
-        float spread = r.x;
-        CVec4 v2;
-        v2.v = _mm_add_ps(_mm_mul_ps(off.v, _mm_load1_ps(&spread)), FxRandInRange(rangeV, fx->m_rng).v);
-        float inner;
-        if (r.z >= 1.0f) {              // the width must be clamped in r.z itself
-            r.z = 1.0f;
-            inner = 0.0f;
+        float spread = look.x;
+        CVec4 velocity;
+        velocity.v = _mm_add_ps(_mm_mul_ps(off.v, _mm_load1_ps(&spread)), FxRandInRange(rangeV, fx->m_rng).v);
+        // The light side, which is both together, is at most 1.
+        float darkLight;
+        if (look.z >= 1.0f) {           // the brightness range must be clamped in look.z itself
+            look.z = 1.0f;
+            darkLight = 0.0f;
         } else {
-            inner = r.w;
-            if (r.z + inner > 1.0f)
-                inner = 1.0f - r.z;
+            darkLight = look.w;
+            if (look.z + darkLight > 1.0f)
+                darkLight = 1.0f - look.z;
         }
-        StreakAddSegment(streak, pos, v2, fx->m_time, inner, r.z, 1.0f, life, r.y, false, count > ib);
+        StreakAddSegment(streak, pos, velocity, fx->m_time, darkLight, look.z, 1.0f, life, look.y, false, count > firstRingCount);
         count--;
     }
 }
@@ -2957,24 +2988,24 @@ void __stdcall FxBurntCarSmoke(CVehicle *car, CB3EffectsManager *fx, const CVec2
 void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
 {
     CVec4 pos = req->rec->pos;
-    int k;
+    int sparkType;                          // index of CB3EffectsManager::sparkTypes
     CVec4 vel;
     vel.v = g_slotCars[req->slot].car->Velocity().v;
     switch (req->rec->type) {
     case PICKUP_BOOST: case PICKUP_CASH_3: case PICKUP_MULTIPLIER_1:
-        k = 3;
+        sparkType = 3;
         break;
     case PICKUP_CASH_1: case PICKUP_CRASHBREAKER:
-        k = 2;
+        sparkType = 2;
         break;
     case PICKUP_CASH_2:
-        k = 5;
+        sparkType = 5;
         break;
     case PICKUP_HEARTBREAKER:
-        k = 1;
+        sparkType = 1;
         break;
     case PICKUP_MULTIPLIER_2:
-        k = 4;
+        sparkType = 4;
         break;
     case PICKUP_STEAL:
         return;
@@ -2989,34 +3020,35 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
     CVec4 posHi, posLo;
     posHi.x = 0.5f; posHi.y = 0.5f; posHi.z = 0.5f;
     posLo.x = -0.5f; posLo.y = -0.5f; posLo.z = -0.5f;
-    SFxRandRange rangeA;                    // the position jitter
-    rangeA.base = posLo;
-    rangeA.scale.v = _mm_sub_ps(posHi.v, posLo.v);
+    SFxRandRange offsetRange;
+    offsetRange.base = posLo;
+    offsetRange.scale.v = _mm_sub_ps(posHi.v, posLo.v);
     CVec4 velHi, velLo;
     velHi.x = 10.0f; velHi.y = 15.0f; velHi.z = 10.0f;
     velLo.x = -10.0f; velLo.y = 0.0f; velLo.z = -10.0f;
-    SFxRandRange rangeB;                    // the velocity jitter
-    rangeB.base = velLo;
-    rangeB.scale.v = _mm_sub_ps(velHi.v, velLo.v);
+    SFxRandRange ownVelRange;
+    ownVelRange.base = velLo;
+    ownVelRange.scale.v = _mm_sub_ps(velHi.v, velLo.v);
     CVec4 full = vel * 1.15f;
     CVec4 base = vel * 0.55f;
-    SFxRandRange rangeV;                    // 0.55 to 1.15 of the car's velocity
-    rangeV.base = base;
-    rangeV.scale.v = _mm_sub_ps(full.v, base.v);
+    SFxRandRange takenVelRange;             // 0.55 to 1.15 of the car's velocity
+    takenVelRange.base = base;
+    takenVelRange.scale.v = _mm_sub_ps(full.v, base.v);
     CRandom *rng = &fx->m_rng;
-    CTrailSparkPool *set = &fx->sparkTypes[k].pools[0];
+    CTrailSparkPool *set = &fx->sparkTypes[sparkType].pools[0];
     int n = 100;
     do {
-        CVec4 q;
-        q.v = RandPointInRange(rng, &rangeA).v;
-        CVec4 p;
-        p.v = _mm_add_ps(pos.v, q.v);
-        float r = FxRand(rng);
-        CVec4 vb = Vec4Add(rangeV.base, rangeV.scale * r);
-        CVec4 u;
-        u.v = RandPointInRange(rng, &rangeB).v;
-        CVec4 v;
-        v.v = _mm_add_ps(u.v, vb.v);
+        CVec4 offset;
+        offset.v = RandPointInRange(rng, &offsetRange).v;
+        CVec4 place;
+        place.v = _mm_add_ps(pos.v, offset.v);
+        float between = FxRand(rng);
+        CVec4 takenVel = Vec4Add(takenVelRange.base, takenVelRange.scale * between);
+        CVec4 ownVel;
+        ownVel.v = RandPointInRange(rng, &ownVelRange).v;
+        CVec4 velocity;
+        velocity.v = _mm_add_ps(ownVel.v, takenVel.v);
+        // The spark goes into the pool's four rings in turn. It does not bounce: its second height is the first one again.
         CTrailSparkRing *list = &set->ring[set->current];
         float now = fx->m_time;
         int next = list->next;
@@ -3027,8 +3059,8 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
         if (list->next == list->count)
             list->next = 0;
         set->current = (set->current + 1) & 3;
-        point->pos.x = p.x; point->pos.y = p.y; point->pos.z = p.z; point->pos.w = p.y;
-        point->vel.x = v.x; point->vel.y = v.y; point->vel.z = v.z; point->vel.w = v.y;
+        point->pos.x = place.x; point->pos.y = place.y; point->pos.z = place.z; point->pos.w = place.y;
+        point->vel.x = velocity.x; point->vel.y = velocity.y; point->vel.z = velocity.z; point->vel.w = velocity.y;
         block->time[index] = now;
         list->lastTime = now;
     } while (--n);
@@ -3042,19 +3074,19 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
 // Do not rename the locals passed to TransformPoint / TransformDirection.
 void CB3EffectsManager::DrawBoostFlameGlow(CRacer *racer)
 {
-    CBoostFlame fl;
-    racer->progress.boostBar.GetFlame(&fl, racer->progress.strongFlame);
-    if (0.01f >= fl.intensity)
+    CBoostFlame flame;
+    racer->progress.boostBar.GetFlame(&flame, racer->progress.strongFlame);
+    if (0.01f >= flame.intensity)
         return;
-    CVec4 C = fl.colour;
-    CGlowPool *pool = (CGlowPool *)&lists[fl.type];
+    CVec4 colour = flame.colour;
+    CGlowPool *pool = (CGlowPool *)&lists[flame.type];
     CRandom rnd;
     int seed = m_frameSeed;
     rnd.b = seed;
     rnd.a = ~seed;
     const SCarFxPoint *list = racer->Definition().model->pointLists[CAR_POINTS_EXHAUST];
     unsigned char n = racer->Definition().model->pointCounts[CAR_POINTS_EXHAUST];
-    CMatrix M;                          // must be copied row by row
+    CMatrix M;                          // the car's matrix; must be copied row by row
     M.row[0].v = racer->Definition().m.row[0].v;
     M.row[1].v = racer->Definition().m.row[1].v;
     M.row[2].v = racer->Definition().m.row[2].v;
@@ -3064,25 +3096,27 @@ void CB3EffectsManager::DrawBoostFlameGlow(CRacer *racer)
     Id.row[1].v = g_vecY.v;
     Id.row[2].v = g_vecZ.v;
     Id.row[3].v = g_vecOrigin.v;
-    SFxRandRange range1;
-    FxSetRange(range1, C * 0.5f, C);
+    SFxRandRange range1;                // the colours of the three sprites
+    FxSetRange(range1, colour * 0.5f, colour);
     SFxRandRange range2;
-    FxSetRange(range2, C * 0.28f, C * 0.56f);
+    FxSetRange(range2, colour * 0.28f, colour * 0.56f);
     SFxRandRange range3;
-    FxSetRange(range3, C * 0.14f, C * 0.28f);
+    FxSetRange(range3, colour * 0.14f, colour * 0.28f);
     for (int i = 0; n; i++, n--) {
-        float w1 = list[i].w1;
-        float w2 = list[i].w2;
-        float w0 = 1.0f - (w2 + w1);
-        unsigned char b1 = list[i].b1;
-        unsigned char b2 = list[i].b2;
+        // R: the two bones' matrices and the identity, mixed by their weights.
+        float weight1 = list[i].w1;
+        float weight2 = list[i].w2;
+        float restWeight = 1.0f - (weight2 + weight1);
+        unsigned char bone1 = list[i].b1;
+        unsigned char bone2 = list[i].b2;
         CMatrix R;
 #define parts racer->Damage().partResult
-        R.row[0] = Vec4Add(Vec4Add(parts[b1].row[0] * w1, parts[b2].row[0] * w2), Id.row[0] * w0);
-        R.row[1] = Vec4Add(Vec4Add(parts[b1].row[1] * w1, parts[b2].row[1] * w2), Id.row[1] * w0);
-        R.row[2] = Vec4Add(Vec4Add(parts[b1].row[2] * w1, parts[b2].row[2] * w2), Id.row[2] * w0);
-        R.row[3] = Vec4Add(Vec4Add(parts[b1].row[3] * w1, parts[b2].row[3] * w2), Id.row[3] * w0);
+        R.row[0] = Vec4Add(Vec4Add(parts[bone1].row[0] * weight1, parts[bone2].row[0] * weight2), Id.row[0] * restWeight);
+        R.row[1] = Vec4Add(Vec4Add(parts[bone1].row[1] * weight1, parts[bone2].row[1] * weight2), Id.row[1] * restWeight);
+        R.row[2] = Vec4Add(Vec4Add(parts[bone1].row[2] * weight1, parts[bone2].row[2] * weight2), Id.row[2] * restWeight);
+        R.row[3] = Vec4Add(Vec4Add(parts[bone1].row[3] * weight1, parts[bone2].row[3] * weight2), Id.row[3] * restWeight);
 #undef parts
+        // The exhaust's point and direction, first in the car's frame (Pl, Dl), then in the world (Pw, Dw).
         CVec4 Pl = TransformPoint(R, CVec4(list[i].pos.v));
         CVec4 Dl = TransformDirection(R, CVec4(list[i].dir.v));
         CVec4 Pw;                                   // must be declared, then assigned
@@ -3091,13 +3125,13 @@ void CB3EffectsManager::DrawBoostFlameGlow(CRacer *racer)
         Dw = TransformDirection(M, Dl);
         CVec4 col1 = FxRandInRange(range1, rnd);
         CVec4 pos1 = Vec4Add(Pw, Dw * 0.08f);
-        pool->Add(*(const RwV3d *)&pos1, col1, 800.0f, fl.intensity, fl.intensity * 0.5f);
+        pool->Add(*(const RwV3d *)&pos1, col1, 800.0f, flame.intensity, flame.intensity * 0.5f);
         CVec4 col2 = FxRandInRange(range2, rnd);
         CVec4 pos2 = Vec4Add(Pw, Dw * 0.14f);
-        pool->Add(*(const RwV3d *)&pos2, col2, 400.0f, fl.intensity * 0.5f, fl.intensity * 0.25f);
+        pool->Add(*(const RwV3d *)&pos2, col2, 400.0f, flame.intensity * 0.5f, flame.intensity * 0.25f);
         CVec4 col3 = FxRandInRange(range3, rnd);
         CVec4 pos3 = Vec4Add(Pw, Dw * 0.18f);
-        pool->Add(*(const RwV3d *)&pos3, col3, 200.0f, fl.intensity * 0.25f, fl.intensity * 0.125f);
+        pool->Add(*(const RwV3d *)&pos3, col3, 200.0f, flame.intensity * 0.25f, flame.intensity * 0.125f);
     }
 }
 void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *colour, float size);
@@ -3257,146 +3291,152 @@ enum EScrapeFace { SCRAPEFACE_MIN_X, SCRAPEFACE_MAX_X, SCRAPEFACE_MAX_Y, SCRAPEF
 void CCollidingBody::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
 {
     CVehicle *car = (CVehicle *)this;   // its members behind +0x220 only for a car
-    CVec4 A, U, Pm;                   // must be copied through `.v`
+    CVec4 contact, normal, carPlace;    // must be copied through `.v`
     const SFxSurface *surf = FxSurface(car->m_contactSurface & 0xFF);
-    A.v = car->m_contactPoint.v;
-    U.v = car->m_contactNormal.v;
+    contact.v = car->m_contactPoint.v;
+    normal.v = car->m_contactNormal.v;
 #define FX_CARMAT (*(const CMatrix **)&car->m_matrix)   // must be read again at each use
-    Pm.v = FX_CARMAT->row[3].v;
+    carPlace.v = FX_CARMAT->row[3].v;
     CVec4 vel;
-    vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
+    vel.v = ((const CPlayerCar *)car)->VelocityAt(&contact).v;
     float speed = vel.Length();
-    bool flag = (bool &)car->m_crashed;
+    bool crashed = (bool &)car->m_crashed;
     if (!surf->bodySparks)
         return;
-    // tbl must be declared here, not at the top, and rate must be read before the test of tbl[0].
-    CB3EffectsManager *f = (CB3EffectsManager *)fxArg;
-    float rate = f->m_frameTime;
+    // How many sparks in this frame, by the speed.
+    // tbl must be declared here, not at the top, and frameTime must be read before the test of tbl[0].
+    CB3EffectsManager *effects = (CB3EffectsManager *)fxArg;
+    float frameTime = effects->m_frameTime;
     const float *tbl = (const float *)tblArg;
     if (tbl[0] >= speed)
         return;
-    float amt;
-    if (speed >= tbl[1])                // rate must be multiplied in each arm
-        amt = rate * tbl[3];
+    float number;
+    if (speed >= tbl[1])                // frameTime must be multiplied in each arm
+        number = frameTime * tbl[3];
     else
-        amt = rate * ((speed - tbl[0]) / (tbl[1] - tbl[0]) * (tbl[3] - tbl[2]) + tbl[2]);
-    if (0.0f >= amt)
+        number = frameTime * ((speed - tbl[0]) / (tbl[1] - tbl[0]) * (tbl[3] - tbl[2]) + tbl[2]);
+    if (0.0f >= number)
         return;
-    int ct = car->m_driverKind;
-    float hh;
-    if (ct > 0 && ct <= 3)
-        hh = A.y - car->m_def->m.row[3].y + car->m_damage->groundDist;
+    int driverKind = car->m_driverKind;
+    float height;                       // of the contact above the ground, only known for a racer's car
+    if (driverKind > 0 && driverKind <= 3)
+        height = contact.y - car->m_def->m.row[3].y + car->m_damage->groundDist;
     else
-        hh = 0.0f;
+        height = 0.0f;
+    // The face of the box that is nearest to the contact, of those on the contact's side of the middle.
     float best = 1000.0f;
     SFxBodyBox box;                     // must be one struct, with `face` set between its corners
     box.max.v = car->m_boxMax.v;
     int face = 0;
     box.min.v = car->m_boxMin.v;
     const CMatrix &inv = car->m_invMatrix;
-    CVec4 L;
-    L = TransformPoint(inv, A);         // must be assigned, not constructed
-#define FX_PLANE(k) (*(const CVec4 *)&f->m_axes[k])   // must go through f at each use
-    float D[6], E[6];
-    FxPlaneDots(D, L, &FX_PLANE(0));
-    E[SCRAPEFACE_MAX_X] = Abs(box.max.x);   // must be Abs, not fabsf
-    E[SCRAPEFACE_MIN_X] = Abs(box.min.x);
-    E[SCRAPEFACE_MAX_Y] = Abs(box.max.y);
-    E[SCRAPEFACE_MIN_Y] = Abs(box.min.y);
-    E[SCRAPEFACE_MAX_Z] = Abs(box.max.z);
-    E[SCRAPEFACE_MIN_Z] = Abs(box.min.z);
+    CVec4 localContact;
+    localContact = TransformPoint(inv, contact);        // must be assigned, not constructed
+#define FX_PLANE(k) (*(const CVec4 *)&effects->m_axes[k])   // must go through `effects` at each use
+    float contactAlong[6], faceAlong[6];    // how far out the contact and the face lie in each direction
+    FxPlaneDots(contactAlong, localContact, &FX_PLANE(0));
+    faceAlong[SCRAPEFACE_MAX_X] = Abs(box.max.x);   // must be Abs, not fabsf
+    faceAlong[SCRAPEFACE_MIN_X] = Abs(box.min.x);
+    faceAlong[SCRAPEFACE_MAX_Y] = Abs(box.max.y);
+    faceAlong[SCRAPEFACE_MIN_Y] = Abs(box.min.y);
+    faceAlong[SCRAPEFACE_MAX_Z] = Abs(box.max.z);
+    faceAlong[SCRAPEFACE_MIN_Z] = Abs(box.min.z);
     for (int i = 0; i < 6; i++) {
-        if (D[i] > 0.0f) {
-            float dd = Abs(D[i] - E[i]);
-            if (best > dd) {
+        if (contactAlong[i] > 0.0f) {
+            float distance = Abs(contactAlong[i] - faceAlong[i]);
+            if (best > distance) {
                 face = i;
-                best = dd;
+                best = distance;
             }
         }
     }
-    CVec4 Ul;
-    Ul = TransformDirection(inv, U);
-    CVec4 np = -FX_PLANE(face);
+    // 1 when that face lies flat on the surface.
+    CVec4 localNormal;
+    localNormal = TransformDirection(inv, normal);
+    CVec4 inward = -FX_PLANE(face);
 #undef FX_PLANE
-    float dn = Ul.Dot(np);
-    CVec4 S1, S2;                       // the two ends of that line
+    float flatness = localNormal.Dot(inward);
+    // The line across the face.
+    CVec4 end1, end2;
     switch (face) {
     // Must stay six separate arms, each with its fixed coordinate in a local.
     case SCRAPEFACE_MIN_X: {
         float x = box.min.x;
-        S1.x = x; S1.y = L.y; S1.z = box.min.z;
-        S2.x = x; S2.y = L.y; S2.z = box.max.z;
+        end1.x = x; end1.y = localContact.y; end1.z = box.min.z;
+        end2.x = x; end2.y = localContact.y; end2.z = box.max.z;
         break;
     }
     case SCRAPEFACE_MAX_X: {
         float x = box.max.x;
-        S1.x = x; S1.y = L.y; S1.z = box.min.z;
-        S2.x = x; S2.y = L.y; S2.z = box.max.z;
+        end1.x = x; end1.y = localContact.y; end1.z = box.min.z;
+        end2.x = x; end2.y = localContact.y; end2.z = box.max.z;
         break;
     }
     case SCRAPEFACE_MAX_Y: {
         float y = box.max.y;
-        S1.x = L.x; S1.y = y; S1.z = box.min.z;
-        S2.x = L.x; S2.y = y; S2.z = box.max.z;
+        end1.x = localContact.x; end1.y = y; end1.z = box.min.z;
+        end2.x = localContact.x; end2.y = y; end2.z = box.max.z;
         break;
     }
     case SCRAPEFACE_MIN_Y: {
         float y = box.min.y;
-        S1.x = L.x; S1.y = y; S1.z = box.min.z;
-        S2.x = L.x; S2.y = y; S2.z = box.max.z;
+        end1.x = localContact.x; end1.y = y; end1.z = box.min.z;
+        end2.x = localContact.x; end2.y = y; end2.z = box.max.z;
         break;
     }
     case SCRAPEFACE_MAX_Z: {
         float z = box.max.z;
-        S1.x = box.min.x; S1.y = L.y; S1.z = z;
-        S2.x = box.max.x; S2.y = L.y; S2.z = z;
+        end1.x = box.min.x; end1.y = localContact.y; end1.z = z;
+        end2.x = box.max.x; end2.y = localContact.y; end2.z = z;
         break;
     }
     case SCRAPEFACE_MIN_Z: {
         float z = box.min.z;
-        S1.x = box.min.x; S1.y = L.y; S1.z = z;
-        S2.x = box.max.x; S2.y = L.y; S2.z = z;
+        end1.x = box.min.x; end1.y = localContact.y; end1.z = z;
+        end2.x = box.max.x; end2.y = localContact.y; end2.z = z;
         break;
     }
     }
-    // The two ends must be changed in place.
-    S1 = TransformPoint(*FX_CARMAT, S1);
-    S2 = TransformPoint(*FX_CARMAT, S2);
+    // Into the world, and towards the middle of the car. The two ends must be changed in place.
+    end1 = TransformPoint(*FX_CARMAT, end1);
+    end2 = TransformPoint(*FX_CARMAT, end2);
 #undef FX_CARMAT
-    CVec4 dir;
-    S1 += Vec4Sub(Pm, S1) * 0.2f;
-    S2 += Vec4Sub(Pm, S2) * 0.2f;
-    float k = dn * dn;
-    k = k * k;
-    dir.v = _mm_sub_ps(S2.v, S1.v);
-    dir *= k;
+    CVec4 line;
+    end1 += Vec4Sub(carPlace, end1) * 0.2f;
+    end2 += Vec4Sub(carPlace, end2) * 0.2f;
+    float lengthShare = flatness * flatness;
+    lengthShare = lengthShare * lengthShare;
+    line.v = _mm_sub_ps(end2.v, end1.v);
+    line *= lengthShare;
+    // It starts at the end that is nearer to the surface.
     CVec4 start;
-    if (dir.Dot(U) > 0.0f) {            // must be CVec4::Dot, not FxDot3
-        start = S1;
+    if (line.Dot(normal) > 0.0f) {      // must be CVec4::Dot, not FxDot3
+        start = end1;
     } else {
-        start = S2;
-        dir = FxNegate(dir);
+        start = end2;
+        line = FxNegate(line);
     }
     if (car->m_driverKind == DRIVERKIND_LOCAL)
         start = FxPlacePos(car, &start);
-    SpawnSparkBurst(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag);
+    SpawnSparkBurst(&vel, (CB3EffectsManager *)effects, &start, &line, number, height, crashed);
 }
 
 // FUNCTION: 0x00188600 SpawnImpactSparks
-// The sparks of a hit between two things: their number from the faster of the two (tbl is an SFxSpeedRamp), times f.
-void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag)
+// The sparks of a hit between two things: their number from the faster of the two (tbl is an SFxSpeedRamp), times `factor`.
+void __stdcall SpawnImpactSparks(void *arg, const CVec4 *place, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float height, float factor,
+                                 bool crashed)
 {
-    const float *t = (const float *)tbl;
+    const float *ramp = (const float *)tbl;
     float speed = Sqrt(MaxF(LengthSq(*vel1), LengthSq(*vel2)));
     float dt = ((CB3EffectsManager *)arg)->m_frameTime;
-    float k;
-    if (t[0] >= speed)
-        k = 0.0f;
-    else if (speed >= t[1])
-        k = t[3] * dt;
+    float number;
+    if (ramp[0] >= speed)
+        number = 0.0f;
+    else if (speed >= ramp[1])
+        number = ramp[3] * dt;
     else
-        k = ((speed - t[0]) / (t[1] - t[0]) * (t[3] - t[2]) + t[2]) * dt;
-    FxSpawnImpact(flag, arg, p, vel1, vel2, &g_vecUp, k * f, h);
+        number = ((speed - ramp[0]) / (ramp[1] - ramp[0]) * (ramp[3] - ramp[2]) + ramp[2]) * dt;
+    FxSpawnImpact(crashed, arg, place, vel1, vel2, &g_vecUp, number * factor, height);
 }
 
 // FUNCTION: 0x00188720
@@ -3414,62 +3454,63 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 
 // FUNCTION: 0x0018ab50?SpawnFireBurst@SFxFireSys@@QAEXPBUCVec4@@00@Z
 // The burst of fire under a wreck that was thrown up (DoRamSmoke): 16 particles of type 22, orange at first and
-// then smoke, start in a flat ring around p and are drawn in towards it, some with a part of the wreck's velocity `vel`, within 0.06 s.
-void SFxFireSys::SpawnFireBurst(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
+// then smoke, start in a flat ring around `centre` and are drawn in towards it, some with a part of the wreck's velocity `vel`, within
+// 0.06 s.
+void SFxFireSys::SpawnFireBurst(const CVec4 *centre, const CVec4 *up, const CVec4 *vel)
 {
     float epoch = g_fxEpoch;            // 0x0060DF78; must be read first
     static SFxFlameTune s_tune =        // 0x0041A570 (.data)
         { 22, 16, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f, 0.06f, 0.0f, 1.0f, true };
-    const SFxFlameTune &t = s_tune;
-    CVec4 hiA, loA;                     // w left unset: the game never writes it
-    hiA.x = 0.5f; hiA.y = 0.5f; hiA.z = 0.5f;
-    loA.x = -0.5f; loA.y = 0.005f; loA.z = -0.5f;
-    SFxRandRange rangeA;                // box for the outward direction
-    rangeA.base = loA;
-    rangeA.scale.v = _mm_sub_ps(hiA.v, loA.v);
-    CVec4 hiC, loC;
-    hiC.x = t.dirHiXZ; hiC.y = t.dirY * t.dirHiXZ; hiC.z = t.dirHiXZ;
-    loC.x = t.dirLoXZ; loC.y = t.dirLoXZ * t.dirY; loC.z = t.dirLoXZ;
-    SFxRandRange rangeC;                // per-axis size of the direction
-    rangeC.base = loC;
-    rangeC.scale.v = _mm_sub_ps(hiC.v, loC.v);
-    CVec4 hiD, loD;
-    loD.w = epoch;                      // must be set before hiB/loB
-    CVec4 hiB, loB;
-    hiB.x = t.sideHalf; hiB.y = t.sideYHi; hiB.z = t.sideHalf;
-    loB.x = -t.sideHalf; loB.y = t.sideYLo; loB.z = -t.sideHalf;
-    SFxRandRange rangeB;                // small random push on the velocity
-    rangeB.base = loB;
-    rangeB.scale.v = _mm_sub_ps(hiB.v, loB.v);
+    const SFxFlameTune &tune = s_tune;
+    CVec4 dirHi, dirLo;                 // w left unset: the game never writes it
+    dirHi.x = 0.5f; dirHi.y = 0.5f; dirHi.z = 0.5f;
+    dirLo.x = -0.5f; dirLo.y = 0.005f; dirLo.z = -0.5f;
+    SFxRandRange dirRange;              // box for the outward direction
+    dirRange.base = dirLo;
+    dirRange.scale.v = _mm_sub_ps(dirHi.v, dirLo.v);
+    CVec4 radiusHi, radiusLo;
+    radiusHi.x = tune.dirHiXZ; radiusHi.y = tune.dirY * tune.dirHiXZ; radiusHi.z = tune.dirHiXZ;
+    radiusLo.x = tune.dirLoXZ; radiusLo.y = tune.dirLoXZ * tune.dirY; radiusLo.z = tune.dirLoXZ;
+    SFxRandRange radiusRange;           // how far out along it, per axis: flat
+    radiusRange.base = radiusLo;
+    radiusRange.scale.v = _mm_sub_ps(radiusHi.v, radiusLo.v);
+    CVec4 lookHi, lookLo;
+    lookLo.w = epoch;                   // must be set before pushHi/pushLo
+    CVec4 pushHi, pushLo;
+    pushHi.x = tune.sideHalf; pushHi.y = tune.sideYHi; pushHi.z = tune.sideHalf;
+    pushLo.x = -tune.sideHalf; pushLo.y = tune.sideYLo; pushLo.z = -tune.sideHalf;
+    SFxRandRange pushRange;             // small random push on the velocity
+    pushRange.base = pushLo;
+    pushRange.scale.v = _mm_sub_ps(pushHi.v, pushLo.v);
     CRandom *rng = &m_rng;
-    CParticleType *streak = &g_effectsManager.particleTypes[t.streak];
-    hiD.x = t.lifeXHi; hiD.y = t.lifeYHi; hiD.z = t.lifeZ; hiD.w = t.lifeSpan + epoch;
-    loD.x = t.lifeXLo; loD.y = t.lifeYLo; loD.z = -t.lifeZ;
-    SFxRandRange rangeD;                // (up weight, vel weight, spin, time)
-    rangeD.base = loD;
-    rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
-    int n = t.count;
+    CParticleType *streak = &g_effectsManager.particleTypes[tune.streak];
+    lookHi.x = tune.lifeXHi; lookHi.y = tune.lifeYHi; lookHi.z = tune.lifeZ; lookHi.w = tune.lifeSpan + epoch;
+    lookLo.x = tune.lifeXLo; lookLo.y = tune.lifeYLo; lookLo.z = -tune.lifeZ;
+    SFxRandRange lookRange;             // (up weight, vel weight, spin, time)
+    lookRange.base = lookLo;
+    lookRange.scale.v = _mm_sub_ps(lookHi.v, lookLo.v);
+    int n = tune.count;
     do {
-        CVec4 w, q;
-        w = RandVec4InRange(rng, &rangeD);
-        q = RandPointInRange(rng, &rangeA);
-        q.Normalise();
-        float r = FxRand(rng);
-        CVec4 s;
-        s.v = _mm_add_ps(rangeC.base.v, (rangeC.scale * r).v);
-        CVec4 d;
-        d.v = _mm_mul_ps(q.v, s.v);
-        CONV_EXPOSE(d);
-        CVec4 u;
-        u = RandPointInRange(rng, &rangeB);
-        // The three factors must be copied out first.
-        float outWeight = t.outScale, upWeight = w.x, velWeight = w.y;
-        CVec4 v;
-        v.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(u.v, _mm_mul_ps(d.v, _mm_load1_ps(&outWeight))),
-                                    _mm_mul_ps(up->v, _mm_load1_ps(&upWeight))),
-                         _mm_mul_ps(vel->v, _mm_load1_ps(&velWeight)));
-        d.v = _mm_add_ps(d.v, p->v);
-        StreakAddSegment(streak, d, v, w.w, t.segInner, t.segWidth, 1.0f, 1.0f, w.z, true, t.second);
+        CVec4 look, dir;
+        look = RandVec4InRange(rng, &lookRange);
+        dir = RandPointInRange(rng, &dirRange);
+        dir.Normalise();
+        float between = FxRand(rng);
+        CVec4 radius;
+        radius.v = _mm_add_ps(radiusRange.base.v, (radiusRange.scale * between).v);
+        CVec4 place;                    // first from the centre, below in the world
+        place.v = _mm_mul_ps(dir.v, radius.v);
+        CONV_EXPOSE(place);
+        CVec4 push;
+        push = RandPointInRange(rng, &pushRange);
+        // The three factors must be copied out first. outWeight is negative: inwards.
+        float outWeight = tune.outScale, upWeight = look.x, velWeight = look.y;
+        CVec4 velocity;
+        velocity.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(push.v, _mm_mul_ps(place.v, _mm_load1_ps(&outWeight))),
+                                           _mm_mul_ps(up->v, _mm_load1_ps(&upWeight))),
+                                _mm_mul_ps(vel->v, _mm_load1_ps(&velWeight)));
+        place.v = _mm_add_ps(place.v, centre->v);
+        StreakAddSegment(streak, place, velocity, look.w, tune.segInner, tune.segWidth, 1.0f, 1.0f, look.z, true, tune.second);
     } while (--n);
 }
 

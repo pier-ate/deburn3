@@ -239,21 +239,21 @@ void CGraphicsManager::CompositeView(const float *view)
 // One vertex of the bloom passes' screen-covering triangles: four (or three) texture-coordinate sets
 // (attributes 9..12) then the position (attribute 0), written by the original as inline
 // D3DDevice_SetVertexData2f calls, all unrolled.
-static __forceinline void BloomVert4(float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3,
+static __forceinline void BloomVert4(float tap0U, float tap0V, float tap1U, float tap1V, float tap2U, float tap2V, float tap3U, float tap3V,
                                      float x, float y)
 {
-    D3DDevice_SetVertexData2f(9, u0, v0);
-    D3DDevice_SetVertexData2f(10, u1, v1);
-    D3DDevice_SetVertexData2f(11, u2, v2);
-    D3DDevice_SetVertexData2f(12, u3, v3);
+    D3DDevice_SetVertexData2f(9, tap0U, tap0V);
+    D3DDevice_SetVertexData2f(10, tap1U, tap1V);
+    D3DDevice_SetVertexData2f(11, tap2U, tap2V);
+    D3DDevice_SetVertexData2f(12, tap3U, tap3V);
     D3DDevice_SetVertexData2f(0, x, y);
 }
 
-static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, float u2, float v2, float x, float y)
+static __forceinline void BloomVert3(float tap0U, float tap0V, float tap1U, float tap1V, float tap2U, float tap2V, float x, float y)
 {
-    D3DDevice_SetVertexData2f(9, u0, v0);
-    D3DDevice_SetVertexData2f(10, u1, v1);
-    D3DDevice_SetVertexData2f(11, u2, v2);
+    D3DDevice_SetVertexData2f(9, tap0U, tap0V);
+    D3DDevice_SetVertexData2f(10, tap1U, tap1V);
+    D3DDevice_SetVertexData2f(11, tap2U, tap2V);
     D3DDevice_SetVertexData2f(0, x, y);
 }
 
@@ -942,11 +942,11 @@ static __forceinline void BlurVertex(SScreenBlurVertex *v, float x, float y, DWO
     v->diffuse = diffuse;
 }
 
-// Tap k of one vertex.
-static __forceinline void SetBlurTap(SScreenBlurVertex *v, int k, float u, float w)
+// One tap (0 to 3) of one vertex.
+static __forceinline void SetBlurTap(SScreenBlurVertex *vertex, int tap, float u, float v)
 {
-    v->t[k][0] = u;
-    v->t[k][1] = w;
+    vertex->t[tap][0] = u;
+    vertex->t[tap][1] = v;
 }
 
 // The vertex positions of SpeedBlurPassA's quads over the w x h target. The sizes must be passed as ints and converted at each use.
@@ -983,18 +983,20 @@ void SpeedBlurPassA(SBlurView *recp)
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
     CONV_ALIGN_NEED();                  // must stay: DrawSpeedBlur 0x42AD0 aligns the stack for this call
     const SBlurView *rec = recp;
-    // Tap k lies o<k> / p[k - 1] texels inside the edge. p0 must be a variable: it gives the copies of y0 and y1 that the game
-    // makes for tap 0 (0x41868, 0x41B16).
-    float p0 = 0.0f;
-    float p[3];                                     // must be one array, not three floats
-    float o1 = rec->tapX;
-    o1 *= 3.0f;
-    p[0] = (float)(g_graphicsManager.m_blurSourceHeight / 2) / (float)(g_graphicsManager.m_blurSourceWidth / 2) * rec->tapY;
-    p[0] *= 3.0f;
-    float o2 = o1 * 2.0f;
-    p[1] = p[0] * 2.0f;
-    float o3 = o1 * 3.0f;
-    p[2] = o1 * 3.0f;                               // the game uses tapX here too, not tapY (0x4150C)
+    // Tap k lies insetX<k> / insetY[k - 1] texels inside the edge. insetY0 must be a variable: it gives the copies of y0 and y1 that
+    // the game makes for tap 0 (0x41868, 0x41B16).
+    float insetY0 = 0.0f;
+    float insetY[3];                                // must be one array, not three floats
+    float insetX1 = rec->tapX;
+    insetX1 *= 3.0f;
+    insetY[0] = (float)(g_graphicsManager.m_blurSourceHeight / 2) / (float)(g_graphicsManager.m_blurSourceWidth / 2) * rec->tapY;
+    insetY[0] *= 3.0f;
+    float insetX2 = insetX1 * 2.0f;
+    insetY[1] = insetY[0] * 2.0f;
+    float insetX3 = insetX1 * 3.0f;
+    insetY[2] = insetX1 * 3.0f;                     // the game uses tapX here too, not tapY (0x4150C)
+    // The part of the back buffer that is read (x0, y0 to x1, y1), moved sideways by dx when the centre of the blur is not in the
+    // middle.
     float x1 = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
     float x0 = (float)g_graphicsManager.m_safeAreaLeft;
     float top = (float)g_graphicsManager.m_safeAreaTop;
@@ -1006,198 +1008,216 @@ void SpeedBlurPassA(SBlurView *recp)
     float dx = 0.0f - shift;
     DWORD alpha = (DWORD)(int)(rec->strength * 255.0f) << 24;   // _ftol2 after the float set-up (0x415CA)
     // Must be one struct for all three quads: the number of arrays among the locals decides the places of the floats on the stack.
-    struct { SScreenBlurVertex one[4], qa[4], qb[4]; } quads;
-    SScreenBlurVertex (&one)[4] = quads.one, (&qa)[4] = quads.qa, (&qb)[4] = quads.qb;
+    struct { SScreenBlurVertex one[4], top[4], bottom[4]; } quads;
+    SScreenBlurVertex (&one)[4] = quads.one, (&topQuad)[4] = quads.top, (&bottomQuad)[4] = quads.bottom;
     if (rec->oneQuad) {
         // One-quad variant (0x415E3..0x41851): one quad over the whole target, top taps / bottom taps,
         // diffuse alpha only (the game stores alpha << 24 without the 0xFFFFFF here).
-        float lx0 = dx + x0, rx0 = dx + x1;
-        int w = g_graphicsManager.m_blurSourceWidth / 2, h = g_graphicsManager.m_blurSourceHeight / 2;
-        SetBlurTap(&one[0], 0, lx0, y0 + p0);
-        SetBlurTap(&one[1], 0, rx0, y0 + p0);
-        SetBlurTap(&one[2], 0, rx0, y1 - p0);
-        SetBlurTap(&one[3], 0, lx0, y1 - p0);
-        SetBlurTap(&one[0], 1, x0 + o1 + dx, y0 + p[0]);
-        SetBlurTap(&one[1], 1, x1 - o1 + dx, y0 + p[0]);
-        SetBlurTap(&one[2], 1, x1 - o1 + dx, y1 - p[0]);
-        SetBlurTap(&one[3], 1, x0 + o1 + dx, y1 - p[0]);
-        SetBlurTap(&one[0], 2, x0 + o2 + dx, y0 + p[1]);
-        SetBlurTap(&one[1], 2, x1 - o2 + dx, y0 + p[1]);
-        SetBlurTap(&one[2], 2, x1 - o2 + dx, y1 - p[1]);
-        SetBlurTap(&one[3], 2, x0 + o2 + dx, y1 - p[1]);
-        SetBlurTap(&one[0], 3, x0 + o3 + dx, y0 + p[2]);
-        SetBlurTap(&one[1], 3, x1 - o3 + dx, y0 + p[2]);
-        SetBlurTap(&one[2], 3, x1 - o3 + dx, y1 - p[2]);
-        SetBlurTap(&one[3], 3, x0 + o3 + dx, y1 - p[2]);
-        BlurOneQuadPos(one, w, h, alpha);
+        float leftU = dx + x0, rightU = dx + x1;
+        int targetW = g_graphicsManager.m_blurSourceWidth / 2, targetH = g_graphicsManager.m_blurSourceHeight / 2;
+        SetBlurTap(&one[0], 0, leftU, y0 + insetY0);
+        SetBlurTap(&one[1], 0, rightU, y0 + insetY0);
+        SetBlurTap(&one[2], 0, rightU, y1 - insetY0);
+        SetBlurTap(&one[3], 0, leftU, y1 - insetY0);
+        SetBlurTap(&one[0], 1, x0 + insetX1 + dx, y0 + insetY[0]);
+        SetBlurTap(&one[1], 1, x1 - insetX1 + dx, y0 + insetY[0]);
+        SetBlurTap(&one[2], 1, x1 - insetX1 + dx, y1 - insetY[0]);
+        SetBlurTap(&one[3], 1, x0 + insetX1 + dx, y1 - insetY[0]);
+        SetBlurTap(&one[0], 2, x0 + insetX2 + dx, y0 + insetY[1]);
+        SetBlurTap(&one[1], 2, x1 - insetX2 + dx, y0 + insetY[1]);
+        SetBlurTap(&one[2], 2, x1 - insetX2 + dx, y1 - insetY[1]);
+        SetBlurTap(&one[3], 2, x0 + insetX2 + dx, y1 - insetY[1]);
+        SetBlurTap(&one[0], 3, x0 + insetX3 + dx, y0 + insetY[2]);
+        SetBlurTap(&one[1], 3, x1 - insetX3 + dx, y0 + insetY[2]);
+        SetBlurTap(&one[2], 3, x1 - insetX3 + dx, y1 - insetY[2]);
+        SetBlurTap(&one[3], 3, x0 + insetX3 + dx, y1 - insetY[2]);
+        BlurOneQuadPos(one, targetW, targetH, alpha);
     } else {
         // Two quads (0x41856..0x41D26): top and bottom halves, split at the middle line.
         DWORD diffuse = alpha | 0xFFFFFF;
-        float lx0 = dx + x0, rx0 = dx + x1;
-        int w = g_graphicsManager.m_blurSourceWidth / 2, h = g_graphicsManager.m_blurSourceHeight / 2;
-        SetBlurTap(&qa[0], 0, lx0, y0 + p0);
-        SetBlurTap(&qa[1], 0, rx0, y0 + p0);
-        SetBlurTap(&qa[2], 0, rx0, ymid);
-        SetBlurTap(&qa[3], 0, lx0, ymid);
-        SetBlurTap(&qa[0], 1, x0 + o1 + dx, y0 + p[0]);
-        SetBlurTap(&qa[1], 1, x1 - o1 + dx, y0 + p[0]);
-        SetBlurTap(&qa[2], 1, x1 - o1 + dx, ymid);
-        SetBlurTap(&qa[3], 1, x0 + o1 + dx, ymid);
-        SetBlurTap(&qa[0], 2, x0 + o2 + dx, y0 + p[1]);
-        SetBlurTap(&qa[1], 2, x1 - o2 + dx, y0 + p[1]);
-        SetBlurTap(&qa[2], 2, x1 - o2 + dx, ymid);
-        SetBlurTap(&qa[3], 2, x0 + o2 + dx, ymid);
-        SetBlurTap(&qa[0], 3, x0 + o3 + dx, y0 + p[2]);
-        SetBlurTap(&qa[1], 3, x1 - o3 + dx, y0 + p[2]);
-        SetBlurTap(&qa[2], 3, x1 - o3 + dx, ymid);
-        SetBlurTap(&qa[3], 3, x0 + o3 + dx, ymid);
-        BlurTopQuadPos(qa, w, h, diffuse);
-        SetBlurTap(&qb[0], 0, lx0, ymid);
-        SetBlurTap(&qb[1], 0, rx0, ymid);
-        SetBlurTap(&qb[2], 0, rx0, y1 - p0);
-        SetBlurTap(&qb[3], 0, lx0, y1 - p0);
-        SetBlurTap(&qb[0], 1, x0 + o1 + dx, ymid);
-        SetBlurTap(&qb[1], 1, x1 - o1 + dx, ymid);
-        SetBlurTap(&qb[2], 1, x1 - o1 + dx, y1 - p[0]);
-        SetBlurTap(&qb[3], 1, x0 + o1 + dx, y1 - p[0]);
-        SetBlurTap(&qb[0], 2, x0 + o2 + dx, ymid);
-        SetBlurTap(&qb[1], 2, x1 - o2 + dx, ymid);
-        SetBlurTap(&qb[2], 2, x1 - o2 + dx, y1 - p[1]);
-        SetBlurTap(&qb[3], 2, x0 + o2 + dx, y1 - p[1]);
-        SetBlurTap(&qb[0], 3, x0 + o3 + dx, ymid);
-        SetBlurTap(&qb[1], 3, x1 - o3 + dx, ymid);
-        SetBlurTap(&qb[2], 3, x1 - o3 + dx, y1 - p[2]);
-        SetBlurTap(&qb[3], 3, x0 + o3 + dx, y1 - p[2]);
-        BlurBottomQuadPos(qb, w, h, diffuse);
+        float leftU = dx + x0, rightU = dx + x1;
+        int targetW = g_graphicsManager.m_blurSourceWidth / 2, targetH = g_graphicsManager.m_blurSourceHeight / 2;
+        SetBlurTap(&topQuad[0], 0, leftU, y0 + insetY0);
+        SetBlurTap(&topQuad[1], 0, rightU, y0 + insetY0);
+        SetBlurTap(&topQuad[2], 0, rightU, ymid);
+        SetBlurTap(&topQuad[3], 0, leftU, ymid);
+        SetBlurTap(&topQuad[0], 1, x0 + insetX1 + dx, y0 + insetY[0]);
+        SetBlurTap(&topQuad[1], 1, x1 - insetX1 + dx, y0 + insetY[0]);
+        SetBlurTap(&topQuad[2], 1, x1 - insetX1 + dx, ymid);
+        SetBlurTap(&topQuad[3], 1, x0 + insetX1 + dx, ymid);
+        SetBlurTap(&topQuad[0], 2, x0 + insetX2 + dx, y0 + insetY[1]);
+        SetBlurTap(&topQuad[1], 2, x1 - insetX2 + dx, y0 + insetY[1]);
+        SetBlurTap(&topQuad[2], 2, x1 - insetX2 + dx, ymid);
+        SetBlurTap(&topQuad[3], 2, x0 + insetX2 + dx, ymid);
+        SetBlurTap(&topQuad[0], 3, x0 + insetX3 + dx, y0 + insetY[2]);
+        SetBlurTap(&topQuad[1], 3, x1 - insetX3 + dx, y0 + insetY[2]);
+        SetBlurTap(&topQuad[2], 3, x1 - insetX3 + dx, ymid);
+        SetBlurTap(&topQuad[3], 3, x0 + insetX3 + dx, ymid);
+        BlurTopQuadPos(topQuad, targetW, targetH, diffuse);
+        SetBlurTap(&bottomQuad[0], 0, leftU, ymid);
+        SetBlurTap(&bottomQuad[1], 0, rightU, ymid);
+        SetBlurTap(&bottomQuad[2], 0, rightU, y1 - insetY0);
+        SetBlurTap(&bottomQuad[3], 0, leftU, y1 - insetY0);
+        SetBlurTap(&bottomQuad[0], 1, x0 + insetX1 + dx, ymid);
+        SetBlurTap(&bottomQuad[1], 1, x1 - insetX1 + dx, ymid);
+        SetBlurTap(&bottomQuad[2], 1, x1 - insetX1 + dx, y1 - insetY[0]);
+        SetBlurTap(&bottomQuad[3], 1, x0 + insetX1 + dx, y1 - insetY[0]);
+        SetBlurTap(&bottomQuad[0], 2, x0 + insetX2 + dx, ymid);
+        SetBlurTap(&bottomQuad[1], 2, x1 - insetX2 + dx, ymid);
+        SetBlurTap(&bottomQuad[2], 2, x1 - insetX2 + dx, y1 - insetY[1]);
+        SetBlurTap(&bottomQuad[3], 2, x0 + insetX2 + dx, y1 - insetY[1]);
+        SetBlurTap(&bottomQuad[0], 3, x0 + insetX3 + dx, ymid);
+        SetBlurTap(&bottomQuad[1], 3, x1 - insetX3 + dx, ymid);
+        SetBlurTap(&bottomQuad[2], 3, x1 - insetX3 + dx, y1 - insetY[2]);
+        SetBlurTap(&bottomQuad[3], 3, x0 + insetX3 + dx, y1 - insetY[2]);
+        BlurBottomQuadPos(bottomQuad, targetW, targetH, diffuse);
     }
+    // All four stages read the back buffer; the shader averages them.
     SetSpeedBlurPassStates();
-    float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
-                      { 0.0f, 0.25f, 0.5f, 0.75f } };
-    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
-    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
-    D3DDevice_SetPixelShaderConstant(2, c[2], 1);
+    float shaderConstants[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
+                                    { 0.0f, 0.25f, 0.5f, 0.75f } };
+    D3DDevice_SetPixelShaderConstant(0, shaderConstants[0], 1);
+    D3DDevice_SetPixelShaderConstant(1, shaderConstants[1], 1);
+    D3DDevice_SetPixelShaderConstant(2, shaderConstants[2], 1);
     D3DSurface *src = D3DDevice_GetBackBuffer2(0);
     D3DDevice_SetRenderTarget((D3DSurface *)g_graphicsManager.m_blurSurfaces[1], NULL);
-    for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = src;
+    for (int stage = 0; stage < 4; stage++)
+        g_rwXbStageTexture[stage] = src;
     if (rec->oneQuad) {                 // must stay: tested again here
         RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)one, sizeof(SScreenBlurVertex));
     } else {
-        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qa, sizeof(SScreenBlurVertex));
-        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qb, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)topQuad, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)bottomQuad, sizeof(SScreenBlurVertex));
     }
     D3DResource_Release(src);
 }
 
 // The three blur taps of one SpeedBlurPassB vertex.
-static __forceinline void SetBlurTaps(SScreenBlurVertex *v, float u0, float v0, float u1, float v1, float u2, float v2)
+static __forceinline void SetBlurTaps(SScreenBlurVertex *vertex, float tap0U, float tap0V, float tap1U, float tap1V,
+                                      float tap2U, float tap2V)
 {
-    v->t[0][0] = u0; v->t[0][1] = v0;
-    v->t[1][0] = u1; v->t[1][1] = v1;
-    v->t[2][0] = u2; v->t[2][1] = v2;
+    vertex->t[0][0] = tap0U; vertex->t[0][1] = tap0V;
+    vertex->t[1][0] = tap1U; vertex->t[1][1] = tap1V;
+    vertex->t[2][0] = tap2U; vertex->t[2][1] = tap2V;
 }
 
 // FUNCTION: 0x00041ec0 SpeedBlurPassB
 // Second pass of the speed blur: the 320x240 target gm+0x8A8 drawn back over the screen with
 // SRCALPHA / INVSRCALPHA, PS gm+0x478 (rgb = taps, alpha = t3.a * v0.a): stages 0-2 = gm+0x8A8 with taps
 // 6/12/18 x tapX texels plus the D3D half-texel constant 0.53125, stage 3 = the mask in normalised coordinates.
-// One quad when rec->oneQuad is set, otherwise two (top and bottom halves). The mask's top coordinate is 0.5 - centreY / mv
+// One quad when rec->oneQuad is set, otherwise two (top and bottom halves). The mask's top coordinate is 0.5 - centreY / maskHeight
 // with one quad (0x4209D), but 0.5 with two: the upper half of the screen then gets the middle row of the mask from top to bottom,
 // so that its blur changes only from side to side.
 void SpeedBlurPassB(SBlurView *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
     const SBlurView *rec = recp;
-    int w2 = g_graphicsManager.m_blurSourceWidth / 2, h2i = g_graphicsManager.m_blurSourceHeight / 2;
-    float hw = (float)(g_graphicsManager.m_blurSourceWidth / 2);
-    float hh = (float)(g_graphicsManager.m_blurSourceHeight / 2);
+    int sourceW = g_graphicsManager.m_blurSourceWidth / 2, sourceH = g_graphicsManager.m_blurSourceHeight / 2;
+    float right = (float)(g_graphicsManager.m_blurSourceWidth / 2);
+    float height = (float)(g_graphicsManager.m_blurSourceHeight / 2);
     // The tap rectangle. left and top must be variables although they are 0: they give the copies that the game makes of
-    // q1, q2, hh and iu (0x420C3, 0x42444, 0x41F04, 0x42076).
+    // insetY1, insetY2, height and maskSpanU (0x420C3, 0x42444, 0x41F04, 0x42076).
     float left = 0.0f, top = 0.0f;
-    float bottom = top + hh;
-    float hm = bottom * 0.5f;
-    float vpH = (float)g_graphicsManager.m_viewport[3];
-    float vpY = (float)g_graphicsManager.m_viewport[1];
-    float ymid = vpH * 0.5f + vpY;
-    float mu = rec->sizeW * 2.5f;
-    float mv = rec->sizeH * 2.5f;
+    float bottom = top + height;
+    float middle = bottom * 0.5f;
+    float viewportH = (float)g_graphicsManager.m_viewport[3];
+    float viewportY = (float)g_graphicsManager.m_viewport[1];
+    float ymid = viewportH * 0.5f + viewportY;
+    float maskWidth = rec->sizeW * 2.5f;    // in widths of the screen
+    float maskHeight = rec->sizeH * 2.5f;
     DWORD diffuse = (DWORD)(int)(rec->strength * 255.0f) << 24;
-    float shift = ((float)w2 * 0.5f - (float)w2 * rec->centreX) * rec->tapX;
+    float shift = ((float)sourceW * 0.5f - (float)sourceW * rec->centreX) * rec->tapX;
     shift *= 0.05f;
     float dx = 0.0f - shift;
-    float h1 = rec->tapX * 6.0f;
-    float q1 = (float)h2i / (float)w2 * rec->tapX * 6.0f;
-    float h2 = h1 * 2.0f;
-    float q2 = q1 * 2.0f;
-    float h3 = h1 * 3.0f;
-    float q3 = q1 * 3.0f;
+    // How far the three taps lie inside the edge, in texels.
+    float insetX1 = rec->tapX * 6.0f;
+    float insetY1 = (float)sourceH / (float)sourceW * rec->tapX * 6.0f;
+    float insetX2 = insetX1 * 2.0f;
+    float insetY2 = insetY1 * 2.0f;
+    float insetX3 = insetX1 * 3.0f;
+    float insetY3 = insetY1 * 3.0f;
     // Must be three separate arrays here: with one q[2][4] the floats get other places on the stack.
     SScreenBlurVertex one[4];
-    SScreenBlurVertex qa[4], qb[4];         // top half, bottom half
-    const float K = 0.53125f;               // D3D constant 0x35BEE0
+    SScreenBlurVertex topQuad[4], bottomQuad[4];
+    const float kHalfTexel = 0.53125f;      // D3D constant 0x35BEE0
+    // maskLeft: the mask's coordinate at the left edge of the screen, maskSpanU: how much of the mask the screen's width covers.
     // Must be one variable each for both arms.
-    float iu, u0, x1;
+    float maskSpanU, maskLeft, x1;
     if (rec->oneQuad) {
         // Every vertex: position, mask coordinate, then the three taps.
-        BlurVertex(&one[0], (float)g_graphicsManager.m_safeAreaLeft, (float)g_graphicsManager.m_safeAreaTop + vpY, diffuse);
-        iu = 1.0f / mu;
-        u0 = 0.5f - (left + iu) * rec->centreX;
-        float iv = 1.0f / mv;
-        float vT = 0.5f - rec->centreY * iv;
-        SetBlurTap(&one[0], 3, u0, vT);
-        SetBlurTaps(&one[0], h1 + dx + K, top + q1, h2 + dx + K, top + q2, h3 + dx + K, top + q3);
+        BlurVertex(&one[0], (float)g_graphicsManager.m_safeAreaLeft, (float)g_graphicsManager.m_safeAreaTop + viewportY, diffuse);
+        maskSpanU = 1.0f / maskWidth;
+        maskLeft = 0.5f - (left + maskSpanU) * rec->centreX;
+        float maskSpanV = 1.0f / maskHeight;
+        float maskTop = 0.5f - rec->centreY * maskSpanV;
+        SetBlurTap(&one[0], 3, maskLeft, maskTop);
+        SetBlurTaps(&one[0], insetX1 + dx + kHalfTexel, top + insetY1, insetX2 + dx + kHalfTexel, top + insetY2,
+                    insetX3 + dx + kHalfTexel, top + insetY3);
         x1 = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
-        BlurVertex(&one[1], x1, (float)g_graphicsManager.m_safeAreaTop + vpY, diffuse);
-        SetBlurTap(&one[1], 3, u0 + iu, vT);
-        SetBlurTaps(&one[1], hw - h1 + dx + K, top + q1, hw - h2 + dx + K, top + q2, hw - h3 + dx + K, top + q3);
-        float vB = vT + iv;
-        BlurVertex(&one[2], x1, vpH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
-        SetBlurTap(&one[2], 3, u0 + iu, vB);
-        SetBlurTaps(&one[2], hw - h1 + dx + K, bottom - q1, hw - h2 + dx + K, bottom - q2, hw - h3 + dx + K, bottom - q3);
-        BlurVertex(&one[3], (float)g_graphicsManager.m_safeAreaLeft, vpH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
-        SetBlurTap(&one[3], 3, u0, vB);
-        SetBlurTaps(&one[3], h1 + dx + K, bottom - q1, h2 + dx + K, bottom - q2, h3 + dx + K, bottom - q3);
+        BlurVertex(&one[1], x1, (float)g_graphicsManager.m_safeAreaTop + viewportY, diffuse);
+        SetBlurTap(&one[1], 3, maskLeft + maskSpanU, maskTop);
+        SetBlurTaps(&one[1], right - insetX1 + dx + kHalfTexel, top + insetY1, right - insetX2 + dx + kHalfTexel, top + insetY2,
+                    right - insetX3 + dx + kHalfTexel, top + insetY3);
+        float maskBottom = maskTop + maskSpanV;
+        BlurVertex(&one[2], x1, viewportH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
+        SetBlurTap(&one[2], 3, maskLeft + maskSpanU, maskBottom);
+        SetBlurTaps(&one[2], right - insetX1 + dx + kHalfTexel, bottom - insetY1, right - insetX2 + dx + kHalfTexel, bottom - insetY2,
+                    right - insetX3 + dx + kHalfTexel, bottom - insetY3);
+        BlurVertex(&one[3], (float)g_graphicsManager.m_safeAreaLeft, viewportH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
+        SetBlurTap(&one[3], 3, maskLeft, maskBottom);
+        SetBlurTaps(&one[3], insetX1 + dx + kHalfTexel, bottom - insetY1, insetX2 + dx + kHalfTexel, bottom - insetY2,
+                    insetX3 + dx + kHalfTexel, bottom - insetY3);
     } else {
-        BlurVertex(&qa[0], (float)g_graphicsManager.m_safeAreaLeft, (float)g_graphicsManager.m_safeAreaTop + vpY, diffuse);
-        iu = 1.0f / mu;
-        u0 = 0.5f - (left + iu) * rec->centreX;
-        SetBlurTap(&qa[0], 3, u0, 0.5f);
-        SetBlurTaps(&qa[0], h1 + dx + K, top + q1, h2 + dx + K, top + q2, h3 + dx + K, top + q3);
+        // The top half, whose mask coordinate is 0.5 from top to bottom.
+        BlurVertex(&topQuad[0], (float)g_graphicsManager.m_safeAreaLeft, (float)g_graphicsManager.m_safeAreaTop + viewportY, diffuse);
+        maskSpanU = 1.0f / maskWidth;
+        maskLeft = 0.5f - (left + maskSpanU) * rec->centreX;
+        SetBlurTap(&topQuad[0], 3, maskLeft, 0.5f);
+        SetBlurTaps(&topQuad[0], insetX1 + dx + kHalfTexel, top + insetY1, insetX2 + dx + kHalfTexel, top + insetY2,
+                    insetX3 + dx + kHalfTexel, top + insetY3);
         x1 = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
-        BlurVertex(&qa[1], x1, (float)g_graphicsManager.m_safeAreaTop + vpY, diffuse);
-        SetBlurTap(&qa[1], 3, u0 + iu, 0.5f);
-        SetBlurTaps(&qa[1], hw - h1 + dx + K, top + q1, hw - h2 + dx + K, top + q2, hw - h3 + dx + K, top + q3);
-        BlurVertex(&qa[2], x1, ymid, diffuse);
-        SetBlurTap(&qa[2], 3, u0 + iu, 0.5f);
-        SetBlurTaps(&qa[2], hw - h1 + dx + K, hm, hw - h2 + dx + K, hm, hw - h3 + dx + K, hm);
-        BlurVertex(&qa[3], (float)g_graphicsManager.m_safeAreaLeft, ymid, diffuse);
-        SetBlurTap(&qa[3], 3, u0, 0.5f);
-        SetBlurTaps(&qa[3], h1 + dx + K, hm, h2 + dx + K, hm, h3 + dx + K, hm);
-        BlurVertex(&qb[0], (float)g_graphicsManager.m_safeAreaLeft, ymid, diffuse);
-        SetBlurTap(&qb[0], 3, u0, 0.5f);
-        SetBlurTaps(&qb[0], h1 + dx + K, hm, h2 + dx + K, hm, h3 + dx + K, hm);
-        BlurVertex(&qb[1], x1, ymid, diffuse);
-        SetBlurTap(&qb[1], 3, u0 + iu, 0.5f);
-        SetBlurTaps(&qb[1], hw - h1 + dx + K, hm, hw - h2 + dx + K, hm, hw - h3 + dx + K, hm);
-        BlurVertex(&qb[2], x1, vpH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
-        qb[2].t[3][0] = u0 + iu;                  // the game works out the v terms after this store (0x4283B)
-        float iv = 1.0f / mv;
-        float vT = 0.5f - rec->centreY * iv;
-        float vB = vT + iv;
-        qb[2].t[3][1] = vB;
-        SetBlurTaps(&qb[2], hw - h1 + dx + K, bottom - q1, hw - h2 + dx + K, bottom - q2, hw - h3 + dx + K, bottom - q3);
-        BlurVertex(&qb[3], (float)g_graphicsManager.m_safeAreaLeft, vpH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
-        SetBlurTap(&qb[3], 3, u0, vB);
-        SetBlurTaps(&qb[3], h1 + dx + K, bottom - q1, h2 + dx + K, bottom - q2, h3 + dx + K, bottom - q3);
+        BlurVertex(&topQuad[1], x1, (float)g_graphicsManager.m_safeAreaTop + viewportY, diffuse);
+        SetBlurTap(&topQuad[1], 3, maskLeft + maskSpanU, 0.5f);
+        SetBlurTaps(&topQuad[1], right - insetX1 + dx + kHalfTexel, top + insetY1, right - insetX2 + dx + kHalfTexel, top + insetY2,
+                    right - insetX3 + dx + kHalfTexel, top + insetY3);
+        BlurVertex(&topQuad[2], x1, ymid, diffuse);
+        SetBlurTap(&topQuad[2], 3, maskLeft + maskSpanU, 0.5f);
+        SetBlurTaps(&topQuad[2], right - insetX1 + dx + kHalfTexel, middle, right - insetX2 + dx + kHalfTexel, middle,
+                    right - insetX3 + dx + kHalfTexel, middle);
+        BlurVertex(&topQuad[3], (float)g_graphicsManager.m_safeAreaLeft, ymid, diffuse);
+        SetBlurTap(&topQuad[3], 3, maskLeft, 0.5f);
+        SetBlurTaps(&topQuad[3], insetX1 + dx + kHalfTexel, middle, insetX2 + dx + kHalfTexel, middle, insetX3 + dx + kHalfTexel, middle);
+        // The bottom half.
+        BlurVertex(&bottomQuad[0], (float)g_graphicsManager.m_safeAreaLeft, ymid, diffuse);
+        SetBlurTap(&bottomQuad[0], 3, maskLeft, 0.5f);
+        SetBlurTaps(&bottomQuad[0], insetX1 + dx + kHalfTexel, middle, insetX2 + dx + kHalfTexel, middle,
+                    insetX3 + dx + kHalfTexel, middle);
+        BlurVertex(&bottomQuad[1], x1, ymid, diffuse);
+        SetBlurTap(&bottomQuad[1], 3, maskLeft + maskSpanU, 0.5f);
+        SetBlurTaps(&bottomQuad[1], right - insetX1 + dx + kHalfTexel, middle, right - insetX2 + dx + kHalfTexel, middle,
+                    right - insetX3 + dx + kHalfTexel, middle);
+        BlurVertex(&bottomQuad[2], x1, viewportH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
+        bottomQuad[2].t[3][0] = maskLeft + maskSpanU;       // the game works out the v terms after this store (0x4283B)
+        float maskSpanV = 1.0f / maskHeight;
+        float maskTop = 0.5f - rec->centreY * maskSpanV;
+        float maskBottom = maskTop + maskSpanV;
+        bottomQuad[2].t[3][1] = maskBottom;
+        SetBlurTaps(&bottomQuad[2], right - insetX1 + dx + kHalfTexel, bottom - insetY1,
+                    right - insetX2 + dx + kHalfTexel, bottom - insetY2, right - insetX3 + dx + kHalfTexel, bottom - insetY3);
+        BlurVertex(&bottomQuad[3], (float)g_graphicsManager.m_safeAreaLeft, viewportH - (float)g_graphicsManager.m_safeAreaTop, diffuse);
+        SetBlurTap(&bottomQuad[3], 3, maskLeft, maskBottom);
+        SetBlurTaps(&bottomQuad[3], insetX1 + dx + kHalfTexel, bottom - insetY1, insetX2 + dx + kHalfTexel, bottom - insetY2,
+                    insetX3 + dx + kHalfTexel, bottom - insetY3);
     }
+    // Blended over the back buffer: the first pass's picture in three stages, the mask in the fourth.
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
     RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
-    float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };
-    float c1[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
-    D3DDevice_SetPixelShaderConstant(0, c0, 1);
-    D3DDevice_SetPixelShaderConstant(1, c1, 1);
+    float constant0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };
+    float constant1[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
+    D3DDevice_SetPixelShaderConstant(0, constant0, 1);
+    D3DDevice_SetPixelShaderConstant(1, constant1, 1);
     RestoreBackBuffer(&g_graphicsManager);
     g_rwXbStageTexture[0] = g_graphicsManager.m_blurSurfaces[1];
     g_rwXbStageTexture[1] = g_graphicsManager.m_blurSurfaces[1];
@@ -1206,8 +1226,8 @@ void SpeedBlurPassB(SBlurView *recp)
     if (rec->oneQuad) {
         RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)one, sizeof(SScreenBlurVertex));
     } else {
-        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qa, sizeof(SScreenBlurVertex));
-        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qb, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)topQuad, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)bottomQuad, sizeof(SScreenBlurVertex));
     }
     EndScreenBlurStates();
 }

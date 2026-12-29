@@ -196,8 +196,8 @@
     "evidence": "ERigAim and ERigMove compared case by case with Resume, Prepare, Refresh and Update in camerarig.cpp. Searched for m_14, m_44, m_48 and m_4c of CCamOut: only blendcamera.cpp copies them, which the header says now."
   },
   "include/camera/cameratuning.h": {
-    "sha256": "109156db908e198b2c369651381f6b47d2f674b4ddd86bc6baf9439e85b6283c",
-    "evidence": "Structures compared with cameratuning.cpp and the rig (CCamLens, CChaseState). The members with only an offset as name have no reader, as the comments say."
+    "sha256": "79e4eca855d9fec6767a55946c2a9eb3ac6137250c58f5ff87bc4a3c72ae8a78",
+    "evidence": "Structures compared with cameratuning.cpp and the rig (CCamLens, CChaseState). The members with only an offset as name have no reader, as the comments say. Round 9: the parameters in the declarations have the names of the definitions."
   },
   "include/camera/cartables.h": {
     "sha256": "1e27a60bd088af828e56dff509da2e9aa73acec7610795afaeaacb6d5a5d48b4",
@@ -1168,8 +1168,8 @@
     "evidence": "The sort record compared with its one writer and reader, CB3CrashScore::Draw, and with CompareTagDistance. Second reader (rvi): compared again with Draw, where index is the place in the ring and age the time since BreakerAddWreck. Nothing corrected. Names changed since (rn4): HudEndBatch -> End2D, nothing else."
   },
   "include/fx/effectsmanager.h": {
-    "sha256": "642606f298a120a047ee8ea176bf8a2ab4b39e655f81a207c5fe9a02390a0d25",
-    "evidence": "First read whole by rvu (as corona.h) and sa4, held back for names only. Second reader (ud1): read whole with effectsmanager.cpp, the surface numbers, kinds of particle and pending bits compared with their users. Corrected: no `vel` of a glow function is a colour any more, m_time is set by Update and only read by EndUpdate, the three places at a local player's car share the first byte of m_smokeCarry; added that two callers give SpawnSmokeAlongLine its line reversed. Round 8 (va4): EParticle, EBits and IMPACT_CAR_PART, each by the function that asks for the kind; kind 9 has no known user. Checked: every function matches (progress.py, whole tree), the whole diff read again."
+    "sha256": "06b5b4eb0e565e6ec8bacc8ff7106dc4d0d9f95abb060278f880aa24b16370ea",
+    "evidence": "First read whole by rvu (as corona.h) and sa4, held back for names only. Second reader (ud1): read whole with effectsmanager.cpp, the surface numbers, kinds of particle and pending bits compared with their users. Corrected: no `vel` of a glow function is a colour any more, m_time is set by Update and only read by EndUpdate, the three places at a local player's car share the first byte of m_smokeCarry; added that two callers give SpawnSmokeAlongLine its line reversed. Round 8 (va4): EParticle, EBits and IMPACT_CAR_PART, each by the function that asks for the kind; kind 9 has no known user. Checked: every function matches (progress.py, whole tree), the whole diff read again. Round 9: the parameters in the declarations have the names of the definitions."
   },
   "include/fx/fxtypes.h": {
     "sha256": "35a46124d9a6ede947ed1db2807fa8e75ed28eb7744aec754df2cad0f5b16d9a",
@@ -1408,8 +1408,8 @@
     "evidence": "Read together with contactimpulse.cpp: the three members are all that ContactImpulse2 reads, and their offsets are those of the colliding body (matrix at +0x204 and mass at +0x1F0, as in traffic/carview.h and vehicle/carfields.h). Second reader (rvd): corrected the comment about the include: carview.h does have an include guard, and CMat3 is defined in core/mat3.h, which it brings. Names changed since (rn2): vtcar -> collidingbody, nothing else."
   },
   "include/physics/partfx.h": {
-    "sha256": "38b0ad26315f94cb7c2db8e40bd90104b557f51fae40d28a264d2bb925a1a62c",
-    "evidence": "First read whole by sc5 beside partdamage.cpp. Second reader (ud1): read whole again; bones, points and part types compared with g_pointBone, g_boneMirror and the switches of partdamage.cpp, the weight classes with ImpactVehicleDeform. Corrected the old name nearestPartA/B; said that SPointArray is a CHull and that vertexBones are the CSkinWeight records of assets/skin.h (assets/hull.h names the same member)."
+    "sha256": "8110dc5792a514236fe60e2a29235731978dcd2d6259957f40f076b0c1fda451",
+    "evidence": "First read whole by sc5 beside partdamage.cpp. Second reader (ud1): read whole again; bones, points and part types compared with g_pointBone, g_boneMirror and the switches of partdamage.cpp, the weight classes with ImpactVehicleDeform. Corrected the old name nearestPartA/B; said that SPointArray is a CHull and that vertexBones are the CSkinWeight records of assets/skin.h (assets/hull.h names the same member). Round 9: the parameters in the declarations have the names of the definitions."
   },
   "include/physics/physicsdebug.h": {
     "sha256": "95bb165841a3e88ba699c50730593aa78decbc6aa256ea8c1d37c4819f248470",
@@ -1836,8 +1836,8 @@
     "evidence": "Read with vehiclemodel.cpp and networkcarsetup.cpp; compared the slots with the tables 0x3B11A0 and 0x3B11C8 and some of the named callers with the game. Second reader (sc5): compared the slots with both tables again; nothing to correct."
   },
   "include/vehicle/vehiclesim.h": {
-    "sha256": "e0534c04e45884ebd38dad71038e09dc996663430bf4119a27d479bbaa718cc0",
-    "evidence": "Read before by rvu and sb5, held back for CGearboxGears, which is merged now. Second reader (ud2): compared each declared function with the comment at its body, and the local player's members with InitRacerSlot, GetDrivingControls and the aftertouch and Crashbreaker code in localplayercar.cpp. Corrected WorldSectionAt: the result is a place in the stream's ring of loaded blocks, not the section's number (entitymgr.cpp, 0x1AD4A0). The four flagged members are written and never read."
+    "sha256": "561ffc1044b1e93978620d86345306f33a12a7f49684b162339f3d69c849acb4",
+    "evidence": "Read before by rvu and sb5, held back for CGearboxGears, which is merged now. Second reader (ud2): compared each declared function with the comment at its body, and the local player's members with InitRacerSlot, GetDrivingControls and the aftertouch and Crashbreaker code in localplayercar.cpp. Corrected WorldSectionAt: the result is a place in the stream's ring of loaded blocks, not the section's number (entitymgr.cpp, 0x1AD4A0). The four flagged members are written and never read. Round 9: the parameters in the declarations have the names of the definitions."
   },
   "include/world/distancetable.h": {
     "sha256": "da18aba0f63c978cdeff60a2367665cb6f9a63d84d1abb4b45f50ed105a6449a",
@@ -2248,8 +2248,8 @@
     "evidence": "Followed the starts in race/crashmodecamerastate.cpp and race/incamerastate.cpp, where m_strength is set from the boost, through Start and Begin to the waves that Update adds up. The comments say who starts which shake and the use of each wave, and that the three waves of the second table are zero. m_04 stays: no reader was found. Second reader (rvg): compared the table with the game's data at 0x3F7140-0x3F7200, the use of each wave with Update, and BlendWaveValue's comment with its formula; the strength of a boost stays within 0 to 1 because m_carried is at most 1 (score/boostbar.cpp). SHAKE_TREMBLE is in every place, the words about swaying are gone. Names changed since (rn2): m_04 -> m_posed, nothing else."
   },
   "src/camera/cameratuning.cpp": {
-    "sha256": "7d956cc4eebfdc188dec9981bbcf2d5204ca041405ac45df181adba7c8ebbb05",
-    "evidence": "Whole file read; counted the 34 variables and their 34 registrations, followed PlaceAt with its hit distance from the far end, the ray filter, RoadWalk and the Hermite curve. All comments hold. Round 8 (va3): locals of the tangent functions named (toNext, toPrev, step, tangent, halves), code unchanged. progress.py: every function of the file still matches. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches."
+    "sha256": "c0d02f99539eb2e6628e88541918245d4d4521010504445d7416cbd8611b0219",
+    "evidence": "Whole file read; counted the 34 variables and their 34 registrations, followed PlaceAt with its hit distance from the far end, the ray filter, RoadWalk and the Hermite curve. All comments hold. Round 8 (va3): locals of the tangent functions named (toNext, toPrev, step, tangent, halves), code unchanged. progress.py: every function of the file still matches. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches. Round 9 (wa1): TransformVec4 and CKey::Hermite (tangent, nextTangent, coeffs, powers, out); the PORT note follows. Renaming and comments only. Checked: every function matches (progress.py, whole tree 4254 of 4254), the diff read again."
   },
   "src/camera/campath.cpp": {
     "sha256": "877fd8fe896e5002a4f64e6bb217a3446e25f635e5e82a4146c626d276b33c3c",
@@ -3664,8 +3664,8 @@
     "evidence": "Followed a wreck from FlowScanEntries (race/crashcamera.cpp) through BreakerAddWreck, the ring of eight and the totals with their limits to Draw and Render, which shows them only during the aftermath (IsAftermathPlaying). Second reader (rvi): compared the ring and the shares with breakerstate.h and crashcount.cpp, and the order of drawing with CompareTagDistance. Nothing corrected here; include/fx/fxtypes.h still called the ring one of hits and now says wrecks. Names changed since (rn3): BreakerAddWreck -> CrashScoreAddWreck, BreakerFindCarIdx -> CrashScoreFindCarIdx, BreakerPoolCap -> PoolCrashDamage, g_special -> g_splitScreenStage, modec -> onlinemodeglobals, nothing else. Names changed since (rn4): HudBeginBatch -> Begin2D, HudEndBatch -> End2D, nothing else."
   },
   "src/fx/effectsmanager.cpp": {
-    "sha256": "2c54cca697b8be2377ef084c5c19ed2507ff5adb1a9b11f6f8ff0361b3a570ae",
-    "evidence": "First read whole by rvu (as corona.cpp) and sa4, held back for names only. Second reader (ud1): read whole against the header, graphicsmgr.h, eventmarkers.h and the contact records. Corrected: the flag that Render tests is m_coronaPassOn, EPickupKind is in eventmarkers.h, exhausts follow two bones of the body, what the vectors before the lamps' colours are; added that FxWreckedCarSmoke hands over its line reversed. FxSpawnSteam and FxSpawnImpact miscount the second ring by one (n > n0 after n--), only listed. Round 8 (va4): the kinds of particle, bits, impact, jolt, surface and skid mark, and the faces of the box in the scrape sparks. In 0x17FB10 the 0x12 must stay a number: the enum value changes the code. Checked: every function matches (progress.py, whole tree), the whole diff read again. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches."
+    "sha256": "daa07723bf15d29b3945e1390b6d8a6c49038501c4362e645e077b08687d7e5d",
+    "evidence": "First read whole by rvu (as corona.cpp) and sa4, held back for names only. Second reader (ud1): read whole against the header, graphicsmgr.h, eventmarkers.h and the contact records. Corrected: the flag that Render tests is m_coronaPassOn, EPickupKind is in eventmarkers.h, exhausts follow two bones of the body, what the vectors before the lamps' colours are; added that FxWreckedCarSmoke hands over its line reversed. FxSpawnSteam and FxSpawnImpact miscount the second ring by one (n > n0 after n--), only listed. Round 8 (va4): the kinds of particle, bits, impact, jolt, surface and skid mark, and the faces of the box in the scrape sparks. In 0x17FB10 the 0x12 must stay a number: the enum value changes the code. Checked: every function matches (progress.py, whole tree), the whole diff read again. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches. Round 9 (wa1): locals of the 19 functions listed in docs/research/batches/wa1.md, most of which make particles, sparks, bits and scrape sparks named by what they hold (look, light, takenVelRange, ownVelRange, firstRingCount ..), followed into AddParticle, AddSpark and AddShapeParticle; comments before the blocks. Corrected: the last number of a shape particle is turns per second, not its size. M, R, Pl, Dl, Pw and Dw of DrawBoostFlameGlow keep their names (arguments of TransformPoint) and are explained. Renaming and comments only. Checked: every function matches (progress.py, whole tree 4254 of 4254), the diff read again."
   },
   "src/fx/headerconstants.cpp": {
     "sha256": "ac92faddca19de9700543e969bea0e23c1ef9fbd6a7691756aa9d1bea708cf3d",
@@ -4216,8 +4216,8 @@
     "evidence": "The 19 callers of 0x3B060 were counted in the XBE; the function stands directly in front of the skid functions (0x3B060-0x3B920), as the comment says. Second reader (rvt): counted the callers again (19); nothing to correct."
   },
   "src/render/lensflare.cpp": {
-    "sha256": "fdb76f43223f0f3dd81a56350905c5b1bec4cf528394505bb08b2f5ecd453beb",
-    "evidence": "The sun followed from SetupSunFlare over TestSunSeen's visible share to DrawSunFlare; sparks from BeginTrailParticles' history to DrawTrailRing; CoronaFxDraw's order against its comment. The second path of a spark is worked out by AddSpark, not AddPoint: corrected. Round 8 (va3): locals of BeginTrailParticles named (camRow0 to camRow3, hist, older, newer), code unchanged. progress.py: every function of the file still matches."
+    "sha256": "57affb187beadde1b29946c6d18f839078705e1ec8a84af289f19cc7d377cbcf",
+    "evidence": "The sun followed from SetupSunFlare over TestSunSeen's visible share to DrawSunFlare; sparks from BeginTrailParticles' history to DrawTrailRing; CoronaFxDraw's order against its comment. The second path of a spark is worked out by AddSpark, not AddPoint: corrected. Round 8 (va3): locals of BeginTrailParticles named (camRow0 to camRow3, hist, older, newer), code unchanged. progress.py: every function of the file still matches. Round 9 (wa1): DrawTrailRing and DrawLightTrails (head and tail of a spark's line, side, corners, halfGravity, newerTime, olderTime, numIntervals); what ends the count of intervals, looked up in BeginTrailParticles. Renaming and comments only. Checked: every function matches (progress.py, whole tree 4254 of 4254), the diff read again."
   },
   "src/render/matrix2d.cpp": {
     "sha256": "bd58defa7b90ba2fa9e9f09b2ae8731a826c5b2887d92815d2229c02b5037e39",
@@ -4296,8 +4296,8 @@
     "evidence": "The start-up functions were listed from the XBE: a new file's group, with the first constants of the headers, begins at 0x2627E0; 0x3D9E0 and 0x3DA90 are StartView and CompositeView in water.cpp, as the name says. Second reader (rvt): listed the start-up functions around 0x2627E0 again; the group begins there. Names changed since (rn4): water -> viewrender, nothing else."
   },
   "src/render/viewrender.cpp": {
-    "sha256": "b908a9c9ac50f4361ecaa746a9bbeb2c11036eae56896be918165fd24e76f8ec",
-    "evidence": "Read whole; bloom followed from RenderBloom's three passes to CompositeView and their calls in RenderWorldView (entitymgr.cpp), and the speed blur's two passes against BlurSetup's else branch there. Weights, tap distances and the unread track threshold are as commented. Round 8 (va3): two locals of SpeedBlurPassA named (alpha, diffuse), code unchanged. progress.py: every function of the file still matches. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches."
+    "sha256": "922992a375d84fca9a517dcda3421822c807516e2ecc5333ef0fab02340fa2c5",
+    "evidence": "Read whole; bloom followed from RenderBloom's three passes to CompositeView and their calls in RenderWorldView (entitymgr.cpp), and the speed blur's two passes against BlurSetup's else branch there. Weights, tap distances and the unread track threshold are as commented. Round 8 (va3): two locals of SpeedBlurPassA named (alpha, diffuse), code unchanged. progress.py: every function of the file still matches. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches. Round 9 (wa1): the blur taps of SpeedBlurPassA and B (insetX1, insetY, topQuad, bottomQuad, maskLeft, maskSpanU, kHalfTexel ..) and the coordinates of BloomVert3/4; the comments that cite them follow. Renaming and comments only. Checked: every function matches (progress.py, whole tree 4254 of 4254), the diff read again."
   },
   "src/render/viewsetup.cpp": {
     "sha256": "dc541d7430c6a7efd5c645507d38ad3418ff7001a3ef80ec1631a399c23f0cc2",

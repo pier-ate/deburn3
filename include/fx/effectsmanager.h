@@ -163,8 +163,8 @@ void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SCarDe
 
 // ---- 0x184AD0 (car impact effect) ----
 // 0x188600 (tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14).
-// vel2 and tbl must come after p and vel1.
-void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
+// vel2 and tbl must come after place and vel1.
+void __stdcall SpawnImpactSparks(void *arg, const CVec4 *place, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float height, float factor, bool crashed);
 enum { IMPACT_CAR_PART = 8 };           // FxImpact's kind, beside the EPropSound of a prop (audio/trackaudio.h): a part of a car
 // 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC). kind must be the last
 // parameter (FxHitContact 0x183CEA).

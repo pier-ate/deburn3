@@ -181,16 +181,16 @@ struct COrientedBox
 };
 // 0x00107E90 (box=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
 void ProjectBox(const COrientedBox *box, const CVec4 *axis, float *lo, float *hi);
-// 0x00107FD0 (axis=ESI, boxes a and b and the overlap out-pointer on the stack, caller-pop): true if the projections are
+// 0x00107FD0 (axis=ESI, the boxes and the overlap out-pointer on the stack, caller-pop): true if the projections are
 // separated on the axis, else stores the overlap length and returns false.
-bool IsSeparatingAxis(const CVec4 *axis, const COrientedBox *a, const COrientedBox *b, float *overlap);
+bool IsSeparatingAxis(const CVec4 *axis, const COrientedBox *boxA, const COrientedBox *boxB, float *overlap);
 
-// 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
+// 0x001084E0 (placeB=EAX, cornersB=EDX, cornersC=ECX, three stack arguments, caller-pop, returns AL): box-box test
 // (src/vehicle/rigidbody.cpp).
-bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
-// 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
-// the optional point and direction results by the matrix p4.
-bool BodiesTouch(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
+bool BoxVsBox(const void *cornersB, int cornersC, const CMatrix *placeB, const void *overlapOut, CVec4 *pt, CVec4 *dir);
+// 0x00108EF0 (inverseC=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test in the space of box C and
+// turns the point and direction, if asked for, back to the world with placeC.
+bool BodiesTouch(const void *boxB, const CMatrix *placeB, int boxC, const CMatrix *placeC, const CMatrix *inverseC, const void *overlap, CVec4 *pt, CVec4 *dir);
 
 
 // 0x0011D460 (car and dt on the stack, ret 8).

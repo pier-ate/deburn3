@@ -697,17 +697,17 @@ static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
     return r;
 }
 
-// A trail point at `age`: pos + vel*age + g*age^2, where w is a second height, that of the spark after its bounce
+// A trail point at `age`: pos + vel*age + halfGravity*age^2, where w is a second height, that of the spark after its bounce
 // (CTrailSparkType::AddSpark works it out in advance): the higher of the two counts.
-// Packed SSE in the game (0x36D5B..0x36DB6): g*age*age first, then pos + vel*age + that; y = MaxF(y, w).
-// q is the caller's scratch vector: one for every call in both pools (see DrawLightTrails).
-static __forceinline void TrailPointAt(const CTrailSpark &p, float age, const CVec4 &g, CVec4 &out, CVec4 &q)
+// Packed SSE in the game (0x36D5B..0x36DB6): halfGravity*age*age first, then pos + vel*age + that; y = MaxF(y, w).
+// scratch is the caller's: one for every call in both pools (see DrawLightTrails).
+static __forceinline void TrailPointAt(const CTrailSpark &spark, float age, const CVec4 &halfGravity, CVec4 &out, CVec4 &scratch)
 {
-    q = Vec4Add(Vec4Add(p.pos, p.vel * age), g * age * age);
-    float y = MaxF(q.y, q.w);           // the max comes before the x store (0x36DE1..0x36E2F)
-    out.x = q.x;
+    scratch = Vec4Add(Vec4Add(spark.pos, spark.vel * age), halfGravity * age * age);
+    float y = MaxF(scratch.y, scratch.w);       // the max comes before the x store (0x36DE1..0x36E2F)
+    out.x = scratch.x;
     out.y = y;
-    out.z = q.z;
+    out.z = scratch.z;
 }
 
 // 1/|n.xyz| * n: the squared length's sqrt goes through a CVec4 local (0x36FFD..0x37013).
@@ -726,56 +726,58 @@ static __forceinline CVec4 TrailNormalised(const CVec4 &n)
     return r;
 }
 
-// One ring's live points for history interval k (cameras h[k], h[k+1]) as quads: the side vector is
-// p0 x (p1 - p0), normalised and scaled by the def's width; uv (ua,1) (ua,0) (ub,0) (ub,1).
+// One ring's live points for one interval of the camera history (from its newer end to its older one) as quads, in the frame of the
+// view: head is the spark at the newer end, tail at the older; the side vector is head x (tail - head), normalised and scaled by the
+// def's width.
 // The cameras are re-indexed from s_trailView per point (0x36F2B..0x36F3E); the group count is re-read
 // per group (0x3756F cdq/sar).
 template <bool big>
-static __forceinline void DrawTrailRing(const CTrailSparkRing &ring, float life, int k, float ta, float tb,
-                          const CVec4 &g, float minAge, const CTrailSparkType *trail, D3DCOLOR col, float ua, float ub,
-                          CVec4 &c, CVec4 &p0, CVec4 &p1, CVec4 &n, CVec4 &v0, CVec4 &v1, CVec4 &v2,
-                          CVec4 &v3, CVec2 &uv0, CVec2 &uv1, CVec2 &uv2, CVec2 &uv3, CVec4 &q,
-                          int &gi, int &j, const CTrailSparkGroup *&grp)
+static __forceinline void DrawTrailRing(const CTrailSparkRing &ring, float life, int interval, float newerTime, float olderTime,
+                          const CVec4 &halfGravity, float minAge, const CTrailSparkType *trail, D3DCOLOR col, float newerU, float olderU,
+                          CVec4 &colour, CVec4 &head, CVec4 &tail, CVec4 &side, CVec4 &corner0, CVec4 &corner1, CVec4 &corner2,
+                          CVec4 &corner3, CVec2 &uv0, CVec2 &uv1, CVec2 &uv2, CVec2 &uv3, CVec4 &scratch,
+                          int &groupIndex, int &j, const CTrailSparkGroup *&group)
 {
-    for (gi = 0; gi < ring.count / 4; gi++) {
-        grp = &ring.groups[gi];
+    for (groupIndex = 0; groupIndex < ring.count / 4; groupIndex++) {
+        group = &ring.groups[groupIndex];
         for (j = 0; j < 4; j++) {
-            float age = ta - grp->time[j];
+            float age = newerTime - group->time[j];
             if (age >= life || minAge >= age)
                 continue;
-            TrailPointAt(grp->points[j], age, g, p0, q);
-            TrailPointAt(grp->points[j], tb - grp->time[j], g, p1, q);
-            p0 = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][k], p0);
-            p1 = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][k + 1], p1);
+            // Each end is seen by the camera of its own time, so that the line also shows the camera's movement.
+            TrailPointAt(group->points[j], age, halfGravity, head, scratch);
+            TrailPointAt(group->points[j], olderTime - group->time[j], halfGravity, tail, scratch);
+            head = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][interval], head);
+            tail = TransformPoint((const CMatrix &)g_trailCamHist[s_trailView][interval + 1], tail);
             // width re-read from the def per point (0x370BB..0x370C1); the vectors must be constructed in place
-            n.CVec4::CVec4(TrailNormalised(Vec4Cross(p0, Vec4Sub(p1, p0))) *
-                           trail->def->width);
-            v0.CVec4::CVec4(Vec4Add(p0, n));
-            v1.CVec4::CVec4(Vec4Sub(p0, n));
-            v2.CVec4::CVec4(Vec4Sub(p1, n));
-            v3.CVec4::CVec4(Vec4Add(p1, n));
+            side.CVec4::CVec4(TrailNormalised(Vec4Cross(head, Vec4Sub(tail, head))) *
+                              trail->def->width);
+            corner0.CVec4::CVec4(Vec4Add(head, side));
+            corner1.CVec4::CVec4(Vec4Sub(head, side));
+            corner2.CVec4::CVec4(Vec4Sub(tail, side));
+            corner3.CVec4::CVec4(Vec4Add(tail, side));
             // uvs built through CVec2 temporaries (float store, dword copy: 0x37148..0x371F0)
-            uv0 = CVec2(ua, 1.0f);
-            uv1 = CVec2(ua, 0.0f);
-            uv2 = CVec2(ub, 0.0f);
-            uv3 = CVec2(ub, 1.0f);
+            uv0 = CVec2(newerU, 1.0f);
+            uv1 = CVec2(newerU, 0.0f);
+            uv2 = CVec2(olderU, 0.0f);
+            uv3 = CVec2(olderU, 1.0f);
             // The game divides the big pool's colour by 128 again for every point (0x37C8D), but never uses the result.
             // `big` must be a template flag, not a parameter.
             if (big)
-                c = TrailVec4Div(c, 128.0f);
+                colour = TrailVec4Div(colour, 128.0f);
             // The positions go to register 0 (D3DVSDE_POSITION), not to D3DVSDE_VERTEX (0x372B6).
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv0.x, uv0.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v0.x, v0.y, v0.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner0.x, corner0.y, corner0.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv1.x, uv1.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v1.x, v1.y, v1.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner1.x, corner1.y, corner1.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv2.x, uv2.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v2.x, v2.y, v2.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner2.x, corner2.y, corner2.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv3.x, uv3.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v3.x, v3.y, v3.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,corner3.x, corner3.y, corner3.z, 1.0f);
         }
     }
 }
@@ -808,76 +810,80 @@ static __forceinline void TrailClamp255(CVec4 &v)
 void __stdcall DrawLightTrails(CTrailSparkType *trail)
 {
     const CTrailSparkDef *def = trail->def;
-    CVec4 g;
-    g.x = 0.0f;
-    g.y = def->gravity * 0.5f;
-    g.z = 0.0f;
-    g.w = g.y;
+    CVec4 halfGravity;                  // in w for the height after the bounce
+    halfGravity.x = 0.0f;
+    halfGravity.y = def->gravity * 0.5f;
+    halfGravity.z = 0.0f;
+    halfGravity.w = halfGravity.y;
     float now = g_worldTime;
     float minAge = g_frameTime * 2.0f;
     g_rwXbStageTexture[0] = trail->texture;
     RwXbFlushRenderStates();
-    const CTrailSparkDef *d2 = trail->def;
-    int n = 0;
-    while (n < 17) {
-        if (g_trailCamHist[s_trailView][0].time - g_trailCamHist[s_trailView][n].time >=
-                d2->length ||
-            g_trailCamHist[s_trailView][n].time == g_trailCamHist[s_trailView][n + 1].time)
+    // How many intervals to draw: as far back as the def's length, and not into the part of the history that BeginTrailParticles
+    // has reset to one time.
+    const CTrailSparkDef *sameDef = trail->def;
+    int numIntervals = 0;
+    while (numIntervals < 17) {
+        if (g_trailCamHist[s_trailView][0].time - g_trailCamHist[s_trailView][numIntervals].time >=
+                sameDef->length ||
+            g_trailCamHist[s_trailView][numIntervals].time == g_trailCamHist[s_trailView][numIntervals + 1].time)
             break;
-        n++;
+        numIntervals++;
     }
-    float maxAge = d2->length;
-    float t0 = g_trailCamHist[s_trailView][0].time;
+    float maxAge = sameDef->length;
+    float newestTime = g_trailCamHist[s_trailView][0].time;
     float invMax = 1.0f / maxAge;
     // ONLY-MATCHING: all locals of DrawTrailRing and of the two loops below are declared once, here, and shared by both pools:
     // the game keeps both pools' values in the same places on the stack.
-    CVec4 p0, p1, nrm, v0, v1, v2, v3, q;   // a spark at the interval's two times, the line's side, its corners; q: scratch
+    CVec4 head, tail, side, corner0, corner1, corner2, corner3, scratch;    // see DrawTrailRing
     CVec2 uv0, uv1, uv2, uv3;
-    CVec4 c;
-    float ta, tb, ua, ub;               // one interval's times (ta the newer) and its u range
-    int gi, j, k;                       // the group, the point in it, the interval
-    const CTrailSparkGroup *grp;
+    CVec4 colour;
+    float newerTime, olderTime, newerU, olderU;     // one interval's times and its u range
+    int groupIndex, j, interval;        // j: the point in the group
+    const CTrailSparkGroup *group;
     float life;
     D3DCOLOR col;
+    // The normal pool.
     D3DDevice_Begin(D3DPT_QUADLIST);
-    for (k = 0; k < n; k++) {
-        ta = g_trailCamHist[s_trailView][k].time;
-        tb = g_trailCamHist[s_trailView][k + 1].time;
-        ua = (t0 - ta) * invMax;
-        ub = (t0 - tb) * invMax;
-        for (int r = 0; r < 4; r++) {
-            const CTrailSparkRing &ring = trail->pools[0].ring[r];
+    for (interval = 0; interval < numIntervals; interval++) {
+        newerTime = g_trailCamHist[s_trailView][interval].time;
+        olderTime = g_trailCamHist[s_trailView][interval + 1].time;
+        newerU = (newestTime - newerTime) * invMax;
+        olderU = (newestTime - olderTime) * invMax;
+        for (int ringIndex = 0; ringIndex < 4; ringIndex++) {
+            const CTrailSparkRing &ring = trail->pools[0].ring[ringIndex];
             if (now - ring.lastTime >= ring.life)
                 continue;
             life = ring.life;           // must be copied before the colour (0x36BAF..0x36BB4)
             // colour / 128 scaled by its own alpha (w * 128 after the divide), clamped to 255 per lane
             // (0x36BD1 divps, 0x36BFB mulps, 0x36C4D minps); alpha 255.
-            c = TrailVec4Div(trail->colour[r], 128.0f);
-            c = c * (c.w * 128.0f);
-            TrailClamp255(c);
-            col = TrailPackColour(255.0f, c);
-            DrawTrailRing<false>(ring, life, k, ta, tb, g, minAge, trail, col, ua, ub, c,
-                                 p0, p1, nrm, v0, v1, v2, v3, uv0, uv1, uv2, uv3, q, gi, j, grp);
+            colour = TrailVec4Div(trail->colour[ringIndex], 128.0f);
+            colour = colour * (colour.w * 128.0f);
+            TrailClamp255(colour);
+            col = TrailPackColour(255.0f, colour);
+            DrawTrailRing<false>(ring, life, interval, newerTime, olderTime, halfGravity, minAge, trail, col, newerU, olderU, colour,
+                                 head, tail, side, corner0, corner1, corner2, corner3, uv0, uv1, uv2, uv3, scratch, groupIndex, j, group);
         }
     }
     D3DDevice_End();
+    // The big pool.
     if (!s_trailCrashing)
         return;
-    for (k = 0; k < n; k++) {
+    for (interval = 0; interval < numIntervals; interval++) {
         D3DDevice_Begin(D3DPT_QUADLIST);
-        ta = g_trailCamHist[s_trailView][k].time;
-        tb = g_trailCamHist[s_trailView][k + 1].time;
-        ua = (t0 - ta) * invMax;
-        ub = (t0 - tb) * invMax;
-        const CVec4 *colour = trail->colour;    // must be a pointer that steps at the end of the loop's body
-        for (int r = 0; r < 4; r++) {
-            const CTrailSparkRing &ring = trail->pools[1].ring[r];
+        newerTime = g_trailCamHist[s_trailView][interval].time;
+        olderTime = g_trailCamHist[s_trailView][interval + 1].time;
+        newerU = (newestTime - newerTime) * invMax;
+        olderU = (newestTime - olderTime) * invMax;
+        const CVec4 *ringColour = trail->colour;    // must be a pointer that steps at the end of the loop's body
+        for (int ringIndex = 0; ringIndex < 4; ringIndex++) {
+            const CTrailSparkRing &ring = trail->pools[1].ring[ringIndex];
             life = ring.life;
-            c = *colour;
-            col = TrailPackColour(c.w, c);
-            DrawTrailRing<true>(ring, life, k, ta, tb, g, minAge, trail, col, ua, ub, c,
-                                p0, p1, nrm, v0, v1, v2, v3, uv0, uv1, uv2, uv3, q, gi, j, grp);
-            colour++;
+            colour = *ringColour;
+            col = TrailPackColour(colour.w, colour);
+            DrawTrailRing<true>(ring, life, interval, newerTime, olderTime, halfGravity, minAge, trail, col, newerU, olderU, colour,
+                                head, tail, side, corner0, corner1, corner2, corner3, uv0, uv1, uv2, uv3, scratch, groupIndex, j, group);
+            ringColour++;
         }
         D3DDevice_End();
     }
