@@ -1,5 +1,6 @@
-// The basic maths constants: the first header of every game file. Small files keep only what this header's own inline functions read (deg, rad, pi/2, 1/65536, 1);
-// core/consts/moremaths.h and core/consts/allmaths.h stand for the headers whose functions read the rest.
+// The basic maths constants. Every file of the game has them, in one of three forms: small files keep only what this header's own
+// inline functions read (deg, rad, pi/2, 1/65536, 1); core/consts/moremaths.h and core/consts/allmaths.h stand for the headers
+// whose functions read the rest.
 #ifndef CORE_CONSTS_MATHCONSTS_H
 #define CORE_CONSTS_MATHCONSTS_H
 

@@ -5,8 +5,9 @@
 #include "core/consts/randomconsts.h"
 #include "core/consts/unitscale.h"
 
-const float krMovieFadeTime = 0.25f;                                    // no reader found
-const float krMovieWaitMs   = 2000.0f;                                  // no reader found
+// Probably the near and the far clip that both functions set; the names are wrong guesses of ours.
+const float krMovieFadeTime = 0.25f;
+const float krMovieWaitMs   = 2000.0f;
 
 #include "core/consts/smallranges.h"
 #include "cg1/rendertarget.h"

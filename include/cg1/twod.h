@@ -34,11 +34,11 @@ extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch bein
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
 extern bool g_2dZTest;                // 0x004A1B98, the z test (render state 0x8F, D3DRS_ZENABLE) for what is drawn next (state2d.cpp)
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70
-extern float        g_2dTextSlant;      // 0x00752F70 (slant factor of the glyph quads, FeTextRectsA; 0.0 in the image)
+extern float        g_2dTextSlant;      // 0x00752F70 (slant factor of the glyph quads, FeTextRectsA; 0.6, set at start-up in cg1/audio/soundbank.cpp)
 extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)
 
 extern unsigned     g_2dVSConst[8];     // 0x004A1AE0, vertex shader constants 94 and 95 of the 2D shader
-#define g_2dTexelBias (*(CVec2 *)&g_2dVSConst[6])       // 0x004A1AF8, UV bias added to the rectangles (Set2DTexelBias, 0x001C8650)
+#define g_2dTexelBias (*(CVec2 *)&g_2dVSConst[6])       // 0x004A1AF8, z and w of all vertices, no texel bias (Set2DTexelBias)
 void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
 void Set2DTexelBias(float x, float y);                              // 0x001C8650
 
@@ -46,7 +46,7 @@ void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF
 void Set2DTexelBias(float x, float y);                              // 0x001C8650
 void Flush2D();                                                     // 0x001C69C0
 // 0x001C7430: count axis-aligned rectangles, corners corners[2i]/[2i+1], offset by origin.
-// For all three functions here: colour=ECX, the corners=EAX, origin/count/uvs on the stack. Must keep the order of the
+// For this and the next two functions: colour=ECX, the corners=EAX, origin/count/uvs on the stack. Must keep the order of the
 // parameters, which every caller depends on.
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs);                                                   // 0x001C7430

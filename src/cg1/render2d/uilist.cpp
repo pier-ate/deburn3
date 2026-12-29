@@ -77,6 +77,7 @@ void SUiPanel::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *color,
 }
 
 // FUNCTION: 0x001c0680
+// Size of the box around the control points of all curves. The largest values start at 0, so the coordinates must not all be negative.
 void UiListExtent(const SUiItemList *list, CVec2 *out)
 {
     float maxX = 0.0f, minX = 3.402823466e+38f, maxY = 0.0f, minY = 3.402823466e+38f;
@@ -94,7 +95,7 @@ void UiListExtent(const SUiItemList *list, CVec2 *out)
 }
 
 // FUNCTION: 0x001c0790
-// Draws every item of the view's list. view->m_list must be read again in every round.
+// The panel's draw callback: draws every item of the view's list. view->m_list must be read again in every round.
 // (The harness links the driver first for this function: `// HARNESS-ORDER: drv-first` in
 // harness/cg1/render2d/uilist.drv.cpp.)
 void UpdateUiList(SUiState *state, SUiView *view)

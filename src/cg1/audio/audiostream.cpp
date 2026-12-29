@@ -134,8 +134,8 @@ void CALLBACK StreamPacketDone(LPVOID context, LPVOID packetContext, DWORD statu
 
 // FUNCTION: 0x001ce290
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
-// into the scratch area after the ring); 0 if the data isn't buffered. Both ends of the second copy must be read
-// into locals before the counters change.
+// into the scratch area after the ring); 0 if its first byte isn't buffered (whether the rest is, is not tested). Both ends
+// of the second copy must be read into locals before the counters change.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
 {
     CAudioStream *stream = (CAudioStream *)context;

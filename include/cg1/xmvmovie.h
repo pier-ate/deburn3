@@ -50,10 +50,10 @@ struct CXmvMovie
     CMovieFrame  m_frames[2];           // +0x00
     int          m_current;             // +0x40 frame being shown, which the next picture is decoded into
     float        m_wantedFrameTime;     // +0x44 the frame time asked for
-    unsigned long m_flags;              // +0x48 (1: loop, 2: fixed frame rate)
+    unsigned long m_flags;              // +0x48 (1: loop, 2: pictures at m_wantedFrameTime instead of the film's own; no movie has 2)
     int          m_state;               // +0x4C EMovieState
     XMVDecoder  *m_decoder;             // +0x50
-    float        m_time;                // +0x54 playback clock (seconds, -1 = not started)
+    float        m_time;                // +0x54 a clock for Update to catch up with, in seconds; always -1 = none: the decoder keeps the time
     float        m_frameTime;           // +0x58 seconds per picture; without flag 2 the file's rate / 60 (1/2 for 30 a second)
     unsigned long m_frameClock;         // +0x5C time of the picture in milliseconds
     bool         m_paused;              // +0x60

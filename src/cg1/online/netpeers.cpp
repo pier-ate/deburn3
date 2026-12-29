@@ -209,7 +209,7 @@ void SPeerTable::ResetFinaliseNATDataVariables()
         slots[i].Reset(-1);
 }
 
-void NullFunction();                            // 0x20CD0 (src/app/paddriving.cpp)
+void NullFunction();                            // 0x20CD0 (src/app/nullfunction.cpp)
 
 // CNetSession::FindPlayer as expanded inline by the callers below.
 static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)

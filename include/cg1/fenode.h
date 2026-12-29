@@ -65,13 +65,13 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 // 0x001C4A00: measure callback of a cell with a picture; draws nothing, out gets the size of the picture.
 void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data);
 
-// 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
-// string, scaled by the font's texture size.
 struct CFont;
-// 0x001C0F50 (font=EDI, text=EDX, result XMM0): the width of a string, scaled by the font.
+// 0x001C0F50 (font=EDI, text=EDX, result XMM0): the width of a string, from the left edge of the first character to the right edge
+// of the last. The result is for text of height 1: multiply it by the height of the text.
 float HudFontTextWidth(const CFont *font, const unsigned short *text);
+// 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the same with the space around the characters, how far the text moves the pen.
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
-// 0x001C1250 (render2d/sprites; cdecl-looking, callee-pop ret 0x18): draws a wide string in a font at
+// 0x001C1250 (render2d/sprites; ret 0x18): draws a wide string in a font at
 // (x, y) with a glyph size and an RGBA colour. app/appstate passes x/y as ints (DrawDebugString).
 void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour);
 

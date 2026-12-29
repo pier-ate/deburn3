@@ -8,6 +8,7 @@
 #include <string.h>
 
 // FUNCTION: 0x001bf640
+// Also tests the leaves that wait to be put into the tree, one by one. A link lies 0x14 bytes into its node (SSphereNode::m_link).
 void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
 {
     SSphereHit box;
@@ -25,6 +26,8 @@ void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
 }
 
 // FUNCTION: 0x001bf6e0
+// Goes through a node and what is below it. `mode` is the result for the parent: 1 = it crosses a plane, so this node is tested; 2 = it is
+// inside, and so is everything below. The callback then gets a `box` that nobody filled in.
 void CSphereQueryTree::Visit(SSphereNode *node, int mode)
 {
     SSphereHit box;

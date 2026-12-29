@@ -150,9 +150,8 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
 // node from the loaded list onto the free list. (m_refs is the number of users after the first one.)
 void CSoundBankList::Unload(void *bank)
 {
-    // matching (permuter_near1103b): `address` is a two-definition variable (bank, then the bank's slot), the unlink
-    // is open-coded here (BankNodeMove scores 4: EDX/ECX for the game's ECX/ECX at the free-list push) and the
-    // head store is chained (a single store also scores 4)
+    // Must stay: the first value of `address`, which is never read; the move between the lists written out here instead of
+    // BankNodeMove; and the store to m_used that is made twice.
     void *address = bank;
     CSoundBank *b = (CSoundBank *)bank;
     int refs = (unsigned char)b->m_refs;
@@ -172,7 +171,7 @@ void CSoundBankList::Unload(void *bank)
         node->prev = 0;
     } else {
         SBankNode *next = node->next;
-        list->m_used = list->m_used = next;     // matching: the chained store
+        list->m_used = list->m_used = next;
     }
     SBankNode *old = list->m_free->head;
     node->next = old;

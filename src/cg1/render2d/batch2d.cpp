@@ -506,7 +506,9 @@ void HudEndBatch()
 
 // The 2D library's vertex shader (declaration at 0x3A7C14, microcode at 0x3F7B18) and its handle (0x4A1B94).
 extern const unsigned long g_2dVSDecl[];        // 0x003A7C14
-// The microcode is a plain array in .data: its header word 0x2078 | 6 << 16 says six instructions, so 25 words.
+// The microcode is a plain array in .data: its header word 0x2078 | 6 << 16 says six instructions, so 25 words. The position is that of
+// the vertex, in pixels, plus the x and y of constant 95; its depth comes from the z and w of the same constant. Texture coordinates and
+// colour go through as they are.
 unsigned long g_2dVSProgram[1 + 6 * 4] = {               // 0x003F7B18
     0x00062078, 0x00000000, 0x0077E01A, 0x08361068, 0x3070E800, 0x00000000, 0x0637E01B, 0x0C3613FC, 0x30181800,
     0x00000000, 0x004740AA, 0xC554186C, 0x20702800, 0x00000000, 0x008760AA, 0xC400286C, 0x30702800, 0x00000000,
@@ -554,8 +556,8 @@ void Init2DState()
 D3DVIEWPORT8 g_2dViewport;                               // 0x004A1B7C
 
 // FUNCTION: 0x001c72f0
-// Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
-// pixel-to-clip scale (2/w, -2/h) and offset (x, y); Set2DRenderStates then uploads them.
+// Starts a 2D batch: resets the state mirrors, reads the viewport and sets the shader constants: 94 is the scale from pixels to clip
+// space (2/w, -2/h), which the shader does not use, 95 the place of the viewport and behind it z and w (Set2DTexelBias).
 void HudBeginBatch()
 {
     g_2dBatchCount = 0;

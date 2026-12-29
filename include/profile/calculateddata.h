@@ -100,6 +100,8 @@ extern CB3ProfileCalculatedData g_calculatedData;               // 0x0044CFC8
 
 // Copies made whole (ResetProfile 0x1B5C0), one object each.
 extern CB3ProfileCalculatedData g_profileCopyA;                 // 0x0044D240 as a new profile has it
-extern SProfileUnlocks          g_profileCopyB;                 // 0x0044D4B8 before the last race: what is open now and not here is new
+extern SProfileUnlocks          g_profileCopyB;                 // 0x0044D4B8 what the player knows of: what is open now and not here is new.
+                                                                // Taken when a profile is loaded or reset, when the awards have been shown,
+                                                                // and after an event that does not count for the profile
 
 #endif

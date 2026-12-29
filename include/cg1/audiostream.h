@@ -41,8 +41,8 @@ enum EStreamState
 enum
 {
     STREAMF_FLUSHED  = 0x01,    // the packets of the DirectSound stream have been thrown away, and it may not have finished with them
-    STREAMF_RESUME    = 0x02,    // the opposite: play on when the flush is over (Resume sets it, Update does it)
-    STREAMF_STOPPED  = 0x08,    // stop as soon as the song is ready to play
+    STREAMF_RESUME    = 0x02,    // play on when that flush is over (Resume sets it, Update does it)
+    STREAMF_STOPPED  = 0x08,    // stop as soon as the song is ready to play; never set, as Stop looks for a loading song too late
     STREAMF_HELD     = 0x10,    // paused by the music player: SetPaused does nothing until Resume
 };
 

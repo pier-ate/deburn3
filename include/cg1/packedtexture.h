@@ -1,7 +1,8 @@
 // A D3D texture header followed by the headers of its sub-surfaces, with all the pixel data in
 // one contiguous block after it. Stored with offsets instead of pointers: Fixup (0x1C8E20) turns
 // them into live addresses, Unfixup (0x1C8DA0) turns them back; GetDataSize (0x1C8F20) measures
-// the block. Loaded by the texture code (callers 0x1474B, 0x310FE, 0x62EAE, 0x188893, 0x19B569).
+// the block. Used after loading (0x1474B, 0x310FE, 0x188893 to 0x1888DB, 0x19B569) and by CCarSlots::Set (0x62E8C to 0x62EB5),
+// which copies a car's texture to another place. A car's texture has its paints, palettes of the same picture, in place of the surfaces.
 #ifndef CG1_PACKEDTEXTURE_H
 #define CG1_PACKEDTEXTURE_H
 

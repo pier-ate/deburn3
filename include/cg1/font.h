@@ -1,5 +1,5 @@
-// The bitmap font of all the game's text (drawn by src/cg1/render2d/sprites.cpp; g_graphicsManager+0x10 and
-// g_graphicsManager.m_font 0x004D6180 point to one).
+// The bitmap font of all the game's text (drawn by src/cg1/render2d/sprites.cpp). There are three (render/bitmapfonts.h);
+// g_graphicsManager.m_font (0x004D6180), m_fontTitle and m_fontSmall point to them.
 #ifndef CG1_FONT_H
 #define CG1_FONT_H
 
@@ -19,7 +19,8 @@ struct CFontGlyph
 };
 
 // A bitmap font. Glyphs are bucketed by the low 7 bits of the character code; each bucket points
-// at its first glyph, and the glyphs of a bucket follow it in the array, which ends at `last`.
+// at its first glyph, and the glyphs of a bucket follow it in the array, which ends at `last`: that glyph (code 0) is shown
+// for every character that the font does not have.
 struct CFont
 {
     int         m_pad00;                   // 0x00

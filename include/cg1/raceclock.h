@@ -35,7 +35,7 @@ public:
     bool  m_running;                    // +0x28
 };
 
-// Six-word calendar date, filled from a seconds count by the online stats code (0xD2020).
+// A calendar date, made from the time stamp of a profile for the statistics of a save slot (frontend/widgets/profilemessagebox.cpp).
 struct CDateTime
 {
     void FromSeconds(unsigned seconds); // 0x1B5BC0 (this=ESI, ret 4)

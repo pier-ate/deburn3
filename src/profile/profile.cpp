@@ -364,7 +364,7 @@ bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // flag=EAX, record=EBX
 
-extern const signed char g_headlineTracks[10];  // 0x0039DE40 track index of each milestone
+extern const signed char g_headlineTracks[10];  // 0x0039DE40 track index of each headline
 extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C total needed
 
 // FUNCTION: 0x0001b760
@@ -613,7 +613,7 @@ bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
 
 // FUNCTION: 0x0001bdb0
 // The next group of takedown targets (0 to 3, five targets each) after `group` that has been completed since g_profileCopyB was
-// taken, or -1: the awards to show after a race. The second argument is unused.
+// taken, or -1: the awards to show after an event. The second argument is unused.
 int __fastcall FindNewTargetGroup(int group, int unusedEdx, int unusedStack)
 {
     CONV_STACK(unusedStack);
@@ -642,7 +642,9 @@ void UpdateSeriesOpen();
 void UpdateGoals(const SProfileRecord *record);
 
 // FUNCTION: 0x0001be60
-// Applies a loaded profile record to the game state, then recomputes the 0-100 profile completion score.
+// Works out from the record what is open and done (g_calculatedData), then the "game complete" percentage: one step for each of the
+// 173 events with a medal and each car beyond the first three, 237 in all, on a curve (100 * (2^(steps / 237) - 1)) that rises
+// a little faster towards the end.
 void ApplyProfile(SProfileRecord *record)
 {
     ResetCalculatedData(&g_calculatedData);
@@ -728,8 +730,9 @@ void UnlockEverything(SProfileRecord *record)
 }
 
 // FUNCTION: 0x0001c1d0
-// Start a fresh profile: restore the live block from copy A, take all medals of races and crash events away and zero the
-// record's goals, owned cars, per-track counters and bests, then snapshot the block into copy B.
+// The opposite of UnlockEverything, for the same screen (frontend/screens/awarddebug.cpp): restore the live block from copy A, take all
+// medals of races and crash events away and zero the record's goals, owned cars, per-track counters and bests, then snapshot the
+// block into copy B.
 void LockEverything(SProfileRecord *record)
 {
     memcpy(&g_calculatedData, &g_profileCopyA, sizeof(g_calculatedData));
@@ -1089,7 +1092,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     case CARUNLOCK_SERIES_GOLD: {
         int lo, hi;                     // the first and the last race of the series
         switch (arg) {
-        case 0: lo = 0; hi = 10; break;
+        case VCLASS_COMP: lo = 0; hi = 10; break;
         case VCLASS_MSCL: lo = 11; hi = 23; break;
         case VCLASS_CUPE: lo = 24; hi = 37; break;
         case VCLASS_SPRT: lo = 38; hi = 54; break;
@@ -1709,8 +1712,8 @@ int HighestCrashEventRank()
 }
 
 // FUNCTION: 0x0001e180
-// The highest of the five groups of 20 crash events in which one is unlocked (0 also if none is). The awards after a race pick
-// their film and text by it.
+// The highest of the five groups of 20 crash events in which one is unlocked (0 also if none is). The awards after a crash event
+// pick their film and text by it.
 int __stdcall HighestCrashEventGroup(SProfileArg unused)
 {
     return HighestCrashEventRank() / 13;

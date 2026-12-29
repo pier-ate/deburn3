@@ -1,7 +1,7 @@
 // Bounding-sphere hierarchy (src/cg1/math/spheretree.cpp) and fixed-size pools (src/cg1/online/pool.cpp).
 // Nothing here is online code: the pool is used by the 2D and audio libraries (callers
-// 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32) and the sphere tree by the traffic code (0x163EC5,
-// 0x1650B0).
+// 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32). The game's one sphere tree holds the crashed cars for the crash camera
+// (CB3CrashAnalyser, include/race/flowrecord.h); race/movetreeleaf.cpp moves the cars in it.
 #ifndef CG1_SPHERETREE_H
 #define CG1_SPHERETREE_H
 
@@ -112,7 +112,7 @@ typedef void (*SphereQueryFn)(SSphereNode *node, int result, SSphereHit *box, vo
 // against the query's six planes (two planes, then four transposed) and fills `out`; 0 = outside.
 int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out);
 
-// The tree as the traffic queries use it: +0x44.. holds the query state.
+// The tree as a query uses it: +0x4C.. holds what Query was asked, while it walks the tree.
 class CSphereQueryTree : public CSphereTree
 {
 public:

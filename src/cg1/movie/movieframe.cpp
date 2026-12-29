@@ -12,10 +12,10 @@
 
 // FUNCTION: 0x001c9200
 // Sets up a linear texture header in place over the next 128-byte aligned block of the heap and
-// takes its level-0 surface.
+// takes its level-0 surface. Always true: without room in the heap the picture gets address 0.
 bool CMovieFrame::Create(CFeStreamBuffer *heap, UINT width, UINT height)
 {
-    DWORD size = XGSetTextureHeader(width, height, 1, 0, (D3DFORMAT)0x12, 0, Texture(), 0, 0);
+    DWORD size = XGSetTextureHeader(width, height, 1, 0, D3DFMT_LIN_A8R8G8B8, 0, Texture(), 0, 0);
     DWORD offset = (heap->m_cur + 0x7f) & ~0x7f;
     heap->m_align = 0x80;
     heap->m_cur = size + offset;

@@ -22,7 +22,7 @@ void         NetConnIdle();                                           // 0x2159B
 const char  *SocketInAddrGetText(unsigned addr);                      // 0x214C50
 
 // The signed-in Xbox Live users, read as tagged records (NUMUSR, USRPTR, GAMERTAG).
-XlUserRefT  *XlUserCreate(const char *params);                        // 0x210940
+XlUserRefT  *XlUserCreate(const char *messages);                      // 0x210940 its table of messages for failures (XlUserDefaultConfig), not a text
 void         XlUserDestroy(XlUserRefT *ref);                          // 0x2109B0
 const char  *XlUserStatus(XlUserRefT *ref, int state);             // 0x2109F0
 int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60 4 when `state` is not the current one

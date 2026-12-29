@@ -1,5 +1,5 @@
 // The type of the header's constant vectors: 16 bytes, built by a constructor. LTCG turns the
-// constructor calls into static data (.data 0x3F7CA0-0x418290, all-zero ones go to .bss), but every
+// constructor calls into static data (.data 0x3F7CA0-0x4182A0, all-zero ones go to .bss), but every
 // object still takes two of the compiler's $E/$S numbers, which the .bss order of the floats behind it
 // depends on (docs/research/bss-order.md).
 #ifndef CORE_CONSTS_CONSTVECTOR_H

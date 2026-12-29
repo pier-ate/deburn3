@@ -11,7 +11,7 @@
 // RenderWare Xbox driver render-state slot 0x8F (value at 0x75D6DC). It is D3DRS_ZENABLE (143), the z test.
 enum { RWXB_RS_ZENABLE = 0x8F };
 
-bool g_2dZTest;                       // 0x004A1B98 (extern in cg1/twod.h; read by vehicle/cartags and render2d/batch2d)
+bool g_2dZTest;                       // 0x004A1B98 (extern in cg1/twod.h; also switched by vehicle/cartags and frontend/render/fe3d)
 
 // FUNCTION: 0x001c8690
 // Flushes the queued 2D vertices before switching the state, so they draw with the old one.

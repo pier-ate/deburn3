@@ -21,9 +21,9 @@ bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float
         m_flags = flags;
         DWORD decoderFlags = 0;
         if (flags & 2)
-            decoderFlags = 1;
+            decoderFlags = XMVFLAG_UNSYNCHRONIZED_PLAYBACK;
         if (flags & 1)
-            decoderFlags |= 2;
+            decoderFlags |= XMVFLAG_FULL_LOOP;
         XMVDecoder_CreateDecoderForFile(decoderFlags, file, &m_decoder);
         XMVVIDEO_DESC desc;
         XMVDecoder_GetVideoDescriptor(m_decoder, &desc);
@@ -54,7 +54,8 @@ bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float
 }
 
 // FUNCTION: 0x001c93d0
-// Decodes as many frames as the clock is ahead of the movie (at most five).
+// Asks the decoder for the next picture, which it gives when its time has come. With a clock in m_time this would decode the
+// pictures that the movie is behind and one more, at most five; but nothing sets that clock, so it is one picture for each call.
 void CXmvMovie::Update()
 {
     int frames = 0;

@@ -1,4 +1,4 @@
-// The tables of records: the five best of each track (four tables: one time and three scores or distances) and of each crash
+// The tables of records: the five best of each track (four tables: lap time, takedowns and two distances) and of each crash
 // event (one table for a single player, one for a team of two).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
@@ -86,7 +86,8 @@ void FillRecordRow(int player, SRecordRow *row)
 }
 
 // FUNCTION: 0x0001e6b0
-// As FillRecordRow, for a row of a team: also the name and the car of the other player.
+// As FillRecordRow, for a row of a team: also the name and the car of the other player. (The online case is never needed:
+// SubmitEventResult leaves out the online teams.)
 void FillResultRow(SResultRow *row, int player)
 {
     FillRecordRow(player, (SRecordRow *)row);
@@ -234,6 +235,7 @@ void __stdcall MergeFloatRecords(SRecordTable *dst, int mode, const SRecordTable
 }
 
 // FUNCTION: 0x0001eb00
+// Whether the player's result of the last event is in the table: the results screen then writes "RECORD" beside it.
 bool HasResultFor(const SResultTable *table, int player)
 {
     for (int i = 0; i < 5; i++) {
@@ -244,6 +246,7 @@ bool HasResultFor(const SResultTable *table, int player)
 }
 
 // FUNCTION: 0x0001eb20
+// As InsertRecord, for the table of the teams.
 void __stdcall InsertResult(SResultTable *table, int value, int player, int mode)
 {
     unsigned i = 0;

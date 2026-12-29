@@ -123,7 +123,8 @@ void CNullState::OnMessage(int, int, int, int)
 
 // FUNCTION: 0x00021d60 ?OnMessage@CB3MCSlaveCheckForCardState@@UAEXHHHH@Z
 // Asks the save device until it answers, and tells the save flow whether it is ready, missing or broken. "Not found" means ready
-// too: the device is there, only the file is not. (The poll's out-size reuses the message argument.)
+// too: the device is there, only the file is not. The errors 2 and 3 (3 probably: not formatted) never come from the Xbox's save device
+// (cg1/savedevice.h). (The poll's out-size reuses the message argument.)
 void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
 {
     int result;

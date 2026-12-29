@@ -1,5 +1,5 @@
-// 0.2 and its reciprocal, 8 and 500 (uses unknown; the name of the derived one is fixed by
-// the .bss order, see core/consts/readme.h).
+// 0.2 and its reciprocal, 8 and 500. Only the reciprocal has a reader (ai/aiavoidance.cpp); its name is fixed by
+// the .bss order, see core/consts/readme.h.
 #ifndef CORE_CONSTS_MOVETIME_H
 #define CORE_CONSTS_MOVETIME_H
 

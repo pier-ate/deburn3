@@ -124,7 +124,7 @@ int CCollMesh::Query(const void *a, void *b)
             do {
                 int n = e->child->index;
                 int ax = nodes[n].child[0].axis * 4;    // byte offset into the vectors
-                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*8 + 6]
+                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*16 + 6]
                 float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
@@ -217,7 +217,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
             do {
                 int n = e->child->index;
                 int ax = nodes[n].child[0].axis * 4;    // byte offset into the vectors
-                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*8 + 6]
+                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*16 + 6]
                 float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;

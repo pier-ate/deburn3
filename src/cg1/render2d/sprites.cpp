@@ -23,6 +23,7 @@ void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);   // include/hud/takedownsw
 #include "core/vec2.h"
 
 // FUNCTION: 0x001c0f50
+// Width of a text from the first character's left edge to the last one's right edge, for text of height 1.
 float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
     const CFontGlyph *g = font->Find(*text);
@@ -35,6 +36,7 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
 }
 
 // FUNCTION: 0x001c0fe0
+// The sum of the characters' advances, for text of height 1.
 float MeasureFontAdvance(const CFont *font, const unsigned short *text)
 {
     float w = font->Find(*text)->advance;

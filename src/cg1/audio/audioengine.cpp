@@ -549,7 +549,7 @@ bool CSoundMgr::IsPaused()
 void CreateChannelVoice(void **handle, int *a, const unsigned char *obj, int *b, char *c, int p);
 
 // FUNCTION: 0x001ca790
-// Resets a one-shot channel and loads its first layer (and the second one for mode 2).
+// Resets a channel of the player and makes its first voice (and the second one for mode 2).
 void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)
 {
     gain = 1.0f;
@@ -620,7 +620,7 @@ void CreateChannelVoice(void **handle, int *levels, const unsigned char *obj, in
     *extraLevel = extraEntry;
 }
 
-// A one-shot channel as PlaceVoice / StartChannel see it: CPlayerChannel with other types for some members.
+// A channel of the player as PlaceVoice / StartChannel see it: CPlayerChannel with other types for some members.
 struct SChannelRaw
 {
     CSound       *sound;                // +0x00

@@ -440,7 +440,7 @@ struct SLobbyEvent
     const char *m_record;               // +0x10 tagged reply record
 };
 
-void NullFunction();                    // 0x020CD0 (src/app/paddriving.cpp: the game's empty function, passed as the callback when the answer doesn't matter)
+void NullFunction();                    // 0x020CD0 (src/app/nullfunction.cpp: the game's empty function, passed as the callback when the answer doesn't matter)
 int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code -> client status
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
 void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (reply of the follow-up gget)

@@ -84,7 +84,8 @@ enum
 };
 
 // FUNCTION: 0x001b5bc0
-// Seconds since 2000 in the coarse calendar the stats server uses. `x = y - q * K` and
+// The date from the time stamp of a profile (SProfileRecord::Stamp, which counts every month as 31 days too, so the date comes back
+// right); the statistics of a save slot show it. `x = y - q * K` and
 // `x -= q * K` must stay as they are: they compile differently.
 void CDateTime::FromSeconds(unsigned seconds)
 {
@@ -105,6 +106,8 @@ void CDateTime::FromSeconds(unsigned seconds)
 }
 
 // FUNCTION: 0x001b5c60
+// The console's language as a LANGUAGE_ number (frontend/flow.h); 1 is English as spoken in North America, 0 English elsewhere and
+// any other language.
 int GetGameLanguage()
 {
     switch (XGetLanguage()) {
@@ -123,6 +126,7 @@ int GetGameLanguage()
 }
 
 // FUNCTION: 0x001b5ce0
+// From UTC, which the stamp is in, to the time zone of the console.
 void CDateTime::ToLocalTime()
 {
     SYSTEMTIME st;

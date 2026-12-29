@@ -29,7 +29,7 @@ typedef void (*PFN_FeRectDraw)(SFeRect *rect, void *ctx);
 // 0x1C7EC0 (batch2d.cpp): a strip of `count` corners with one colour per corner.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// 1/255, filled at start-up (0x2CC0B0, in row 579's file), so it is read as a variable, not folded.
+// 1/255, filled at start-up (0x2CC0B0, cg1/audio/soundbank.cpp), so it is read as a variable, not folded.
 extern float g_2dByteScale;         // 0x00752F74
 
 // CFeHeapLayer::mode: how a layer is drawn. Without a bit for the blending it is blended by its alpha.

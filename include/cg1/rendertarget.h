@@ -1,7 +1,7 @@
 // An off-screen render target: a RenderWare camera with its own frame, colour raster and
-// z-raster. Built by 0x1C8C10 (new rasters) or 0x1C8CF0 (existing rasters); instances live in the
-// render code (three at +0x310/+0x90/+0x130 of the object set up by 0x2ECC0, one at +0x8F0 of the
-// one set up around 0x3D3CF). Callers set m_lodScale = 1.0f right after creating one.
+// z-raster. Built by 0x1C8C10 (new rasters) or 0x1C8CF0 (existing rasters). All of them are members of g_graphicsManager
+// (render/graphicsmgr.h): m_fullView (+0x310) and m_halfViews (+0x90, +0x130), made by CreateViewTargets 0x2ECC0, and
+// m_sceneTarget (+0x8F0). Callers set m_lodScale = 1.0f right after creating one.
 #ifndef CG1_RENDERTARGET_H
 #define CG1_RENDERTARGET_H
 

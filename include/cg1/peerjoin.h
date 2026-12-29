@@ -1,6 +1,7 @@
 // Who may talk over the headsets in an online game (push to talk): a small state machine driven by the talk control
 // messages (type 3) that the players send each other, with a queue of five statuses to send. One object lies at the start
 // of the session's voice part (session +0xFAC, CNetComms in net/netvoice.h). In the PS2 version: CGtNetworkHeadset.
+// The game only has the receiving half: no code sends the queued statuses, asks to talk or sets m_session, so it does nothing.
 #ifndef CG1_PEERJOIN_H
 #define CG1_PEERJOIN_H
 

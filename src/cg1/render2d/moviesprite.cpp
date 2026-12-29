@@ -91,7 +91,7 @@ struct SMovieSpriteData
     bool       backdrop;                // +0x14 (sprite +0x34)
 };
 
-// The 2D library's helpers as DrawMovieSprite expands them (forward copies of the declarations below).
+// The 2D library's state (batch2d.cpp) and its helpers as DrawMovieSprite expands them.
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
@@ -207,7 +207,8 @@ extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 
 // FUNCTION: 0x001c59a0
 // Draws the movie's picture as a textured rectangle over the sprite's area (optionally on a flat, larger rectangle
-// first) with the z test on, then sets the texel bias again and switches the z test off. Draws nothing once the movie has ended.
+// first) with the z test on and at the far end of the depth (0.1 / 0.1, Set2DTexelBias), so that everything drawn before stays in front
+// of it; then the z test goes off again. Draws nothing once the movie has ended.
 // The order of the locals and the blocks around the products must stay.
 void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
 {

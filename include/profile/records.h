@@ -49,7 +49,7 @@ enum ERecordTable
     RECORDTABLE_ONCOMING  = 3           // the longest drive in the oncoming lane
 };
 
-// SubmitRaceRecords: the tables that an event counts for (SFrontEndRequest::m_recordRows).
+// SubmitRaceRecords: the tables that an event counts for (CFrontEndRequest::m_recordRows, where the same bits are called RECORDROW_).
 enum ERecordFlags
 {
     RECORDFLAG_LAP_TIME   = 1,
