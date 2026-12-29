@@ -60,21 +60,23 @@ public:
     int               m_81c;            // +0x081C written, never read
     int               m_820;            // +0x0820 written, never read
     int               m_finishedTalkValue;           // +0x0824 the value that came when the talker stopped, 0xFFFF: none
-    bool              m_started;        // +0x0828
+    bool              m_started;        // +0x0828 set when we begin to talk, never read
     bool              m_829;            // +0x0829 written, never read
     char              m_pad082a[0x811c - 0x82a];
     int               m_811c;           // +0x811C written, never read
-    int               m_8120;           // +0x8120
+    // m_8120 and m_8164 are tested when the talker stops: with both set the end would only be noted in m_finishedTalkValue.
+    // The game only ever writes 0 and -1 here, so that never happens.
+    int               m_8120;           // +0x8120 0: none
     char              m_pad8124[4];
     int               m_8128[15];       // +0x8128 written, never read
-    int               m_8164;           // +0x8164
+    int               m_8164;           // +0x8164 -1: none
     char              m_pad8168[2];
     bool              m_816a;           // +0x816A written, never read
     char              m_pad816b[0x8178 - 0x816b];
     float             m_talkTimeLeft;   // +0x8178 of the player who talks
-    float             m_maxTalkTime;           // +0x817C what we get when we begin to talk
+    float             m_maxTalkTime;           // +0x817C what we get when we begin to talk; nothing sets it
     char              m_pad8180[4];
-    float             m_stateTime;      // +0x8184
+    float             m_stateTime;      // +0x8184 set to 0 with each new state; nothing counts it up or reads it
     int               m_requestingPlayerId;           // +0x8188 the other player who asked to talk, -1: none
     int               m_acceptedIds[HEADSET_MAX_PLAYERS];  // +0x818C the players that accepted our request
     int               m_numAccepted;       // +0x81AC
@@ -83,7 +85,7 @@ public:
     CNetSession      *m_session;        // +0x81D8
     int               m_statusesToSend[HEADSET_MAX_STATUSES];     // +0x81DC EHeadsetTalkControlStatus, 0: empty
     int               m_statusPlayerIds[HEADSET_MAX_STATUSES];  // +0x81F0 who gets them
-    bool              m_clearPending;   // +0x8204
+    bool              m_clearPending;   // +0x8204 whether ClearPendingVoiceMessages does anything; nothing sets it
 };
 
 // The handler of message type 3 (0x1BEA60), registered by CNetPlayer::RegisterMessages.

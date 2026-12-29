@@ -40,14 +40,14 @@ void BuddyApiDestroy(BuddyApiRefT *ref);                                        
 void BuddyApiSetProduct(BuddyApiRefT *ref, const char *title, int sku, const char *locale);    // 0x211220
 int  BuddyApiConnect(BuddyApiRefT *ref, int addr, int port, const char *user, const char *path); // 0x212FB0
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *ref, const char *name);                               // 0x211580 by name
-const char *BuddyApiNameAt(BuddyApiRefT *ref, int index);                                       // 0x211270 (0 past the end)
+const char *BuddyApiNameAt(BuddyApiRefT *ref, int index);                                       // 0x211270 a user that BuddyApiFindUser found, not one of the roster (0 past the end)
 BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                                 // 0x2115C0 by index (0 past the end)
 int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
 const char *BuddyGetPresence(BuddyRosterT *entry);                                             // 0x211380
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
 int  BuddyRosterIsSameProduct(BuddyRosterT *entry);                                            // 0x2113D0 plays this game
-int  BuddyRosterIsNoReply(BuddyRosterT *entry);                                                     // 0x211440 (1 = the row's kind the prompt screen tests)
+int  BuddyRosterIsNoReply(BuddyRosterT *entry);                                                     // 0x211440 a message from him said that he takes no answer (BUDDY_NO_REPLY)
 int  BuddyRosterIsMuted(BuddyRosterT *entry);                                                     // 0x211320
 void BuddyRosterStatusText(BuddyRosterT *entry, char *out);                                    // 0x2113F0
 void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *text, const char *language);           // 0x2116D0 (a status text)

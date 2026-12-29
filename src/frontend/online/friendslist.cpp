@@ -611,7 +611,9 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_INVITE_FAILED], ANSWER_NONE, false);
         return;
-    case ACTION_ACCEPT_INVITE:  // joins as with JOIN, or, if the friend plays another game, asks for its disc
+    // Joins as with JOIN (the invitation itself is then answered with Decline), or, if the friend plays another game, asks for
+    // its disc. The error 0x12 (-110 of the library, BuddyRosterJoinGame) says that he cannot be joined; it asks all the same.
+    case ACTION_ACCEPT_INVITE:
         g_buddyClient.PlaysSameGame(m_name, &sameGame);
         if (sameGame) {
             g_buddyClient.Decline(m_name, 0, 0);
@@ -825,9 +827,9 @@ void CB3OnlineBuddiesMenuPage::PollMailSent()
 }
 
 // FUNCTION: 0x00093b60 ?PollFriendSearch@CB3OnlineBuddiesMenuPage@@
-// STATE_SEARCHING: once the server has looked the typed name up, it is matched (ignoring case) against the friends list and
-// a prompt says whether it was found; then the menu for that player opens, or the list is shown again. STATE_TYPE_NAME: the
-// keyboard for the name.
+// STATE_SEARCHING: once the server has looked the typed name up, it is matched (ignoring case) against the users that the server
+// found (BuddyApiNameAt; `rosterName` is one of them, not one of the friends list) and a prompt says whether it is among them;
+// then the menu for that player opens, or the list is shown again. STATE_TYPE_NAME: the keyboard for the name.
 void CB3OnlineBuddiesMenuPage::PollFriendSearch()
 {
     CONV_STACK_THIS();
@@ -1347,7 +1349,8 @@ void LobbyFindDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 }
 
 // FUNCTION: 0x00094df0 ?LobbyRemoveDone@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
-// The callback of the requests of STATE_ASK_REMOVE: keeps the answer for the next step.
+// The callback of the requests of STATE_ASK_REMOVE: keeps the answer for the next step. The part for STATE_SEARCHING has no use:
+// a search answers through LobbyFindDone.
 void LobbyRemoveDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     screen->m_answer = ok;
@@ -1538,6 +1541,7 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
         g_widgetMgr.m_scrollVSelect.DoRelease();
     if (!g_widgetMgr.m_scrollBar.m_active)
         g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchor, &kScrollBarPivot, &m_view, krBrowseScrollSpanY);
+    // The same prompts as in Activate: back, select, change, search, and "appear online" (6) or "appear offline" (5).
     unsigned __int64 flags = PromptMask(0x105, 6);
     if (g_buddyClient.m_state != BUDDYSTATE_HIDDEN)
         flags = PromptMask(0x105, 5);
@@ -1613,6 +1617,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 // found by name just now. The mix of AddEntry, AddEntryHere and StoreEntryHere and the order in the set-up must stay.
 // muted = the player's mail is blocked, askedUs = the player asked us to be a friend, asked = we asked and have no answer yet,
 // temporary = only in the list for now.
+// Original bug kept: for a player who is not in the list, one just found, `state` and `sameGame` are tested uninitialised (JOIN).
 void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
 {
     if (g_widgetMgr.m_prompts.m_active) {
