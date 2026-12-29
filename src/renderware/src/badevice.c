@@ -3,6 +3,9 @@
  *
  * 3.7 allocates the engine when the device opens; this build keeps it in a static block of 0x4000 bytes, which the registry's
  * maxSizeOfStruct says.
+ *
+ * Every module of RenderWare is a plugin of the engine: its globals are a part of the engine's block, and RwEngineStart calls its open
+ * function. The order for a program is init, register further plugins, open, start.
  */
 #include "renderware/rwmodule.h"
 
@@ -20,7 +23,8 @@ static RwInt32 engineInstancesOpened = 0;
 
 #define RWENGINEDEVICE (&RWSRCGLOBAL(dOpenDevice))
 
-/* the free lists' functions without free lists (rwENGINEINITNOFREELISTS) */
+/* the free lists' functions without free lists (rwENGINEINITNOFREELISTS), which is how the game starts the engine: every object is a
+   block of the heap. The list's alignment is not passed on */
 // FUNCTION: 0x001DAC00
 static void *MallocWrapper(RwFreeList *fl, RwUInt32 hint)
 {
@@ -111,7 +115,8 @@ RwBool RwEngineTerm(void)
     return result;
 }
 
-/* an offset is negative when the registration failed */
+/* The sizes are those of the modules' globals. An offset is negative when the registration failed, and a negative number stays negative
+   when others are ORed to it */
 // FUNCTION: 0x001DAE60
 static RwBool _rwRegisterCorePlugins(void)
 {
@@ -176,7 +181,8 @@ RwBool RwEngineOpen(void *initParams)
     return result;
 }
 
-/* opens strings, memory, files and registries and registers the core's plugins; what was opened is closed again on a failure */
+/* opens strings, memory, files and registries and registers the core's plugins; what was opened is closed again on a failure.
+   The allocation functions and the size of the resource arena are set first, even if the engine is running and FALSE comes back */
 // FUNCTION: 0x001DB200
 RwBool RwEngineInit(const RwMemoryFunctions *memFuncs, RwUInt32 initFlags, RwUInt32 resArenaSize)
 {

@@ -31,7 +31,7 @@ static const DWORD blendConv[] = {
     D3DBLEND_INVDESTCOLOR,
     D3DBLEND_SRCALPHASAT
 };
-/* the second half: the same with anisotropic filtering */
+/* by RwTextureFilterMode; from 8 on the same with anisotropic filtering (FILTERANISOTROPICSHIFT) */
 // GLOBAL: 0x0036C4C8
 static const struct {
     DWORD minMag;
@@ -247,6 +247,7 @@ RwBool _rwXbRenderStateGet(RwInt32 state, void *value)
     return FALSE;
 }
 
+/* linear fog takes its planes from the current camera, so it can be set only between that camera's begin and end of the update */
 // FUNCTION: 0x001D9970
 static RwBool setFogType(RwFogType type)
 {
@@ -300,6 +301,7 @@ static RwBool setTextureFilter(RwTextureFilterMode filter, RwUInt32 stage)
         }                                                           \
     } while (0)
 
+/* only for stage 0 does the cache know the raster, and only its alpha switches blending and the alpha test on */
 // FUNCTION: 0x001D9BC0
 static void setTextureRaster(RwRaster *raster, RwUInt32 stage)
 {

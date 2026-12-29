@@ -18,7 +18,8 @@ static RwInt32 _rwPluginRegEntryFreeListPreallocBlocks = 1;
 static RwFreeList _rwPluginRegEntryFreeList = {0};
 // GLOBAL: 0x0041AC90
 static RwFreeList *regEntryFreeList = NULL;
-/* while entries are allocated by something else than the free lists: every registry with a plugin, for _rwPluginRegistryClose */
+/* while entries are allocated by something else than the free lists, as in the game: every registry with a plugin, for
+   _rwPluginRegistryClose, which then finds no entry through regEntryFreeList */
 // GLOBAL: 0x0041AC94
 static RwPluginRegistry **registries = NULL;
 // GLOBAL: 0x0041AC98
@@ -88,7 +89,8 @@ RwBool _rwPluginRegistryClose(void)
     return TRUE;
 }
 
-/* before the first plugin: the objects become static blocks with room for `size` bytes of plugin data */
+/* Before the first plugin: limits the plugins' data to `size` bytes for each object. staticAlloc is only noted: nothing reads it, and
+   the objects are allocated as before */
 // FUNCTION: 0x001E18B0
 RwBool _rwPluginRegistrySetStaticPluginsSize(RwPluginRegistry *reg, RwInt32 size)
 {
@@ -126,7 +128,7 @@ static void *PluginDefaultCopy(void *dstObject, const void *srcObject, RwInt32 o
 }
 
 /* the offset of the plugin's data in the registry's objects, also for a plugin that is registered already; -1 if there is no room
-   or an engine is open */
+   or no memory, an engine is open, or the registries are not */
 // FUNCTION: 0x001E18F0
 RwInt32 _rwPluginRegistryAddPlugin(RwPluginRegistry *reg, RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
                                    RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB)

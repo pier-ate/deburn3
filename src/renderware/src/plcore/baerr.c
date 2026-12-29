@@ -1,5 +1,8 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/src/plcore/baerr.c: the engine keeps the first error nobody has fetched yet.
+ *
+ * The function that fetches the error and clears it (RwErrorGet) is not in the game: the first error stays until the engine is started
+ * again, and nobody reads it.
  */
 #include "renderware/rwcore.h"
 

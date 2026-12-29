@@ -248,6 +248,7 @@ static void CameraBuildParallelClipPlanes(RwCamera *camera)
     RwFrustumPlaneSetClosest(&planes[5]);
 }
 
+/* the same for a parallel projection: x and y are from 0 to 1 at once, without a division by z */
 // FUNCTION: 0x001D8FA0
 static RwCamera *CameraBuildParallelViewMatrix(RwCamera *camera)
 {
@@ -282,7 +283,7 @@ static RwCamera *CameraBuildParallelViewMatrix(RwCamera *camera)
     return camera;
 }
 
-/* the frame moved */
+/* the frame moved, or the view window or a clip plane changed (the setters mark the frame for that) */
 // FUNCTION: 0x001D9130
 static RwObjectHasFrame *CameraSync(RwObjectHasFrame *object)
 {

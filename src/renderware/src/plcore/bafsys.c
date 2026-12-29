@@ -32,7 +32,7 @@ static RwBool _rwFileFExist(const RwChar *name)
     return exists;
 }
 
-/* the C library's functions; a game may put its own in their place */
+/* the C library's functions; the game then puts its own in their place (InstallRwFileSystem 0x001B3190) */
 // FUNCTION: 0x001DEEF0
 RwBool _rwFileSystemOpen(void)
 {

@@ -3,6 +3,9 @@
  *
  * A free list hands out entries of one size from blocks. A block is a link, a bitmap of its used entries (first entry = top
  * bit of the first byte), and the entries behind it at the list's alignment.
+ *
+ * The game starts the engine with rwENGINEINITNOFREELISTS (graphicsmgr.cpp): RwFreeListAlloc and RwFreeListFree are then badevice.c's
+ * wrappers around RwMalloc and RwFree, and the lists are created but never get a block.
  */
 #include "renderware/rwcore.h"
 #include <stdlib.h>
@@ -127,7 +130,8 @@ static __inline RwUInt32 SumBitmap(const RwUInt8 *bitmap, RwUInt32 size)
     return sum;
 }
 
-/* bitmap is set behind byte: base and index of bitmap[byte] follow the order in which the two get their values */
+/* `first` is up to alignment - 1 bytes in front of the real first entry; an entry is at least as long as the alignment, so the division
+   drops the difference. `bitmap` has to be set after `byte`: the other order gives other registers */
 // FUNCTION: 0x001E0B40
 RwFreeList *_rwFreeListFreeReal(RwFreeList *fl, void *pData)
 {
@@ -157,7 +161,7 @@ RwFreeList *_rwFreeListFreeReal(RwFreeList *fl, void *pData)
     return NULL;
 }
 
-/* gives the blocks without used entries back */
+/* Gives the blocks without used entries back. The result is not what was freed: it counts one entry for each block */
 // FUNCTION: 0x001E0BF0
 RwInt32 RwFreeListPurge(RwFreeList *fl)
 {

@@ -7,7 +7,8 @@
 // GLOBAL: 0x00374CE0
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/batkbin.c#1 $";
 
-/* the offset of the plugin's data in the registry's objects, -1 if it is not registered */
+/* Returns the offset of the plugin's data in the registry's objects, -1 if it is not registered. The functions that would call the
+   three callbacks for an object in a stream are not in the game */
 // FUNCTION: 0x0024D5A0
 RwInt32 _rwPluginRegistryAddPluginStream(RwPluginRegistry *reg, RwUInt32 pluginID, RwPluginDataChunkReadCallBack readCB,
                                          RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB)

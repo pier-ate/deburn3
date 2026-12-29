@@ -74,7 +74,7 @@ typedef struct RwError {
 
 #define rwID_COREPLUGIN 1
 
-/* Codes with the top bit set belong to the core plugin. */
+/* Codes with the top bit set are the core plugin's own: RwErrorSet stores them with plugin 0 and the others with the caller's plugin. */
 #define E_RW_NOERROR             ((RwInt32)0x80000000)
 #define E_RW_STREAMACCESSDENIED  ((RwInt32)0x80000008)
 #define E_RW_NOMEM               ((RwInt32)0x80000013)
@@ -194,8 +194,8 @@ struct RwPluginRegEntry {
 struct RwPluginRegistry {
     RwInt32 sizeOfStruct;       /* grows with every plugin */
     RwInt32 origSizeOfStruct;
-    RwInt32 maxSizeOfStruct;    /* not 0: the objects are static blocks of this size, and sizeOfStruct may not exceed it */
-    RwBool  staticAlloc;
+    RwInt32 maxSizeOfStruct;    /* not 0: sizeOfStruct may not exceed it */
+    RwBool  staticAlloc;        /* set together with a limit for the plugins' data; nothing reads it */
     RwPluginRegEntry *firstRegEntry;
     RwPluginRegEntry *lastRegEntry;
 };

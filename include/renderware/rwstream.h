@@ -1,5 +1,8 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active) for Xbox: streams and the chunks in them (src/plcore/bastream.c, babinary.c).
+ *
+ * The game never opens a stream: RwStreamOpen is not linked, and only RenderWare's own functions that read and write objects, which
+ * nobody calls, use what is left. The game's models and textures have their own file formats.
  */
 #ifndef RENDERWARE_RWSTREAM_H
 #define RENDERWARE_RWSTREAM_H
@@ -44,7 +47,7 @@ typedef struct RwStreamCustom {
 struct RwStream {
     RwStreamType       type;        /* +0x00 */
     RwStreamAccessType accessType;  /* +0x04 */
-    RwInt32            position;    /* +0x08 */
+    RwInt32            position;    /* +0x08, not used by the functions that are left; a memory stream has its own */
     union {
         RwStreamFile   file;
         RwStreamMemory memory;

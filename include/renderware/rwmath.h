@@ -20,7 +20,7 @@ static __inline void rwSqrt(RwReal *root, RwReal in)
     _mm_store_ss(root, _mm_sqrt_ss(_mm_set_ss(in)));
 }
 
-/* the processor's approximation of 1 / sqrt(in), good to 12 bits; 0 for 0 */
+/* the processor's approximation of 1 / sqrt(in), good to 12 bits; 0 for 0 and for negative numbers */
 static __inline void rwInvSqrt(RwReal *recip, RwReal in)
 {
     __m128 x = _mm_set_ss(in);

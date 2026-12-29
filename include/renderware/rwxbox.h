@@ -15,7 +15,7 @@
 
 /*
  * The driver keeps the wanted value of every state. A state is either set at once, when its value differs, or put on a list that
- * RwXbFlushRenderStates works off before the next drawing call.
+ * RwXbFlushRenderStates works off before the next drawing call. (RwXbSetRenderStateNow in xbcache.c sets without comparing.)
  */
 /* GLOBAL: 0x0075D4A0 */
 extern DWORD g_rwXbRenderState[D3DRS_MAX];

@@ -129,7 +129,8 @@ static RwInt32 getRasterFormat(D3DFORMAT format)
     }
 }
 
-/* the first mode of the console's settings, for an application that asks for none */
+/* The first mode of the console's settings, for an application that asks for none. The game asks for it too, and then puts its own values
+   in most of the members */
 // FUNCTION: 0x001DD490
 void _rwXbGetDefaultVideoMode(RwXbVideoMode *mode)
 {
@@ -383,6 +384,7 @@ RwBool _rwXbCameraEndUpdate(void *pOut, void *pInOut, RwInt32 nIn)
     return TRUE;
 }
 
+/* shows the device's back buffer, whichever raster the caller names */
 // FUNCTION: 0x001DDAF0
 RwBool _rwXbRasterShowRaster(void *pOut, void *pInOut, RwInt32 nIn)
 {
@@ -730,7 +732,7 @@ static RwBool _rwXbDeviceSystem(RwInt32 nOption, void *pOut, void *pInOut, RwInt
         *(RwInt32 *)pOut = 4096;
         return TRUE;
 
-    /* past the known requests; what the 8 means is not known */
+    /* past the known requests; probably asks for the platform, and 8 is the Xbox. Nothing in the game makes this request */
     case rwDEVICESYSTEMGETMETRICBLOCK + 1:
         *(RwInt16 *)pOut = 8;
         break;

@@ -1,5 +1,7 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/src/plcore/bastream.c: streams over files, memory and the caller's own functions.
+ *
+ * Opening and closing a stream are not in the game, so the module's free list of streams never gives one out.
  */
 #include "renderware/rwstream.h"
 #include <string.h>

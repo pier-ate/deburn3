@@ -71,7 +71,8 @@ RwStream *_rwStreamWriteVersionedChunkHeader(RwStream *stream, RwInt32 type, RwI
     return RwStreamWrite(stream, &head, sizeof(head));
 }
 
-/* skips chunks up to the next one of the wanted type */
+/* Skips chunks up to the next one of the wanted type and leaves the stream behind its head. FALSE if there is none, or if its version is
+   not one that this library reads */
 // FUNCTION: 0x001E1200
 RwBool RwStreamFindChunk(RwStream *stream, RwUInt32 type, RwUInt32 *lengthOut, RwUInt32 *versionOut)
 {
@@ -110,6 +111,7 @@ RwStream *RwStreamWriteInt32(RwStream *stream, const RwInt32 *ints, RwUInt32 num
     return stream;
 }
 
+/* fails only when nothing at all was read: a stream that ends in the middle counts as read */
 // FUNCTION: 0x001E1320
 RwStream *RwStreamReadInt32(RwStream *stream, RwInt32 *ints, RwUInt32 numBytes)
 {

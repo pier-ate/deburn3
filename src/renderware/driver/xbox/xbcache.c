@@ -26,6 +26,7 @@ static D3DBaseTexture *currentTexture[D3DTSS_MAXSTAGES] = {0};
 /* a number's bits, as D3D takes them for a render state */
 #define RWXBFLOATBITS(value) (*(const RwUInt32 *)&(value))
 
+/* the queued states and the textures, each only if D3D does not have the value yet */
 // FUNCTION: 0x001D7040
 void RwXbFlushRenderStates(void)
 {
@@ -73,6 +74,7 @@ void RwXbFlushRenderStates(void)
     }
 }
 
+/* always to D3D, unlike RwXbSetRenderStateMacro, which leaves a value alone that the cache has already */
 // FUNCTION: 0x001D7130
 void RwXbSetRenderStateNow(D3DRENDERSTATETYPE state, DWORD value)
 {
