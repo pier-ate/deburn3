@@ -52,7 +52,7 @@ struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) 
 
 // FUNCTION: 0x00120800
 // The car blows up: a very hard hit on the roof crushes it, its parts break, and a shock wave hits what is near.
-// `arg` is really a bool.
+// `arg` is really a bool: a narrower blast, which only the crashbreaker pickup asks for (fx/crashpickups.cpp).
 void CCarView::DoCrashBreaker(int arg)
 {
     CVec3A dir(0.0f, -1.0f, 0.0f);
@@ -65,44 +65,46 @@ void CCarView::DoCrashBreaker(int arg)
 // This and the next two change the spin (m_angMomentum, angular momentum) of a truck and its trailer. This one turns the part
 // about the up axis round; the next two turn the parts about the forward and side axes round at half strength.
 // FUNCTION: 0x00120880
-void DampYaw(CCarView *a, CCarView *b)
+void DampYaw(CCarView *trailer, CCarView *truck)
 {
-    float d = a->m_matrix->row[1].Dot(a->m_angMomentum);
-    CVec4 t = a->m_matrix->row[1] * d;
+    float d = trailer->m_matrix->row[1].Dot(trailer->m_angMomentum);
+    CVec4 t = trailer->m_matrix->row[1] * d;
     t = t * 2.0f;
-    a->m_angMomentum -= t;
-    float e = b->m_matrix->row[1].Dot(b->m_angMomentum);
-    CVec4 u = b->m_matrix->row[1] * e;
+    trailer->m_angMomentum -= t;
+    float e = truck->m_matrix->row[1].Dot(truck->m_angMomentum);
+    CVec4 u = truck->m_matrix->row[1] * e;
     u = u * 2.0f;
-    b->m_angMomentum -= u;
+    truck->m_angMomentum -= u;
 }
 
 // FUNCTION: 0x00120990
-void DampRoll(CCarView *a, CCarView *b)
+void DampRoll(CCarView *trailer, CCarView *truck)
 {
-    float d = a->m_matrix->row[2].Dot(a->m_angMomentum);
-    CVec4 t = a->m_matrix->row[2] * d;
+    float d = trailer->m_matrix->row[2].Dot(trailer->m_angMomentum);
+    CVec4 t = trailer->m_matrix->row[2] * d;
     t = t * 1.5f;
-    a->m_angMomentum -= t;
-    float e = b->m_matrix->row[2].Dot(b->m_angMomentum);
-    CVec4 u = b->m_matrix->row[2] * e;
+    trailer->m_angMomentum -= t;
+    float e = truck->m_matrix->row[2].Dot(truck->m_angMomentum);
+    CVec4 u = truck->m_matrix->row[2] * e;
     u = u * 1.5f;
-    b->m_angMomentum -= u;
+    truck->m_angMomentum -= u;
 }
 
 // FUNCTION: 0x00120aa0
-void DampPitch(CCarView *a, CCarView *b)
+void DampPitch(CCarView *trailer, CCarView *truck)
 {
-    float d = a->m_matrix->row[0].Dot(a->m_angMomentum);
-    CVec4 t = a->m_matrix->row[0] * d;
+    float d = trailer->m_matrix->row[0].Dot(trailer->m_angMomentum);
+    CVec4 t = trailer->m_matrix->row[0] * d;
     t = t * 1.5f;
-    a->m_angMomentum -= t;
-    float e = b->m_matrix->row[0].Dot(b->m_angMomentum);
-    CVec4 u = b->m_matrix->row[0] * e;
+    trailer->m_angMomentum -= t;
+    float e = truck->m_matrix->row[0].Dot(truck->m_angMomentum);
+    CVec4 u = truck->m_matrix->row[0] * e;
     u = u * 1.5f;
-    b->m_angMomentum -= u;
+    truck->m_angMomentum -= u;
 }
 
+// Copies the definition of a traffic car (which model, colour, lights and where it is) to the record of its wreck, when it
+// crashes (InitCrashRecord 0x120BA0). It has nothing to do with the recording of a race, g_snapshot.
 // FUNCTION: 0x00120ec0
 void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
 {
@@ -215,6 +217,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             j.y = 0.0f;
             diff *= 0.5f;
             diff.y = 0.0f;
+            // m_force[4] is the push-out: the distance the car is moved by, not a force.
             other->m_force[4].v = _mm_add_ps(other->m_force[4].v, diff.v);
             diff.v = (-diff).v;
             CVec4 &force = self->m_force[4];
@@ -266,6 +269,8 @@ void CB3TrafficPhysics::StopCrashing()
         ((CB3VehiclePhysics *)this)->Reset();
 }
 
+// Drops the forces and impulses collected so far. A car whose section of the track is not loaded also loses its contacts and
+// takes no part in collisions this frame (m_collisionOff).
 // FUNCTION: 0x001213c0
 void ResetForces(CCarView *car)
 {
@@ -298,6 +303,7 @@ void CCarView::ReleaseTowed()
     }
 }
 
+// Resets the gearbox and counts the forward gears.
 // FUNCTION: 0x001214a0
 bool CGearbox::Init(CCarView *owner)
 {

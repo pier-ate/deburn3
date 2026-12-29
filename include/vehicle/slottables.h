@@ -17,10 +17,10 @@ struct CSlotRecord                      // 0x1C bytes, array at 0x478950
 };
 // The per-slot tables (six racer slots). Must stay separate globals, in this order (0x104E20).
 #include "core/random.h"
-extern float       g_slotValue[7];      // 0x478934
+extern float       g_slotValue[7];      // 0x478934 a random time up to 1.5 s, but nothing depends on it
 extern CSlotRecord g_startRevs[6];        // 0x478950
-extern int         g_revsUntilNewPattern[6];      // 0x4789F8
-extern CRandom     g_slotRand;          // 0x478A10 a = lo, b = hi: the 0xDEADF00D21520FF2 marker
-extern int         g_revPattern[6];      // 0x478A18
+extern int         g_revsUntilNewPattern[6];      // 0x4789F8 how often it revs before it takes another pattern
+extern CRandom     g_slotRand;          // 0x478A10 the random numbers for all of this
+extern int         g_revPattern[6];      // 0x478A18 0 to 4: how high and how fast it revs (GetPreRaceDrivingControls)
 
 #endif

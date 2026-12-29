@@ -78,7 +78,8 @@ void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
 void Set2DMode(int mode);               // 0x001C82E0 (batch2d.cpp)
 
-// The crashed cars (0x00731E90, count 0x00731F9C), the CPoolCar of vehicle/entitytable.cpp: wrecks of racers and of traffic.
+// A car that gets a money tag. g_flowCarTags lists the crashed traffic cars (CPoolCar, vehicle/poolcar.h); CB3CrashScore::Draw
+// (fx/crashtags.cpp) also calls DrawTag for a racer's car, hence the name of a player's car in it.
 struct CHudCar
 {
     // 0x0018EF10: draws one car's tag.
@@ -113,7 +114,8 @@ inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Leng
 // FUNCTION: 0x0018ea50
 // Draws a tag with the place in the race above every other racer's car, as local racer `view` sees them, while that one is
 // neither crashing nor out of the race; a car that crashes has no tag. Sorts the cars by their distance from the camera and
-// draws the nearest last. The place is the racer's rank; in Road Rage it is one more than the number of racers still racing that are ahead.
+// draws the nearest last. The place is the racer's rank; in Road Rage it is one more than the number of racers ahead of it
+// that are not pursuers.
 void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 {
     bool begun = false;
@@ -395,8 +397,9 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 //   say (ETagStyle), with a bar for the car's health and the racer's name (always for a local player). By the style it is red
 //   for a racer with a revenge due, a pursuer or one whose car is nearly gone, and orange for the one just hit.
 // - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
-// `tags` is the CB3RacePosition, `place` the tag's place in the drawing order, `racer` whose tag it is, `viewer` the local racer who sees
-// it. `pivotX` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
+// `tags` is the CB3RacePosition, `place` the tag's place in the drawing order, `racer` whose tag it is, `viewer` the local
+// racer who sees it (both CRacer pointers, 0 for a money tag). `pivotX` is where the text lies: 0 = to the right of the
+// point, 0.5 = its middle on it.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
                              float age, int money, bool moneyTag, float pivotX)
 {

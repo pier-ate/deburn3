@@ -1,4 +1,5 @@
-// Two state tests of the vehicle classes, slot 5 of their vtables (0x1A98C0, 0x1A98D0).
+// Whether a car or a loose body has left the loaded part of the track: slot 5 of the bodies' tables (0x1A98C0, 0x1A98D0). The
+// only caller found drops such a car from the analysis of a crash (CB3CrashAnalyser::UpdateAnalysis, race/flowrecord.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -15,6 +16,7 @@ bool SVehicleFlags::IsOutsideStream()
     return m_streamSection == -1;
 }
 
+// The version of the cars: also true if the wheels found no ground.
 // FUNCTION: 0x001a98d0
 int SVehicleFlags::IsCarOutsideStream()
 {

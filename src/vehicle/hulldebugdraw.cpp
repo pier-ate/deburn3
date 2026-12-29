@@ -1,4 +1,4 @@
-// Debug drawing of collision hulls (0x1170B0).
+// Debug drawing of collision hulls (0x1170B0). Nothing in the retail game puts a hull into the queue.
 #include "vehicle/debugdisplay.h"
 #include "assets/hulldebug.h"
 

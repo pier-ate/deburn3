@@ -11,9 +11,11 @@ struct CCarView;
 // It turns the pedal into the force on the driven wheels, and changes gear by itself unless the player chose to do it (m_manual).
 struct CGearbox
 {
+    // The three belong together: the ratio of every gear is read as m_ratio[m_gear - 1], which is one of the first two for
+    // reverse (m_gear = -1) and neutral (0).
     float m_ratioReverse;               // +0x00
     float m_ratioNeutral;               // +0x04
-    float m_ratio[6];                   // +0x08 first to sixth gear; 0 ends the list
+    float m_ratio[6];                  // +0x08 first to sixth gear; 0 ends the list
     float m_final;                      // +0x20
     float m_idle;                       // +0x24 idle rpm
     float m_limit;                      // +0x28 the rpm at which it changes up

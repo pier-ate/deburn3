@@ -1,4 +1,5 @@
-// Packs a car's controls (steering, pedal, buttons) into a few bytes for the network, and unpacks them (0x18FE20-0x190110).
+// Packs a car's controls (steering, pedal, buttons) into a few bytes for the recording of a race, and unpacks them
+// (0x18FE20-0x190110).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -66,9 +67,10 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
 }
 
 // FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z
-// Reads one packet of controls (8 bytes if `full`, else 3) from the snapshot. If the snapshot's replaying is clear, it first
+// Reads one packet of controls (8 bytes if `full`, else 3) from the recording. Unless a replay is running, it first
 // replaces the packet in the buffer with this object's own controls. False if the buffer is too short or the packet's
-// top three button bits are not 0. The two returns at the end must stay, and the stream calls must get pkt.Data().
+// top three button bits are not 0. The first read moves the stream on; when recording, what it reads is not used.
+// The two returns at the end must stay, and the stream calls must get pkt.Data().
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {
     CMemStream *s = (CMemStream *)&snap->f60;

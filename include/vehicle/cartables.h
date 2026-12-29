@@ -1,8 +1,7 @@
 // The virtual function tables of the cars in the entity manager (0x3B1108-0x3B1204, 0x3B1240; constructed by 0x1A99F0, src/world/b3world.cpp).
 // The classes that hold these functions (CB3CollidingBody, CVehicle, CPlayerCar, CCarView: views of one object each) have no table
 // of their own, because their 16-aligned members would pad the table pointer to 16 bytes, so the tables are written out
-// by hand with the game's function in every slot. An error here shows only in the running game: addresses are not
-// compared (tools/slotcmp.py checks them).
+// by hand with the game's function in every slot.
 #ifndef VEHICLE_CARTABLES_H
 #define VEHICLE_CARTABLES_H
 
@@ -35,7 +34,8 @@ struct CNetworkCarSlots
     void Controls();                                // 0x0010F670 (this=ECX; slot 9)
 };
 
-// slots: 0 update, 1 target / tuning released, 2 crash (Arm), 3 crash over (Reset), 4 collect contact triangles, 5 may be left out of the update
+// slots: 0 update, 1 target / tuning released, 2 crash (Arm), 3 crash over (Reset), 4 collect contact triangles, 5 (`idle`) it
+// has left the loaded part of the track (vehicleflags.cpp)
 struct SPropCarTable { CarSlot slot[6]; };
 // The same six with names, for a car; the second one takes a plain function as its update (a crashed traffic car, a player's own car).
 struct SCarTable { CarSlot update, release, arm, reset; const void *contacts; CarSlot idle; };

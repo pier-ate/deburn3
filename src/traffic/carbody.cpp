@@ -162,7 +162,7 @@ CCarHull *__stdcall CopyCarHull(CCarHull *dst, const CCarHull *src)
     return dst;
 }
 
-// ---- The car physics set-up reached from ResetEntityTable / InitRacerSlot. Fields are reached by their offset. ----
+// ---- The car physics set-up reached from ResetEntityTable / InitRacerSlot. ----
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/collisionhull.h"
@@ -263,7 +263,8 @@ void ConstructVehiclePhysics(CVehicle *car)
     g_contactStore.m_triList = g_contactStoreTris;
     g_contactStore.m_idList = g_contactStoreIds;
     PrepareCollidingBody((CB3CollidingBody *)car);
-    // The six wheels. The first and the last must be written out, not done in the loop.
+    // The six wheels, with a radius that BindModel replaces by the car's own. The first and the last must be written out, not
+    // done in the loop.
     car->m_wheels[0].m_scaleY = 1.0f;
     car->m_wheels[0].m_scaleX = 1.0f;
     BLOCK_BORDER(wheel0)

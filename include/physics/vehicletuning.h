@@ -8,7 +8,8 @@
 #include "physics/vehiclestats.h"
 
 // How one racer's car drives: engine, gears, steering, grip, drifting, how hard it can push. One for each of the six racers; two
-// racers with the same car share one.
+// racers with the same car share one. The quoted texts are the group and the name of the value in the car's cfg file. A member
+// named by its offset is not in that file, and no reader of it is known.
 struct CVehicleTuning                   // 0x1D0 bytes
 {
     CVehicleStats m_stats;              // +0x000 (cfg path, id, 9 suspension values)
@@ -54,17 +55,17 @@ struct CVehicleTuning                   // 0x1D0 bytes
     float m_driftAutoDriftDelay;         // +0x170 "Physics/Drift" "Auto Drift Delay"
     float m_driftTurnRate;               // +0x174 "Physics/Drift" "Turn Rate"
     float m_wallCollisionPenalty;        // +0x178 "Physics/Race Car/Misc" "Wall Collsion Penalty"
-    float m_lsdmSpeedLimit;              // +0x17C "Physics/Race Car/LSDM" "Speed Limit"
+    float m_lsdmSpeedLimit;              // +0x17C "Physics/Race Car/LSDM" "Speed Limit", mph
     float m_lsdmSteeringAngle;           // +0x180 "Physics/Race Car/LSDM" "Steering Angle"
     float m_lsdmTorque1;                 // +0x184 "Physics/Race Car/LSDM" "Torque 1"
     float m_lsdmTorque2;                 // +0x188 "Physics/Race Car/LSDM" "Torque 2"
     float m_accelMultiplier;             // +0x18C "Physics/Race Car/Misc" "Accel Multiplier"
     float m_steerDragCoef;               // +0x190 "Physics/Steering" "Drag Coef"
-    float m_driftMinDriftSpeed;          // +0x194 "Physics/Drift" "Min Drift Speed"
+    float m_driftMinDriftSpeed;          // +0x194 "Physics/Drift" "Min Drift Speed", mph
     float m_driftMaxSpeedPressure;       // +0x198 "Physics/Drift" "Max Speed Pressure"
     float m_engineBrakingFactor;         // +0x19C "Physics/Race Car/Misc" "Engine Braking Factor"
     float m_driftMaxDriftAngle;          // +0x1A0 "Physics/Drift" "Max Drift Angle"
-    float m_maxSpeedInBoost;             // +0x1A4 "Physics/Race Car/Misc" "Max Speed In Boost"
+    float m_maxSpeedInBoost;             // +0x1A4 "Physics/Race Car/Misc" "Max Speed In Boost", mph
     float m_x1a8;                         // +0x1A8
     float m_x1ac;                         // +0x1AC
     float m_inAirCorkscrewDamping;       // +0x1B0 "Physics/Race Car/Misc" "In Air Corkscrew Damping"

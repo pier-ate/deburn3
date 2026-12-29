@@ -1,4 +1,4 @@
-// How a car is being steered (CCarControls) and the packed form sent over the network (CControlPacket).
+// How a car is being steered (CCarControls) and the packed form kept in the recording of a race (CControlPacket).
 #ifndef VEHICLE_CARCONTROLS_H
 #define VEHICLE_CARCONTROLS_H
 
@@ -15,7 +15,8 @@ struct CControlPacket
     void *Data() { return this; }       // the packet as raw stream bytes
 };
 
-// What a driver does with his car at one moment. The packed form rounds it, so the other consoles get slightly different values.
+// What a driver does with his car at one moment. The packed form rounds it. So that a replay runs exactly like the race, the
+// race itself also uses the rounded values: Receive packs the controls into the recording and takes them out again.
 struct CCarControls                     // 0x20 bytes
 {
     unsigned char buttons;              // +0x00 low 5 bits
@@ -30,8 +31,9 @@ struct CCarControls                     // 0x20 bytes
     void Pack(CControlPacket *out, char extra);     // 0x0018FE20 (this=EDI, out=ESI, ret 4)
     void PackFull(CControlPacket *out, char extra); // 0x0018FE80 (this=EDI, out=ESI, ret 4)
     unsigned char Unpack(const CControlPacket *in);
-    bool Receive(CSnapshotBuffer *snap, bool full); // 0x0018FFB0 (this=EAX, ret 8): read one packet from the snapshot stream
+    bool Receive(CSnapshotBuffer *snap, bool full); // 0x0018FFB0 (this=EAX, ret 8): record or replay one packet
 
+    // Returns the top three bits of the buttons, which are 0 in every good packet.
     unsigned char UnpackBasic(const CControlPacket *in)
     {
         steer = in->steer * (1.0f / 127.0f);

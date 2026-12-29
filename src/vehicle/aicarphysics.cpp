@@ -186,8 +186,9 @@ bool CVehicle::InitRacerSlotBase(void *racer)
 #pragma inline_depth(0)                 // must call IsNearZero (0x19FB0, 0x3B060) and the CVec4 operators (0x115C0, 0x116A0, 0x11640)
 // FUNCTION: 0x00104a90
 // Virtual slot 0 of the shared car interface: per-frame update of an AI car: how near it is to the players; then, while it
-// waits for the race, 50 mph and an engine note that rises and falls, or in the race the speed the driver asks for (that of
-// the car it matches, or a little more of its own in a corner it drifts); then the physics, if the car is simulated in full.
+// waits for the race, 50 mph and an engine speed that rises slowly with the time, or in the race the speed the driver asks for
+// (that of the car it matches, or a little more of its own in a corner it drifts); then the physics, if the car is simulated in
+// full. Here and below `car`, `self`, `s` and `c` are all the same car, seen as CPlayerCar or as CVehicle.
 void CAICarSlots::Update(int arg)
 {
     CPlayerCar *car = (CPlayerCar *)this;
@@ -333,8 +334,9 @@ static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
 }
 
 // FUNCTION: 0x00104e20
-// The car waits on the start line: at the right moment of the start window a car with a good start gets full throttle and
-// the launch boost; until then the cars in odd slots rev their engines now and then, in one of five random patterns.
+// The car does not race (it waits on the start line, or has been stopped). In the last quarter of the countdown a car with a
+// good start gets full throttle and the launch boost; until then the cars in odd slots rev their engines now and then, in one
+// of five random patterns.
 // Case 3 must use its own store order (StartSlotEaseOnFirst).
 void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
 {
@@ -395,6 +397,7 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
 // FUNCTION: 0x00105150
 // Steering and throttle/brake for a car that follows its racer's target speed: the steering is the
 // driver's angle scaled by the AI's max lock, the pedals follow the speed difference with a ramp timer at +0x1574.
+// Speeds are in m/s: 8.9408 is 20 mph, 13.4112 is 30 mph.
 void CPlayerCar::FollowSpeed()
 {
     CVehicle *s = (CVehicle *)this;
@@ -503,7 +506,7 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CVehicle *c)
 // Steering and throttle/brake for the AI-driven car (called from Controls when the racer's driveStage is 1): a
 // reverse/recover countdown (m_reverseTime, +0x157C), a standstill detector (m_stuckTime, +0x1578), the steering from the
 // driver's angle (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp
-// timer at +0x1574.
+// timer at +0x1574. 2.2369363 turns m/s into mph, 9.549296 rad/s into rpm.
 void CPlayerCar::GetRacingDrivingControls()
 {
     static float g_hitSteerHoldFraction = 0.5f;       // 0x0041A4AC
@@ -706,8 +709,16 @@ void CPlayerCar::SetSpeedAlongRoad()
     m_gearbox.m_shiftTime = -1.0f;
     m_gearbox.m_shifting = 0;
 }
-// 0x105FC0's result record (the stack block it fills).
-struct CNearResult { float a; float b; bool x; bool y; bool z; };
+// What GradePlayerDistance (0x105FC0) says about a car by its distance to the nearest local player. The shares are of the
+// squared range within which a car has full physics.
+struct CNearResult
+{
+    float a;            // 0 at the end of the range, rising to 1 at half of it: 1 - a is the driver's m_riskFade (ai/aiavoidance.h)
+    float b;            // 0 at 0.4 of the range, rising to 1 at 0.1 of it: how well the car resists a crash
+    bool  x;            // in the range: full physics
+    bool  y;            // in the inner half: may hit other cars
+    bool  z;            // within 0.4: may crash
+};
 void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
 // The nearest local racer (squared distance into m_playerDistSq per racer) in whose loaded part of the world the car is.

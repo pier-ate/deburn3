@@ -33,7 +33,7 @@ struct CCarView
     CVec4         m_direction;          // +0xC0 the velocity's direction
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                 // +0xE0
-    CVec4         m_force[5];           // +0xF0 force, torque, impulse, angular impulse, +0x130
+    CVec4         m_force[5];           // +0xF0 force, torque, impulse, angular impulse; [4]: by how much a contact moves the car (m_pushOut)
     char          pad140[0x170 - 0x140];
     CVec4         m_contactNormal;                // +0x170
     char          pad180[0x190 - 0x180];

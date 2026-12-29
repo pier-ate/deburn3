@@ -1,1 +1,118 @@
-{}
+{
+  "include/physics/impactbody.h": {
+    "sha256": "a9371fb83ab7c73107cb90dfdd1df88b6c449df3d665a72f986e9fc61f01d7e5",
+    "evidence": "Read together with contactimpulse.cpp: the three members are all that ContactImpulse2 reads, and their offsets are those of the colliding body (matrix at +0x204 and mass at +0x1F0, as in traffic/carview.h and vehicle/carfields.h)."
+  },
+  "include/physics/vehiclestats.h": {
+    "sha256": "92ff03c3da5ea8a16622bc74678555bf4887257e023839ef74f674269846d71b",
+    "evidence": "Followed the record from the loading of the traffic models (trafficmodels.cpp 1253, defaults) to its use when a car becomes a wreck (SetTrafficMassAndSuspension, called in entitytable.cpp 1937). Replaced the bare address of the count by the member's name, m_numModels."
+  },
+  "include/physics/vehicletuning.h": {
+    "sha256": "fb2c6c54d9fc309854cbe0bb8d6cc76d3cd2b73040fa89ba91f51c56d29d6bd3",
+    "evidence": "Searched for readers of the members named by offset (none; SetDefaults writes three of them) and followed three speed limits to their comparisons, which are in mph (for example m_maxSpeedInBoost in CGearbox::Step). Added the units, what the quoted texts are, and what the offset names mean."
+  },
+  "include/traffic/carbody.h": {
+    "sha256": "35fb717f8590917aeb7e1fd74272074476048f447c966e308f9d5a35ca539b50",
+    "evidence": "Compared the slots with g_vtCarBase and g_vtPoolCar in b3world.cpp, Arm and Reset with their bodies in wreckparts.cpp, ReleaseCrashed and StopCrashing with trafficwreck.cpp, and the shared table slot with cg1/lobbyclient.h (slot 14, 0x1213A0)."
+  },
+  "include/traffic/carview.h": {
+    "sha256": "d7dd8f92471ab6d2188a707f2725fd85cc81ce380bb97e3d90835c317a2c6806",
+    "evidence": "Compared the comments of the declared functions with their bodies in trafficwreck.cpp, wreckparts.cpp, vehicledamage.cpp, propphysics.cpp (LookAt) and entitytable.cpp (ReleasePayloads). Named the fifth vector of m_force, the push-out, from carfields.h and its use in PoolCarUpdate."
+  },
+  "include/vehicle/carcontrols.h": {
+    "sha256": "6aa21fe5744d3db75db6aad7b904de0cd06ab526c596abada390d3532ab02484",
+    "evidence": "Followed one packet from CCarControls::Receive through localplayercar.cpp (916 driving, 1077 in a crash) to the replay flag set in b3world.cpp. Corrected: the packed form belongs to the recording of a race, not to the network, and the race itself uses the rounded values so that a replay is exact. The scale factors 1/127, 1/31 and 1/7 agree with Pack."
+  },
+  "include/vehicle/cartables.h": {
+    "sha256": "e2ee798785e252efe3f638866091052e071801fa10948c9a6104bbf428992e58",
+    "evidence": "Compared the slots with the tables written out in b3world.cpp, aicarphysics.cpp, networkcarphysics.cpp and localplayercar.cpp. Corrected slot 5: its only caller found is the crash analysis, not the update; took out a remark about a tool."
+  },
+  "include/vehicle/contactstore.h": {
+    "sha256": "1544ee46a000de3166f34f28b3e4e2dc91c60c24e55084722cc0afa0be910fc9",
+    "evidence": "Compared the layout with the writers and readers of the list: AddContactTri (vtcar.cpp, at most 96 triangles, three corners then the normal), CollectSurfaces, which empties it for each car, and BoxContactTriangles (carbody.cpp), which reads 0x40 bytes per triangle."
+  },
+  "include/vehicle/driverkind.h": {
+    "sha256": "4a58a7b265d3d83b96a38c8c4842f4ff2ead8cb4110ab2dea06c1763103bef91",
+    "evidence": "Compared every value with the places that assign m_driverKind (entitytable.cpp, localplayercar.cpp, propphysics.cpp, rigidbody.cpp, carbody.cpp); nothing assigns 5, which vehicledamage.cpp and crashrecorder.cpp test together with 4, as the comment says."
+  },
+  "include/vehicle/gearbox.h": {
+    "sha256": "8d1d940285bddef65675929a3578561e1ecc10ddd16a6a4129bff135c40ed8bb",
+    "evidence": "Compared the meaning and unit of each member with CGearbox::Step, Init and Select (trafficwreck.cpp). Added why the reverse and neutral ratios stand in front of m_ratio (it is read with m_gear - 1). m_74 stays: it is only cleared and no reader is known."
+  },
+  "include/vehicle/poolcar.h": {
+    "sha256": "0486cdd6bf5610780ac2a2e4a3d3ca4237a198dcf0d1a24d73e061bf84be83ed",
+    "evidence": "Followed a hit traffic car into its copy (entitytable.cpp 1920-1950: type, model index, driver index, racer slot, tow partner) and on to PoolCarUpdate (trafficwreck.cpp), which keeps m_sectionLoaded; the comments of the members agree with both."
+  },
+  "include/vehicle/raceposition.h": {
+    "sha256": "4eadc00e7be2c4d46d5a3777aab187a1e29b91d47f63091ad2852ce157a7dec6",
+    "evidence": "Compared the tag styles with every GetRacePositionType (they return 0, 1, 2, 4 and 5) and with the cases of DrawTagSprite. Added that no mode chooses TAGSTYLE_HEALTH, that localSlot has no reader, and that enabled[0] is the farthest rival (order of drawing in DrawRacePositions)."
+  },
+  "include/vehicle/slottables.h": {
+    "sha256": "bfd76a1ae70782a883bc7b135bc770ba98b8bb83850d3a6612847385f8d6653f",
+    "evidence": "Followed one rev through GetPreRaceDrivingControls (aicarphysics.cpp): the pattern chosen, the record started and eased, its level used as the throttle. Added what g_revPattern, g_revsUntilNewPattern and g_slotRand are for, and that nothing depends on g_slotValue: it is counted down, then overwritten."
+  },
+  "src/physics/partfit.cpp": {
+    "sha256": "32048943dd9dfaf3b2030b1c9845f699afbb81a36639971edade19cc28a7ee15",
+    "evidence": "Compared the eight probe corners with the names of the locals and followed the four heights to their use in partdamage.cpp (3271-3283), which wants one for each upright edge; so the noted mistake, that the last loop copies out[0] into all four, is one."
+  },
+  "src/physics/vehicledamage.cpp": {
+    "sha256": "f547a285b6aa713664fb9ff3acb670887387ad21ea7245c5b3f4e693244b4888",
+    "evidence": "Followed a hit from CCarView::DoCrashBreaker through HitAtBoxPoint into ImpactVehicleDeform (partdamage.cpp) and explained its bare arguments from there and from cardamage.h. The noted mistake (-1 as a fraction of the box) was worked out from the interpolation in HitAtBoxPoint."
+  },
+  "src/physics/vehicletuning.cpp": {
+    "sha256": "8652caa608aac3afe882cb4a8a69b2b087b25ab8409cd9d5cc93e1ca6c098aa7",
+    "evidence": "One function of plain default values: compared the members with their descriptions in vehicletuning.h and the suspension defaults with CVehicleSprings::SetDefaults (vehiclestats.h), which sets the same numbers."
+  },
+  "src/traffic/trafficwreck.cpp": {
+    "sha256": "c5c1e0f6e91b448985653427b83d0371870e14b8395cf40962d69b53e71fa2e5",
+    "evidence": "Followed the tow link in PoolCarUpdate (spring, half steps, angles at which it breaks) and the gearbox step with its callers; the numbers in the comments agree with the code. Named the parameters of the three Damp functions trailer and truck, and explained CopySnapshot, ResetForces, m_force[4] and the narrow blast; all 13 functions still match."
+  },
+  "src/vehicle/applyforce.cpp": {
+    "sha256": "1beb7892b9d54ab35a2f5dce95c10ddd112598e7e0a214d6580a0b5a679b79a8",
+    "evidence": "Checked ApplyImpulse and TorqueAt against ApplyForce in carentity.h (torque = (point - position) x force) and followed a caller, the tow spring in PoolCarUpdate (trafficwreck.cpp). The six unused constants are stated as unplaced in the file."
+  },
+  "src/vehicle/b3playercar.cpp": {
+    "sha256": "9968dbafcbd48e22c57cfeff355fe68d8085a2326f5fb75ad713b3b7f50ee9a5",
+    "evidence": "SetCar is the file's only function: checked the category it stores against the table g_vehicleCategory (camera/cartables.cpp) and the same member as racers.h sees it (+0x1980). The two unused constants are stated as unplaced in the file."
+  },
+  "src/vehicle/carcontrols.cpp": {
+    "sha256": "8e8bcaf4b8dc091ab6450cf6f8e2dc4c923fbcf17e7d8038df8f75a3fee42d22",
+    "evidence": "Compared Pack, PackFull and UnpackControls bit by bit with each other and with the packet's comments, and Receive with the written-out copy in localplayercar.cpp 1077-1092. Corrected the head and Receive's comment (a recording, not network traffic; the first read only moves the stream on)."
+  },
+  "src/vehicle/cartags.cpp": {
+    "sha256": "61507aef63f5c8887077fb81e2b3cc3ecab92f30b0086bebae9a8db47654f4c1",
+    "evidence": "Followed the money tag from DrawTrafficValues and CB3CrashScore::Draw (fx/crashtags.cpp) through DrawTag to DrawTagSprite, and the distances and fading times against the constants. Corrected: the listed cars are crashed traffic only, and in Road Rage the place counts the racers ahead that are not pursuers."
+  },
+  "src/vehicle/contactimpulse.cpp": {
+    "sha256": "5162f2d3fd318df81dac0b634cc388f4a3cfc8a279c4d08db4747295d8d512d6",
+    "evidence": "Checked the formula in the comments (restitution, inverse masses, angular parts of both bodies, sign of the result) term by term against the code and against the one-body form PartContactImpulse in carbody.cpp; callers: the tow link in trafficwreck.cpp and the car pairs in entitytable.cpp 1413 and 1657."
+  },
+  "src/vehicle/eventmarkers.cpp": {
+    "sha256": "c744136c48a15fee076726f5fb258943f447ebd8fc1a802c5a7e73f9548b5c95",
+    "evidence": "Compared the marker flags with every GetCheckpointMarkerFlags (3, 18, 0 and 9) and the claim that start markers are never drawn with the writers of m_isFinish in world/eventdata.cpp (false at 58 and 275, true only for the finish markers at 288)."
+  },
+  "src/vehicle/getposition.cpp": {
+    "sha256": "34b114e2c9f36d13088ed12d72c3e7acf9d632d83e61e23a5557dca5cb782418",
+    "evidence": "The file holds one line, the stand-alone copy of CCarEntity::GetPosition; checked it against the definition in vehicle/carentity.h (the matrix's position row) and its use in applyforce.cpp. Where the original's file began is marked as a guess in the file."
+  },
+  "src/vehicle/hulldebugdraw.cpp": {
+    "sha256": "a5ffdad7dd2d0f02fb512cfe590945ca8a19af5b354982f7c3cedfc075e660d5",
+    "evidence": "Checked the noted mistake (the points are indexed by j and k only, never by the triangle t) and searched for writers of the hull queue: debugdisplay.cpp only clears it. Added that nothing in the game fills it."
+  },
+  "src/vehicle/modelstats.cpp": {
+    "sha256": "d72409ae0dc4e6b995f734f7162e9f0d0dbfc960c82eb2c05fd7a395b7e3ca8b",
+    "evidence": "Followed the medal amounts from the event header (world/eventmarkers.h) to eventsummary.cpp, which passes its rows in reverse, and added a line about the reversed order. The reset in CB3NetworkCar::Prepare was compared with the members' use in networkcarphysics.cpp, the kept bits with the layout of m_netButtons."
+  },
+  "src/vehicle/raceposition.cpp": {
+    "sha256": "87d5204d6f8c180a942995bc81044790438c019f88a5c856c87646f0c6dbd6d5",
+    "evidence": "Followed the order from UpdateWorld (b3world.cpp 589) through UpdateRacePosition and CompareRacers to IsAheadOf (score.cpp 0x194200), and rank to its reader DrawRacePositions in cartags.cpp. The Road Rage order in the comment (active, takedowns, crashes, slot) and the every-30th-call claim agree with the code."
+  },
+  "src/vehicle/trackdebugdraw.cpp": {
+    "sha256": "1c62799100b9702cd28b3fead93f868b3a1f40031d71c6bca0dee91268cd1379",
+    "evidence": "Compared the colours and the order of drawing in the comment with the code and searched for writers of numTriCars, triCars and m_debugSlot: only the reset in debugdisplay.cpp and a zero in rigidbody.cpp. Added that nothing records triangles in the retail game."
+  },
+  "src/vehicle/vehicleflags.cpp": {
+    "sha256": "88730d70cfba1a2ba0328079dbdd50a6fdc995e764162fde7ef56c724fda95dd",
+    "evidence": "Looked up the tables that hold the two functions (b3world.cpp 145-154, the AI, network and local car tables) and searched for callers of slot 5: only CB3CrashAnalyser::UpdateAnalysis (race/flowrecord.cpp), which drops a car that has left the loaded track. Added that and what the cars' version tests besides."
+  }
+}

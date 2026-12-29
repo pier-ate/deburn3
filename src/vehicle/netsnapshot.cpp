@@ -1,4 +1,4 @@
-// Fills the header of a network snapshot (0x190110): the game's mode and the racers in it.
+// Fills the header of the recording of a race (0x190110): the kind of race, its track and the racers in it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +25,8 @@
 __declspec(selectany) void *volatile g_linkEscapeSnapshot[] = { &g_gameMode };
 
 // FUNCTION: 0x00190110
-// Called for g_snapshot only; returns false when the racer counts don't add up.
+// Called for g_snapshot only, when an online crash turn is over and its recording is about to be sent (onlineturncrash.cpp,
+// onlinemode.cpp). Returns false when the racer counts don't add up.
 bool CSnapshotBuffer::FillHeader()
 {
     hdr.packetsWritten = packetsWritten;

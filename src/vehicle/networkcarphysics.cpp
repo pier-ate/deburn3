@@ -109,7 +109,7 @@ void CPlayerCar::ApplyNetFlags()
 
 // FUNCTION: 0x0010efb0
 // Whether the car's physics should run: it is within 125 m of the first racer (140 m once it runs), in the loaded part of
-// the world, and nothing has switched it off. `mat` must be read after the first call.
+// the world, a state of it has arrived, and nothing has switched it off. `mat` must be read after the first call.
 bool CPlayerCar::WeWantToDoPhysics()
 {
     if (0 > WorldSectionAt(&g_worldStreams[0], &m_matrix->row[3])) {
@@ -226,8 +226,10 @@ static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
     ((CSlotCar *)car)->StartRaceCarCrashing(&g_crashActionDirector, 0, slot, 0);
 }
 
-// Per-frame update of a network car. m_fullUpdate says that a full state has arrived, m_shortUpdate a short one; m_netCrashed whether the car
-// has crashed on its own machine, m_crashed whether it has crashed here. m_localPhysics is set while its physics runs here.
+// Per-frame update of a network car. Both flags say that a state of the car has arrived, and both states are complete:
+// m_fullUpdate one that is used as soon as it comes in, so the car has to be run on by its age (PredictCorrection);
+// m_shortUpdate one that waited until its time had come. m_netCrashed is whether the car has crashed on its own machine,
+// m_crashed whether it has crashed here. m_localPhysics is set while its physics runs here.
 __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
 {
     SetUpCollisionBools();

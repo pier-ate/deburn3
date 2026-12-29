@@ -71,6 +71,7 @@
 // Defined in the header; DrawMarkers (eventmarkers.cpp) expands it.
 HEADER_INLINE(int CEventMarkers::NumSplitMarkers() const)
 
+// The three amounts in the reverse of their order in the event file.
 // FUNCTION: 0x0018c280
 void CEventMarkers::GetMedalLimits(int *a, int *b, int *c) const
 {
