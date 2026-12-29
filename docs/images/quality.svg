@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1342" width="1100" height="1342" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1342" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
 <text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-30</text>
-<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,281 source files and headers. In 998 of them (78%) none of 7 text checks finds a line to improve. 1,281 were read in full.</text>
+<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,282 source files and headers. In 1,103 of them (86%) none of 7 text checks finds a line to improve. 1,282 were read in full.</text>
 <rect x="33" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
 <text x="47.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
@@ -8,42 +8,42 @@
 <text x="47.0" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">a number or an address for a name</text>
 <rect x="294" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="308.5" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Names</text>
-<text x="308.5" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">98%</text>
-<text x="530.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">22 files to do</text>
+<text x="308.5" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">99%</text>
+<text x="530.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">17 files to do</text>
 <text x="308.5" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">functions, classes and globals named</text>
 <text x="308.5" y="192" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">by address or slot</text>
 <rect x="556" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="570.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Members</text>
-<text x="570.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">83%</text>
-<text x="791.5" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">214 files to do</text>
+<text x="570.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">90%</text>
+<text x="791.5" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">131 files to do</text>
 <text x="570.0" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">fields named by offset</text>
 <rect x="818" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="831.5" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Raw offsets</text>
-<text x="831.5" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">99%</text>
-<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">7 files to do</text>
+<text x="831.5" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
+<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">0 files to do</text>
 <text x="831.5" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">memory read through a cast and a</text>
 <text x="831.5" y="192" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">number</text>
 <rect x="33" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Bare numbers</text>
-<text x="47.0" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">94%</text>
-<text x="268.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">71 files to do</text>
+<text x="47.0" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">96%</text>
+<text x="268.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">51 files to do</text>
 <text x="47.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">a case, a state or a text given as a</text>
 <text x="47.0" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">number</text>
 <rect x="294" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="308.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Short names</text>
 <text x="308.5" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
-<text x="530.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">3 files to do</text>
+<text x="530.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">1 files to do</text>
 <text x="308.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">functions with 5 or more names like a,</text>
 <text x="308.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">b or f1</text>
 <rect x="556" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="570.0" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Work notes</text>
 <text x="570.0" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
-<text x="791.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">4 files to do</text>
+<text x="791.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">0 files to do</text>
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="818" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#3fb96b"/>
 <text x="831.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Reviewed</text>
-<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">77.9%</text>
-<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">998 reviewed</text>
+<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">86.0%</text>
+<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">1,103 reviewed</text>
 <text x="831.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">read in full, recorded, and every</text>
 <text x="831.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">check passes</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#3fb96b"/>
@@ -60,336 +60,337 @@
 <text x="802.4" y="348" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">50 lines or more</text>
 <rect x="33" y="370" width="335" height="258" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Front end</text>
-<text x="354.3333333333333" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">216 of 326 clear, 216 reviewed</text>
+<text x="354.3333333333333" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">285 of 327 clear, 285 reviewed</text>
 <rect x="47" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/afterrace.h (reviewed): nothing found</title></rect>
-<rect x="61" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/barsprites.h (reviewed): nothing found</title></rect>
-<rect x="75" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/buddydisplay.h (reviewed): nothing found</title></rect>
-<rect x="89" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/carousel.h (reviewed): nothing found</title></rect>
-<rect x="103" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/carpictures.h (reviewed): nothing found</title></rect>
-<rect x="117" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/carstatbars.h (reviewed): nothing found</title></rect>
-<rect x="131" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/carview.h (read, findings open): 1 members</title></rect>
-<rect x="145" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/chatdisplay.h (reviewed): nothing found</title></rect>
-<rect x="159" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/controllerremoved.h (reviewed): nothing found</title></rect>
-<rect x="173" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/crasheventpick.h (reviewed): nothing found</title></rect>
-<rect x="187" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/crashtally.h (reviewed): nothing found</title></rect>
-<rect x="201" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/drivermenu.h (reviewed): nothing found</title></rect>
-<rect x="215" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/eventsummary.h (reviewed): nothing found</title></rect>
-<rect x="229" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fe3d.h (reviewed): nothing found</title></rect>
-<rect x="243" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/febar.h (reviewed): nothing found</title></rect>
-<rect x="257" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fecommon.h (reviewed): nothing found</title></rect>
-<rect x="271" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fedraw.h (reviewed): nothing found</title></rect>
-<rect x="285" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fefade.h (reviewed): nothing found</title></rect>
-<rect x="299" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fegrid.h (reviewed): nothing found</title></rect>
-<rect x="313" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/feheap.h (read, findings open): 2 members</title></rect>
-<rect x="327" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feheaploop.h (reviewed): nothing found</title></rect>
-<rect x="341" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feicons.h (reviewed): nothing found</title></rect>
-<rect x="47" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feiconuvs.h (reviewed): nothing found</title></rect>
-<rect x="61" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/felist.h (reviewed): nothing found</title></rect>
-<rect x="75" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/femisc.h (reviewed): nothing found</title></rect>
-<rect x="89" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/femode.h (reviewed): nothing found</title></rect>
-<rect x="103" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fescreen.h (reviewed): nothing found</title></rect>
-<rect x="117" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fesprite.h (reviewed): nothing found</title></rect>
-<rect x="131" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fespritecore.h (reviewed): nothing found</title></rect>
-<rect x="145" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetally.h (reviewed): nothing found</title></rect>
-<rect x="159" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetext.h (reviewed): nothing found</title></rect>
-<rect x="173" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextfit.h (reviewed): nothing found</title></rect>
-<rect x="187" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextpos.h (reviewed): nothing found</title></rect>
-<rect x="201" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextrecord.h (reviewed): nothing found</title></rect>
-<rect x="215" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextures.h (reviewed): nothing found</title></rect>
-<rect x="229" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetitle.h (reviewed): nothing found</title></rect>
-<rect x="243" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feview.h (reviewed): nothing found</title></rect>
-<rect x="257" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/flow.h (reviewed): nothing found</title></rect>
-<rect x="271" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/flowscreens.h (reviewed): nothing found</title></rect>
-<rect x="285" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/flowviews.h (reviewed): nothing found</title></rect>
-<rect x="299" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/freeroot.h (reviewed): nothing found</title></rect>
-<rect x="313" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/frontendrequest.h (reviewed): nothing found</title></rect>
-<rect x="327" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/helpbar.h (reviewed): nothing found</title></rect>
-<rect x="341" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/medalprogress.h (reviewed): nothing found</title></rect>
-<rect x="47" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/menudesc.h (reviewed): nothing found</title></rect>
-<rect x="61" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/menuflow.h (read, findings open): 3 members</title></rect>
-<rect x="75" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/menuoption.h (reviewed): nothing found</title></rect>
-<rect x="89" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/menustates.h (reviewed): nothing found</title></rect>
-<rect x="103" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/newprofile.h (reviewed): nothing found</title></rect>
-<rect x="117" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/boardinput.h (reviewed): nothing found</title></rect>
-<rect x="131" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/connecting.h (reviewed): nothing found</title></rect>
-<rect x="145" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/crashboard.h (reviewed): nothing found</title></rect>
-<rect x="159" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/createaccount.h (reviewed): nothing found</title></rect>
-<rect x="173" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/creategame.h (reviewed): nothing found</title></rect>
-<rect x="187" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/friendslist.h (reviewed): nothing found</title></rect>
-<rect x="201" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/online/gamebrowser.h (read, findings open): 2 members</title></rect>
-<rect x="215" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/gameoptions.h (reviewed): nothing found</title></rect>
-<rect x="229" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/joingame.h (reviewed): nothing found</title></rect>
-<rect x="243" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbyflow.h (reviewed): nothing found</title></rect>
-<rect x="257" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbylist.h (reviewed): nothing found</title></rect>
-<rect x="271" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbypage.h (reviewed): nothing found</title></rect>
-<rect x="285" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbyroom.h (reviewed): nothing found</title></rect>
-<rect x="299" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/messagereply.h (reviewed): nothing found</title></rect>
-<rect x="313" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/nameentry.h (reviewed): nothing found</title></rect>
-<rect x="327" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/newsandterms.h (reviewed): nothing found</title></rect>
-<rect x="341" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/onlinefe.h (reviewed): nothing found</title></rect>
-<rect x="47" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/onlinescreens.h (reviewed): nothing found</title></rect>
-<rect x="61" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/onlinetable.h (reviewed): nothing found</title></rect>
-<rect x="75" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/playerlist.h (reviewed): nothing found</title></rect>
-<rect x="89" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/playerstats.h (reviewed): nothing found</title></rect>
-<rect x="103" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/rankingchoice.h (reviewed): nothing found</title></rect>
-<rect x="117" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/rankings.h (reviewed): nothing found</title></rect>
-<rect x="131" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/reportplayer.h (reviewed): nothing found</title></rect>
-<rect x="145" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/screenclasses.h (reviewed): nothing found</title></rect>
-<rect x="159" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/signin.h (reviewed): nothing found</title></rect>
-<rect x="173" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/terms.h (reviewed): nothing found</title></rect>
-<rect x="187" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/onlineflowscreens.h (reviewed): nothing found</title></rect>
-<rect x="201" y="448" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/onscreenkeyboard.h (read, findings open): 1 members</title></rect>
-<rect x="215" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/openprofile.h (reviewed): nothing found</title></rect>
-<rect x="229" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/pictures.h (reviewed): nothing found</title></rect>
-<rect x="243" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/postevent.h (reviewed): nothing found</title></rect>
-<rect x="257" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/posteventpage.h (reviewed): nothing found</title></rect>
-<rect x="271" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/raceresults.h (reviewed): nothing found</title></rect>
-<rect x="285" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/randomunlock.h (reviewed): nothing found</title></rect>
-<rect x="299" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/replaysymbol.h (reviewed): nothing found</title></rect>
-<rect x="313" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/resultheading.h (reviewed): nothing found</title></rect>
-<rect x="327" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/rewardtext.h (reviewed): nothing found</title></rect>
-<rect x="341" y="448" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/satnav.h (read, findings open): 4 members</title></rect>
-<rect x="47" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/savescreen.h (reviewed): nothing found</title></rect>
-<rect x="61" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/screenload.h (reviewed): nothing found</title></rect>
-<rect x="75" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/screenmgr.h (read, findings open): 8 members</title></rect>
-<rect x="89" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/screens/backgroundopen.h (read, findings open): 2 members</title></rect>
-<rect x="103" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/screenviews.h (reviewed): nothing found</title></rect>
-<rect x="117" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/scrollbar.h (reviewed): nothing found</title></rect>
-<rect x="131" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/scrolltext.h (reviewed): nothing found</title></rect>
-<rect x="145" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/textboxparams.h (reviewed): nothing found</title></rect>
-<rect x="159" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/textpanel.h (read, findings open): 1 members</title></rect>
-<rect x="173" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/textsprite.h (reviewed): nothing found</title></rect>
-<rect x="187" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/tip.h (reviewed): nothing found</title></rect>
-<rect x="201" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/totalwins.h (reviewed): nothing found</title></rect>
-<rect x="215" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/toursetup.h (reviewed): nothing found</title></rect>
-<rect x="229" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/trackselector.h (reviewed): nothing found</title></rect>
-<rect x="243" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/vlist.h (read, findings open): 1 members</title></rect>
-<rect x="257" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/voptionsselect.h (reviewed): nothing found</title></rect>
-<rect x="271" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/widgetmgr.h (read, findings open): 2 members</title></rect>
-<rect x="285" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/carslots.cpp (reviewed): nothing found</title></rect>
-<rect x="299" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/eventcars.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/fefade.cpp (read, findings open): 2 members</title></rect>
-<rect x="327" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/afterrace.cpp (read, findings open): 1 members, 1 bare numbers</title></rect>
-<rect x="341" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/autosave.cpp (read, findings open): 5 bare numbers</title></rect>
-<rect x="47" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/autosaveoff.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/awards.cpp (read, findings open): 2 members</title></rect>
-<rect x="75" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/carselect.cpp (reviewed): nothing found</title></rect>
-<rect x="89" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/cheatmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="103" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/connect.cpp (read, findings open): 7 bare numbers</title></rect>
-<rect x="117" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/connectionfailed.cpp (reviewed): nothing found</title></rect>
-<rect x="131" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/crasheventtitle.cpp (reviewed): nothing found</title></rect>
-<rect x="145" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/creategame.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/debugunlock.cpp (reviewed): nothing found</title></rect>
-<rect x="173" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/drivermenu.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/enterfromgame.cpp (reviewed): nothing found</title></rect>
-<rect x="201" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/films.cpp (read, findings open): 2 members</title></rect>
-<rect x="215" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/findgame.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/formattext.cpp (reviewed): nothing found</title></rect>
-<rect x="243" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/friends.cpp (reviewed): nothing found</title></rect>
-<rect x="257" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/gamelobby.cpp (reviewed): nothing found</title></rect>
-<rect x="271" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/inevent.cpp (reviewed): nothing found</title></rect>
-<rect x="285" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/joingame.cpp (reviewed): nothing found</title></rect>
-<rect x="299" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/language.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/loading.cpp (reviewed): nothing found</title></rect>
-<rect x="327" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/loadprofile.cpp (read, findings open): 5 bare numbers</title></rect>
-<rect x="341" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/lobbyroom.cpp (reviewed): nothing found</title></rect>
-<rect x="47" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/logovideos.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/mainmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/makecurrent.cpp (reviewed): nothing found</title></rect>
-<rect x="89" y="490" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/menuflow.cpp (read, findings open): 1 members</title></rect>
-<rect x="103" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/newaccount.cpp (reviewed): nothing found</title></rect>
-<rect x="117" y="490" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/newprofile.cpp (read, findings open): 2 bare numbers</title></rect>
-<rect x="131" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/newsandterms.cpp (reviewed): nothing found</title></rect>
-<rect x="145" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/onlinemenu.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/options.cpp (reviewed): nothing found</title></rect>
-<rect x="173" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/optionsmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/partycrash.cpp (reviewed): nothing found</title></rect>
-<rect x="201" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/pause.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/pausewait.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="490" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/postevent.cpp (read, findings open): 1 bare numbers</title></rect>
-<rect x="243" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/preeventvideos.cpp (reviewed): nothing found</title></rect>
-<rect x="257" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/profilemenu.cpp (reviewed): nothing found</title></rect>
-<rect x="271" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/progress.cpp (reviewed): nothing found</title></rect>
-<rect x="285" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/raceintro.cpp (reviewed): nothing found</title></rect>
-<rect x="299" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/rankings.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/records.cpp (reviewed): nothing found</title></rect>
-<rect x="327" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/renameprofile.cpp (reviewed): nothing found</title></rect>
-<rect x="341" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/replay.cpp (reviewed): nothing found</title></rect>
-<rect x="47" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/resulttitle.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/rewards.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/saveprofile.cpp (read, findings open): 2 bare numbers</title></rect>
-<rect x="89" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/savesearch.cpp (read, findings open): 1 bare numbers</title></rect>
-<rect x="103" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/signin.cpp (read, findings open): 3 bare numbers</title></rect>
-<rect x="117" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/singleevent.cpp (reviewed): nothing found</title></rect>
-<rect x="131" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/soundtrack.cpp (read, findings open): 1 members</title></rect>
-<rect x="145" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/stats.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/title.cpp (reviewed): nothing found</title></rect>
-<rect x="173" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/titlesequence.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/training.cpp (reviewed): nothing found</title></rect>
-<rect x="201" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/trainingvideo.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/twoplayer.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/worldmap.cpp (read, findings open): 8 raw offsets</title></rect>
-<rect x="243" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/yesno.cpp (reviewed): nothing found</title></rect>
-<rect x="257" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/newtarget.cpp (reviewed): nothing found</title></rect>
-<rect x="271" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/accountdetails.cpp (reviewed): nothing found</title></rect>
-<rect x="285" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/accountform.cpp (reviewed): nothing found</title></rect>
-<rect x="299" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/connecting.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/crashboard.cpp (reviewed): nothing found</title></rect>
-<rect x="327" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/crashrankings.cpp (reviewed): nothing found</title></rect>
-<rect x="341" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/creategame.cpp (reviewed): nothing found</title></rect>
-<rect x="47" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/creatinggame.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/friendslist.cpp (read, findings open): 1 members</title></rect>
-<rect x="75" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/gamebrowser.cpp (read, findings open): 4 members</title></rect>
-<rect x="89" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/gamefilter.cpp (reviewed): nothing found</title></rect>
-<rect x="103" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/gameoptions.cpp (read, findings open): 2 members</title></rect>
-<rect x="117" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/joingame.cpp (read, findings open): 3 members, 2 raw offsets</title></rect>
-<rect x="131" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/lobbylist.cpp (reviewed): nothing found</title></rect>
-<rect x="145" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/lobbypage.cpp (read, findings open): 2 members, 2 bare numbers</title></rect>
-<rect x="159" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/lobbyroom.cpp (read, findings open): 2 members</title></rect>
-<rect x="173" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/messagereply.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/nameentry.cpp (read, findings open): 2 members</title></rect>
-<rect x="201" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/newsandterms.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/onlinemenu.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/panelconstants.cpp (reviewed): nothing found</title></rect>
-<rect x="243" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/playerlist.cpp (read, findings open): 1 members</title></rect>
-<rect x="257" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/playerstats.cpp (reviewed): nothing found</title></rect>
-<rect x="271" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/rankingchoice.cpp (reviewed): nothing found</title></rect>
-<rect x="285" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/rankings.cpp (read, findings open): 1 members, 2 raw offsets</title></rect>
-<rect x="299" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/rankingsmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/reportplayer.cpp (reviewed): nothing found</title></rect>
-<rect x="327" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/signin.cpp (read, findings open): 2 members</title></rect>
-<rect x="341" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/terms.cpp (reviewed): nothing found</title></rect>
-<rect x="47" y="532" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/raceresults.cpp (read, findings open): 2 members, 3 bare numbers</title></rect>
-<rect x="61" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/arrowbox.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/barsprite.cpp (reviewed): nothing found</title></rect>
-<rect x="89" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/boxsprite.cpp (reviewed): nothing found</title></rect>
-<rect x="103" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/buttonsprite.cpp (reviewed): nothing found</title></rect>
-<rect x="117" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/fe3d.cpp (reviewed): nothing found</title></rect>
-<rect x="131" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/headerconstants.cpp (reviewed): nothing found</title></rect>
-<rect x="145" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/iconsprite.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="532" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/render/iconwindows.cpp (read, findings open): 1 names</title></rect>
-<rect x="173" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/listbar.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/medalpilesprite.cpp (reviewed): nothing found</title></rect>
-<rect x="201" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/menutext.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/panelexdraw.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/panelexsprite.cpp (reviewed): nothing found</title></rect>
-<rect x="243" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/panelsprite.cpp (reviewed): nothing found</title></rect>
-<rect x="257" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/textsprites.cpp (reviewed): nothing found</title></rect>
-<rect x="271" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/textwidth.cpp (reviewed): nothing found</title></rect>
-<rect x="285" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/vehicleicon.cpp (reviewed): nothing found</title></rect>
-<rect x="299" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screenmgr.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="532" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/autosave.cpp (read, findings open): 1 bare numbers</title></rect>
-<rect x="327" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/autosaveoff.cpp (reviewed): nothing found</title></rect>
-<rect x="341" y="532" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/awarddebug.cpp (read, findings open): 1 members</title></rect>
-<rect x="47" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/boardbase.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/boardinput.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/boardreplacerow.cpp (reviewed): nothing found</title></rect>
-<rect x="89" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/caraward.cpp (read, findings open): 2 members</title></rect>
-<rect x="103" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/carselect.cpp (read, findings open): 2 members</title></rect>
-<rect x="117" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/cheatmenu.cpp (read, findings open): 2 members</title></rect>
-<rect x="131" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/collection.cpp (reviewed): nothing found</title></rect>
-<rect x="145" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/crasheventtitle.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/crashselect.cpp (read, findings open): 1 members</title></rect>
-<rect x="173" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/drivermenu.cpp (read, findings open): 1 members</title></rect>
-<rect x="187" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/eventsetup.cpp (reviewed): nothing found</title></rect>
-<rect x="201" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/filmmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/gameplaysettings.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="546" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/screens/groupboard.cpp (read, findings open): 2 members, 10 bare numbers</title></rect>
-<rect x="243" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/languageselect.cpp (reviewed): nothing found</title></rect>
-<rect x="257" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/lapboard.cpp (read, findings open): 2 members</title></rect>
-<rect x="271" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/loadingscreen.cpp (read, findings open): 4 members</title></rect>
-<rect x="285" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/loadprofile.cpp (read, findings open): 1 bare numbers</title></rect>
-<rect x="299" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/mainmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/mainmenuupdate.cpp (read, findings open): 2 members</title></rect>
-<rect x="327" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/messagescreen.cpp (read, findings open): 3 members</title></rect>
-<rect x="341" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/modeselect.cpp (reviewed): nothing found</title></rect>
-<rect x="47" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/movieupdate.cpp (read, findings open): 4 members</title></rect>
-<rect x="61" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/multiplayeroptions.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/newprofile.cpp (read, findings open): 5 bare numbers</title></rect>
-<rect x="89" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/newtrophy.cpp (reviewed): nothing found</title></rect>
-<rect x="103" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/optionsmenu.cpp (reviewed): nothing found</title></rect>
-<rect x="117" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/pausemenu.cpp (read, findings open): 2 members, 1 bare numbers</title></rect>
-<rect x="131" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/playvideo.cpp (read, findings open): 2 members</title></rect>
-<rect x="145" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/pointsbreakdown.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/posteventpage.cpp (read, findings open): 2 members, 1 bare numbers</title></rect>
-<rect x="173" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/profilemenu.cpp (read, findings open): 2 bare numbers</title></rect>
-<rect x="187" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/profilename.cpp (reviewed): nothing found</title></rect>
-<rect x="201" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/progress.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/question.cpp (reviewed): nothing found</title></rect>
-<rect x="229" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/raceintro.cpp (reviewed): nothing found</title></rect>
-<rect x="243" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/records.cpp (read, findings open): 4 members</title></rect>
-<rect x="257" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/recordsselect.cpp (read, findings open): 2 members</title></rect>
-<rect x="271" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/resulttally.cpp (read, findings open): 4 members</title></rect>
-<rect x="285" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/resulttitle.cpp (read, findings open): 2 members</title></rect>
-<rect x="299" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/rewardscarpage.cpp (reviewed): nothing found</title></rect>
-<rect x="313" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/rewardsmenu.cpp (read, findings open): 1 members</title></rect>
-<rect x="327" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/saveprofile.cpp (read, findings open): 2 bare numbers</title></rect>
-<rect x="341" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/savesearch.cpp (read, findings open): 1 bare numbers</title></rect>
-<rect x="47" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/scoreboard.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/soundoptions.cpp (read, findings open): 2 members</title></rect>
-<rect x="75" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/soundtrack.cpp (read, findings open): 2 members</title></rect>
-<rect x="89" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/stats.cpp (reviewed): nothing found</title></rect>
-<rect x="103" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/titlescreen.cpp (read, findings open): 1 members</title></rect>
-<rect x="117" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/tracksetup.cpp (reviewed): nothing found</title></rect>
-<rect x="131" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/training.cpp (reviewed): nothing found</title></rect>
-<rect x="145" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/trophies.cpp (reviewed): nothing found</title></rect>
-<rect x="159" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/twoplayermodeselect.cpp (reviewed): nothing found</title></rect>
-<rect x="173" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/twoplayernames.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/vibration.cpp (read, findings open): 2 members</title></rect>
-<rect x="201" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/waitforbutton.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/worldmap.cpp (read, findings open): 2 members</title></rect>
-<rect x="229" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/yesno.cpp (reviewed): nothing found</title></rect>
-<rect x="243" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/background.cpp (read, findings open): 2 members</title></rect>
-<rect x="257" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/bottompanel.cpp (read, findings open): 1 members</title></rect>
-<rect x="271" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/buddydisplay.cpp (read, findings open): 1 members</title></rect>
-<rect x="285" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/buddyreadmail.cpp (read, findings open): 1 members</title></rect>
-<rect x="299" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/carousel.cpp (read, findings open): 2 members</title></rect>
-<rect x="313" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/carstatbars.cpp (read, findings open): 1 members</title></rect>
-<rect x="327" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/carview.cpp (read, findings open): 2 members</title></rect>
-<rect x="341" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/chatdisplay.cpp (read, findings open): 1 members, 1 bare numbers</title></rect>
-<rect x="47" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/connectionanimation.cpp (read, findings open): 1 members</title></rect>
-<rect x="61" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/controllerremoved.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/crashtally.cpp (read, findings open): 1 members</title></rect>
-<rect x="89" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/crashtallysprites.cpp (reviewed): nothing found</title></rect>
-<rect x="103" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/credits.cpp (read, findings open): 1 members</title></rect>
-<rect x="117" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/entryname.cpp (reviewed): nothing found</title></rect>
-<rect x="131" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/eventsummary.cpp (read, findings open): 1 members</title></rect>
-<rect x="145" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/globe.cpp (read, findings open): 2 members</title></rect>
-<rect x="159" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/gradientbar.cpp (reviewed): nothing found</title></rect>
-<rect x="173" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/heading.cpp (read, findings open): 1 members</title></rect>
-<rect x="187" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/helpbar.cpp (read, findings open): 4 members</title></rect>
-<rect x="201" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/listpos.cpp (reviewed): nothing found</title></rect>
-<rect x="215" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/loadingstrip.cpp (read, findings open): 1 members</title></rect>
-<rect x="229" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/medalprogress.cpp (read, findings open): 1 members</title></rect>
-<rect x="243" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/messagebox.cpp (read, findings open): 1 members, 3 bare numbers</title></rect>
-<rect x="257" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/onscreenkeyboard.cpp (read, findings open): 2 members, 1 raw offsets</title></rect>
-<rect x="271" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/passcode.cpp (read, findings open): 1 members</title></rect>
-<rect x="285" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/pictures.cpp (read, findings open): 1 members</title></rect>
-<rect x="299" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/postevent.cpp (read, findings open): 1 members</title></rect>
-<rect x="313" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/profilemessagebox.cpp (read, findings open): 2 members</title></rect>
-<rect x="327" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/prompts.cpp (read, findings open): 1 members</title></rect>
-<rect x="341" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/recordlist.cpp (read, findings open): 2 members</title></rect>
-<rect x="47" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/replaysymbol.cpp (read, findings open): 1 members</title></rect>
-<rect x="61" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/resultheading.cpp (read, findings open): 1 members</title></rect>
-<rect x="75" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/rewardimage.cpp (read, findings open): 1 members</title></rect>
-<rect x="89" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/rewardtext.cpp (read, findings open): 1 members</title></rect>
-<rect x="103" y="602" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/widgets/satnav.cpp (read, findings open): 3 names, 6 members, 3 bare numbers</title></rect>
-<rect x="117" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/scrollbar.cpp (read, findings open): 1 members</title></rect>
-<rect x="131" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/scrolltext.cpp (read, findings open): 1 members</title></rect>
-<rect x="145" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/scrollvselect.cpp (read, findings open): 2 members, 4 bare numbers</title></rect>
-<rect x="159" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/table.cpp (read, findings open): 4 members</title></rect>
-<rect x="173" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/tableselect.cpp (reviewed): nothing found</title></rect>
-<rect x="187" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/textpanel.cpp (read, findings open): 2 members</title></rect>
-<rect x="201" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/tip.cpp (read, findings open): 1 members</title></rect>
-<rect x="215" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/titlescreen.cpp (read, findings open): 1 members</title></rect>
-<rect x="229" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/totalwins.cpp (read, findings open): 1 members</title></rect>
-<rect x="243" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/trackselector.cpp (read, findings open): 1 members</title></rect>
-<rect x="257" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/vlist.cpp (reviewed): nothing found</title></rect>
-<rect x="271" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/voptionsselect.cpp (read, findings open): 1 members</title></rect>
-<rect x="285" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/vselect.cpp (read, findings open): 1 members</title></rect>
+<rect x="61" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/backgroundstart.h (read, findings open): 1 members</title></rect>
+<rect x="75" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/barsprites.h (reviewed): nothing found</title></rect>
+<rect x="89" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/buddydisplay.h (reviewed): nothing found</title></rect>
+<rect x="103" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/carousel.h (reviewed): nothing found</title></rect>
+<rect x="117" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/carpictures.h (reviewed): nothing found</title></rect>
+<rect x="131" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/carstatbars.h (reviewed): nothing found</title></rect>
+<rect x="145" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/carview.h (read, findings open): 1 members</title></rect>
+<rect x="159" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/chatdisplay.h (reviewed): nothing found</title></rect>
+<rect x="173" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/controllerremoved.h (reviewed): nothing found</title></rect>
+<rect x="187" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/crasheventpick.h (reviewed): nothing found</title></rect>
+<rect x="201" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/crashtally.h (reviewed): nothing found</title></rect>
+<rect x="215" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/drivermenu.h (reviewed): nothing found</title></rect>
+<rect x="229" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/eventsummary.h (reviewed): nothing found</title></rect>
+<rect x="243" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fe3d.h (reviewed): nothing found</title></rect>
+<rect x="257" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/febar.h (reviewed): nothing found</title></rect>
+<rect x="271" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fecommon.h (reviewed): nothing found</title></rect>
+<rect x="285" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fedraw.h (reviewed): nothing found</title></rect>
+<rect x="299" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fefade.h (reviewed): nothing found</title></rect>
+<rect x="313" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fegrid.h (reviewed): nothing found</title></rect>
+<rect x="327" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/feheap.h (read, findings open): 3 members</title></rect>
+<rect x="341" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feheaploop.h (reviewed): nothing found</title></rect>
+<rect x="47" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feicons.h (reviewed): nothing found</title></rect>
+<rect x="61" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feiconuvs.h (reviewed): nothing found</title></rect>
+<rect x="75" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/felist.h (reviewed): nothing found</title></rect>
+<rect x="89" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/femisc.h (reviewed): nothing found</title></rect>
+<rect x="103" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/femode.h (reviewed): nothing found</title></rect>
+<rect x="117" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fescreen.h (reviewed): nothing found</title></rect>
+<rect x="131" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fesprite.h (reviewed): nothing found</title></rect>
+<rect x="145" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fespritecore.h (reviewed): nothing found</title></rect>
+<rect x="159" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetally.h (reviewed): nothing found</title></rect>
+<rect x="173" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetext.h (reviewed): nothing found</title></rect>
+<rect x="187" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextfit.h (reviewed): nothing found</title></rect>
+<rect x="201" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextpos.h (reviewed): nothing found</title></rect>
+<rect x="215" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextrecord.h (reviewed): nothing found</title></rect>
+<rect x="229" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetextures.h (reviewed): nothing found</title></rect>
+<rect x="243" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/fetitle.h (reviewed): nothing found</title></rect>
+<rect x="257" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/feview.h (reviewed): nothing found</title></rect>
+<rect x="271" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/flow.h (reviewed): nothing found</title></rect>
+<rect x="285" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/flowscreens.h (reviewed): nothing found</title></rect>
+<rect x="299" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/flowviews.h (reviewed): nothing found</title></rect>
+<rect x="313" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/freeroot.h (reviewed): nothing found</title></rect>
+<rect x="327" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/frontendrequest.h (reviewed): nothing found</title></rect>
+<rect x="341" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/helpbar.h (reviewed): nothing found</title></rect>
+<rect x="47" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/medalprogress.h (reviewed): nothing found</title></rect>
+<rect x="61" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/menudesc.h (reviewed): nothing found</title></rect>
+<rect x="75" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/menuflow.h (read, findings open): 1 members</title></rect>
+<rect x="89" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/menuoption.h (reviewed): nothing found</title></rect>
+<rect x="103" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/menustates.h (reviewed): nothing found</title></rect>
+<rect x="117" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/newprofile.h (reviewed): nothing found</title></rect>
+<rect x="131" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/boardinput.h (reviewed): nothing found</title></rect>
+<rect x="145" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/connecting.h (reviewed): nothing found</title></rect>
+<rect x="159" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/crashboard.h (reviewed): nothing found</title></rect>
+<rect x="173" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/createaccount.h (reviewed): nothing found</title></rect>
+<rect x="187" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/creategame.h (reviewed): nothing found</title></rect>
+<rect x="201" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/friendslist.h (reviewed): nothing found</title></rect>
+<rect x="215" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/online/gamebrowser.h (read, findings open): 2 members</title></rect>
+<rect x="229" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/gameoptions.h (reviewed): nothing found</title></rect>
+<rect x="243" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/joingame.h (reviewed): nothing found</title></rect>
+<rect x="257" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbyflow.h (reviewed): nothing found</title></rect>
+<rect x="271" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbylist.h (reviewed): nothing found</title></rect>
+<rect x="285" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbypage.h (reviewed): nothing found</title></rect>
+<rect x="299" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/lobbyroom.h (reviewed): nothing found</title></rect>
+<rect x="313" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/messagereply.h (reviewed): nothing found</title></rect>
+<rect x="327" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/nameentry.h (reviewed): nothing found</title></rect>
+<rect x="341" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/newsandterms.h (reviewed): nothing found</title></rect>
+<rect x="47" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/onlinefe.h (reviewed): nothing found</title></rect>
+<rect x="61" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/onlinescreens.h (reviewed): nothing found</title></rect>
+<rect x="75" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/onlinetable.h (reviewed): nothing found</title></rect>
+<rect x="89" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/playerlist.h (reviewed): nothing found</title></rect>
+<rect x="103" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/playerstats.h (reviewed): nothing found</title></rect>
+<rect x="117" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/rankingchoice.h (reviewed): nothing found</title></rect>
+<rect x="131" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/rankings.h (reviewed): nothing found</title></rect>
+<rect x="145" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/reportplayer.h (reviewed): nothing found</title></rect>
+<rect x="159" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/screenclasses.h (reviewed): nothing found</title></rect>
+<rect x="173" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/signin.h (reviewed): nothing found</title></rect>
+<rect x="187" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/online/terms.h (reviewed): nothing found</title></rect>
+<rect x="201" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/onlineflowscreens.h (reviewed): nothing found</title></rect>
+<rect x="215" y="448" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/onscreenkeyboard.h (read, findings open): 1 members</title></rect>
+<rect x="229" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/openprofile.h (reviewed): nothing found</title></rect>
+<rect x="243" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/pictures.h (reviewed): nothing found</title></rect>
+<rect x="257" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/postevent.h (reviewed): nothing found</title></rect>
+<rect x="271" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/posteventpage.h (reviewed): nothing found</title></rect>
+<rect x="285" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/raceresults.h (reviewed): nothing found</title></rect>
+<rect x="299" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/randomunlock.h (reviewed): nothing found</title></rect>
+<rect x="313" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/replaysymbol.h (reviewed): nothing found</title></rect>
+<rect x="327" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/resultheading.h (reviewed): nothing found</title></rect>
+<rect x="341" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/rewardtext.h (reviewed): nothing found</title></rect>
+<rect x="47" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/satnav.h (read, findings open): 4 members</title></rect>
+<rect x="61" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/savescreen.h (reviewed): nothing found</title></rect>
+<rect x="75" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/screenload.h (reviewed): nothing found</title></rect>
+<rect x="89" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/screenmgr.h (read, findings open): 8 members</title></rect>
+<rect x="103" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/screens/backgroundopen.h (reviewed): nothing found</title></rect>
+<rect x="117" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/screenviews.h (reviewed): nothing found</title></rect>
+<rect x="131" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/scrollbar.h (reviewed): nothing found</title></rect>
+<rect x="145" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/scrolltext.h (reviewed): nothing found</title></rect>
+<rect x="159" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/textboxparams.h (reviewed): nothing found</title></rect>
+<rect x="173" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/textpanel.h (reviewed): nothing found</title></rect>
+<rect x="187" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/textsprite.h (reviewed): nothing found</title></rect>
+<rect x="201" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/tip.h (reviewed): nothing found</title></rect>
+<rect x="215" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/totalwins.h (reviewed): nothing found</title></rect>
+<rect x="229" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/toursetup.h (reviewed): nothing found</title></rect>
+<rect x="243" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/trackselector.h (reviewed): nothing found</title></rect>
+<rect x="257" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/vlist.h (read, findings open): 1 members</title></rect>
+<rect x="271" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>include/frontend/voptionsselect.h (reviewed): nothing found</title></rect>
+<rect x="285" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/frontend/widgetmgr.h (read, findings open): 2 members</title></rect>
+<rect x="299" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/carslots.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/eventcars.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/fefade.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/afterrace.cpp (read, findings open): 1 members, 1 bare numbers</title></rect>
+<rect x="47" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/autosave.cpp (read, findings open): 5 bare numbers</title></rect>
+<rect x="61" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/autosaveoff.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/awards.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/carselect.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/cheatmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/connect.cpp (read, findings open): 7 bare numbers</title></rect>
+<rect x="131" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/connectionfailed.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/crasheventtitle.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/creategame.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/debugunlock.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/drivermenu.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/enterfromgame.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/films.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/findgame.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/formattext.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/friends.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/gamelobby.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/inevent.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/joingame.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/language.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/loading.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="476" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/loadprofile.cpp (read, findings open): 5 bare numbers</title></rect>
+<rect x="47" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/lobbyroom.cpp (reviewed): nothing found</title></rect>
+<rect x="61" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/logovideos.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/mainmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/makecurrent.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/menuflow.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/newaccount.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="490" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/newprofile.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="145" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/newsandterms.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/onlinemenu.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/options.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/optionsmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/partycrash.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/pause.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/pausewait.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="490" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/postevent.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="257" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/preeventvideos.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/profilemenu.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/progress.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/raceintro.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/rankings.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/records.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="490" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/renameprofile.cpp (reviewed): nothing found</title></rect>
+<rect x="47" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/replay.cpp (reviewed): nothing found</title></rect>
+<rect x="61" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/resulttitle.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/rewards.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/saveprofile.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="103" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/savesearch.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="117" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/signin.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="131" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/singleevent.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="504" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/flow/soundtrack.cpp (read, findings open): 1 members</title></rect>
+<rect x="159" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/stats.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/title.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/titlesequence.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/training.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/trainingvideo.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/twoplayer.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/worldmap.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/flow/yesno.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/newtarget.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/accountdetails.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/accountform.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/connecting.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/crashboard.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/crashrankings.cpp (reviewed): nothing found</title></rect>
+<rect x="47" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/creategame.cpp (reviewed): nothing found</title></rect>
+<rect x="61" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/creatinggame.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/friendslist.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/gamebrowser.cpp (read, findings open): 2 members</title></rect>
+<rect x="103" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/gamefilter.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/gameoptions.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/joingame.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/lobbylist.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="518" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/online/lobbypage.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="173" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/lobbyroom.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/messagereply.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/nameentry.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/newsandterms.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/onlinemenu.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/panelconstants.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/playerlist.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/playerstats.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/rankingchoice.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/rankings.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/rankingsmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/reportplayer.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="518" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/signin.cpp (reviewed): nothing found</title></rect>
+<rect x="47" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/online/terms.cpp (reviewed): nothing found</title></rect>
+<rect x="61" y="532" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/raceresults.cpp (read, findings open): 1 members, 3 bare numbers</title></rect>
+<rect x="75" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/arrowbox.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/barsprite.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/boxsprite.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/buttonsprite.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/fe3d.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/headerconstants.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/iconsprite.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/iconwindows.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/listbar.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/medalpilesprite.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/menutext.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/panelexdraw.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/panelexsprite.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/panelsprite.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/textsprites.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/textwidth.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/render/vehicleicon.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screenmgr.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="532" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/autosave.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="341" y="532" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/autosaveoff.cpp (reviewed): nothing found</title></rect>
+<rect x="47" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/awarddebug.cpp (read, findings open): 1 members</title></rect>
+<rect x="61" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/boardbase.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/boardinput.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/boardreplacerow.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/caraward.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/carselect.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/cheatmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/collection.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/crasheventtitle.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/crashselect.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/drivermenu.cpp (read, findings open): 1 members</title></rect>
+<rect x="201" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/eventsetup.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/filmmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/gameplaysettings.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="546" width="11" height="11" rx="2" fill="#d98a3b"><title>src/frontend/screens/groupboard.cpp (read, findings open): 10 bare numbers</title></rect>
+<rect x="257" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/languageselect.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/lapboard.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/loadingscreen.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="546" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/loadprofile.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="313" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/mainmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/mainmenuupdate.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="546" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/messagescreen.cpp (reviewed): nothing found</title></rect>
+<rect x="47" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/modeselect.cpp (reviewed): nothing found</title></rect>
+<rect x="61" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/movieupdate.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/multiplayeroptions.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/newprofile.cpp (read, findings open): 5 bare numbers</title></rect>
+<rect x="103" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/newtrophy.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/optionsmenu.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/pausemenu.cpp (read, findings open): 1 members, 1 bare numbers</title></rect>
+<rect x="145" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/playvideo.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/pointsbreakdown.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/posteventpage.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/profilemenu.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="201" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/profilename.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/progress.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/question.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/raceintro.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/records.cpp (read, findings open): 2 members</title></rect>
+<rect x="271" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/recordsselect.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/resulttally.cpp (read, findings open): 2 members</title></rect>
+<rect x="299" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/resulttitle.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="560" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/rewardscarpage.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/rewardsmenu.cpp (read, findings open): 1 members</title></rect>
+<rect x="341" y="560" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/saveprofile.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="47" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/screens/savesearch.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="61" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/scoreboard.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/soundoptions.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/soundtrack.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/stats.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/titlescreen.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/tracksetup.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/training.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/trophies.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/twoplayermodeselect.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/twoplayernames.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/vibration.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/waitforbutton.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/worldmap.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/screens/yesno.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/background.cpp (read, findings open): 1 members</title></rect>
+<rect x="271" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/bottompanel.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/buddydisplay.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/buddyreadmail.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/carousel.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="574" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/carstatbars.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="574" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/carview.cpp (read, findings open): 1 members</title></rect>
+<rect x="47" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/chatdisplay.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="61" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/connectionanimation.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/controllerremoved.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/crashtally.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/crashtallysprites.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/credits.cpp (reviewed): nothing found</title></rect>
+<rect x="131" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/entryname.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/eventsummary.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/globe.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/gradientbar.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/heading.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/helpbar.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/listpos.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/loadingstrip.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/medalprogress.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/messagebox.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="588" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/onscreenkeyboard.cpp (read, findings open): 1 members</title></rect>
+<rect x="285" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/passcode.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/pictures.cpp (reviewed): nothing found</title></rect>
+<rect x="313" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/postevent.cpp (reviewed): nothing found</title></rect>
+<rect x="327" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/profilemessagebox.cpp (reviewed): nothing found</title></rect>
+<rect x="341" y="588" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/prompts.cpp (reviewed): nothing found</title></rect>
+<rect x="47" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/recordlist.cpp (read, findings open): 1 members</title></rect>
+<rect x="61" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/replaysymbol.cpp (reviewed): nothing found</title></rect>
+<rect x="75" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/resultheading.cpp (reviewed): nothing found</title></rect>
+<rect x="89" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/rewardimage.cpp (reviewed): nothing found</title></rect>
+<rect x="103" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/rewardtext.cpp (reviewed): nothing found</title></rect>
+<rect x="117" y="602" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/frontend/widgets/satnav.cpp (read, findings open): 3 names, 5 members, 1 bare numbers</title></rect>
+<rect x="131" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/scrollbar.cpp (reviewed): nothing found</title></rect>
+<rect x="145" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/scrolltext.cpp (reviewed): nothing found</title></rect>
+<rect x="159" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/scrollvselect.cpp (reviewed): nothing found</title></rect>
+<rect x="173" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/table.cpp (reviewed): nothing found</title></rect>
+<rect x="187" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/tableselect.cpp (reviewed): nothing found</title></rect>
+<rect x="201" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/textpanel.cpp (reviewed): nothing found</title></rect>
+<rect x="215" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/tip.cpp (reviewed): nothing found</title></rect>
+<rect x="229" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/titlescreen.cpp (reviewed): nothing found</title></rect>
+<rect x="243" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/totalwins.cpp (reviewed): nothing found</title></rect>
+<rect x="257" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/trackselector.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/vlist.cpp (reviewed): nothing found</title></rect>
+<rect x="285" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/voptionsselect.cpp (reviewed): nothing found</title></rect>
+<rect x="299" y="602" width="11" height="11" rx="2" fill="#3fb96b"><title>src/frontend/widgets/vselect.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="370" width="335" height="160" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">RenderWare</text>
-<text x="703.6666666666666" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">159 of 167 clear, 159 reviewed</text>
+<text x="703.6666666666666" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">161 of 167 clear, 161 reviewed</text>
 <rect x="396" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/renderware/audio/rwabase.h (reviewed): nothing found</title></rect>
 <rect x="410" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/renderware/audio/rwaconvert.h (reviewed): nothing found</title></rect>
 <rect x="424" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/renderware/audio/rwacore.h (reviewed): nothing found</title></rect>
@@ -426,7 +427,7 @@
 <rect x="550" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/convert/rwaconvert.c (reviewed): nothing found</title></rect>
 <rect x="564" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/core/rwaclass.c (reviewed): nothing found</title></rect>
 <rect x="578" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/core/rwacore.c (reviewed): nothing found</title></rect>
-<rect x="592" y="420" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/renderware/audio/core/rwaendian.c (read, findings open): 3 bare numbers</title></rect>
+<rect x="592" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/core/rwaendian.c (reviewed): nothing found</title></rect>
 <rect x="606" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/core/rwaextn.c (reviewed): nothing found</title></rect>
 <rect x="620" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/core/rwafile.c (reviewed): nothing found</title></rect>
 <rect x="634" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/audio/core/rwafreelist.c (reviewed): nothing found</title></rect>
@@ -497,7 +498,7 @@
 <rect x="620" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/driver/xbox/xbdevice.c (reviewed): nothing found</title></rect>
 <rect x="634" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/driver/xbox/xbmemory.c (reviewed): nothing found</title></rect>
 <rect x="648" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/driver/xbox/xbraster.c (reviewed): nothing found</title></rect>
-<rect x="662" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/renderware/driver/xbox/xbrendst.c (read, findings open): 5 bare numbers</title></rect>
+<rect x="662" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/driver/xbox/xbrendst.c (reviewed): nothing found</title></rect>
 <rect x="676" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/renderware/driver/xbox/xbsprite.c (read, findings open): 5 bare numbers</title></rect>
 <rect x="690" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/driver/xbox/xbtexdic.c (reviewed): nothing found</title></rect>
 <rect x="396" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/os/xbox/osintf.c (reviewed): nothing found</title></rect>
@@ -559,7 +560,7 @@
 <rect x="564" y="504" width="11" height="11" rx="2" fill="#3fb96b"><title>src/renderware/world/pipe/p2/xbox/xbvtxfmt.c (reviewed): nothing found</title></rect>
 <rect x="732" y="370" width="335" height="132" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Criterion engine</text>
-<text x="1053.0" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">93 of 113 clear, 93 reviewed</text>
+<text x="1053.0" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">99 of 113 clear, 99 reviewed</text>
 <rect x="746" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/audioengine.h (reviewed): nothing found</title></rect>
 <rect x="760" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/audiostream.h (reviewed): nothing found</title></rect>
 <rect x="774" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/buddyclient.h (reviewed): nothing found</title></rect>
@@ -573,9 +574,9 @@
 <rect x="886" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/frustum.h (reviewed): nothing found</title></rect>
 <rect x="900" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/gtcamera.h (reviewed): nothing found</title></rect>
 <rect x="914" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/gtcamerabehaviour.h (reviewed): nothing found</title></rect>
-<rect x="928" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/hddfile.h (read, findings open): 1 members</title></rect>
+<rect x="928" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/hddfile.h (reviewed): nothing found</title></rect>
 <rect x="942" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/intersection.h (reviewed): nothing found</title></rect>
-<rect x="956" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/lobbyclient.h (read, findings open): 6 members</title></rect>
+<rect x="956" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/lobbyclient.h (read, findings open): 4 members</title></rect>
 <rect x="970" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/memstream.h (reviewed): nothing found</title></rect>
 <rect x="984" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/netclock.h (reviewed): nothing found</title></rect>
 <rect x="998" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/netconn.h (reviewed): nothing found</title></rect>
@@ -599,7 +600,7 @@
 <rect x="942" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/xinputpad.h (reviewed): nothing found</title></rect>
 <rect x="956" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/xmvmovie.h (reviewed): nothing found</title></rect>
 <rect x="970" y="420" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/xnetlink.h (read, findings open): 1 members</title></rect>
-<rect x="984" y="420" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/audio/audioengine.cpp (read, findings open): 3 bare numbers, 1 work notes</title></rect>
+<rect x="984" y="420" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/audio/audioengine.cpp (read, findings open): 3 bare numbers</title></rect>
 <rect x="998" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/audio/audiostream.cpp (reviewed): nothing found</title></rect>
 <rect x="1012" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/audio/memstream.cpp (reviewed): nothing found</title></rect>
 <rect x="1026" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/audio/slottable.cpp (reviewed): nothing found</title></rect>
@@ -611,23 +612,23 @@
 <rect x="802" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/audio/streambuffer.cpp (reviewed): nothing found</title></rect>
 <rect x="816" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/audio/streamfade.cpp (reviewed): nothing found</title></rect>
 <rect x="830" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/audio/voicepool.cpp (reviewed): nothing found</title></rect>
-<rect x="844" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/fs/dvddevice.cpp (read, findings open): 1 members</title></rect>
-<rect x="858" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/fs/filedevice.cpp (read, findings open): 1 members</title></rect>
+<rect x="844" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/fs/dvddevice.cpp (reviewed): nothing found</title></rect>
+<rect x="858" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/fs/filedevice.cpp (reviewed): nothing found</title></rect>
 <rect x="872" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/fs/hddfile.cpp (reviewed): nothing found</title></rect>
 <rect x="886" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/fs/savedevice.cpp (read, findings open): 2 members</title></rect>
 <rect x="900" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/fs/statemachine.cpp (reviewed): nothing found</title></rect>
 <rect x="914" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/input/pad.cpp (reviewed): nothing found</title></rect>
 <rect x="928" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/math/geometry.cpp (reviewed): nothing found</title></rect>
-<rect x="942" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/math/intersection.cpp (read, findings open): 1 short names</title></rect>
+<rect x="942" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/math/intersection.cpp (reviewed): nothing found</title></rect>
 <rect x="956" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/math/spherequery.cpp (reviewed): nothing found</title></rect>
 <rect x="970" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/math/spheretree.cpp (reviewed): nothing found</title></rect>
 <rect x="984" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/movie/moviectl.cpp (reviewed): nothing found</title></rect>
 <rect x="998" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/movie/movieframe.cpp (reviewed): nothing found</title></rect>
 <rect x="1012" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/movie/xmvmovie.cpp (reviewed): nothing found</title></rect>
-<rect x="1026" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/online/buddyclient.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="1026" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/online/buddyclient.cpp (reviewed): nothing found</title></rect>
 <rect x="1040" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/online/buddycompare.cpp (reviewed): nothing found</title></rect>
 <rect x="746" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/online/buddypresence.cpp (reviewed): nothing found</title></rect>
-<rect x="760" y="448" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/online/lobbyclient.cpp (read, findings open): 6 members</title></rect>
+<rect x="760" y="448" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/online/lobbyclient.cpp (read, findings open): 4 members</title></rect>
 <rect x="774" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/online/lobbyservices.cpp (reviewed): nothing found</title></rect>
 <rect x="788" y="448" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/online/netclock.cpp (reviewed): nothing found</title></rect>
 <rect x="802" y="448" width="11" height="11" rx="2" fill="#d98a3b"><title>src/cg1/online/netpeers.cpp (read, findings open): 35 members, 1 bare numbers</title></rect>
@@ -654,7 +655,7 @@
 <rect x="788" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/reset2dstate.cpp (reviewed): nothing found</title></rect>
 <rect x="802" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/sprites.cpp (reviewed): nothing found</title></rect>
 <rect x="816" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/spriteview.cpp (reviewed): nothing found</title></rect>
-<rect x="830" y="462" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/render2d/state2d.cpp (read, findings open): 1 work notes</title></rect>
+<rect x="830" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/state2d.cpp (reviewed): nothing found</title></rect>
 <rect x="844" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/uilist.cpp (reviewed): nothing found</title></rect>
 <rect x="858" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/viewcamera.cpp (reviewed): nothing found</title></rect>
 <rect x="872" y="462" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/render2d/viewfrustum.cpp (reviewed): nothing found</title></rect>
@@ -675,11 +676,11 @@
 <rect x="774" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/valuedb/valuedb.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="514" width="335" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="538" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Rendering</text>
-<text x="1053.0" y="538" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">55 of 69 clear, 55 reviewed</text>
+<text x="1053.0" y="538" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">58 of 69 clear, 58 reviewed</text>
 <rect x="746" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/bitmapfonts.h (reviewed): nothing found</title></rect>
 <rect x="760" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/blurview.h (reviewed): nothing found</title></rect>
 <rect x="774" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/boostparticles.h (reviewed): nothing found</title></rect>
-<rect x="788" y="550" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/render/boostwidget.h (read, findings open): 2 members</title></rect>
+<rect x="788" y="550" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/render/boostwidget.h (read, findings open): 1 members</title></rect>
 <rect x="802" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/carmeshdraw.h (reviewed): nothing found</title></rect>
 <rect x="816" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/carshadow.h (reviewed): nothing found</title></rect>
 <rect x="830" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/eatrax.h (reviewed): nothing found</title></rect>
@@ -693,10 +694,10 @@
 <rect x="942" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/scrapes.h (reviewed): nothing found</title></rect>
 <rect x="956" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/shapeparticles.h (reviewed): nothing found</title></rect>
 <rect x="970" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/skids.h (reviewed): nothing found</title></rect>
-<rect x="984" y="550" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/render/sparkpool.h (read, findings open): 1 members</title></rect>
+<rect x="984" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/sparkpool.h (reviewed): nothing found</title></rect>
 <rect x="998" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/texrect.h (reviewed): nothing found</title></rect>
 <rect x="1012" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/trailcamhist.h (reviewed): nothing found</title></rect>
-<rect x="1026" y="550" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/render/trails.h (read, findings open): 2 members</title></rect>
+<rect x="1026" y="550" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/render/trails.h (read, findings open): 1 members</title></rect>
 <rect x="1040" y="550" width="11" height="11" rx="2" fill="#3fb96b"><title>include/render/viewrender.h (reviewed): nothing found</title></rect>
 <rect x="746" y="564" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/addshape.cpp (reviewed): nothing found</title></rect>
 <rect x="760" y="564" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/addspark.cpp (reviewed): nothing found</title></rect>
@@ -719,7 +720,7 @@
 <rect x="998" y="564" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/graphicsmgr.cpp (read, findings open): 2 names, 1 members</title></rect>
 <rect x="1012" y="564" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/gravityconstants.cpp (reviewed): nothing found</title></rect>
 <rect x="1026" y="564" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/hudbar.cpp (reviewed): nothing found</title></rect>
-<rect x="1040" y="564" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/hudboostbar.cpp (read, findings open): 7 members</title></rect>
+<rect x="1040" y="564" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/hudboostbar.cpp (read, findings open): 6 members</title></rect>
 <rect x="746" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/inchinmetres.cpp (reviewed): nothing found</title></rect>
 <rect x="760" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/isnearzero.cpp (reviewed): nothing found</title></rect>
 <rect x="774" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/lensflare.cpp (reviewed): nothing found</title></rect>
@@ -735,8 +736,8 @@
 <rect x="914" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/skids.cpp (read, findings open): 1 names</title></rect>
 <rect x="928" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/skydome.cpp (read, findings open): 1 bare numbers</title></rect>
 <rect x="942" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/sparkpool.cpp (reviewed): nothing found</title></rect>
-<rect x="956" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/streaks.cpp (read, findings open): 2 raw offsets</title></rect>
-<rect x="970" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/render/trackmesh.cpp (read, findings open): 6 bare numbers</title></rect>
+<rect x="956" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/streaks.cpp (reviewed): nothing found</title></rect>
+<rect x="970" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/trackmesh.cpp (reviewed): nothing found</title></rect>
 <rect x="984" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/trailend.cpp (reviewed): nothing found</title></rect>
 <rect x="998" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/trails.cpp (reviewed): nothing found</title></rect>
 <rect x="1012" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/trailstyles.cpp (reviewed): nothing found</title></rect>
@@ -747,7 +748,7 @@
 <rect x="774" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/render/zoomblur.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="542" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="566" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Audio</text>
-<text x="703.6666666666666" y="566" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">45 of 64 clear, 45 reviewed</text>
+<text x="703.6666666666666" y="566" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">48 of 64 clear, 48 reviewed</text>
 <rect x="396" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/audiogame.h (read, findings open): 1 members</title></rect>
 <rect x="410" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/carscrape.h (reviewed): nothing found</title></rect>
 <rect x="424" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/dspfilter.h (read, findings open): 1 members</title></rect>
@@ -759,7 +760,7 @@
 <rect x="508" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/layeredloop.h (reviewed): nothing found</title></rect>
 <rect x="522" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/listener.h (reviewed): nothing found</title></rect>
 <rect x="536" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/musicplayer.h (reviewed): nothing found</title></rect>
-<rect x="550" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/musicplayerdata.h (read, findings open): 3 members</title></rect>
+<rect x="550" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/musicplayerdata.h (reviewed): nothing found</title></rect>
 <rect x="564" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/musicpreset.h (reviewed): nothing found</title></rect>
 <rect x="578" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/musicstream.h (reviewed): nothing found</title></rect>
 <rect x="592" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/proximityaudio.h (reviewed): nothing found</title></rect>
@@ -768,17 +769,17 @@
 <rect x="634" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/soundids.h (reviewed): nothing found</title></rect>
 <rect x="648" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/soundmgr.h (read, findings open): 3 members</title></rect>
 <rect x="662" y="578" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/soundparams.h (reviewed): nothing found</title></rect>
-<rect x="676" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/trackaudio.h (read, findings open): 6 members</title></rect>
-<rect x="690" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/trafficaudio.h (read, findings open): 2 members</title></rect>
+<rect x="676" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/trackaudio.h (read, findings open): 5 members</title></rect>
+<rect x="690" y="578" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/trafficaudio.h (read, findings open): 1 members</title></rect>
 <rect x="396" y="592" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/audio/vehicleaudiomgr.h (read, findings open): 2 members</title></rect>
 <rect x="410" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>include/audio/vehiclesoundpool.h (reviewed): nothing found</title></rect>
 <rect x="424" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/ambientslots.cpp (reviewed): nothing found</title></rect>
 <rect x="438" y="592" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/audiogame.cpp (read, findings open): 1 members, 1 bare numbers</title></rect>
-<rect x="452" y="592" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/b3xboxfx.cpp (read, findings open): 1 work notes</title></rect>
+<rect x="452" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/b3xboxfx.cpp (reviewed): nothing found</title></rect>
 <rect x="466" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/caralarms.cpp (reviewed): nothing found</title></rect>
 <rect x="480" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/carscrape.cpp (reviewed): nothing found</title></rect>
-<rect x="494" y="592" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/dspfilter.cpp (read, findings open): 1 members, 2 bare numbers</title></rect>
-<rect x="508" y="592" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/enginecurves.cpp (read, findings open): 2 names</title></rect>
+<rect x="494" y="592" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/dspfilter.cpp (read, findings open): 1 members, 1 bare numbers</title></rect>
+<rect x="508" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/enginecurves.cpp (reviewed): nothing found</title></rect>
 <rect x="522" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/enginedecel.cpp (reviewed): nothing found</title></rect>
 <rect x="536" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/enginedsp.cpp (reviewed): nothing found</title></rect>
 <rect x="550" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/enginedspupdate.cpp (reviewed): nothing found</title></rect>
@@ -794,7 +795,7 @@
 <rect x="690" y="592" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/playerengine.cpp (reviewed): nothing found</title></rect>
 <rect x="396" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/pointsounds.cpp (reviewed): nothing found</title></rect>
 <rect x="410" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/proximityaudio.cpp (reviewed): nothing found</title></rect>
-<rect x="424" y="606" width="11" height="11" rx="2" fill="#d98a3b"><title>src/audio/sfxplayer.cpp (read, findings open): 2 members, 13 bare numbers</title></rect>
+<rect x="424" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/sfxplayer.cpp (read, findings open): 2 members, 2 bare numbers</title></rect>
 <rect x="438" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/shuffle.cpp (reviewed): nothing found</title></rect>
 <rect x="452" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/soundcurve.cpp (reviewed): nothing found</title></rect>
 <rect x="466" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/soundmgrpause.cpp (reviewed): nothing found</title></rect>
@@ -802,8 +803,8 @@
 <rect x="494" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/soundmgrshutdown.cpp (reviewed): nothing found</title></rect>
 <rect x="508" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/takedownrows.cpp (reviewed): nothing found</title></rect>
 <rect x="522" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/timerticks.cpp (reviewed): nothing found</title></rect>
-<rect x="536" y="606" width="11" height="11" rx="2" fill="#d98a3b"><title>src/audio/trackaudio.cpp (read, findings open): 2 names, 10 members, 1 raw offsets</title></rect>
-<rect x="550" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/trafficaudio.cpp (read, findings open): 1 names, 2 bare numbers</title></rect>
+<rect x="536" y="606" width="11" height="11" rx="2" fill="#d98a3b"><title>src/audio/trackaudio.cpp (read, findings open): 2 names, 8 members</title></rect>
+<rect x="550" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/trafficaudio.cpp (read, findings open): 2 bare numbers</title></rect>
 <rect x="564" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/tyresounds.cpp (reviewed): nothing found</title></rect>
 <rect x="578" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/tyresoundstop.cpp (reviewed): nothing found</title></rect>
 <rect x="592" y="606" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/audio/vehicleaudio.cpp (read, findings open): 2 members</title></rect>
@@ -814,10 +815,10 @@
 <rect x="662" y="606" width="11" height="11" rx="2" fill="#3fb96b"><title>src/audio/wreckloops.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="630" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="654" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Core</text>
-<text x="1053.0" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">60 of 63 clear, 60 reviewed</text>
+<text x="1053.0" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">62 of 63 clear, 62 reviewed</text>
 <rect x="746" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/anglebetween.h (reviewed): nothing found</title></rect>
 <rect x="760" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/anglesdeg.h (reviewed): nothing found</title></rect>
-<rect x="774" y="666" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/core/assign.h (read, findings open): 1 work notes</title></rect>
+<rect x="774" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/assign.h (reviewed): nothing found</title></rect>
 <rect x="788" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/basis.h (reviewed): nothing found</title></rect>
 <rect x="802" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/byval.h (reviewed): nothing found</title></rect>
 <rect x="816" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/colour.h (reviewed): nothing found</title></rect>
@@ -858,7 +859,7 @@
 <rect x="998" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/loadsteps.h (reviewed): nothing found</title></rect>
 <rect x="1012" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/mat3.h (reviewed): nothing found</title></rect>
 <rect x="1026" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/maths.h (reviewed): nothing found</title></rect>
-<rect x="1040" y="680" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/core/matrix.h (read, findings open): 6 bare numbers</title></rect>
+<rect x="1040" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/matrix.h (reviewed): nothing found</title></rect>
 <rect x="746" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/normaliseone.h (reviewed): nothing found</title></rect>
 <rect x="760" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/random.h (reviewed): nothing found</title></rect>
 <rect x="774" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/rdataconst.h (reviewed): nothing found</title></rect>
@@ -880,7 +881,7 @@
 <rect x="998" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>src/core/zerodata.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="640" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="664" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">EA online SDK</text>
-<text x="354.3333333333333" y="664" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">52 of 54 clear, 52 reviewed</text>
+<text x="354.3333333333333" y="664" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">53 of 54 clear, 53 reviewed</text>
 <rect x="47" y="676" width="11" height="11" rx="2" fill="#3fb96b"><title>include/eaonline/buddyapi.h (reviewed): nothing found</title></rect>
 <rect x="61" y="676" width="11" height="11" rx="2" fill="#3fb96b"><title>include/eaonline/buddyclient.h (reviewed): nothing found</title></rect>
 <rect x="75" y="676" width="11" height="11" rx="2" fill="#3fb96b"><title>include/eaonline/buddyxbox.h (reviewed): nothing found</title></rect>
@@ -927,7 +928,7 @@
 <rect x="341" y="690" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/netthread.cpp (reviewed): nothing found</title></rect>
 <rect x="47" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/netutil.cpp (reviewed): nothing found</title></rect>
 <rect x="61" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/packetsecurity.cpp (reviewed): nothing found</title></rect>
-<rect x="75" y="704" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/eaonline/protoaries.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="75" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/protoaries.cpp (reviewed): nothing found</title></rect>
 <rect x="89" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/protohttp.cpp (reviewed): nothing found</title></rect>
 <rect x="103" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/protoping.cpp (reviewed): nothing found</title></rect>
 <rect x="117" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/protossl.cpp (reviewed): nothing found</title></rect>
@@ -937,10 +938,10 @@
 <rect x="173" y="704" width="11" height="11" rx="2" fill="#3fb96b"><title>src/eaonline/xluserxbox.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="644" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="668" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Vehicles</text>
-<text x="703.6666666666666" y="668" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">38 of 52 clear, 38 reviewed</text>
+<text x="703.6666666666666" y="668" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">40 of 52 clear, 40 reviewed</text>
 <rect x="396" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/carcontrols.h (reviewed): nothing found</title></rect>
 <rect x="410" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/carentity.h (reviewed): nothing found</title></rect>
-<rect x="424" y="680" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/vehicle/carfields.h (read, findings open): 9 members</title></rect>
+<rect x="424" y="680" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/vehicle/carfields.h (read, findings open): 8 members</title></rect>
 <rect x="438" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/carstate.h (reviewed): nothing found</title></rect>
 <rect x="452" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/cartables.h (reviewed): nothing found</title></rect>
 <rect x="466" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/collidingbody.h (reviewed): nothing found</title></rect>
@@ -952,7 +953,7 @@
 <rect x="550" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/entitycontacts.h (reviewed): nothing found</title></rect>
 <rect x="564" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/entitytable.h (reviewed): nothing found</title></rect>
 <rect x="578" y="680" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/vehicle/gearbox.h (read, findings open): 2 members</title></rect>
-<rect x="592" y="680" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/vehicle/looseobjects.h (read, findings open): 1 members</title></rect>
+<rect x="592" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/looseobjects.h (reviewed): nothing found</title></rect>
 <rect x="606" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/modelbase.h (reviewed): nothing found</title></rect>
 <rect x="620" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/playercar.h (reviewed): nothing found</title></rect>
 <rect x="634" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/vehicle/poolcar.h (reviewed): nothing found</title></rect>
@@ -983,9 +984,9 @@
 <rect x="676" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/networkcarphysics.cpp (reviewed): nothing found</title></rect>
 <rect x="690" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/networkcarsetup.cpp (reviewed): nothing found</title></rect>
 <rect x="396" y="708" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/vehicle/playercarphysics.cpp (read, findings open): 7 members</title></rect>
-<rect x="410" y="708" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/vehicle/propphysics.cpp (read, findings open): 2 members</title></rect>
+<rect x="410" y="708" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/propphysics.cpp (reviewed): nothing found</title></rect>
 <rect x="424" y="708" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/raceposition.cpp (reviewed): nothing found</title></rect>
-<rect x="438" y="708" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/vehicle/rigidbody.cpp (read, findings open): 4 members</title></rect>
+<rect x="438" y="708" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/vehicle/rigidbody.cpp (read, findings open): 2 members</title></rect>
 <rect x="452" y="708" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/snapshotbuffer.cpp (reviewed): nothing found</title></rect>
 <rect x="466" y="708" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/trackdebugdraw.cpp (reviewed): nothing found</title></rect>
 <rect x="480" y="708" width="11" height="11" rx="2" fill="#3fb96b"><title>src/vehicle/vehicleflags.cpp (reviewed): nothing found</title></rect>
@@ -1040,31 +1041,31 @@
 <rect x="746" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/hud/titletext.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="742" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="766" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">World</text>
-<text x="354.3333333333333" y="766" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">33 of 45 clear, 33 reviewed</text>
+<text x="354.3333333333333" y="766" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">37 of 45 clear, 37 reviewed</text>
 <rect x="47" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/distancetable.h (reviewed): nothing found</title></rect>
 <rect x="61" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/entitylayout.h (reviewed): nothing found</title></rect>
 <rect x="75" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/entitymgr.h (reviewed): nothing found</title></rect>
 <rect x="89" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/entitytypes.h (reviewed): nothing found</title></rect>
-<rect x="103" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/environment.h (read, findings open): 2 members</title></rect>
+<rect x="103" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/environment.h (reviewed): nothing found</title></rect>
 <rect x="117" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/envlight.h (reviewed): nothing found</title></rect>
 <rect x="131" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/eventdata.h (reviewed): nothing found</title></rect>
-<rect x="145" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/eventmarkers.h (read, findings open): 2 members</title></rect>
+<rect x="145" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/eventmarkers.h (read, findings open): 1 members</title></rect>
 <rect x="159" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/roadnet.h (reviewed): nothing found</title></rect>
 <rect x="173" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/skytexture.h (reviewed): nothing found</title></rect>
 <rect x="187" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/statictrack.h (reviewed): nothing found</title></rect>
 <rect x="201" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/staticworld.h (reviewed): nothing found</title></rect>
-<rect x="215" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/texanim.h (read, findings open): 1 members</title></rect>
+<rect x="215" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/texanim.h (reviewed): nothing found</title></rect>
 <rect x="229" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/trafficaxle.h (reviewed): nothing found</title></rect>
 <rect x="243" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/trafficjunction.h (reviewed): nothing found</title></rect>
-<rect x="257" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/trafficlight.h (read, findings open): 2 members</title></rect>
+<rect x="257" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/trafficlight.h (read, findings open): 1 members</title></rect>
 <rect x="271" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/trafficnode.h (reviewed): nothing found</title></rect>
 <rect x="285" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/trafficsystem.h (read, findings open): 2 members</title></rect>
-<rect x="299" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/world/worldstream.h (read, findings open): 1 members</title></rect>
+<rect x="299" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>include/world/worldstream.h (reviewed): nothing found</title></rect>
 <rect x="313" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/b3world.cpp (read, findings open): 2 names</title></rect>
 <rect x="327" y="778" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/distancepath.cpp (reviewed): nothing found</title></rect>
 <rect x="341" y="778" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/entitymgr.cpp (read, findings open): 2 names</title></rect>
 <rect x="47" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/environment.cpp (reviewed): nothing found</title></rect>
-<rect x="61" y="792" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/eventdata.cpp (read, findings open): 2 names, 2 members</title></rect>
+<rect x="61" y="792" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/eventdata.cpp (read, findings open): 2 names, 1 members</title></rect>
 <rect x="75" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/firesparks.cpp (reviewed): nothing found</title></rect>
 <rect x="89" y="792" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/gamedatareset.cpp (read, findings open): 1 members</title></rect>
 <rect x="103" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/headerconstants.cpp (reviewed): nothing found</title></rect>
@@ -1080,7 +1081,7 @@
 <rect x="243" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/texanim.cpp (reviewed): nothing found</title></rect>
 <rect x="257" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/trafficaxle.cpp (reviewed): nothing found</title></rect>
 <rect x="271" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/trafficcars.cpp (reviewed): nothing found</title></rect>
-<rect x="285" y="792" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/trafficdraw.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="285" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/trafficdraw.cpp (reviewed): nothing found</title></rect>
 <rect x="299" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/trafficjunction.cpp (reviewed): nothing found</title></rect>
 <rect x="313" y="792" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/trafficpath.cpp (reviewed): nothing found</title></rect>
 <rect x="327" y="792" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/world/trafficsystem.cpp (read, findings open): 2 members, 2 bare numbers</title></rect>
@@ -1088,7 +1089,7 @@
 <rect x="47" y="806" width="11" height="11" rx="2" fill="#3fb96b"><title>src/world/worldstream.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="746" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="770" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Cameras</text>
-<text x="703.6666666666666" y="770" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">28 of 38 clear, 28 reviewed</text>
+<text x="703.6666666666666" y="770" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">30 of 38 clear, 30 reviewed</text>
 <rect x="396" y="782" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/camera/camerarig.h (read, findings open): 5 members</title></rect>
 <rect x="410" y="782" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/camera/cameratuning.h (read, findings open): 3 members</title></rect>
 <rect x="424" y="782" width="11" height="11" rx="2" fill="#3fb96b"><title>include/camera/cartables.h (reviewed): nothing found</title></rect>
@@ -1110,7 +1111,7 @@
 <rect x="648" y="782" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/camerakey.cpp (reviewed): nothing found</title></rect>
 <rect x="662" y="782" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/camera/camerarig.cpp (read, findings open): 1 members</title></rect>
 <rect x="676" y="782" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/camerashake.cpp (reviewed): nothing found</title></rect>
-<rect x="690" y="782" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/camera/cameratuning.cpp (read, findings open): 3 bare numbers</title></rect>
+<rect x="690" y="782" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/cameratuning.cpp (reviewed): nothing found</title></rect>
 <rect x="396" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/campath.cpp (reviewed): nothing found</title></rect>
 <rect x="410" y="796" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/camera/cartables.cpp (read, findings open): 1 names</title></rect>
 <rect x="424" y="796" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/camera/carviewcamera.cpp (read, findings open): 2 names</title></rect>
@@ -1124,12 +1125,12 @@
 <rect x="536" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/roadsidecamera.cpp (reviewed): nothing found</title></rect>
 <rect x="550" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/screenlayout.cpp (reviewed): nothing found</title></rect>
 <rect x="564" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/specialevents.cpp (reviewed): nothing found</title></rect>
-<rect x="578" y="796" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/camera/trackdata.cpp (read, findings open): 2 names</title></rect>
+<rect x="578" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/trackdata.cpp (reviewed): nothing found</title></rect>
 <rect x="592" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/tracklookup.cpp (reviewed): nothing found</title></rect>
 <rect x="606" y="796" width="11" height="11" rx="2" fill="#3fb96b"><title>src/camera/tracktables.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="834" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="858" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Game modes</text>
-<text x="703.6666666666666" y="858" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">24 of 32 clear, 24 reviewed</text>
+<text x="703.6666666666666" y="858" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">26 of 32 clear, 26 reviewed</text>
 <rect x="396" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/gamemodes/carparts.h (reviewed): nothing found</title></rect>
 <rect x="410" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/gamemodes/challenge.h (reviewed): nothing found</title></rect>
 <rect x="424" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/gamemodes/gamemode.h (reviewed): nothing found</title></rect>
@@ -1152,19 +1153,19 @@
 <rect x="662" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/normaliselength.cpp (reviewed): nothing found</title></rect>
 <rect x="676" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/onlinecompcrash.cpp (reviewed): nothing found</title></rect>
 <rect x="690" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/onlinecrash.cpp (reviewed): nothing found</title></rect>
-<rect x="396" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/onlinemode.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="396" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/onlinemode.cpp (reviewed): nothing found</title></rect>
 <rect x="410" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/onlinerace.cpp (reviewed): nothing found</title></rect>
 <rect x="424" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/onlineroadrage.cpp (reviewed): nothing found</title></rect>
-<rect x="438" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/onlineturncrash.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="438" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/onlineturncrash.cpp (reviewed): nothing found</title></rect>
 <rect x="452" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/raceslots.cpp (read, findings open): 4 members</title></rect>
 <rect x="466" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/roadrage.cpp (read, findings open): 3 members</title></rect>
 <rect x="480" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/roadrage2p.cpp (read, findings open): 2 members</title></rect>
-<rect x="494" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/saveflow.cpp (read, findings open): 2 members, 4 bare numbers</title></rect>
+<rect x="494" y="884" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/gamemodes/saveflow.cpp (read, findings open): 4 bare numbers</title></rect>
 <rect x="508" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/saveformatstate.cpp (reviewed): nothing found</title></rect>
 <rect x="522" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/gamemodes/takedownslots.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="834" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="858" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Network play</text>
-<text x="1053.0" y="858" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">27 of 31 clear, 27 reviewed</text>
+<text x="1053.0" y="858" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">28 of 31 clear, 28 reviewed</text>
 <rect x="746" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/dirtysock.h (reviewed): nothing found</title></rect>
 <rect x="760" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/ipoctets.h (reviewed): nothing found</title></rect>
 <rect x="774" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>include/net/netmsg.h (reviewed): nothing found</title></rect>
@@ -1180,8 +1181,8 @@
 <rect x="914" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/netmsgpeers.cpp (reviewed): nothing found</title></rect>
 <rect x="928" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/netmsgsnapshot.cpp (reviewed): nothing found</title></rect>
 <rect x="942" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/netmsgvoicestate.cpp (reviewed): nothing found</title></rect>
-<rect x="956" y="870" width="11" height="11" rx="2" fill="#d98a3b"><title>src/net/netsession.cpp (read, findings open): 12 members, 2 raw offsets</title></rect>
-<rect x="970" y="870" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/net/networkplayer.cpp (read, findings open): 1 members</title></rect>
+<rect x="956" y="870" width="11" height="11" rx="2" fill="#d98a3b"><title>src/net/netsession.cpp (read, findings open): 12 members</title></rect>
+<rect x="970" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/networkplayer.cpp (reviewed): nothing found</title></rect>
 <rect x="984" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/normalisefast.cpp (reviewed): nothing found</title></rect>
 <rect x="998" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/playeraddress.cpp (reviewed): nothing found</title></rect>
 <rect x="1012" y="870" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/recentplayers.cpp (reviewed): nothing found</title></rect>
@@ -1198,7 +1199,7 @@
 <rect x="858" y="884" width="11" height="11" rx="2" fill="#3fb96b"><title>src/net/voicepeers.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="844" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="868" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">AI drivers</text>
-<text x="354.3333333333333" y="868" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">13 of 23 clear, 13 reviewed</text>
+<text x="354.3333333333333" y="868" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">14 of 23 clear, 14 reviewed</text>
 <rect x="47" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/ai/aiavoidance.h (read, findings open): 2 members</title></rect>
 <rect x="61" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/ai/aibehaviour.h (read, findings open): 1 members</title></rect>
 <rect x="75" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>include/ai/aigaps.h (reviewed): nothing found</title></rect>
@@ -1214,17 +1215,17 @@
 <rect x="215" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/aibehaviour.cpp (reviewed): nothing found</title></rect>
 <rect x="229" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/aibehaviourstart.cpp (read, findings open): 1 members</title></rect>
 <rect x="243" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/aigaps.cpp (reviewed): nothing found</title></rect>
-<rect x="257" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/ailane.cpp (read, findings open): 1 short names</title></rect>
-<rect x="271" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/aiplanner.cpp (read, findings open): 5 members, 1 bare numbers</title></rect>
+<rect x="257" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/ailane.cpp (reviewed): nothing found</title></rect>
+<rect x="271" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/aiplanner.cpp (read, findings open): 4 members</title></rect>
 <rect x="285" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/aiplannerreset.cpp (reviewed): nothing found</title></rect>
 <rect x="299" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/aireset.cpp (reviewed): nothing found</title></rect>
 <rect x="313" y="880" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/aituning.cpp (reviewed): nothing found</title></rect>
 <rect x="327" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/b3aicar.cpp (read, findings open): 2 members</title></rect>
-<rect x="341" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/b3aidriver.cpp (read, findings open): 2 members</title></rect>
+<rect x="341" y="880" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/ai/b3aidriver.cpp (read, findings open): 1 members</title></rect>
 <rect x="47" y="894" width="11" height="11" rx="2" fill="#3fb96b"><title>src/ai/headerconstants.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="922" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="946" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Application</text>
-<text x="703.6666666666666" y="946" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">15 of 23 clear, 15 reviewed</text>
+<text x="703.6666666666666" y="946" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">16 of 23 clear, 16 reviewed</text>
 <rect x="396" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/app/appstate.h (read, findings open): 5 members</title></rect>
 <rect x="410" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>include/app/carviewer.h (reviewed): nothing found</title></rect>
 <rect x="424" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/app/feloader.h (read, findings open): 1 members</title></rect>
@@ -1235,11 +1236,11 @@
 <rect x="494" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/carviewer.cpp (read, findings open): 7 members</title></rect>
 <rect x="508" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/cpumonitors.cpp (reviewed): nothing found</title></rect>
 <rect x="522" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/discerror.cpp (reviewed): nothing found</title></rect>
-<rect x="536" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/feloadtask.cpp (read, findings open): 1 names, 2 members</title></rect>
+<rect x="536" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/feloadtask.cpp (read, findings open): 1 names, 1 members</title></rect>
 <rect x="550" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/loadtextbank.cpp (reviewed): nothing found</title></rect>
 <rect x="564" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/mathcopies.cpp (reviewed): nothing found</title></rect>
 <rect x="578" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/nullfunction.cpp (reviewed): nothing found</title></rect>
-<rect x="592" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/oneplayerstage.cpp (read, findings open): 1 names</title></rect>
+<rect x="592" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/oneplayerstage.cpp (reviewed): nothing found</title></rect>
 <rect x="606" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/onlinestage.cpp (read, findings open): 1 members, 5 bare numbers</title></rect>
 <rect x="620" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/padanybutton.cpp (reviewed): nothing found</title></rect>
 <rect x="634" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/padaxis.cpp (reviewed): nothing found</title></rect>
@@ -1250,33 +1251,33 @@
 <rect x="396" y="972" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/splitscreenstage.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="922" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="946" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Race</text>
-<text x="1053.0" y="946" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">18 of 23 clear, 18 reviewed</text>
+<text x="1053.0" y="946" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">20 of 23 clear, 20 reviewed</text>
 <rect x="746" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/race/flowrecord.h (read, findings open): 1 members</title></rect>
 <rect x="760" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>include/race/flowstates.h (reviewed): nothing found</title></rect>
 <rect x="774" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>include/race/incamerastate.h (reviewed): nothing found</title></rect>
 <rect x="788" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>include/race/placement.h (reviewed): nothing found</title></rect>
 <rect x="802" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>include/race/playerflow.h (reviewed): nothing found</title></rect>
 <rect x="816" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>include/race/rollingstartcamerastate.h (reviewed): nothing found</title></rect>
-<rect x="830" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/race/crashcamera.cpp (read, findings open): 4 bare numbers</title></rect>
+<rect x="830" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/crashcamera.cpp (reviewed): nothing found</title></rect>
 <rect x="844" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/crashmodecamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="858" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/debugcamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="872" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/race/editorcamerastate.cpp (read, findings open): 1 bare numbers</title></rect>
 <rect x="886" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/flowcamera.cpp (reviewed): nothing found</title></rect>
 <rect x="900" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/flowrecord.cpp (reviewed): nothing found</title></rect>
-<rect x="914" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/race/incamerastate.cpp (read, findings open): 2 bare numbers</title></rect>
+<rect x="914" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/incamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="928" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/introcamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="942" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/movetreeleaf.cpp (reviewed): nothing found</title></rect>
 <rect x="956" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/outrocamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="970" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/placement.cpp (reviewed): nothing found</title></rect>
 <rect x="984" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/placementmatrix.cpp (reviewed): nothing found</title></rect>
-<rect x="998" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/race/playerflow.cpp (read, findings open): 5 members, 3 bare numbers</title></rect>
+<rect x="998" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/race/playerflow.cpp (read, findings open): 5 members, 1 bare numbers</title></rect>
 <rect x="1012" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/replaycamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="1026" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/requestcamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="1040" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/rollingstartcamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="746" y="972" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/waitcamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="932" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="956" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Assets</text>
-<text x="354.3333333333333" y="956" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">16 of 17 clear, 16 reviewed</text>
+<text x="354.3333333333333" y="956" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">17 of 17 clear, 17 reviewed</text>
 <rect x="47" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>include/assets/events.h (reviewed): nothing found</title></rect>
 <rect x="61" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>include/assets/hull.h (reviewed): nothing found</title></rect>
 <rect x="75" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>include/assets/hulldebug.h (reviewed): nothing found</title></rect>
@@ -1286,7 +1287,7 @@
 <rect x="131" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>include/assets/trackregion.h (reviewed): nothing found</title></rect>
 <rect x="145" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>include/assets/uipaths.h (reviewed): nothing found</title></rect>
 <rect x="159" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>src/assets/events.cpp (reviewed): nothing found</title></rect>
-<rect x="173" y="968" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/assets/headlines.cpp (read, findings open): 6 bare numbers</title></rect>
+<rect x="173" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>src/assets/headlines.cpp (reviewed): nothing found</title></rect>
 <rect x="187" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>src/assets/hull.cpp (reviewed): nothing found</title></rect>
 <rect x="201" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>src/assets/hulldebug.cpp (reviewed): nothing found</title></rect>
 <rect x="215" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>src/assets/main.cpp (reviewed): nothing found</title></rect>
@@ -1310,7 +1311,7 @@
 <rect x="187" y="1042" width="11" height="11" rx="2" fill="#3fb96b"><title>include/game/snapshotin.h (reviewed): nothing found</title></rect>
 <rect x="201" y="1042" width="11" height="11" rx="2" fill="#3fb96b"><title>include/game/twoplayerwins.h (reviewed): nothing found</title></rect>
 <rect x="215" y="1042" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/game/eventrecords.cpp (read, findings open): 1 bare numbers</title></rect>
-<rect x="229" y="1042" width="11" height="11" rx="2" fill="#d98a3b"><title>src/game/gameobj.cpp (read, findings open): 4 names, 6 members</title></rect>
+<rect x="229" y="1042" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/game/gameobj.cpp (read, findings open): 4 names, 5 members</title></rect>
 <rect x="243" y="1042" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/game/memorymanager.cpp (read, findings open): 6 bare numbers</title></rect>
 <rect x="257" y="1042" width="11" height="11" rx="2" fill="#3fb96b"><title>src/game/movielengths.cpp (reviewed): nothing found</title></rect>
 <rect x="271" y="1042" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/game/savegame.cpp (read, findings open): 1 members</title></rect>
@@ -1328,7 +1329,7 @@
 <rect x="508" y="1046" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/score/boostbar.cpp (read, findings open): 2 members</title></rect>
 <rect x="522" y="1046" width="11" height="11" rx="2" fill="#3fb96b"><title>src/score/boostfx.cpp (reviewed): nothing found</title></rect>
 <rect x="536" y="1046" width="11" height="11" rx="2" fill="#3fb96b"><title>src/score/combo.cpp (reviewed): nothing found</title></rect>
-<rect x="550" y="1046" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/score/score.cpp (read, findings open): 3 members, 2 bare numbers</title></rect>
+<rect x="550" y="1046" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/score/score.cpp (read, findings open): 3 members</title></rect>
 <rect x="564" y="1046" width="11" height="11" rx="2" fill="#3fb96b"><title>src/score/scoregate.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="1010" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="1034" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Track</text>
@@ -1348,13 +1349,13 @@
 <rect x="914" y="1046" width="11" height="11" rx="2" fill="#3fb96b"><title>src/track/vec2subtract.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="1080" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="1104" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Effects</text>
-<text x="354.3333333333333" y="1104" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">6 of 12 clear, 6 reviewed</text>
+<text x="354.3333333333333" y="1104" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">7 of 12 clear, 7 reviewed</text>
 <rect x="47" y="1116" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/fx/breakerstate.h (read, findings open): 2 members</title></rect>
 <rect x="61" y="1116" width="11" height="11" rx="2" fill="#3fb96b"><title>include/fx/crashtags.h (reviewed): nothing found</title></rect>
-<rect x="75" y="1116" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/fx/effectsmanager.h (read, findings open): 1 members</title></rect>
+<rect x="75" y="1116" width="11" height="11" rx="2" fill="#3fb96b"><title>include/fx/effectsmanager.h (reviewed): nothing found</title></rect>
 <rect x="89" y="1116" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/fx/fxtypes.h (read, findings open): 3 members</title></rect>
 <rect x="103" y="1116" width="11" height="11" rx="2" fill="#3fb96b"><title>include/fx/screenflash.h (reviewed): nothing found</title></rect>
-<rect x="117" y="1116" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/fx/crashcount.cpp (read, findings open): 2 members, 2 bare numbers</title></rect>
+<rect x="117" y="1116" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/fx/crashcount.cpp (read, findings open): 2 members</title></rect>
 <rect x="131" y="1116" width="11" height="11" rx="2" fill="#3fb96b"><title>src/fx/crashpickups.cpp (reviewed): nothing found</title></rect>
 <rect x="145" y="1116" width="11" height="11" rx="2" fill="#3fb96b"><title>src/fx/crashramps.cpp (reviewed): nothing found</title></rect>
 <rect x="159" y="1116" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/fx/crashrecorder.cpp (read, findings open): 3 members</title></rect>
@@ -1370,7 +1371,7 @@
 <rect x="438" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>include/physics/physicsdebug.h (reviewed): nothing found</title></rect>
 <rect x="452" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>include/physics/vehiclestats.h (reviewed): nothing found</title></rect>
 <rect x="466" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>include/physics/vehicletuning.h (reviewed): nothing found</title></rect>
-<rect x="480" y="1120" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/physics/partdamage.cpp (read, findings open): 4 members</title></rect>
+<rect x="480" y="1120" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/physics/partdamage.cpp (read, findings open): 2 members</title></rect>
 <rect x="494" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>src/physics/partdebugdraw.cpp (reviewed): nothing found</title></rect>
 <rect x="508" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>src/physics/partfit.cpp (reviewed): nothing found</title></rect>
 <rect x="522" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>src/physics/vehicledamage.cpp (reviewed): nothing found</title></rect>
@@ -1389,13 +1390,13 @@
 <rect x="844" y="1120" width="11" height="11" rx="2" fill="#3fb96b"><title>src/profile/records.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="1154" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="1178" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Input</text>
-<text x="354.3333333333333" y="1178" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">3 of 7 clear, 3 reviewed</text>
-<rect x="47" y="1190" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/input/options.h (read, findings open): 3 members</title></rect>
+<text x="354.3333333333333" y="1178" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">4 of 7 clear, 4 reviewed</text>
+<rect x="47" y="1190" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/input/options.h (read, findings open): 2 members</title></rect>
 <rect x="61" y="1190" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/input/menuinput.cpp (read, findings open): 2 members</title></rect>
 <rect x="75" y="1190" width="11" height="11" rx="2" fill="#3fb96b"><title>src/input/menurepeat.cpp (reviewed): nothing found</title></rect>
-<rect x="89" y="1190" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/input/options.cpp (read, findings open): 3 members</title></rect>
+<rect x="89" y="1190" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/input/options.cpp (read, findings open): 2 members</title></rect>
 <rect x="103" y="1190" width="11" height="11" rx="2" fill="#3fb96b"><title>src/input/outputrumble.cpp (reviewed): nothing found</title></rect>
-<rect x="117" y="1190" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/input/padassignment.cpp (read, findings open): 1 bare numbers</title></rect>
+<rect x="117" y="1190" width="11" height="11" rx="2" fill="#3fb96b"><title>src/input/padassignment.cpp (reviewed): nothing found</title></rect>
 <rect x="131" y="1190" width="11" height="11" rx="2" fill="#3fb96b"><title>src/input/rumbletuning.cpp (reviewed): nothing found</title></rect>
 <rect x="382" y="1158" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="1182" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Traffic</text>
@@ -1409,13 +1410,13 @@
 <rect x="480" y="1194" width="11" height="11" rx="2" fill="#3fb96b"><title>src/traffic/wreckparts.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="1158" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="1182" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Online</text>
-<text x="1053.0" y="1182" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">4 of 6 clear, 4 reviewed</text>
+<text x="1053.0" y="1182" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">5 of 6 clear, 5 reviewed</text>
 <rect x="746" y="1194" width="11" height="11" rx="2" fill="#3fb96b"><title>include/online/lobbyerrorbox.h (reviewed): nothing found</title></rect>
 <rect x="760" y="1194" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/online/lobbyerrorbox.cpp (read, findings open): 2 names</title></rect>
 <rect x="774" y="1194" width="11" height="11" rx="2" fill="#3fb96b"><title>src/online/submitranking.cpp (reviewed): nothing found</title></rect>
 <rect x="788" y="1194" width="11" height="11" rx="2" fill="#3fb96b"><title>src/online/trackrankings.cpp (reviewed): nothing found</title></rect>
 <rect x="802" y="1194" width="11" height="11" rx="2" fill="#3fb96b"><title>src/online/uploadresults.cpp (reviewed): nothing found</title></rect>
-<rect x="816" y="1194" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/online/uploadresultsstart.cpp (read, findings open): 1 members</title></rect>
+<rect x="816" y="1194" width="11" height="11" rx="2" fill="#3fb96b"><title>src/online/uploadresultsstart.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="1228" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="1252" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Rw</text>
 <text x="354.3333333333333" y="1252" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">1 of 1 clear, 1 reviewed</text>
