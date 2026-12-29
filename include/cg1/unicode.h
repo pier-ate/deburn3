@@ -1,5 +1,6 @@
 // UTF-8 <-> UTF-16 conversion (after Unicode, Inc.'s ConvertUTF.c), src/cg1/string/unicode.cpp.
-// `size` is the destination capacity in characters, including the terminator.
+// `size` is the room in dst with the terminator: bytes for UnicodeToUtf8, 16-bit characters for the other two. What does not fit is
+// left out; only Utf8ToUnicodeChecked reports it (an EConvertResult).
 #ifndef CG1_UNICODE_H
 #define CG1_UNICODE_H
 

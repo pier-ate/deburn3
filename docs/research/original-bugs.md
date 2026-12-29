@@ -215,6 +215,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x1BBF20 | LobbyOnlineCallback | A reply without a game's number notes an error, but does not call back whoever asked where a friend is, as every other case does | The call | Not known; perhaps a search for a friend that does not end, if the server ever sends such a reply | read in the code |
 | 0x1B5EE0 | CXNetLink::UpInterface | Makes the text of the console's address with a byte behind the address in the second place | The third byte | Nothing: the next step writes the text again | read in the code |
 | 0x1B5EE0 | CXNetLink::UpInterface | Takes an error of XlUserGetAcceptedInvite (0x210D80) for "there is an invitation" | Only 1 | Not known; the game would act as if it had been started by an invitation | read in the code |
+| 0x1B2C60 | Utf8ToUnicode | Does not test the text: one that ends inside a character of several bytes is read past its end, and a byte from 0xF8 up is never stepped over, so that it fills the target; Utf8ToUnicodeChecked beside it tests for the first | The checked one | Odd characters behind such a text; no case found | read in the code |
 | 0x1BE020 | BuddyUnmuteCallback | Hands its caller the address of the function to call, not the value that belongs to it | The caller's value | Not known | read in the code |
 | 0x1B7AB0 | CNetSession::SetGameID | In the second ten of a list it tests entry 10 + i but clears entry i | Entry 10 + i | Not known | read in the code |
 

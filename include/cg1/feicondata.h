@@ -6,7 +6,8 @@
 #include "core/vec4.h"
 
 struct CTexture;
-// A piece of a texture (uv0 to uv1) with its size on the screen; pivot is the point of it that is put at the cell's place.
+// A piece of a texture (uv0 to uv1) and the size at which the table shows it. pivot (0 to 1 in both directions) is a point of the
+// picture and of the cell, which are put on each other: (0.5, 0.5) centres the picture, (0, 0) puts it at the top left.
 struct CFeIconData
 {
     CVec4     colour;                   // +0x00

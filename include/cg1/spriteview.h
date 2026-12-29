@@ -5,11 +5,13 @@
 
 struct CEATraxSprite;
 
-// Each widget of the HUD and each screen of the menus owns one and says when it is drawn. Reset throws all its sprites away.
+// The game has four: one for all menus (CFrontEndShared::m_spritePool), one for each of the two players' HUDs (CB3HUD::view) and
+// one for the "EA Trax" panel (render/eatrax.h). Screens and widgets take their sprites from them. Reset throws all sprites of a
+// view away.
 struct CSpriteView
 {
     char           pad00[0x14];
-    CEATraxSprite *root;                // 0x14 root node (its size is the view's scale)
+    CEATraxSprite *root;                // 0x14 root node, really a CGt2dFrame (cg1/fenode.h); its size is the view's scale
     char           blockPool[0x2C - 0x18];  // 0x18 the CPool of the sprites' blocks
     void          *pools;               // 0x2C the layers (CFeHeapLayer, 16 bytes each)
     int            numPools;            // 0x30

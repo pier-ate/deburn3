@@ -275,6 +275,10 @@
     "sha256": "eb4caa4d4e23cebadd9a2e4328ca851f09ce5dec353c88ae5c04fbd446e5812d",
     "evidence": "The digits compared with both conversion functions, and STATEID_NONE decoded with numbernames.py (FSM_NOSTATE_). Second reader (rvm): the digit table compared with cgsid.cpp in both directions; nothing to correct."
   },
+  "include/cg1/feicondata.h": {
+    "sha256": "28055ef7dfe2b0cec838775596c1a0be73807c39a4bdfd2d716d07b5ba575ccc",
+    "evidence": "FIRST reader. One struct; followed it from the cells of a table through DrawFeIcon and FeGetIconSize in render2d/sprites.cpp, which use size, pivot and the two uv corners. Second reader (tb3): compared it with DrawGrid, DrawFeIcon and SetImage and with screens that fill it; pivot is a point of the cell as well as of the picture, which the comment did not say. Corrected."
+  },
   "include/cg1/fenode.h": {
     "sha256": "bd030defddcd416478af0f21a7fc45cbafa442f5ad9d9f11c6804e586ef0b44a",
     "evidence": "Second reader after sb6. Compared the tree's members with the functions of CGt2dFrame in render2d/sprites.cpp and with InitPoolView2D, which make, link and free the nodes. Nothing changed."
@@ -351,6 +355,10 @@
     "sha256": "999712ef901538d8c468371adb4d1a1d5ced50ace75ea1fdbc3ec2a9833500d8",
     "evidence": "The users of the tree were looked up: the crash camera's list of crashed cars (race/flowrecord.cpp, movetreeleaf.cpp), not the traffic. Two comments corrected. Second reader (sc6): the users were looked up again; nothing to correct. Names changed since (rn4): names of moved files, nothing else."
   },
+  "include/cg1/spriteview.h": {
+    "sha256": "3dfa2c5a2c02801b639698214a3766b6f0e103c4148f4ae3f2cb382985f2d3d3",
+    "evidence": "FIRST reader. Followed Init, Render and Reset in spriteview.cpp and the taking of sprites in batch2d.cpp (CFeSpritePool::Alloc); the 'pool records' are the layers, CFeHeapLayer, and are called that now. Second reader (tb3): followed the three calls of InitSpriteView (0x1C6660): there are four views, for the menus, the two HUDs and the EA Trax panel, not one for each widget and screen as the comment said. Corrected, and the root's real type (CGt2dFrame) added."
+  },
   "include/cg1/statemachine.h": {
     "sha256": "c346c5ce655f8460484a298a6408cbd757bbcc04f4ecf01bc85a07e4650adbd7",
     "evidence": "All callers of Init found in the XBE and the owners named from the classes that derive from CStateMachine; how a change of state goes compared with SetState. Second reader (rvm): Corrected: not every owner passes CB3Game::clock, the camera managers pass g_raceClock (push 0x60EA00 at 0x1673E5); the menu table has 58 rows but 57 states (menuflow.cpp, one twice); 'the course of a game' is no state machine; ChangeState is used by twelve files, not by the four that were named."
@@ -363,9 +371,17 @@
     "sha256": "3eeed0b7d8e196906734c4946a160773ea1c4ff80e22a453f7599e12c9631094",
     "evidence": "Second reader after sb6. Compared with batch2d.cpp, depth2d.cpp and state2d.cpp; the comment of g_2dDepth still argued with an old name and now says what the two numbers are. Some functions are declared twice, without harm."
   },
+  "include/cg1/twodtext.h": {
+    "sha256": "130b70ac3fe4b1e3d308b324ee30fec1c9280581098d48ee58b93be712ea840c",
+    "evidence": "FIRST reader. Followed the helpers from the draw callbacks of set A and set B in render2d/sprites.cpp to Draw2DTexturedStrip and Draw2DRects; the shared arrays are those that FeTextRectsA and FeTextRectsB fill. Second reader (tb3): searched all uses; the list of users lacked the caption callbacks, menutext.cpp and textsprites.cpp, and 'the same with a texture' hid that all four helpers draw with one and two only set it first. Corrected."
+  },
   "include/cg1/uilist.h": {
     "sha256": "c08b60b22c151fe0164ab1a427efb5836d1033c9f4d527e80ad3bb9b85f67ef6",
     "evidence": "Members compared with uilist.cpp and with its user, the track outline on the map (frontend/widgets/satnav.cpp: thickness 10, flatness 1). Second reader (sc6): members and user compared again; nothing to correct."
+  },
+  "include/cg1/unicode.h": {
+    "sha256": "75dd0639c8f2bd6b126e1b8dcda422455fcda0775622d5e9746314032ac23de1",
+    "evidence": "FIRST reader. Compared the three conversions with unicode.cpp, read whole; the missing terminator is in original-bugs.md. Second reader (tb3): compared size, results and registers with unicode.cpp and the starts of the three functions in the game; size is in bytes for UnicodeToUtf8, not in characters. Corrected."
   },
   "include/cg1/viewcamera.h": {
     "sha256": "c0d94be1ca1dcf257caac8fa4a79c90b38d89c60508a14c9b2c14de8663741ff",
@@ -374,6 +390,10 @@
   "include/cg1/viewfrustum.h": {
     "sha256": "4b46b91052c3b7e29b1757da5bc189ae443ddc8797bbce2829a342bfe7f1df40",
     "evidence": "Second reader after sb6. Followed the function 0x1C8F70 and its caller at 0x4080A; the order of the planes agrees with the .cpp. Nothing changed."
+  },
+  "include/cg1/wstring.h": {
+    "sha256": "a251be51b838c8afb42080654b82df71c05780aed5d87bc11642e88c89e8dc26",
+    "evidence": "FIRST reader. Followed WStrLen, WStrCat and the copy from DrawFeCellFitA and B (sprites.cpp), which cut a text back and add an ellipsis; the addresses of the functions agree with the notes in the five wstr*.cpp files. Second reader (tb3): compared the registers with the game's code: size and the last arguments of IntToWStr are on the stack, and all of WStrFormat's but arg4. Corrected. The 11 functions listed for WStrCopy are the ones that call 0x1B2DF0; UpdateNumberSeparators 0x173D0 writes the first two separators."
   },
   "include/cg1/xinputpad.h": {
     "sha256": "cf537492f9635176fe948a20e0359ed7583755a953a164db7328f17a13de830e",
@@ -2207,6 +2227,10 @@
     "sha256": "ce4777abf569b9b46dbf372eee7fba8b7e3fa996d7a1eb20c28ef6dcbdde66ec",
     "evidence": "The three functions followed from their one caller (audio/listener.cpp, 0x13FCAF to 0x13FCC7) into the listener's data and its flags EListenerDirty; the third axis compared with the comment at m_left (up x at). The first lines and the comment on the 100 m/s written anew. Second reader (rvx): the calls 0x13FCAF, 0x13FCB9 and 0x13FCC7 found, the cross product (up x at) worked out again. Holds. Names changed since (rn4): names of moved files, nothing else."
   },
+  "src/cg1/audio/soundvoice.cpp": {
+    "sha256": "aeb24f38d6e637d1e50795e23c8fb20e22affdc953da5f7cde564450ce273227",
+    "evidence": "FIRST reader. Constants only; compared the start-up function 0x2CC170 and the values with the original, and the range 0x1CC010 to 0x1CDB70 with the functions of audioengine.cpp. Second reader (tb3): only randomfloat.h's 2^-32 needs a start-up function here, which is what 0x2CC170 stores; the range agrees with row 585 of config/tu_split.csv and with the neighbouring files."
+  },
   "src/cg1/audio/streambuffer.cpp": {
     "sha256": "5981f2852458ac48aed8e504888afb910261266077244f5782bce9baa3191883",
     "evidence": "Second reader after sb6. Constants only; compared the start-up function 0x2CC050 and the 0.01 at 0x3A7ED8 with the original; its function 0x1C9600 stands in audioengine.cpp as said."
@@ -3867,6 +3891,10 @@
     "sha256": "d4dd4e4ff492304a80db4ec095718d8a0dbbd1dc51d2f4999e4eea71b473929e",
     "evidence": "Third reader after sb5 and rvr. Constants only; compared the start-up function 0x258540 with the original; its function 0x1E5C0 is OtherRegionHasNewEvent in profile.cpp."
   },
+  "src/profile/mergerecords.cpp": {
+    "sha256": "5409cb8e00155db7b50dc1c7e026765479237a0da999f1ab51e89db85f8e94c7",
+    "evidence": "FIRST reader. Constants only; compared the start-up function 0x258820 with the original; its function 0x1F6F0 is MergeRecords in records.cpp. Second reader (tb3): the start-up functions 0x258820, 0x258840 and 0x258860 store 2^-32, 98.5 and 123.7, as randomfloat.h and frametime.h give them in this order; row 19 of config/tu_split.csv holds this one function."
+  },
   "src/profile/profile.cpp": {
     "sha256": "227bc09ff9e97f51440657a5dfa041ac0b1281494204824ca96e7f64fc234ffa",
     "evidence": "Followed from the end of an event (frontend/loadscreen.cpp) through SetChallengeMedalPending and ApplyProfile to the awards. The percentage was worked out (237 steps), the use of the crash event groups and of LockEverything corrected. Second reader (sc6): the use of the groups holds; include/game/savegame.h still had the old false statement (a count of movies), corrected there. Every function of the file still matches."
@@ -3874,6 +3902,10 @@
   "src/profile/profiles.cpp": {
     "sha256": "765dd2dcabe5807e62ee0e5d69a4ca8219be28050ad4053b95581eedd8a4318e",
     "evidence": "Every step compared with cg1/savedevice.h and the reports with gamemodes/savestate.h and saveflow.cpp. The flagged errors 2 and 3 have no name because the Xbox's device never gives them; now said. Second reader (sc6): read whole beside savedevice.h; nothing to correct."
+  },
+  "src/profile/recordrow.cpp": {
+    "sha256": "49d15e85c0459d27d588cc8c877db8d12168a963bdc41f727807a0e85b1e43b6",
+    "evidence": "FIRST reader. Constants only; compared the start-up function 0x258760 with the original; its function 0x1E5F0 is FillRecordRow in records.cpp. Second reader (tb3): the start-up functions 0x258760, 0x258780 and 0x2587A0 store 2^-32, 98.5 and 123.7 (randomfloat.h, frametime.h), and at 0x2587C0 the next file begins, so these headers are all; row 17 of config/tu_split.csv holds this one function."
   },
   "src/profile/records.cpp": {
     "sha256": "d72352cf064e7bf7318ff03cbfa8bd5f287862473410d0bcba234c9b64a1e285",

@@ -1,5 +1,5 @@
-// Wide-string helpers (UTF-16), src/cg1/string/wstring.cpp. Arguments arrive in registers
-// (dst=EAX, src=ECX); `size` counts characters including the terminator.
+// Wide-string helpers (UTF-16), src/cg1/string/wstring.cpp. Where a line says nothing else, dst arrives in EAX, src or value in ECX
+// and the rest on the stack; `size` counts characters including the terminator.
 #ifndef CG1_WSTRING_H
 #define CG1_WSTRING_H
 
@@ -45,7 +45,7 @@ void   WStrCat(UTF16 *dst, const UTF16 *src);                         // 0x1B2E6
 UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src);              // 0x1B2EA0
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator);  // 0x1B2EF0
 UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *arg2,
-                  const UTF16 *arg3, const UTF16 *arg4);              // 0x1B2FF0 (arg4 in EBX)
+                  const UTF16 *arg3, const UTF16 *arg4);              // 0x1B2FF0 (arg4 in EBX, the others on the stack)
 
 // WStrFormat with one string argument. Must be used instead of a direct call by functions that hold a CVec2 or CVec4
 // (0xAA2F0 ShowJoinProgress, 0xC8CD0 FeTitleShowWinner): a direct call there changes the registers of WStrFormat for the
