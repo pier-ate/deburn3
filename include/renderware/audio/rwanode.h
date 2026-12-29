@@ -4,8 +4,9 @@
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  *
  * A node is an object that makes, changes or plays buffers: a stream source (reads the file), a WMA source (decodes), a wave source, a
- * fan-out (one output for each substream). Each has an RwaNodeData as the first private data, which the functions of rwanode.c work on, and implements the node interface
- * (state, output). Two nodes are connected by giving the one the address of the other's RwaNodeOutput.
+ * fan-out (one output for each substream). Each has an RwaNodeData as the first private data, which the functions of rwanode.c work on, and
+ * implements the node interface (state, output, reset). The node that needs data asks the one in front of it: two nodes are connected by
+ * giving the front one the address of the other's RwaNodeOutput, and it writes there which function of its gives a buffer.
  */
 #ifndef RENDERWARE_AUDIO_RWANODE_H
 #define RENDERWARE_AUDIO_RWANODE_H
@@ -45,7 +46,7 @@ typedef struct RwaBufferRelease {
 typedef struct RwaBufferDesc {
     RwUInt32                flags;      /* +0x00, rwaBUFFERFLAG* */
     void                   *data;       /* +0x04 */
-    RwUInt32                size;       /* +0x08, bytes */
+    RwUInt32                size;       /* +0x08, bytes; the wave source does not look at it */
     RwaBufferPosition      *position;   /* +0x0C, of its first sample */
     const RwaBufferRelease *release;    /* +0x10 */
 } RwaBufferDesc;                        /* 0x14 */
@@ -99,11 +100,12 @@ typedef enum RwaNodeState {
 typedef struct RwaNodeData {
     RwaImplementation *implementation;  /* +0x00, of the node interface; W _rwaNodeConstruct */
     RwLLLink           link;            /* +0x04, in a list of the engine that made the node; W 0 */
-    RwInt32            numInputs;       /* +0x0C, 1 if the parameter is negative; meaning not checked */
-    RwaNodeOutput      output;          /* +0x10 */
-    RwInt32            numOutputs;      /* +0x1C, the same */
+    RwInt32            numInputs;       /* +0x0C, 1 if the parameter is negative; nobody reads it. A stream source gives 0 */
+    RwaNodeOutput      output;          /* +0x10, that of the node in front: where this one gets its buffers */
+    RwInt32            numOutputs;      /* +0x1C, the same; a wave source gives 0 */
     RwUInt32           request;         /* +0x20, RwaNodeRequest */
-    RwInt32            frame;           /* +0x24, W ++ _rwaNodeUpdate. While the engine builds the graph: the number of the substream */
+    RwInt32            frame;           /* +0x24, W ++ _rwaNodeUpdate; the fan-out does nothing while it is 0. While the engine
+                                           builds the graph: the number of the substream; then it sets 1 */
     RwUInt32           state;           /* +0x28, RwaNodeState */
     RwaNodeCallBack   *callBack;        /* +0x2C, called at the end of _rwaNodeUpdate */
 } RwaNodeData;                          /* 0x30 */

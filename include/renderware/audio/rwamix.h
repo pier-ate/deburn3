@@ -20,7 +20,7 @@ typedef struct RwaMixDesc {
     RwUInt32     numEntries;            /* +0x04, RW */
     RwUInt32     maxEntries;           /* +0x08, R RwaMixLevelsGetSize */
     RwaMixEntry *entries;               /* +0x0C, behind this structure */
-    RwBool       hasCornerSpeakers;     /* +0x10, an entry goes to one of the four corners, outputs 1 .. 4 */
+    RwBool       hasCornerSpeakers;     /* +0x10, an entry goes to one of the four corners, outputs 1 .. 4; only set, never read */
 } RwaMixDesc;                           /* 0x14 */
 
 typedef struct RwaMixLevels {
@@ -32,9 +32,11 @@ typedef struct RwaMixLevels {
 RwInt32       RwaMixLevelsGetSize(const RwaMixDesc *desc);
 // EXTERN: 0x001F5A10
 void          RwaMixLevelsSet(RwaMixLevels *mix, RwInt32 index, RwReal level);
-/* frees *mix and mix itself */
+/* Frees the levels and their description: mix is the address of an RwaMixLevels, and *mix is its first word, desc. The type of the parameter
+   hides that. */
 // EXTERN: 0x001F5A30
 void          RwaMixLevelsDestroy(RwaMixLevels **mix);
+/* a level of 0 for each entry that desc has now */
 // EXTERN: 0x001F5A60
 RwaMixLevels *RwaMixLevelsInitialize(RwaMixLevels *mix, const RwaMixDesc *desc);
 // EXTERN: 0x001F5AA0

@@ -34,7 +34,8 @@ static WaveAllocFn waveAllocFn = 0;
 // GLOBAL: 0x0041CB78
 static WaveFreeFn waveFreeFn = 0;
 
-/* not static and not initialized: the linker put them in the common area at the end of .bss */
+/* One bit for each unit. There is room for four times as many as the device's memory of 0x7FC000 bytes has. Both are not static and not
+   initialized: the linker put them in the common area at the end of .bss. */
 // GLOBAL: 0x00764180
 RwUInt8 _rwaSoundHeapBits[0x71A0];
 // GLOBAL: 0x0076B320
@@ -187,6 +188,8 @@ static void XboxWaveFreeBlock(RwaWave *wave)
     }
 }
 
+/* Reads whole sectors straight into the sound memory. What rwfread says is not looked at. In the game a failed read leaves the file in the
+   state FILESTATE_ERROR (cg1/hddfile.h), and the dictionary's reader then waits for it for ever (RwaWaveDictReadPoll). */
 // FUNCTION: 0x0020E2B0
 static RwUInt32 XboxWaveReadBlock(void *file, void *block, RwUInt32 offset, RwUInt32 size)
 {

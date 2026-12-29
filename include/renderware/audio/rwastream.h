@@ -9,7 +9,8 @@
  * file (stream/rwafilestream.c) is read in the background. port/rw/audio/rwastream.cpp describes the .rws file.
  *
  * A stream file has segments, one behind the other, each with an own name and length. All have the same substreams (the game calls them
- * layers), which play at the same time; their data takes turns, one buffer of each.
+ * layers), which play at the same time; their data takes turns, one buffer of each. A stereo stream of the game has two, the left and the
+ * right side (CStreamVoice::AttachVoices, cg1/audio/audioengine.cpp, asks for the voice of each).
  */
 #ifndef RENDERWARE_AUDIO_RWASTREAM_H
 #define RENDERWARE_AUDIO_RWASTREAM_H
@@ -237,7 +238,8 @@ typedef struct RwaFileStream {
     RwUInt32              start;        /* +0x108, where in the first buffer the wanted data begins */
     RwUInt32              buffersLeft;  /* +0x10C, not yet asked for, of the segment */
     RwUInt32              segmentBuffersLeft;   /* +0x110 (0x16C of the stream source), buffers of the segment that are not yet given on;
-                                           0 = the segment's last has been */
+                                           0 = the segment's last has been. A looped stream sets it anew as soon as the last has been asked
+                                           for, so there it is too low */
     RwUInt32              numSegmentBuffers;    /* +0x114 */
     void               *(*mallocFn)(size_t size, void *data);   /* +0x118 */
     void                (*freeFn)(void *mem, void *data);       /* +0x11C */
@@ -385,7 +387,8 @@ typedef struct RwaStreamGraphInfo {
     RwUInt32 numSubstreams;             /* +0x04 */
 } RwaStreamGraphInfo;                   /* 0x08 */
 
-/* a voice class cannot change its rate, or the substreams' rates differ: the stream's "volume", a factor for the rate, cannot be set then */
+/* A voice class cannot change its rate, or the substreams' rates differ: the stream's pitch, a factor for the rate, cannot be set then. Both
+   bits are only ever set: after one such file they stay for all later files of the stream. */
 #define rwaSTREAMGRAPHFIXEDRATE  1
 #define rwaSTREAMGRAPHMIXEDRATES 2      /* the substreams have different sample rates */
 
@@ -407,7 +410,7 @@ typedef struct RwaStreamCommand {
 #define rwaSTREAMCOMMANDLOOPED           0x40
 #define rwaSTREAMCOMMANDPLAYSTATE        0x80
 
-/* what the object tells the application: RwaStreamState for each */
+/* what the object tells the application, as it was at the end of the last frame: rwaNODESTATE* or rwaSTREAMSTATE* */
 typedef struct RwaStreamStatus {
     RwUInt32 state;                     /* +0x00, both together */
     RwUInt32 sourceState;               /* +0x04, RwaNodeState of the stream source, 0 = none */
@@ -466,9 +469,10 @@ RwInt32         *_rwaCounterInitialize(volatile RwInt32 *counter, RwInt32 value)
 // EXTERN: 0x00200C70
 RwaBufferPosition *_rwaStreamEngineGetPosition(RwaStreamEngine *engine, const RwaStreamGraphInfo *graph);
 struct RwaStreamGetVoiceParams;
+/* only when the stream is ready and has the substream: neither is checked */
 // EXTERN: 0x00200CD0
 void             _rwaStreamEngineGetVoice(RwaStreamEngine *engine, const RwaStreamGraphInfo *graph, struct RwaStreamGetVoiceParams *params);
-/* graph is not used */
+/* destroys all nodes; graph is not used */
 // EXTERN: 0x00200E00
 void             _rwaStreamEngineClose(RwaStreamEngine *engine, const RwaStreamGraphInfo *graph);
 /* NULL = failed */
@@ -482,6 +486,7 @@ RwBool           _rwaStreamEngineUpdate(RwaStreamEngine *engine);
 /* the commands; whoever calls them has the semaphore */
 // EXTERN: 0x00201E70
 void   _rwaStreamCommandInitialize(RwaStreamCommand *command);
+/* 1 for every substream; the engine calls it when a new file is ready */
 // EXTERN: 0x00201E90
 void   _rwaStreamCommandResetVolumes(RwaStreamCommand *command, const RwaStreamGraphInfo *graph);
 // EXTERN: 0x00201EC0
@@ -534,7 +539,8 @@ typedef struct RwaStreamSubstreamVolume {
 
 typedef struct RwaStreamSegmentInfo {
     RwaBufferPosition position;         /* +0x00, in: the segment. Out: its number, and its length as offset (offsetKind says in what) */
-    RwUInt32          numSubstreams;    /* +0x10, 0 = the file has none. An unknown name or UUID gives the first segment */
+    RwUInt32          numSubstreams;    /* +0x10, 0 = the file has none. An unknown name or UUID gives the first segment; a number is
+                                           not checked */
 } RwaStreamSegmentInfo;                 /* 0x14 */
 
 typedef struct RwaStreamSubstreamInfo {

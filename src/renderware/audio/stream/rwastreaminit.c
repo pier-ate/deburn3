@@ -5,6 +5,7 @@
  */
 #include "renderware/audio/rwastream.h"
 
+/* substreamSizes stays as it is */
 // FUNCTION: 0x00209F70
 void _rwaStreamSegmentInitialize(RwaStreamSegment *segment)
 {
@@ -29,6 +30,7 @@ void _rwaSubstreamInitialize(RwaSubstream *substream)
     substream->samplesPerBlock = 0;
 }
 
+/* dataOffset stays as it is */
 // FUNCTION: 0x00209FC0
 void _rwaStreamHeaderInitialize(RwaStreamHeader *header)
 {

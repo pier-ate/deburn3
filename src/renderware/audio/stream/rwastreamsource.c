@@ -89,8 +89,9 @@ RwBool _rwaStreamSourceClassClose(void)
     return RwaClassDestroy(&streamSourceClass);
 }
 
-/* Once a frame: asks the file for more buffers and lets it read on. Starved when the next buffer to be given on has not been read; stops by
-   itself when the whole segment has been read and the stream is not looped. */
+/* Once a frame: asks the file for more buffers and lets it read on. The file's flags are 0x20000 = its second ring is in use, and of an entry
+   1 = free and 4 = given on; its answers are 3 = enough has been asked for and 4 = the whole segment has been. Starved when nothing has been
+   asked for in the first ring, or nothing new is in the second. It stops by itself at the end of the segment if the stream is not looped. */
 // FUNCTION: 0x00208F20
 static RwaObject *StreamSourceBeginFrame(RwaObject *object)
 {
@@ -199,7 +200,8 @@ static void *StreamSourceGetBuffer(RwaObject *object, void *data)
                 ((RwUInt32)entry->segment - (RwUInt32)file->header->segments) / sizeof(RwaStreamSegment);
             buffer->position->offset.samples = RwaFileStreamGetOffset(file, entry, 0);
             if (!file->segmentBuffersLeft && !(file->flags & rwaFILESTREAMFLAGLOOPED)) {
-                /* the last one, and it need not be full */
+                /* The last one, and it need not be full. Its size is worked out from the length in the format, not from that of the
+                   segment. The wave source and the fan-out do not look at it: they take whole buffers. */
                 RwaSubstream *substream = file->header->substreams;
                 RwUInt32      numSamples = RwaWaveGetSamplesFromBytes(substream->format, substream->format->dataSize);
                 RwUInt32      bufferSamples = RwaWaveGetSamplesFromBytes(substream->format, substream->bufferSize);

@@ -18,6 +18,7 @@ void _rwaStreamCommandInitialize(RwaStreamCommand *command)
     command->looped = FALSE;
 }
 
+/* The engine does this when a new file is ready, so volumes that were set while it was being opened are lost. */
 // FUNCTION: 0x00201E90
 void _rwaStreamCommandResetVolumes(RwaStreamCommand *command, const RwaStreamGraphInfo *graph)
 {
@@ -28,6 +29,7 @@ void _rwaStreamCommandResetVolumes(RwaStreamCommand *command, const RwaStreamGra
     }
 }
 
+/* takes back a jump that has not been made yet; the pitch, "repeat" and the state begin anew */
 // FUNCTION: 0x00201EC0
 void _rwaStreamCommandOpen(RwaStreamCommand *command, RwaStreamFile *file)
 {

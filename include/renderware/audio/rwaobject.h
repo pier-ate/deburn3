@@ -180,7 +180,7 @@ struct RwaClass {
     RwUInt32           flags;           /* +0x0C, rwaCLASSFLAG* */
     RwLinkList         children;        /* +0x10, classes whose objects may have an object of this one as parent */
     RwLLLink           link;            /* +0x18, in children of the parent */
-    RwLinkList         list;            /* +0x20, wave classes: their waves */
+    RwLinkList         list;            /* +0x20, the wave classes that belong to this class (RwaWaveClass.link), as the Xbox waves do to the device */
     RwaConstructFn     construct;       /* +0x28, R RwaObjectCreate */
     RwaFrameFn         beginFrame;      /* +0x2C, R _rwaObjectForAllBeginFrame */
     RwaFrameFn         endFrame;        /* +0x30, R _rwaObjectForAllEndFrame */
@@ -193,7 +193,7 @@ struct RwaClass {
     void              *heap;            /* +0x48, RwaFreeList or RwaHeap (flags) */
     RwaAttributeSet   *attributes;      /* +0x4C */
     RwLinkList        *pins;            /* +0x50, types of the pins, RwaTypeInfo.link */
-    void              *pinTable;        /* +0x54, layout not known; the pointer behind RwaClass.pins of the class set-ups */
+    void              *pinTable;        /* +0x54, only for the classes of a stream's nodes: the formats they take (RwaNodePins, rwanode.h) */
     RwUInt32           memoryHint;      /* +0x58 */
 };                                      /* 0x5C */
 
@@ -277,7 +277,7 @@ struct RwaObject {
 
 #define rwaOBJECTFLAGPINS      0x01     /* lists of pin connections behind the private data */
 #define rwaOBJECTFLAGUSERWORD  0x02     /* a word for the user behind the private data */
-#define rwaOBJECTFLAG4         0x04
+#define rwaOBJECTFLAG4         0x04     /* the stream engine gives it to its nodes; if the class has no heap yet, it gets a free list */
 #define rwaOBJECTFLAGMEMORYBEFORE 0x08  /* the address of the memory to free stands in front of the object; both R _rwaClassFreeObject */
 #define rwaOBJECTFLAGMEMORYBEHIND 0x10  /* it stands behind everything */
 #define rwaOBJECTFLAGUSERALLOC 0x20     /* memory from RwaObjectCreate's alloc */
@@ -327,7 +327,8 @@ typedef RwBool (*RwaObjectCallBack)(RwaObject *object, void *data);
 /* stops at the first object for which the callback says FALSE */
 // EXTERN: 0x001F5C00
 void       RwaObjectForAll(RwaObjectCallBack callBack, void *data);
-/* both return NULL if one of the functions did; skipSelf: only the children */
+/* The object and its children, but not the children's children: a class whose objects have some calls the function again for them, as the
+   device does at the end of a frame. Both return NULL if one of the functions did; skipSelf: only the children. */
 // EXTERN: 0x001F5C40
 RwaObject *_rwaObjectForAllBeginFrame(RwaObject *object, RwBool skipSelf);
 // EXTERN: 0x001F5CB0

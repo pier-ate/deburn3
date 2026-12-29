@@ -1,5 +1,6 @@
 /*
- * RenderWare Audio, core: which mix bins (outputs) a voice can go to.
+ * RenderWare Audio, core: mix descriptions, which outputs (speakers, reverb, effects) a voice can go to. How loud it is there is in the
+ * levels that belong to a description (core/rwamixlev.c).
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
@@ -33,6 +34,7 @@ RwaMixDesc *RwaMixDescCreate(RwInt32 numChannels, RwInt32 maxEntries)
     return NULL;
 }
 
+/* It does not look whether there is room for one more. */
 // FUNCTION: 0x001F63B0
 RwInt32 RwaMixDescAddEntry(RwaMixDesc *desc, RwInt32 channel, RwInt32 output)
 {

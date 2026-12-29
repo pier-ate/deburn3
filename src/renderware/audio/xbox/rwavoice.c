@@ -118,7 +118,7 @@ static void *VoiceAttrGetMixLevels(RwaObject *object, RwInt32 index, void *value
 // GLOBAL: 0x003C3878
 static WAVEFORMATEX defaultFormat = {WAVE_FORMAT_PCM, 1, 48000, 96000, 2, 16, sizeof(WAVEFORMATEX)};
 
-/* "Up" and "At" of the 3D voice's interface are the buffer's own position and velocity here */
+/* What the 3D voice's interface calls the position and velocity relative to the listener are the buffer's own position and velocity here. */
 // GLOBAL: 0x003C3890
 static RwaAttribute voiceSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDXboxVoiceSetConeOrientation, rwaUUIDTypeV3d, VoiceAttrSetConeOrientation),
@@ -180,7 +180,7 @@ static RwaAttribute voiceGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer, VoiceAttrGetMixLevels),
 };
 
-/* the outputs of a mix description (RwaMixEntry.output) as DirectSound's mix bins */
+/* the outputs of a mix description (RwaMixEntry.output) as DirectSound's mix bins; 0 is no output, and the last, 30, is DSMIXBIN_FXSEND_19 */
 // GLOBAL: 0x003C3D88
 static RwUInt8 outputMixBins[28] = {
     DSMIXBIN_FRONT_LEFT, DSMIXBIN_FRONT_LEFT, DSMIXBIN_FRONT_RIGHT, DSMIXBIN_BACK_LEFT, DSMIXBIN_BACK_RIGHT, DSMIXBIN_FRONT_CENTER,
@@ -300,7 +300,8 @@ static __inline RwBool VoiceHasMixBin(const RwaVoiceData *voice, RwUInt32 mixBin
     return FALSE;
 }
 
-/* makes a new buffer ready: positional or not, whether its mix bins have the reverb, and everything at the beginning */
+/* Makes the buffer ready for a new wave: positional or not, whether its mix bins have the reverb, and everything at the beginning. The mix bins
+   are those the voice has had so far: with its first wave, and for a submix, it has none yet, so rwaVOICEFLAGHASI3DL2 goes. */
 // FUNCTION: 0x0020B4B0
 static RwBool VoiceResetBuffer(RwaVoiceData *voice, RwBool positional)
 {
@@ -327,7 +328,8 @@ static RwBool VoiceResetBuffer(RwaVoiceData *voice, RwBool positional)
     return TRUE;
 }
 
-/* for RwaObjectForAll: the submix that takes a mix bin. FALSE for any other object, and RwaObjectForAll stops at the first FALSE */
+/* For RwaObjectForAll: the submix that takes a mix bin. FALSE for any other object, and RwaObjectForAll stops at the first FALSE: a mistake,
+   for the search begins with the object made last and ends there, unless that is the submix. */
 // FUNCTION: 0x0020B550
 static RwBool VoiceFindSubmix(RwaObject *object, void *data)
 {
@@ -384,7 +386,9 @@ static RwBool VoiceStop(RwaVoiceData *voice, RwUInt32 maxTries)
 
 /*
  * The levels of the six speakers for a device with the encoded pan law: the mix description's levels go in, and a negative level turns
- * into a positive one in the mix bin whose effect changes the sign (RwaDeviceData.negativeBins).
+ * into a positive one in the mix bin whose effect changes the sign (RwaDeviceData.negativeBins). The first six levels must be those of front
+ * left, front right, centre, subwoofer, back left and back right, whatever the description says: its outputs are not looked at here. With the
+ * wave's rwaWAVEFLAG80 they replace the levels that VoicePan found, else they scale them.
  */
 #define voiceSETMIXBIN(pair, bin)                                                                                        \
     if ((pair)->dwMixBin != (bin)) {                                                                                     \
@@ -601,6 +605,7 @@ RwBool RwaVoiceIsPlaying(const RwaVoice *voice)
     return (voice->voice.flags & rwaVOICEFLAGPLAYING) != 0;
 }
 
+/* only for a voice that has a wave; ADPCM begins at the block that has the sample */
 // FUNCTION: 0x0020BD30
 void RwaVoiceSetPlayPosition(RwaVoice *voice, RwUInt32 samples)
 {
@@ -1464,7 +1469,9 @@ static __inline RwBool VoiceFindMixBin(const RwaVoiceData *voice, RwUInt32 mixBi
 }
 
 /* Once a frame: works out what the listener hears of the voice, gives DirectSound everything that has changed, and asks it how far the
-   buffer has played. */
+   buffer has played. Not everything is as sparing as the flags suggest: the volume of a positional voice and the levels of a mix description
+   are sent every frame, and so is the pan of a voice without a position once its reverb has been set: only for rwaVOICEFLAGSOFTWARE3D and a
+   device with a reverb does somebody take its rwaVOICEFLAGREVERBDIRTY away. */
 // FUNCTION: 0x0020D130
 static RwaObject *VoiceEndFrame(RwaObject *object)
 {
@@ -1517,6 +1524,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
                                     mixBin = DSMIXBIN_FRONT_RIGHT;
                                 }
                             } else {
+                                /* without effect: outputMixBins has none of these bins */
                                 if (mixBin == DSMIXBIN_XTLK_FRONT_LEFT) {
                                     mixBin = DSMIXBIN_FRONT_LEFT;
                                 } else if (mixBin == DSMIXBIN_XTLK_FRONT_RIGHT) {
@@ -1689,7 +1697,8 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         for (i = 0; i < numEntries; i++) {
             RwaMixEntry *entry = &desc->entries[i];
 
-            /* the six speakers of a voice the library pans belong to VoicePan */
+            /* The six speakers of a voice the library pans belong to VoicePan. But if it plays into a submix, these levels replace the panned
+               ones: so for the voices of CPlayerChannel (cg1/audioengine.h). */
             if ((voice->flags & rwaVOICEFLAGSOFTWARE3D) && !voice->outputVoice &&
                 (entry->mixBinIndex == 0 || entry->mixBinIndex == 1 || entry->mixBinIndex == 2 || entry->mixBinIndex == 3 || entry->mixBinIndex == 4 ||
                  entry->mixBinIndex == 5)) {

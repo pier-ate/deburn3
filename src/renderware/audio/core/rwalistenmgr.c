@@ -16,6 +16,7 @@ static RwBool listenersOpen = 0;
 static RwaListener *currentListener = 0;
 // GLOBAL: 0x0041B560
 static RwaListenerDistanceCallBack distanceCallBack = 0;       /* nobody in the game sets it */
+/* rwaLISTENERSELECT*; 1 is none of them: no listener is chosen */
 // GLOBAL: 0x003C1260
 static RwUInt32 selection = 1;
 
@@ -50,6 +51,7 @@ void RwaListenerSetSelection(RwUInt32 newSelection)
     selection = newSelection;
 }
 
+/* a listener that is not in the list is ignored, and the one set before stays */
 // FUNCTION: 0x001F7810
 void RwaListenerSetCurrent(RwaListener *listener)
 {
@@ -93,7 +95,8 @@ static void ListenerTransform(RwaListener *listener, RwaSoundPlace *place)
     place->at.z = RwV3dDotProductMacro(&at, &in);
 }
 
-/* Without a listener in the list the NULL is used all the same. */
+/* Which listener hears the sound, and what. The place that the caller gave is overwritten with the one in that listener's axes; the sound
+   hardware's listener then hears it from there. With no listener in the list, or none set, ListenerTransform gets the NULL all the same. */
 // FUNCTION: 0x001F79B0
 void _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
                              RwUInt32 speakers, RwUInt32 what)

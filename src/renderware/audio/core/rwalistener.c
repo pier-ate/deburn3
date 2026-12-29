@@ -26,6 +26,7 @@ static RwaAttribute listenerSetTable[] = {
     {{&rwaUUIDListenerSetAt, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, ListenerSetAt},
 };
 
+/* two of the functions are the sound's: its vectors stand at the same offsets */
 // GLOBAL: 0x003C11D0
 static RwaAttribute listenerGetTable[] = {
     {{&rwaUUIDListenerGetPosition, NULL, 0}, {&rwaUUIDTypeV3d, TRUE}, _rwaSoundGetPosition},
@@ -63,6 +64,7 @@ RwBool _rwaListenerClassClose(void)
     return RwaClassDestroy(&listenerClass);
 }
 
+/* At the origin, looking along z, and in no list yet: the link gets its first value from RwaListenerAdd. */
 // FUNCTION: 0x001F71B0
 static RwaObject *ListenerConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -86,6 +88,7 @@ static RwaObject *ListenerConstruct(RwaObject *object, RwaObject *parent, void *
     return object;
 }
 
+/* takes the listener out of the manager's list; RwaListenerSetCurrent's pointer to it is not cleared */
 // FUNCTION: 0x001F7270
 static void ListenerDestruct(RwaObject *object, void *callBack, void *data)
 {

@@ -627,6 +627,50 @@
     "sha256": "09b8fe3987635d7d9b5f222ba6016ba0f466755adbb7bad7b72c4411aa9322cf",
     "evidence": "Followed from the writer (BeginTrailParticles 0x38200: a new entry at most every 1/96 s, the newest is written each frame) to the reader (DrawLightTrails 0x367C0); the set-up in corona.cpp writes only the times, as the comment says. Second reader (rvt): read the writer, the reader and the set-up; nothing to correct."
   },
+  "include/renderware/audio/rwabase.h": {
+    "sha256": "ccc1f86a0096d7c71e84914ea1b36ff03881cfb33891694a3b8799f6b2d1bd18",
+    "evidence": "Compared the helpers with their code and callers. Corrected _rwaMultiply64 (a 64-bit product, not two halves of 31 bits; calculated on 20,000 pairs), said what _rwaSwapEndian takes, and that the timer keeps only the low 32 bits of the clock. Second reader (rwd): compared the claims on the product and the timer with rwamul64.c and rwatimer.c; both agree."
+  },
+  "include/renderware/audio/rwacore.h": {
+    "sha256": "8134c653273d2b349b5f23f138593928eb95c2d5a59dd3aff47ce58968c85ad7",
+    "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree."
+  },
+  "include/renderware/audio/rwalistener.h": {
+    "sha256": "e6ecf2d5a75d1012ede0ff3652cc1785391b762e57cc55bf0c65fc1a28d4f7cf",
+    "evidence": "Followed a listener from the game's setters through rwalistener.c, the listener manager and rwaphyslistener.c to the device. Corrected how the listener for a sound is chosen, the rolloff and the bits of what has changed. Second reader (rwd): compared the side of `right`, the angle and the rolloff with VoicePan and _rwaPhysListenerHear. Corrected the line above _rwaSoundGetAt: a sound has listenerRelativeVel at 0x54, not an at vector."
+  },
+  "include/renderware/audio/rwamix.h": {
+    "sha256": "4f7fc6051b2cdcbc8334ccfaf67365ec1fbb0ba00eb9f9385d006c18fd4da397",
+    "evidence": "Compared with rwamixdesc.c, rwamixlev.c, the voice's VoiceEncodeLevels and CVoice::SetMixLevels. Added that hasCornerSpeakers has no reader and that destroying levels frees their description too. Second reader (rwd): compared the numbers of the outputs with outputMixBins and with the descriptions that the game makes (0x1CA820, InitPoolVoice); they agree."
+  },
+  "include/renderware/audio/rwanode.h": {
+    "sha256": "382249f0c0d5c5afbaac48966e02bdc559b9b801895b38fc4f76b26c12c384e7",
+    "evidence": "Searched writers and readers of every member of a node in the stream source, fan-out, wave source and engine. Settled numInputs and numOutputs (nobody reads them), frame, the size of a buffer, and how two nodes are connected. Second reader (rwd): read it against rwanode.c, rwastreameng.c and rwastreamsource.c, with the states and requests they set; nothing to correct."
+  },
+  "include/renderware/audio/rwaobject.h": {
+    "sha256": "518f45872b4ce4f10b5378264621026e2f0fc930ea8838cff65c60e16b6a4684",
+    "evidence": "Compared with rwaobject.c, rwaclass.c, rwainterface.c and the classes of voice, device and nodes. Corrected what a class's list and pinTable hold, and that Begin/EndFrame reach only the object and its direct children. Second reader (rwd): read it against rwaobject.c and rwaclass.c and the class set-ups of voice, stream and stream source; nothing to correct."
+  },
+  "include/renderware/audio/rwasound.h": {
+    "sha256": "9ddebe2bea292ce89d6a1b2d07262e0595063d597f1bafa063cceae99d23f955",
+    "evidence": "Followed CVoice's StartVoice and SetParams through the attributes of a sound to the sound manager, which gives 24 voices to the most audible sounds once a frame, and corrected the members after their writers. Second reader (rwd): compared the members with SoundConstruct, SoundPlay and _rwaSoundManagerUpdate, and the number 24 with CSoundPlayer::Init; nothing to correct."
+  },
+  "include/renderware/audio/rwasoundheap.h": {
+    "sha256": "ef303eb11db9a45e84ce17c9b0a72633072a9b48148b14406b106171d1f8e346",
+    "evidence": "Compared with rwasoundheap.c and its user rwaxboxwave.c: units, the two sets of bits, and the size (58,140 units of 144 bytes) calculated from the game's memory. Nothing to correct. Second reader (rwd): calculated the units again. _rwaSoundHeapCreate rounds them up to 58,144, so the last four lie behind the device's memory; the comments here do not contradict that."
+  },
+  "include/renderware/audio/rwavoice.h": {
+    "sha256": "977752678eba801f42cb005249739a025210101bf32a0ff9ff4e52bc1e2f0c37",
+    "evidence": "Followed every setter in xbox/rwavoice.c to what VoiceEndFrame sends to DirectSound. Corrected the bits of what has changed, the mix bins, the levels and what is sent every frame. Second reader (rwd): compared the parameters with the values CSoundMgr::LoadEffects gives (reverb and encodedPan are set, 4 is Dolby Surround) and the flags with the four places that make voices; nothing to correct."
+  },
+  "include/renderware/audio/rwawave.h": {
+    "sha256": "3a06351b9ab54beb0f1edfdebc758130a4911bab9f5a53e47bb29e721998935b",
+    "evidence": "Followed a wave from BankRead through the dictionary reader to the Xbox wave class. Corrected readBlock and the class data, and added what flag 0x80 does (the recording's mix levels replace those of the place) and which flags have no reader. Second reader (rwd): corrected three members. RwaWave.data is a RwaSoundBlock on the Xbox and an offset in a dictionary not yet placed (rwaxboxwave.c); the first byte of pad19 is also written 1 (0x1FF840); flag 0x80 counts only for Dolby Surround with encodedPan (0x20D130)."
+  },
+  "include/renderware/audio/rwawavesource.h": {
+    "sha256": "c28ee819ec26ae114793429c446870e1d7fafc62ea798d5c3a90822bd7ac88c3",
+    "evidence": "Compared with rwawavesource.c and rwawavequeue.c: how many samples the ring holds and has, when silence is put in, what the flags mean. Added that the silence is 64 KB and its size is not checked. Second reader (rwd): read it against both files and searched for readers of voiceEnded, of which there are none, as it says; nothing to correct."
+  },
   "include/renderware/rwmath.h": {
     "sha256": "6c8df6d8b8ca0cb07337e303abb842ebb19ed75732a7e4d9822f82d56b531468",
     "evidence": "Compared the constants and branches of the arc cosine with fdlibm's __ieee754_acosf (values of 1 and more give 0 or pi here), and the SSE functions with their users in bavector.c and bacamera.c. Corrected: rwInvSqrt gives 0 for negative numbers too. Second reader (rwa): the mask of rwInvSqrt is 'greater than 0', so the correction is right; the series includes the factor z, so 'divided by x' in the comment above rwAcosP is right as well."
@@ -1894,6 +1938,110 @@
   "src/render/zoomblur.cpp": {
     "sha256": "828b511692f75eb93e80c02a5190c66d5fd81de09819b29b1144061769a9b3ed",
     "evidence": "Both passes followed from RenderWorldView with the settings of blursetup.cpp; the shares of the taps were worked out and the head corrected (the second pass mixes three zooms, the fourth gives only alpha). The short names flagged are corners and the scale, explained above each helper. Second reader (rvn): corrected the head: the blur is not drawn behind a view but last, over its finished picture (entitymgr.cpp, RenderWorldView)."
+  },
+  "src/renderware/audio/core/rwaclass.c": {
+    "sha256": "5cdebe18f670185fab3e1140919120230c993228c07bea53462929959cee3189",
+    "evidence": "Followed the making of a class and its two attribute tables from the open functions of the device, voice and stream classes to the calls through an interface. Nothing to correct; the flagged 1 is the number of the table of setters. Second reader (rwd): read whole, against rwaobject.h and the open functions of the stream and stream source classes; nothing to correct."
+  },
+  "src/renderware/audio/core/rwalength.c": {
+    "sha256": "2b8e28b7858b56e4d845f6e2424d8cafc05ca63949689df7dbeda85421d55ae4",
+    "evidence": "Read whole and compared its square root table with calculated values: no difference. Nothing to correct. Second reader (rwd): read whole and compared its comments with the code; the table was not calculated a second time. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwalistener.c": {
+    "sha256": "3c6ddbcfba3cd9894f6fe0c8c9750ea7a4a0a8139d9a0ece4362bfe357dae85b",
+    "evidence": "Followed the attributes of a listener into the listener manager and the listener of the device. Added what a listener leaves unset when it is made. Second reader (rwd): confirmed in the disassembly that 0x1F7270 tests a link which 0x1F71B0 does not set, and that the game adds both its listeners (0x135179, 0x13519A), which sets it. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwalistenmgr.c": {
+    "sha256": "e7a5378a76e02c6df232b4250a44741ef3d19dee7ca59e3afadc571a26273138",
+    "evidence": "Followed who adds, removes and selects listeners, and which one a sound is heard by. Corrected the selection and what happens once a frame. Second reader (rwd): compared the selection with CListenerSet::SetCount, which gives 2 for one listener and 3 for two, and the axes with ListenerTransform; nothing to correct."
+  },
+  "src/renderware/audio/core/rwamixdesc.c": {
+    "sha256": "f4c8276f400ea89334e07acca7ec3e00a887c9546037b9d0a4470e4d09639aa8",
+    "evidence": "Followed a mix description from the game's voices to VoiceEncodeLevels. The head said mix bins where the entries are outputs; added that adding an entry does not check the room. Second reader (rwd): compared the room and the number of entries at the game's calls (0x1CA820, InitPoolVoice, PoolElemInit, CDspFilter::Create): none adds more than it asked for. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwamixlev.c": {
+    "sha256": "fcaf8357e2a93799f5ab4b4ec0493128555a5a622222b669208dd893660e601e",
+    "evidence": "Compared the declared type with what the game hands over: the address of the levels, whose first word is the description, so the destroy function frees both. That is now said above it. Second reader (rwd): compared it with CStreamVoice::Release, which clears the description's handle after the call and does not free it itself; the comment is right."
+  },
+  "src/renderware/audio/core/rwamul64.c": {
+    "sha256": "20af9d9c30cc6c09c2b1ab53e32625d72bd8b874d9d88339736dc2cb5d00d84f",
+    "evidence": "Calculated the function for 20,000 random pairs: right except where the product reaches 2^63, which its callers never do. Nothing to correct in the file. Second reader (rwd): read whole and followed the carry by hand, which gives the same limit; the pairs were not calculated again. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwaobject.c": {
+    "sha256": "04f0d16d816e64d7a4d2326bfe233094b092f956f037ea6c6554e6474e3b299d",
+    "evidence": "Followed creation, connections, the calls once a frame and destruction for sounds, voices and nodes. Corrected what destroying a parent leaves in its children; the flagged 1 is the number of the pins that are set. Second reader (rwd): compared the comment on the children with 0x1F5F30: they leave the list, but their own links and parent pointers are not cleared. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwaphyslistener.c": {
+    "sha256": "f011d8760096d1a59aa734dbd3752e783637f3ea131e13af7c0c505f5e6c2608",
+    "evidence": "Followed the calculation of distance, angle and side for each sound, and who reads the results. Corrected the rolloff and what marks a change; the flagged cases are numbers of speakers. Second reader (rwd): worked out the angle and the side for a sound on each side and compared them with VoicePan and with the mirrored x axis for DirectSound; they agree. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwasoundmgr.c": {
+    "sha256": "a84de302753de5964e2625cf5bdf32960f0978755323a6ccc872188996065766",
+    "evidence": "Followed the manager's frame: time of sounds without a voice, audibility, sorting, who loses and who gets one of the 24 voices. Corrected the comments on the time and on the giving of voices. Second reader (rwd): checked both in the disassembly. 0x1FC130 gives audibility 0 for volume 0 and leaves the volume out for any other sound without a position; 0x1FBDF0 cuts the milliseconds to a whole number and keeps no rest. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwavolume.c": {
+    "sha256": "0d5dcd4be35820521ab2443f3bcf9d8bc4eb53a6373261482ffc5d3aa8330c9e",
+    "evidence": "Compared with its callers in the voice, which turn a volume into the hundredths of a decibel that DirectSound takes. Nothing to correct. Second reader (rwd): read whole, against its uses in VoiceEndFrame and DeviceConstruct (headroom); nothing to correct."
+  },
+  "src/renderware/audio/core/rwawave.c": {
+    "sha256": "f0fa1e2882715a4d9ad0c5424b1b314de243e51716cdc919915545f54e106eea",
+    "evidence": "Followed creation and destruction of a wave through the wave class of the Xbox and its heap. Nothing to correct in the file; its header is corrected. Second reader (rwd): followed the flag for positional waves to its readers in the sound manager and the voice, and flag 0x80 from CVoice::SetMixLevels to VoiceEncodeLevels; nothing to correct here."
+  },
+  "src/renderware/audio/core/rwawavedict.c": {
+    "sha256": "6fa579f4f98d20a582f301a2cb325019fca4796cef63f5b5b5cc931c4b724c6b",
+    "evidence": "Followed a dictionary from the game's BankRead to the search for a wave by the sounds. Nothing to correct. Second reader (rwd): read whole, against the structure in rwawave.h and the reader in rwawavedictread.c; nothing to correct."
+  },
+  "src/renderware/audio/core/rwawavedictread.c": {
+    "sha256": "90ea7e86efd5733c40107f85aaee6af1ccc65ce19fbec3676b3ec3de12a8d0d9",
+    "evidence": "Followed the reading in steps from RwaWaveDictReadBegin and Poll in BankRead to the blocks of the Xbox wave class. Nothing to correct; the flagged cases are the reading modes and need constants. Second reader (rwd): followed a failed read in the disassembly: every step (0x1F6CA0, 0x1F70C0) goes on only while the file's state is 1, so the reader stays where it is. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwawaveformat.c": {
+    "sha256": "3782dddacda92273166026d09a3015aa0044f4077f8d0e7c3d4e9456f3ec95bc",
+    "evidence": "Compared block sizes and samples in a block with what the voice, the wave queue and the stream header do with them, for PCM and the Xbox's ADPCM. Nothing to correct. Second reader (rwd): compared the block sizes with those written in rwavoice.c (36 bytes, 64 samples) and rwastreamparse.c; they agree. Nothing to correct."
+  },
+  "src/renderware/audio/stream/rwanode.c": {
+    "sha256": "43aceaba1cdfa03f9db8154d0adf3789f4149a0f1fb7eba73bb7f83d6f2b045b",
+    "evidence": "Followed request and state of a node through all node classes and the engine. Added why setting the request puts the node back into its parent's list. Second reader (rwd): read whole, against the stream source, which takes itself out of its parent's list when it is made, and the engine's callback; nothing to correct."
+  },
+  "src/renderware/audio/stream/rwastreamcommand.c": {
+    "sha256": "afa496699b8f1125d4c9e43b021395e012d792cba53822a52f68e5a8194d84ce",
+    "evidence": "Followed each command from the game's CStreamVoice through the stream object to the engine that takes it. Added that volumes set while a file opens are lost and that opening takes back a waiting jump. Second reader (rwd): confirmed the loss in the disassembly (0x201E90, called from 0x201BDE), and that the game cannot run into it: its only caller, 0x1CBA60, sets volumes in the states 5 and 6. Nothing to correct."
+  },
+  "src/renderware/audio/stream/rwastreameng.c": {
+    "sha256": "56b1ac6b0d63f8e6e7cb7398ad740cc20671d90e0329858f70ccdd7faa64ec40",
+    "evidence": "Followed opening, building of the graph, commands and closing, and every writer of pending and of the graph's flags. Added what stays when a source cannot be made and that a file in error is not closed either; the flagged 2 and 3 are explained above the function. Second reader (rwd): read whole and tested the comments on pending, the two answers of EngineSetRates, the choice of the voice class and EngineVoiceEnded against the code; all are right."
+  },
+  "src/renderware/audio/stream/rwastreamfanout.c": {
+    "sha256": "33d417123dd4f5519cd19df1651520a50881bcb5fb6c1709e41e95b1a48f96e1",
+    "evidence": "Followed one buffer of the source to the outputs and back, with the mask of parts not yet released. Nothing to correct; the game's streams have two substreams at most. Second reader (rwd): read whole, against the engine, which connects it with the substream's number as the output; nothing to correct. The number of substreams in the game's files was not looked at again."
+  },
+  "src/renderware/audio/stream/rwastreamhdr.c": {
+    "sha256": "763bf23e1e35adfa62cc47fc101806b24bf09ce3b39859dd6241c26455173a03",
+    "evidence": "Followed the header's memory from the default parameters to the stream source that frees it. The head's claims, two streams at a time and a size that is not looked at, are right. Second reader (rwd): read whole, against RwaFileStreamOpen and FileStreamClose, which take and give back the memory; nothing to correct."
+  },
+  "src/renderware/audio/stream/rwastreaminit.c": {
+    "sha256": "66508cf4a9dbf7a95902839cc5919c1e61df28e2cb22692879e6018db82af1ce",
+    "evidence": "Compared the values set with their readers in the parser and the stream source. Added which members stay as they are. Second reader (rwd): read whole, against the structures in rwastream.h and the parser; nothing to correct."
+  },
+  "src/renderware/audio/stream/rwawavequeue.c": {
+    "sha256": "e508d067ff80896922788f11d2bf4225ab06e0a8678c2e3cd74a8432f73e01c4",
+    "evidence": "Followed a buffer from the wave source to the voices and back, with silence, the start of several voices together and the last buffer. Nothing to correct in the file; the members are explained in rwawavesource.h. Second reader (rwd): read whole; followed the last buffer from StreamSourceGetBuffer to _rwaWaveQueueFill and the making of the voices (not positional, no software panning). Nothing to correct."
+  },
+  "src/renderware/audio/stream/rwawavesource.c": {
+    "sha256": "9438d617c1c8b1d2c181a31b356dc824f968b93e1eb73e886b90fbec11589f54",
+    "evidence": "Followed its states frame by frame (filling, paused, playing, starved, ending) from the engine's commands to the wave queue. Nothing to correct in the file; its header is corrected. Second reader (rwd): read whole, compared the states with how the engine puts them together (EngineGetVoiceState) and the default `positional` = FALSE with the voices made from it; nothing to correct."
+  },
+  "src/renderware/audio/xbox/rwadevicevoices.c": {
+    "sha256": "70475857c09c63b673cce3615490cfc9ff8645298c4ff058902cb8829e719001",
+    "evidence": "Followed the device's lists of voices from the sound manager and the stream's wave source to DeviceEndFrame. Nothing to correct. Second reader (rwd): read whole, against RwaSoundManagerSetVoices, which hands the list over, and _rwaSoundManagerUpdate, which asks for a free voice; nothing to correct."
+  },
+  "src/renderware/audio/xbox/rwasoundheap.c": {
+    "sha256": "2c32e4267bd485d299a33d8e98e449dbe8fb3f6922201dfb9fbf5a9d6f1cb9f8",
+    "evidence": "Followed allocation and freeing of units for a wave's data and compared the size of the bits with the memory the game gives. Nothing to correct. Second reader (rwd): read whole and calculated the size for the game's 0x7FC000 bytes; the rounding up gives four units more than fit (listed in the report as a possible mistake of the original). Nothing to correct in the comments."
+  },
+  "src/renderware/audio/xbox/rwaxboxwave.c": {
+    "sha256": "665558fc457bd38d289eb116104eb4b3f5de94d846645dcb03b126cbaf58317b",
+    "evidence": "Followed a wave's data from the file into the heap. Calculated the heap: its bits have room for four times as many units as fit. Second reader (rwd): the first review's claim that a failed read goes unnoticed was wrong for the game. CDvdFile::DoRead leaves the file in FILESTATE_ERROR, and the dictionary's reader goes on only in state 1 (0x1F70FB). Corrected the comment above XboxWaveReadBlock."
   },
   "src/renderware/driver/xbox/xbcache.c": {
     "sha256": "e058fb400ab57f1115763006c64788770ae8c44ce6a15ff66942928e35986225",

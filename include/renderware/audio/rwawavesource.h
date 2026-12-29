@@ -34,15 +34,16 @@ typedef struct RwaWaveSource {
     RwaWaveSourceBuffer *buffers;       /* +0x40 */
     RwUInt32             numCopied;     /* +0x44, voices that have their part of input */
     RwUInt32             numChannels;   /* +0x48 */
-    RwUInt32             bufferSamples; /* +0x4C */
-    RwUInt32             ringSamples;   /* +0x50, of all buffers */
+    RwUInt32             bufferSamples; /* +0x4C, of one buffer, the voices added up */
+    RwUInt32             ringSamples;   /* +0x50, of all buffers, in one voice */
     RwUInt32             playPosition;  /* +0x54, while the voices do not play */
     RwUInt32             nextBuffer;    /* +0x58, the next one to fill */
     RwUInt32             inputBuffer;   /* +0x5C, the one that input goes to */
-    RwUInt32             samplesFilled; /* +0x60 */
+    RwUInt32             samplesFilled; /* +0x60, all since the start; only asked whether it is 0 */
     RwaBufferPosition    position;      /* +0x64, the last answer to "get position" */
     RwUInt32             numUsed;       /* +0x74, buffers taken since the start */
-    RwaBufferDesc        silence;       /* +0x78, played when the node in front has nothing */
+    RwaBufferDesc        silence;       /* +0x78, played when the node in front has nothing: 0x10000 bytes of 0 for all sources
+                                           together (RwaOpen), and nobody checks that a buffer is no longer */
     RwUInt32             flags;         /* +0x8C, rwaWAVESOURCEFLAG* */
     RwUInt32             lastBuffer;    /* +0x90, valid with rwaWAVESOURCEFLAGLASTSEEN */
     RwUInt32             silentBuffer;  /* +0x94, the one before the silence */
@@ -64,9 +65,9 @@ typedef struct RwaWaveSource {
 #define rwaWAVESOURCEFLAGLASTSEEN     0x01  /* the stream's last buffer has come: lastBuffer */
 #define rwaWAVESOURCEFLAGCOPYING      0x02  /* input is still needed: a voice copies from it */
 #define rwaWAVESOURCEFLAGSILENT       0x04  /* what the voices got last was silence */
-#define rwaWAVESOURCEFLAGRESTART      0x08
+#define rwaWAVESOURCEFLAGRESTART      0x08  /* it was stopped: the next "play" sets the voices to playPosition, even if one still plays */
 #define rwaWAVESOURCEFLAGNOTINSYNC    0x10  /* takes nothing until the group has caught up */
-#define rwaWAVESOURCEFLAGCANBESILENT  0x20
+#define rwaWAVESOURCEFLAGCANBESILENT  0x20  /* silence is set up; only the destructor asks for it */
 #define rwaWAVESOURCEFLAGSILENCEDONE  0x40  /* the buffer behind the last one is silent */
 
 typedef struct RwaWaveSourceParams {
@@ -75,7 +76,7 @@ typedef struct RwaWaveSourceParams {
     RwaNodeAllocator *allocator;        /* +0x20 */
     RwaNodeCallBack   voiceEnded;       /* +0x24, W the engine (0x2014A0); nothing in rwawavesource.c reads it */
     RwLinkList       *group;            /* +0x2C, must be given */
-    RwBool            waveFlag40;       /* +0x30, becomes flag 0x40 of the waves */
+    RwBool            waveFlag40;       /* +0x30, becomes flag 0x40 of the waves, which nobody reads */
     RwBool            positional;       /* +0x34 */
 } RwaWaveSourceParams;                  /* 0x38 */
 

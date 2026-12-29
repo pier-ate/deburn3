@@ -275,7 +275,7 @@ void RwaObjectDestroy(RwaObject *object, void *callBack, void *data)
         rwLinkListRemoveLLLink(&object->sibling);
         rwLLLinkInitialize(&object->sibling);
     }
-    /* the children stay, without a parent */
+    /* The children stay, and leave the list. But their own links and parent pointers still lead to the old places. */
     cur = rwLinkListGetFirstLLLink(&object->children);
     while (cur != rwLinkListGetTerminator(&object->children)) {
         next = rwLLLinkGetNext(cur);

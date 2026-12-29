@@ -80,6 +80,8 @@ RwBool _rwaPhysListenerClassClose(void)
     return RwaClassDestroy(&physListenerClass);
 }
 
+/* At the origin, looking along z. dirty: 0x7B is every bit but rwaLISTENERDIRTYAT; rwaLISTENERDIRTYUP alone already sends the whole
+   orientation. */
 // FUNCTION: 0x001F7AF0
 static RwaObject *PhysListenerConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -115,8 +117,10 @@ float acosf(float x);
 #define HEARTINY         0.00001f
 #define HEARTWOPI        6.28318548f
 
-/* what the listener hears of a sound at that place: Doppler factor, volume by distance, direction. For the direction the height of the sound
-   does not count: the y of `at` stands in for it. speakers is the device's rwaSPEAKERS*; 2 (mono) and 3 (headphones) change heard->right. */
+/* What the listener hears of a sound at that place: Doppler factor, volume by distance, direction. Between the two distances the volume falls
+   from 1 to 0, with d = distance - minDistance as (range - d) / (range + d * rolloffFactor): along a straight line with a factor of 0, the
+   more steeply at first the larger the factor. For the direction the height of the sound does not count: the y of `at` stands in for it.
+   speakers is the device's rwaSPEAKERS*; 2 (mono) and 3 (headphones) change heard->right. */
 // FUNCTION: 0x001F7BC0
 void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 speakers, RwUInt32 what)
 {
@@ -306,6 +310,7 @@ static void *PhysListenerGetRight(RwaObject *object, RwInt32 index, void *value)
     return object;
 }
 
+/* the bits of the three factors in dirty: 0x10 rolloff, 0x20 Doppler, 0x40 distance */
 // FUNCTION: 0x001F81D0
 static void *PhysListenerSetDopplerFactor(RwaObject *object, RwInt32 index, void *value)
 {

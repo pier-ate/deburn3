@@ -281,6 +281,7 @@ static void *DeviceAttrGetI3DL2(RwaObject *object, RwInt32 index, void *value)
     return object;
 }
 
+/* what DirectSound has now, which need not be what the device was created with (device->speakers) */
 // FUNCTION: 0x0020A330
 static void *DeviceAttrGetSpeakers(RwaObject *object, RwInt32 index, void *value)
 {
@@ -401,7 +402,8 @@ static __inline void DeviceSetCoefficient(RwaDeviceData *device, DWORD effect, D
 #define IIRA2 0x2C
 
 /* allocates the memory for the waves, opens DirectSound, loads the DSP's effects, takes the caller's mix bin lists, and sets the listener, the
-   reverb and the effects that copy mix bins to their first values */
+   reverb and the effects that copy mix bins to their first values. Of the caller's own memory only the flag is kept, not the address. The
+   speakers are noted for the voices; DirectSound is not told about them. */
 // FUNCTION: 0x0020A540
 static RwaObject *DeviceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {

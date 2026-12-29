@@ -16,8 +16,9 @@
 
 /* ---- references (core/rwaobjectref.c) ---------------------------------------------------------------------------------------------- */
 
-/* An object as seen through one interface. The object counts its references behind its private data (rwaOBJECTFLAGUSERWORD) and goes with
-   the last one. The sound manager's voices are such references. */
+/* An object as seen through one interface. The object counts its references in the word behind its private data, so it must have been created
+   with rwaOBJECTFLAGUSERWORD. It outlives them: that the last one destroys it is provided for, but rwaOBJECTREFFLAGKEEPOBJECT, which every
+   reference has, prevents it. The sound manager's voices are such references. */
 typedef struct RwaObjectRef {
     RwaObject         *object;          /* +0x00 */
     RwaImplementation *implementation;  /* +0x04, NULL if the class has no interface and none was asked for */
@@ -86,7 +87,7 @@ typedef struct RwaSoundSource {
     RwLLLink   link;                    /* +0x00 (0x28 of the sound), in _rwaActiveSounds or _rwaIdleSounds */
     RwV3d      position;                /* +0x08 (0x30) */
     RwV3d      velocity;                /* +0x14 (0x3C) */
-    RwV3d      listenerRelativePos;     /* +0x20 (0x48), the sound's position in the nearest listener's axes: SoundUpdateAudibility (0x1FC130)
+    RwV3d      listenerRelativePos;     /* +0x20 (0x48), the sound's position in the chosen listener's axes: SoundUpdateAudibility (0x1FC130)
                                            writes it for a positional wave. The offsets are those of RwaListener.up and .at, whose getters are
                                            shared: the linker folded them */
     RwV3d      listenerRelativeVel;     /* +0x2C (0x54), its velocity in the same axes */
@@ -94,8 +95,10 @@ typedef struct RwaSoundSource {
     RwaWave   *wave;                    /* +0x3C (0x64) */
     RwaMixLevels *mixLevels;            /* +0x40 (0x68), handed to the voice; never read by the sound */
     RwUInt32   playPosition;            /* +0x44 (0x6C), samples */
-    RwUInt32   startPosition;           /* +0x48 (0x70), where it goes on when it has lost its voice (flag 8); W 0 when it begins to play */
-    RwUInt32   time;                    /* +0x4C (0x74), _rwaSoundManagerTime of the last play or loss of the voice */
+    RwUInt32   startPosition;           /* +0x48 (0x70), where it is set back to when it stops, or loses its voice (rwaSOUNDFLAGHOLD);
+                                           always 0: W SoundConstruct, SoundPlay */
+    RwUInt32   time;                    /* +0x4C (0x74), up to when playPosition is right: _rwaSoundManagerTime of the start, of the loss of
+                                           the voice, and of every frame without one */
     RwReal     frequency;               /* +0x50 (0x78), 22050 by default, the wave's rate unless rwaSOUNDFLAGOWNRATE */
     RwReal     minDistance;             /* +0x54 (0x7C), 1 */
     RwReal     maxDistance;             /* +0x58 (0x80), 10000 */
@@ -113,7 +116,7 @@ typedef struct RwaSoundSource {
 #define rwaSOUNDFLAGPLAYING 0x02
 #define rwaSOUNDFLAGLOOPED  0x04
 #define rwaSOUNDFLAGHOLD    0x08        /* its position does not move on while it has no voice; it starts again at startPosition */
-#define rwaSOUNDFLAGSTOP    0x10        /* stops when it loses its voice */
+#define rwaSOUNDFLAGSTOP    0x10        /* stops when there is no voice for it, instead of going on unheard */
 #define rwaSOUNDFLAGPARAMS  0x18        /* from the creation parameters */
 #define rwaSOUNDFLAGOWNRATE 0x20        /* the next wave does not set the frequency; cleared every frame. Nothing in the game sets it */
 
@@ -152,7 +155,8 @@ typedef enum RwaSoundRequest {
     rwaSOUNDREQUESTUPDATE = 2           /* only a new audibility */
 } RwaSoundRequest;
 
-/* the time in milliseconds, counted since the manager was opened */
+/* A clock in milliseconds, for differences only: it begins at an arbitrary value (the first tick adds the processor's clock as it stands), and
+   is a little slow, since every frame's fraction of a millisecond is lost. */
 // GLOBAL: 0x0041B880
 extern RwUInt32 _rwaSoundManagerTime;
 
@@ -163,7 +167,8 @@ void   _rwaSoundManagerClose(void);
 /* moves the time on */
 // EXTERN: 0x001FBDF0
 void   _rwaSoundManagerTick(void);
-/* the device (it must have the device interface) and all voices the sounds may use */
+/* The device (it must have the device interface) and all voices the sounds may use, each with the 3D voice interface. The device must have its
+   listener already: it is asked for it here, and never again. */
 // EXTERN: 0x001FBE70
 RwBool RwaSoundManagerSetVoices(RwaObject *device, RwaObject **voices, RwUInt32 numVoices);
 /* a new sound; TRUE */
@@ -228,11 +233,11 @@ typedef enum RwaDeviceGetSlot {
     rwaDEVICEGETVOLUME = 0,             /* (RwReal) */
     rwaDEVICEGETLISTENER = 1,           /* (pointer) RwaPhysListener: RwaSoundManagerSetVoices hands it to the search for a listener */
     rwaDEVICEGETI3DL2LISTENER = 2,      /* (pointer) DSI3DL2LISTENER */
-    rwaDEVICEGETSPEAKERS = 3,           /* (RwInt32) speaker configuration, from DirectSound's caps */
+    rwaDEVICEGETSPEAKERS = 3,           /* (RwInt32) rwaSPEAKERS*, as DirectSound has it, not as the device was created with */
     rwaDEVICEGETFREEVOICE = 4           /* (pointer) RwaObjectRef: a voice that does not play */
 } RwaDeviceGetSlot;
 
-/* the value of rwaDEVICESETVOICES; also read by 24D5E0 */
+/* the value of rwaDEVICESETVOICES; W RwaSoundManagerSetVoices, R _rwaDeviceSetVoices (xbox/rwadevicevoices.c) */
 typedef struct RwaDeviceVoices {
     RwUInt32       numVoices;           /* +0x00 */
     RwaObjectRef **voices;              /* +0x04 */

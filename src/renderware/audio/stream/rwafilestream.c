@@ -8,7 +8,7 @@
  * stream source. The ring "requests" holds what is to be read or where to go in the file next; one request is served at a time.
  *
  * With a second ring the buffers are copied into it as soon as a segment does not end or begin with a whole buffer, so that no gap is
- * heard: FileStreamCopy puts the pieces of every channel behind each other.
+ * heard: FileStreamCopy goes on writing where the data of the last buffer ended. The channels still take turns, a piece of each.
  */
 #include <xtl.h>
 

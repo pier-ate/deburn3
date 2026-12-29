@@ -1221,7 +1221,8 @@ failed:
     return FALSE;
 }
 
-/* one step of opening a file */
+/* One step of opening a file. pending counts the stream source from the beginning, and only the node itself counts it down. If the source
+   cannot even be made (no class for the file, no memory), pending stays 1, and no later file is opened. */
 // FUNCTION: 0x00201B60
 static void EngineOpen(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaStreamCommand *command)
 {
@@ -1293,7 +1294,8 @@ RwaStreamEngine *_rwaStreamEngineInitialize(RwaStreamEngine *engine, RwaObject *
 }
 
 /* Opens a new file, a step in each call, and carries out the other commands as soon as it is ready. TRUE when the opening has just ended, well
-   or not. A file that is still being read is not closed: then nothing is done before the next call. */
+   or not. The old file is not closed while it is busy (state 2 of EFileState, cg1/hddfile.h) or in error (3): then nothing is done before
+   the next call. */
 // FUNCTION: 0x00201CA0
 RwBool _rwaStreamEngineDoCommand(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaStreamCommand *command)
 {
