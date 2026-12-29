@@ -1,5 +1,7 @@
-// Menu-flow state of the connection to Xbox Live and the lobby (CB3OnlineOpenConnectionState, g_menuFlow+0x610). +0x18 is the
-// sub-state; each has its own handler for the screens' results.
+// Menu-flow state of the connection to Xbox Live and the lobby (CB3OnlineOpenConnectionState, g_menuFlow+0x610), the first step
+// from the main menu into an online game. On the Xbox it is only a door: entering goes straight on to the sign-in, whose screens
+// (signin.cpp) make the connection. No screen is opened here, so no result comes back and none of the handlers below runs.
+// Nor does anything set CXNetLink::m_errorKind, the number of the error they show, to anything but 0.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -102,8 +104,7 @@ void ConnectEventPromptResult(int result)
 }
 
 // FUNCTION: 0x0006ee00 ?OnMessage@CB3OnlineOpenConnectionState@@
-// Entering goes straight on to the sign-in (g_menuFlow+0x630); a screen's result (in `a`) goes to the handler of the
-// sub-state.
+// Entering goes straight on to the sign-in (g_menuFlow+0x630). A screen's result (in `a`) would go to the handler of m_mode.
 void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {

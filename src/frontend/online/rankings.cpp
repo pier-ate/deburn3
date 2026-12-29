@@ -359,7 +359,8 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
 }
 
 // FUNCTION: 0x000b2350 ?ShowResultPrompt@CB3OnlineRecordsDisplayMenuPage@@
-// Shows one of two failure texts as a prompt (0: the request failed, else: no entries) and waits for "back".
+// Shows one of two failure texts as a prompt with OK (0: the request failed, else: no entries); PollBack waits for the answer.
+// Every call passes 0.
 // FeSetPrompt must be called in each arm.
 void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int noEntries)
 {

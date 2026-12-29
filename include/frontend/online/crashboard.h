@@ -64,15 +64,15 @@ public:
     void Refresh();                     // 0x97520 (this EAX): lays the sorted table out
     // Shared by the results screens (src/frontend/screens/boardinput.cpp).
     bool Open(unsigned flags);          // 0x89FE0 (this EAX, flags on the stack, ret 4): becomes the current screen
-    void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the widget mask
+    void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the button prompts, HINT_
     void UpdateInput(const struct CPad *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
     void UpdateWaitOthers(const struct CPad *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
     // Shared with the sibling screens (0x8A2B0; `this` is unused, ret 4): copies the row to the first free place of g_onlineBoard.
     void StoreRow(const SOnlineBoardRow *newRow);
-    void PollLeaveEarlyPrompt();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
-    void PollCountdown();               // 0x8AB50 (this EAX): "leaving in ... seconds"; answer 1 cancels it
+    void PollLeaveEarlyPrompt();            // 0x8AA40 (this EAX): "not all have finished", YES starts the 20 s countdown prompt
+    void PollCountdown();               // 0x8AB50 (this EAX): "leaving in ... seconds"; CANCEL stops it
     void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): leaves by itself 115 s after all have finished
-    void PollQuitPrompt();                 // 0x8A940 (this EAX): "quit?" (answer 5 shows the board again, 4 leaves)
+    void PollQuitPrompt();                 // 0x8A940 (this EAX): "quit?" (NO shows the board again, YES leaves)
     const unsigned short *m_shownHelp; // +0x40 the help text that is up (CB3StageLogic::GetResultsPageString)
     char m_pad44[0x48 - 0x44];
     bool m_showTotal;                         // +0x48 with two players: a last row with the sum of their scores

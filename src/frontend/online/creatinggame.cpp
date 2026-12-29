@@ -1,5 +1,5 @@
-// The "creating game" screen (CB3OnlineGameCreatePage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and
-// tells the friends which game the player is in.
+// The "creating game" screen (CB3OnlineGameCreatePage, g_screenMgr+0x4CEC): asks the lobby to make the game, waits until
+// the player is in it and tells the friends which game that is.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -125,7 +125,8 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_netSession.ResetNATStatusData();
     g_netSession.ClearAllPlayers();
 
-    // The game's flags: 4 (not known) and the video format of this console.
+    // The game's flags: the video format of this console, and 4: the lists of games leave out a game whose low three bits are
+    // not 4 (OnlineListGameCb in joingame.cpp). Probably the version or the console.
     SLobbyCreateParams *p = params;
     if (g_graphicsManager.m_pal50) {
         *(char *)&p->m_params[3] = 0;
@@ -183,8 +184,9 @@ static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
 }
 
 // FUNCTION: 0x000991f0 ?Update@CB3OnlineGameCreatePage@@
-// Waits until the lobby has made the game, then joins it; waits until we are in it and leaves; or waits for the
-// answer to the error prompt.
+// Waits until the lobby has made the game, then sends it the player's car; waits until the list of players is complete and has
+// this player in it (FindFreeSlot: the entry without a CNetPlayer is ours), tells the friends and leaves the screen. Or waits for
+// the answer to the error prompt.
 void CB3OnlineGameCreatePage::Update()
 {
     if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
@@ -203,7 +205,8 @@ void CB3OnlineGameCreatePage::Update()
             ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE: {
-            // Joins the game just made (the original always sends this password).
+            // The maker of a game is in it already. With a number below 0 Join only sends the lobby this player's car
+            // for that game; it never reads the password (nor the name, which is not set).
             SLobbyRequest request;
             request.gameId = -1;
             request.carIdLow = g_onlineCarId;

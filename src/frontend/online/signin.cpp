@@ -164,7 +164,8 @@ bool CB3OnlineSignInPage::Activate()
 }
 
 // FUNCTION: 0x000b31d0 ?Update@CB3OnlineSignInPage@@UAEXXZ
-// The screen's update, by state. The wait for the sign-in is given up after 720 updates.
+// The screen's update, by state. The wait for the sign-in is given up after 720 updates (12 seconds). Only Activate sets the
+// count back, so a second try, after a wrong pass code for example, has what the first one left.
 void CB3OnlineSignInPage::Update()
 {
     if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)

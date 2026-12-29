@@ -204,7 +204,7 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 
 // FUNCTION: 0x000ae320 ?Update@CB3OnlinePlayerStatsPage@@UAEXXZ
 // The screen's update, by its state: waits for the player's 16 values from the server (or fails to the prompt), waits
-// for the prompt to be answered, handles the menu beside the summary (whole list / leave for the next screen) or
+// for the prompt to be answered, handles the menu beside the summary (whole list / leave) or
 // browses the whole list (back / up / down).
 void CB3OnlinePlayerStatsPage::Update()
 {

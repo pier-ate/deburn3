@@ -92,7 +92,7 @@ public:
     UTF16  *m_summaryTexts[6];                   // +0x5C the values of the summary
     char    m_pad74[0x80 - 0x74];
     CListCell m_cells[12];              // +0x80 two cells per row
-    UTF16  *m_workText;                 // +0x440 room for a text that is cut to its column
+    UTF16  *m_workText;                 // +0x440 room for a text that is cut to its column; nothing sets it, so no text is cut
     char    m_pad444[0x450 - 0x444];
     CTitleCell m_title;                 // +0x450
     CTitleMark m_titleMark;             // +0x480

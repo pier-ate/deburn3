@@ -1,5 +1,5 @@
-// The online records' first screen (CB3OnlineSelectTrackPage): picks what to show the records of, a track of one of the
-// three regions or a crash event.
+// The choice behind the last entry of the online records' menu (CB3OnlineSelectTrackPage): what to show the records of, a track of
+// one of the three regions or a crash event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

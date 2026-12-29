@@ -61,7 +61,7 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
             } else {
                 LAUNCH_DATA data;
                 memset(&data, 0, sizeof(data));
-                *(DWORD *)&data = 6;
+                *(DWORD *)&data = XLD_LAUNCH_DASHBOARD_NETWORK_CONFIGURATION;
                 XLaunchNewImageA(NULL, &data);
             }
             break;
@@ -70,12 +70,13 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER: {
-        *((bool *)this + 0x18) = false;
-        bool hasCode = reinterpret_cast<char *>(&g_netSession)[0x984B] != 0;
+        *((bool *)this + 0x18) = false;     // the state's only byte of its own; nothing reads it
+        // With the cable out the lobby's error code says nothing: the message for "no connection".
+        bool cablePlugged = g_netSession.m_lobby.m_cablePlugged;
         g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         int prompt, text;
-        if (hasCode) {
+        if (cablePlugged) {
             int code = g_netSession.m_lobby.m_lastError;
             if (LobbyResultIs(code, -2)) {
                 prompt = MSGBOX_OK;

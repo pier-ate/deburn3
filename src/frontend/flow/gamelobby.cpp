@@ -1,5 +1,5 @@
 // The menu flow's state for an online game's lobby (CB3OnlineLobbyState, fields in CLobbyFlowState): the lobby page, the car
-// choice, the game options and the players' cards, and the start of the race.
+// choice, the game options, the statistics of a player or a report on him, and the start of the race.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -50,8 +50,6 @@
 
 static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&g_screenMgr.m_onlineLobby; }
 
-template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
-
 #define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 
 // The part of g_eventRequest at 0x463B0C-0x463BCF that says who drives what: the player count, then one car id
@@ -62,7 +60,7 @@ struct SLobbyRaceBlock
     int m_numPlayers;                   // +0x00 0x463B0C
     int m_pad04[24];                       // +0x04
     int m_ids[8][2];                    // +0x64 0x463B70 a CgsID per player
-    int m_raceArgs[8];                  // +0xA4 0x463BB0
+    int m_raceArgs[8];                  // +0xA4 0x463BB0 the colour of each player's car
 };
 #define g_lobbyRace (*(SLobbyRaceBlock *)&g_numEventPlayers)
 
@@ -174,7 +172,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_ENTER:
         {
-            FieldAt<int>(&g_sfx, 0x70) = g_netSession.m_numPlayers;
+            g_sfx.m_lastPlayers = g_netSession.m_numPlayers;
             if (!g_inLobbyGame) {
                 // 0x463B70 / 74, must go through g_lobbyRace here and below
                 g_lobbyRace.m_ids[0][0] = 0;
@@ -325,7 +323,7 @@ void CLobbyFlowState::HandleResult(int result)
                 g_lobbyRace.m_ids[0][0] = g_netSession.m_localPlayer.vehicleIdLow;
                 g_lobbyRace.m_ids[0][1] = g_netSession.m_localPlayer.vehicleIdHigh;
                 if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)
-                    g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;
+                    g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;   // the colours of the two teams
                 else
                     g_lobbyRace.m_raceArgs[0] = g_netSession.m_localPlayer.carColour;
             } else {
@@ -490,7 +488,7 @@ show:
 }
 
 // FUNCTION: 0x0006e060
-// A player's card or statistics screen has ended: reads the game's info and parameters, then opens the lobby screen.
+// The report on a player or his statistics have ended: reads the game's info and parameters, then opens the lobby screen.
 void CLobbyFlowState::PlayerCardResult(int result)
 {
     CONV_STACK_THIS();

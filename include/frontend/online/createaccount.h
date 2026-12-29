@@ -1,6 +1,6 @@
 // The two pages on which a new EA account is made (0x8DC60-0x90FC0). The first, CB3CreateAccount1MenuPage (accountform.cpp), asks for
 // name, password and e-mail address; the second, CB3CreateAccount2MenuPage (accountdetails.cpp), for date of birth, gender, country, language and
-// the consent to the terms.
+// the consent to the terms. The Xbox game never opens either: "create new account" leaves for the Dashboard (flow/newaccount.cpp).
 #ifndef FRONTEND_ONLINE_CREATEACCOUNT_H
 #define FRONTEND_ONLINE_CREATEACCOUNT_H
 

@@ -87,12 +87,12 @@ extern int g_language;                          // 0x0045B9BC
 // The request to join a game, for CLobbyClient::Join (0x1BAD70; `this` in ECX, the request on the stack).
 struct SLobbyRequest                    // 0x28 bytes
 {
-    int         gameId;                   // +0x00 -1: a new game (otherwise an existing slot)
-    const char *name;                   // +0x04 (the slot >= 0 form only)
-    const char *password;               // +0x08 the game's password
+    int         gameId;                 // +0x00 the game; -1: the one this player has made and is in, only the car is sent
+    const char *name;                   // +0x04 the game's name and
+    const char *password;               // +0x08 its password; neither is read with gameId -1
     int         carIdLow;                      // +0x0C the first two of the player's three numbers in the game: the id of his car,
     int         carIdHigh;                      // +0x10 low and high half
-    int         c;                      // +0x14 always 0
+    int         c;                      // +0x14 the third number (PARAM_ flags, the car's colour in the top byte); always 0 here
     void      (*playersCallback)(void *user); // +0x18
     void       *userA;                  // +0x1C
     void      (*eventCallback)(void *user); // +0x20

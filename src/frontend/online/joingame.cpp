@@ -839,7 +839,9 @@ void CB3OnlineJoinGamePage::Update()
         }
         return;
     }
-    case STATE_JOINING: {               // done = the player is in the game, once the list of its players is complete
+    // Done = the player is in the game, once the list of its players is complete and has him in it (FindFreeSlot: the entry
+    // without a CNetPlayer is this console's).
+    case STATE_JOINING: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
@@ -1230,8 +1232,8 @@ void CB3OnlineJoinGamePage::SetRowCount(int cur, int row, int max)
 
 
 // FUNCTION: 0x0009e880 ?JoinWithPassword@CB3OnlineJoinGamePage@@
-// Confirms the typed password (STATE_PASSWORD; an empty one does nothing): joins the selected game, then swaps the keyboard for "JOINING GAME ..", a text with
-// a panel behind it.
+// Confirms the typed password (STATE_PASSWORD; an empty one does nothing): joins the selected game, then swaps the keyboard for
+// "JOINING GAME ..", a text with a panel behind it.
 void CB3OnlineJoinGamePage::JoinWithPassword()
 {
     if (m_state == STATE_PASSWORD) {

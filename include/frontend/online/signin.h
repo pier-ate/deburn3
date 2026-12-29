@@ -30,7 +30,7 @@ public:
     {
         STATE_CONNECTING,               // 0 the network starts
         STATE_ACCOUNTS,                 // 1 the list of accounts
-        STATE_SIGNING_IN,               // 2 waits, at most 12 seconds
+        STATE_SIGNING_IN,               // 2 waits, at most 12 seconds for all tries together
         STATE_PASS_CODE,                // 3
         STATE_PROMPT,                   // 4 a message that goes back to the list; nothing sets it
         STATE_ERROR,                    // 5 an EMessage is shown
@@ -87,7 +87,7 @@ public:
     int  m_exitAction;                  // +0x380 an EExit
     char m_passcode[8];                 // +0x384 the four inputs typed, as OnlineReadPadChar counts them
     int  m_passcodeLength;                         // +0x38C how many of them
-    int  m_waitFrames;                         // +0x390 updates since the screen began to wait for the sign-in
+    int  m_waitFrames;                         // +0x390 updates spent in STATE_SIGNING_IN since the screen opened
 };
 typedef char CheckSize_COnlineScreen3ABE34[sizeof(CB3OnlineSignInPage) == 0x394 ? 1 : -1];
 

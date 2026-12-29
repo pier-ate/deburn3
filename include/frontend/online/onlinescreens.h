@@ -108,7 +108,7 @@ typedef char CheckSize_COnlineScreen3ABDFC[sizeof(CB3OnlineMenuPage) == 0x3C ? 1
 // g_screenMgr+0x4CEC: "creating game", the wait until the server has made the player's game (creatinggame.cpp).
 enum
 {
-    GAMECREATE_STATE_WAIT_LOBBY = 0,      // waiting until the game is made, then join it with its password
+    GAMECREATE_STATE_WAIT_LOBBY = 0,      // waiting until the game is made, then send it the player's car
     GAMECREATE_STATE_WAIT_LOGIN = 1,      // waiting until this console is in the game, then tell the friends; no signing in
     GAMECREATE_STATE_ERROR = 2            // error prompt is showing
 };

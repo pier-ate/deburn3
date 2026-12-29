@@ -24,6 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
+#include "core/loadsteps.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/signin.h"
@@ -97,13 +98,14 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
 }
 
 // FUNCTION: 0x0006e1b0
-// The sign-in screen: connect (or make an account first when there is no name), or back.
+// The sign-in screen: connect with the chosen account, or back. The test is of the entry chosen in its list (m_list.pos): entry 0
+// "create new account" would lead to the game's own form. It never does: that entry leaves for the Dashboard and ends with "back".
 void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
 {
     CONV_STACK(state);
     switch (result) {
     case CFrontEndShared::RESULT_DONE:
-        if (*reinterpret_cast<const unsigned short *>(reinterpret_cast<const char *>(&g_screenMgr.m_onlineSignIn) + 0x2CC)) {
+        if (SignInScreen()->m_list.pos) {
             state->m_sub = CB3OnlineLoginToLobbyState::SUB_CONNECTING;
             ServerScreen()->Activate();
             return;
@@ -287,8 +289,9 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
             g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
             return;
         } else {
-            char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // 0x57BC68; ONLY-MATCHING: volatile
-            if (g_netSession.m_state0 == 0x17 && srv) {
+            // The link and the session are up already: only the log-in to the lobby is left. ONLY-MATCHING: volatile
+            char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // 0x57BC68 m_link.m_connected
+            if (g_netSession.m_state0 == LOADSTEP_READY && srv) {
                 s->m_sub = SUB_CONNECTING;
                 ServerScreen()->Activate2();
                 return;

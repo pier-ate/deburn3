@@ -1,6 +1,8 @@
 // Menu-flow state of making an EA account (CB3OnlineCreateAccountState, g_menuFlow+0x830): the account form (0x564284), the details with
 // the date of birth (0x564350) and the entry of the name (0x564438). The account record they edit is at +0x18 of the
 // state (g_menuFlow+0x848).
+// On the Xbox this state is never entered: "create new account" leaves for the Dashboard (online/signin.cpp). It is also not
+// complete: SCREEN_MESSAGE opens no screen, so nothing would send the result that ends it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

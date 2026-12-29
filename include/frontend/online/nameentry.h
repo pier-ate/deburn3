@@ -1,5 +1,6 @@
 // CB3OnlineDupNameMenuPage (in g_screenMgr; src/frontend/online/nameentry.cpp, 0x90FC0-0x92160): asks for another player
-// name when an EA account is made or a persona chosen. The list shows five names and an entry that opens the keyboard.
+// name when an EA account is made or a persona chosen. The list shows five names and an entry that opens the keyboard. Only the making
+// of an account opens it (flow/newaccount.cpp), and that the Xbox game never starts.
 #ifndef FRONTEND_ONLINE_NAMEENTRY_H
 #define FRONTEND_ONLINE_NAMEENTRY_H
 

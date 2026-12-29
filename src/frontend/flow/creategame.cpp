@@ -76,7 +76,8 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
         case CFrontEndShared::RESULT_DONE_2:
             switch (m_mode) {
             case MODE_WAITING:
-                // The lobby has made the game: into its own lobby.
+                // The lobby has made the game: into its own lobby. The title key is 32 bytes of the maker's record with
+                // the lobby, from SLobbyUser::m_machineAddress (+0x198) on; nothing reads its bytes.
                 g_netSession.SetGameID(g_netSession.m_lobby.m_gameId);
                 g_netSession.ClearBufferedMessages();
                 {

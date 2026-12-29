@@ -73,7 +73,7 @@ static __forceinline void FillBody(COption *row, const unsigned short *label, co
     row->shortened = 0;
 }
 
-// Text ids and option codes of the date-of-birth screen's lists (.rdata 0x392C60-0x392D5C).
+// The choices of the form's rows, as text ids and as the codes sent to the server (.rdata 0x392C60-0x392D5C).
 // The countries' names, in the order of s_countryCodes.
 static const int s_countryIds[11]= { 0x3e2, 0x3e3, 0x3e4, 0x3e5, 0x3e6, 0x3e7, 0x3e8, 0x3e9, 0x3ea, 0x3eb, 0x3ec };
 static const char s_countryCodes[11][3] = { "us", "uk", "nl", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
@@ -84,7 +84,7 @@ static const int s_languageIds[10] = {
 static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
 static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 by month - 1
 static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
-static const int s_genderTexts[2] = { TEXT_MALE, TEXT_FEMALE };        // not days: "Male", "Female"
+static const int s_genderTexts[2] = { TEXT_MALE, TEXT_FEMALE };        // the row's value is 0 for a man
 
 void StartEaTosDownload();
 
