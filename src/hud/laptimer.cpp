@@ -83,7 +83,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
     uv[0] = texScale / size.x * size.y;
     CVec2 origin(30.0f, 14.0f);
     CVec2 piv(1.0f, 0.5f);
-    bar->Place(origin, piv, size, g_hudManager.barColour, DrawSplitBar);
+    bar->Place(origin, piv, size, g_hudManager.white, DrawSplitBar);
     return true;
 }
 
@@ -127,8 +127,8 @@ void CB3HUDLapTimer::Refresh()
     m_shownLaps = m_progress->numLaps;
     m_totalText[1] = (wchar_t)(m_shownLaps + '0');
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, textFlags, FLT_MAX);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
+        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krSubtitleRowHeight, krHudScaleA, m_totalText, textFlags, FLT_MAX);
     }
 
     float height;
@@ -145,8 +145,8 @@ void CB3HUDLapTimer::Refresh()
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, height, krHudScaleB, m_currentText, textFlags, FLT_MAX);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
+        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &pivot, &g_hudManager.yellow, &colour, height, krHudScaleB, m_currentText, textFlags, FLT_MAX);
     }
 
     float s = m_pulse * 2.5f;

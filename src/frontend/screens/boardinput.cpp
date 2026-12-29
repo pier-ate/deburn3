@@ -283,7 +283,7 @@ void CB3OnlineCrashResultsPage::PollLeaveEarlyPrompt()
         int number = (int)m_countdown + 1;
         FormatInt(&number, m_countdownText, g_textBank->strings[TEXT_LEAVING_IN_SECONDS]);
         g_widgetMgr.m_messageBox.SetPrompt(MSGBOX_CANCEL, m_countdownText, ANSWER_CANCEL, true);
-        MarkPlayersPending();
+        SendLeaveCountdown();
     }
 }
 void BoardLeave();
@@ -296,7 +296,7 @@ void CB3OnlineCrashResultsPage::PollCountdown()
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == ANSWER_CANCEL) {
         ShowBoardAgain(this);
-        MarkPlayersPending4();
+        SendLeaveCancelled();
         return;
     }
     float left = m_countdown - g_timeStep;
@@ -403,7 +403,7 @@ void BoardLeave()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
-        MarkPlayersPending2();
+        SendLeaveNow();
     g_feFade.m_result = CFeFade::RESULT_TO_LOBBY;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;

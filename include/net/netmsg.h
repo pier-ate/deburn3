@@ -38,7 +38,7 @@ enum ENetMsgType
     NETMSGTYPE_KEEP_ALIVE  = 0x0F,
     NETMSGTYPE_NEW_HOST    = 0x10,
     NETMSGTYPE_VOICE_STATE = 0x11,
-    NETMSGTYPE_SNAP_HEADER = 0x12,      // the replay of the winner: its header, then its blocks (vehicle/netsnapshot.h)
+    NETMSGTYPE_SNAP_HEADER = 0x12,      // the replay of the winner: its header, then its blocks (vehicle/snapshotbuffer.h)
     NETMSGTYPE_SNAP_BLOCK  = 0x13,
     NETMSGTYPE_MODE_STATUS = 0x14       // the state of the game mode (CNetMsgGameModeStatus)
 };

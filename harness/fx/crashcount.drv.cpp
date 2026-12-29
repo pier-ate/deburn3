@@ -20,7 +20,7 @@ static volatile int g_sink, g_sink2;
 #include "audio/sound3d.h"
 #include "common/align.h"
 #include "core/conv.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 CB3CrashScore g_vtObj;
 CB3CrashScore *volatile g_vtp = &g_vtObj;
 CB3CrashRamp g_envChannel;

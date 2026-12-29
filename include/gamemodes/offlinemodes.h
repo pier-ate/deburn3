@@ -13,7 +13,7 @@ void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
 
 // The showing of a takedown to one player (0x10 bytes; the modes have two at +0x20): the camera goes to the car that was taken
 // down and the AI drives the player's own meanwhile.
-struct SModeSlot
+struct STakedownShow
 {
     struct CRacer *target;              // +0x00 the racer that was taken down
     float          time;                // +0x04 seconds since the start (-1 = unset)
@@ -23,14 +23,14 @@ struct SModeSlot
     bool           active;              // +0x0E
     bool           wasBoosting;                // +0x0F
     void Release();                     // 0x000279C0 (this=EDX)
-    bool Check();                       // 0x00027A60 (this=EDX)
-    void Activate();                    // 0x00027920 (this=ESI)
+    bool MayStart();                       // 0x00027A60 (this=EDX)
+    void Start();                    // 0x00027920 (this=ESI)
     void Update();                  // 0x00027AD0 (this=ESI; once per frame)
 };
 
 // The slow motion: g_raceClock.m_newRate, the frames of the game that make one tick of the race's clock (cg1/raceclock.h). 1 is the
 // normal speed, 5 a fifth of it.
-#define g_timeScaleMode IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
+#define g_raceClockNewRate IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
 struct CB3CrashActionDirector;                           // vehicle/crashprops.h
 #define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, CB3CrashActionDirector *)  // 0x0064ACE8
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
@@ -76,7 +76,7 @@ void __stdcall OnRaceFinished(const void *request);
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisY;  // 0x0040ADF0 (0,1,0,0)
 extern int   g_roadRageMedalTakedowns[3];                // 0x003C84B4 for bronze, silver, gold (2/4/6; 0x25AB0 overwrites them with the event's targets, truncated)
-extern float g_lapMedalPercent[3];               // 0x003C84A8 lap times in seconds, no percentages (100/80/70; 0x24A40 overwrites them with the event's)
+extern float g_lapMedalTimes[3];               // 0x003C84A8 in seconds for bronze, silver, gold (100/80/70; 0x24A40 overwrites them with the event's)
 struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0): returns the slot car.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
@@ -93,7 +93,7 @@ public:
     // both racers are players.
     virtual bool UseTakedownCamera(const CRacer *a, const CRacer *b);
     virtual bool CanAdjustCameras() = 0;                 // slot 66 (0x155D0 / 0x155F0: m_state == 2 / 3)
-    SModeSlot m_takedownCameras[2];               // +0x20
+    STakedownShow m_takedownCameras[2];               // +0x20
     int   m_state;                         // +0x40
 };
 
@@ -118,7 +118,7 @@ public:
 
     char  m_pad44;
     bool  m_secondHitPossible;                         // +0x45 the message TAKE HIM DOWN! can still come: two racers, no slam given (0x27500)
-    bool  m_slamCount;                         // +0x46 a number: how often the player has been slammed (0x27500)
+    char  m_slamCount;                         // +0x46 how often the player has been slammed (0x27500)
     char  m_pad47;
     float m_48;                         // +0x48 no reader found
 };
@@ -163,7 +163,7 @@ public:
     virtual void StartLoadingTrack();                                 // 0x269A0
     virtual void OnIntroFinished();                              // 0x268D0 (slot 7)
     virtual void OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehicle);      // 0x26A70 (slot 21, ret 8)
-    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // folded into 0x2BFE0 (CModeCRacing's)
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // folded into 0x2BFE0 (COnlineCrashMode's)
     virtual void OnPreCrashReset(CCarEntity *) {}                   // folded into 0x249B0
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // folded with CB3OfflineBurningLapLogic's 0x26B90
     virtual bool IsCrashType() { return true; }                 // folded into 0x29800
@@ -175,9 +175,9 @@ public:
     virtual bool Prepare();                                 // 0x25FD0 (slot 1)
     void EndEvent();                                  // 0x26C20 (this=ECX; only caller 0x675F5 with ECX = g_session+0x1B8)
     // Shared by the family 0x3A9170/0x3A93E8/0x3A9650/0x3A9C40/0x3AA130.
-    virtual void Construct();                                 // 0x00025FC0: m_finished51, m_state cleared
-    virtual void Release();                                 // 0x00026890: m_finished51, m_state, m_worldPrepared cleared
-    virtual bool HasStageFinished();                                 // 0x00026B40: m_finished51
+    virtual void Construct();                                 // 0x00025FC0: m_stageFinished, m_state cleared
+    virtual void Release();                                 // 0x00026890: m_stageFinished, m_state, m_worldPrepared cleared
+    virtual bool HasStageFinished();                                 // 0x00026B40: m_stageFinished
     virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);    // 0x00026BA0 (true, ret 0x10)
     virtual bool IsAftermathPlaying();                              // 0x00026C10: m_state == 4
     virtual bool CanAdjustCameras();                                 // 0x000155F0: m_state == 3 (gameobj)
@@ -191,7 +191,7 @@ public:
     float m_finishTime;                                         // +0x48
     short m_crashNode[2];                                      // +0x4C per player: the road node where the crash began (0x2BFE0), not a number of crashes
     bool  m_loadingTrack;                                         // +0x50
-    bool  m_finished51;                                         // +0x51
+    bool  m_stageFinished;                                         // +0x51
     bool  m_slowMotionArmed;                                         // +0x52
     bool  m_introStarted;                                         // +0x53
     bool  m_loadingScreenLeft;                                         // +0x54

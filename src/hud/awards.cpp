@@ -1,4 +1,4 @@
-// CB3HUDTakedowns: the number of takedowns in the race, and with m_icons the number the next medal needs.
+// CB3HUDTakedowns: the number of takedowns in the race, and with m_showNext the number the next medal needs.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -52,7 +52,7 @@ inline float UnplacedConstants116(float r) { return r * krTakedownNextRowGap + r
 
 
 // FUNCTION: 0x00059d20
-// Makes the sprites: label, count, the bar behind them and, with m_icons (which is never set), the line of the next medal.
+// Makes the sprites: label, count, the bar behind them and, with m_showNext (which is never set), the line of the next medal.
 // The two blocks below must stay blocks.
 bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 {
@@ -64,13 +64,13 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     int pool = m_poolId;
     int frontPool = pool + 1;           // must stay a local, next to pool
     m_pulse = 0.0f;
-    m_progress = (CAwardProgress *)&g_raceState.racerPool[player].progress;
-    m_icons = false;
+    m_progress = &g_raceState.racerPool[player].progress;
+    m_showNext = false;
     m_alt = alt;
     m_shownThresholds = 0;
     m_label = view->AllocSprite(pool, m_root);
     m_count = view->AllocSprite(pool, m_root);
-    if (m_icons) {
+    if (m_showNext) {
         m_next = view->AllocSprite(frontPool, m_root);
         m_nextCount = view->AllocSprite(frontPool, m_root);
     } else {
@@ -97,7 +97,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
         uv[1] = texScale / size.x * size.y;
         bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
         bar->size = size;
-        bar->colour = g_hudManager.barColour;
+        bar->colour = g_hudManager.white;
         bar->draw = DrawSplitBar;
     }
     {
@@ -112,9 +112,9 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 // FUNCTION: 0x00059f80
 void CB3HUDTakedowns::Update(float dt)
 {
-    int awards = m_alt ? m_progress->awards : m_progress->awards;
-    CAwardProgress *progress = m_progress;
-    if (m_icons && m_shownLevel != progress->level) {
+    int awards = m_alt ? m_progress->takedowns : m_progress->takedowns;
+    CRaceProgress *progress = m_progress;
+    if (m_showNext && m_shownLevel != progress->takedownMedal) {
         if (progress->time > 0.0f)
             m_pulse = kTenth;
         Refresh();
@@ -125,35 +125,35 @@ void CB3HUDTakedowns::Update(float dt)
         Refresh();
         return;
     }
-    if (m_shownAwards != awards || m_shownThresholds != progress->thresholds)
+    if (m_shownAwards != awards || m_shownThresholds != progress->takedownTargets)
         Refresh();
 }
 
 // FUNCTION: 0x0005a010
-// Writes the count, and with m_icons the line "<medal> AWARDED AT <number>" for the next medal. The order of the statements
+// Writes the count, and with m_showNext the line "<medal> AWARDED AT <number>" for the next medal. The order of the statements
 // must stay.
 
 void CB3HUDTakedowns::Refresh()
 {
     CONV_STACK_THIS();
-    int awards = m_alt ? m_progress->awards : m_progress->awards;
+    int awards = m_alt ? m_progress->takedowns : m_progress->takedowns;
     m_shownAwards = awards;
     FormatInt(m_countText, awards);
-    m_shownThresholds = m_progress->thresholds;
+    m_shownThresholds = m_progress->takedownTargets;
     float lx = m_label->pos.x;
     float lw = m_label->size.x;
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(lw + lx + krTakedownCountGap, krHudPanelHeight);
-        m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, krTakedownCountHeight, krHudScaleA, m_countText, 1, FLT_MAX);
+        m_count->SetText(&pos, &pivot, &g_hudManager.yellow, &colour, krTakedownCountHeight, krHudScaleA, m_countText, 1, FLT_MAX);
     }
-    if (!m_icons)
+    if (!m_showNext)
         return;
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId + 1;
-    int level = m_progress->level;
+    int level = m_progress->takedownMedal;
     int next;
     if (level == 4)
         next = 0;
@@ -168,7 +168,7 @@ void CB3HUDTakedowns::Refresh()
     }
 
     const wchar_t *name = g_textBank->strings[g_awardNames[next]];
-    int threshold = m_progress->thresholds[next];
+    int threshold = m_progress->takedownTargets[next];
     float height = m_pulse * kTen;                      // must stay two statements, or the compiler joins the two factors
     height = height * kTen + kTwenty;
     char at[13] = " AWARDED AT ";

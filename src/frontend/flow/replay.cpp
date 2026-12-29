@@ -31,7 +31,7 @@
 #include "app/racetask.h"
 #include "app/feloader.h"
 #include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/vehiclepick.h"

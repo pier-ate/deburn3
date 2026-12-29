@@ -28,7 +28,7 @@ applies, in this order:
 | 2 | direct callers are not in src: LTCG sees fewer or no call sites | 78 | `0x877D0` ScreenSetMask (screens/posteventpage, callers `0x87600`/`0x87790`) | decompile callers; expected to fall with coverage |
 | 4 | the callee is in src, but some of the callee's callers are not (its convention isn't final) | 21 | `0x1CA710` ResumeVoices | transitive form of 1 and 2 |
 | 5 | context complete, but a caller or callee in src itself differs | 19 | gamemodes/crashmode `0x248F0`, `0x24770`, ... | fix the neighbour; the harness match was against a stand-in that the real code doesn't reproduce (b) |
-| 6 | context complete and matching | 4 | `0x27D50` C_vt_003A9280::V01 (gamemodes/onlinecrashtour) | undefined data globals (d), see below |
+| 6 | context complete and matching | 4 | `0x27D50` C_vt_003A9280::V01 (gamemodes/onlinecompcrash) | undefined data globals (d), see below |
 | - | instructions equal, mapping only | 1 | `0x1B3190` | |
 
 The bulk of the remaining gap (1 + 2 + 4 = 415, 85%) is missing context: callers or callees that aren't
@@ -111,7 +111,7 @@ that `/FORCE:MULTIPLE` hides, and they are worth a dupsyms check.
 
 ## (d) Undefined data globals change code
 
-Experiment: `0x27D50` C_vt_003A9280::V01 (gamemodes/onlinecrashtour) has complete call context. It differs only in the
+Experiment: `0x27D50` C_vt_003A9280::V01 (gamemodes/onlinecompcrash) has complete call context. It differs only in the
 schedule of two global stores (`g_race2E1F0 = 2`, `g_752D80 = true`) around a push.
 - A TU that defines `g_race2E1F0`, `g_752D80` and `g_playerFlows` with their real types and takes their
   addresses (`void *volatile esc[] = {&...}`) makes it MATCH. The total goes from 1234 to 1238.

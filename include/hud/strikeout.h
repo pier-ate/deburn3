@@ -77,10 +77,10 @@ struct CStrikePip
 struct CB3HUDPrimaryMessageHandler
 {
     CFeTexDict *dict;                   // +0x00
-    int         layerA;                 // +0x04 the pool of the title and the points
-    int         layerB;                 // +0x08 the pool of the icon, drawn before them
+    int         textPool;                 // +0x04 the pool of the title and the points
+    int         iconPool;                 // +0x08 the pool of the icon, drawn before them
     void       *titleSprite;                   // +0x0C the title's sprite
-    void       *iconSprite;                   // +0x10 the icon's sprite (a CStrikePip; layerB), 0 for an award without one
+    void       *iconSprite;                   // +0x10 the icon's sprite (a CStrikePip; iconPool), 0 for an award without one
     void       *pointsSprite;                   // +0x14 the points' sprite
     CVec2       base;                   // +0x18 the title's centre
     float       width;                  // +0x20 the title's full size
@@ -88,7 +88,7 @@ struct CB3HUDPrimaryMessageHandler
     CVec2       center;                 // +0x28 the icon's centre
     CVec2       extent;                 // +0x30 the icon's full size
     int         score;                  // +0x38 (0 = none)
-    char        pad03C[0x13C - 0x3C];   // the title with its letter size codes (wchar_t[0x80])
+    wchar_t     title[0x80];            // +0x3C the title with its letter size codes
     wchar_t     text[8];                // +0x13C the score digits (CreateScoreObject)
     int         state;                  // +0x14C AWARDSTAGE_
     float       time;                   // +0x150 seconds since the start
@@ -107,8 +107,8 @@ struct CB3HUDPrimaryMessageHandler
         stage[2] = 0;
         state = 3;                      // AWARDSTAGE_DONE
         dict = d;
-        layerA = a;
-        layerB = b;
+        textPool = a;
+        iconPool = b;
     }
     int  IsDone();                      // 0x00054610 (this=EAX, returns int)
     void Free();                        // 0x000561A0 (this=ESI)

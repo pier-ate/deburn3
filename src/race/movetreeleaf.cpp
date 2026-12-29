@@ -38,7 +38,7 @@
 #include "camera/camerarig.h"
 #include "camera/cameratuning.h"        // CShotTree (0x1659A0)
 #include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
-#include "vehicle/netsnapshot.h"        // g_session
+#include "vehicle/snapshotbuffer.h"     // g_session
 #include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "app/appstate.h"               // g_app
 #include "app/racetask.h"               // g_onlineStage
@@ -75,7 +75,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
     }
 }
 #include "core/startvalue.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/pathcamera.h"
 CVec4F g_camAxisX(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 only camera files read these, but they are this file's data
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x00414AE0

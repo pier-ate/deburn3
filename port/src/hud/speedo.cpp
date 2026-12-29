@@ -50,10 +50,10 @@ static int PortSpeedoLanguage(CB3HUDSpeedo *speedo)
         CHudSprite *unit = speedo->m_sprites[CB3HUDSpeedo::UNIT];
         if (unit) {
             const wchar_t *text = g_textBank->strings[metric ? TEXT_UNIT_KMH : TEXT_UNIT_MPH];
-            CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+            CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
             CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
             CVec2 pos(-krSpeedUnitInset, krSpeedoBarSizeY * -0.3f);
-            unit->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSpeedUnitHeight, krSpeedUnitScale, text, 0x11, FLT_MAX);
+            unit->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krSpeedUnitHeight, krSpeedUnitScale, text, 0x11, FLT_MAX);
         }
     }
     return lang;

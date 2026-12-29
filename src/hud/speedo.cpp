@@ -85,14 +85,14 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     uv[1] = v * size.y / size.x;
     bar->pos = CVec2(0.0f, 0.0f) - size * CVec2(1.0f, 1.0f);
     bar->size = size;
-    bar->colour = g_hudManager.barColour;
+    bar->colour = g_hudManager.white;
     bar->draw = DrawSplitBar;
 
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(-krSpeedUnitInset, krSpeedoBarSizeY * -0.3f);
-        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krSpeedUnitHeight, krSpeedUnitScale, unitText, FETEXT_OUTLINE | FETEXT_ITALIC, FLT_MAX);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krSpeedUnitHeight, krSpeedUnitScale, unitText, FETEXT_OUTLINE | FETEXT_ITALIC, FLT_MAX);
     }
 
     m_text[0] = '0';
@@ -106,9 +106,9 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     {
         float t = 0.75f;
         np->x = at.x;
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, t);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, t);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text,
+        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.yellow, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text,
                                    FETEXT_OUTLINE | FETEXT_ITALIC | FETEXT_NARROW, FLT_MAX);
     }
     m_shownSpeed = 0.0f;
@@ -127,9 +127,9 @@ void CB3HUDSpeedo::Update(float dt)
         else
             speed = car->m_speed * 3.6f;        // m/s to km/h
         FormatInt(m_text, (int)speed);
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
-        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text,
+        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.yellow, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text,
                                                   FETEXT_OUTLINE | FETEXT_ITALIC | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
         m_shownSpeed = m_car->m_speed;
     }

@@ -45,13 +45,13 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 43,src/gamemodes/roadrage.cpp,0x025040,0x025FC0,12,3900,34,,game-mode rule classes (16 event types),high,row 41; a file of the game; start high 1.00: another vtable class (0x3A99A8); rule: (q5x) game mode 0x3A99A8 (0x3A9B18 derives from it); the row's own 4.5 140 180 are read by 0x25050 0x25500 0x25AB0
 44,src/gamemodes/crashmode.cpp,0x025FC0,0x026CA0,19,3137,35,,game-mode rule classes (16 event types),high,row 42; a file of the game; start high 1.00: another vtable class (0x3A9170); rule: (q5x) game mode 0x3A9170 (0x3A93E8 0x3A9650 0x3A9C40 0x3AA130 derive from it); the row's own 30 0.35 0.05 are read by 0x26BD0 0x26050 0x26A70
 45,src/gamemodes/raceslots.cpp,0x026CA0,0x027670,10,2429,36,,game-mode rule classes (16 event types),high,row 43; a file of the game; start high 1.00: another vtable class (0x3A9B18); rule: (q5x) game mode 0x3A9770 (base of 0x3A99A8 0x3A9D50 0x3A9FB8); the row's own 4.5 is read by 0x26D30
-46,src/gamemodes/takedownslots.cpp,0x027670,0x027CC0,10,1530,37,,game-mode rule classes (16 event types),high,row 44; a file of the game; start high 1.00: another vtable class (0x3A9048); rule: (q5x) CModeSlots / SModeSlot (base of the offline modes); of the whole game only 0x27AD0 reads the row's own 4.8 and with one more function its 2.8; 2.5 1.5 300 too
+46,src/gamemodes/takedownslots.cpp,0x027670,0x027CC0,10,1530,37,,game-mode rule classes (16 event types),high,row 44; a file of the game; start high 1.00: another vtable class (0x3A9048); rule: (q5x) CModeSlots / STakedownShow (base of the offline modes); of the whole game only 0x27AD0 reads the row's own 4.8 and with one more function its 2.8; 2.5 1.5 300 too
 47,src/gamemodes/crashturnsresult.cpp,0x027CC0,0x027D20,1,81,38,,game-mode rule classes (16 event types),high,row 45; a file of the game; start high 1.00: another vtable class (0x3A93E8); rule: (q5x) game mode 0x3A93E8 / 0x3A9C40; between rows 44 and 46
-48,src/gamemodes/onlinecrashtour.cpp,0x027D20,0x028450,13,1740,39,,game-mode rule classes (16 event types),high,row 46; a file of the game; start high 1.00: another vtable class (0x3A9280); rule: (q5x) game mode 0x3A9280; rows 46 47 51 own one constant 30 each and the three classes 0x3A9280 0x3A9EA0 0x3A98A0 share the folded ResetForRace 0x28900 which reads 30
+48,src/gamemodes/onlinecompcrash.cpp,0x027D20,0x028450,13,1740,39,,game-mode rule classes (16 event types),high,row 46; a file of the game; start high 1.00: another vtable class (0x3A9280); rule: (q5x) game mode 0x3A9280; rows 46 47 51 own one constant 30 each and the three classes 0x3A9280 0x3A9EA0 0x3A98A0 share the folded ResetForRace 0x28900 which reads 30
 49,src/gamemodes/onlinecrash.cpp,0x028450,0x028950,10,1233,40,m:3a9528 m:3a98a0 m:3aa240,game-mode rule classes (16 event types),high,row 47; a file of the game; start high 1.00: another vtable class (0x3A9EA0); rule: (q5x) game mode 0x3A9EA0
 50,src/gamemodes/onlineroadrage.cpp,0x028950,0x0298D0,17,3826,41,,game-mode rule classes (16 event types),high,row 48; a file of the game; start high 1.00: another vtable class (0x3AA240); rule: (q5x) game mode 0x3AA240
 51,src/gamemodes/onlinerace.cpp,0x0298D0,0x029B20,4,569,42,,game-mode rule classes (16 event types),high,row 49; a file of the game; start high 1.00: another vtable class (0x3A9528); rule: (q5x) game mode 0x3A9528
-52,src/gamemodes/onlinemode.cpp,0x029B20,0x02B5C0,33,6527,43,,game-mode rule classes (16 event types),high,row 50; a file of the game; start high 1.00: rule: (q5x) CModeCOnline (base of the online modes); the row's own 1 3 7 10 5 60 are read by 0x2A180 0x2A5D0 0x2AB80 0x2AD10
+52,src/gamemodes/onlinemode.cpp,0x029B20,0x02B5C0,33,6527,43,,game-mode rule classes (16 event types),high,row 50; a file of the game; start high 1.00: rule: (q5x) CB3OnlineStageLogic (base of the online modes); the row's own 1 3 7 10 5 60 are read by 0x2A180 0x2A5D0 0x2AB80 0x2AD10
 53,src/gamemodes/onlineturncrash.cpp,0x02B5C0,0x02C0D0,22,2642,44,,game-mode rule classes (16 event types),high,row 51; a file of the game; start high 1.00: another vtable class (0x3A98A0); rule: (q5x) game mode 0x3A98A0
 54,src/track/neartrafficdebug.cpp,0x02C0D0,0x02C640,2,1377,45,,game-mode rule classes (16 event types),high,row 52; goes to src/gamemodes/normaliselength.cpp; start high 0.94: header-inline copies start
 55,src/track/roaddebug.cpp,0x02C640,0x02D270,1,3118,46,,track game-data (Gamedata.bgd) loader,low,row 53; a file of the game; start low 0.59: no call or data joins the two sides
@@ -484,7 +484,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 482,src/camera/placedcamera.cpp,0x15DA10,0x15DC60,2,580,420,m:3a9384,players + camera behaviours,high,row 437; a file of the game; start high 0.91: another vtable class (0x3A9384)
 483,src/camera/carviewcamera.cpp,0x15DC60,0x15E040,2,986,421,m:3a94fc m:3a975c m:3a9ab8 m:3a9c28,camera tuning + replay keyframes,high,row 438; a file of the game; start high 0.91: another vtable class (0x3A975C)
 484,src/camera/carviewcamerastop.cpp,0x15E040,0x15E060,1,17,422,,camera tuning + replay keyframes,low,row 439; a file of the game; start low 0.42
-485,src/camera/mountcamera.cpp,0x15E060,0x15EF20,3,3754,423,,camera tuning + replay keyframes,high,row 440; a file of the game; start high 0.98: another vtable class (0x3A9C28)
+485,src/camera/followcamera.cpp,0x15E060,0x15EF20,3,3754,423,,camera tuning + replay keyframes,high,row 440; a file of the game; start high 0.98: another vtable class (0x3A9C28)
 486,src/camera/orbitcamera.cpp,0x15EF20,0x15F550,3,1553,424,,camera tuning + replay keyframes,high,row 441; a file of the game; start high 0.98: another vtable class (0x3A94FC)
 487,src/camera/roadsidecamera.cpp,0x15F550,0x160690,3,4402,425,,camera tuning + replay keyframes,high,row 442; a file of the game; start high 0.98: another vtable class (0x3A9AB8)
 488,src/camera/cameratuning.cpp,0x160690,0x163870,27,12532,426,,camera tuning + replay keyframes,low,row 443; a file of the game; start low 0.39
@@ -497,13 +497,13 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 495,src/race/placement.cpp,0x166EE0,0x166F80,1,145,432,,race management (game-object methods),low,row 450; goes to src/race/placementmatrix.cpp; start low 0.55: another class
 496,src/race/flowcamera.cpp,0x166F80,0x167150,2,449,433,m:3a94f8 m:3a9510 m:3aa0d8,race management (game-object methods),medium,row 451; a file of the game; start medium 0.81: another class
 497,src/race/playerflow.cpp,0x167150,0x167EC0,13,3342,434,,race management (game-object methods),low,row 452; a file of the game; start low 0.23: another vtable class (0x3AA0E0)
-498,src/race/crashmodestate.cpp,0x167EC0,0x168170,2,667,435,,race management (game-object methods),high,row 453; a file of the game; start high 0.92: another vtable class (0x3A9510)
+498,src/race/crashmodecamerastate.cpp,0x167EC0,0x168170,2,667,435,,race management (game-object methods),high,row 453; a file of the game; start high 0.92: another vtable class (0x3A9510)
 499,src/race/debugcamerastate.cpp,0x168170,0x168260,1,226,436,,race management (game-object methods),high,row 454; a file of the game; start high 0.95: another vtable class (0x3AA0D8)
-500,src/race/keytrackstate.cpp,0x168260,0x1682A0,1,64,437,,race management (game-object methods),high,row 455; a file of the game; start high 0.95: another vtable class (0x3A94F8)
+500,src/race/editorcamerastate.cpp,0x168260,0x1682A0,1,64,437,,race management (game-object methods),high,row 455; a file of the game; start high 0.95: another vtable class (0x3A94F8)
 501,src/race/waitcamerastate.cpp,0x1682A0,0x168360,1,192,438,m:3a9d4c,AI drivers,high,row 456; a file of the game; start high 0.95: another vtable class (0x3A9D4C)
 502,src/race/incamerastate.cpp,0x168360,0x168A40,2,1749,439,m:3a9398,AI drivers,high,row 457; a file of the game; start high 0.95: another vtable class (0x3A9398)
 503,src/race/introcamerastate.cpp,0x168A40,0x168BF0,2,428,440,m:3a9044 m:3a9c3c m:3aa0dc,AI drivers,high,row 458; a file of the game; start high 0.96: another vtable class (0x3A9C3C)
-504,src/race/watchownstate.cpp,0x168BF0,0x168CF0,1,244,441,,AI drivers,high,row 459; a file of the game; start high 0.97: another vtable class (0x3AA0DC)
+504,src/race/outrocamerastate.cpp,0x168BF0,0x168CF0,1,244,441,,AI drivers,high,row 459; a file of the game; start high 0.97: another vtable class (0x3AA0DC)
 505,src/race/requestcamerastate.cpp,0x168CF0,0x168D60,1,110,442,,AI drivers,high,row 460; a file of the game; start high 0.97: another vtable class (0x3A9044)
 506,src/race/replaycamerastate.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
 507,src/race/rollingstartcamerastate.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
@@ -538,7 +538,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 536,src/world/gamedatareset.cpp,0x18B150,0x18B250,1,249,,,world environment + pickups,low,row 484; goes to src/world/eventdata.cpp; PS2 B3GameData.cpp (high); start low 0.54: no call or data joins the two sides
 537,src/world/eventdata.cpp,0x18B250,0x18BF70,5,3316,465,,world environment + pickups,low,row 484; PS2 B3GameData.cpp (high)
 538,src/vehicle/eventmarkers.cpp,0x18BF70,0x18C260,1,744,466,,vehicle models + entity classes,low,row 485; a file of the game; start low 0.46: no call or data joins the two sides
-539,src/vehicle/modelstats.cpp,0x18C260,0x18C470,6,474,467,m:3b11a0 m:3b11c8,vehicle models + entity classes,medium,row 486; a file of the game; start medium 0.90: another vtable class (0x3B11C8); header-inline copies start
+539,src/vehicle/networkcarsetup.cpp,0x18C260,0x18C470,6,474,467,m:3b11a0 m:3b11c8,vehicle models + entity classes,medium,row 486; a file of the game; start medium 0.90: another vtable class (0x3B11C8); header-inline copies start
 540,src/vehicle/vehiclemodel.cpp,0x18C470,0x18DE00,17,6382,468,,vehicle models + entity classes,medium,row 487; a file of the game; PS2 B3PlayerCar.cpp (high); start medium 0.88: another vtable class (0x3B11A0)
 541,src/vehicle/vehiclemodel.cpp,0x18DE00,0x18E670,10,2102,469,,vehicle models + entity classes,medium,row 488; goes to src/vehicle/modelbase.cpp; start medium 0.82: another vtable class (0x3B1204)
 542,src/vehicle/b3playercar.cpp,0x18E670,0x18E6B0,1,64,470,,vehicle models + entity classes,high,row 489; a file of the game; start high 0.90: another vtable class (0x3B11A0)
@@ -546,8 +546,8 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 544,src/vehicle/raceposition.cpp,0x18E820,0x18EA50,3,550,472,,vehicle models + entity classes,low,row 491; a file of the game; start low 0.47: no call or data joins the two sides
 545,src/vehicle/cartags.cpp,0x18EA50,0x18FE20,4,5036,473,,vehicle models + entity classes,low,row 492; a file of the game; start low 0.43: no call or data joins the two sides
 546,src/vehicle/carcontrols.cpp,0x18FE20,0x190110,4,738,474,,vehicle models + entity classes,low,row 493; a file of the game; start low 0.33
-547,src/vehicle/netsnapshot.cpp,0x190110,0x190220,1,264,475,,vehicle models + entity classes,medium,row 494; start medium 0.75: another class
-548,src/score/score.cpp,0x190220,0x190270,1,79,,,scoring: burnout points + boost earning,medium,row 494; goes to src/vehicle/netsnapshot.cpp
+547,src/vehicle/snapshotbuffer.cpp,0x190110,0x190220,1,264,475,,vehicle models + entity classes,medium,row 494; start medium 0.75: another class
+548,src/score/score.cpp,0x190220,0x190270,1,79,,,scoring: burnout points + boost earning,medium,row 494; goes to src/vehicle/snapshotbuffer.cpp
 549,src/score/score.cpp,0x190270,0x199350,66,36580,476,,scoring: burnout points + boost earning,low,row 495; a file of the game; start low 0.21
 550,src/score/combo.cpp,0x199350,0x19A3E0,11,4127,477,,scoring: burnout points + boost earning,low,row 496; a file of the game; start low 0.17: header-inline copies start
 551,src/score/scoreshadow.cpp,0x19A3E0,0x19A9E0,3,1514,478,,scoring: burnout points + boost earning,medium,row 497; a file of the game; start medium 0.68: no call or data joins the two sides

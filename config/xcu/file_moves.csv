@@ -182,7 +182,7 @@ va,name,from,to,row,confidence,kind
 0x16AFD0,CAITuning::Init,src/ai/aituning.cpp,src/ai/aiarbitrator.cpp,467,low,merge
 0x179760,CAIPlanner::Reset,src/ai/aiplannerreset.cpp,src/ai/aiplanner.cpp,473,low,merge
 0x17E100,CB3CrashScore::Render,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
-0x17E150,BreakerAddHit,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
+0x17E150,BreakerAddWreck,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17E2C0,CompareTagDistance,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17E2F0,CB3CrashScore::Draw,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17F7E0,CoronaFxDraw,src/render/lensflare.cpp,src/physics/corona.cpp,481,low,split
@@ -204,7 +204,7 @@ va,name,from,to,row,confidence,kind
 0x18E3E0,RepositionCarInLane,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E6B0,CB3NetworkCar::OnSetActive,src/vehicle/vehiclemodel.cpp,src/vehicle/networkcar.cpp,490,low,split
 0x18E710,UpdateSpeedSpread,src/vehicle/vehiclemodel.cpp,src/vehicle/networkcar.cpp,490,low,split
-0x190220,CSnapshotBuffer::Prepare,src/score/score.cpp,src/vehicle/netsnapshot.cpp,494,low,split
+0x190220,CSnapshotBuffer::Prepare,src/score/score.cpp,src/vehicle/snapshotbuffer.cpp,494,low,split
 0x1B2C60,Utf8ToUnicode,src/cg1/string/unicode.cpp,src/cg1/string/utf8tounicode.cpp,526,low,split
 0x1B2CE0,Utf8ToUnicodeChecked,src/cg1/string/unicode.cpp,src/cg1/string/utf8checked.cpp,527,low,split
 0x1B2DF0,WStrCopy,src/cg1/string/wstring.cpp,src/cg1/string/wstrcopy.cpp,528,low,split

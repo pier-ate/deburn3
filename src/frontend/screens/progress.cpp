@@ -120,7 +120,7 @@ void CB3MyBurnoutProgressPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_pads[g_padOfPlayer1];
     if (pad->menu.rep[kMenuBack].pressed) {
         g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;

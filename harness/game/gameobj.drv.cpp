@@ -133,7 +133,7 @@ void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_si
 // esc20: the other tiny slot bodies are virtual overrides. A qualified (direct) call keeps each
 // one in the link; being virtual, it keeps its declared thiscall (R1).
 static volatile int g_slotSink;
-extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *o, CModeCStates *st,
+extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CB3OnlineStageLogic *o, COnlineJointCrashMode *st,
     CB3OnlineCompCrashLogic *c80, CB3OnlineTurnBasedCrashLogic *c98, CB3OnlineCoOpCrashLogic *cea, CB3Offline2PRoadRageLogic *b18, CB3OnlineSingleRaceLogic *c528,
     CB3OnlineRoadRageRaceLogic *a240, CB3OfflineBurningLapLogic *c48, CModeSlots *sl, CB3OfflineSingleCrashLogic *c170, CB3Offline2PCrashPartyLogic *e8)
 {
@@ -143,11 +143,11 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *
     g_slotSink += m->CB3StageLogic::GetOnlineGameModeType();
     g_slotSink += m->CB3StageLogic::GetCheckpointMarkerFlags();
     g_slotSink += sl->CModeSlotsBase::UseTakedownCamera((CRacer *)o, (CRacer *)st);
-    g_slotSink += o->CModeCOnline::IsUsingTakedownCamera(g_slotSink);
-    g_slotSink += o->CModeCOnline::GetOfflineGameModeType();
-    o->CModeCOnline::SetFirstResultsPageContinuePressed();
-    o->CModeCOnline::SetSecondResultsPageContinuePressed();
-    g_slotSink += st->CModeCStates::GetTotalScore();
+    g_slotSink += o->CB3OnlineStageLogic::IsUsingTakedownCamera(g_slotSink);
+    g_slotSink += o->CB3OnlineStageLogic::GetOfflineGameModeType();
+    o->CB3OnlineStageLogic::SetFirstResultsPageContinuePressed();
+    o->CB3OnlineStageLogic::SetSecondResultsPageContinuePressed();
+    g_slotSink += st->COnlineJointCrashMode::GetTotalScore();
     g_slotSink += c80->CB3OnlineCompCrashLogic::GetHUDType();
     g_slotSink += c80->CB3OnlineCompCrashLogic::GetTitleType();
     g_slotSink += c80->CB3OnlineCompCrashLogic::GetNumRoundsPlayed();
@@ -163,7 +163,7 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *
     g_slotSink += sl->CModeSlots::CanAdjustCameras();
     g_slotSink += c170->CB3OfflineSingleCrashLogic::CanAdjustCameras();
     g_slotSink += c170->CB3OfflineSingleCrashLogic::IsCrashIntroPlaying();
-    st->CModeCStates::IncrementTotalScore(g_slotSink);
+    st->COnlineJointCrashMode::IncrementTotalScore(g_slotSink);
     c98->CB3OnlineTurnBasedCrashLogic::IncrementTotalScore(g_slotSink);
 }
 // CB3PlayerCameraManager::Init (0x15560) is virtual: CB3PlayerCameraManager's vtable keeps it.

@@ -37,7 +37,7 @@ const int g_postcardTextIds[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
 const int g_headlineHelpTextIds[10] = { 1245, 1246, 1247, 1248, 1249 };           // assets/headlines.cpp (q7x)
 const unsigned g_headlineCrashDamage[10] = { 0xDBBA0, 0x9EB10, 0x927C0, 0xC3500, 0xDBBA0, 0xB71B0, 1, 2, 3, 4 };
 // esc312: re-escaped g_movieState, g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_78160Escape[] = { g_netSessionStorage, /* esc284: g_promptButtons unescaped (game W0 A0) */ g_onlinePlayers, &g_textBank,
+void *volatile g_78160Escape[] = { g_netSessionStorage, /* esc284: g_promptButtons unescaped (game W0 A0) */ g_pads, &g_textBank,
                                    g_feLoaderStorage, &g_movieState, &g_feFade.m_strings.m_next };
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).

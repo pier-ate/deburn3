@@ -27,7 +27,7 @@
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
 #include "net/netsession_min.h"
-#include "frontend/online/lobbypage.h"                  // g_onlinePlayers
+#include "frontend/online/lobbypage.h"                  // g_pads
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
 #include "frontend/screenmgr.h"
 #include "frontend/flowscreens.h"

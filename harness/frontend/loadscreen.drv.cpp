@@ -20,7 +20,7 @@
 #include "game/eventrequest.h"
 #include "common/align.h"
 #include "fx/fxtypes.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "camera/tracktables.h"
 #include "gamemodes/racestats.h"
 #include "frontend/online/gameoptions.h"
@@ -121,7 +121,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_localFinishedScore, &g_localFinishState, &g_onlinePlayers, &g_feFadeDuration, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_onlineStage, &g_feTextures, &g_hudTextures, &g_breakerState };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_localFinishedScore, &g_localFinishState, &g_pads, &g_feFadeDuration, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_onlineStage, &g_feTextures, &g_hudTextures, &g_breakerState };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;

@@ -126,7 +126,7 @@ int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
 
 static volatile float g_fret;
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
+#define g_runWorldRequest IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 static unsigned __int64 (*volatile g_fp64)();
 // 0x15D090: this and two more on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
 void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)

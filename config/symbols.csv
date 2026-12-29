@@ -171,9 +171,9 @@ address,name,kind,convention,confidence,source,notes
 0x001064B0,CCarEntity::ApplyForce,func,this=esi f=eax pt=stack ret 4,matched,src/vehicle/applyforce.cpp,header inline copy
 0x00106500,CCarEntity::ApplyImpulse,func,this=eax imp=ecx pt=stack ret 4,matched,src/vehicle/applyforce.cpp,
 0x00106590,CCarEntity::TorqueAt,func,"this=eax out,pt,f=stack ret 0xC",matched,src/vehicle/applyforce.cpp,
-0x0018C260,CEventMarkers::NumSplitMarkers,func,this=ecx,matched,src/vehicle/modelstats.cpp,set at 0x734FC0
-0x0018C280,CEventMarkers::GetMedalLimits,func,this=eax ret 0xC,matched,src/vehicle/modelstats.cpp,
-0x00190110,CSnapshotBuffer::FillHeader,func,this=eax ret=al,matched,src/vehicle/netsnapshot.cpp,
+0x0018C260,CEventMarkers::NumSplitMarkers,func,this=ecx,matched,src/vehicle/networkcarsetup.cpp,set at 0x734FC0
+0x0018C280,CEventMarkers::GetMedalLimits,func,this=eax ret 0xC,matched,src/vehicle/networkcarsetup.cpp,
+0x00190110,CSnapshotBuffer::FillHeader,func,this=eax ret=al,matched,src/vehicle/snapshotbuffer.cpp,
 0x001354A0,CSoundMgr::Service,func,this=esi,guess,src/audio/soundmgrservice.cpp,
 0x001CA530,CSoundMgr::UpdateEngine,func,this=eax stack4 ret 0x10,likely,disasm,
 0x001F5810,AudioBeginFrame,func,cdecl,likely,disasm,RW audio side
@@ -201,10 +201,10 @@ address,name,kind,convention,confidence,source,notes
 0x00158B70,CTrackScene::Relocate,func,this=esi base=edx,matched,src/camera/cartables.cpp,block at [0x6137E0]
 0x00158CC0,CTrackSplines::Relocate,func,this=ecx base=edx,matched,src/camera/cartables.cpp,
 0x00158D10,CTrackSceneItem::Relocate,func,this=eax base=edx,matched,src/camera/cartables.cpp,
-0x00734FC0,g_eventMarkers,data,,guess,src/vehicle/modelstats.cpp,
+0x00734FC0,g_eventMarkers,data,,guess,src/vehicle/networkcarsetup.cpp,
 0x0064B380,g_racerSlots,data,,likely,,0x30-byte records
 0x0039FC90,g_carIds,data,,likely,src/camera/cartables.cpp,67 x u64
-0x00028440,CB3OnlineCompCrashLogic::IsAftermathPlaying,func,thiscall,matched,src/gamemodes/onlinecrashtour.cpp,state(+0x60) == 8
+0x00028440,CB3OnlineCompCrashLogic::IsAftermathPlaying,func,thiscall,matched,src/gamemodes/onlinecompcrash.cpp,state(+0x60) == 8
 0x0002C070,CB3OnlineTurnBasedCrashLogic::IsAftermathPlaying,func,thiscall,matched,src/gamemodes/onlineturncrash.cpp,state(+0x68) == 8
 0x000243A0,CGameModeB::BothKindZero,func,ret 8 (this dropped),matched,src/gamemodes/bothplayers.cpp,slot 65
 0x000241A0,ResetCarDamage,func,racer=edx,matched,src/gamemodes/gamemode.cpp,
@@ -888,7 +888,7 @@ address,name,kind,convention,confidence,source,notes
 0x00168E50,CB3PlayerCameraStateReplay::OnMessage,func,thiscall,matched,src/race/replaycamerastate.cpp,
 0x00168A40,CB3PlayerCameraStateIntro::OnMessage,func,thiscall,matched,src/race/introcamerastate.cpp,
 0x00168B80,CB3PlayerCameraStateIntro::Begin,func,flow=eax,matched,src/race/introcamerastate.cpp,
-0x00168BF0,CB3PlayerCameraStateOutro::OnMessage,func,thiscall,guess,src/race/watchownstate.cpp,
+0x00168BF0,CB3PlayerCameraStateOutro::OnMessage,func,thiscall,guess,src/race/outrocamerastate.cpp,
 0x00168CF0,CB3PlayerCameraStatePlayer::OnMessage,func,thiscall,matched,src/race/requestcamerastate.cpp,
 0x00166F80,CFlowCamera::Start,func,this=ebx,likely,race,
 0x00167040,CFlowCamera::Update,func,this=eax,likely,race,
@@ -1352,13 +1352,13 @@ address,name,kind,convention,confidence,source,notes
 0x000FECE0,LobbyErrorTextId,func,code=eax,matched,src/net/sessionslots.cpp,
 0x000FED70,IsReliableMsgType,func,cdecl,matched,src/net/sessionslots.cpp,
 0x00188880,CEnvironment::FixupPointers,func,this=esi,matched,src/world/environment.cpp,
-0x00027D20,CFeFade::CloseScreen,func,this=eax ret=al,matched,src/gamemodes/onlinecrashtour.cpp,closes the front-end screen
-0x00029B40,CModeCOnline::ResetState,func,this=ecx,matched,src/gamemodes/onlinemode.cpp,
-0x00029BF0,CModeCOnline::LeaveMode,func,this=ecx,guess,gamemodes/onlinemode,
+0x00027D20,CFeFade::CloseScreen,func,this=eax ret=al,matched,src/gamemodes/onlinecompcrash.cpp,closes the front-end screen
+0x00029B40,CB3OnlineStageLogic::ResetState,func,this=ecx,matched,src/gamemodes/onlinemode.cpp,
+0x00029BF0,CB3OnlineStageLogic::LeaveMode,func,this=ecx,guess,gamemodes/onlinemode,
 0x00029800,ModeReturnTrue,func,,matched,src/gamemodes/onlineroadrage.cpp,ICF return true
 0x0002B330,CompareRankEntries,func,cdecl,matched,src/gamemodes/onlinemode.cpp,
 0x00029B20,CNetSession::GetHostId,func,this=eax,matched,src/gamemodes/onlinemode.cpp,
-0x0002BFE0,CModeCOnline::OnCrashStart,func,thiscall ret 8,matched,src/gamemodes/onlineturncrash.cpp,
+0x0002BFE0,CB3OnlineStageLogic::OnCrashStart,func,thiscall ret 8,matched,src/gamemodes/onlineturncrash.cpp,
 0x00116080,ResetDebugDisplay,func,eax=d,likely,wave4,
 0x00167E10,CB3PlayerCameraManager::ProgressDistance,func,this=eax ret xmm0,likely,wave4,
 0x00167EC0,StartAftermathCamera,func,,likely,wave4,
@@ -1550,12 +1550,12 @@ address,name,kind,convention,confidence,source,notes
 0x001BC250,CLobbyClient::RequestNews,func,this=ecx ret 0xc,likely,r3_cg1,vtable slot 39
 0x001BC820,CLobbyClient::SendChat,func,this=ecx ret 4,likely,r3_cg1,vtable slot 48
 0x00029780,CB3OnlineRoadRageRaceLogic::OnEvent31,func,thiscall ret 8,likely,r2_game,slot 31 (racer;event)
-0x000298D0,CModeCStated::OnGameOwnerChanged,func,thiscall ret 8,likely,r2_game,slot 32 shared by 9528/9EA0/AA240
+0x000298D0,COnlineRaceMode::OnGameOwnerChanged,func,thiscall ret 8,likely,r2_game,slot 32 shared by 9528/9EA0/AA240
 0x00029920,CB3OnlineSingleRaceLogic::Prepare,func,thiscall,likely,r2_game,
-0x00029AE0,CModeCStated::Release,func,thiscall,likely,r2_game,slot 4; tail-calls V00
-0x0002A580,CModeCOnline::UpdateWaitCountdown,func,this=esi,likely,r2_game,
-0x0002B100,MarkPlayersPending,func,,likely,r2_game,stamps net players' send state with g_netClock
-0x0002B2B0,CModeCOnline::QuitIfRequested,func,this=eax,likely,r2_game,if m_5d: return to front end
+0x00029AE0,COnlineRaceMode::Release,func,thiscall,likely,r2_game,slot 4; tail-calls V00
+0x0002A580,CB3OnlineStageLogic::UpdateWaitCountdown,func,this=esi,likely,r2_game,
+0x0002B100,SendLeaveCountdown,func,,likely,r2_game,stamps net players' send state with g_netClock
+0x0002B2B0,CB3OnlineStageLogic::QuitIfRequested,func,this=eax,likely,r2_game,if m_5d: return to front end
 0x0002B370,CompareRankEntriesF,func,cdecl,likely,r2_game,"qsort comparator, ascending float key then tie"
 0x0002BB30,CB3OnlineTurnBasedCrashLogic::UpdateCameras,func,thiscall,likely,r2_game,
 0x0002BBB0,CB3OnlineTurnBasedCrashLogic::Release,func,thiscall,likely,r2_game,
@@ -1578,19 +1578,19 @@ address,name,kind,convention,confidence,source,notes
 0x001CC010,CVoicePool::Release,func,this=eax voice=stack ret 4,guess,src/audio/trackaudio.cpp,
 0x001F9310,RwaStreamSetLooped,func,cdecl,guess,src/audio/trackaudio.cpp,
 0x001F93C0,RwStreamSetState,func,cdecl,guess,src/audio/trackaudio.cpp,
-0x00028D70,CModeCStated::UpdateCameras,func,this=ecx,likely,src/gamemodes/onlineroadrage.cpp,slot 3 of 0x3A9280/9528/9EA0/AA240 (ICF); first pad leaves state 6; inlines CPad::ButtonX
+0x00028D70,COnlineRaceMode::UpdateCameras,func,this=ecx,likely,src/gamemodes/onlineroadrage.cpp,slot 3 of 0x3A9280/9528/9EA0/AA240 (ICF); first pad leaves state 6; inlines CPad::ButtonX
 0x00028E50,CB3OnlineRoadRageRaceLogic::OnV25,func,this=ecx ret 0x10,matched,src/gamemodes/onlineroadrage.cpp,slot 25: Func_29F30 then DamageRaceCar by kind
 0x00028FF0,CB3OnlineRoadRageRaceLogic::OnPreCrashReset,func,this=ecx ret 4,matched,src/gamemodes/onlineroadrage.cpp,slot 19 (car)
 0x00029080,CB3OnlineRoadRageRaceLogic::OnV20,func,this=ecx ret 4,likely,src/gamemodes/onlineroadrage.cpp,slot 20 (car)
 0x00029830,CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex,func,this=ecx ret 4,matched,src/gamemodes/onlineroadrage.cpp,slot 60
-0x00029D30,CModeCOnline::OnV20,func,this=ecx ret 4,likely,src/gamemodes/onlinemode.cpp,slot 20 of 0x3A9280/9528/98A0/9EA0
+0x00029D30,CB3OnlineStageLogic::OnV20,func,this=ecx ret 4,likely,src/gamemodes/onlinemode.cpp,slot 20 of 0x3A9280/9528/98A0/9EA0
 0x0002AB80,UpdateSyncResults,func,,matched,src/gamemodes/onlinemode.cpp,no args; players seen in last 60s all have a slot; copies 200 bytes 0x73B8A0 -> 0x565064
 0x0002B030,ReturnToFrontEndIfNeeded,func,,matched,src/gamemodes/onlinemode.cpp,mode slot 37 then SetState inline
-0x0002B190,MarkPlayersPending2,func,,matched,src/gamemodes/onlinemode.cpp,state byte 2
-0x0002B220,MarkPlayersPending4,func,,matched,src/gamemodes/onlinemode.cpp,state byte 4
+0x0002B190,SendLeaveNow,func,,matched,src/gamemodes/onlinemode.cpp,state byte 2
+0x0002B220,SendLeaveCancelled,func,,matched,src/gamemodes/onlinemode.cpp,state byte 4
 0x0002B5E0,CB3OnlineTurnBasedCrashLogic::Prepare,func,this=ecx,matched,src/gamemodes/onlineturncrash.cpp,slot 1
 0x0002BEE0,CB3OnlineTurnBasedCrashLogic::AllowRestartButton,func,this=ecx,likely,src/gamemodes/onlineturncrash.cpp,slot 52
-0x00029F30,CModeCOnline::Func_29F30,func,this=ecx ret 0x10,likely,disasm,called by 0x28E50
+0x00029F30,CB3OnlineStageLogic::Func_29F30,func,this=ecx ret 0x10,likely,disasm,called by 0x28E50
 0x00197840,HandleCrashReset,func,progress(racer+0x10D0)=esi,likely,disasm,called by 0x29080/0x29D30/0x24960
 0x0057C398,g_localPlayerKey,data,,likely,disasm,record whose byte +0x32 is tested by 0x29830
 0x000A4790,OnlineIconSize,func,cdecl,matched,src/frontend/online/lobbypage.cpp,"row icon size callback; ps2name=CB3OnlineLobbyPage::_GetImageSize(GtMathPs2::CGtV2d*,const CGt2dFrame&,const void*)"
@@ -1612,7 +1612,7 @@ address,name,kind,convention,confidence,source,notes
 0x000ED680,SizeFeIconRow,func,cdecl,likely,src/frontend/widgets/table.cpp,
 0x004054B0,g_redTeamRowColours,data,,likely,,CVec4[3]
 0x00557890,g_feFade.m_selected,data,,likely,,was g_feColourSelected; g_feFade+0x10
-0x004AE724,g_onlinePlayers,data,,likely,,stride 0x188
+0x004AE724,g_pads,data,,likely,,stride 0x188
 0x001B98A0,CLobbyClient::PlayersChanged,func,this=stack ret 4,likely,r4_cg1,mirrors player names into 8x0x24 slots at +0x40
 0x001B9C80,CLobbyClient::ProcessLoginState,func,this=esi,likely,r4_cg1,login/state poll with jump table on m_error
 0x001B9EE0,CLobbyClient::CheckJoined,func,this=esi,likely,r4_cg1,waits for own game and name after join (600 polls)
@@ -1631,8 +1631,8 @@ address,name,kind,convention,confidence,source,notes
 0x0021BE10,LobbyTrackerGetStatus,func,cdecl,likely,ea2b,"(tracker, column): -5 when column >= count (was LobbyPollOp)"
 0x00028F10,CB3OnlineRoadRageRaceLogic::OnSlot29,func,thiscall; racer on stack ret 4,matched,gamemodes/onlinemode,slot 29 of 0x3AA240: first-retire handling; calls Max out of line
 0x000296C0,CB3OnlineRoadRageRaceLogic::OnV23,func,"thiscall; racers a,b on stack ret 8",matched,gamemodes/onlinemode,slot 23 of 0x3AA240: finished-racer boost/score handling then base 0x29DF0
-0x0002A060,CModeCOnline::UpdateLaunch,func,this=esi a=al b=stack ret 4,matched,gamemodes/onlinemode,online leave handshake driven by m_50 and g_game+0x2E1EC
-0x0002AC30,CModeCOnline::PrepareToSyncReplay,func,this=esi,matched,gamemodes/onlinemode,"clears lobby slots, picks slot 0 player (best value, lowest id), stops the race clock"
+0x0002A060,CB3OnlineStageLogic::UpdateLaunch,func,this=esi a=al b=stack ret 4,matched,gamemodes/onlinemode,online leave handshake driven by m_50 and g_game+0x2E1EC
+0x0002AC30,CB3OnlineStageLogic::PrepareToSyncReplay,func,this=esi,matched,gamemodes/onlinemode,"clears lobby slots, picks slot 0 player (best value, lowest id), stops the race clock"
 0x0002B4C0,PlaceByFinishTime,func,"stdcall float,int ret 8",matched,gamemodes/onlinemode,"place of (key,id) among lobby players sorted by CompareRankEntriesF; 7 if absent"
 0x0073B8AC,g_localFinishTime,data,,guess,gamemodes/onlinemode,float: racerPool[0]+0x16DC local score key used by 0x2B4C0
 0x0073B938,g_localCrashScore,data,,guess,gamemodes/onlinemode,int: racerPool[0]+0x1768 compared in 0x2AC30
@@ -1873,12 +1873,12 @@ address,name,kind,convention,confidence,source,notes
 0x0075D960,g_blurSlotQueued,data,int[16],medium,render/radialblur,
 0x0075D940,g_blurSlotCount,data,int[4],medium,render/radialblur,
 0x0075D2A0,g_blurSlotList,data,int[64],medium,render/radialblur,index slot+n*4
-0x000279C0,SModeSlot::Release,function,custom(this=EDX),medium,p2_gm,clears slot and resets racer rumble/out flag
-0x00027A60,SModeSlot::Check,function,custom(this=EDX; ret AL),medium,p2_gm,
-0x00027920,SModeSlot::Activate,function,custom(this=ESI),medium,p2_gm,
+0x000279C0,STakedownShow::Release,function,custom(this=EDX),medium,p2_gm,clears slot and resets racer rumble/out flag
+0x00027A60,STakedownShow::MayStart,function,custom(this=EDX; ret AL),medium,p2_gm,
+0x00027920,STakedownShow::Start,function,custom(this=ESI),medium,p2_gm,
 0x000276C0,CModeSlots::ResetSlots,function,thiscall,high,p2_gm,returns true
 0x00027670,CModeSlots::ResetSlotsAndFlag,function,thiscall,high,p2_gm,also sets m_05
-0x0060EA24,g_timeScaleMode,data,int,likely,p2_gm,"= g_raceClock.m_newRate (CRaceClock +0x24, esc316); set to 1/2/5 by the slot helpers and 0x269D0"
+0x0060EA24,g_raceClockNewRate,data,int,likely,p2_gm,"= g_raceClock.m_newRate (CRaceClock +0x24, esc316); set to 1/2/5 by the slot helpers and 0x269D0"
 0x000FF090,AbsVec,function,custom(stack a; ret slot EAX),medium,p2_net,componentwise fabs of CVec4
 0x000FFBF0,SetMasterMatrix,function,custom(ECX=src EDX=holder),medium,p2_net,copy 4x4 to holder+0x204 master then to +0x70 then InvertRigid
 0x000FFD50,SMatPair::Init,function,custom(EAX=this),medium,p2_net,identity pair + zero rows 0xC0-byte record
@@ -2027,8 +2027,8 @@ address,name,kind,convention,confidence,source,notes
 0x00025850,CB3OfflineRoadRageLogic::OnPreCrashReset,function,thiscall,medium,p5_gm,slot 19 ret 4 (shared by 0x3A9B18)
 0x00026A70,CB3OfflineSingleCrashLogic::OnV21,function,thiscall,medium,p5_gm,slot 21 ret 8
 0x00027700,CModeSlots::UpdateSlots,function,thiscall,medium,p5_gm,updates 2 slots; idle > 300 s resets feLocalPlayer
-0x00027AD0,SModeSlot::Update,function,custom(esi=this),low,p5_gm,per-frame slot update
-0x003C84A8,g_lapMedalPercent,data,,medium,p5_gm,float[3] 100/80/70; filled from g_currentEvent+0x3A8/3A4/3A0 by 0x24A40
+0x00027AD0,STakedownShow::Update,function,custom(esi=this),low,p5_gm,per-frame slot update
+0x003C84A8,g_lapMedalTimes,data,,medium,p5_gm,float[3] 100/80/70; filled from g_currentEvent+0x3A8/3A4/3A0 by 0x24A40
 0x0040ADF0,kPartAxisY,data,CVec4F,medium,p5_gm,const CVec4F (0 1 0 0) of wreckparts.cpp (q21x; was g_40ADF0); passed to CSlotCar::FireAirRamWithDirection by 0x26A70
 0x000B2820,CB3OnlineSelectTrackPage::Update,func,thiscall,medium,p5_fe,virtual slot 0 (phase 5 state dispatch)
 0x000B44D0,CB3OnlineSignInPage::UpdateSessionStart,func,custom(this=ESI),high,p5_fe,starts lobby connection (1B9480) then B3340
@@ -2170,7 +2170,7 @@ address,name,kind,convention,confidence,source,notes
 0x0010F080,CPlayerCar::ApplyReplayMatrix,func,this=eax,matched,vehicle/networkcarphysics,placeholder name; CMatrix::operator* with input+0x1A50
 0x0010F100,CPlayerCar::StepReplayMatrix,func,"stdcall car,out stack ret 8",matched,vehicle/networkcarphysics,placeholder name; calls 0xFFDD0
 0x0010F670,CNetworkCarSlots::Controls,func,thiscall this=ecx tail-jmp 0x11ECF0 (vtable slot 9),matched,vehicle/networkcarphysics,placeholder name; throttle/steer/flags from input bytes 0x1A20-0x1A22
-0x0010F770,CNetworkCarSlots::ApplyInput,func,thiscall this=ecx (vtable slot 7),matched,vehicle/networkcarphysics,placeholder name; calls 0x104840 (edx=car) up to twice
+0x0010F770,CNetworkCarSlots::SetUpCollisionBools,func,thiscall this=ecx (vtable slot 7),matched,vehicle/networkcarphysics,placeholder name; calls 0x104840 (edx=car) up to twice
 0x0010F7E0,CPlayerCar::Reset,func,this=ecx tail-jmp slot 7,matched,vehicle/networkcarphysics,placeholder name
 0x0010F8A0,CPlayerCar::ResetForces,func,this=ecx tail-jmp slot 7,matched,vehicle/networkcarphysics,placeholder name; zero m_impulse..m_130
 0x0018EE10,DrawTrafficValues,func,stdcall arg stack ret 4,matched,vehicle/cartags,"loops 0x731E90[0x731F9C], CrashedCarValue + 0x18EF10"
@@ -2199,7 +2199,7 @@ address,name,kind,convention,confidence,source,notes
 0x001213C0,ResetForces,function,custom(edx),medium,p1_trf,zeroes the five force accumulators +0xF0..+0x13F then tail-calls 0x104840
 0x00121400,CCarView::ReleaseTowed,function,custom(eax),medium,p1_trf,drops the towed-car link at +0x2424 and bleeds speed
 0x00121B50,CGearbox::Select,function,custom(ecx;xmm2;stack),low,p1_trf,picks the gear ratio value into +0x54
-0x00120EC0,CopySnapshot,function,custom(eax=dst;ecx=src),medium,p1_trf,copies the 0x80-byte block at car+0x1360
+0x00120EC0,CopyCarDefinition,function,custom(eax=dst;ecx=src),medium,p1_trf,copies the 0x80-byte block at car+0x1360
 0x00121BC0,MakeMatrix,function,cdecl+ecx,medium,p1_trf,CMatrix from LookAt(0x11A720) plus a position row
 0x00121C00,MakeBasis,function,custom(eax;ecx;ebx slot),low,p1_trf,the three rows of a basis from two vectors
 0x00122090,CInertiaView::AddTorqueAt,function,custom(eax;edx;stack),medium,p1_trf,angular impulse of a push at a point added to +0x80
@@ -2502,7 +2502,7 @@ address,name,kind,convention,confidence,source,notes
 0x00104CA0,CPlayerCar::Brake,func,this=ecx v=stack ret 4,likely,src/vehicle/aicarphysics.cpp,sets m_1400/m_1404/m_1414 by gear (-1/0/other) and clears timer at +0x1570 when expired
 0x0018CB60,SetAIControlled,func,self=eax on=ecx,likely,src/vehicle/vehiclemodel.cpp,out flag +0x27D8: on => zero +0x19D0 and CAIPlanner::Reset; off => car+0x1534=1 and car+0x1524 4->0
 0x0018D020,ResetModelState,func,self=eax,likely,src/vehicle/vehiclemodel.cpp,clears per-race fields of the vehicle model
-0x0018C3D0,CB3NetworkCar::PrepareSound,func,this=ecx,likely,src/vehicle/modelstats.cpp,claims a free AI engine voice (g_vehicleAudioMgr.m_set.m_ai flag +0xC5) and calls its Init(id,slot)
+0x0018C3D0,CB3NetworkCar::PrepareSound,func,this=ecx,likely,src/vehicle/networkcarsetup.cpp,claims a free AI engine voice (g_vehicleAudioMgr.m_set.m_ai flag +0xC5) and calls its Init(id,slot)
 0x0018E6B0,CB3NetworkCar::OnSetActive,func,this=ecx restart=stack ret 4,likely,src/vehicle/vehiclemodel.cpp,reset slot car forces; state m_179c = 1 or 3
 0x0018E050,CRacer::Retire,func,this=eax reason=stack ret 4,likely,src/vehicle/vehiclemodel.cpp,notifies g_session mode slot 31 then copies CRaceProgress to +0x16D0
 0x0018C470,CB3PlayerCar::Prepare,func,this=ecx,likely,src/vehicle/vehiclemodel.cpp,resets model flags +0x2474.. and returns the AI Slot0 flag
@@ -2592,13 +2592,13 @@ address,name,kind,convention,confidence,source,notes
 0x00164200,FlowEntryScore,func,"__stdcall float(e, rec stack) ret 4",matched,src/race/flowrecord.cpp,"flow camera entry score; 0x164200-0x164393 (jump table 0x164394); placeholder name"
 0x00164830,FlowFastestEntry,func,"rec=EDX caller-pop",matched,src/race/flowrecord.cpp,"fastest eligible entry; placeholder name"
 0x001649E0,FlowResetWeights,func,"rec=EDX caller-pop",matched,src/race/flowrecord.cpp,"zero ten weights and re-sum roots; placeholder name"
-0x001653A0,FlowScanEntries,func,"rec=EDI t0=XMM0 dt=XMM1 returns count",matched,src/race/crashcamera.cpp,"advance record timer, flag nearest entry, BreakerAddHit; placeholder name"
+0x001653A0,FlowScanEntries,func,"rec=EDI t0=XMM0 dt=XMM1 returns count",matched,src/race/crashcamera.cpp,"advance record timer, flag nearest entry, BreakerAddWreck; placeholder name"
 0x001654F0,FlowStartShot,func,"entry=EDI part+out stack ret 8",matched,src/race/crashcamera.cpp,"Select, normalise look, 0x159E80 shot setup; placeholder name"
 0x00164920,CB3CrashAnalyser::LargestCluster,func,"this=ECX caller-pop",matched,src/race/flowrecord.cpp,"node with most children of ten at +0x60 stride 0x40"
 0x00166C90,CB3CrashCameraDirector::IsAboveGround,func,"this=EAX ctx=ESI",matched,src/race/crashcamera.cpp,"true while car is not >3 above key point; placeholder name"
 0x001673E0,CB3PlayerCameraManager::Setup,func,"this=ECX index=EAX",matched,src/race/playerflow.cpp,"state machine init + part init + default state; placeholder name"
-0x00168260,CB3PlayerCameraStateEditor::OnMessage,func,thiscall,matched,src/race/keytrackstate.cpp,"slot 0; ENTER stores prev id at +0x18; UPDATE runs flow camera when g_cameraEditorMode is 2 or 3"
-0x0017E150,BreakerAddHit,func,"state=EAX car=ECX",guess,,"callee of 0x1653A0 (src/fx/crashtags.cpp)"
+0x00168260,CB3PlayerCameraStateEditor::OnMessage,func,thiscall,matched,src/race/editorcamerastate.cpp,"slot 0; ENTER stores prev id at +0x18; UPDATE runs flow camera when g_cameraEditorMode is 2 or 3"
+0x0017E150,BreakerAddWreck,func,"state=EAX car=ECX",guess,,"callee of 0x1653A0 (src/fx/crashtags.cpp)"
 0x001942F0,CRaceProgress::RacerAhead,func,"this=ESI y=EDI returns AL",guess,esc564,"CRaceProgress comparison used by 0x164200; member form matches (esc562); placeholder name"
 0x00159E80,FlowShotSetup,func,"ECX=1 EDX=pos XMM0=fov + 13 stack dwords ret 0x34",guess,,"flow camera shot setup; placeholder name"
 0x0047A100,g_cameraEditorMode,data,,guess,src/race/playerflow.cpp,"camera mode: 2/3 = flow camera runs"
@@ -2656,8 +2656,8 @@ address,name,kind,convention,confidence,source,notes
 0x004D91A8,g_flareCorners,data,CFlareCorner[4],likely,decomp p31_rend,
 0x0002B3B0,PlaceByScore,func,stdcall int key; int id; ret 8,likely,src/gamemodes/onlinemode.cpp,rank of (score,player id) among lobby players sorted by CompareRankEntries; 7 if absent
 0x0002AF10,SyncSnapshotToSession,func,,likely,src/gamemodes/onlinemode.cpp,mirrors g_snapshot header into g_session then restarts race clock; g_game.state=10/12
-0x00029DF0,CModeCOnline::Func_29DF0,func,thiscall ret 8,likely,src/gamemodes/onlinemode.cpp,slot 23: RecordGoals then boost level step or full+PostBoostLocked then inlined CBoostBar::Add(720)
-0x0002A440,UpdateWaitInitCountdownClient,func,stdcall CModeCOnline* ret 4,likely,src/gamemodes/onlinemode.cpp,online clock Reply/Update + host ping; returns g_netStartReceived
+0x00029DF0,CB3OnlineStageLogic::Func_29DF0,func,thiscall ret 8,likely,src/gamemodes/onlinemode.cpp,slot 23: RecordGoals then boost level step or full+PostBoostLocked then inlined CBoostBar::Add(720)
+0x0002A440,UpdateWaitInitCountdownClient,func,stdcall CB3OnlineStageLogic* ret 4,likely,src/gamemodes/onlinemode.cpp,online clock Reply/Update + host ping; returns g_netStartReceived
 0x0002A5D0,UpdateRacing,func,,matched,src/gamemodes/onlinemode.cpp,online lobby per-frame: racer timers + ScoreUpdate; pad wake-up; true when all local racers state 3; and esp -8 frame
 0x0002BCB0,CB3OnlineTurnBasedCrashLogic::Slot17Text,func,thiscall,likely,src/gamemodes/onlineturncrash.cpp,slot 17 lobby status text (g_textBank strings 0x428/0x429/0x42A/0x546/0x254/0x2EE + FormatWithText)
 0x00197EA0,ConfirmGrinding,func,eax ecx,guess,src/gamemodes/onlinemode.cpp,score-side pair event kind 2 (b->racer EAX; a->racer ECX); returns AL
@@ -3114,7 +3114,7 @@ address,name,kind,convention,confidence,source,notes
 0x00189040,CEnvironment::DrawEffectsAndFlare,function,thiscall-esi,medium,p58_d3d,effect strip 6 + sun flare + strip 5
 0x00031800,EndVehicleRendering,function,cdecl,low,p58_d3d,unbinds streams and resets RW stage 0/1 and render state 0x93
 0x0008AA40,CB3OnlineCrashResultsPage::PollLeaveEarlyPrompt,function,custom(this=EAX),medium,p59_hot,answer 4 starts the 20 s countdown prompt
-0x0008AB50,CB3OnlineCrashResultsPage::PollCountdown,function,custom(this=EAX),medium,p59_hot,countdown prompt; tail-jumps MarkPlayersPending4/BoardLeave/Func_CD190
+0x0008AB50,CB3OnlineCrashResultsPage::PollCountdown,function,custom(this=EAX),medium,p59_hot,countdown prompt; tail-jumps SendLeaveCancelled/BoardLeave/Func_CD190
 0x00086800,CB3PausePage::UpdateRetirePrompt,function,stdcall(this on stack),low,p59_hot,Slot0 case 1
 0x00086910,CB3PausePage::UpdateLeavePrompt,function,stdcall(this on stack),low,p59_hot,Slot0 case 0
 0x00086A20,CB3PausePage::UpdateStartAgainPrompt,function,custom(this=ESI),low,p59_hot,Slot0 cases 2/3
@@ -3760,21 +3760,21 @@ address,name,kind,convention,confidence,source,notes
 0x00015560,CB3PlayerCameraManager::Init,function,thiscall,medium,consolidation4,slot 0 of 0x3AA0E0; jmp CStateMachine::Init 0x1B4170
 0x00015590,CB3StageLogic::ScoreFlagsAll,function,thiscall,medium,consolidation4,slot 16 of 11 F01 modes; returns -1
 0x000155A0,CB3StageLogic::BoostEarnScale1,function,thiscall,medium,consolidation4,slot 43 of 15 modes; fld1
-0x000155B0,CModeCOnline::Slot56False,function,thiscall,medium,consolidation4,slot 56 of the 5 online group C modes; ret 4
+0x000155B0,CB3OnlineStageLogic::Slot56False,function,thiscall,medium,consolidation4,slot 56 of the 5 online group C modes; ret 4
 0x000155C0,CB3StageLogic::Slot65True,function,thiscall,medium,consolidation4,slot 65 of 9 modes; ret 8
 0x000155D0,CModeSlots::Is40Eq2,function,thiscall,medium,consolidation4,slot 66 of 0x3A9048/9770/99A8/9B18/9D50/9FB8
-0x000155E0,CModeCOnline::Ret7,function,thiscall,medium,consolidation4,slot 36 of the online group C modes (0x3A99A8 slot 10 ICF)
+0x000155E0,CB3OnlineStageLogic::Ret7,function,thiscall,medium,consolidation4,slot 36 of the online group C modes (0x3A99A8 slot 10 ICF)
 0x000155F0,CB3OfflineSingleCrashLogic::Is40Eq3,function,thiscall,medium,consolidation4,slot 66 of the 0x3A9170 family
 0x00015600,CB3StageLogic::Ret6,function,thiscall,medium,consolidation4,slots 36/37 (17 refs)
 0x00015630,CB3StageLogic::Ret13,function,thiscall,medium,consolidation4,0x3A9C40 slot 13; 0x3A9EA0 slot 10
 0x00015640,CB3StageLogic::Ret15,function,thiscall,medium,consolidation4,0x3A9280 slot 10; 0x3A93E8/0x3A9650 slot 13
 0x00015660,CB3Offline2PRoadRageLogic::Ret8,function,thiscall,medium,consolidation4,slot 10
-0x00015670,CModeCOnline::Set49,function,thiscall,medium,consolidation4,slot 54
-0x00015680,CModeCOnline::Set4A,function,thiscall,medium,consolidation4,slot 55
+0x00015670,CB3OnlineStageLogic::Set49,function,thiscall,medium,consolidation4,slot 54
+0x00015680,CB3OnlineStageLogic::Set4A,function,thiscall,medium,consolidation4,slot 55
 0x00015690,CB3OnlineSingleRaceLogic::Ret16,function,thiscall,medium,consolidation4,slot 13
 0x000156A0,CB3OnlineRoadRageRaceLogic::Ret17,function,thiscall,medium,consolidation4,slot 13
 0x000156B0,CB3StageLogic::Ret18,function,thiscall,medium,consolidation4,0x3A9048 slot 15; 0x3A9EA0 slot 13
-0x000156C0,CModeCStates::GetM68,function,thiscall,medium,consolidation4,slot 58 of 0x3A9280/0x3A9EA0
+0x000156C0,COnlineJointCrashMode::GetM68,function,thiscall,medium,consolidation4,slot 58 of 0x3A9280/0x3A9EA0
 0x000156D0,CB3OnlineCompCrashLogic::Ret19,function,thiscall,medium,consolidation4,slot 13
 0x000156E0,CB3OnlineCompCrashLogic::GetM64,function,thiscall,medium,consolidation4,slot 62
 0x00015700,CB3OnlineTurnBasedCrashLogic::Ret20,function,thiscall,medium,consolidation4,slot 13
@@ -4114,9 +4114,9 @@ address,name,kind,convention,confidence,source,notes
 0x00754808,s_halfWidth,data,,likely,src/hud/hudmanager.cpp,CB3HUDManager::SetViews function static (init flag bit 1 of 0x75480C)
 0x00754804,s_halfHeight,data,,likely,src/hud/hudmanager.cpp,CB3HUDManager::SetViews function static (init flag bit 2 of 0x75480C)
 0x0075480C,s_setViewsInitFlags,data,,likely,src/hud/hudmanager.cpp,CB3HUDManager::SetViews static-init flags
-0x003FF338,g_popupBarWidget,data,,likely,src/hud/hudmanager.cpp,CB3HUDCrashCombo instance
+0x003FF338,g_crashComboWidget,data,,likely,src/hud/hudmanager.cpp,CB3HUDCrashCombo instance
 0x003FDF10,g_crashBreaker0,data,,likely,src/hud/hudmanager.cpp,CB3HUDCrashStyle player 0; player 1 is g_crashBreaker1 at 0x3FEF88 (0x1078 later: not an array)
-0x003FE268,g_strikeWidget0,data,,likely,src/hud/hudmanager.cpp,CB3HUDPrimaryMessage player 0; player 1 is g_strikeWidget1 at 0x3FEFE8 (not an array)
+0x003FE268,g_primaryMessage0,data,,likely,src/hud/hudmanager.cpp,CB3HUDPrimaryMessage player 0; player 1 is g_primaryMessage1 at 0x3FEFE8 (not an array)
 0x0013F3F0,CAudioGame::UpdateTakeLoop,function,thiscall-edi,medium,p201_aud,take-loop timer +0x3D30 fades the take cue volume and g_soundPitchScale duck
 0x00151490,CTrackAudio::PlayAirRam,function,custom-pos-eax-flag-cl-stack-this-t,high,p201_aud,starts the car-alarm style one-shot (bank sound 0x4ED677740EA40000)
 0x00149DB0,EngineListenerResponse,function,stdcall-eax-ebx-edi,medium,p201_aud,doppler/distance pitch+gain of the player's own car via CVehicleSoundBank::m_curve (+0x9C)
@@ -4596,7 +4596,7 @@ address,name,kind,convention,confidence,source,notes
 0x0015E060,CB3BehaviourRaceCarFollow::Prepare,function,thiscall,medium,p284_came,"vtable 0x3A9C28 slot 2: mount camera on racer car; yaw m_18/pitch m_1c, ret 4; fills CCamOut"
 0x00162440,IsCameraInVehicle,function,cdecl,medium,p284_came,"bool(const CVec4 &pos,int slot): pos inside 1.5-margin box of a flow car / racer / near traffic car of slot"
 0x00414AD0,g_camAxisX,data,CVec4,medium,p284_came,"(1,0,0,0) axis passed to CMatrix::Rotation"
-0x003F7214,g_camMountFov,data,float,medium,p284_came,"90.0 stored to CCamOut +0x10 by CB3BehaviourRaceCarFollow::Prepare"
+0x003F7214,g_camFollowFov,data,float,medium,p284_came,"90.0 stored to CCamOut +0x10 by CB3BehaviourRaceCarFollow::Prepare"
 0x00169BD0,AIBehaviour_PickTarget,function,custom(edi=this),medium,p286_ai,placeholder name; picks the attack target racer; ret AL
 0x00169E80,AIBehaviour_Steer,function,custom(esi=this),medium,p286_ai,placeholder name; attack steering decision; void
 0x0016A0A0,AIBehaviour_StartPass,function,custom(esi=this),medium,p286_ai,placeholder name; starts a pass/aims beside target; ret AL
@@ -4713,9 +4713,9 @@ address,name,kind,convention,confidence,source,notes
 0x003F7228,g_camAimLimit,data,float,medium,p309_came,"0.2 yaw cap scale in CB3BehaviourTrackSide::Update"
 0x003F722C,g_camAimStep,data,float,medium,p309_came,"0.3 pitch cap scale in CB3BehaviourTrackSide::Update"
 0x003F720C,g_camFramesPerSec,data,float,medium,p309_came,"60.0 damping steps per second in CB3BehaviourRaceCarFollow::Update"
-0x003F7210,g_camMountFovHigh,data,float,medium,p309_came,"110.0 fov at +0x11AC == 0"
-0x003F7218,g_camMountPull,data,float,medium,p309_came,"2.3 pull-back scale"
-0x003F721C,g_camMountSpeedMax,data,float,medium,p309_came,"50.0 mph threshold for PlaceAt"
+0x003F7210,g_camFollowFovHigh,data,float,medium,p309_came,"110.0 fov at +0x11AC == 0"
+0x003F7218,g_camFollowPull,data,float,medium,p309_came,"2.3 pull-back scale"
+0x003F721C,g_camFollowSpeedMax,data,float,medium,p309_came,"50.0 mph threshold for PlaceAt"
 0x003A29EC,kCatchupRankSlack,data,none,medium,p310_ai,dword table {1 1 2 2 3 3 1} indexed by game mode; read by CalcCatchupSpeed
 0x0040AEE0,g_boxScaleDefault,data,,low,p311_phys,CVec4 (0.2 2 0.5 0) GetBox scale
 0x0040AEF0,g_boxScale6,data,,low,p311_phys,CVec4 (0 0.5 0 0) GetBox part 6
@@ -5680,7 +5680,7 @@ address,name,kind,convention,confidence,source,notes
 0x0056F208,g_fe_56F208,data,,low,p491_fe,float: icon cell pivot x (ShowSummary)
 0x0056F1F4,g_fe_56F1F4,data,,low,p491_fe,float: icon cell pivot y (ShowSummary)
 0x0056DB60,g_feBoardIconRows,data,,medium,p494_fe,SBoardIconCtx[8] icon strip contexts (stride 0x50)
-0x004608F4,g_strikePipTexture,data,,low,p494_fe,icon texture pointer used by BoardApply icon contexts
+0x004608F4,g_skullTexture,data,,low,p494_fe,icon texture pointer used by BoardApply icon contexts
 0x0039F978,g_pickKindMode,data,,medium,p496_fe,per layout row (indexed through g_pickKindIdx): 0x2F = the row lists career events
 0x0039F990,g_pickKindIdx,data,,medium,p496_fe,per layout row byte index into g_pickKindMode
 0x0039F9B0,g_pickTitleText,data,,medium,p496_fe,per layout row caption text id (dword)
@@ -5873,12 +5873,12 @@ address,name,kind,convention,confidence,source,notes
 0x003A3408,g_k3A3408,data,,high,xbedata,const float 5000.0f (AwardTotal award-1 score)
 0x003A35E4,g_k3A35E4,data,,high,xbedata,const float 20000.0f (AwardTotal award-3 score)
 0x00189150,CEnvironment::SpawnSunFlare,function,this=EAX,medium,sv72_02,calls SetupFlareA 0x32DC0 with EAX=sun-dir block and EDI=entry colour block
-0x0054FA00,g_hudManager.barColour,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x100 CVec4 (1;1;1;1)
+0x0054FA00,g_hudManager.white,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x100 CVec4 (1;1;1;1)
 0x0054FA10,g_hudManager.textColour,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x110 CVec4 (249;249;128)/255
-0x0054FA20,g_hudManager.colourHi,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x120 CVec4 (240;120;0)/255
-0x0054FA30,g_hudManager.white,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x130 CVec4 (141;185;255)/255 light blue
-0x0054FA40,g_hudManager.colourMid,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x140 CVec4 (194;41;35)/255
-0x0054FA50,g_hudManager.colourLo,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x150 CVec4 (249;240;40)/255
+0x0054FA20,g_hudManager.orange,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x120 CVec4 (240;120;0)/255
+0x0054FA30,g_hudManager.lightBlue,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x130 CVec4 (141;185;255)/255 light blue
+0x0054FA40,g_hudManager.red,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x140 CVec4 (194;41;35)/255
+0x0054FA50,g_hudManager.yellow,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x150 CVec4 (249;240;40)/255
 0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CB3Game+0x2D5F8; two-player team-crash set-up (also g_special CStageBase)
 0x00567174,g_menuFlow.m_current,data,,likely,src/frontend/flow/menuflow.cpp,CStateMachine::m_current of g_menuFlow; was g_netEventSink (esc132)
 0x00567178,g_menuFlow.m_context,data,,likely,src/frontend/flow/menuflow.cpp,CStateMachine::m_context of g_menuFlow; was g_netEventArg (esc132)

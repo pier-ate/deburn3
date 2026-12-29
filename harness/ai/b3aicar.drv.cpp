@@ -9,7 +9,7 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "vehicle/vehiclemodel.h"
 #include "vehicle/playercar.h"
 #include "audio/vehicleaudiomgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "ai/aigaps.h"

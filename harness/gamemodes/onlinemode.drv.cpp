@@ -44,7 +44,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "common/pin.h"
 #include "hud/hudplayer_min.h"
 #include "game/locks.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
 #include "score/combo.h"
@@ -395,7 +395,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
-void *volatile harness_escape4[] = { g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, g_pausePageStorage, &g_soundMgrStorage };
+void *volatile harness_escape4[] = { g_pads, &g_padOfPlayer1, &g_feFade.m_screen, g_pausePageStorage, &g_soundMgrStorage };
 // 0x1935F0: progress=EAX (an aligned frame in the original).
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -611,7 +611,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare() { return true; }
 bool CB3OnlineCoOpCrashLogic::IsAftermathPlaying() { return m_state == 9; }
 void CB3OnlineCoOpCrashLogic::Update() { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink13 = 2; }
 void CB3OnlineCoOpCrashLogic::OnIntroFinished() { g_sink13 = 7; }
-bool CModeCStates::ClearUpCrash(int) { return false; }
+bool COnlineJointCrashMode::ClearUpCrash(int) { return false; }
 void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { g_sink13 = 49; }
 void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageArrived(int, unsigned char) { g_sink13 = 50; }
 void CB3OnlineCoOpCrashLogic::LeaveLobby() { g_sink13 = 51; }
@@ -623,7 +623,7 @@ CB3OnlineTurnBasedCrashLogic g_mode98a0;
 CRaceResult g_result13;
 
 bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
-// ResetState (0x29B40) and 0x29BF0 are CModeCOnline's own V00/OnIntroFinished overrides (esc56): virtual, so
+// ResetState (0x29B40) and 0x29BF0 are CB3OnlineStageLogic's own V00/OnIntroFinished overrides (esc56): virtual, so
 // thiscall without a pin.
 // Globals whose address the game takes (they alias the mode's own stores).
 void *volatile harness_escape[] = { &g_game, &g_frameTimerMode, &g_raceClockHeld, &g_waitsForTrack, &g_crashSceneActive };
@@ -658,12 +658,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     mode->UpdateCameras();
     mode->OnIntroFinished();
     r += mode->Prepare();
-    CModeCOnline *on = (CModeCOnline *)mode;
+    CB3OnlineStageLogic *on = (CB3OnlineStageLogic *)mode;
     r += on->UpdateWaitCountdown();
     r += on->QuitIfRequested();
-    MarkPlayersPending();
-    MarkPlayersPending2();
-    MarkPlayersPending4();
+    SendLeaveCountdown();
+    SendLeaveNow();
+    SendLeaveCancelled();
     ReceiveSnapshot();
     SyncSnapshotToSession();
     r += UpdateSyncResults();
@@ -684,7 +684,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     on->PrepareToSyncReplay();
     r += PlaceByFinishTime(g_localFinishTime, g_netSession.m_localPlayerId);
     r += PlaceByScore(a, b);
-    r += UpdateWaitInitCountdownClient((CModeCOnline *)mode);
+    r += UpdateWaitInitCountdownClient((CB3OnlineStageLogic *)mode);
     r += UpdateRacing();
     r += UpdateSendResults();
           r += (int)((CB3OnlineTurnBasedCrashLogic *)&g_mode98a0)->CB3OnlineTurnBasedCrashLogic::GetResultsPageString();

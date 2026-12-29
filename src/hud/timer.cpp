@@ -63,7 +63,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool hideAtEnd)
     uv[1] = 0.0f;
     // must stay: 38 (0x399654) is divided first, then multiplied by the bar's height / width, 27/174 (0x3B2094)
     uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 174.0f);
-    bar->Place(right, pivot, size, g_hudManager.barColour, DrawSplitBar);
+    bar->Place(right, pivot, size, g_hudManager.white, DrawSplitBar);
     Refresh();
     return true;
 }
@@ -107,12 +107,12 @@ void CB3HUDTimer::Refresh()
     Utf8ToUnicode(text, m_text, 8);
 
     CVec4 colour;
-    colour = g_hudManager.colourLo;
-    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    colour = g_hudManager.yellow;
+    CVec4 colour2 = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
     if (t < 11.0f) {
         float f = t - (int)t;
-        colour = Lerp(colour, g_hudManager.colourHi, f);
-        colour2 = Lerp(colour2, g_hudManager.colourMid, f);
+        colour = Lerp(colour, g_hudManager.orange, f);
+        colour2 = Lerp(colour2, g_hudManager.red, f);
     }
 
     CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);

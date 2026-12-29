@@ -19,8 +19,8 @@
 static void (*volatile g_stFp)();
 static volatile int g_stSink[8];
 
-#define g_raceViewReset IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
-#define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
+#define g_player1Active IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
+#define g_player2Active IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 #define g_rumbleStop IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89
 #define g_musicUsesStreamObj IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20
 int g_language;                         // 0x0045B9BC
@@ -36,7 +36,7 @@ char g_loadQueueStorage[0x800];
 extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
-void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_feFade.m_carSlotsWait, &g_raceViewReset, &g_raceViewFlag,
+void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_feFade.m_carSlotsWait, &g_player1Active, &g_player2Active,
                                           &g_rumbleStop, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_language, &g_frameTimerMode, &g_halfRateRequest,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };

@@ -1,4 +1,4 @@
-// What the online game modes share (CModeCOnline): waiting for the other players and agreeing on a common start time, the race
+// What the online game modes share (CB3OnlineStageLogic): waiting for the other players and agreeing on a common start time, the race
 // itself, sending the results round, passing the best replay (a race snapshot) to everybody, and the places.
 #define OWN_g_snapshot            // this file defines g_snapshot
 #include "core/consts/barrier.h"
@@ -36,7 +36,7 @@ const float krPursuerStartDelay = 7.0f;
 #include <string.h>
 #include <stdlib.h>
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
 #include "game/locks.h"
@@ -78,10 +78,7 @@ __declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_frameTimerMode, 
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 void __stdcall OnRaceFinished(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
-// The front end's states that a mode asks for (the ids of frontend/menustates.h).
-static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;      // CB3LoadingState: leave for the menus
-static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;      // CB3ChallengeInfoState: the info screen before the event
-static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;      // CB3OnlineEndOfRaceState: the results
+#include "frontend/menustates.h"
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
@@ -132,7 +129,7 @@ int CNetSession::GetHostId()
 // FUNCTION: 0x00029b40
 // Clears the state of an online mode: no times, no replay to show, the players in their own order without points. Every
 // concrete mode's Construct and LeaveLobby call it.
-void CModeCOnline::Construct()
+void CB3OnlineStageLogic::Construct()
 {
     m_waitStartTime = -1.0f;
     m_raceStartTime = -1.0f;
@@ -152,7 +149,6 @@ void CModeCOnline::Construct()
 }
 
 extern float g_takedownBoost;           // 0x003F73FC (720.0)
-static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;          // CB3GameState: the event runs
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760 (the lobby clock base)
 
 // FUNCTION: 0x00029bf0
@@ -160,14 +156,14 @@ static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;          // CB3Ga
 // their state for the game, the player's camera goes behind the car, every player is sent our car each 5th tick, and the network
 // clock starts from here. No online mode has CanRestart, so none begins with the camera of the rolling start.
 // Every concrete mode's OnIntroFinished calls it.
-void CModeCOnline::OnIntroFinished()
+void CB3OnlineStageLogic::OnIntroFinished()
 {
     g_raceClockHeld = false;
     if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
-    ChangeState(&g_frontEndFlow, kFrontEndState030, 0);
+    ChangeState(&g_frontEndFlow, kMenuStateGame, 0);
     CStateMachine &playerFlow = g_playerFlows[0];
     if (CanRestart())
         playerFlow.Notify(CAMEVENT_ROLLING_START, 0);
@@ -194,9 +190,9 @@ void CB3StageLogic::OnPreCrashReset(CCarEntity *car)
         UpdateComboCollidingPairs(recorder);
 }
 
-// FUNCTION: 0x00029d30 ?OnPostCrashReset@CModeCOnline@@UAEXPAUCCarEntity@@@Z
+// FUNCTION: 0x00029d30 ?OnPostCrashReset@CB3OnlineStageLogic@@UAEXPAUCCarEntity@@@Z
 // A player's car loses one level of its boost bar. A racer driven by a player also gets two timers of 4 seconds.
-void CModeCOnline::OnPostCrashReset(CCarEntity *car)
+void CB3OnlineStageLogic::OnPostCrashReset(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == RACERKIND_PLAYER) {
         int idx = car->m_racer->progress.playerIndex;
@@ -218,11 +214,11 @@ void CModeCOnline::OnPostCrashReset(CCarEntity *car)
     HandleCrashReset(&car->m_racer->progress);
 }
 
-// FUNCTION: 0x00029df0 ?OnTakedown@CModeCOnline@@UAEXPAUCRacer@@0@Z
+// FUNCTION: 0x00029df0 ?OnTakedown@CB3OnlineStageLogic@@UAEXPAUCRacer@@0@Z
 // Slot 23 of the online modes: counts the takedown for the goals, then the attacker's boost bar gets longer by a level
 // (at the top level it is kept full instead, with a message) and earns 720 boost.
 // CBoostBar::Add (0x17A530) is inlined for the 720, so it is written out.
-void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
+void CB3OnlineStageLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
     RecordGoals((const CRaceEvent *)victim, attacker);
     if (attacker->progress.boostBar.m_level < 3) {
@@ -253,10 +249,10 @@ void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
     }
 }
 
-// FUNCTION: 0x00029f30 ?OnRaceCarCollision@CModeCOnline@@UAE_NHPAUCCarEntity@@0M@Z
+// FUNCTION: 0x00029f30 ?OnRaceCarCollision@CB3OnlineStageLogic@@UAE_NHPAUCCarEntity@@0M@Z
 // Slot 25: two racers' cars have touched in the way `kind` (RACECONTACT_). The score functions decide whether it counts; false for
 // an unknown kind. GAME BUG (0x29F30, kept for matching): RACECONTACT_TOUCHING returns `result` without setting it.
-bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
+bool CB3OnlineStageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool result;
     switch (kind) {
@@ -281,13 +277,13 @@ bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity
 }
 
 // FUNCTION: 0x0002a040
-void CModeCOnline::UpdateLoading()
+void CB3OnlineStageLogic::UpdateLoading()
 {
     g_netSession.UpdateHostKeepAlive(1);
 }
 
 // FUNCTION: 0x0002a050
-void CModeCStated::LeaveLobby()
+void COnlineRaceMode::LeaveLobby()
 {
     ResetState();
 }
@@ -296,7 +292,7 @@ void CModeCStated::LeaveLobby()
 // Loads the track, per frame until it returns true. Loading starts at once, or with `request` only when the player accepts or
 // the camera's introduction to the event is over (race/introcamerastate.cpp). When the world is there, with `finish` the race clock
 // stops and the menus show the event's info screen, which waits for the common start.
-bool CModeCOnline::UpdateLaunch(bool request, bool finish)
+bool CB3OnlineStageLogic::UpdateLaunch(bool request, bool finish)
 {
     g_netSession.UpdateHostKeepAlive(0);
     m_waitForAccept = request;
@@ -308,7 +304,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
                 }
-                g_frontEndFlow.SetState(kFrontEndReturnState4, 0);
+                g_frontEndFlow.SetState(kMenuStateChallengeInfo, 0);
                 if (!CanRestart())
                     g_ambientMuted = true;
             }
@@ -325,7 +321,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
 }
 
 // FUNCTION: 0x0002a140
-bool CModeCOnline::UpdateStartWait()
+bool CB3OnlineStageLogic::UpdateStartWait()
 {
     m_waitStartTime = g_timeNow;
     g_netSession.UpdateHostKeepAlive(1);
@@ -333,17 +329,17 @@ bool CModeCOnline::UpdateStartWait()
 }
 
 // FUNCTION: 0x0002a160
-void CModeCOnline::BeginCountdownSync()
+void CB3OnlineStageLogic::BeginCountdownSync()
 {
     m_helloSent = false;
     g_netSession.UpdateHostKeepAlive(1);
 }
 
-// FUNCTION: 0x0002a180 ?UpdateWaitInitCountdownHost@@YG_NPAVCModeCOnline@@@Z
+// FUNCTION: 0x0002a180 ?UpdateWaitInitCountdownHost@@YG_NPAVCB3OnlineStageLogic@@@Z
 // Once per frame before the start, on the game owner's machine: the host answers the clients' clock requests and a
 // client syncs to the host, and once everyone has said hello (or the wait took too long) every player gets a start message with
 // the common start time: 5 seconds from now, 10 in road rage. Returns whether the start time is settled.
-bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode)
+bool __stdcall UpdateWaitInitCountdownHost(CB3OnlineStageLogic *mode)
 {
     if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
         unsigned short clock = g_netClock;
@@ -443,12 +439,12 @@ waiting :
     return true;
 }
 
-// FUNCTION: 0x0002a440 ?UpdateWaitInitCountdownClient@@YG_NPAVCModeCOnline@@@Z
+// FUNCTION: 0x0002a440 ?UpdateWaitInitCountdownClient@@YG_NPAVCB3OnlineStageLogic@@@Z
 // Once per frame before the start, on the machines that do not own the game. Until we have said hello
 // (m_helloSent) the host side answers the clients' clock requests and a client syncs its clock to the host; when the clock
 // is stable, at the earliest a second after the wait began, the host gets our hello message. Returns whether
 // the start message has arrived, and takes the start time from it.
-bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
+bool __stdcall UpdateWaitInitCountdownClient(CB3OnlineStageLogic *mode)
 {
     if (!mode->m_helloSent) {
         if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
@@ -486,7 +482,7 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
 
 // Waits for the common start time; then the info screen closes, which starts the event (OnIntroFinished).
 // FUNCTION: 0x0002a580
-bool CModeCOnline::UpdateWaitCountdown()
+bool CB3OnlineStageLogic::UpdateWaitCountdown()
 {
     g_netSession.UpdateHostKeepAlive(0);
     float t = g_netStartReceived ? g_netStartTime : -1.0f;
@@ -507,7 +503,7 @@ bool UpdateRacing()
 {
     CONV_ALIGN_NEED();
     g_netSession.UpdateHostKeepAlive(0);
-    CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *input = &g_pads[g_padOfPlayer1];
     for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
         CRacer *racer = g_raceState.racers[racerIdx];
         float *startTime = &racer->progress.startTime;
@@ -746,7 +742,7 @@ bool UpdateSyncResults()
 // FUNCTION: 0x0002ac30
 // Before the winning replay: picks the player with the best crash score (ties: lowest id), whose replay everybody will see, and
 // stops the race clock.
-void CModeCOnline::PrepareToSyncReplay()
+void CB3OnlineStageLogic::PrepareToSyncReplay()
 {
     g_netSession.UpdateHostKeepAlive(0);
     for (int i = 1; i < 9; i++)
@@ -888,10 +884,10 @@ void SyncSnapshotToSession()
         SNAPID(&s->setup.track) = SNAPID(&g_snapshot.hdr.trackLo);
     }
     for (int i = 0; i < numLocal; i++) {
-        if (SNAPID(&s->setup.cars[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->setup.colours[i] != g_snapshot.hdr.racerFlag[i]) {
+        if (SNAPID(&s->setup.cars[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->setup.colours[i] != g_snapshot.hdr.colours[i]) {
             changed = true;
             SNAPID(&s->setup.cars[i]) = SNAPID(&g_snapshot.hdr.racers[i]);
-            s->setup.colours[i] = g_snapshot.hdr.racerFlag[i];
+            s->setup.colours[i] = g_snapshot.hdr.colours[i];
         }
     }
     g_raceClockHeld = false;
@@ -914,7 +910,7 @@ void ReturnToFrontEndIfNeeded()
 {
     if (g_game.current->mode->GetOnlineGameModeType())
         OnRaceFinished(&g_frontEndRequest);
-    ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
+    ChangeState(&g_frontEndFlow, kMenuStateOnlineEndOfRace, 0);
 }
 
 // FUNCTION: 0x0002b0c0
@@ -929,7 +925,7 @@ bool CB3StageLogic::ClearUpCrash(int)
 // frontend/screens/posteventpage.cpp; the HUD of the others counts it too), 2 he has ended it, everybody goes back to the lobby, 4 he
 // has changed his mind. The bits from 8 on are the crash modes' own.
 // FUNCTION: 0x0002b0d0
-void CModeCStated::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
+void COnlineRaceMode::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
     if (status & 1) {
         m_statusPlayer = playerId;
@@ -946,7 +942,7 @@ void CModeCStated::SetGameModeStatusMessageArrived(int playerId, unsigned char s
 }
 
 // Sends every player the game mode message (type 0x14) with the status `state`, unless one is still on its way.
-static __forceinline void MarkPlayers(unsigned char state)
+static __forceinline void SendModeStatus(unsigned char state)
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayerCtl *p = reinterpret_cast<CNetPlayerCtl *>(g_netSession.m_players[i]);
@@ -966,26 +962,26 @@ static __forceinline void MarkPlayers(unsigned char state)
 }
 
 // FUNCTION: 0x0002b100
-void MarkPlayersPending()
+void SendLeaveCountdown()
 {
-    MarkPlayers(1);
+    SendModeStatus(1);
 }
 
 // FUNCTION: 0x0002b190
-void MarkPlayersPending2()
+void SendLeaveNow()
 {
-    MarkPlayers(2);
+    SendModeStatus(2);
 }
 
 // FUNCTION: 0x0002b220
-void MarkPlayersPending4()
+void SendLeaveCancelled()
 {
-    MarkPlayers(4);
+    SendModeStatus(4);
 }
 
 // FUNCTION: 0x0002b2b0
 // Once the mode has been told to quit (m_quitRequested): ends the player's race, closes the pause page and leaves for the lobby.
-bool CModeCOnline::QuitIfRequested()
+bool CB3OnlineStageLogic::QuitIfRequested()
 {
     if (m_quitRequested) {
         if (g_localFinishState == FINISH_NONE) {
@@ -999,7 +995,7 @@ bool CModeCOnline::QuitIfRequested()
             g_game.nextTask = &g_frontEnd;
             g_game.state = GAMESTATE_LEAVE_STAGE;
         }
-        g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
+        g_frontEndFlow.SetState(kMenuStateLoading, 0);
         return true;
     }
     return false;

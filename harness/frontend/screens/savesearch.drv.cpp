@@ -31,7 +31,7 @@ void StartBootCheck() { g_ssClob(); g_ssSink[21] = 1; }
 void ResetSaveFlows() { g_ssClob(); g_ssSink[22] = 1; g_ssClob(); }
 CSaveJob g_saveJob;             // 0x44CAA8
 void *volatile g_escapeS[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree };
-void *volatile g_escapeP2[] = { &g_onlinePlayers };
+void *volatile g_escapeP2[] = { &g_pads };
 static void *volatile g_acPtr[4];
 // 0x1CFF88 XLaunchNewImageA: __stdcall, ret 8.
 DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)

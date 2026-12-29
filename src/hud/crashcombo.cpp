@@ -62,7 +62,7 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     CVec2 p = *origin - offset;
     pos = p;
     size = *extent;
-    colour = g_hudManager.barColour;
+    colour = g_hudManager.white;
     draw = HudDrawCrashComboLine;
 }
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0
@@ -105,7 +105,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     at.x = *(MATCH_VOLATILE float *)&spr->size.x + spr->pos.x;      // ONLY-MATCHING: volatile, so that size.x is loaded first
     at.y = spr->pos.y;
     float lead = scale.x * 46.0f;
-    CVec4 col = Lerp(g_hudManager.barColour, g_hudManager.lightBlue, grow) * spr->colour;
+    CVec4 col = Lerp(g_hudManager.white, g_hudManager.lightBlue, grow) * spr->colour;
     CVec4 shadow;
     shadow.v = _mm_setzero_ps();
     shadow.w = spr->colour.w;
@@ -261,13 +261,13 @@ bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
-    m_spriteA = view->AllocSprite(pool, m_root);
-    m_spriteB = view->AllocSprite(pool, m_root);
+    m_line = view->AllocSprite(pool, m_root);
+    m_panel = view->AllocSprite(pool, m_root);
     CVec2 panelSize(krScreenWidth, krPopupPanelHeight);
     CVec2 panelPivot(0.0f, 0.0f);
     CVec2 panelAnchor(0.0f, krLetterboxBottomBarTop - krPopupPanelHeight);
-    ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
-    m_bar = m_spriteA;
+    ((CFeSpriteSetup *)m_panel)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
+    m_bar = m_line;
     CVec2 scale(0.0f, 0.5f);
     CVec2 extent(krScreenWidth, krPopupTextHeight);
     CVec2 origin(0.0f, krLetterboxBottomBarTop - 16.0f);
@@ -304,7 +304,7 @@ void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int pre
         t = 1.0f - t;
     CVec2 base(0.0f, krLetterboxBottomBarTop - krPopupPanelHeight);
     CVec2 p = CVec2(t * 0.0f, krLetterboxBottomBarHeight * t) + base;     // must stay a sum of whole vectors, though x is 0
-    m_spriteB->pos = p;
+    m_panel->pos = p;
     CVec4 colour;
     colour.x = 1.0f;
     colour.y = 1.0f;

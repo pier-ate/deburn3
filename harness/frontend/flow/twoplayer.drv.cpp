@@ -7,7 +7,7 @@
 #include "app/racetask.h"
 #include "app/feloader.h"
 #include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "w4a_align.h"
@@ -180,7 +180,7 @@ CB3TwoPlayerModeSelectState g_state100;
 #define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
 #define g_multiplayerPick IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
 void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_multiplayerPick, &g_tourPairs,
-                                &g_onlineActivePlayer, &g_netComms };
+                                &g_padOfPlayer1, &g_netComms };
 static volatile CgsID g_sinkId;
 CgsID GetPickedCrashEvent(const SCrashEventPick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
 CgsID GetEventTrack(CgsID event) { g_sinkId = event; g_clob(); return g_sinkId; }

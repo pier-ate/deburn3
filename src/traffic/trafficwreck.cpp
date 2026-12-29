@@ -106,7 +106,7 @@ void DampPitch(CCarView *trailer, CCarView *truck)
 // Copies the definition of a traffic car (which model, colour, lights and where it is) to the record of its wreck, when it
 // crashes (InitCrashRecord 0x120BA0). It has nothing to do with the recording of a race, g_snapshot.
 // FUNCTION: 0x00120ec0
-void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
+void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst)
 {
     SCarDefinition &r = *dst;
     const SCarDefinition *p = src;
@@ -218,11 +218,10 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             j.y = 0.0f;
             diff *= 0.5f;
             diff.y = 0.0f;
-            // m_force[4] is the push-out: the distance the car is moved by, not a force.
-            other->m_force[4].v = _mm_add_ps(other->m_force[4].v, diff.v);
+            other->m_pushOut.v = _mm_add_ps(other->m_pushOut.v, diff.v);
             diff.v = (-diff).v;
-            CVec4 &force = self->m_force[4];
-            force.v = _mm_add_ps(force.v, diff.v);
+            CVec4 &pushOut = self->m_pushOut;
+            pushOut.v = _mm_add_ps(pushOut.v, diff.v);
             if (5.0f > self->m_speed && ((CVehicle *)POOL->m_towPartner)->m_speed > 5.0f) {
                 CVec4 v = self->m_direction;
                 v *= 5.0f;
@@ -280,7 +279,7 @@ void ResetForces(CCarView *car)
     car->m_force[1].v = _mm_setzero_ps();
     car->m_force[2].v = _mm_setzero_ps();
     car->m_force[3].v = _mm_setzero_ps();
-    car->m_force[4].v = _mm_setzero_ps();
+    car->m_pushOut.v = _mm_setzero_ps();
     if (!was) {
         car->m_collisionOff |= 3;
         ClearContactState(0, (CPlayerCar *)car);

@@ -322,8 +322,8 @@ struct CNetMsgVoiceState : CNetMsgHeader
 inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyInfo.vehicleIdLow; }
 
 // The pads g_game.input.pads (game/input.h), and which of them player 0 uses (g_game.input.padOfPlayer[0], signed).
-#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724
-#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
+#define g_pads IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724
+#define g_padOfPlayer1 IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 #define g_numEventPlayers IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C
 #define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
 

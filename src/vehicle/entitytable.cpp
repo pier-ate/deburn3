@@ -45,7 +45,7 @@ const float krNearContactSq = 256.0f;
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "vehicle/carentity.h"
 #include "world/eventmarkers.h"         // CStartPlace
 #include "vehicle/crashprops.h"
@@ -1911,11 +1911,11 @@ CVehicleStats g_vehicleStats[12];                        // 0x00479560
 // mass and suspension (SetTrafficMassAndSuspension), the moments of inertia (0x109BB0) and the speed and velocity along +Z.
 bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
 {
-    // The parameter must be cast at each use (CAR), not copied; `i` must be declared after CopySnapshot.
+    // The parameter must be cast at each use (CAR), not copied; `i` must be declared after CopyCarDefinition.
 #define CAR ((CVehicle *)carp)
     CB3TrafficVehicle *old = (CB3TrafficVehicle *)oldp;
     memset(&carp->m_ownDamage, 0, 0x410 * 4);
-    CopySnapshot((const SCarDefinition *)&old->m_matrix, &carp->m_ownDef);
+    CopyCarDefinition((const SCarDefinition *)&old->m_matrix, &carp->m_ownDef);
     int i = 0;
     for (; i < carp->m_ownDef.model->numParts; i++)
         carp->m_ownDamage.partBase[i] = carp->m_ownDef.model->partBase[i];

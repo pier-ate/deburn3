@@ -63,7 +63,7 @@ void CB3HUDEscapeDistance::Init()
     float *uv = &bar->u;
     uv[1] = 0.0f;                       // a left end 38 pixels wide in its own shape, none at the right (DrawSplitBar)
     uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / krDistanceBarWidth);
-    bar->Place(barPos, pivot, barSize, g_hudManager.barColour, DrawSplitBar);
+    bar->Place(barPos, pivot, barSize, g_hudManager.white, DrawSplitBar);
     Refresh();
 }
 
@@ -150,11 +150,11 @@ void CB3HUDEscapeDistance::Refresh()
     CHudSprite *label = m_sprites[LABEL];
     float y = label->size.y + label->pos.y + 20.0f;
     float x = label->pos.x;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
     {
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(x, y);
-        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krDistanceTextHeight, 1.0f, m_text,
+        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krDistanceTextHeight, 1.0f, m_text,
                                    FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
     }
     {
@@ -162,9 +162,9 @@ void CB3HUDEscapeDistance::Refresh()
         float nx = number->pos.x;
         float nw = number->size.x;
         const wchar_t *text = g_textBank->strings[unit];
-        colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
         CVec2 pivot(0.0f, g_graphicsManager.m_font->baseline);
         CVec2 pos(nw + nx + krDistanceUnitGap, y);
-        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, krUnitLabelHeight, 1.0f, text, FETEXT_OUTLINE, FLT_MAX);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.orange, krUnitLabelHeight, 1.0f, text, FETEXT_OUTLINE, FLT_MAX);
     }
 }

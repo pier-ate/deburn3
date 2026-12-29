@@ -147,10 +147,10 @@ struct CNetPlayerCtl
     char           m_pad164e[2];
     unsigned char  m_event;              // +0x1650
 };
-// Send all players a game mode status (what each bit does: CModeCStated::SetGameModeStatusMessageArrived 0x2B0D0).
-void MarkPlayersPending();              // 0x0002B100 (no arguments): status 1
-void MarkPlayersPending2();             // 0x0002B190 status 2, all leave for the menus
-void MarkPlayersPending4();             // 0x0002B220 status 4, takes status 1 back
+// Send all players a game mode status (what each bit does: COnlineRaceMode::SetGameModeStatusMessageArrived 0x2B0D0).
+void SendLeaveCountdown();              // 0x0002B100 (no arguments): status 1
+void SendLeaveNow();             // 0x0002B190 status 2, all leave for the menus
+void SendLeaveCancelled();             // 0x0002B220 status 4, takes status 1 back
 void ReceiveSnapshot();                 // 0x0002AEA0
 
 // A player's lobby record, of which only the team is read (the local player's at 0x57C398, another's at CNetPlayer +0x4B8).
@@ -183,7 +183,7 @@ bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);     // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
 bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength);      // 0x00197BE0 (shunt=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
-bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): clock sync once per frame; returns whether the start time has come (g_netStartReceived)
+bool __stdcall UpdateWaitInitCountdownClient(CB3OnlineStageLogic *mode);   // 0x0002A440 (mode on the stack, ret 4): clock sync once per frame; returns whether the start time has come (g_netStartReceived)
 void PostHello(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)
 bool UpdateRacing();                      // 0x0002A5D0: the race online, once per frame; returns whether the player here has finished
 void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update)
@@ -191,7 +191,7 @@ void SyncSnapshotToSession();           // 0x0002AF10: copies the received snaps
 
 
 // Used by the state machines (Update) of the online crash modes.
-bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
+bool __stdcall UpdateWaitInitCountdownHost(CB3OnlineStageLogic *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
 bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): passes the best replay round; true when done
 bool UpdateSendResults();                      // 0x0002A720: sends our result to all players; always returns true
 // Net message at +0x1640 of a network player: one event byte (src/net/netmsggamemodestatus.cpp has the same definition).

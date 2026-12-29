@@ -81,9 +81,9 @@ struct CPad;
 #define g_racePad2 IN_OBJECT(g_game, 0x28954, CPad **)  // 0x004CFAF4 the second player's pad (split screen)
 #define g_raceLocalPlayer2 IN_OBJECT(g_game, 0x2896c, char *)  // 0x004CFB0C
 #define g_raceStartTime IN_OBJECT(g_game, 0x2894c, float *)  // 0x004CFAEC
-#define g_raceViewReset IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
+#define g_player1Active IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
 #define g_raceStartTime2 IN_OBJECT(g_game, 0x28970, float *)  // 0x004CFB10
-#define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
+#define g_player2Active IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 
 // Fields of g_game that CB3Game does not name.
 #define g_halfRateRequest IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D

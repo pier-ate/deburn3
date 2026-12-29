@@ -3,7 +3,7 @@
 #pragma once
 #include "game/b3game.h"
 
-struct CSnapHeader;                 // vehicle/netsnapshot.h
+struct CSnapHeader;                 // vehicle/snapshotbuffer.h
 
 struct SSnapshotIn
 {

@@ -576,9 +576,9 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
     m_texts = 0;
     m_shown = -1;
     m_mode = (two != 0) + MODE_ONE_AMOUNT;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
     CVec4 colour2;
-    colour2 = g_hudManager.colourHi;
+    colour2 = g_hudManager.orange;
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(45.0f, krHelpBarBaseY);
@@ -617,8 +617,8 @@ void CB3HelpBarComponent::SetAmount(int amount, bool right)
     CONV_STACK(right);
     UTF16 *text = right ? m_amountTexts[1] : m_amountTexts[0];
     CVec4 base;
-    base = g_hudManager.colourLo;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    base = g_hudManager.yellow;
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
     FormatMoney(text, amount);
     if (!g_sfx.m_countBusy) {
         SfxPlayInline(0, SOUND_COUNT, 0.25f, 1.0f, false, 0.0f);

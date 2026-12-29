@@ -1,6 +1,6 @@
 // Harness driver for src/vehicle/carcontrols.cpp.
 #include "vehicle/carcontrols.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 int            g_sink;
 unsigned char  g_byte;

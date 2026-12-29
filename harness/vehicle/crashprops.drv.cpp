@@ -11,7 +11,7 @@ extern const float g_k3A7964 = 30.0f;
 #include "audio/sound3d.h"
 #include "game/b3game.h"
 #include "app/racetask.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
 #define g_carMgr g_carMgr_carview

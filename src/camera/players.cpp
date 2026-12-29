@@ -126,7 +126,7 @@ bool CB3BehaviourFlyAround::Begin(CCamOut *out)
     if (!g_game.input.padAssigned[(signed char)m_player])
         who = -1;
     else
-        who = (unsigned char)(&g_onlineActivePlayer)[(signed char)m_player];
+        who = (unsigned char)(&g_padOfPlayer1)[(signed char)m_player];
     // The pointer local must stay: m_racerSlot is then read again behind the copy.
     CMatrix *dst = (CMatrix *)m_carMatrix;
     CopyMatrix(*dst, *g_slotCars[m_racerSlot].car->m_matrix);
@@ -143,7 +143,7 @@ bool CB3BehaviourFlyAround::Begin(CCamOut *out)
     return true;
 }
 
-// The pad record behind g_onlinePlayers[i] (stride 0x188, +4 the pad state, +0x184 the time of the
+// The pad record behind g_pads[i] (stride 0x188, +4 the pad state, +0x184 the time of the
 // last meaningful input); only what Update reads is named.
 struct CCamPad
 {
@@ -165,7 +165,7 @@ struct CCamPad
     float m_rightStickX;                         // +0xAC
     float m_rightStickY;                         // +0xB0
 };
-// A player of the console (an entry of g_onlinePlayers) as the camera reads him: his pad, and when he last touched it.
+// A player of the console (an entry of g_pads) as the camera reads him: his pad, and when he last touched it.
 struct CCamPlayerRec
 {
     char     pad00[4];
@@ -224,7 +224,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     if (m_prevRacerSlot != m_racerSlot)
         RetargetCall(m_racerSlot, out, this);
     // The pad: each stick, trigger and button that is used also resets the time of the player's last input.
-    CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_padIndex];
+    CCamPlayerRec *rec = (CCamPlayerRec *)&g_pads[(signed char)m_padIndex];
     float leftY = 0.0f;
     if (rec->m_pad->m_active)
         leftY = rec->m_pad->m_leftStickY;

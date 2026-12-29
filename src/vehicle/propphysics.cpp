@@ -35,7 +35,7 @@
 #include <stddef.h>
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "cg1/memstream.h"

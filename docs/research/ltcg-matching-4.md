@@ -2090,7 +2090,7 @@ second driver site for Func_ED140 0xED140, game 33 sites all `mov ecx,0x554900`)
 ## esc606: a stand-in that keeps `this` in EBP gets a stack `this`; read the stand-in's own disassembly (2026-11-07)
 
 Report build/reports/esc606.txt, batch docs/research/batches/esc606.md; scratch build/agent_esc606/. No MATCH
-gained, none lost; gamemodes/onlinemode 0x2B690 39 -> 34, flow/crasheventtitle 0x66C40 53 -> 34, gamemodes/onlinecrashtour 0x27DE0 213 -> 210,
+gained, none lost; gamemodes/onlinemode 0x2B690 39 -> 34, flow/crasheventtitle 0x66C40 53 -> 34, gamemodes/onlinecompcrash 0x27DE0 213 -> 210,
 gamemodes/onlinecrash 0x284E0 128 -> 125.
 
 - **LTCG never passes a parameter in EBP. A stand-in whose body homes `this` in EBP gets `this` on the stack.**

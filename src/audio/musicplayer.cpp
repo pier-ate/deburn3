@@ -40,7 +40,7 @@
 #include "cg1/unicode.h"
 #include "audio/musicpreset.h"
 #include "track/series.h"               // CB3ChampionshipChallenge
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "render/eatrax.h"
 #include "core/textbank.h"
 #include "race/playerflow.h"            // g_playerFlows (0x154A70)

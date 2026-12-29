@@ -8,7 +8,7 @@
 #include "core/conv.h"
 #include "common/align.h"
 #include "vehicle/carcontrols.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "game/input.h"

@@ -39,8 +39,8 @@ bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc6
 
 extern int g_bootKeepView;                     // 0x004A1C70
 // g_bootKeepView not escaped: the game hoists its load above the m_step store in Prepare 0x12790 (esc33)
-void *volatile harness_escape[] = { &g_bootTask, &g_memoryManager.mode, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
-                                    &g_onlineActivePlayer };
+void *volatile harness_escape[] = { &g_bootTask, &g_memoryManager.mode, &g_player1Active, &g_player2Active, &g_frameTime,
+                                    &g_padOfPlayer1 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {

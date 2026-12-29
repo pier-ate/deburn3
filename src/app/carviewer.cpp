@@ -62,7 +62,7 @@ inline float UnplacedConstants2(float r) { return r * krBootValue30; }
 // The active online player's pad.
 static __forceinline CPad *ActiveOnlinePad()
 {
-    return &g_onlinePlayers[g_onlineActivePlayer];
+    return &g_pads[g_padOfPlayer1];
 }
 
 // The viewer's questions to the pad. The "...Pressed" ones are true only in the frame in which the input goes down; `obj` is the
@@ -291,8 +291,8 @@ bool CCarViewer::Prepare()
         if (g_memoryManager.mode != MEMMODE_RACE)
             g_memoryManager.mode = MEMMODE_RACE;
         d->m_step = VIEWERSTEP_STAGE;
-        g_raceViewReset = false;
-        g_raceViewFlag = false;
+        g_player1Active = false;
+        g_player2Active = false;
         if (g_bootKeepView == 0) {
             d->m_cameraPitch = kTwenty;
             d->m_cameraYaw = -135.0f;

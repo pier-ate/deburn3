@@ -32,7 +32,7 @@
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
 #include "frontend/helpbar.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <string.h>
 
 // FUNCTION: 0x00064500

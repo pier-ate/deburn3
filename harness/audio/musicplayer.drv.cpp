@@ -7,7 +7,7 @@ extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "game/racers.h"
 #include "game/b3game.h"
 #include "frontend/widgetmgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 char g_path[64];
 extern CMusicEntry g_musicEntries[44];

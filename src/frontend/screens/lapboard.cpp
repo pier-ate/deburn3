@@ -41,7 +41,7 @@ const float krWorstLapTime = 3.402823466e+38f;
 #include "frontend/online/boardinput.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "score/scoremessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
@@ -224,7 +224,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 void CB3RaceResultsPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
-        UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
+        UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_pads[g_padOfPlayer1]);
 }
 
 // FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXPBUSOnlineBoardRow@@@Z

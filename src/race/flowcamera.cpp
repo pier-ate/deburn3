@@ -44,8 +44,8 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 
 // Members of CB3Game (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
+#define g_stopWorldRequest IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
+#define g_runWorldRequest IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
 #include "game/locks.h"
 #include "camera/cameratuning.h"
 #include "audio/musicstream.h"  // g_memoryManager.mode
@@ -122,9 +122,9 @@ void CFlowCamera::Update()
             // The flags must be stored through a char pointer, so that the index is read again after them.
             unsigned int keyEvent = (track->Keys()[track->index].flags >> 8) & 3;
             if (keyEvent == 1)
-                *(char *)&g_camFlag1 = 1;
+                *(char *)&g_stopWorldRequest = 1;
             else if (keyEvent == 2)
-                *(char *)&g_camFlag2 = 1;
+                *(char *)&g_runWorldRequest = 1;
         }
         if (mode == CAMTRACK_BY_TIME && (track->Keys()[track->index].flags & 0xC00) == 0x800)
             track->flow->m_introRunning = false;

@@ -39,7 +39,7 @@ inline float UnplacedConstants238(float r) { return r * krPopupWidth; }
 #include "frontend/screenviews.h"
 #include "core/textbank.h"
 #include "core/conv.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "frontend/fescreen.h"
 #include "frontend/online/lobbypage.h"
 
@@ -95,7 +95,7 @@ void CB3RecordsSelectPage::Update()
 {
     CB3RecordsSelectPage *view = this;
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+        CPad *pad = &g_pads[g_padOfPlayer1];
         if (pad->menu.rep[kMenuAccept].pressed) {
             view->m_openRow = view->m_list.pos;
             switch (view->m_page) {

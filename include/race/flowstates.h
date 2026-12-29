@@ -16,7 +16,7 @@ public:
 };
 
 // Steps the player's track of camera keys (CB3PlayerCameraManager::m_camera) while g_cameraEditorMode is 2 or 3. Left over from the
-// developers' camera editor: nothing found enters it (src/race/keytrackstate.cpp).
+// developers' camera editor: nothing found enters it (src/race/editorcamerastate.cpp).
 class CB3PlayerCameraStateEditor : public CState
 {
 public:
@@ -25,7 +25,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/crashmodestate.cpp).
+// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/crashmodecamerastate.cpp).
 class CB3PlayerCameraStateCrashMode : public CState
 {
 public:
@@ -72,7 +72,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Watches the player's own racer from a place ahead on the road (src/race/watchownstate.cpp).
+// Watches the player's own racer from a place ahead on the road (src/race/outrocamerastate.cpp).
 class CB3PlayerCameraStateOutro : public CState
 {
 public:

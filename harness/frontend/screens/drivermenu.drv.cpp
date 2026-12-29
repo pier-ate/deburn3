@@ -81,7 +81,7 @@ bool CFeListPos::Next()
 // p174_fe: the screen's UpdateFrame (0x7C060) and its icon refresh (0x7CB90).
 #include "core/vec4init.h"
 extern CVec2 g_driverPictureUV0, g_driverPictureUV1, g_driverPictureSize, g_driverPicturePivot, g_driverPicturePos;  extern CVec4F g_driverPictureColour;
-void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feFade.m_phase,
+void *volatile g_ee4Escape[] = { &g_pads, &g_padOfPlayer1, &g_widgetMgr, &g_feFade.m_phase,
                                  &g_feFade.m_startFlag, &g_feFade.m_timer, &g_driverPictureColour, &g_driverPicturePos, &g_driverPicturePivot,
                                  &g_driverPictureSize, &g_driverPictureUV0, &g_driverPictureUV1 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.

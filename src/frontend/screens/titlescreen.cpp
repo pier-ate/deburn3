@@ -32,7 +32,7 @@
 #include "core/textbank.h"
 #include "frontend/fetitle.h"
 #include "audio/musicplayer.h"
-#include "frontend/online/lobbypage.h"                  // g_onlinePlayers
+#include "frontend/online/lobbypage.h"                  // g_pads
 
 // The file's own constants, in the game's order.
 const float krAttractIdleSeconds = 90.0f;
@@ -83,7 +83,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     g_feFade.m_phase = CFeFade::PHASE_START;
     CPad *players[4];
     for (char i = 0; i < 4; i++)
-        players[i] = &g_onlinePlayers[i];
+        players[i] = &g_pads[i];
     for (char i = 0; i < 4; i++) {
         if (players[i])
             players[i]->lastActive = g_audioTime;

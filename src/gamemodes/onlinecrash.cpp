@@ -1,4 +1,4 @@
-// The co-operative online crash mode, Team Crush (CB3OnlineCoOpCrashLogic), like the competitive one in onlinecrashtour.cpp but without
+// The co-operative online crash mode, Team Crush (CB3OnlineCoOpCrashLogic), like the competitive one in onlinecompcrash.cpp but without
 // counting rounds.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -40,7 +40,7 @@ const float krCrashTimeLimit = 30.0f;
 // crash does not count as Continue. The same in 0x27DE0 and 0x2B690.
 static __forceinline void ClearOnlinePadShort()
 {
-    g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
+    g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
 }
 
 // FUNCTION: 0x00028450
@@ -68,7 +68,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 }
 
 // FUNCTION: 0x000284e0
-// The mode's state machine (per frame): up to the run as in CB3OnlineCompCrashLogic::Update (onlinecrashtour.cpp), then the
+// The mode's state machine (per frame): up to the run as in CB3OnlineCompCrashLogic::Update (onlinecompcrash.cpp), then the
 // results; the owner's Continue orders the next start. The loops' player count `n` must stay read once.
 // The flags it shares with the competitive mode mean something else here: m_guestsReady is the owner's order for the next start,
 // which has arrived; m_restartOrdered tells the owner that a status message of his was delivered. m_crashBegan is set when the
@@ -192,7 +192,7 @@ void CB3OnlineCoOpCrashLogic::OnIntroFinished()
 
 // FUNCTION: 0x000287f0
 // Notes which local player's crash has ended.
-bool CModeCStates::ClearUpCrash(int racerIndex)
+bool COnlineJointCrashMode::ClearUpCrash(int racerIndex)
 {
     int i = 0;
     CLocalSlot *a = i < g_localCountA ? &g_localSlotA + i : 0;
@@ -250,7 +250,7 @@ bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 
 // FUNCTION: 0x00028900
 // Of the three online crash modes: every racer has 30 seconds; the base's is 0x241E0.
-void CModeCRacing::OnWorldPrepared()
+void COnlineCrashMode::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
         g_raceState.racers[i]->progress.timeLimit = krCrashTimeLimit;

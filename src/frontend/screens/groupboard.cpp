@@ -359,7 +359,7 @@ typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
 extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
 extern SBoardIconSlot g_feBoardIconRows[8];           // 0x0056DB60 the icon-strip contexts
 extern int g_hudIconTextures[17];               // 0x004608F0 the HUD's icon textures
-#define g_strikePipTexture ((struct CTexture *)g_hudIconTextures[1])   // 0x004608F4 the icon texture
+#define g_skullTexture ((struct CTexture *)g_hudIconTextures[1])   // 0x004608F4 the icon texture
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);
@@ -460,7 +460,7 @@ void __stdcall BoardApply(bool fit)
                 g_feBoardCells[idx][COL_STATUS].record = &BOARD_CELLS[idx][COL_STATUS];
             } else {
                 g_feBoardIconRows[idx - 1].count = Min_114E0(5, g_onlineBoard[pos].m_takedowns);
-                g_feBoardIconRows[idx - 1].texture = g_strikePipTexture;
+                g_feBoardIconRows[idx - 1].texture = g_skullTexture;
                 g_feBoardIconRows[idx - 1].size = CVec2(28.0f, 28.0f);
                 g_feBoardIconRows[idx - 1].colour = g_feFade.m_selected;
                 g_feBoardIconRows[idx - 1].uv0 = CVec2(0.0f, 0.0f);

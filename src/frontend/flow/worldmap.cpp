@@ -30,7 +30,7 @@ inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"

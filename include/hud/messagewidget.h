@@ -21,7 +21,7 @@ public:
     float         m_timer;              // 0x2C seconds until the text is picked (-1 = the race is not over, 0 = shown)
     wchar_t       m_text[128];          // 0x30 the text with its letter size codes
     int           m_style;              // 0x130 PROMPTSTYLE_
-    int           m_flag;               // 0x134 SetPromptText's sizeIndex: 1 in a race; a Road Rage does not set it
+    int           m_sizeIndex;               // 0x134 SetPromptText's sizeIndex: 1 in a race; a Road Rage does not set it
 };
 
 #endif

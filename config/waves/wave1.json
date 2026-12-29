@@ -78,8 +78,8 @@
  "E_audio_vehicle_camera": [
   "src/vehicle/getposition.cpp",
   "src/audio/soundmgrservice.cpp",
-  "src/vehicle/modelstats.cpp",
-  "src/vehicle/netsnapshot.cpp",
+  "src/vehicle/networkcarsetup.cpp",
+  "src/vehicle/snapshotbuffer.cpp",
   "src/audio/enginesoundcfg.cpp",
   "src/camera/screenlayout.cpp",
   "src/vehicle/applyforce.cpp",

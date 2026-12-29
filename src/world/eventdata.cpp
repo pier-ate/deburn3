@@ -35,7 +35,7 @@
 #include "game/locks.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order.

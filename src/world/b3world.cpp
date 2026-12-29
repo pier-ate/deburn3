@@ -51,7 +51,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "cg1/viewcamera.h"
 #include "world/staticworld.h"
 #include "world/worldstream.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "race/flowrecord.h"
 #include "world/environment.h"
 #include "render/instancedmesh.h"

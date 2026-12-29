@@ -4,7 +4,7 @@
 #include "race/playerflow.h"
 #include "game/b3game.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/appstate.h"
 #include "app/racetask.h"

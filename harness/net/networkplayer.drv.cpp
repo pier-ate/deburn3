@@ -10,7 +10,7 @@ extern const float g_k39A34C;
 extern const float g_k39BF24 = 3.1415927f;  // (q37x: no longer defined in networkplayer.cpp)
 extern const float g_k3A7ED8 = 0.01f;
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
 #include "vehicle/crashprops.h"
@@ -162,7 +162,7 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)    // esc5
 struct SCarPoseMsg { unsigned char a, b, c; char driver; unsigned short pos[3]; unsigned short v[6]; };
 struct CPoseMatrix : CMatrix { bool Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2); };
 // 0x101120 callees: 0x103FB0 (this=EAX matrix, msg=EDI, 5 stack args, ret 0x14), 0x102810 (stdcall), g_session.
-struct SNetCarInput { char pad00[2]; unsigned char buttons; unsigned char shortUpdate; char pad04; unsigned char goodStart, boostStart; char pad07; int powerslide; char pad0c[4]; };
+struct SNetCarInput { char pad00[2]; unsigned char buttons; unsigned char timedUpdate; char pad04; unsigned char goodStart, boostStart; char pad07; int powerslide; char pad0c[4]; };
 struct SPoseTail { int m_00; int carState; unsigned char finishFlags; char pad09[0x10 - 0x09]; int powerslide; char pad14[1]; unsigned char goodStart, boostStart; char pad17[0x20 - 0x17]; };
 struct CPoseMatrixFull : CMatrix
 {

@@ -41,7 +41,7 @@ const float krLargeMotorShare = 0.9f;
 #include <stddef.h>
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "cg1/memstream.h"
@@ -171,7 +171,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x001184
 struct CMvpCarSlots
 {
     virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void GatherContacts();
-    virtual void Idle(); virtual void SetInput(); virtual void SetUpCollisionBools();
+    virtual void OutsideStream(); virtual void SetInput(); virtual void SetUpCollisionBools();
     virtual void DoCrashBreaker(int arg); virtual void GetDrivingControls();
 };
 
@@ -1107,16 +1107,16 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         if (hold) {
             if (crashMode) {
                 if (car->m_lastExplosionTime < 0.0f)
-                    g_timeScaleMode = 3;
+                    g_raceClockNewRate = 3;
                 else
-                    g_timeScaleMode = 4;
+                    g_raceClockNewRate = 4;
             } else {
-                g_timeScaleMode = 5;
+                g_raceClockNewRate = 5;
             }
             g_soundPitchScale = 0.75f;
             car->m_slowMotion = 1;
         } else if (car->m_slowMotion) {
-            g_timeScaleMode = 1;
+            g_raceClockNewRate = 1;
             g_soundPitchScale = 1.0f;
             car->m_slowMotion = 0;
         }
@@ -1327,7 +1327,7 @@ void CVehicle::StopCrashingPlayer()
 {
     if (m_playerRacer->progress.m8EE) {
         StopCrashing();
-        g_timeScaleMode = 1;
+        g_raceClockNewRate = 1;
         SCarDamage *damage = m_damage;
         char *saved = m_savedSimState;
         g_soundPitchScale = 1.0f;

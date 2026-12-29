@@ -20,7 +20,7 @@ extern const float g_k3A1234 = 115.0f;      // 0x003A1234 (rdataconst.h)
 #include "frontend/online/crashboard.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "score/scoremessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
@@ -50,8 +50,8 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSink[3] = m_localPlayerId; return m_onlineStage; }
-// 0x2B220 MarkPlayersPending4, 0xFEEE0 NetAllPlayersFinished (no arguments, calls out).
-void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
+// 0x2B220 SendLeaveCancelled, 0xFEEE0 NetAllPlayersFinished (no arguments, calls out).
+void SendLeaveCancelled() { g_ssClob(); g_ssSink[24] = 4; }
 bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }
 // 0xCCC90 (this=ECX), 0xCD190 (this=EAX, text=EDX), 0x8A700 (three stack arguments, ret 0xC).
 void CB3MessageBoxComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
@@ -74,10 +74,10 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssPtr = (float *)dst;
     g_ssPtr = (float *)fmt;
 }
-// 0x2B100 MarkPlayersPending (no arguments, calls out).
-void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
-// 0x2B190 MarkPlayersPending2 (no arguments).
-void MarkPlayersPending2() { g_ssClob(); }
+// 0x2B100 SendLeaveCountdown (no arguments, calls out).
+void SendLeaveCountdown() { g_ssClob(); g_ssSink[24] = 1; }
+// 0x2B190 SendLeaveNow (no arguments).
+void SendLeaveNow() { g_ssClob(); }
 
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC (aligned frame).
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
@@ -178,7 +178,7 @@ CB3RaceResultsPage g_screenA4;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern CFrontEndRequest g_frontEndRequest;
-void *volatile g_026Escape2[] = { &g_singleHelp, &g_frontEndRequest, &g_game, &g_onlinePlayers, &g_onlineActivePlayer };
+void *volatile g_026Escape2[] = { &g_singleHelp, &g_frontEndRequest, &g_game, &g_pads, &g_padOfPlayer1 };
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
@@ -278,8 +278,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     PollConfirmPrompt(MaskViewArg(v));
     { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_postEvent; s_vp->Update(); }   // esc675: vtable-only (0x87DE0)
     v->UpdateAutoLeave();
-    v->UpdateInput(&g_onlinePlayers[g_onlineActivePlayer]);
-    v->UpdateResults(&g_onlinePlayers[g_onlineActivePlayer]);
+    v->UpdateInput(&g_pads[g_padOfPlayer1]);
+    v->UpdateResults(&g_pads[g_padOfPlayer1]);
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Update();

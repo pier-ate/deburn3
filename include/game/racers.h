@@ -267,7 +267,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad1328[0x133C - 0x1328];
     float     catchupAllowedTime;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
     char      pad1340[0x1347 - 0x1340];
-    bool      wantsBoost;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (SModeSlot::Update)
+    bool      wantsBoost;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (STakedownShow::Update)
     char      pad1348[0x1370 - 0x1348];
     CCarEntity *car;                    // 0x1370 (racer+0x2440) the car (local players and AI drivers)
     float     carWidth;                 // 0x1374 (racer+0x2444) of the car's box, metres
@@ -278,7 +278,7 @@ struct CRaceProgress : public CB3FinishedScore
     unsigned short lastSlice;           // 0x1388 (racer+0x2458) `slice` in the last frame, 0xFFFF for none
     unsigned short lastGoodSlice;       // 0x138A (racer+0x245A) the last one where the car was not under the road
     signed char nextCheckpoint;         // 0x138C (racer+0x245C) AI drivers: index into the speed profile's entries
-    bool      crashProtected;                    // 0x138D (racer+0x245D) set while a takedown is shown to this player (SModeSlot)
+    bool      crashProtected;                    // 0x138D (racer+0x245D) set while a takedown is shown to this player (STakedownShow)
     bool      skipNextUpdate;           // 0x138E (racer+0x245E) AI drivers: no steering in the next frame
     char      pad138F;
     int       framesBelowRoad;          // 0x1390 (racer+0x2460) frames under the road; after 60 the car is put back
@@ -363,7 +363,7 @@ struct CRacer                           // 0x27E0 bytes
     char          pad0054[0x64 - 0x54];
     float         speed;                // 0x0064 metres per second
     char          pad0068;
-    char          snapFlag;             // 0x0069 sent in the net snapshot
+    char          colour;               // 0x0069 the car's colour, also in a recording's header (CSnapHeader::colours)
     char          pad006A[0x90 - 0x6A];
     char          damage[0x490];        // 0x0090 the start of the car's SCarDamage (Damage()), which reaches to 0x10C0
     float         ground[4];            // 0x0520 the road under the car: its normal and the height over it (Ground())

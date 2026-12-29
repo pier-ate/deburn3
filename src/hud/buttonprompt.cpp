@@ -1,4 +1,4 @@
-// CB3HUDLap: despite its name the IMPACT TIME prompt after a crash, and in a bonus event the line that says what scores.
+// CB3HUDImpactTime: the IMPACT TIME prompt after a crash, and in a bonus event the line that says what scores.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -49,7 +49,7 @@ static CUVRect s_buttonUV = MakeUVRect(CVec2(1.0f, 1.0f), CVec2(31.0f, 31.0f), C
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
 // FUNCTION: 0x000511c0
-bool CB3HUDLap::Init(int player, int anchor, int flags)
+bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(1, player, 3, 0, anchor, flags);
     m_sprites[ICON] = 0;
@@ -67,7 +67,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 // 0.9 s after the last explosion the player's wreck set off, and in crash mode when impact time is set to automatic
 // (g_autoImpactTime). In crash mode all goes away two seconds after the crash (m_boost counts them), except after such an
 // explosion. The bonus line ("STEER INTO RIVALS TO SCORE AFTERTOUCH TAKEDOWNS") is there only while there is a rival.
-void CB3HUDLap::Update(float dt)
+void CB3HUDImpactTime::Update(float dt)
 {
     CHudSprite *root = m_root;
     CHudView *view = &m_owner->players[m_player].view;

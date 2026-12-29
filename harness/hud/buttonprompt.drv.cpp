@@ -15,7 +15,7 @@ void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhe
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
 unsigned int   g_2dBatchCount;
 
-CB3HUDLap g_impactTimeWidget;           // 0x003FF304 (owned by the HUD manager TU)
+CB3HUDImpactTime g_impactTimeWidget;           // 0x003FF304 (owned by the HUD manager TU)
 
 CB3HUDComponent *g_widget = &g_impactTimeWidget;
 float g_dt;

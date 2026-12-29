@@ -220,7 +220,7 @@
    "src/ai/aiplanner.cpp",
    "src/ai/aiavoidance.cpp",
    "src/ai/b3aicar.cpp",
-   "src/gamemodes/onlinecrashtour.cpp",
+   "src/gamemodes/onlinecompcrash.cpp",
    "src/gamemodes/onlinecrash.cpp",
    "src/gamemodes/onlinemode.cpp",
    "src/traffic/carbody.cpp",

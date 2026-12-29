@@ -83,7 +83,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool
     uv[1] = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hudManager.barColour;
+    bar->colour = g_hudManager.white;
     bar->draw = DrawSplitBar;
     Refresh();
 
@@ -104,8 +104,8 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool
         CVec2 *lp = &m_sprites[LABEL]->pos;
         *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, krSubtitleRowHeight, krHudScaleA, m_totalText, FETEXT_OUTLINE, FLT_MAX);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
+    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.orange, krSubtitleRowHeight, krHudScaleA, m_totalText, FETEXT_OUTLINE, FLT_MAX);
     return true;
 }
 
@@ -139,9 +139,9 @@ done:
     Refresh();
 }
 
-// The tick that warns the player in the last place (in spite of the name). Must stay a wrapper: a direct call from Refresh
+// The tick that warns the player in the last place. Must stay a wrapper: a direct call from Refresh
 // changes how FindSound 0x1C9E50 takes its arguments.
-static __forceinline void LeadFlashTick()
+static __forceinline void LastPlaceTick()
 {
     g_sfx.PlayTimerTick(0.9f);
 }
@@ -154,8 +154,8 @@ void CB3HUDPos::Refresh()
     CONV_STACK_THIS();
     float scale = m_pulse * 2.5f;
     CVec4 colour;
-    colour = g_hudManager.colourLo;
-    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    colour = g_hudManager.yellow;
+    CVec4 colour2 = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
     if (m_byTakedowns)
         m_shownPos = m_progress->takedownRank;
     else
@@ -171,14 +171,14 @@ void CB3HUDPos::Refresh()
             if (m_flashTime <= 0.5f) {
                 f = m_flashTime * 2.0f;
                 if (f > 0.95f)
-                    LeadFlashTick();
+                    LastPlaceTick();
             }
             t = m_flashTime - g_frameTime;
         }
         m_flashTime = t;
         scale = f * f * 0.25f;
-        colour = LerpCall(colour, g_hudManager.colourHi, f);
-        colour2 = LerpCall(colour2, g_hudManager.colourMid, f);
+        colour = LerpCall(colour, g_hudManager.orange, f);
+        colour2 = LerpCall(colour2, g_hudManager.red, f);
     }
     m_posText[0] = (wchar_t)(m_shownPos + '0');
     m_totalText[1] = (wchar_t)(m_shownCount + '0');

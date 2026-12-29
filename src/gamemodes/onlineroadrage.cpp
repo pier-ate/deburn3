@@ -33,7 +33,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
 #include "game/locks.h"
@@ -238,7 +238,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
         return;
     }
     case MODE_STATE_SEND_RESULTS:
-        g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
+        g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = MODE_STATE_DONE;
@@ -250,7 +250,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
 // FUNCTION: 0x00028d70
 // Slot 3 (shared by four modes): while the player drives, the pad's camera buttons: look back, or go to the next view
 // (race/incamerastate.cpp).
-void CModeCRun::UpdateCameras()
+void COnlineStateMode::UpdateCameras()
 {
     if (!g_feFade.m_inGameMenu && m_state == MODE_STATE_RACING) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
@@ -267,7 +267,7 @@ void CModeCRun::UpdateCameras()
 }
 
 // FUNCTION: 0x00028e30
-void CModeCStated::OnIntroFinished()
+void COnlineRaceMode::OnIntroFinished()
 {
     LeaveMode();
     m_state = MODE_STATE_RACING;
@@ -277,7 +277,7 @@ void CModeCStated::OnIntroFinished()
 // Slot 25: `attacker` has hit `victim` in the way `kind`; the victim takes the damage for it, and hard hits also knock a part off.
 bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
-    bool ok = CModeCOnline::OnRaceCarCollision(kind, attacker, victim, strength);
+    bool ok = CB3OnlineStageLogic::OnRaceCarCollision(kind, attacker, victim, strength);
     if (ok) {
         switch (kind) {
         case RACECONTACT_TOUCHING:
@@ -481,7 +481,7 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
             AddPoints(attacker->progress.takedownPoints, 2000);
         }
     }
-    CModeCOnline::OnTakedown(victim, attacker);
+    CB3OnlineStageLogic::OnTakedown(victim, attacker);
 }
 
 // FUNCTION: 0x00029780

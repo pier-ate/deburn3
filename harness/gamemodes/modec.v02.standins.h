@@ -1,5 +1,5 @@
 // Callee and global stand-ins for the three group C state machines (V02 of 0x3A9280 / 0x3A9EA0 / 0x3A98A0;
-// gamemodes/onlinecrashtour / 011 / 013 drivers). HAVE_V02_<name> skips one (the TU or the driver already has it).
+// gamemodes/onlinecompcrash / 011 / 013 drivers). HAVE_V02_<name> skips one (the TU or the driver already has it).
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "audio/musicplayer.h"
@@ -18,7 +18,7 @@ static int g_v02s;
 #define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8
 CEventRequest g_eventRequest;
 int g_netClock;
-void *volatile g_v02esc[] = { &g_musicPlayer, &g_player1Crashing, &g_localFinishState, &g_replayPlaying, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
+void *volatile g_v02esc[] = { &g_musicPlayer, &g_player1Crashing, &g_localFinishState, &g_replayPlaying, g_pads, &g_padOfPlayer1, &g_raceState };
 #endif
 
 #ifndef HAVE_V02_FCE80
@@ -37,7 +37,7 @@ void CMusicPlayer::SetModeOol(int mode)             // mode=EAX, this=ECX
     g_fp();
 }
 #ifndef HAVE_V02_REAL013
-bool CModeCOnline::UpdateLaunch(bool a, bool b)       // this=ESI, a=AL (kept in BL), b on the stack, ret 4
+bool CB3OnlineStageLogic::UpdateLaunch(bool a, bool b)       // this=ESI, a=AL (kept in BL), b on the stack, ret 4
 {
     CONV_STACK(b);
     g_v02s = a;
@@ -53,10 +53,10 @@ bool CModeCOnline::UpdateLaunch(bool a, bool b)       // this=ESI, a=AL (kept in
 }
 // esc330: the `+ k` / `!= k` constants keep these bodies distinct: identical ones were folded by the linker into
 // one address (tools/foldaudit.py FOLD/CALL/icf in 0x27DE0, 0x284E0, 0x2B690: e.g. BeginCountdownSync = Start = ResetNetworkTime).
-bool CModeCOnline::UpdateStartWait() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
-void CModeCOnline::BeginCountdownSync() { g_v02s = (int)this + 2; g_fp(); }
-bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 3; g_fp(); return g_v02s != 0; }
-bool CModeCOnline::UpdateWaitCountdown()                     // this=ESI
+bool CB3OnlineStageLogic::UpdateStartWait() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
+void CB3OnlineStageLogic::BeginCountdownSync() { g_v02s = (int)this + 2; g_fp(); }
+bool __stdcall UpdateWaitInitCountdownClient(CB3OnlineStageLogic *mode) { CONV_STACK(mode); g_v02s = (int)mode + 3; g_fp(); return g_v02s != 0; }
+bool CB3OnlineStageLogic::UpdateWaitCountdown()                     // this=ESI
 {
     g_fp();
     g_v02s += m_statusArrived;
@@ -66,11 +66,11 @@ bool CModeCOnline::UpdateWaitCountdown()                     // this=ESI
 }
 bool UpdateRacing() { g_fp(); return g_v02s != 5; }   // esc359: the audit's ECX is the game's `push ecx` frame reserve; ALIGN_NEED + opening FCE80 call neutral (009/011/013), not kept
 void ReturnToFrontEndIfNeeded() { g_fp(); }
-bool CModeCOnline::QuitIfRequested() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
+bool CB3OnlineStageLogic::QuitIfRequested() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
 bool UpdateSyncResults() { g_fp(); return g_v02s != 6; }
 #endif
 #ifndef HAVE_V02_2A180
-bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 8; g_fp(); return g_v02s != 0; }
+bool __stdcall UpdateWaitInitCountdownHost(CB3OnlineStageLogic *mode) { CONV_STACK(mode); g_v02s = (int)mode + 8; g_fp(); return g_v02s != 0; }
 #endif
 #ifndef HAVE_REAL_2A720
 bool UpdateSendResults() { g_fp(); return g_v02s != 7; }

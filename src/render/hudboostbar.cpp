@@ -1134,7 +1134,7 @@ static __forceinline void AddX(CVec2 &v, float dx)
 // FUNCTION: 0x0004b4d0 DrawBoostMessage
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
-// as a 4-point strip shaded left to right from the HUD text colour (pale yellow) to colourLo (yellow). Then, with a level > 0,
+// as a 4-point strip shaded left to right from the HUD text colour (pale yellow) to yellow (yellow). Then, with a level > 0,
 // one pip per level after the text (the last one scaled by pipScale) and, while starFade > 0, a star spinning at angle
 // starAngle after the pips (alpha * starFade).
 void DrawBoostMessage(CHudSprite *spr, void *ctx)
@@ -1180,7 +1180,7 @@ void DrawBoostMessage(CHudSprite *spr, void *ctx)
         // these two names must stay, others exchange their places on the stack.
         {
             CVec4 cHi = spr->colour * g_hudManager.textColour;
-            CVec4 cLo = spr->colour * g_hudManager.colourLo;
+            CVec4 cLo = spr->colour * g_hudManager.yellow;
             float left = g_2dCorners[0].x;
             float span = g_2dCorners[2 * n - 1].x - left;
             float shadeStart = left - span * 0.001f;
@@ -1388,7 +1388,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool showMessages, 
     white2.y = 1.0f;
     white2.z = 1.0f;
     white2.w = 1.0f;
-    CGt2dFrame *layer = (CGt2dFrame *)m_owner->players[m_player].view.layer;
+    CGt2dFrame *layer = (CGt2dFrame *)m_owner->players[m_player].view.root;
     m_partnerRoot = (CHudSprite *)layer->AddChildAt(&m_slidePos, &m_root->size, &white2);
     m_slideTime = -1.0f;
     m_full = true;

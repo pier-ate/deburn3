@@ -50,7 +50,7 @@ struct CFeSprite;
 struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
 extern int g_hudIconTextures[17];                                      // 0x004608F0 the HUD's icon textures
-#define g_strikePipTexture ((void *)g_hudIconTextures[1])                     // 0x004608F4 "hud_sign_skull"
+#define g_skullTexture ((void *)g_hudIconTextures[1])                     // 0x004608F4 "hud_sign_skull"
 
 // A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
@@ -86,7 +86,7 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
     uv[1] = k * (size.y / size.x);
     spr->pos = anchor - size * pivot;
     spr->size = size;
-    spr->colour = g_hudManager.barColour;
+    spr->colour = g_hudManager.white;
     spr->draw = DrawSplitBar;
 }
 
@@ -130,8 +130,8 @@ void CB3HUDScoreList::Init()
     CVec4 colA, colB;
     int id;
     if (g_raceState.racerPool[0].progress.isPursuer) {
-        colA = g_hudManager.colourHi;
-        colB = g_hudManager.colourMid;
+        colA = g_hudManager.orange;
+        colB = g_hudManager.red;
         id = 0x89c;         // RED TEAM
     } else {
         colA = g_hudManager.lightBlue;
@@ -290,7 +290,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
         CVec4 colA, colB;
         unsigned char flags;
         if (r == &g_raceState.racerPool[0]) {
-            colA = g_hudManager.barColour;
+            colA = g_hudManager.white;
             colB = g_hudManager.lightBlue;
             flags = FETEXT_OUTLINE;
         } else {
@@ -310,7 +310,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             }
             CHudSprite *icon = w->m_icons[slot];
             SHudImageCtx *ctx = (SHudImageCtx *)&icon->u;
-            ctx->texture = g_strikePipTexture;
+            ctx->texture = g_skullTexture;
             ctx->uv0 = CVec2(0.0f, 0.0f);
             ctx->uv1 = CVec2(1.0f, 1.0f);
             ctx->palette = 0;
@@ -318,7 +318,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
                 CVec2 anchor(krValueColumnRight, y);
                 CVec2 pivot(1.0f, 0.0f);
                 CVec2 size(krScoreListTextHeight, krScoreListTextHeight);
-                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
+                icon->Place(anchor, pivot, size, g_hudManager.white, (HudDrawFn)Draw2DImage);
             }
         } else {
             // Distance text.
@@ -352,14 +352,14 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             HudNCat(w->m_distances[slot], unitText, 0x20);
 
             if (behind) {
-                colA = g_hudManager.colourHi;
-                colB = g_hudManager.colourMid;
+                colA = g_hudManager.orange;
+                colB = g_hudManager.red;
             } else if (r == &g_raceState.racerPool[0]) {
-                colA = g_hudManager.barColour;
-                colB = g_hudManager.colourLo;
+                colA = g_hudManager.white;
+                colB = g_hudManager.yellow;
             } else {
-                colA = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-                colB = g_hudManager.colourHi;
+                colA = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
+                colB = g_hudManager.orange;
             }
             w->m_sprites[slot * 2 + 1]->SetText(&CVec2(krValueColumnRight, y), &CVec2(1.0f, 0.0f), &colA, &colB, krScoreListTextHeight, 1.0f, w->m_distances[slot], FETEXT_OUTLINE | FETEXT_KEEP_OFFSET, FLT_MAX);
         }

@@ -265,8 +265,8 @@ bool CB3FrontEnd::Prepare()
     case LOADSTEP_BEGIN:
         if (!g_memoryManager.SetMode(MEMMODE_FRONT_END))
             return false;
-        g_raceViewReset = false;
-        g_raceViewFlag = false;
+        g_player1Active = false;
+        g_player2Active = false;
         g_rumbleStop = 0x101;
         g_soundMgr.StopAll();
         memset(&d->setup, 0, sizeof(d->setup));

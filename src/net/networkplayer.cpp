@@ -26,7 +26,7 @@
 #include <string.h>
 #include <math.h>
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
@@ -1099,7 +1099,7 @@ struct SNetCarInput
 {
     char          pad00[2];
     unsigned char buttons;          // +0x02 (0x1A22; bit 3 = boosts)
-    unsigned char shortUpdate;             // +0x03 (0x1A23) the message had waited for its time (ApplyRaceCarData)
+    unsigned char timedUpdate;             // +0x03 (0x1A23) the message had waited for its time (ApplyRaceCarData)
     unsigned char crashed;             // +0x04 (0x1A24)
     unsigned char goodStart, boostStart;       // +0x05, +0x06 (0x1A25 / 0x1A26)
     char          pad07;
@@ -1127,7 +1127,7 @@ struct SNetRaceRec
     CVec4         netSpin;           // +0x1A10
     SNetCarInput  netInput;           // +0x1A20
     char          pad1a30[0x1a94 - 0x1a30];
-    unsigned char fullUpdate, hasUpdate;   // +0x1A94 / +0x1A95
+    unsigned char predictUpdate, hasUpdate;   // +0x1A94 / +0x1A95
     unsigned short stampsBehind;          // +0x1A96 how far the received stamp is behind
 };
 
@@ -1213,9 +1213,9 @@ struct SPoseTailPack
 // whether the player has finished or is out.
 void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
 {
-    ((SNetRaceRec *)m_race)->netInput.shortUpdate = 1;
+    ((SNetRaceRec *)m_race)->netInput.timedUpdate = 1;
     ((SNetRaceRec *)m_race)->hasUpdate = 1;
-    ((SNetRaceRec *)m_race)->fullUpdate = 0;
+    ((SNetRaceRec *)m_race)->predictUpdate = 0;
     int extra;
     SPoseTail tail;
     CVec4 aligned;                  // dead: the original frame is `and esp,-16`
@@ -1258,9 +1258,9 @@ void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
 void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short stamp)
 {
 #define RACE ((SNetRaceRec *)m_race)
-    RACE->fullUpdate = 1;
+    RACE->predictUpdate = 1;
     unsigned short now = (unsigned short)stamp;
-    RACE->netInput.shortUpdate = 0;
+    RACE->netInput.timedUpdate = 0;
     RACE->hasUpdate = 1;
     SPoseTail tail;
     SNetRaceRec *r = RACE;

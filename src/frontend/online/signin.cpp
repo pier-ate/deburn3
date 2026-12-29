@@ -34,7 +34,7 @@
 #include "core/conv.h"
 #include "audio/sfxplayer.h"
 #include "cg1/netconn.h"
-#include "frontend/online/lobbypage.h"                 // g_onlinePlayers
+#include "frontend/online/lobbypage.h"                 // g_pads
 #include "frontend/online/creategame.h"
 #include "frontend/fecommon.h"
 #include "game/b3game.h"                 // g_game.input

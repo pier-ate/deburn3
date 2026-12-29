@@ -40,7 +40,7 @@ inline float UnplacedConstants227(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
 #include "game/eventrequest.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "game/input.h"
 #include "frontend/flow.h"

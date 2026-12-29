@@ -15,7 +15,7 @@
 #include "game/b3game.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "world/entitymgr.h"
 #include "frontend/fetext.h"
 #include "frontend/loadscreen.h"

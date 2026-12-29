@@ -6,7 +6,7 @@ extern const float g_k3A1A00 = 120.0f;
 #include "frontend/femode.h"
 #include "audio/soundmgr.h"
 #include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #define FE_STANDIN_FADE

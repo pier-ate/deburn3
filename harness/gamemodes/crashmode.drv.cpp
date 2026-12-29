@@ -23,7 +23,7 @@ extern const float g_k395E88;    // 0x00395E88
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"
@@ -52,8 +52,8 @@ static int g_sink9;
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 CB3Game g_game;
 // esc329: re-escaped g_worldReady (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// g_timeScaleMode escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
-void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_crashSceneActive, &g_hudManager, g_slotCars, &g_timeScaleMode, &g_worldReady };
+// g_raceClockNewRate escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
+void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_crashSceneActive, &g_hudManager, g_slotCars, &g_raceClockNewRate, &g_worldReady };
 
 static void (*volatile g_fp)();
 static int g_sink;
@@ -130,8 +130,8 @@ CGraphicsManager g_graphicsManager;
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_aftermathTint (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape2[] = { &g_replayRunning, &g_replayPlaying, &g_worldTime, &g_onlineActivePlayer,
-                                     g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
+void *volatile harness_escape2[] = { &g_replayRunning, &g_replayPlaying, &g_worldTime, &g_padOfPlayer1,
+                                     g_pads, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
 static volatile float g_padv;
 
 // 0x146E0: this and the id on the stack, arg=EDI, ret 0xC.
@@ -273,7 +273,7 @@ bool CB3Game::IsCrashMode()
         return true;
     return false;
 }
-extern float g_lapMedalPercent[];
+extern float g_lapMedalTimes[];
 extern int g_roadRageMedalTakedowns[];
 #define g_startDamagePercent IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28
 #include "core/vec4init.h"
@@ -282,7 +282,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 // esc329: re-escaped g_raceClockHeld, g_ambientMuted, g_trafficSpawnStopped (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape3[] = { &g_waitsForTrack, &g_raceClock, &g_currentEvent, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_snapshotReplaying, &g_session, g_roadRageTakedownPoints, g_lapMedalPercent, g_roadRageMedalTakedowns, &g_startDamagePercent, (void *)&kPartAxisY,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_snapshotReplaying, &g_session, g_roadRageTakedownPoints, g_lapMedalTimes, g_roadRageMedalTakedowns, &g_startDamagePercent, (void *)&kPartAxisY,
                                      g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_raceClockHeld, &g_ambientMuted, &g_trafficSpawnStopped };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)

@@ -3,7 +3,7 @@
 #include "rw/rwcore.h"
 #include "cg1/twod.h"
 #include "fx/fxtypes.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "game/racers.h"
 #include "vehicle/raceposition.h"

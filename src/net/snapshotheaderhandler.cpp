@@ -19,7 +19,7 @@
 #include <string.h>
 #include <math.h>
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"

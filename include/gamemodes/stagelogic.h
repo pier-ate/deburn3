@@ -153,7 +153,7 @@ public:
     virtual bool CanEndEarly();                         // slot 53 (+0xD4): the pause menu offers a row to stop here (burning lap)
     virtual void SetFirstResultsPageContinuePressed();  // slot 54 (online)
     virtual void SetSecondResultsPageContinuePressed(); // slot 55 (online)
-    virtual unsigned char IsUsingTakedownCamera(int player);    // slot 56, 0x278A0 (offline: SModeSlot::active); 0 online
+    virtual unsigned char IsUsingTakedownCamera(int player);    // slot 56, 0x278A0 (offline: STakedownShow::active); 0 online
     virtual void GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out);   // slot 57, 0x241D0 (base): the number the mode ranks by
     virtual int  GetTotalScore();                       // slot 58 (online crash): the score of all rounds
     virtual void IncrementTotalScore(int value);        // slot 59

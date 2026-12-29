@@ -28,7 +28,7 @@
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"

@@ -13,7 +13,7 @@ extern const float g_k3A69BC = 0.05f;
 #include "audio/audiogame.h"
 #include "audio/listener.h"
 #include "cg1/audioengine.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "gamemodes/modec.h"

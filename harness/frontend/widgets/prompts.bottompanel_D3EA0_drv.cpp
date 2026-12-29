@@ -3,7 +3,7 @@
 #include "widget_standins.h"
 #include "common/align.h"
 #include "frontend/barsprites.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/feloader.h"
 
 void *volatile g_escape4A0[] = { &g_feFade.m_phase, &g_session, &g_frontEnd, &g_feFade.m_texDict.m_rootNode, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_progress };

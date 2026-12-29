@@ -34,7 +34,7 @@ inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
 #include "frontend/menudesc.h"
 #include "core/textbank.h"
 #include "core/conv.h"
-#include "frontend/online/lobbypage.h"               // g_onlinePlayers
+#include "frontend/online/lobbypage.h"               // g_pads
 
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 

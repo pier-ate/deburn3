@@ -103,9 +103,9 @@ bool CB3OnePlayerStage::Prepare()
     if (!raceStarted)
         return false;
     g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
-    g_raceViewReset = true;
+    g_player1Active = true;
     g_raceStartTime = g_timeNow;
-    g_raceViewFlag = false;
+    g_player2Active = false;
     g_graphicsManager.SetView(0);
     int layout = mode->GetHUDType();
     g_hudManager.players[0].rectMin.x = kThirty;
@@ -355,8 +355,8 @@ void CB3OnePlayerStage::Release()
     if (mode)
         mode->Release();
     float now = g_timeNow;
-    g_raceViewReset = true;
-    g_raceViewFlag = true;
+    g_player1Active = true;
+    g_player2Active = true;
     g_frameTimerMode = 1;
     g_replayRunning = false;
     g_raceStartTime = now;

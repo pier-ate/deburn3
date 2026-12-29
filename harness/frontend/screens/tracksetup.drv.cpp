@@ -97,7 +97,7 @@ COption g_items[8];
 // Stand-ins for the callees of 0x79360 (p355_fron). 0x17790 CInput::MenuAccept: this=ESI (kept),
 // player=AL; 0x17810.. MenuBack/Up/Down/Left/Right: this=EDX through a pinned __fastcall sink.
 #include "frontend/online/lobbypage.h"
-void *volatile g_escape79360[] = { g_onlinePlayers };
+void *volatile g_escape79360[] = { g_pads };
 static volatile int g_inSink[16];
 bool CInput::MenuAccept(char player)
 {

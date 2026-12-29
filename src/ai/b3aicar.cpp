@@ -25,7 +25,7 @@
 #include "vehicle/vehiclemodel.h"
 #include "vehicle/playercar.h"
 #include "audio/vehicleaudiomgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "ai/aigaps.h"

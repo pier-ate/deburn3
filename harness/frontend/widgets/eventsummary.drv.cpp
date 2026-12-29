@@ -9,7 +9,7 @@
 #include "frontend/screenmgr.h"
 #include "game/racers.h"
 #include "game/b3game.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "world/eventmarkers.h"
 #include "app/racetask.h"
 

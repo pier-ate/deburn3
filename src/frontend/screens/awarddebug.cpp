@@ -127,7 +127,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN) {
         return;
     }
-    CPad *input = (g_onlinePlayers + g_onlineActivePlayer);
+    CPad *input = (g_pads + g_padOfPlayer1);
     // A runs the row.
     if (input->menu.rep[kMenuAccept].pressed) {
         m_startPos = m_list.pos;

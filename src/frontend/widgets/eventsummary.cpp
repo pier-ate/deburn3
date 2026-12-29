@@ -40,7 +40,7 @@
 #include "frontend/fetext.h"              // FormatMoney, g_feFade.m_strings
 #include "score/scoremessage.h"           // FormatInt
 #include "world/eventmarkers.h"           // g_eventMarkers
-#include "vehicle/netsnapshot.h"          // g_session
+#include "vehicle/snapshotbuffer.h"       // g_session
 #include "gamemodes/gamemode.h"           // CB3StageLogic::IsCooperative
 #include "game/racers.h"                  // g_raceState
 #include "game/b3game.h"                  // g_game

@@ -78,7 +78,7 @@ void CB3ChampionshipChallenge::Construct()
     m_type = 1;                         // CHALLENGETYPE_SERIES
     m_started = false;
     m_info = 0;
-    m_event = 0;
+    m_firstStage = 0;
     m_stage = -1;
     m_totalPoints = 0;
     m_totalTakedowns = 0;
@@ -123,7 +123,7 @@ bool CB3ChampionshipChallenge::Prepare()
         }
     }
     m_info = g_seriesInfo;
-    m_event = g_seriesTable[m_stage];
+    m_firstStage = g_seriesTable[m_stage];
     m_started = true;
     return true;
 }
@@ -132,7 +132,7 @@ bool CB3ChampionshipChallenge::Prepare()
 void CB3ChampionshipChallenge::Release()
 {
     m_info = 0;
-    m_event = 0;
+    m_firstStage = 0;
     m_stage = -1;
     m_started = false;
 }

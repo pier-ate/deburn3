@@ -44,7 +44,7 @@ const float krBrakeMargin    = 1.02f;
 #include "core/maths.h"
 #include "world/eventdata.h"
 #include "camera/cameratuning.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/b3game.h"
 #include "core/vec2.h"
 #include "core/assign.h"

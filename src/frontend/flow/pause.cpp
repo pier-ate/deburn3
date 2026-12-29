@@ -30,7 +30,7 @@
 #include "app/feloader.h"
 #include "gamemodes/task.h"
 #include "track/series.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "render/graphicsmgr.h"
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"

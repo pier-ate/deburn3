@@ -14,7 +14,7 @@
 #include "app/feloadtask.h"
 #include "audio/sfxplayer.h"
 #include "game/eventrequest.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "frontend/flow.h"
 #include "net/netsession_min.h"

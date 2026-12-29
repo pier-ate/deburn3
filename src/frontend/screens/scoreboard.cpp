@@ -34,7 +34,7 @@
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "score/scoremessage.h"
 #include "gamemodes/modetext.h"
 #include "app/racetask.h"

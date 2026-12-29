@@ -221,7 +221,7 @@ struct CEventMarkers
     bool            m_sharedTraffic;    // +0x58B
     unsigned char   m_numPickups;       // +0x58C pickups on the road in this mode
 
-    // The number of checkpoints. Header inline; out-of-line copy at 0x0018C260 (head of vehicle/modelstats; this in ECX).
+    // The number of checkpoints. Header inline; out-of-line copy at 0x0018C260 (head of vehicle/networkcarsetup; this in ECX).
     int  NumSplitMarkers() const
     {
         int value = 0;

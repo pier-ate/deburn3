@@ -212,7 +212,7 @@ struct CPad
     float ButtonB();                   // 0x00021080
     float ButtonX();                   // 0x000210E0
     float ButtonYPress();              // 0x00021140
-    // The same as the inline ButtonA, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
+    // The same as the inline ButtonA, which CB3HUDImpactTime::Update (0x51230) uses, as an ordinary function at 0x000211B0
     // (padcombo.cpp; this=ECX, ret XMM0), called by CVehicle::GetDrivingControls (0x1180B9). Both must stay.
     float ClampedButtonA();
     float ButtonA()

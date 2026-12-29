@@ -34,8 +34,8 @@ void Flow_PickSubState(CB3PlayerCameraManager *flow)
 
 extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (its head is a timer)
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
+#define g_stopWorldRequest IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
+#define g_runWorldRequest IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
 extern float g_soundPitchScale;                 // 0x003EBFD0
 #define g_takeTimeLeft IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
@@ -124,7 +124,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             m_time = t;
             if (!flow->TestFlag(CAMVIEW_BLEND) && m_step == 0) {
                 m_step = 1;
-                g_camFlag1 = true;
+                g_stopWorldRequest = true;
                 TakePicture(flow);
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
@@ -169,7 +169,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             StartTimer(&flow->m_timer, flow->m_viewState, BLENDCURVE_VERY_SMOOTH, CAMVIEW_TAKEDOWN, 0.5f, BLENDCLOCK_REAL);
             if (m_phase == PHASE_SIGNATURE) {
                 m_phase = PHASE_DRIVING;
-                g_camFlag2 = true;
+                g_runWorldRequest = true;
             }
             return;
         case CAMEVENT_SHOW_SIGNATURE:
@@ -195,7 +195,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_LEAVE:                    // must be the last case
         g_takeTimeLeft = 0.0f;
         g_soundPitchScale = 1.0f;
-        g_camFlag2 = true;
+        g_runWorldRequest = true;
         return;
     }
 }

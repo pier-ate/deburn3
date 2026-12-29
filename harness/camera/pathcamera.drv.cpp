@@ -40,7 +40,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
-// Clobbers EAX, ECX and EDX (the real FlowScanEntries calls BreakerAddHit).
+// Clobbers EAX, ECX and EDX (the real FlowScanEntries calls BreakerAddWreck).
 static __declspec(noinline) void IntBusy() { g_sink = (g_sink / g_sink2) << g_sink2; }
 
 // 0x1653A0: rec in EDI, t0 in XMM0, dt in XMM1, the count in EAX.

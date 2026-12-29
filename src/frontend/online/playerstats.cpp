@@ -210,7 +210,7 @@ void CB3OnlinePlayerStatsPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *player = &g_pads[g_padOfPlayer1];
     switch (m_state) {
     case STATE_WAITING: {
         CLobbyClient *lobby = &g_netSession.m_lobby;

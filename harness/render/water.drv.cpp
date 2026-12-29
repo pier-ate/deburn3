@@ -13,7 +13,7 @@
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"
 #include "render/water.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "world/environment.h"
 #include "game/racers.h"
 #include "game/b3game.h"                // g_race.crashSetup2P

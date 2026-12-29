@@ -3,7 +3,7 @@
 #include "common/pin.h"
 #include "net/netsession_min.h"
 #include "lobby_vstubs.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/buddyclient.h"
 #include "cg1/statemachine.h"
 #include "app/racetask.h"

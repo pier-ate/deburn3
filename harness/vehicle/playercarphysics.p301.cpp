@@ -10,7 +10,7 @@
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "vehicle/carcontrols.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"

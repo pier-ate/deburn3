@@ -158,8 +158,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         lo.v = kInfoColourRight.v;
         break;
     case PROMPTSTYLE_RED:
-        mid.v = g_hudManager.colourMid.v;
-        lo.v = g_hudManager.colourLo.v;
+        mid.v = g_hudManager.red.v;
+        lo.v = g_hudManager.yellow.v;
         break;
     case PROMPTSTYLE_PLAIN:
         mid.v = g_colourWhite.v;
@@ -744,8 +744,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     case PROMPTSTYLE_INFO: {
         CVec4 from, to;
         if (style == PROMPTSTYLE_RED) {
-            from.v = g_hudManager.colourMid.v;
-            to.v = g_hudManager.colourLo.v;
+            from.v = g_hudManager.red.v;
+            to.v = g_hudManager.yellow.v;
         } else {
             from.v = kInfoColourLeft.v;
             to.v = kInfoColourRight.v;
@@ -848,8 +848,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         lo.v = g_colourWhite.v;
         break;
     case PROMPTSTYLE_RED:
-        mid.v = g_hudManager.colourMid.v;
-        lo.v = g_hudManager.colourLo.v;
+        mid.v = g_hudManager.red.v;
+        lo.v = g_hudManager.yellow.v;
         break;
     case PROMPTSTYLE_INFO:
         mid.v = kInfoColourLeft.v;

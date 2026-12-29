@@ -5,7 +5,7 @@
 #include "gamemodes/modec.h"
 #include "game/eventrequest.h"
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "cg1/twod.h"
@@ -18,7 +18,7 @@
 CB3Game     g_game;
 unsigned int g_2dBatchCount;
 
-// p419_mix: BreakerAddHit (0x17E150) globals.
+// p419_mix: BreakerAddWreck (0x17E150) globals.
 CB3CrashScore g_breakerObj;
 char         g_hitCar[0x10];
 void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_crashSceneActive, &g_audioTime, &g_session, &g_game.crashSetup2P };
@@ -62,5 +62,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     ((CB3CrashScore *)(g_worldStub + 0x12B260 + i))->Render();
     g_sink = g_compare(&g_entries[0], &g_entries[1]);
     // 0x165441: mov ecx,[esi+0x40]; mov eax,0x739C60; call
-    BreakerAddHit(&g_breakerObj, g_hitCar + i);
+    BreakerAddWreck(&g_breakerObj, g_hitCar + i);
 }

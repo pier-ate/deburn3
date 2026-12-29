@@ -30,7 +30,7 @@
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "net/netvoice.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "frontend/online/lobbypage.h"
 
@@ -78,7 +78,7 @@ void MainMenuNextPage(int pad)
 {
     CViewSlot *slot0 = (CViewSlot *)& g_racePad;
     *((bool *)& g_game + 0x7BA7) = true;
-    g_onlineActivePlayer = (signed char) pad;
+    g_padOfPlayer1 = (signed char) pad;
     if (g_netComms.m_voip != 0)
         VoipControl(g_netComms.m_voip, 0x706F7274, pad);        // 'port': the pad with the headset
     switch (g_screenMgr.m_mainMenu.m_entry) {

@@ -57,7 +57,7 @@
 #include "camera/pathcamera.h"
 #include "camera/orbitcamera.h"
 #include "camera/roadsidecamera.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/cameratuning.h"        // CB3BehaviourOffset
 #include "camera/flowblend.h"           // CB3BehaviourEffect
 #include "camera/flowtimercamera.h"
@@ -178,8 +178,8 @@ int CB3StageLogic::GetScoreModeFlags() { return -1; }
 // FUNCTION: 0x000155a0 ?GetBoostEarnScale@CB3StageLogic@@UAEMXZ
 float CB3StageLogic::GetBoostEarnScale() { return 1.0f; }
 
-// FUNCTION: 0x000155b0 ?IsUsingTakedownCamera@CModeCOnline@@UAEEH@Z
-unsigned char CModeCOnline::IsUsingTakedownCamera(int) { return false; }
+// FUNCTION: 0x000155b0 ?IsUsingTakedownCamera@CB3OnlineStageLogic@@UAEEH@Z
+unsigned char CB3OnlineStageLogic::IsUsingTakedownCamera(int) { return false; }
 
 // The base's other default slots. In the game the linker folded them into equal functions of other files
 // (0x20CD0, 0x249B0, 0x24BA0, 0x24B90, 0x23C10), so their own places are not known.
@@ -227,8 +227,8 @@ bool CModeSlotsBase::UseTakedownCamera(const CRacer *, const CRacer *) { return 
 // FUNCTION: 0x000155d0 ?CanAdjustCameras@CModeSlots@@UAE_NXZ
 bool CModeSlots::CanAdjustCameras() { return m_state == RACEMODE_RUN; }
 
-// FUNCTION: 0x000155e0 ?GetOfflineGameModeType@CModeCOnline@@UAEHXZ
-int CModeCOnline::GetOfflineGameModeType() { return OFFLINETYPE_ONLINE; }
+// FUNCTION: 0x000155e0 ?GetOfflineGameModeType@CB3OnlineStageLogic@@UAEHXZ
+int CB3OnlineStageLogic::GetOfflineGameModeType() { return OFFLINETYPE_ONLINE; }
 
 // FUNCTION: 0x000155f0 ?CanAdjustCameras@CB3OfflineSingleCrashLogic@@UAE_NXZ
 bool CB3OfflineSingleCrashLogic::CanAdjustCameras() { return m_state == CRASHMODE_RUN; }
@@ -253,11 +253,11 @@ bool CB3OfflineCrashPartyLogic::IsTurnBased() { return g_tourSetup.players > 1; 
 // FUNCTION: 0x00015660 ?GetHUDType@CB3Offline2PRoadRageLogic@@UAEHXZ
 int CB3Offline2PRoadRageLogic::GetHUDType() { return HUDTYPE_SPLIT_ROAD_RAGE; }
 
-// FUNCTION: 0x00015670 ?SetFirstResultsPageContinuePressed@CModeCOnline@@UAEXXZ
-void CModeCOnline::SetFirstResultsPageContinuePressed() { m_firstContinuePressed = true; }
+// FUNCTION: 0x00015670 ?SetFirstResultsPageContinuePressed@CB3OnlineStageLogic@@UAEXXZ
+void CB3OnlineStageLogic::SetFirstResultsPageContinuePressed() { m_firstContinuePressed = true; }
 
-// FUNCTION: 0x00015680 ?SetSecondResultsPageContinuePressed@CModeCOnline@@UAEXXZ
-void CModeCOnline::SetSecondResultsPageContinuePressed() { m_secondContinuePressed = true; }
+// FUNCTION: 0x00015680 ?SetSecondResultsPageContinuePressed@CB3OnlineStageLogic@@UAEXXZ
+void CB3OnlineStageLogic::SetSecondResultsPageContinuePressed() { m_secondContinuePressed = true; }
 
 // FUNCTION: 0x00015690 ?GetTitleType@CB3OnlineSingleRaceLogic@@UAEHXZ
 int CB3OnlineSingleRaceLogic::GetTitleType() { return EVENTTITLE_ONLINE_RACE; }
@@ -268,8 +268,8 @@ int CB3OnlineRoadRageRaceLogic::GetTitleType() { return EVENTTITLE_ONLINE_ROAD_R
 // FUNCTION: 0x000156b0 ?GetCheckpointMarkerFlags@CB3OfflineBurningLapLogic@@UAEHXZ
 int CB3OfflineBurningLapLogic::GetCheckpointMarkerFlags() { return 18; }
 
-// FUNCTION: 0x000156c0 ?GetTotalScore@CModeCStates@@UAEHXZ
-int CModeCStates::GetTotalScore() { return m_totalScore; }
+// FUNCTION: 0x000156c0 ?GetTotalScore@COnlineJointCrashMode@@UAEHXZ
+int COnlineJointCrashMode::GetTotalScore() { return m_totalScore; }
 
 // FUNCTION: 0x000156d0 ?GetTitleType@CB3OnlineCompCrashLogic@@UAEHXZ
 int CB3OnlineCompCrashLogic::GetTitleType() { return EVENTTITLE_ONLINE_DOUBLE_IMPACT; }
@@ -277,8 +277,8 @@ int CB3OnlineCompCrashLogic::GetTitleType() { return EVENTTITLE_ONLINE_DOUBLE_IM
 // FUNCTION: 0x000156e0 ?GetNumRoundsPlayed@CB3OnlineCompCrashLogic@@UAEHXZ
 int CB3OnlineCompCrashLogic::GetNumRoundsPlayed() { return m_numRoundsPlayed; }
 
-// FUNCTION: 0x000156f0 ?IncrementTotalScore@CModeCStates@@UAEXH@Z
-void CModeCStates::IncrementTotalScore(int value) { m_totalScore += value; }
+// FUNCTION: 0x000156f0 ?IncrementTotalScore@COnlineJointCrashMode@@UAEXH@Z
+void COnlineJointCrashMode::IncrementTotalScore(int value) { m_totalScore += value; }
 
 // FUNCTION: 0x00015700 ?GetTitleType@CB3OnlineTurnBasedCrashLogic@@UAEHXZ
 int CB3OnlineTurnBasedCrashLogic::GetTitleType() { return EVENTTITLE_ONLINE_CRASH_PARTY; }
@@ -1382,7 +1382,7 @@ static __forceinline void FillCarSlot(CRacer *slot, const SCarId &car, const int
         slot->progress.carCategory = 0;
     else
         slot->progress.carCategory = g_vehicleCategory[index];
-    slot->snapFlag = (char)colour;
+    slot->colour = (char)colour;
 }
 
 // FUNCTION: 0x00017450 ?Prepare@CStageBase@@UAE_NXZ
@@ -1450,8 +1450,8 @@ CAppState g_app;                                        // 0x004A4B90
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 #define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC
-#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
-#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
+#define g_stopWorldRequest IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
+#define g_runWorldRequest IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 #include "core/vec2.h"
 CVec2 g_unread3F84C0(0.35f, 0.23333333f);                // 0x003F84C0 (nothing reads it)
 // ==== end of data ====

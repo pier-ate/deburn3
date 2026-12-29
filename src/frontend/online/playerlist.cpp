@@ -182,7 +182,7 @@ void CB3OnlinePlayersMenuPage::PollMailSent()
 // Must be one if / else if chain without returns in the arms.
 void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 {
-    CPad *in = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *in = &g_pads[g_padOfPlayer1];
     if (in->menu.rep[kMenuBack].pressed) {
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBDEL, 0.3f, 1.0f, false, 0.0f);
         if (m_state == STATE_TYPING_MAIL) {
@@ -354,7 +354,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
 // back leaves the screen, Y opens the friends list. When the friends library has reported something, the table is laid out again.
 void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 {
-    CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *nav = &g_pads[g_padOfPlayer1];
     CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
     if (!bar.m_active) {
         bar.m_active = true;
@@ -408,7 +408,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 // without a name) returns to the list of players; Y opens the friends list.
 void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 {
-    CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *nav = &g_pads[g_padOfPlayer1];
     if (!m_name[0]) {
         CloseWidgets();
         return;

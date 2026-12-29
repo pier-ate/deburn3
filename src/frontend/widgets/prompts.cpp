@@ -43,7 +43,7 @@ const float krIconTextSize = 24.0f;
 #include "frontend/fesprite.h"          // Draw2DTextB 0x001C51A0 (2D library text draw callback)
 #include "cg1/fenode.h"
 #include "frontend/barsprites.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/feloader.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.

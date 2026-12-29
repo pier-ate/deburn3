@@ -33,8 +33,8 @@
 #include "gamemodes/modec.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
-#include "vehicle/netsnapshot.h"
-#include "gamemodes/gamemode.h"         // CModeCStates
+#include "vehicle/snapshotbuffer.h"
+#include "gamemodes/gamemode.h"         // COnlineJointCrashMode
 #include <string.h>
 
 static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
@@ -77,8 +77,8 @@ struct CNetMsgPlayerResult : CNetMsgHeader
 
 #include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
 
-// The rules of the game mode that runs; in the online crash modes, whose results come here, a CModeCStates.
-static __forceinline CModeCStates *Mode() { return (CModeCStates *)g_session->mode; }
+// The rules of the game mode that runs; in the online crash modes, whose results come here, a COnlineJointCrashMode.
+static __forceinline COnlineJointCrashMode *Mode() { return (COnlineJointCrashMode *)g_session->mode; }
 // The stage's track, as the two halves ApplyPendingProfile gets.
 static __forceinline const int *StageTrack() { return (const int *)&g_session->setup.track; }
 static __forceinline int ModeKind(CB3StageLogic *m) { return m->GetOnlineGameModeType(); }

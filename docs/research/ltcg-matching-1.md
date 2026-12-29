@@ -1410,7 +1410,7 @@ decides.
   0xE1F10; 0xE1AF0 keeps the header inline. Statuses unchanged (0x1587E0's `shl ecx,2` index form is still
   open: the plain definition compiles like the COMDAT copy did).
 - IsSessionHost: one `__forceinline` template in include/net/sessionhost.h replaces five static copies
-  (gamemodes/onlinecrashtour/011/013, worldtime, C_vt_003ABF04) without status change, and improves flow/gamelobby 0x6DE50
+  (gamemodes/onlinecompcrash/011/013, worldtime, C_vt_003ABF04) without status change, and improves flow/gamelobby 0x6DE50
   (score 276 -> 243); C_vt_003ABF34 0xA41B0 stays MATCH with it. The template takes the lobby pointer
   (CLobbyClient, or the game modes' CLobbyIface view) so IsGameOwner is called through it (no devirtualising).
 - Stand-in audit (standinaudit.py): of 26 single-TU ASM stand-ins given ASM_OPAQUE(), all were status-neutral

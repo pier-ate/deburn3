@@ -42,7 +42,7 @@ enum EWorldLoadStep
 #include "world/statictrack.h"
 #include "world/worldstream.h"
 #include "vehicle/crashprops.h"         // CB3CrashActionDirector
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "vehicle/raceposition.h"
 #include "vehicle/vehiclemodel.h"       // CB3PlayerCar 0x3B11A0, CB3NetworkCar
 #include "ai/aidriver.h"                // CB3AICar 0x3B1204

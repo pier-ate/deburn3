@@ -31,7 +31,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
 #include "game/locks.h"
@@ -59,7 +59,7 @@
 // FUNCTION: 0x000298d0
 // Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner or as guest
 // changes over. A status from anyone but the new owner is dropped.
-void CModeCRun::OnGameOwnerChanged(int, int newOwner)
+void COnlineStateMode::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
     case MODE_STATE_WAIT_INIT_HOST:
@@ -136,7 +136,7 @@ void CB3OnlineSingleRaceLogic::Update()
         }
         return;
     case MODE_STATE_SEND_RESULTS:
-        g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
+        g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = MODE_STATE_DONE;
@@ -146,7 +146,7 @@ void CB3OnlineSingleRaceLogic::Update()
 }
 
 // FUNCTION: 0x00029ae0
-void CModeCStated::Release()
+void COnlineRaceMode::Release()
 {
     m_state = 0;
     g_frameTimerMode = 1;

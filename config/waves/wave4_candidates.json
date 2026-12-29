@@ -1201,7 +1201,7 @@
    "n_funcs": 13
   },
   {
-   "tu": "src/gamemodes/onlinecrashtour.cpp",
+   "tu": "src/gamemodes/onlinecompcrash.cpp",
    "level": 28,
    "code_bytes": 1732,
    "n_funcs": 12

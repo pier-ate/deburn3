@@ -119,7 +119,7 @@ struct CHudSprite
 
     // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; hud/crashcombo.cpp):
     // a pop-up bar: size = extent, pos = origin - extent * scale, u/v/+0x28 hold the draw callback's
-    // context (timer, owner pointer, last value), colour = g_hudManager.barColour. Parameter order (origin first)
+    // context (timer, owner pointer, last value), colour = g_hudManager.white. Parameter order (origin first)
     // from the caller's set-up order (0x4EDC0); it gives the game's ESI/EDX homes.
     void SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVec2 *scale, void *ctx);
 
@@ -145,7 +145,7 @@ struct CHudSprite
 
 struct CPoolHeader;
 struct CPoolNode;
-// A sprite layer (CHudView::layer): hands out root nodes (0x001C15A0).
+// A sprite layer (CHudView::root): hands out root nodes (0x001C15A0).
 struct CSpriteLayer
 {
     char         pad[0x40];
@@ -164,7 +164,7 @@ struct CHudPoolRec
 {
     unsigned int flags;                 // 0x00 how the pool is drawn: 1 hidden, 8 textures without a filter (cg1/render2d/spriteview.cpp has all)
     int          pad04[2];              // the pool's sprites
-    int          layer;                 // 0x0C the node to whose rectangle the sprites are clipped (CB3HUD::rootFrame), 0 = none
+    int          clipNode;                 // 0x0C the node to whose rectangle the sprites are clipped (CB3HUD::rootFrame), 0 = none
 };
 
 // A player's HUD sprite pools (the cg1 2D library's sprite view, render/eatrax.h), at
@@ -172,7 +172,7 @@ struct CHudPoolRec
 struct CHudView
 {
     char          pad00[0x14];
-    CSpriteLayer *layer;        // 0x14 (root nodes come from here, 0x1C15A0)
+    CSpriteLayer *root;        // 0x14 (root nodes come from here, 0x1C15A0)
     char          pad18[0x2C - 0x18];
     CHudPoolRec  *pools;        // 0x2C 16-byte pool records, indexed by CB3HUDComponent::m_poolId
     // CSpriteView::Render 0x001C67D0 (cg1/spriteview.h).
@@ -229,14 +229,14 @@ struct CB3HUDManager
     CB3HUD players[2];      // 0x000
     bool       letterbox;       // 0x0E0 the letterbox is set up (hud/letterbox.cpp)
     char       padE1[0xF0 - 0xE1];
-    // The HUD palette, filled by Construct (0x526C0). Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
+    // The HUD palette, filled by Construct (0x526C0). Values as Construct sets them (RGBA / 255).
     CVec4      cream;        // 0x0F0 (255, 255, 220, 255) cream
-    CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white
+    CVec4      white;       // 0x100 0x54FA00 (1, 1, 1, 1) white
     CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ...
-    CVec4      colourHi;        // 0x120 0x54FA20 (240, 120, 0) orange
+    CVec4      orange;        // 0x120 0x54FA20 (240, 120, 0) orange
     CVec4      lightBlue;           // 0x130 0x54FA30 (141, 185, 255) light blue
-    CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; the timer's blink (hud/timer.cpp)
-    CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow
+    CVec4      red;       // 0x140 0x54FA40 (194, 41, 35) red; the timer's blink (hud/timer.cpp)
+    CVec4      yellow;        // 0x150 0x54FA50 (249, 240, 40) yellow
     CVec4      shadowColour;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
     int        hudLayout;           // 0x174 the game mode's HUD layout (CB3StageLogic::GetHUDType)
@@ -362,6 +362,6 @@ extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
 extern float g_hudGridBottom;            // 0x0054F374 where the bar of DrawSplitBar ends and begins in its texture, 0..1
 extern float g_hudGridTop;             // 0x0054F394
-// The HUD palette (0x54FA00..0x54FA5F) is CB3HUDManager's colour members (g_hudManager.barColour ...).
+// The HUD palette (0x54FA00..0x54FA5F) is CB3HUDManager's colour members (g_hudManager.white ...).
 
 #endif

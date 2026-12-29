@@ -22,7 +22,7 @@
 #include "render/water.h"
 #include "render/blurview.h"
 #include "rw/rwcore.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "track/texdict.h"
 #include "core/loadqueue.h"
 #include <stddef.h>

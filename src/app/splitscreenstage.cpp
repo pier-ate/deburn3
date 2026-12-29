@@ -164,9 +164,9 @@ void CB3TwoPlayerSplitScreenStage::Release()
     if (mode)
         mode->Release();
     float now = g_timeNow;
-    g_raceViewReset = true;
+    g_player1Active = true;
     g_raceStartTime = now;
-    g_raceViewFlag = true;
+    g_player2Active = true;
     g_raceStartTime2 = now;
     g_memoryManager.m_modeHold = 2;
 }

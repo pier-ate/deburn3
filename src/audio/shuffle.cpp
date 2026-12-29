@@ -36,7 +36,7 @@
 #include "input/options.h"
 #include "cg1/unicode.h"
 #include "audio/musicpreset.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "render/eatrax.h"
 #include "core/textbank.h"
 #include "race/playerflow.h"            // g_playerFlows (0x154A70)

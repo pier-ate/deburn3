@@ -16,18 +16,18 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 // The static widget objects (owned by the HUD manager TU).
-CB3HUDTakedowns g_awardsWidget0;          // 0x003FDE70
-CB3HUDTakedowns g_awardsWidget1;          // 0x003FEEE8
+CB3HUDTakedowns g_takedownsWidget0;          // 0x003FDE70
+CB3HUDTakedowns g_takedownsWidget1;          // 0x003FEEE8
 CBlankWidget  g_blankWidget;            // 0x003FE460
 
-CB3HUDComponent *g_widgets[2] = { &g_awardsWidget0, &g_awardsWidget1 };
+CB3HUDComponent *g_widgets[2] = { &g_takedownsWidget0, &g_takedownsWidget1 };
 float g_dt;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     switch (i) {
-    case 0: g_awardsWidget0.Init(0, 1, 1, false); break;   // 0x52EB5: eax=1; push 0; ecx=eax; edx=0
-    case 1: g_awardsWidget1.Init(1, 1, 1, false); break;   // 0x532B4: edx=eax=1
+    case 0: g_takedownsWidget0.Init(0, 1, 1, false); break;   // 0x52EB5: eax=1; push 0; ecx=eax; edx=0
+    case 1: g_takedownsWidget1.Init(1, 1, 1, false); break;   // 0x532B4: edx=eax=1
     case 2: g_blankWidget.Init(5, 1, 0); break;            // 0x52D7B: push 0; eax=1; ecx=5
     case 3: g_blankWidget.Init(5, 1, 0); break;
     }

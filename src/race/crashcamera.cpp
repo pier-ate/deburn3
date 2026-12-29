@@ -41,7 +41,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "camera/camerarig.h"
 #include "camera/cameratuning.h"        // CShotTree (0x1659A0)
 #include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
-#include "vehicle/netsnapshot.h"        // g_session
+#include "vehicle/snapshotbuffer.h"     // g_session
 #include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "app/appstate.h"               // g_app
 #include "app/racetask.h"               // g_onlineStage
@@ -188,7 +188,7 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
 
 // FUNCTION: 0x001653a0
 // For the flight along the wrecks (camera/pathcamera.cpp): counts the live entries whose place along the path is between t0 and
-// t0 + dt. Every 0.25 s one of them that has not been counted is flagged and added to the crash score (BreakerAddHit): one in
+// t0 + dt. Every 0.25 s one of them that has not been counted is flagged and added to the crash score (BreakerAddWreck): one in
 // the near half of that stretch, else the one furthest from the path.
 int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 {
@@ -212,7 +212,7 @@ int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
         }
     }
     if (timer > 0.25f && best) {
-        BreakerAddHit((CB3CrashScore *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
+        BreakerAddWreck((CB3CrashScore *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
         best->m_awarded = true;
         rec->m_sinceAward = 0.0f;
     }

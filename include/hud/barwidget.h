@@ -30,7 +30,7 @@ public:
     int          m_shownTakedowns, m_lastSplit;            // +0xD4
     int          m_heldPoints[2];             // +0xDC two amounts that the counter does not show yet (SetHeldPoints)
     int          m_heldTotal;               // +0xE4 their sum
-    char         m_padE8[0x108 - 0xE8];
+    wchar_t      m_scoreDigits[16];             // +0xE8 the counter as text
     int          m_shownPoints, m_targetPoints;          // +0x108
     float        m_scoreTimeLeft;                 // +0x110 seconds the counter stays on the screen, below 0 = hidden
     float        m_lastTakedownDelay;                 // +0x114

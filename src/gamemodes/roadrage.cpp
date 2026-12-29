@@ -33,7 +33,7 @@ const float krStartCountdown = 4.5f;
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"
@@ -187,7 +187,7 @@ void CB3OfflineRoadRageLogic::Update()
             UpdatePlayingState();
             if (g_game.pausedBy == -1 && !g_replayPlaying) {
                 for (char pad = 0; pad < 2; pad++) {
-                    if ((&g_raceViewReset)[pad * 0x24]) {
+                    if ((&g_player1Active)[pad * 0x24]) {
                         if (g_game.input.StartButtonPressed(true, pad))
                             g_game.pauseRequest = pad;
                     }
@@ -493,7 +493,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                 racer->Retire(FINISH_WON);
             }
         }
-        g_timeScaleMode = 5;
+        g_raceClockNewRate = 5;
         g_trafficSpawnStopped = 1;
     }
     if (other) {

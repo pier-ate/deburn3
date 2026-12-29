@@ -38,7 +38,7 @@
 #include "frontend/online/boardinput.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "score/scoremessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
@@ -380,7 +380,7 @@ bool CMaskScreenView::PromptCountdownStart()
     if (g_promptButtons[MSGBOX_CANCEL].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_CANCEL].second]];
     g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_CANCEL, text, button1, button2, ANSWER_CANCEL, false);
-    MarkPlayersPending();
+    SendLeaveCountdown();
     return true;
 }
 
@@ -446,7 +446,7 @@ void CB3PostEventPage::Update()
         g_widgetMgr.m_heading.ShowMedal(style, g_frontEndRequest.m_placeTextId);
         view->m_medalPending = false;
     }
-    view->UpdateInput(&g_onlinePlayers[g_onlineActivePlayer]);
+    view->UpdateInput(&g_pads[g_padOfPlayer1]);
 }
 
 // FUNCTION: 0x00087f40 ?UpdateInput@CMaskScreenView@@
@@ -561,7 +561,7 @@ void CMaskScreenView::PromptCountdown()
 {
     CONV_ALIGN_NEED();                  // must stay: the caller 0x87F40 aligns the stack for it
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_CANCEL) {
-        MarkPlayersPending4();
+        SendLeaveCancelled();
         g_widgetMgr.m_messageBox.DoRelease();
         g_feFade.m_result = CFeFade::RESULT_STAY;
         g_feFade.m_startFlag = false;
@@ -650,7 +650,7 @@ void LeavePostEventPage()
 {
     CB3StageLogic *mode = g_game.current->mode;
     if (mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE || g_netSession.IsGameOwner())
-        MarkPlayersPending2();
+        SendLeaveNow();
     g_feFade.m_result = CFeFade::RESULT_TO_LOBBY;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;

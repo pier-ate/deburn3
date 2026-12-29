@@ -32,14 +32,6 @@ struct CRacerTimer
 };
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
 
-// The part of a player's car the countdown reads (CCarEntity+0x210; the car's own header has it
-// in padding).
-struct CCountdownCar
-{
-    char pad000[0x210];
-    bool m_crashed;                         // +0x210 the car has crashed; only then its timer counts
-};
-
 // The countdown's font text draw callback is DrawFeCaptionTextB 0x001C5500 (frontend/feicons.h); its text style is entry 1 of
 // hud/signstyle.h's table (0x0054F530).
 

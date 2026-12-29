@@ -2,7 +2,7 @@
 // that the pad turns round it (what each button does: CCarViewer::Update). The menus of the retail game never start
 // it; SetupCarViewer (game/eventrequest.h) would.
 // Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer: they read the active player's pad, an
-// entry of g_onlinePlayers, which is the array of all CPads (0x188 bytes each).
+// entry of g_pads, which is the array of all CPads (0x188 bytes each).
 #ifndef APP_CARVIEWER_H
 #define APP_CARVIEWER_H
 

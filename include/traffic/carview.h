@@ -33,8 +33,9 @@ struct CCarView
     CVec4         m_direction;          // +0xC0 the velocity's direction
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                 // +0xE0
-    CVec4         m_force[5];           // +0xF0 force, torque, impulse, angular impulse; [4]: by how much a contact moves the car (m_pushOut)
-    char          pad140[0x170 - 0x140];
+    CVec4         m_force[4];           // +0xF0 force, torque, impulse, angular impulse
+    CVec4         m_pushOut;            // +0x130 by how much a contact moves the car: a distance, not a force
+    char         pad140[0x170 - 0x140];
     CVec4         m_contactNormal;                // +0x170
     char          pad180[0x190 - 0x180];
     unsigned char m_contactSurface;                // +0x190
@@ -121,7 +122,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool wide, bool 
 
 // 0x00120EC0 (dst=EAX, src=ECX): copies a traffic car's definition (+0x70) to that of its crashed car (+0x1360).
 struct SCarDefinition;                  // physics/cardamage.h
-void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst);
+void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst);
 
 #include "vehicle/gearbox.h"            // CGearbox, at car+0x1448
 

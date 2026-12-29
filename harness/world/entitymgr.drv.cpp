@@ -14,7 +14,7 @@
 #include "render/graphicsmgr.h"
 #include "world/staticworld.h"
 #include "world/worldstream.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "rw/rwcore.h"

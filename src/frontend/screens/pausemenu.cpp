@@ -37,7 +37,7 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include <math.h>
 #include "audio/soundmgr.h"
 #include "frontend/online/lobbypage.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/b3game.h"
 #include "net/netvoice.h"
 #include "frontend/online/onlinefe.h"
@@ -559,7 +559,7 @@ void CB3PausePage::Update()
     }
     switch (view->m_state) {
     case STATE_MENU:
-        UpdatePauseMakeChoice(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
+        UpdatePauseMakeChoice(this, &g_pads[(&g_padOfPlayer1)[(char)player]]);
         break;
     case STATE_ASK_RETIRE:
         UpdateRetirePrompt(player);

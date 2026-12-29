@@ -1,6 +1,6 @@
-// Shakes and sways the camera (vtable 0x3AA118): each kind of shake adds up some sine waves (those of the crashbreaker and the
+// Shakes the camera (vtable 0x3AA118): each kind of shake adds up some sine waves (those of the crashbreaker and the
 // boost die away) and turns and shifts the pose of the current camera by them. The states of the player's camera start it: on a crashbreaker
-// (race/crashmodestate.cpp), and for a picture of a signature takedown and when the boost comes on (race/incamerastate.cpp).
+// (race/crashmodecamerastate.cpp), and for a picture of a signature takedown and when the boost comes on (race/incamerastate.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +33,7 @@ void CB3BehaviourEffect::Reset()
 {
     m_04 = false;
     m_owner = 0;
-    m_mode = SHAKE_SWAY;
+    m_mode = SHAKE_TREMBLE;
     m_clockKind = SHAKECLOCK_GAME;
 }
 
@@ -63,7 +63,7 @@ bool CB3BehaviourEffect::Begin(float t)
         m_duration = g_blendWaves[2].m_duration;            // the shake ends with its only wave
         m_strength = 1.0f;
         break;
-    case SHAKE_SWAY:
+    case SHAKE_TREMBLE:
         m_duration = -1.0f;
         m_strength = 0.0f;
         return true;
@@ -93,7 +93,7 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
         dt = (float)g_lastStepFrames * g_timeStep;
         m_time = dt + m_time;
     }
-    if (m_mode != SHAKE_SWAY && m_time >= m_duration) {
+    if (m_mode != SHAKE_TREMBLE && m_time >= m_duration) {
         ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(CAMVIEW_SHAKE);
         return;
     }
@@ -109,7 +109,7 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
     case SHAKE_PICTURE:
         fovChange = BlendWaveValue(&g_blendWaves[2], m_time);
         break;
-    case SHAKE_SWAY:
+    case SHAKE_TREMBLE:
         tilt = BlendWaveValue(&g_blendWaves[3], m_time);
         shiftX = BlendWaveValue(&g_blendWaves[4], m_time);
         forward = BlendWaveValue(&g_blendWaves[5], m_time);
@@ -178,7 +178,7 @@ float BlendWaveValue(const CBlendWave *wave, float t)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// The waves by their use in Update: 0 and 1 the crashbreaker's tilt and roll, 2 a picture's field of view, 3 to 5 the sway's tilt,
+// The waves by their use in Update: 0 and 1 the crashbreaker's tilt and roll, 2 a picture's field of view, 3 to 5 the tremble's tilt,
 // sideways and forward shift, 6 and 7 the boost's forward shift and roll. The three of g_blendWavesB are the crashbreaker's
 // shifts and field of view: all zero, so they do nothing.
 CBlendWave g_blendWaves[8] = {                           // 0x003F7140

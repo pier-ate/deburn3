@@ -321,7 +321,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     CVec2 scale(1.0f, 1.0f);
-    m_root = m_owner->players[m_player].view.layer->CreateNode(pos, scale, white);
+    m_root = m_owner->players[m_player].view.root->CreateNode(pos, scale, white);
     return true;
 }
 

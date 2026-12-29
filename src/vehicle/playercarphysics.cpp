@@ -49,7 +49,7 @@ const float krSteepSlopeY     = -0.7f;
 #include <stddef.h>
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "cg1/memstream.h"
@@ -1203,7 +1203,7 @@ void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 struct CMvpCarSlots
 {
     virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void GatherContacts();
-    virtual void Idle(); virtual void SetInput(); virtual void SetUpCollisionBools();
+    virtual void OutsideStream(); virtual void SetInput(); virtual void SetUpCollisionBools();
     virtual void DoCrashBreaker(int arg); virtual void GetDrivingControls();
 };
 

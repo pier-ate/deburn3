@@ -36,7 +36,7 @@ inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include <stdio.h>
 #include "cg1/unicode.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "frontend/flowviews.h"
 #include "frontend/carpictures.h"
 #include "frontend/feheap.h"

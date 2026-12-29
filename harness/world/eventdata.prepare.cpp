@@ -9,7 +9,7 @@
 #include "hud/hudwidget.h"
 #include "game/locks.h"
 #include "core/loadqueue.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "camera/trackscene.h"
 #include "camera/trackdata.h"
 #include "gamemodes/memorytable.h"

@@ -34,8 +34,8 @@ void CNetPlayer::ClearPendingMessages()          // this=ESI
 bool CLobbyIface::IsConnected() { g_fp(); return g_sink11 != 0; }
 bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink11 == 3; }
 void CStateMachine::Notify(int a, int b) { g_sink11 = a + b; }
-void CModeCOnline::OnIntroFinished() { g_fp(); g_sink11 = 3; }    // 0x29BF0
-void CModeCOnline::Construct() { g_fp(); g_sink11 = 2; }       // 0x29B40 ResetState
+void CB3OnlineStageLogic::OnIntroFinished() { g_fp(); g_sink11 = 3; }    // 0x29BF0
+void CB3OnlineStageLogic::Construct() { g_fp(); g_sink11 = 2; }       // 0x29B40 ResetState
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 

@@ -47,11 +47,11 @@ void CB3HUDComponent::StartTransition(bool on, int state, int prevState) { g_sin
 WIDGET(CB3HUDPos, 84, g_positionWidget0); CB3HUDPos g_positionWidget1;
 WIDGET(CB3HUDLapTimer, 84, g_lapWidget0); CB3HUDLapTimer g_lapWidget1;
 WIDGET(CB3HUDBoostBar, 1712, g_boostWidget0); CB3HUDBoostBar g_boostWidget1;
-WIDGET(CB3HUDScore, 324, g_barWidget0); CB3HUDScore g_barWidget1;
+WIDGET(CB3HUDScore, 324, g_scoreWidget0); CB3HUDScore g_scoreWidget1;
 WIDGET(CB3HUDSpeedo, 80, g_speedWidget0); CB3HUDSpeedo g_speedWidget1;
-WIDGET(CB3HUDTakedowns, 156, g_awardsWidget0); CB3HUDTakedowns g_awardsWidget1;
+WIDGET(CB3HUDTakedowns, 156, g_takedownsWidget0); CB3HUDTakedowns g_takedownsWidget1;
 WIDGET(CB3HUDCrashStyle, 96, g_crashBreaker0); CB3HUDCrashStyle g_crashBreaker1;
-WIDGET(CB3HUDPrimaryMessage, 424, g_strikeWidget0); CB3HUDPrimaryMessage g_strikeWidget1;
+WIDGET(CB3HUDPrimaryMessage, 424, g_primaryMessage0); CB3HUDPrimaryMessage g_primaryMessage1;
 WIDGET(CMessageWidget, 312, g_messageWidget0); CMessageWidget g_messageWidget1;
 WIDGET(CB3HUDCrashTimer, 52, g_countdownWidget);
 WIDGET(CB3HUDTimer, 72, g_timerWidget);
@@ -59,8 +59,8 @@ WIDGET(CB3HUDScoreList, 628, g_scoreListWidget);
 WIDGET(CB3HUDEscapeDistance, 76, g_distanceWidget);
 WIDGET(CBlankWidget, 88, g_blankWidget);
 WIDGET(CLetterboxWidget, 60, g_letterbox);
-WIDGET(CB3HUDLap, 52, g_impactTimeWidget);
-WIDGET(CB3HUDCrashCombo, 48, g_popupBarWidget);
+WIDGET(CB3HUDImpactTime, 52, g_impactTimeWidget);
+WIDGET(CB3HUDCrashCombo, 48, g_crashComboWidget);
 #define g_positionWidgetHdr0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
 extern void *g_hudViewMem[2];
 void *volatile g_hudEsc008[2] = { &g_positionWidgetHdr0};

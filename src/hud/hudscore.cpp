@@ -598,7 +598,7 @@ afterRank:
                 break;
             }
         }
-        if (((CModeCOnline *)g_game.current->mode)->m_statusArrived) {
+        if (((CB3OnlineStageLogic *)g_game.current->mode)->m_statusArrived) {
             countdown = true;
             widget->m_finishCountdown -= dt;
         } else {
@@ -787,8 +787,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         }
         switch (type) {
         case AWARDKIND_GOOD_NEWS: {
-            CVec4 colour(LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f).v);   // must be a copy of the result
-            CVec4 colour2(g_hudManager.colourHi.v);
+            CVec4 colour(LerpCall(g_hudManager.yellow, g_hudManager.orange, 0.25f).v);   // must be a copy of the result
+            CVec4 colour2(g_hudManager.orange.v);
             CVec2 pos, pivot;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
@@ -800,7 +800,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case AWARDKIND_BAD_NEWS: {
             CHudSprite *spr = (CHudSprite *)e->text;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, PROMPTSTYLE_RED, 2, PROMPTTYPE_STILL, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
+            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.white, PROMPTSTYLE_RED, 2, PROMPTTYPE_STILL, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
             break;
         }
         case AWARDKIND_BRONZE_MEDAL:
@@ -808,7 +808,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case AWARDKIND_GOLD_MEDAL: {
             CHudSprite *spr = (CHudSprite *)e->text;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, PROMPTSTYLE_GOLD, 2, PROMPTTYPE_STILL, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
+            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.white, PROMPTSTYLE_GOLD, 2, PROMPTTYPE_STILL, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
             break;
         }
         case AWARDKIND_TEXT_BOX: {
@@ -830,14 +830,14 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
                 CVec2 pos, pivot;
                 pivot.Set(0.5f, 0.0f);
                 pos.Set(0.0f, 0.0f);
-                ((CFeSpriteDef *)e->text)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
+                ((CFeSpriteDef *)e->text)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.orange, text,
                                                      &s_box, 3, 2);
             } else {
                 CVec2 pos, pivot;
                 pivot.y = 0.0f;
                 pivot.x = 0.5f;
                 pos.Set(0.0f, 0.0f);
-                ((CFeSprite *)e->text)->SetText(&pos, &pivot, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, buf, 9, krBarFitWidth);
+                ((CFeSprite *)e->text)->SetText(&pos, &pivot, &g_hudManager.orange, &g_hudManager.orange, 30.0f, 1.25f, buf, 9, krBarFitWidth);
             }
             break;
         }
@@ -970,18 +970,18 @@ void CB3HUDScore::UpdateScoreObject(float dt)
         float texV = inv * 19.0f;
         bar->u = texU * aspect;
         bar->v = texV * aspect;
-        bar->Place(anchor, CVec2(0.5f, 0.5f), size, g_hudManager.barColour, DrawSplitBar);
+        bar->Place(anchor, CVec2(0.5f, 0.5f), size, g_hudManager.white, DrawSplitBar);
     }
     {
         CVec4 c = g_hudManager.lightBlue;
         c.w = a;
         ((CHudSprite *)m_scoreLabel)->colour = c;
     }
-    FormatInt((wchar_t *)m_padE8, m_shownPoints);
+    FormatInt(m_scoreDigits, m_shownPoints);
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(14.0f, krRankRowTop - 22.0f);
-        ((CHudSprite *)m_scoreText)->SetText(&pos, &pivot, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, (wchar_t *)m_padE8, 0x41, FLT_MAX);
+        ((CHudSprite *)m_scoreText)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.yellow, 30.0f, 1.0f, m_scoreDigits, 0x41, FLT_MAX);
     }
     {
         CVec4 c2;

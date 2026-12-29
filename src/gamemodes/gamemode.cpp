@@ -172,7 +172,7 @@ void DetachNextPart(CRacer *racer)
 
 // FUNCTION: 0x00023de0
 // Makes the damage visible, per frame in the road rages: a car keeps only as many whole parts as its state allows (`kept`). First
-// the front bumper and the bonnet (IsStructuralPart) break off until few enough of the two are left, then other parts are knocked
+// the front bumper and the bonnet (IsFrontPart) break off until few enough of the two are left, then other parts are knocked
 // loose until at most `kept` are whole, both in the order of kiPartPriority. Each part comes with its effect and sound.
 void UpdateCarDamage()
 {
@@ -180,7 +180,7 @@ void UpdateCarDamage()
         int count = 0;
         CCarEntity *car = g_playerSlots[slot].car;
         int numParts;
-        if (CarPartsLocked(car)) {
+        if (IsCarCrashed(car)) {
             continue;
         }
         if (car->m_racer->progress.carHealth < krHeavyDamageBoost) {
@@ -193,7 +193,7 @@ void UpdateCarDamage()
         for (int i = 0; i < numParts; i++) {
             char state = CarDamage(car)->partState[i];
             if (state != PART_FLYING && state != PART_GONE) {
-                if (IsStructuralPart(layout->partType[i])) {
+                if (IsFrontPart(layout->partType[i])) {
                     count++;
                 }
             }
@@ -222,7 +222,7 @@ void UpdateCarDamage()
                         }
                     }
                     if (PART_DETACHED == CarDamage(car)->partState[part]) {
-                        if (IsStructuralPart(CarDef(car)->model->partType[part])) {
+                        if (IsFrontPart(CarDef(car)->model->partType[part])) {
                             DetachPart(car, part);
                             excess--;
                             break;

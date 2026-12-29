@@ -32,7 +32,7 @@ const float krStartCountdown = 30.0f;
 #include <string.h>
 #include <stdlib.h>
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
 #include "game/locks.h"
@@ -60,12 +60,12 @@ inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
 // crash does not count as Continue.
 static __forceinline void ClearOnlinePadShort()
 {
-    g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
+    g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
 }
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;      // CB3LoadingState (frontend/menustates.h)
+#include "frontend/menustates.h"
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
@@ -92,7 +92,7 @@ void CB3OnlineTurnBasedCrashLogic::Construct()
 {
     m_state = 0;
     ResetState();
-    CModeCRun::m_state = 0;
+    COnlineStateMode::m_state = 0;
     m_modelBuffer2 = 0;
 }
 
@@ -100,8 +100,8 @@ void CB3OnlineTurnBasedCrashLogic::Construct()
 bool CB3OnlineTurnBasedCrashLogic::Prepare()
 {
     m_state = MODE_STATE_LAUNCH;
-    if (CModeCRun::m_state == 0)
-        CModeCRun::m_state = AcquireForOwner(&g_memoryManager.m_menuCarModels[1].busy, &g_memoryManager.m_splitCarModels[1].busy, &g_memoryManager.m_raceCarModels[1].busy);
+    if (COnlineStateMode::m_state == 0)
+        COnlineStateMode::m_state = AcquireForOwner(&g_memoryManager.m_menuCarModels[1].busy, &g_memoryManager.m_splitCarModels[1].busy, &g_memoryManager.m_raceCarModels[1].busy);
     if (m_modelBuffer2 == 0)
         m_modelBuffer2 = AcquireForOwner(&g_memoryManager.m_globeData.busy, &g_memoryManager.m_splitCarModels[2].busy, &g_memoryManager.m_raceCarModels[2].busy);
     ClearFlags();
@@ -118,7 +118,7 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
 
 // FUNCTION: 0x0002b690
 // The mode's state machine (per frame; this class keeps its state at +0x68). Up to the run as in CB3OnlineCompCrashLogic::Update
-// (onlinecrashtour.cpp). Then the player sees the recording of his crash (g_snapshot) and the results. The first Continue passes
+// (onlinecompcrash.cpp). Then the player sees the recording of his crash (g_snapshot) and the results. The first Continue passes
 // round the recording of the player with the best score and plays that one; the second, on the console that owns the game,
 // orders the next round, or leaves for the menus when all rounds are played.
 void CB3OnlineTurnBasedCrashLogic::Update()
@@ -134,15 +134,15 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     }
     // What goes before the state: the owner's order for the next round; the first Continue, once all results are in (on to the best
     // player's replay); the second Continue (leave after the last round; before it the owner sends the order). Neither Continue
-    // counts in STATE_WATCH, while a replay is being loaded.
+    // counts in STATE_WAIT_REPLAY, while a replay is being loaded.
     if (m_nextRoundOrdered) {
         m_state = STATE_START_ROUND;
-    } else if (m_firstContinuePressed && !m_firstContinueDone && m_state != STATE_WATCH && m_allResultsAreIn) {
+    } else if (m_firstContinuePressed && !m_firstContinueDone && m_state != STATE_WAIT_REPLAY && m_allResultsAreIn) {
         m_firstContinueDone = true;
         PrepareToSyncReplay();
         m_state = STATE_SYNC_REPLAY;
     } else if (m_secondContinuePressed && !m_secondContinueDone) {
-        if (m_state != STATE_WATCH) {
+        if (m_state != STATE_WAIT_REPLAY) {
             m_secondContinueDone = true;
             CStageBase *mode = g_game.current;
             // ONLY-MATCHING: the first half (GetNumLaps is slot 6 of the vtable). The #else is the meaning.
@@ -251,14 +251,14 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     case STATE_OWN_REPLAY :
         g_snapshot.FillHeader();
         SyncSnapshotToSession();
-        m_state = STATE_WATCH;
+        m_state = STATE_WAIT_REPLAY;
         m_crashBegan = false;
         m_clearUpRequested = false;
         break;
     case STATE_SYNC_REPLAY :
         if (UpdateSyncReplay(this)) {
             SyncSnapshotToSession();
-            m_state = STATE_WATCH;
+            m_state = STATE_WAIT_REPLAY;
             m_crashBegan = false;
             m_clearUpRequested = false;
         }
@@ -306,7 +306,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     case STATE_LEAVE :
         g_feFade.CloseScreen();
         g_game.LeaveFor(&g_frontEnd);
-        g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
+        g_frontEndFlow.SetState(kMenuStateLoading, 0);
         m_state = STATE_OVER;
         break;
     }
@@ -342,7 +342,7 @@ void CB3OnlineTurnBasedCrashLogic::Release()
         g_memoryManager.m_raceCarModels[1].busy = kStatusDone;
         g_memoryManager.m_raceCarModels[2].busy = kStatusDone;
     }
-    CModeCRun::m_state = 0;
+    COnlineStateMode::m_state = 0;
     m_modelBuffer2 = 0;
     m_state = 0;
     g_raceClockHeld = false;
@@ -520,7 +520,7 @@ bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 }
 
 // FUNCTION: 0x0002bf70
-void CModeCRacing::GetGameModeScore(int, const CB3FinishedScore *score, int *out)
+void COnlineCrashMode::GetGameModeScore(int, const CB3FinishedScore *score, int *out)
 {
     *out = score->crashTotal;
 }
@@ -543,7 +543,7 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 // FUNCTION: 0x0002bfe0
 // A car's crash starts: the score of the racer who drives it notes the crash and its cause (`result`), and the road
 // node where they are is remembered per slot.
-void CModeCRacing::OnCrashStart(CCarEntity *car, const CRaceResult *result)
+void COnlineCrashMode::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);
     m_crashNode[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;

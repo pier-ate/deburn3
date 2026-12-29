@@ -8,7 +8,7 @@ C_vt_003AA240: the game's source file of row 48 of config/xcu/header_profiles.cs
 config/xcu/row_functions.csv).
 Group C mode helpers and overrides, 0x28940-0x2C070 (config/tu_split.csv tu 45): the shared
 online base (CModeCOnline), 0x3A9528 / 0x3AA240 (CModeCStated) and 0x3A98A0. Sibling TUs:
-gamemodes/onlinecrashtour (0x3A9280), gamemodes/onlinecrash (0x3A9EA0).
+gamemodes/onlinecompcrash (0x3A9280), gamemodes/onlinecrash (0x3A9EA0).
 
 `#include "net/sessionhost.h"`
 IsSessionHost (esc41)

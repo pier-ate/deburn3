@@ -65,17 +65,17 @@ extern CB3HUDTimer     g_timerWidget;          // 0x003FDFA8
 extern CMessageWidget   g_messageWidget0;       // 0x003FE4B8
 extern CMessageWidget   g_messageWidget1;       // 0x003FF190
 extern CLetterboxWidget g_letterbox;            // 0x003FF2C8
-extern CB3HUDCrashCombo g_popupBarWidget;       // 0x003FF338
-extern CB3HUDLap    g_impactTimeWidget;         // 0x003FF304
+extern CB3HUDCrashCombo g_crashComboWidget;       // 0x003FF338
+extern CB3HUDImpactTime    g_impactTimeWidget;         // 0x003FF304
 extern CB3HUDCrashStyle g_crashBreaker0;     // 0x003FDF10
 extern CB3HUDCrashStyle g_crashBreaker1;     // 0x003FEF88
 extern CB3HUDCrashTimer g_countdownWidget;      // 0x003FDF70
-extern CB3HUDPrimaryMessage    g_strikeWidget0;        // 0x003FE268
-extern CB3HUDPrimaryMessage    g_strikeWidget1;        // 0x003FEFE8
-// The strike widgets' Init `arg` is the bar widget of the same player (vtable 0x3AB380 = g_barWidget0/1 below).
+extern CB3HUDPrimaryMessage    g_primaryMessage0;        // 0x003FE268
+extern CB3HUDPrimaryMessage    g_primaryMessage1;        // 0x003FEFE8
+// Their Init's `arg` is the score widget of the same player (vtable 0x3AB380 = g_scoreWidget0/1 below).
 // The widgets CB3HUDManager::PrepareNormalComponents sets up (one per local player where listed twice).
-extern CB3HUDScore       g_barWidget0;           // 0x003FDC00
-extern CB3HUDScore       g_barWidget1;           // 0x003FED50
+extern CB3HUDScore       g_scoreWidget0;           // 0x003FDC00
+extern CB3HUDScore       g_scoreWidget1;           // 0x003FED50
 extern CB3HUDSpeedo     g_speedWidget0;         // 0x003FDD48
 extern CB3HUDSpeedo     g_speedWidget1;         // 0x003FEE98
 extern CB3HUDPos  g_positionWidget0;      // 0x003FD4A0
@@ -84,8 +84,8 @@ extern CB3HUDBoostBar  g_boostWidget0;         // 0x003FD550
 extern CB3HUDBoostBar  g_boostWidget1;         // 0x003FE6A0
 extern CB3HUDLapTimer       g_lapWidget0;           // 0x003FD4F8
 extern CB3HUDLapTimer       g_lapWidget1;           // 0x003FE648
-extern CB3HUDTakedowns    g_awardsWidget0;        // 0x003FDE70
-extern CB3HUDTakedowns    g_awardsWidget1;        // 0x003FEEE8
+extern CB3HUDTakedowns    g_takedownsWidget0;        // 0x003FDE70
+extern CB3HUDTakedowns    g_takedownsWidget1;        // 0x003FEEE8
 extern CBlankWidget     g_blankWidget;          // 0x003FE460
 extern CTimeWidget      g_timeWidget;           // 0x003FDD98
 // The size of the layout the HUD is designed for (640 x 480), 0x54FA88 / 0x54F8F0.
@@ -198,30 +198,30 @@ CVec2 g_hudSlideDirs[9] = {                              // 0x003FD458
 CB3HUDPos g_positionWidget0;                             // 0x003FD4A0
 CB3HUDLapTimer g_lapWidget0;                             // 0x003FD4F8
 CB3HUDBoostBar g_boostWidget0;                           // 0x003FD550
-CB3HUDScore g_barWidget0;                                // 0x003FDC00
+CB3HUDScore g_scoreWidget0;                                // 0x003FDC00
 CB3HUDSpeedo g_speedWidget0;                             // 0x003FDD48
 CTimeWidget g_timeWidget;                                // 0x003FDD98
-CB3HUDTakedowns g_awardsWidget0;                         // 0x003FDE70
+CB3HUDTakedowns g_takedownsWidget0;                         // 0x003FDE70
 CB3HUDCrashStyle g_crashBreaker0;                        // 0x003FDF10
 CB3HUDCrashTimer g_countdownWidget;                      // 0x003FDF70
 CB3HUDTimer g_timerWidget;                               // 0x003FDFA8
 CB3HUDScoreList g_scoreListWidget;                       // 0x003FDFF0
-CB3HUDPrimaryMessage g_strikeWidget0;                    // 0x003FE268
+CB3HUDPrimaryMessage g_primaryMessage0;                    // 0x003FE268
 CB3HUDEscapeDistance g_distanceWidget;                   // 0x003FE410
 CBlankWidget g_blankWidget;                              // 0x003FE460
 CMessageWidget g_messageWidget0;                         // 0x003FE4B8
 CB3HUDPos g_positionWidget1;                             // 0x003FE5F0
 CB3HUDLapTimer g_lapWidget1;                             // 0x003FE648
 CB3HUDBoostBar g_boostWidget1;                           // 0x003FE6A0
-CB3HUDScore g_barWidget1;                                // 0x003FED50
+CB3HUDScore g_scoreWidget1;                                // 0x003FED50
 CB3HUDSpeedo g_speedWidget1;                             // 0x003FEE98
-CB3HUDTakedowns g_awardsWidget1;                         // 0x003FEEE8
+CB3HUDTakedowns g_takedownsWidget1;                         // 0x003FEEE8
 CB3HUDCrashStyle g_crashBreaker1;                        // 0x003FEF88
-CB3HUDPrimaryMessage g_strikeWidget1;                    // 0x003FEFE8
+CB3HUDPrimaryMessage g_primaryMessage1;                    // 0x003FEFE8
 CMessageWidget g_messageWidget1;                         // 0x003FF190
 CLetterboxWidget g_letterbox;                            // 0x003FF2C8
-CB3HUDLap g_impactTimeWidget;                                // 0x003FF304
-CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
+CB3HUDImpactTime g_impactTimeWidget;                                // 0x003FF304
+CB3HUDCrashCombo g_crashComboWidget;                       // 0x003FF338
 
 // FUNCTION: 0x00052ce0
 // Prepares the list of an online Road Rage (layout 9) once the teams are known, with the timer for a player of the blue
@@ -259,7 +259,7 @@ void CB3HUDManager::PrepareNormalComponents()
         g_blankWidget.Init(5, 1, 0);
         // fall through
     case HUDTYPE_RACE:
-        g_barWidget0.Prepare(0, 1, 0, 0xEF);
+        g_scoreWidget0.Prepare(0, 1, 0, 0xEF);
         g_speedWidget0.Init(0, 5, 1);
         g_positionWidget0.Init(0, 1, 1, false, false, false);
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
@@ -267,22 +267,22 @@ void CB3HUDManager::PrepareNormalComponents()
             g_lapWidget0.Init(0, 7, 1, false);
         break;
     case HUDTYPE_ELIMINATOR:
-        g_barWidget0.Prepare(0, 1, 0, 0xEF);
+        g_scoreWidget0.Prepare(0, 1, 0, 0xEF);
         g_speedWidget0.Init(0, 5, 1);
         g_positionWidget0.Init(0, 1, 1, true, false, false);
         g_lapWidget0.Init(0, 7, 1, false);
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         break;
     case HUDTYPE_ROAD_RAGE:
-        g_barWidget0.Prepare(0, 1, 0, 1);
+        g_scoreWidget0.Prepare(0, 1, 0, 1);
         g_speedWidget0.Init(0, 5, 1);
-        g_awardsWidget0.Init(0, 1, 1, false);
+        g_takedownsWidget0.Init(0, 1, 1, false);
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         if (g_game.IsInSeries())
             g_timerWidget.Init(0, 7, 1, false);
         break;
     case HUDTYPE_ONLINE_ROAD_RAGE:
-        g_barWidget0.Prepare(0, 1, 0, 0);
+        g_scoreWidget0.Prepare(0, 1, 0, 0);
         g_scoreListWidget.m_ready = false;     // +0x260
         g_scoreListWidget.m_anchor0 = 1;
         g_scoreListWidget.m_flags0 = 1;
@@ -296,10 +296,10 @@ void CB3HUDManager::PrepareNormalComponents()
         g_speedWidget0.Init(0, 5, 1);
         g_timeWidget.Init(0, 1, 1, true, g_game.IsInSeries());
         if (hudLayout == HUDTYPE_SERIES_BURNING_LAP) {
-            g_barWidget0.Prepare(0, 1, 0, 0xEF);
+            g_scoreWidget0.Prepare(0, 1, 0, 0xEF);
             g_lapWidget0.Init(0, 7, 1, false);
         } else {
-            g_barWidget0.Prepare(0, 1, 0, 0xEF);
+            g_scoreWidget0.Prepare(0, 1, 0, 0xEF);
         }
         break;
     case HUDTYPE_ONLINE_CRASH_TURNS:
@@ -319,13 +319,13 @@ void CB3HUDManager::PrepareNormalComponents()
         g_speedWidget1.Init(1, 5, 1);
         break;
     case HUDTYPE_SPLIT_RACE:
-        g_barWidget0.Prepare(0, 1, 0, 0x1E);
+        g_scoreWidget0.Prepare(0, 1, 0, 0x1E);
         g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         g_positionWidget0.Init(0, 1, 1, false, false, true);
         if (!g_raceState.pointToPoint)
             g_lapWidget0.Init(0, 7, 1, true);
-        g_barWidget1.Prepare(0, 1, 1, 0x1E);
+        g_scoreWidget1.Prepare(0, 1, 1, 0x1E);
         g_boostWidget1.Init(3, 1, 1, false, true, &g_letterbox);
         g_speedWidget1.Init(1, 5, 1);
         g_positionWidget1.Init(1, 1, 1, false, false, true);
@@ -333,14 +333,14 @@ void CB3HUDManager::PrepareNormalComponents()
             g_lapWidget1.Init(1, 7, 1, true);
         break;
     case HUDTYPE_SPLIT_ROAD_RAGE:
-        g_barWidget0.Prepare(0, 1, 0, 0x10);
+        g_scoreWidget0.Prepare(0, 1, 0, 0x10);
         g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
-        g_awardsWidget0.Init(0, 1, 1, false);
-        g_barWidget1.Prepare(0, 1, 1, 0x10);
+        g_takedownsWidget0.Init(0, 1, 1, false);
+        g_scoreWidget1.Prepare(0, 1, 1, 0x10);
         g_boostWidget1.Init(3, 1, 1, false, true, &g_letterbox);
         g_speedWidget1.Init(1, 5, 1);
-        g_awardsWidget1.Init(1, 1, 1, false);
+        g_takedownsWidget1.Init(1, 1, 1, false);
         break;
     }
 }
@@ -357,13 +357,13 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
     case HUDTYPE_ELIMINATOR:
     case HUDTYPE_ROAD_RAGE:
         g_letterbox.Init(0, 0, 6);
-        g_popupBarWidget.Init(0, 8, 2);
+        g_crashComboWidget.Init(0, 8, 2);
         g_impactTimeWidget.Init(0, 7, 2);
         break;
     case HUDTYPE_ONLINE_RACE:
     case HUDTYPE_ONLINE_ROAD_RAGE:
         g_letterbox.Init(0, 0, 6);
-        g_popupBarWidget.Init(0, 8, 2);
+        g_crashComboWidget.Init(0, 8, 2);
         break;
     case HUDTYPE_CRASH:
     case HUDTYPE_ONLINE_CRASH_TURNS:
@@ -389,8 +389,8 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
     switch (hud->hudLayout) {
     case HUDTYPE_SPLIT_RACE:
     case HUDTYPE_SPLIT_ROAD_RAGE:
-        g_strikeWidget0.Init(0, 8, 7, 0);
-        g_strikeWidget1.Init(1, 8, 7, 0);
+        g_primaryMessage0.Init(0, 8, 7, 0);
+        g_primaryMessage1.Init(1, 8, 7, 0);
         break;
     case HUDTYPE_CRASH:
     case HUDTYPE_ONLINE_CRASH_TURNS:
@@ -398,12 +398,12 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
     case HUDTYPE_ONLINE_CRASH_COOP:
     case HUDTYPE_ONLINE_CRASH_COMP:
         g_countdownWidget.Init(0, 0, 3, false);
-        g_strikeWidget0.Init(0, 8, 3, &g_barWidget0);
+        g_primaryMessage0.Init(0, 8, 3, &g_scoreWidget0);
         break;
     case HUDTYPE_SPLIT_CRASH:
         g_countdownWidget.Init(0, 0, 3, true);
-        g_strikeWidget0.Init(0, 8, 3, &g_barWidget0);
-        g_strikeWidget1.Init(1, 8, 3, &g_barWidget1);
+        g_primaryMessage0.Init(0, 8, 3, &g_scoreWidget0);
+        g_primaryMessage1.Init(1, 8, 3, &g_scoreWidget1);
         break;
     case HUDTYPE_RACE:
     case HUDTYPE_ONLINE_RACE:
@@ -412,7 +412,7 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
     case HUDTYPE_ELIMINATOR:
     case HUDTYPE_ROAD_RAGE:
     case HUDTYPE_ONLINE_ROAD_RAGE:
-        g_strikeWidget0.Init(0, 8, 7, &g_barWidget0);
+        g_primaryMessage0.Init(0, 8, 7, &g_scoreWidget0);
         break;
     }
 }
@@ -537,7 +537,7 @@ void CB3HUDManager::SetViews(int count)
 // safe area (640x480 layout units), then returns to HUDSTATE_NOTHING with HUDSTATE_ALL as the previous one.
 void CB3HUD::ResetView()
 {
-    CGt2dFrame *root = (CGt2dFrame *)view.layer;
+    CGt2dFrame *root = (CGt2dFrame *)view.root;
     nPools = 0;
     nSprites = 0;
     nTexts = 0;
@@ -634,7 +634,7 @@ void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
 {
     CONV_STACK(pos);
     FreeSprites();
-    rootFrame = (int)HudAddChild((CGt2dFrame *)view.layer);
+    rootFrame = (int)HudAddChild((CGt2dFrame *)view.root);
     CGt2dFrame *r = (CGt2dFrame *)rootFrame;
     r->pos.x = 0.0f;        // the game sets these a second time
     r->pos.y = 0.0f;
@@ -653,7 +653,7 @@ void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
 void CB3HUD::FreeSprites()
 {
     for (int i = 0; i < 18; i++)
-        view.pools[i].layer = 0;
+        view.pools[i].clipNode = 0;
     CGt2dFrame *node = (CGt2dFrame *)rootFrame;
     if (node) {
         node->FreeChildren();

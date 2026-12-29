@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include "game/b3game.h"
 #include "vehicle/raceposition.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 CB3Game   g_game;
 void *volatile harness_escape[] = { &g_game, &g_raceState, &g_session };

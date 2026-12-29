@@ -18,7 +18,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include "core/rdataconst.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "render/water.h"
 #include "core/maths.h"

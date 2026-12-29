@@ -17,7 +17,7 @@
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "vehicle/carentity.h"
 #include "vehicle/crashprops.h"
 #include "world/trafficlight.h"
@@ -322,8 +322,8 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 void *volatile harness_escape_114910[] = { &g_trafficTimedSections, &g_trafficSystem, &g_crashActionDirector, &g_breakerState, &g_session };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/entitytable.cpp, p552); its callees:
-// 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).
-void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
+// 0x120EC0 CopyCarDefinition (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).
+void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst)
 {
     SCarDefinition &r = *dst;
     const SCarDefinition *p = src;
@@ -454,10 +454,10 @@ extern "C" __declspec(dllexport) void HarnessEntry30(CSlotContact *c)
 
 // ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): entry and stand-ins in
 // entitytable.p406.cpp (re-enabled esc44).
-// 0x1A9xxx second CopySnapshot caller (InitCrashRecord's site shape: src in ECX, dst in EAX).
+// 0x1A9xxx second CopyCarDefinition caller (InitCrashRecord's site shape: src in ECX, dst in EAX).
 extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const SCarDefinition *src, SCarDefinition *dst)
 {
-    CopySnapshot(src, dst);
+    CopyCarDefinition(src, dst);
 }
 // Car-contact tuning globals read by RaceCarRaceCarResponse (non-const, zero-initialised: LTCG must not fold them).
 extern float g_carCarRearMphRange;  extern float g_carCarRearMphBase;  extern float g_carCarPushScale;  extern float g_carCarLightFraction;  extern float g_carCarCrashMph;

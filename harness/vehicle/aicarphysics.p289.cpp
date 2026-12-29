@@ -6,7 +6,7 @@
 #include "game/racers.h"
 #include "vehicle/vehiclesim.h"
 
-struct CNearResult { float a; float b; bool x; bool y; bool z; };
+struct CNearResult { float nearShare; float resistShare; bool fullPhysics; bool mayHit; bool mayCrash; };
 static volatile int g_p289;
 static void (*volatile g_p289fp)();
 // 0x105FC0 is real (src/vehicle/aicarphysics.cpp); its .data ranges and RacerAhead live here.
@@ -42,7 +42,7 @@ void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best)
 {
     CNearResult out;
     GradePlayerDistance(car, &out, nearest, best);
-    g_p289 = out.x + out.y + out.z + (int)out.a + (int)out.b;
+    g_p289 = out.fullPhysics + out.mayHit + out.mayCrash + (int)out.nearShare + (int)out.resistShare;
 }
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8) and the point-in-box leaf it calls: the real bodies' shape, with raw

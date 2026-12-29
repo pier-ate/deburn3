@@ -32,7 +32,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 }
 
 // The pad answer's handlers (not yet decompiled).
-void *volatile g_eecEsc[] = { &g_onlinePlayers, &g_onlineActivePlayer };
+void *volatile g_eecEsc[] = { &g_pads, &g_padOfPlayer1 };
 // 0x863F0 is the real body in src/frontend/screens/pausemenu.cpp; its callees and data:
 #include "net/netsession_min.h"
 #include "audio/soundmgr.h"
@@ -118,7 +118,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 // IsInSeries has many callers in the game (thiscall, this=ECX): its address escapes so LTCG keeps that convention.
 bool (CB3Game::*volatile g_eecIs370)() = &CB3Game::IsInSeries;
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 void *volatile g_eecEsc2[] = { &g_session };
 
 // ---- 0x86D90 / 0x86E70's callees ----

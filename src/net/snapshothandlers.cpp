@@ -17,7 +17,7 @@
 #include "gamemodes/modec.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <string.h>
 
 // How the sender's console reaches the players (type 9, src/net/netmsgblocks.cpp).

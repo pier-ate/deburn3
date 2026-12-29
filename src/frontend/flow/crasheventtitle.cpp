@@ -25,7 +25,7 @@
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 // FUNCTION: 0x00066c00
 // Shows the screen (g_screenMgr+0xC14) on enter; its result 2 is forwarded to the game mode (slot 6).

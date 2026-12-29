@@ -36,7 +36,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 // 0x674A0: the pause menu's result handler.
 void FlowOptionsResult(CB3GameState *self, int code);

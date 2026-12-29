@@ -20,7 +20,7 @@ struct CPlayerInput
     unsigned char m_netPedals;           // +0x1A20 low 5 bits throttle, high 3 bits brake
     signed char   m_netSteer;           // +0x1A21 steering
     unsigned char m_netButtons;           // +0x1A22 bits 0-2 gear (7 = reverse), 0x08 boost, 0x10 horn
-    bool          m_shortUpdate;           // +0x1A23 a state has arrived that waited for its time (as complete as the other)
+    bool          m_timedUpdate;           // +0x1A23 a state has arrived that waited for its time (as complete as the other)
     char          m_netCrashed;           // +0x1A24
     bool          m_netGoodStart;           // +0x1A25
     bool          m_netBoostStart;           // +0x1A26
@@ -32,7 +32,7 @@ struct CPlayerInput
     char          pad1A41[0x1A50 - 0x1A41];
     CMatrix       m_rotStep;           // +0x1A50
     int           m_correctionSteps;           // +0x1A90
-    bool          m_fullUpdate;           // +0x1A94 a state has arrived that is used at once, run on by its age
+    bool          m_predictUpdate;           // +0x1A94 a state has arrived that is used at once, run on by its age
     bool          m_hasUpdate;           // +0x1A95
     char          m_stampsBehind[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
     CRacerAI     *m_ai;           // +0x1A98

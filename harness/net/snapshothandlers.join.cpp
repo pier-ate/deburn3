@@ -9,7 +9,7 @@
 #include "gamemodes/modec.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 static void (*volatile g_joinFp)();
 volatile int g_joinSink, g_joinSink2;

@@ -1,4 +1,4 @@
-// The shaking and swaying of a player's camera: objects that turn and shift the pose of the current camera (0x20 bytes;
+// The shaking of a player's camera: objects that turn and shift the pose of the current camera (0x20 bytes;
 // CB3PlayerCameraManager+0x500 and +0x520 hold CB3BehaviourEffect ones). Their virtual functions are those of a camera.
 #ifndef CAMERA_FLOWBLEND_H
 #define CAMERA_FLOWBLEND_H
@@ -10,7 +10,7 @@ enum ECameraShake                       // CFlowBlend::m_mode: which waves it ad
 {
     SHAKE_CRASHBREAKER = 0,             // the player blows his wreck up
     SHAKE_PICTURE      = 1,             // a picture of a signature takedown is taken
-    SHAKE_SWAY         = 2,             // a fine, fast tremble without an end; set at the start, nothing starts it
+    SHAKE_TREMBLE      = 2,             // a fine, fast tremble without an end; set at the start, nothing starts it
     SHAKE_BOOST        = 3              // the boost comes on
 };
 enum { SHAKECLOCK_GAME = 0, SHAKECLOCK_REAL = 1 };      // CFlowBlend::m_clockKind: with or without the slow motion

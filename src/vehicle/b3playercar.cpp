@@ -38,7 +38,7 @@
 #include "vehicle/vehiclemodel.h"
 #include "audio/sound3d.h"
 #include "audio/vehicleaudiomgr.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "vehicle/playercar.h"
 #include "world/worldstream.h"
 #include "game/eventrequest.h"

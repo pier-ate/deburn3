@@ -5,8 +5,8 @@
 
 #include "hud/hudwidget.h"
 
-// Despite its name it has nothing to do with laps; those are CB3HUDLapTimer's.
-class CB3HUDLap : public CB3HUDComponent
+// The PS2 prototype has a class of this name and another called CB3HUDLap; that this is the former follows from what it shows.
+class CB3HUDImpactTime : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);

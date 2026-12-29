@@ -10,7 +10,7 @@ extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "score/scorenet.h"
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/locks.h"
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"

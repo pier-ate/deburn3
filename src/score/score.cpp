@@ -36,7 +36,7 @@ const float krScoreValue04 = 0.4f;
 #include "score/scorenet.h"
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/locks.h"
 #include "app/racetask.h"
 #include "audio/sound3d.h"
@@ -1507,7 +1507,7 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     if (!SESSION_MODE()->IsCrashBattle())
         return false;
     CRacerEndBlock *other = &g_raceState.racers[racer->progress.slot == 0]->progress.finalScore;
-    if (SESSION_MODE()->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE || force || ((CModeCStates *)SESSION_MODE())->m_resultsSent) {
+    if (SESSION_MODE()->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE || force || ((COnlineJointCrashMode *)SESSION_MODE())->m_resultsSent) {
         if (other->finishReason) {
             if (scoreStolen || other->scoreStolen) {
                 int t = crashDamage;

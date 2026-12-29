@@ -9,11 +9,11 @@ Harness MATCH is per-function evidence only.
 |---|---|---|---|---|
 | gamemodes_003 0x23CF0 | 238 | NONMATCHING | 6 | racer on the stack, layout in EBP; game keeps racer in EBX and spills the layout |
 | gamemodes_003 0x23DE0 | 959 | NONMATCHING | 7 | structure identical, scratch registers differ (eax/ecx/edx) |
-| gamemodes/onlinecrashtour | 11 fns | 9 MATCH, 2 NONMATCHING (0x27D50 store schedule, 0x28310 block layout) | 1-5 | 0x27DE0 (V02 state machine, 988) not attempted: needs gamemodes/onlinemode callees (0x2A060, 0x2A180...) |
+| gamemodes/onlinecompcrash | 11 fns | 9 MATCH, 2 NONMATCHING (0x27D50 store schedule, 0x28310 block layout) | 1-5 | 0x27DE0 (V02 state machine, 988) not attempted: needs gamemodes/onlinemode callees (0x2A060, 0x2A180...) |
 | gamemodes/onlinecrash | 7 of 8 | 5 MATCH, 2 NONMATCHING (0x28450 store schedule, 0x287F0 pointer order; 0x288A0 block layout) | 1-4 | 0x284E0 (V02) not attempted |
 | gamemodes/onlinemode | 31 of 75 | 31 MATCH | 1-4 | see source; remaining 44 not attempted (V02 bodies, 0x29140 and 0x2B690 deferred as >=0x600) |
 
-Counts after the last full run: gamemodes/onlinecrashtour 10/11, gamemodes/onlinecrash 5/7 (V01 matched after the escape rule below), gamemodes/onlinemode 31/31.
+Counts after the last full run: gamemodes/onlinecompcrash 10/11, gamemodes/onlinecrash 5/7 (V01 matched after the escape rule below), gamemodes/onlinemode 31/31.
 
 Not started: track/roaddebug (0x2C640, 3118: deferred), score/scoreshadow, ai/*, traffic/*, score/score.cpp, gamemodes/crashmode.
 Deferred (>= 0x600): 0x2C640, 0x29140 (1403), 0x2B690 (1172), 0x2A720 (1105), 0x289D0 not (924, below limit but not attempted).
@@ -50,7 +50,7 @@ Deferred (>= 0x600): 0x2C640, 0x29140 (1403), 0x2B690 (1172), 0x2A720 (1105), 0x
 ## Proposed config/symbols.csv rows
 
 ```
-0x00027D20,CFeObject::CloseScreen,func,"this=eax ret=al",matched,src/gamemodes/onlinecrashtour.cpp,"closes the front-end screen"
+0x00027D20,CFeObject::CloseScreen,func,"this=eax ret=al",matched,src/gamemodes/onlinecompcrash.cpp,"closes the front-end screen"
 0x00029B40,CModeCOnline::ResetState,func,"this=ecx",matched,src/gamemodes/onlinemode.cpp,
 0x00029BF0,CModeCOnline::Func_29BF0,func,"this=ecx",guess,gamemodes/onlinemode,
 0x00029800,ModeReturnTrue,func,,matched,src/gamemodes/onlinemode.cpp,"ICF return true"

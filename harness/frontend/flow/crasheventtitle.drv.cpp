@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/flow.h"
 #include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 
 extern "C" char g_menuFlowStorage[0x970];

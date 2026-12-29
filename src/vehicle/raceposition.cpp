@@ -25,7 +25,7 @@
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "vehicle/raceposition.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <string.h>
 #include <stdlib.h>
 

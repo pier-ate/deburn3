@@ -35,7 +35,7 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "app/racetask.h"
 #include "app/feloader.h"
 #include "gamemodes/task.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/vehiclepick.h"
@@ -97,7 +97,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
             case STEP_KIND:
                 // The kind of game is chosen, by the player who will be the first one.
                 g_game.input.padAssigned[0] = 1;
-                g_onlineActivePlayer = (signed char)c;
+                g_padOfPlayer1 = (signed char)c;
                 g_netComms.SetVoicePort(c);
                 switch (g_screenMgr.m_multiplayerModeSelect.m_cursor) {
                 case ENTRY_ROAD_RAGE:

@@ -29,7 +29,7 @@ struct CSeriesView
 {
     char        pad[8];                 // vptr, m_04
     struct CSeriesInfo *info;           // +0x08 (0x4D5218) CB3ChampionshipChallenge::m_info
-    CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_event
+    CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_firstStage
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
     int         points[6];              // +0x14 by racer
     int         lastPoints[6];          // +0x2C before the last race

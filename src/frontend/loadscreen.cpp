@@ -46,7 +46,7 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "game/b3game.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"           // FindTrackIndex
 #include "gamemodes/gamemode.h"
@@ -1185,7 +1185,7 @@ void FillOnlineTeamResult(CFrontEndRequest *request)
                 id = g_netSession.m_players[i]->id;
         }
         SNetSlot *slot = g_netSession.FindSlot(id);
-        if (slot && ((CModeCStates *)g_game.current->mode)->m_resultsSent) {
+        if (slot && ((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent) {
             int other = slot->crashTotal;
             if (g_localCrashScore > other)
                 request->m_titleStyle = HEADING_PLAYER1_WINS;

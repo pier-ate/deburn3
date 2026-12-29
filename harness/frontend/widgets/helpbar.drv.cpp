@@ -54,7 +54,7 @@ static volatile float g_sf[16];
 // Callees of 0xCA700.
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 CB3HUDManager g_hudManager;
-void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_engineDuckTime, &g_hudManager, &g_sfx };   // g_hudManager: its colourLo/colourHi
+void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_engineDuckTime, &g_hudManager, &g_sfx };   // g_hudManager: its yellow/orange
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }
 PIN_FUNC(FmSink);

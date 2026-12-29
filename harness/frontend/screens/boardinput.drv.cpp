@@ -111,10 +111,10 @@ void CB3BackgroundComponent::LayPattern()
     m_fade += m_fadeTime;
     m_fadeTime = 2.0f;
 }
-void MarkPlayersPending2() { g_ssClob(); }
+void SendLeaveNow() { g_ssClob(); }
 // 0x2B100 / 0x2B220 (no arguments, call out), 0xCD190 (this=EAX, text=EDX).
-void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
-void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
+void SendLeaveCountdown() { g_ssClob(); g_ssSink[24] = 1; }
+void SendLeaveCancelled() { g_ssClob(); g_ssSink[24] = 4; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
 void CB3MessageBoxComponent::SetText(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
@@ -166,7 +166,7 @@ void CB3RoadRageResultsPage::Release() {}
 CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
-                              g_feBoardGridBytes, g_feBoardBars, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
+                              g_feBoardGridBytes, g_feBoardBars, g_pads, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
@@ -202,7 +202,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     s->UpdateAutoLeave();
     InitBoardLayout();
     BoardRowText();
-    UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
+    UpdateOnlineScreen(s, &g_pads[g_padOfPlayer1]);
     s->UpdateWaitOthers((const CPad *)row);
     FormatTextNumber(dst, n, v);
     if (!NobodyRacing())

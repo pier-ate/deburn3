@@ -9,7 +9,8 @@
 //            0x3A9FB8 CB3Offline2PRaceLogic          0x3AA130 CB3OfflineCrashBattleLogic
 //   online   0x3A9280 CB3OnlineCompCrashLogic        0x3A9528 CB3OnlineSingleRaceLogic      0x3A98A0 CB3OnlineTurnBasedCrashLogic
 //            0x3A9EA0 CB3OnlineCoOpCrashLogic        0x3AA240 CB3OnlineRoadRageRaceLogic
-// "Group C" and the CModeC... class names mean the online modes.
+// "Group C" in some comments means the online modes. CB3OnlineStageLogic is the original's name; those of the classes between it and
+// the five modes (COnline...Mode) are ours.
 #ifndef GAMEMODES_GAMEMODE_H
 #define GAMEMODES_GAMEMODE_H
 
@@ -32,14 +33,14 @@ enum EDamageType
 };
 
 // The base of the five online modes: race, road rage and three kinds of crash. What follows +0x5F differs per class.
-class CModeCOnline : public CB3StageLogic
+class CB3OnlineStageLogic : public CB3StageLogic
 {
 public:
     // Every online mode overrides these two and calls them by their qualified names; they must stay virtual.
     virtual void Construct();                                 // 0x29B40 (ResetState)
     virtual void OnIntroFinished();                              // 0x29BF0
-    void ResetState() { CModeCOnline::Construct(); }
-    void LeaveMode() { CModeCOnline::OnIntroFinished(); }
+    void ResetState() { CB3OnlineStageLogic::Construct(); }
+    void LeaveMode() { CB3OnlineStageLogic::OnIntroFinished(); }
     bool UpdateStartWait();                                  // 0x2A140 (this=EAX): stamps m_waitStartTime, tells the session
     void BeginCountdownSync();                                  // 0x2A160 (this=EAX): clears m_helloSent, tells the session
     bool UpdateWaitCountdown();                                  // 0x2A580 (this=ESI): refreshes m_raceStartTime from the lobby, returns false
@@ -74,11 +75,11 @@ public:
     bool  m_waitForAccept;                                         // +0x5E UpdateLaunch waits until the player accepts
     char  m_pad5f;
 };
-typedef char CheckSize_CModeCOnline[sizeof(CModeCOnline) == 0x60 ? 1 : -1];
+typedef char CheckSize_CB3OnlineStageLogic[sizeof(CB3OnlineStageLogic) == 0x60 ? 1 : -1];
 
 // What four of the online modes share: a state machine whose state is in m_state. CB3OnlineTurnBasedCrashLogic overrides all four functions
 // and has its own state at +0x68.
-class CModeCRun : public CModeCOnline
+class COnlineStateMode : public CB3OnlineStageLogic
 {
 public:
     virtual void Construct();                                 // 0x27D40
@@ -90,7 +91,7 @@ public:
 };
 
 // What the three online crash modes share. OnWorldPrepared gives every racer a time limit of 30 seconds.
-class CModeCRacing : public CModeCRun
+class COnlineCrashMode : public COnlineStateMode
 {
 public:
     virtual void OnWorldPrepared();                        // 0x28900
@@ -101,7 +102,7 @@ public:
 };
 
 // What the online crash modes 0x3A9280 and 0x3A9EA0 share: per-mode flags.
-class CModeCStates : public CModeCRacing
+class COnlineJointCrashMode : public COnlineCrashMode
 {
 public:
     virtual void Release();                                 // 0x281C0
@@ -117,10 +118,10 @@ public:
     // "my message was delivered" (onlinecrash.cpp).
     bool  m_crashBegan, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
 };
-typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
+typedef char CheckSize_COnlineJointCrashMode[sizeof(COnlineJointCrashMode) == 0x74 ? 1 : -1];
 
 // What the online race and the online road rage share.
-class CModeCStated : public CModeCRun
+class COnlineRaceMode : public COnlineStateMode
 {
 public:
     virtual void OnIntroFinished();                              // 0x28E30
@@ -146,7 +147,7 @@ enum ModeFlowState
 };
 
 // The online race (g_game+0x2DD74; rule 0 of SetupOnlineRace 0x5FD30).
-class CB3OnlineSingleRaceLogic : public CModeCStated
+class CB3OnlineSingleRaceLogic : public COnlineRaceMode
 {
 public:
     virtual bool Prepare();                                 // 0x29920
@@ -160,7 +161,7 @@ public:
 };
 
 // The online road rage (g_game+0x2DDD8; rule 1 of SetupOnlineRace 0x5FD30): the red team hunts the other one.
-class CB3OnlineRoadRageRaceLogic : public CModeCStated
+class CB3OnlineRoadRageRaceLogic : public COnlineRaceMode
 {
 public:
     virtual bool Prepare();                                 // 0x28950
@@ -189,7 +190,7 @@ public:
 };
 
 // The online Double Impact: two players crash at the same time, against each other (rule 3 of SetupOnlineRace 0x5FD30).
-class CB3OnlineCompCrashLogic : public CModeCStates     // g_game+0x2DED0
+class CB3OnlineCompCrashLogic : public COnlineJointCrashMode     // g_game+0x2DED0
 {
 public:
     enum                                // m_state after MODE_STATE_RACING
@@ -224,7 +225,7 @@ public:
 };
 
 // The online Team Crush: two players crash at the same time for one common score (rule 2).
-class CB3OnlineCoOpCrashLogic : public CModeCStates   // g_game+0x2DE5C
+class CB3OnlineCoOpCrashLogic : public COnlineJointCrashMode   // g_game+0x2DE5C
 {
 public:
     enum                                // m_state after MODE_STATE_RACING
@@ -253,16 +254,16 @@ public:
 };
 
 // The online Crash Party (rule 4): every player crashes alone, without opponents on the track, and the best replay is shown to all.
-class CB3OnlineTurnBasedCrashLogic : public CModeCRacing   // g_game+0x2DF44
+class CB3OnlineTurnBasedCrashLogic : public COnlineCrashMode   // g_game+0x2DF44
 {
 public:
     enum                                // m_state after MODE_STATE_RACING
     {
         STATE_SEND_RESULT     = 7,
         STATE_AFTERMATH       = 8,      // never set here
-        STATE_OWN_REPLAY      = 9,      // start the replay of one's own crash
+        STATE_OWN_REPLAY      = 9,      // start the replay again: one's own, or after a Continue the winner's
         STATE_SYNC_REPLAY     = 10,     // send the best player's replay round and start it
-        STATE_WATCH           = 11,     // a replay runs behind the results
+        STATE_WAIT_REPLAY     = 11,     // until the replay is loaded; StartReplay then sets MODE_STATE_RACING
         STATE_WAIT_ORDER_SENT = 12,     // until everybody has the order for the next round
         STATE_START_ROUND     = 13,
         STATE_LEAVE           = 14,     // all rounds are played: back to the menus
@@ -297,7 +298,7 @@ public:
     virtual int  GetOnlineGameModeType() { return ONLINETYPE_CRASH_TURNS; }  // folded into 0x17740, 0x29800
     virtual bool IsTurnBased() { return true; }
 
-    // +0x60: CModeCRun's m_state holds the lock taken in the status table here
+    // +0x60: COnlineStateMode's m_state holds the lock taken in the status table here
     int   m_modelBuffer2;                                         // +0x64
     int   m_state;                                      // +0x68 (this mode's own state; hides the base's)
     int   m_numRoundsPlayed;                                         // +0x6C

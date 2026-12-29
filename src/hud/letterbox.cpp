@@ -47,7 +47,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(3, player, 6, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
-    CHudSprite *parent = (CHudSprite *)view->layer;
+    CHudSprite *parent = (CHudSprite *)view->root;
     int pool = m_poolId;
     // ONLY-MATCHING: volatile, so that the sum is worked out here and kept on the stack
     MATCH_VOLATILE int promptPool = pool + 2;

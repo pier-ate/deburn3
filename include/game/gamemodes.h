@@ -1,6 +1,6 @@
 // What the player has chosen to play, and what the program is doing: the numbers that the menus, the game modes and the program's main
 // loop pass to each other. Only constants; included by game/eventrequest.h, game/b3game.h, gamemodes/stagelogic.h and
-// vehicle/netsnapshot.h, so nearly every file has them.
+// vehicle/snapshotbuffer.h, so nearly every file has them.
 #ifndef GAME_GAMEMODES_H
 #define GAME_GAMEMODES_H
 

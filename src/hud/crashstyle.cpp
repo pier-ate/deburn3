@@ -83,7 +83,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     bar->v = texScale / width * 27.0f;
     bar->pos = CVec2(-30.0f, krBreakerRowY) - size * CVec2(0.0f, krBreakerPivotY);
     bar->size = size;
-    bar->colour = g_hudManager.barColour;
+    bar->colour = g_hudManager.white;
     bar->draw = DrawSplitBar;
     return true;
 }
@@ -171,8 +171,8 @@ void CB3HUDCrashStyle::SetLabel(bool ready)
 {
     float x = m_icon->size.x + m_icon->pos.x + krHudGap;
     CVec4 colour;
-    colour = g_hudManager.colourLo;
-    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    colour = g_hudManager.yellow;
+    CVec4 colour2 = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
     CVec2 pivot(0.0f, krBreakerPivotY);
     CVec2 pos(x, krBreakerRowY);
     m_label->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krBreakerTextScale, g_textBank->strings[ready ? TEXT_CRASHBREAKER : TEXT_CRASHBREAKER_IN], FETEXT_OUTLINE, FLT_MAX);
@@ -199,9 +199,9 @@ void CB3HUDCrashStyle::SetCount()
     }
     CrashCountDigits(text, count);
 
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
     CVec4 colour2;
-    colour2 = g_hudManager.colourHi;
+    colour2 = g_hudManager.orange;
     CVec2 pivot(0.0f, krBreakerPivotY);
     CVec2 pos(x, krBreakerRowY);
     ((CFeSprite *)m_counter)->SetText(&pos, &pivot, &colour, &colour2, krBreakerCountHeight, krBreakerTextScale, m_text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);

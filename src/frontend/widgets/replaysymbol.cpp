@@ -28,7 +28,7 @@
 #include "frontend/screenmgr.h"
 #include "core/vec4.h"
 #include "core/textbank.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "frontend/feicons.h"
 #include "frontend/feheap.h"

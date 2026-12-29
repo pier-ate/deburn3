@@ -76,7 +76,7 @@ inline float UnplacedConstants363(float r) { return r * krFullLevel + r * krFull
 
 #include "vehicle/entitytable.h"
 #include "vehicle/cartables.h"          // CAICarSlots, g_vtAICar
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 // FUNCTION: 0x00104770
 void CNetComms::SetVoicePort(int port)
@@ -713,11 +713,11 @@ void CPlayerCar::SetSpeedAlongRoad()
 // squared range within which a car has full physics.
 struct CNearResult
 {
-    float a;            // 0 at the end of the range, rising to 1 at half of it: 1 - a is the driver's m_riskFade (ai/aiavoidance.h)
-    float b;            // 0 at 0.4 of the range, rising to 1 at 0.1 of it: how well the car resists a crash
-    bool  x;            // in the range: full physics
-    bool  y;            // in the inner half: may hit other cars
-    bool  z;            // within 0.4: may crash
+    float nearShare;            // 0 at the end of the range, rising to 1 at half of it: 1 - a is the driver's m_riskFade (ai/aiavoidance.h)
+    float resistShare;            // 0 at 0.4 of the range, rising to 1 at 0.1 of it: how well the car resists a crash
+    bool  fullPhysics;            // in the range: full physics
+    bool  mayHit;            // in the inner half: may hit other cars
+    bool  mayCrash;            // within 0.4: may crash
 };
 void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
@@ -766,33 +766,33 @@ void CPlayerCar::UpdateDetailLevel()
     float best = FLT_MAX;
     CRacer *nearest = 0;
     int i;                              // must be one counter for both racer loops
-    out.a = 0.0f;
-    out.b = 0.0f;
-    out.x = false;
-    out.y = false;
-    out.z = false;
+    out.nearShare = 0.0f;
+    out.resistShare = 0.0f;
+    out.fullPhysics = false;
+    out.mayHit = false;
+    out.mayCrash = false;
     if (s->m_driver->progress.kind == RACERKIND_PLAYER) {
         if (s->m_driver->progress.watching) {
             FollowNearest(this, s, &out, &best, &nearest, i);
         } else {
-            out.x = true;
-            out.y = true;
-            out.z = true;
-            out.a = 1.0f;
-            out.b = 1.0f;
+            out.fullPhysics = true;
+            out.mayHit = true;
+            out.mayCrash = true;
+            out.nearShare = 1.0f;
+            out.resistShare = 1.0f;
         }
     } else {
         FollowNearest(this, s, &out, &best, &nearest, i);
     }
     if (s->m_driver->progress.tailgated)
-        out.z = true;
+        out.mayCrash = true;
     else if (s->m_driver->progress.crashProtected || !s->m_driver->progress.Behaviour().m_mayHitThings)
-        out.z = false;
+        out.mayCrash = false;
     s->m_driver->progress.crashProtected = false;
-    if (out.x) {
-        s->m_driver->progress.Planner().Avoidance().m_riskFade = 1.0f - out.a;
-        s->m_driver->progress.Planner().m_ignoreAvoidSpeed = out.a != 1.0f;
-        s->m_crashResistance = out.b * 0.97f + 0.03f;
+    if (out.fullPhysics) {
+        s->m_driver->progress.Planner().Avoidance().m_riskFade = 1.0f - out.nearShare;
+        s->m_driver->progress.Planner().m_ignoreAvoidSpeed = out.nearShare != 1.0f;
+        s->m_crashResistance = out.resistShare * 0.97f + 0.03f;
     } else {
         s->m_driver->progress.Planner().Avoidance().m_riskFade = 0.0f;
         s->m_driver->progress.Planner().m_ignoreAvoidSpeed = true;
@@ -800,14 +800,14 @@ void CPlayerCar::UpdateDetailLevel()
     }
     if (s->m_driver->progress.tailgated)
         s->m_crashResistance = 0.03f;
-    if (!out.y)
+    if (!out.mayHit)
         m_collisionOff |= 2;
-    if (s->m_aheadOfTime && out.x)
+    if (s->m_aheadOfTime && out.fullPhysics)
         s->m_aheadOfTime = false;
-    else if (!out.z)
+    else if (!out.mayCrash)
         m_collisionOff |= 0x18;
-    if (s->m_fullPhysics != out.x) {
-        if (out.x)
+    if (s->m_fullPhysics != out.fullPhysics) {
+        if (out.fullPhysics)
             EnterFullPhysics();
         else
             LeaveFullPhysics();
@@ -835,7 +835,7 @@ void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *ne
         range = s->m_fullPhysics ? krBehindLongSq : krBehindSimplePhysicsSq;
     if (best > range)
         return;
-    out->x = true;
+    out->fullPhysics = true;
     float d[6];
     int i = 5;
     int band = i;
@@ -846,12 +846,12 @@ void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *ne
             band = i;
     } while (i != 0);
     if (band <= 3)
-        out->a = 1.0f - ClampF((best - d[3]) / (d[4] - d[3]), 0.0f, 1.0f);
+        out->nearShare = 1.0f - ClampF((best - d[3]) / (d[4] - d[3]), 0.0f, 1.0f);
     if (band <= 2)
-        out->y = true;
+        out->mayHit = true;
     if (band <= 1) {
-        out->b = 1.0f - ClampF((best - d[1]) / (d[2] - d[1]), 0.0f, 1.0f);
-        out->z = out->b > 0.0f;
+        out->resistShare = 1.0f - ClampF((best - d[1]) / (d[2] - d[1]), 0.0f, 1.0f);
+        out->mayCrash = out->resistShare > 0.0f;
     }
 }
 

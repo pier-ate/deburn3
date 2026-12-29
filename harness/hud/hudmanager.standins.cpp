@@ -149,7 +149,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 4; }
 
 // 0x511C0: this=EDI, flags=EAX, anchor=ECX, player on the stack (ret 4).
-bool CB3HUDLap::Init(int player, int anchor, int flags)
+bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
 {
     CONV_STACK(player);
     g_sink[6] = flags;
@@ -162,7 +162,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
     g_sink[3] = n;
     return true;
 }
-void CB3HUDLap::Update(float dt) { g_sink[6] = (int)dt + 5; }
+void CB3HUDImpactTime::Update(float dt) { g_sink[6] = (int)dt + 5; }
 
 // 0x4F020: this on the stack, flags=EAX, anchor=ECX, player=EDX (ret 4); realigns the stack to 16.
 bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
@@ -312,7 +312,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     ALIGNED_FRAME();
     g_clobber();
     m_alt = alt;
-    m_icons = false;
+    m_showNext = false;
     return true;
 }
 void CB3HUDTakedowns::Update(float dt) { g_sink[6] = (int)dt + 19; }

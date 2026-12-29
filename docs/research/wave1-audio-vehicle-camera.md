@@ -9,8 +9,8 @@ What one agent found on the `E_audio_vehicle_camera` list in `build/wave1.json`.
 |---|---|---|---|
 | `vehicle/getposition.cpp` | `0x106600` | 1/1 | header-inline copy of `CCarEntity::GetPosition` |
 | `vehicle/applyforce.cpp` | `0x1064B0`, `0x106500`, `0x106590` | 3/3 | rigid-body impulse/force accumulators; `0x1064B0` is a header-inline copy |
-| `vehicle/modelstats.cpp` | `0x18C260`, `0x18C280` | 2/2 | |
-| `vehicle/netsnapshot.cpp` | `0x190110` | 1/1 | net snapshot header (`this` = `0x64B288`) |
+| `vehicle/networkcarsetup.cpp` | `0x18C260`, `0x18C280` | 2/2 | |
+| `vehicle/snapshotbuffer.cpp` | `0x190110` | 1/1 | net snapshot header (`this` = `0x64B288`) |
 | `audio/soundmgrservice.cpp` | `0x1354A0` | 0/1 | header-inline `CSoundMgr::Service`; only the callee's `this` convention differs |
 | `audio/b3xboxfx.cpp` | `0x14A4E0` | 1/1 | `CSoundMgr::LoadEffects` (vtable `0x3AD174` slot 3) |
 | `audio/dspfilter.cpp` | `0x152B00`, `0x152B50`, `0x152BE0` | 1/3 | 4 more functions not attempted (see below) |
@@ -115,9 +115,9 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 0x001064B0,CCarEntity::ApplyImpulse,func,"this=esi imp=eax pt=stack ret 4",matched,src/vehicle/applyforce.cpp,"header inline copy"
 0x00106500,CCarEntity::ApplyForce,func,"this=eax f=ecx pt=stack ret 4",matched,src/vehicle/applyforce.cpp,
 0x00106590,CCarEntity::TorqueAt,func,"this=eax out,pt,f=stack ret 0xC",matched,src/vehicle/applyforce.cpp,
-0x0018C260,CVehicleModelSet::GetAltValue,func,"this=ecx",matched,src/vehicle/modelstats.cpp,"set at 0x734FC0"
-0x0018C280,CVehicleModelSet::GetStats,func,"this=eax ret 0xC",matched,src/vehicle/modelstats.cpp,
-0x00190110,CSnapshotBuffer::FillHeader,func,"this=eax ret=al",matched,src/vehicle/netsnapshot.cpp,
+0x0018C260,CVehicleModelSet::GetAltValue,func,"this=ecx",matched,src/vehicle/networkcarsetup.cpp,"set at 0x734FC0"
+0x0018C280,CVehicleModelSet::GetStats,func,"this=eax ret 0xC",matched,src/vehicle/networkcarsetup.cpp,
+0x00190110,CSnapshotBuffer::FillHeader,func,"this=eax ret=al",matched,src/vehicle/snapshotbuffer.cpp,
 0x001354A0,CSoundMgr::Service,func,"this=esi",guess,src/audio/soundmgrservice.cpp,"NONMATCHING: stand-in convention"
 0x001CA530,CSoundMgr::UpdateEngine,func,"this=eax stack4 ret 0x10",likely,disasm,
 0x001F5810,AudioBeginFrame,func,cdecl,likely,disasm,"RW audio side"
@@ -145,7 +145,7 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 0x00158B70,CTrackScene::Relocate,func,"this=esi base=edx",matched,src/camera/cartables.cpp,"block at [0x6137E0]"
 0x00158CC0,CTrackSplines::Relocate,func,"this=ecx base=edx",matched,src/camera/cartables.cpp,
 0x00158D10,CTrackSceneItem::Relocate,func,"this=eax base=edx",matched,src/camera/cartables.cpp,
-0x00734FC0,g_vehicleModelSet,data,,guess,src/vehicle/modelstats.cpp,
+0x00734FC0,g_vehicleModelSet,data,,guess,src/vehicle/networkcarsetup.cpp,
 0x0064B380,g_playerSlots,data,,guess,audio/enginesoundcfg/vehicle/getposition,"stride 0x30; car at +0xC"
 0x0039FC90,g_carIds,data,,likely,src/camera/cartables.cpp,"67 x u64"
 ```
@@ -155,9 +155,9 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 - **CVec4 helpers**: `Vec4Add`/`Vec4Sub`/`Vec4Cross` are in `include/vehicle/carentity.h` and
   belong in `include/core/vec4.h`. Keep `Vec4Add` as a by-value inline helper (rule 2).
 - **`include/hud/racestate.h`**: `CRaceState::racers` is really `racers[6]`, followed by the local
-  and remote counts at `0x73A1C0`/`0x73A1C4`. `vehicle/netsnapshot` uses its own view (`CSnapRaceState`).
+  and remote counts at `0x73A1C0`/`0x73A1C4`. `vehicle/snapshotbuffer` uses its own view (`CSnapRaceState`).
   The flags case `research/phase1/harness/flags/flags_memcpy.cpp` has a second copy of
-  `CSnapshotBuffer`, which now lives in `include/vehicle/netsnapshot.h`.
+  `CSnapshotBuffer`, which now lives in `include/vehicle/snapshotbuffer.h`.
 - **`include/audio/soundmgr.h`** (new) now gives `CSoundMgr` its vtable. Its sub-objects
   `g_soundBanks` (`+0x4E4`) and `g_soundPlayer` (`+0x534`) are separate globals in
   `include/audio/soundparams.h` and should become members.

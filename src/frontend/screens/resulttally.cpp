@@ -32,10 +32,10 @@
 #include "fx/screenflash.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "frontend/fescreen.h"
 #include "core/conv.h"
-#include "frontend/online/lobbypage.h"                  // g_onlinePlayers
+#include "frontend/online/lobbypage.h"                  // g_pads
 #include "app/racetask.h"
 #include "track/racetasks.h"            // g_turnBasedChallenge
 #include "race/playerflow.h"
@@ -151,7 +151,7 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its h
 // that with a white flash. Then the rows are shown one by one; accept skips to the last two. Then the screen is left.
 void CB3CrashAftermathPage::Update()
 {
-    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *player = &g_pads[g_padOfPlayer1];
     // Accept skips the rows: the bars show the final amounts at once.
     if (m_phase == PHASE_ROWS && player->menu.rep[kMenuAccept].pressed != 0 && m_next < m_count - 2) {
         m_next = m_count - 2;

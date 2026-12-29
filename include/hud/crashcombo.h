@@ -23,8 +23,8 @@ public:
     virtual void Update(float dt);      // 0x0004EEE0 (this=ECX, ret 4)
     virtual void UpdateTransition(float t, bool fadeIn, int state, int prevState);   // 0x0004EF50 (this=ECX, ret 0x10)
 
-    CHudSprite    *m_spriteB;           // 0x20 the panel behind the line
-    CHudSprite    *m_spriteA;           // 0x24 the line of text, the same as m_bar
+    CHudSprite    *m_panel;           // 0x20 the panel behind the line
+    CHudSprite    *m_line;           // 0x24 the line of text, the same as m_bar
     struct CRaceProgress *m_progress;   // 0x28
     CHudSprite    *m_bar;               // 0x2C the line, drawn by HudDrawCrashComboLine
 };

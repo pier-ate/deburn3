@@ -399,7 +399,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
 // changed meanwhile is left alone).
 const struct { size_t lo, hi; } kRanges[] = {
     {0x3FD460, 0x3FFA60},   // the HUD widgets (g_boostBarWidgets 0x3FD550, g_timeWidget, g_crashBreaker0,
-                            // g_strikeWidget0, g_popupBarWidget ...: hud/hudmanager's statics)
+                            // g_primaryMessage0, g_crashComboWidget ...: hud/hudmanager's statics)
     {0x54F900, 0x567170},   // g_hudManager (its views' fades), the HUD's statics, g_widgetMgr 0x54FF30 (the
                             // front end's widgets), g_feFade 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
                             // +0x1E0, the sprite view g_feFade.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)

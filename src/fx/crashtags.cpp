@@ -13,7 +13,7 @@
 #include "gamemodes/modec.h"
 #include "game/eventrequest.h"
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0017e100
@@ -41,11 +41,11 @@ static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
 // The most the tags of local player p can add up to: the crash damage of the player's final score (0x73B924, 0x73E104).
 #define BreakerPoolCap(p) (g_raceState.racerPool[p].progress.finalScore.crashDamage)
 
-// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVCB3CrashScore@@PAD@Z
-// The camera has come to a wreck (FlowScanEntries in race/crashcamera.cpp; nothing is hit any more, whatever the name says):
+// FUNCTION: 0x0017e150 ?BreakerAddWreck@@YAXPAVCB3CrashScore@@PAD@Z
+// The camera has come to a wreck (FlowScanEntries in race/crashcamera.cpp; nothing is hit any more):
 // puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
 // by their m_shares in the two-player crash game), up to each player's limit. The limits must stay locals.
-void BreakerAddHit(CB3CrashScore *state, char *car)
+void BreakerAddWreck(CB3CrashScore *state, char *car)
 {
     if (!g_crashSceneActive)
         return;

@@ -16,7 +16,7 @@
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_singleHelp, &g_textBank, &g_feFade.m_screen,
+void *volatile g_9CEscape[] = { &g_pads, &g_padOfPlayer1, &g_singleHelp, &g_textBank, &g_feFade.m_screen,
                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_loading };
 
 // 0xCB560 (virtual slot 1, called directly): this=ECX.

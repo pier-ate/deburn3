@@ -42,7 +42,7 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 
 extern char g_vibrationTextIds[];              // 0x003EAFD8 two text numbers (as ints): vibration on, vibration off
-#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
+#define g_padOfPlayer1 IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The three fields every controller's entry sets first. The loop below must use this helper.
@@ -78,7 +78,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
         if (g_game.input.padAssigned[pausedBy] == 0)
             pad = -1;
         else
-            pad = (&g_onlineActivePlayer)[pausedBy];
+            pad = (&g_padOfPlayer1)[pausedBy];
         player = pad;
         m_options[0].label = g_textBank->strings[player + TEXT_CONTROLLER_1];
         m_options[0].choices = g_vibrationTextIds;

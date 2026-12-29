@@ -144,9 +144,9 @@ bool CB3OnlineStage::Prepare()
     dflt:
         g_netSession.PrepareSyncTime();
         g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
-        g_raceViewReset = true;
+        g_player1Active = true;
         g_raceStartTime = g_audioTime;
-        g_raceViewFlag = false;
+        g_player2Active = false;
         g_graphicsManager.SetView(0);
         int hudLayout = mode->GetHUDType();
         g_hudManager.players[0].rectMin.x = kThirty;
@@ -238,9 +238,9 @@ void CB3OnlineStage::Release()
     float now = g_audioTime;
     g_onlineStage = false;
     g_onlineMenus = true;
-    g_raceViewReset = true;
+    g_player1Active = true;
     g_raceStartTime = now;
-    g_raceViewFlag = true;
+    g_player2Active = true;
     g_raceStartTime2 = now;
     // Must step from flag to flag, with the addresses compared as signed numbers.
     for (char *p = (char *)&g_netSession.m_playerPool[0].m_inGame; (int)p < (int)&g_netSession.m_playerPool[NET_MAX_PLAYERS].m_inGame;

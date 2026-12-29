@@ -310,6 +310,6 @@ int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state);   /
 #include "fx/breakerstate.h"            // CB3CrashScore: the polymorphic view of the Crash Breaker object (table 0x003B122C)
 
 #define g_breakerTotals IN_OBJECT(g_screenMgr, 0xef8, int (*)[2])  // 0x0055A288, 0x0055A28C (crash 2P running totals, player 0/1)
-void BreakerAddHit(CB3CrashScore *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
+void BreakerAddWreck(CB3CrashScore *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
 
 #endif

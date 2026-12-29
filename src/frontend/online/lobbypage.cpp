@@ -134,7 +134,7 @@ static __forceinline void SetChatCallback(void *screen)
 // builds the rows. `arg` is the game's name as UTF-8: it becomes the title, and the chat opens with "Welcome to game ..".
 bool CB3OnlineLobbyPage::Open(int arg)
 {
-    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_pads[g_padOfPlayer1];
     if (g_feFade.m_screen == (void *)&g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -285,7 +285,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 // is answered; the table and the button prompts; then the input of the current state (EState).
 void CB3OnlineLobbyPage::Update()
 {
-    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_pads[g_padOfPlayer1];
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     // Both reads must be volatile: the game loads the time step before it compares the state. The timer update must stay
@@ -521,7 +521,7 @@ bool OnlineConfirmPressed();
 // Must stay one if / else-if chain without returns: the compiler merges its equal ends.
 void CB3OnlineLobbyPage::UpdateKeyboard()
 {
-    CPad *in = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *in = &g_pads[g_padOfPlayer1];
     if (in->menu.rep[kMenuBack].pressed) {
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBDEL, 0.3f, 1.0f, false, 0.0f);
         if (m_state == STATE_CHAT) {
@@ -596,7 +596,7 @@ bool OnPlayerTalking(int id, char valid, CB3OnlineLobbyPage *screen)
 // others' voice states and sends them our own about once a second.
 void CB3OnlineLobbyPage::UpdateVoIP()
 {
-    CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *input = &g_pads[g_padOfPlayer1];
     bool posted = false;
     if (!g_netComms.HasHeadset()) {
         if (g_netComms.m_voiceMode == VOICE_HEADSET && g_netComms.m_voip != 0) {
@@ -1014,7 +1014,7 @@ bool OnlineConfirmPressed();
 // the game's settings, switch teams, cycle the voice mode, ask whether to leave, ...); back closes it.
 void CB3OnlineLobbyPage::UpdateNormalPageMode()
 {
-    CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *input = &g_pads[g_padOfPlayer1];
     CLobbyClient *lobby = &g_netSession.m_lobby;
     {
         SLobbyGameInfo info;
@@ -1114,7 +1114,7 @@ bool OnlineConfirmPressed();
 // and Y opens the lobby menu; then sets the scroll bar's position.
 void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
 {
-    CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *input = &g_pads[g_padOfPlayer1];
     if (!g_widgetMgr.m_tableSelect.m_active) {
         CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
         g_widgetMgr.m_tableSelect.m_active = true;
@@ -1201,7 +1201,7 @@ void FriendAddedCallback(char flag, void *user);        // 0xADF10 (src/frontend
 void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 {
     SLobbyGameParams params;
-    CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *input = &g_pads[g_padOfPlayer1];
     if (m_playerName[0]) {
         CFeListPos &list = m_menuPos;
         if (input->menu.rep[kMenuUp].pressed != 0) {
@@ -1364,7 +1364,7 @@ void OnlineLoadGameInfo();
 // event and shows "PLEASE WAIT, THE GAME IS ABOUT TO LAUNCH..." (STATE_LAUNCHING).
 void CB3OnlineLobbyPage::UpdateLaunchGame()
 {
-    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_pads[g_padOfPlayer1];
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
         if (pad->menu.rep[kMenuStart].pressed != 0 && m_allCarsAllowed && m_allLinked &&

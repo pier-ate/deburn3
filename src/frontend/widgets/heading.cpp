@@ -52,7 +52,7 @@ const float krTitleShadowAlpha = 0.6f;
 #include "core/textbank.h"
 #include "render/matrix2d.h"
 #include "core/maths.h"
-#include "vehicle/netsnapshot.h"      // g_gameMode
+#include "vehicle/snapshotbuffer.h"   // g_gameMode
 #include "app/racetask.h"            // g_feFade.m_screen
 #include <float.h>
 #include "frontend/feicons.h"

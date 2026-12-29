@@ -33,7 +33,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "net/netsession_min.h"
 #include "game/racers.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
 #include "core/conv.h"

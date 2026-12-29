@@ -180,7 +180,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     white.z = 1.0f;
     white.w = 1.0f;
     CVec2 scale(1.0f, 1.0f);
-    CSpriteLayer *layer = m_owner->players[m_player].view.layer;
+    CSpriteLayer *layer = m_owner->players[m_player].view.root;
     m_root = layer->CreateNode(pos, scale, white);
     return true;
 }
@@ -246,7 +246,7 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 {
     CHudView *view = &m_owner->players[m_player].view;
     for (int i = 0; i < m_nPools; i++)
-        view->pools[m_poolId + i].layer = m_owner->players[m_player].rootFrame;
+        view->pools[m_poolId + i].clipNode = m_owner->players[m_player].rootFrame;
 }
 
 #ifdef B3_MVP

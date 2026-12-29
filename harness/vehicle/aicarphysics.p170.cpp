@@ -3,7 +3,7 @@
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
 
 static volatile int g_p170;

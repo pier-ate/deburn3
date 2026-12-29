@@ -77,8 +77,8 @@ inline float UnplacedConstants252(float r) { return r * krRankTextHeight + r * k
 
 // The online result boards' shared per-frame update (0x8A730) and the help line.
 struct CPad;
-#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724, stride 0x188
-#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
+#define g_pads IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724, stride 0x188
+#define g_padOfPlayer1 IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);   // 0x8A730
 
 // The columns of the board: the captions, the first player's figures, the total of both and the second player's figures.
@@ -106,7 +106,7 @@ void CB3OnlineCrashResultsPage::Update()
 {
     CONV_ALIGN_OBJ();
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+        CPad *player = &g_pads[g_padOfPlayer1];
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
             CB3StageLogic *mode = g_game.current->mode;

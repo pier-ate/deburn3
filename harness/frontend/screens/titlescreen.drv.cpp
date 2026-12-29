@@ -59,7 +59,7 @@ bool CInput::StartButtonPressed(bool edge, char player)
 
 static volatile float s_krBarTitleOutY[1]; extern const float krBarTitleOutY = s_krBarTitleOutY[0]; static volatile float s_krBarTitleSlidePixels[1]; extern const float krBarTitleSlidePixels = s_krBarTitleSlidePixels[0];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): krBarTitleOutY, krBarTitleSlidePixels
-void *volatile g_f14Esc2[] = { g_onlinePlayers };
+void *volatile g_f14Esc2[] = { g_pads };
 // 0xC9F50: this=ECX, realigns.
 bool CB3HelpBarComponent::Prepare() { SS_NEED(); g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
 // 0xEE710: this=EBX, realigns.

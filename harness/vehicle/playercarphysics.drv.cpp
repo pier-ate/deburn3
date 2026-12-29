@@ -29,7 +29,7 @@ extern const float g_k3A69C0 = 0.9f;
 #include "score/scoreshadow.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 // CNetSession embeds a polymorphic CLobbyClient: raw storage (no constructor, no vtable).
 extern "C" char g_netSessionStorage[0x31000];
@@ -46,9 +46,9 @@ int         g_aiPhysicsMonitorId = -1;           // 0x003EBDC0
 bool        g_aiPhysicsRegistered;                 // 0x004A1D8C
 float g_soundPitchScale = 1.0f;                 // 0x003EBFD0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_soundPitchScale
-// esc316: g_timeScaleMode escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
+// esc316: g_raceClockNewRate escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
 // object whose address the game takes (the esc310 rule); un-escaped, 0x119C00 went 1 -> 9.
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_aiPhysicsMonitorId, &g_aiPhysicsRegistered, &g_timeScaleMode };
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_aiPhysicsMonitorId, &g_aiPhysicsRegistered, &g_raceClockNewRate };
 // esc690 (tools/escadd.py --each, 121 symbols): g_frameTime escapes as in the whole-program link (0x11F890
 // 123 -> 91, 0x123FD0 1086 -> 1080, 0x11ECF0 786 -> 770, nothing lost). Must stay unescaped: g_k39B2B0,
 // g_k3A69B4, g_soundPitchScale (each loses a MATCH), g_contactLock (0x11BC60 17 -> 36).

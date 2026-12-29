@@ -46,7 +46,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "core/rdataconst.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "render/water.h"
 #include "core/maths.h"

@@ -38,7 +38,7 @@
 #include "net/netsession_min.h"
 #include "game/racers.h"
 #include "gamemodes/modec.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 // The file's own constants, in the game's order.
 const float krPlayersReadyWaitSeconds = 60.0f;
@@ -295,7 +295,7 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
     switch (mode->GetOnlineGameModeType()) {
     case ONLINETYPE_CRASH_COMPETITIVE:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(mode));
-        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
+        if (NetAllPlayersFinished() && ((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_TURNS:
@@ -336,7 +336,7 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
             statusMask = HINT_NEXT_ROUND | HINT_QUIT_TO_LOBBY;
         else
             statusMask = HINT_QUIT_TO_LOBBY;
-        if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
+        if (((COnlineJointCrashMode *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         ScreenSetMask(&g_screenMgr.m_postEvent, statusMask);
         break;
@@ -373,14 +373,14 @@ void CB3OnlineEndOfRaceState::Enter0()
         m_mode = MODE_FIRST_PAGE;
         StatusMaskA(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
+        if (NetAllPlayersFinished() && ((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_COOPERATIVE:
         m_mode = MODE_SECOND_PAGE;
         mode->AllowRestartButton();
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
+        if (((COnlineJointCrashMode *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     }

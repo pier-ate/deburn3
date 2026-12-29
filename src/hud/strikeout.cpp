@@ -332,7 +332,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     colour.w = 1.0f;
     // The title: left-aligned at the left edge, else centred; it shrinks to fit the width.
     icon->Free();
-    wchar_t *title = (wchar_t *)&icon->pad03C;
+    wchar_t *title = icon->title;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
     const StrikeAwardDef *def = &g_strikeAwardDefs[mode];
     int iconTexture = (def->type == 0x11) ? 0 : g_hudIconTextures[def->type];
@@ -376,7 +376,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         iconShift = 18.0f;
         break;
     }
-    CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
+    CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->textPool);
     icon->titleSprite = spr;
     spr->SetPromptText(g_graphicsManager.m_font, pos, &pivot, &colour, def->colourStyle, 2, def->stages, krTitleTextHeight, title, 0, maxWidth);
     }
@@ -389,7 +389,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         CVec2 offset = *(CVec2 *)&icon->width * iconPlace;
         CVec2 centre = offset + icon->base;
         centre.x = centre.x + iconShift;
-        CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->layerB);
+        CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->iconPool);
         icon->iconSprite = pip;
         pip->Setup(&centre, extra, iconTexture, struckOut);
         CHudSprite *iconSpr = (CHudSprite *)icon->iconSprite;
@@ -462,15 +462,15 @@ void CB3HUDPrimaryMessageHandler::Advance(float dt)
 void CB3HUDPrimaryMessageHandler::Free()
 {
     if (titleSprite) {
-        dict->Free(layerA, titleSprite);
+        dict->Free(textPool, titleSprite);
         titleSprite = 0;
     }
     if (pointsSprite) {
-        dict->Free(layerA, pointsSprite);
+        dict->Free(textPool, pointsSprite);
         pointsSprite = 0;
     }
     if (iconSprite) {
-        dict->Free(layerB, iconSprite);
+        dict->Free(iconPool, iconSprite);
         iconSprite = 0;
     }
     state = AWARDSTAGE_DONE;
@@ -498,7 +498,7 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
     CVec2 anchor = base;
     int parent = (int)((CHudSprite *)titleSprite)->parent;
     anchor.x = width * 0.5f + anchor.x + krScoreTextGap;
-    CHudSprite *spr = (CHudSprite *)dict->Alloc(parent, layerA);
+    CHudSprite *spr = (CHudSprite *)dict->Alloc(parent, textPool);
     pointsSprite = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
@@ -644,7 +644,7 @@ bool StrikeIconSquashOut(CB3HUDPrimaryMessageHandler *icon)
                 c.w = (end - d) * 4.0f;
                 spr->colour = c;
             } else {
-                icon->dict->Free(icon->layerA, icon->pointsSprite);
+                icon->dict->Free(icon->textPool, icon->pointsSprite);
                 icon->pointsSprite = 0;
             }
         }
@@ -709,7 +709,7 @@ bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
                 c.w = (end - d) * 4.0f;
                 spr->colour = c;
             } else {
-                icon->dict->Free(icon->layerA, icon->pointsSprite);
+                icon->dict->Free(icon->textPool, icon->pointsSprite);
                 icon->pointsSprite = 0;
             }
         }
@@ -788,7 +788,7 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
             c.w = (0.65f - t) * 2.5f;
             back->colour = c;
         } else {
-            icon->dict->Free(icon->layerB, icon->iconSprite);
+            icon->dict->Free(icon->iconPool, icon->iconSprite);
             icon->iconSprite = 0;
         }
     }

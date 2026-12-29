@@ -44,7 +44,7 @@ inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 #include "game/b3game.h"
 #include "game/savegame.h"                           // SProfileRecord, g_profile
 #include "frontend/fecommon.h"
-#include "frontend/online/lobbypage.h"               // g_onlinePlayers
+#include "frontend/online/lobbypage.h"               // g_pads
 #include "frontend/flowviews.h"                      // CB3MultiplayerGameOptionsPage (0x78DD0)
 #include "assets/trackregion.h"                      // TrackIdRegion
 

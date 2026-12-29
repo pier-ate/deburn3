@@ -909,7 +909,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
     SNetSlot *recB = 0;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
+        if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
@@ -1409,7 +1409,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
     int v;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
+        if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
@@ -1571,7 +1571,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(TEXT_ROW_NOTHING);
             }
-            if (!((CModeCStates *)g_game.current->mode)->m_crashResultsSent) {
+            if (!((COnlineJointCrashMode *)g_game.current->mode)->m_crashResultsSent) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(TEXT_ROW_NOTHING);
             }

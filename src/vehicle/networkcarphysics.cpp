@@ -227,8 +227,8 @@ static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 }
 
 // Per-frame update of a network car. Both flags say that a state of the car has arrived, and both states are complete:
-// m_fullUpdate one that is used as soon as it comes in, so the car has to be run on by its age (PredictCorrection);
-// m_shortUpdate one that waited until its time had come. m_netCrashed is whether the car has crashed on its own machine,
+// m_predictUpdate one that is used as soon as it comes in, so the car has to be run on by its age (PredictCorrection);
+// m_timedUpdate one that waited until its time had come. m_netCrashed is whether the car has crashed on its own machine,
 // m_crashed whether it has crashed here. m_localPhysics is set while its physics runs here.
 __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
 {
@@ -239,8 +239,8 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
     m_atRest = *(char *) & m_input->m_ai->disabled != 0;
     CMatrix tmp;
     CPlayerInput *in;
-    if (m_input->m_fullUpdate) {
-        m_input->m_fullUpdate = false;
+    if (m_input->m_predictUpdate) {
+        m_input->m_predictUpdate = false;
         ApplyNetMotion();
         if (m_input->m_netGoodStart) {
             m_goodStart = 1;
@@ -272,8 +272,8 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             in->m_correctionSteps = 0;
             PlaceAt(&tmp);
         }
-    } else if (m_input->m_shortUpdate) {
-        m_input->m_shortUpdate = false;
+    } else if (m_input->m_timedUpdate) {
+        m_input->m_timedUpdate = false;
         ApplyNetMotion();
         ApplyNetFlags();
         m_powerslide = m_input->m_netPowerslide;
@@ -349,7 +349,7 @@ void CNetworkCarSlots::Controls()
 }
 
 // FUNCTION: 0x0010f770
-void CNetworkCarSlots::ApplyInput()
+void CNetworkCarSlots::SetUpCollisionBools()
 {
     CPlayerCar *car = (CPlayerCar *)this;
     if (!car->m_racer->progress.active) {
@@ -402,4 +402,4 @@ void CPlayerCar::StartPhysics()
 extern const SRaceCarTable g_vtNetworkCar = {                                       // 0x003B1138
     CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CNetworkCarSlots::SetInput),
-    CAR_SLOT(CNetworkCarSlots::ApplyInput), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CNetworkCarSlots::Controls) };
+    CAR_SLOT(CNetworkCarSlots::SetUpCollisionBools), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CNetworkCarSlots::Controls) };

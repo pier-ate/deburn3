@@ -50,7 +50,7 @@
 #include "audio/musicplayerdata.h"
 #include "camera/emitterspec.h"
 #include "cg1/audioengine.h"
-#include "vehicle/netsnapshot.h"          // g_session
+#include "vehicle/snapshotbuffer.h"       // g_session
 #include "game/eventrequest.h"           // g_tracker
 #include "app/feloader.h"                // g_frontEnd
 #include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld

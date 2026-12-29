@@ -32,7 +32,7 @@ const float krStartCountdown = 4.5f;
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"
@@ -67,9 +67,9 @@ const float krEventTimeLimit = 300.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants38(float r) { return r * krStartCountdown; }
 
-// 0x003C84A8 the lap times in seconds for bronze, silver and gold; no percentages in spite of the name. OnWorldPrepared
+// 0x003C84A8 the lap times in seconds for bronze, silver and gold. OnWorldPrepared
 // overwrites all three with those of the event.
-float g_lapMedalPercent[3] = { 100.0f, 80.0f, 70.0f };
+float g_lapMedalTimes[3] = { 100.0f, 80.0f, 70.0f };
 
 // FUNCTION: 0x00024750 ?Construct@CB3OfflineBurningLapLogic@@UAEXXZ
 void CB3OfflineBurningLapLogic::Construct()
@@ -160,7 +160,7 @@ void CB3OfflineBurningLapLogic::OnCrashStart(CCarEntity *car, const CRaceResult 
 }
 
 // The online race's and the online road rage's (slot 18 of 0x3A9528 and 0x3AA240), the same body once more; the linker folds the two.
-void CModeCStated::OnCrashStart(CCarEntity *car, const CRaceResult *result)
+void COnlineRaceMode::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);
 }
@@ -207,9 +207,9 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
-    g_lapMedalPercent[MEDAL_BRONZE] = g_currentEvent->bronzeTarget;
-    g_lapMedalPercent[MEDAL_SILVER] = g_currentEvent->silverTarget;
-    g_lapMedalPercent[MEDAL_GOLD] = g_currentEvent->goldTarget;
+    g_lapMedalTimes[MEDAL_BRONZE] = g_currentEvent->bronzeTarget;
+    g_lapMedalTimes[MEDAL_SILVER] = g_currentEvent->silverTarget;
+    g_lapMedalTimes[MEDAL_GOLD] = g_currentEvent->goldTarget;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
@@ -220,7 +220,7 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         bar.m_multiplier = g_boostEarningMult[bar.m_level];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
         if (session && session->owner == (CTask *)&g_game.series) {
-            racer->progress.lapTimeTargets = g_lapMedalPercent;
+            racer->progress.lapTimeTargets = g_lapMedalTimes;
         } else {
             racer->progress.lapTimeTargets = 0;
             if (!g_raceState.pointToPoint)

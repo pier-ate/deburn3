@@ -15,7 +15,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -91,8 +91,8 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
     FoEdiCallee(&g_foThing);
     return true;                        // esc531: the game's 0x82FC0 returns true (mov al,1 at 0x83258)
 }
-// 0x26C20 CB3OfflineSingleCrashLogic::EndEvent: this=ECX (esc359: the game's opening store `m_finished51 = 1` with AL busy, this dead after it).
-void CB3OfflineSingleCrashLogic::EndEvent() { m_finished51 = true; g_sink[0] = 1; g_clob(); }
+// 0x26C20 CB3OfflineSingleCrashLogic::EndEvent: this=ECX (esc359: the game's opening store `m_stageFinished = 1` with AL busy, this dead after it).
+void CB3OfflineSingleCrashLogic::EndEvent() { m_stageFinished = true; g_sink[0] = 1; g_clob(); }
 extern "C" char g_sessionStorage[0x200];
 char g_sessionStorage[0x200];
 CFrontEndRequest g_frontEndRequest;

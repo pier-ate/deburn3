@@ -64,7 +64,7 @@ public:
 
     int          m_type;                  // +0x04 CHALLENGETYPE_SERIES (gamemodes/task.h)
     CSeriesInfo *m_info;                // +0x08 the event picked on the map
-    int          m_event;                  // +0x0C the stage at the start: a CSeriesStage *, one of g_seriesTable
+    CSeriesStage *m_firstStage;         // +0x0C the stage at the start, one of g_seriesTable
     int          m_stage;               // +0x10 the stage being played, from 0; -1 = none
     int          m_points[kSeriesRacers];       // +0x14 by racer index
     int          m_lastPoints[kSeriesRacers];   // +0x2C
@@ -84,7 +84,7 @@ void SeriesRestart();
 
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_seriesInfo IN_OBJECT(g_eventRequest, 0x118, CSeriesInfo **)  // 0x00463C08
-#define g_seriesTable IN_OBJECT(g_eventRequest, 0x12c, int (*)[])  // 0x00463C1C
+#define g_seriesTable IN_OBJECT(g_eventRequest, 0x12c, CSeriesStage *(*)[])  // 0x00463C1C
 
 
 #endif

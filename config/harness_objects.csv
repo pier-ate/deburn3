@@ -1,10 +1,10 @@
 name,definition
 g_2dScratch,struct S2dScratch { public: char m[0x1fc0]; }; S2dScratch g_2dScratch;
 g_app,struct CAppState { public: char m[0x2610]; }; CAppState g_app;
-g_awardsWidget0,class CB3HUDTakedowns { public: char m[0xa0]; }; CB3HUDTakedowns g_awardsWidget0;
-g_awardsWidget1,class CB3HUDTakedowns { public: char m[0xa0]; }; CB3HUDTakedowns g_awardsWidget1;
-g_barWidget0,class CB3HUDScore { public: char m[0x148]; }; CB3HUDScore g_barWidget0;
-g_barWidget1,class CB3HUDScore { public: char m[0x148]; }; CB3HUDScore g_barWidget1;
+g_takedownsWidget0,class CB3HUDTakedowns { public: char m[0xa0]; }; CB3HUDTakedowns g_takedownsWidget0;
+g_takedownsWidget1,class CB3HUDTakedowns { public: char m[0xa0]; }; CB3HUDTakedowns g_takedownsWidget1;
+g_scoreWidget0,class CB3HUDScore { public: char m[0x148]; }; CB3HUDScore g_scoreWidget0;
+g_scoreWidget1,class CB3HUDScore { public: char m[0x148]; }; CB3HUDScore g_scoreWidget1;
 g_blankWidget,class CBlankWidget { public: char m[0x58]; }; CBlankWidget g_blankWidget;
 g_modelDrawState,char g_modelDrawState[0x350];
 g_boostFlameTex,struct CTexture; CTexture *g_boostFlameTex;
@@ -15,7 +15,7 @@ g_boostSpriteTex,struct CTexture; CTexture *g_boostSpriteTex;
 g_boostTileTex,struct CTexture; CTexture *g_boostTileTex[30];
 g_boostWidget0,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget0;
 g_boostWidget1,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget1;
-g_impactTimeWidget,class CB3HUDLap { public: char m[0x34]; }; CB3HUDLap g_impactTimeWidget;
+g_impactTimeWidget,class CB3HUDImpactTime { public: char m[0x34]; }; CB3HUDImpactTime g_impactTimeWidget;
 g_carCursorArrowSizeData,struct SVec2Init { public: char m[0x20]; }; SVec2Init g_carCursorArrowSizeData;
 g_calculatedData,struct CB3ProfileCalculatedData { public: char m[0x278]; }; CB3ProfileCalculatedData g_calculatedData;
 g_countdownWidget,class CB3HUDCrashTimer { public: char m[0x38]; }; CB3HUDCrashTimer g_countdownWidget;
@@ -42,7 +42,7 @@ g_letterbox,class CLetterboxWidget { public: char m[0x3c]; }; CLetterboxWidget g
 g_menuFlow,class CB3MenuFlowFSM { public: char m[0x970]; }; CB3MenuFlowFSM g_menuFlow;
 g_messageWidget0,class CMessageWidget { public: char m[0x138]; }; CMessageWidget g_messageWidget0;
 g_messageWidget1,class CMessageWidget { public: char m[0x138]; }; CMessageWidget g_messageWidget1;
-g_popupBarWidget,class CB3HUDCrashCombo { public: char m[0x728]; }; CB3HUDCrashCombo g_popupBarWidget;
+g_crashComboWidget,class CB3HUDCrashCombo { public: char m[0x728]; }; CB3HUDCrashCombo g_crashComboWidget;
 g_positionWidget0,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positionWidget0;
 g_positionWidget1,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positionWidget1;
 g_profileCopyB,struct SProfileUnlocks { public: char m[0x162]; }; SProfileUnlocks g_profileCopyB;
@@ -64,8 +64,8 @@ g_shadowVerts,struct SShadowPosVert { public: char m[0x14]; }; SShadowPosVert g_
 g_speedWidget0,class CB3HUDSpeedo { public: char m[0x50]; }; CB3HUDSpeedo g_speedWidget0;
 g_speedWidget1,class CB3HUDSpeedo { public: char m[0x50]; }; CB3HUDSpeedo g_speedWidget1;
 g_streamGroupLevels,struct SStreamGroupLevel { public: char m[0x8]; }; SStreamGroupLevel g_streamGroupLevels[16];
-g_strikeWidget0,class CB3HUDPrimaryMessage { public: char m[0x1a8]; }; CB3HUDPrimaryMessage g_strikeWidget0;
-g_strikeWidget1,class CB3HUDPrimaryMessage { public: char m[0x1a8]; }; CB3HUDPrimaryMessage g_strikeWidget1;
+g_primaryMessage0,class CB3HUDPrimaryMessage { public: char m[0x1a8]; }; CB3HUDPrimaryMessage g_primaryMessage0;
+g_primaryMessage1,class CB3HUDPrimaryMessage { public: char m[0x1a8]; }; CB3HUDPrimaryMessage g_primaryMessage1;
 g_timeWidget,class CTimeWidget { public: char m[0xd8]; }; CTimeWidget g_timeWidget;
 g_timerWidget,class CB3HUDTimer { public: char m[0x48]; }; CB3HUDTimer g_timerWidget;
 g_vehicleStats,struct CVehicleStats { public: char m[0xb0]; }; CVehicleStats g_vehicleStats[12];

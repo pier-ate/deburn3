@@ -29,7 +29,7 @@ const float krTagFadeOutStart    = 1.25f;
 #include "rw/rwcore.h"
 #include "cg1/twod.h"
 #include "fx/fxtypes.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "core/matrix.h"
 #include "core/vec4init.h"
@@ -496,7 +496,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
         else if (money <= 10000)
             col1 = kTagOrange;
         else
-            col1 = g_hudManager.colourLo * kTagDim;
+            col1 = g_hudManager.yellow * kTagDim;
         col2 = kTagGrey;
         if (age < krTagFadeOutEnd) {
             if (age < 0.5f)

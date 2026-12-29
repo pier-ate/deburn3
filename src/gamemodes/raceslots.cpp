@@ -33,7 +33,7 @@ const float krStartCountdown = 4.5f;
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "audio/sound3d.h"
@@ -126,7 +126,7 @@ bool CModeRaceSlots::Prepare()
     CStateMachine *flow1 = &g_playerFlows[1];
     flow1->Notify(CAMEVENT_INTRO, 0);
     m_48 = -1.0f;
-    m_slamCount = false;
+    m_slamCount = 0;
     m_secondHitPossible = false;
     if (g_raceState.numRacers == 2)
         m_secondHitPossible = true;
@@ -222,7 +222,7 @@ void CModeRaceSlots::Update()
             }
         } else if (g_game.pausedBy == -1 && !g_replayPlaying) {
             for (char pad = 0; pad < 2; pad++) {
-                if ((&g_raceViewReset)[pad * 0x24]) {       // this player takes part (one entry of 0x24 bytes per player)
+                if ((&g_player1Active)[pad * 0x24]) {       // this player takes part (one entry of 0x24 bytes per player)
                     if (g_game.input.StartButtonPressed(true, pad))
                         g_game.pauseRequest = pad;
                 }
@@ -414,8 +414,7 @@ bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEnti
         break;
     }
     if (m_secondHitPossible && bonusEligible && passed) {
-        char &hitCount = reinterpret_cast<char &>(m_slamCount);
-        if (++hitCount == 2) {
+        if (++m_slamCount == 2) {
             victim->m_racer->progress.combo.Post(AWARD_TAKE_HIM_DOWN, 0, -1, false);
             m_secondHitPossible = false;
         }

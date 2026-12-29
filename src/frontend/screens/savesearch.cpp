@@ -34,7 +34,7 @@ inline float UnplacedConstants188(float r) { return r * krPopupWidth; }
 #include "gamemodes/savestate.h"
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
-#include "frontend/online/lobbypage.h"                  // g_onlinePlayers
+#include "frontend/online/lobbypage.h"                  // g_pads
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 

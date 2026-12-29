@@ -140,7 +140,7 @@ extern float g_camFollowDamp;       // 0x3F7208 (15.0)
 // The first argument of g_playerFlows[..].Notify: what the camera of a player is to do. Most of them ask for one of the
 // CAMSTATE_ states; the state that is current decides (src/race/*camerastate.cpp). Not named: 0x18, which nothing sends (the free
 // camera circles round its car), and 0x19, with which the tally after a crash starts the crash camera again
-// (frontend/screens/resulttally.cpp; crashmodestate.cpp).
+// (frontend/screens/resulttally.cpp; crashmodecamerastate.cpp).
 enum ECameraEvent
 {
     CAMEVENT_BOOST           = 0,       // the player starts to boost: a shake

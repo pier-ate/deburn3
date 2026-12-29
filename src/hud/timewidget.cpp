@@ -90,7 +90,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasTarget, bool i
         float *uv = &bar->u;
         uv[0] = 0.0f;
         uv[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
-        bar->Place(pos, pivot, size, g_hudManager.barColour, DrawSplitBar);
+        bar->Place(pos, pivot, size, g_hudManager.white, DrawSplitBar);
         m_barY += 31.0f;
     } else {
         m_label = 0;
@@ -109,7 +109,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasTarget, bool i
     float *uv2 = &bar2->u;
     uv2[0] = 0.0f;
     uv2[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
-    bar2->Place(pos2, pivot2, size2, g_hudManager.barColour, DrawSplitBar);
+    bar2->Place(pos2, pivot2, size2, g_hudManager.white, DrawSplitBar);
 
     float raw = m_racer->lapTime;           // cut to hundredths, as in Update
     float t;
@@ -159,12 +159,12 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
     FormatRaceTime(time, (UTF16 *)w->m_text);
     CHudSprite *bar = w->m_timeBar;
     float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.25f);
     {
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - krTimeTextInset, krHudTextTop + by - krBottomMargin);
-            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)w->m_text,
+            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.orange, 30.0f, krTimeTextScale, (const wchar_t *)w->m_text,
                                    FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
         }
     }
@@ -246,14 +246,14 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
     float x = w->m_targetBar->size.x + w->m_targetBar->pos.x - krTimeTextInset;
     float y;
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudManager.yellow, g_hudManager.orange, 0.75f);
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos;
             pos.x = x;
             y = krHudTextTop - krBottomMargin;
             pos.y = y;
-            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->m_upperText,
+            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.yellow, &colour, 30.0f, krTimeTextScale, w->m_upperText,
                                      FETEXT_OUTLINE | FETEXT_NARROW | FETEXT_KEEP_OFFSET, FLT_MAX);
         }
     }
@@ -305,14 +305,14 @@ extern class CB3HUDLapTimer g_lapWidget0;  // 0x003FD4F8
 #define g_lapWidgetHdr0 IN_OBJECT(g_lapWidget0, 0, SHudWidgetHdr *)  // 0x003FD4F8
 extern class CB3HUDBoostBar g_boostWidget0;  // 0x003FD550
 #define g_boostWidgetHdr0 IN_OBJECT(g_boostWidget0, 0, SHudWidgetHdr *)  // 0x003FD550
-extern class CB3HUDScore g_barWidget0;  // 0x003FDC00
-#define g_barWidgetHdr0 IN_OBJECT(g_barWidget0, 0, SHudWidgetHdr *)  // 0x003FDC00
+extern class CB3HUDScore g_scoreWidget0;  // 0x003FDC00
+#define g_scoreWidgetHdr0 IN_OBJECT(g_scoreWidget0, 0, SHudWidgetHdr *)  // 0x003FDC00
 extern class CB3HUDSpeedo g_speedWidget0;  // 0x003FDD48
 #define g_speedWidgetHdr0 IN_OBJECT(g_speedWidget0, 0, SHudWidgetHdr *)  // 0x003FDD48
 extern class CTimeWidget g_timeWidget;  // 0x003FDD98
 #define g_timeWidgetHdr IN_OBJECT(g_timeWidget, 0, SHudWidgetHdr *)  // 0x003FDD98
-extern class CB3HUDTakedowns g_awardsWidget0;  // 0x003FDE70
-#define g_awardsWidgetHdr0 IN_OBJECT(g_awardsWidget0, 0, SHudWidgetHdr *)  // 0x003FDE70
+extern class CB3HUDTakedowns g_takedownsWidget0;  // 0x003FDE70
+#define g_takedownsWidgetHdr0 IN_OBJECT(g_takedownsWidget0, 0, SHudWidgetHdr *)  // 0x003FDE70
 extern class CB3HUDCrashStyle g_crashBreaker0;  // 0x003FDF10
 #define g_crashBreakerHdr0 IN_OBJECT(g_crashBreaker0, 0, SHudWidgetHdr *)  // 0x003FDF10
 extern class CB3HUDCrashTimer g_countdownWidget;  // 0x003FDF70
@@ -321,8 +321,8 @@ extern class CB3HUDTimer g_timerWidget;  // 0x003FDFA8
 #define g_timerWidgetHdr IN_OBJECT(g_timerWidget, 0, SHudWidgetHdr *)  // 0x003FDFA8
 extern class CB3HUDScoreList g_scoreListWidget;  // 0x003FDFF0
 #define g_scoreListWidgetHdr IN_OBJECT(g_scoreListWidget, 0, SHudWidgetHdr *)  // 0x003FDFF0
-extern class CB3HUDPrimaryMessage g_strikeWidget0;  // 0x003FE268
-#define g_strikeWidgetHdr0 IN_OBJECT(g_strikeWidget0, 0, SHudWidgetHdr *)  // 0x003FE268
+extern class CB3HUDPrimaryMessage g_primaryMessage0;  // 0x003FE268
+#define g_primaryMessageHdr0 IN_OBJECT(g_primaryMessage0, 0, SHudWidgetHdr *)  // 0x003FE268
 extern class CB3HUDEscapeDistance g_distanceWidget;  // 0x003FE410
 #define g_distanceWidgetHdr IN_OBJECT(g_distanceWidget, 0, SHudWidgetHdr *)  // 0x003FE410
 extern class CBlankWidget g_blankWidget;  // 0x003FE460
@@ -335,23 +335,23 @@ extern class CB3HUDLapTimer g_lapWidget1;  // 0x003FE648
 #define g_lapWidgetHdr1 IN_OBJECT(g_lapWidget1, 0, SHudWidgetHdr *)  // 0x003FE648
 extern class CB3HUDBoostBar g_boostWidget1;  // 0x003FE6A0
 #define g_boostWidgetHdr1 IN_OBJECT(g_boostWidget1, 0, SHudWidgetHdr *)  // 0x003FE6A0
-extern class CB3HUDScore g_barWidget1;  // 0x003FED50
-#define g_barWidgetHdr1 IN_OBJECT(g_barWidget1, 0, SHudWidgetHdr *)  // 0x003FED50
+extern class CB3HUDScore g_scoreWidget1;  // 0x003FED50
+#define g_scoreWidgetHdr1 IN_OBJECT(g_scoreWidget1, 0, SHudWidgetHdr *)  // 0x003FED50
 extern class CB3HUDSpeedo g_speedWidget1;  // 0x003FEE98
 #define g_speedWidgetHdr1 IN_OBJECT(g_speedWidget1, 0, SHudWidgetHdr *)  // 0x003FEE98
-extern class CB3HUDTakedowns g_awardsWidget1;  // 0x003FEEE8
-#define g_awardsWidgetHdr1 IN_OBJECT(g_awardsWidget1, 0, SHudWidgetHdr *)  // 0x003FEEE8
+extern class CB3HUDTakedowns g_takedownsWidget1;  // 0x003FEEE8
+#define g_takedownsWidgetHdr1 IN_OBJECT(g_takedownsWidget1, 0, SHudWidgetHdr *)  // 0x003FEEE8
 extern class CB3HUDCrashStyle g_crashBreaker1;  // 0x003FEF88
 #define g_crashBreakerHdr1 IN_OBJECT(g_crashBreaker1, 0, SHudWidgetHdr *)  // 0x003FEF88
-extern class CB3HUDPrimaryMessage g_strikeWidget1;  // 0x003FEFE8
-#define g_strikeWidgetHdr1 IN_OBJECT(g_strikeWidget1, 0, SHudWidgetHdr *)  // 0x003FEFE8
+extern class CB3HUDPrimaryMessage g_primaryMessage1;  // 0x003FEFE8
+#define g_primaryMessageHdr1 IN_OBJECT(g_primaryMessage1, 0, SHudWidgetHdr *)  // 0x003FEFE8
 extern class CMessageWidget g_messageWidget1;  // 0x003FF190
 #define g_messageWidgetHdr1 IN_OBJECT(g_messageWidget1, 0, SHudWidgetHdr *)  // 0x003FF190
 extern class CLetterboxWidget g_letterbox;  // 0x003FF2C8
 #define g_letterboxHdr IN_OBJECT(g_letterbox, 0, SHudWidgetHdr *)  // 0x003FF2C8
-extern class CB3HUDCrashCombo g_popupBarWidget;  // 0x003FF338
-#define g_popupBarWidgetHdr IN_OBJECT(g_popupBarWidget, 0, SHudWidgetHdr *)  // 0x003FF338
-extern class CB3HUDLap g_impactTimeWidget;  // 0x003FF304
+extern class CB3HUDCrashCombo g_crashComboWidget;  // 0x003FF338
+#define g_crashComboWidgetHdr IN_OBJECT(g_crashComboWidget, 0, SHudWidgetHdr *)  // 0x003FF338
+extern class CB3HUDImpactTime g_impactTimeWidget;  // 0x003FF304
 #define g_buttonWidgetHdr IN_OBJECT(g_impactTimeWidget, 0, SHudWidgetHdr *)  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
@@ -398,14 +398,14 @@ void CB3HUDManager::Construct()
     g_lapWidgetHdr0.next = 0;
     g_boostWidgetHdr0.owner = this;
     g_boostWidgetHdr0.next = 0;
-    g_barWidgetHdr0.owner = this;
-    g_barWidgetHdr0.next = 0;
+    g_scoreWidgetHdr0.owner = this;
+    g_scoreWidgetHdr0.next = 0;
     g_speedWidgetHdr0.owner = this;
     g_speedWidgetHdr0.next = 0;
     g_timeWidgetHdr.owner = this;
     g_timeWidgetHdr.next = 0;
-    g_awardsWidgetHdr0.owner = this;
-    g_awardsWidgetHdr0.next = 0;
+    g_takedownsWidgetHdr0.owner = this;
+    g_takedownsWidgetHdr0.next = 0;
     g_crashBreakerHdr0.owner = this;
     g_crashBreakerHdr0.next = 0;
     g_countdownWidgetHdr.owner = this;
@@ -414,8 +414,8 @@ void CB3HUDManager::Construct()
     g_timerWidgetHdr.next = 0;
     g_scoreListWidgetHdr.owner = this;
     g_scoreListWidgetHdr.next = 0;
-    g_strikeWidgetHdr0.owner = this;
-    g_strikeWidgetHdr0.next = 0;
+    g_primaryMessageHdr0.owner = this;
+    g_primaryMessageHdr0.next = 0;
     g_distanceWidgetHdr.owner = this;
     g_distanceWidgetHdr.next = 0;
     g_blankWidgetHdr.owner = this;
@@ -428,22 +428,22 @@ void CB3HUDManager::Construct()
     g_lapWidgetHdr1.next = 0;
     g_boostWidgetHdr1.owner = this;
     g_boostWidgetHdr1.next = 0;
-    g_barWidgetHdr1.owner = this;
-    g_barWidgetHdr1.next = 0;
+    g_scoreWidgetHdr1.owner = this;
+    g_scoreWidgetHdr1.next = 0;
     g_speedWidgetHdr1.owner = this;
     g_speedWidgetHdr1.next = 0;
-    g_awardsWidgetHdr1.owner = this;
-    g_awardsWidgetHdr1.next = 0;
+    g_takedownsWidgetHdr1.owner = this;
+    g_takedownsWidgetHdr1.next = 0;
     g_crashBreakerHdr1.owner = this;
     g_crashBreakerHdr1.next = 0;
-    g_strikeWidgetHdr1.owner = this;
-    g_strikeWidgetHdr1.next = 0;
+    g_primaryMessageHdr1.owner = this;
+    g_primaryMessageHdr1.next = 0;
     g_messageWidgetHdr1.owner = this;
     g_messageWidgetHdr1.next = 0;
     g_letterboxHdr.owner = this;
     g_letterboxHdr.next = 0;
-    g_popupBarWidgetHdr.owner = this;
-    g_popupBarWidgetHdr.next = 0;
+    g_crashComboWidgetHdr.owner = this;
+    g_crashComboWidgetHdr.next = 0;
     g_buttonWidgetHdr.owner = this;
     g_buttonWidgetHdr.next = 0;
     int i = 0;
@@ -459,12 +459,12 @@ void CB3HUDManager::Construct()
     } while (i < 2);
     cream = HudByteColour(255.0f, 255.0f, 220.0f, 255.0f);
     textColour = HudByteColour(249.0f, 249.0f, 128.0f, 255.0f);
-    colourHi = HudByteColour(240.0f, 120.0f, 0.0f, 255.0f);
+    orange = HudByteColour(240.0f, 120.0f, 0.0f, 255.0f);
     shadowColour = HudColour(0.0f, 0.0f, 0.0f, 0.75f);
-    barColour = HudColour(1.0f, 1.0f, 1.0f, 1.0f);
+    white = HudColour(1.0f, 1.0f, 1.0f, 1.0f);
     lightBlue = HudByteColour(141.0f, 185.0f, 255.0f, 255.0f);
-    colourMid = HudByteColour(194.0f, 41.0f, 35.0f, 255.0f);
-    colourLo = HudByteColour(249.0f, 240.0f, 40.0f, 255.0f);
+    red = HudByteColour(194.0f, 41.0f, 35.0f, 255.0f);
+    yellow = HudByteColour(249.0f, 240.0f, 40.0f, 255.0f);
     HudResetSigns();
     setupStage = 1;                         // LOADSTEP_BEGIN: Setup has not run yet
 }

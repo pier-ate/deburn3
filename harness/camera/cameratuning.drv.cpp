@@ -28,7 +28,7 @@ extern const float g_k3B03EC;    // 0x003B03EC
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "game/racers.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
 #include "world/trafficnet.h"
@@ -71,7 +71,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 #endif
 CB3BehaviourOffset g_shot;
 CVec4F g_camAxisX(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
-extern float g_camMountFov;            // 0x003F7214
+extern float g_camFollowFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
 // registers like the real one (Update 0x15E550 calls it through 0x244E9C).
 extern "C" __declspec(naked) void _CIpow()
@@ -90,12 +90,12 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 bool g_pal50Hz;                         // 0x0045B9C0
-extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_camMountFovHigh;  extern float g_camFramesPerSec;   // 0x3F720C/10/18/1C
+extern float g_camFollowSpeedMax;  extern float g_camFollowPull;  extern float g_camFollowFovHigh;  extern float g_camFramesPerSec;   // 0x3F720C/10/18/1C
 // 0x40AE0 (ret 4).
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
 void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape_mount[] = { &g_camAxisX, &g_camMountFov, g_crashedTraffic, &g_numCrashedTraffic, &g_trafficSystem, g_trafficDrivers };
+void *volatile harness_escape_mount[] = { &g_camAxisX, &g_camFollowFov, g_crashedTraffic, &g_numCrashedTraffic, &g_trafficSystem, g_trafficDrivers };
 CB3BehaviourRaceCarFollow g_mountCam;
 CB3BehaviourRotate g_chase;
 

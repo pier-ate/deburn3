@@ -11,7 +11,7 @@ static volatile int g_slideSink;
 #include "game/b3game.h"
 #include "frontend/fesprite.h"
 #include "frontend/scrollbar.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
 #include "core/textbank.h"
 

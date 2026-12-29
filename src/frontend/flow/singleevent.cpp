@@ -25,7 +25,7 @@
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "frontend/flow.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "core/conv.h"
 #include "frontend/vehiclepick.h"
 #include "frontend/online/lobbypage.h"

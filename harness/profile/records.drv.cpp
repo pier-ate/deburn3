@@ -26,7 +26,7 @@ PIN_FUNC(FindCrashEventIndex);
 
 
 // Externals of the row fillers.
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include <xtl.h>
 volatile int g_sA;
 int FindCarIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32); }

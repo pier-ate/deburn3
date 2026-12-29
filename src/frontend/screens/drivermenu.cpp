@@ -136,7 +136,7 @@ void CB3MyBurnoutPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *player = &g_pads[g_padOfPlayer1];
     if (player->menu.rep[kMenuAccept].pressed) {
         m_selection = EntryList(this)->pos;
         g_feFade.m_pad = g_game.input.acceptPad;

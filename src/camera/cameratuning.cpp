@@ -28,7 +28,7 @@
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 #include "camera/orbitcamera.h"
-#include "camera/mountcamera.h"
+#include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
 #include "world/trafficnet.h"

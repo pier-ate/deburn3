@@ -74,7 +74,7 @@ void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
 
     CVec4 dim, lit;
     dim.v = _mm_mul_ps(s_boostTint.v, spr->colour.v);
-    lit.v = _mm_mul_ps(g_hudManager.colourLo.v, spr->colour.v);
+    lit.v = _mm_mul_ps(g_hudManager.yellow.v, spr->colour.v);
     CVec2 verts[7];
     const CVec2 *vp = s_boostVerts;
     for (int i = 0; i < 7; i++)

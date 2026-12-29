@@ -38,7 +38,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "score/scorenet.h"
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "game/locks.h"
 #include "app/racetask.h"
 #include "audio/sound3d.h"

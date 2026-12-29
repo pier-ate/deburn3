@@ -1,6 +1,6 @@
 // Externals of 0x61F20 (p124_fe): the net session, the snapshot session and the racer counter.
 #include "net/netsession_min.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "gamemodes/modec.h"
 
 // g_netSession (0x572980) as raw storage: CLobbyClient is polymorphic.

@@ -27,7 +27,7 @@ public:
     CgsID PickCar(int cls);
 
     int   m_state;                      // +0x00 EVENTSTATE_ (flow.h's g_eventState)
-    int   m_mode;                       // +0x04 GAMEMODE_ (netsnapshot.h's g_gameMode 0x463AF4)
+    int   m_mode;                       // +0x04 GAMEMODE_ (snapshotbuffer.h's g_gameMode 0x463AF4)
     // +0x08 the kind of event: [0] a single event's, SINGLE_; [1] with several players at this console and [2] online, MULTI_
     int   m_rules[3];
     int   m_used;                       // +0x14

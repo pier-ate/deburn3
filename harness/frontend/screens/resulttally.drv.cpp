@@ -13,7 +13,7 @@
 #include "fx/fxtypes.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "gamemodes/moderules.standins.h"
 #include "common/conv.h"
 #include "common/align.h"
@@ -116,7 +116,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_clobS();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
-void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_onlineStage, g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_feFadeDuration, &g_feFade.m_startFlag, g_playerFlowsStorage };
+void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_onlineStage, g_pads, &g_padOfPlayer1, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_feFadeDuration, &g_feFade.m_startFlag, g_playerFlowsStorage };
 extern CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/resulttally.cpp).
 void CB3CrashAftermathPage::Release() {}

@@ -18,7 +18,7 @@
 #include "core/consts/fadelevel.h"
 #include <string.h>
 #include "vehicle/carcontrols.h"
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "cg1/memstream.h"
 
 // FUNCTION: 0x0018fe20

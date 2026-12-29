@@ -35,7 +35,7 @@
 #include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include <string.h>
-#include "vehicle/netsnapshot.h"
+#include "vehicle/snapshotbuffer.h"
 #include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"
