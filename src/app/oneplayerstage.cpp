@@ -88,7 +88,9 @@ void CB3OnePlayerStage::Construct()
 }
 
 // FUNCTION: 0x0001a000 ?Prepare@CB3OnePlayerStage@@
-// Starts the race and sets up the HUD for one player; false while it is not ready. The flag `raceStarted` must stay.
+// Sets the race up: the set-up of the cars, the player's pad, one view, the HUD for one player. False for the first two frames, until
+// the memory manager has taken back the memory of the stage before (m_modeHold). The flag `raceStarted` must stay.
+// g_raceStartTime is the time at which the player last pressed something (CViewSlot::m_lastInputTime), in spite of its name.
 bool CB3OnePlayerStage::Prepare()
 {
     g_onlineStage = false;
@@ -125,6 +127,8 @@ bool CB3OnePlayerStage::Prepare()
 }
 
 // FUNCTION: 0x0001a130
+// One step of the race. While the player crashes the game asks for 30 pictures a second instead of 60 (g_halfRateRequest; the timer
+// mode is TIMERMODE_FIXED then, TIMERMODE_CATCH_UP after the crash). The cameras (g_app.showA: the picture is not held) come last.
 void CB3OnePlayerStage::Update()
 {
     if (g_app.running) {
@@ -211,9 +215,9 @@ static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec2 &pivot, con
 }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages
-// The message in the middle of the screen at the start of a race: the digits of the countdown, or in the modes that can be
-// restarted (all offline races) no countdown but "Get Ready!" (text 0x4A5), which fades in over the last 1.2 s; then "GO"
-// (text 0x4A3) for one second. Laid out for 640x480 at (centre, 180) and drawn at once, scaled to the screen.
+// The message in the middle of the screen at the start of a race: the digits of the countdown, or in the modes with a rolling start
+// (offline races and road rages) no countdown but "Get Ready!", which appears 1.2 s before the start and fades in for 0.95 s; then
+// "GO" for one second. Laid out for 640x480 at (centre, 180) and drawn at once, scaled to the screen.
 void DrawRaceMessages(CRacer *racer)
 {
     UTF16 buf[12] = { 0 };
@@ -235,7 +239,7 @@ void DrawRaceMessages(CRacer *racer)
         float d;
         if (g_game.current->mode->HasRollingStart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
             height = 50.0f;
-            float a = (1.2f - d) * 1.0526316f;
+            float a = (1.2f - d) * 1.0526316f;                  // 1 / 0.95 s
             msg = (const UTF16 *)g_textBank->strings[TEXT_GET_READY];
             if (a > 1.0f)
                 a = 1.0f;
@@ -293,8 +297,9 @@ void DrawWorldTime()
 }
 
 // FUNCTION: 0x0001a6a0
-// Draws one frame of the race: the world, then the HUD or the front end over it. The locals `camera` and `currentMode`
-// must stay.
+// Draws one frame of the race: the world (BeginFrame draws the whole of it), then the HUD and the start messages, unless a screen of the
+// menus is open. No start message while the player crashes or a takedown is shown, no HUD in a replay. The locals `camera` and
+// `currentMode` must stay.
 void CB3OnePlayerStage::Render()
 {
     CONV_ALIGN_NEED();
@@ -347,6 +352,7 @@ void CB3OnePlayerStage::Render()
 }
 
 // FUNCTION: 0x0001a830
+// The race is left. In the menus both pads count again, and the memory stays reserved for two more frames.
 void CB3OnePlayerStage::Release()
 {
     reset = true;

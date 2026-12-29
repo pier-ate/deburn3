@@ -1,5 +1,5 @@
-// The file device that streams from the DVD, and the hooks through which RenderWare opens files. See
-// include/cg1/filedevice.h.
+// What all drives share (CFileDevice), the hooks through which RenderWare opens files, and the files of the DVD device (CDvdFile). See
+// include/cg1/filedevice.h. The DVD device itself is in dvddevice.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -29,6 +29,7 @@ int    DvdFExist(const char *name);
 long   DvdFTell(void *fp);
 
 // FUNCTION: 0x001b3190
+// Once, at the start of the program: RenderWare's file functions become the ones below. FALSE if they are already.
 int InstallRwFileSystem()
 {
     if (s_rwFileSystemInstalled)
@@ -91,6 +92,7 @@ int MakePath(char *dst, const char *root, int size, const char *path, char sep)
 }
 
 // FUNCTION: 0x001b3320
+// Enters the drive under its name, if it has one (status 1: there is room for two only), and marks its files as free.
 int CFileDevice::Init(unsigned int numFiles, const char *drive)
 {
     m_numFiles = numFiles;
@@ -111,7 +113,8 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
 }
 
 // FUNCTION: 0x001b33a0
-// Takes a free file record and opens `path` with it; NULL (status 3) when none is free.
+// Takes a free file object and opens `path` with it; NULL (status 3) when none is free. An asynchronous file is not open yet then: Poll
+// says BUSY, later OPEN, or CLOSED if it could not be opened.
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     CFile *none;
@@ -131,12 +134,15 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 }
 
 // FUNCTION: 0x001b3410
+// RenderWare's fopen. `access` as for the C function, and "s" for reading in the background: such a file's read and seek return 0 at
+// once, and RenderWare Audio asks FileUpdate whether it is done.
 void *DvdFOpen(const char *name, const char *access)
 {
     unsigned int flags = 0;
     if (strstr(access, "r"))
         flags = FILEOPEN_READ;
-    // 2 = write, 4 and 8 probably a new file and at the end of an old one: no device looks at these three
+    // 2 = write, 4 and 8 probably a new file and at the end of an old one: no device looks at these three. The 3 of "+" has
+    // FILEOPEN_READ in it, with which "rw:" opens a file of the disc and cannot write to it.
     if (strstr(access, "w"))
         flags |= 6;
     if (strstr(access, "a"))
@@ -246,6 +252,8 @@ int CDvdFile::Poll()
 }
 
 // FUNCTION: 0x001b3630
+// Always for reading. An asynchronous file is opened by the thread, and an error of that is told to nobody; else an error leads to the
+// error callback, the screen "disc error" (app/discerror.cpp).
 int CDvdFile::Open(int owner, const char *path, unsigned int flags)
 {
     SetPath(path);
@@ -274,6 +282,7 @@ void CDvdFile::Close()
 }
 
 // FUNCTION: 0x001b36e0
+// The bytes read, or 0 at once for an asynchronous file, whose thread then fills `buffer` until Poll is no longer BUSY.
 int CDvdFile::Read(void *buffer, DWORD size)
 {
     m_state = FILESTATE_BUSY;
@@ -301,6 +310,7 @@ int CDvdFile::Write(const void *buffer, DWORD size)
 }
 
 // FUNCTION: 0x001b3770
+// The new place in the file (0 at once for an asynchronous one). A step of 0 from the current place only asks for it.
 __int64 CDvdFile::Seek(__int64 offset, int origin)
 {
     DWORD method;
@@ -330,6 +340,7 @@ __int64 CDvdFile::Seek(__int64 offset, int origin)
 }
 
 // FUNCTION: 0x001b3800
+// The file's state; with `wait` it first stands still until the thread has done its request.
 int CDvdFile::Update(int wait)
 {
     if (wait) {
@@ -351,6 +362,8 @@ int CDvdFile::Cancel()
 }
 
 // FUNCTION: 0x001b3850
+// The console's last error as one of the numbers in cg1/hddfile.h; the file is free again. For any other error than these the
+// result is not set (so in the game).
 int CDvdFile::OpenFailed()
 {
     int error;
@@ -399,6 +412,8 @@ int CDvdFile::DoOpen()
 }
 
 // FUNCTION: 0x001b39f0
+// Reads the next `size` bytes. The request is done with the `last` piece or at the end of the file. A failed read marks the whole drive
+// (STATUS_DISC_ERROR): CLoadQueue::Update then shows the screen "disc error".
 DWORD CDvdFile::DoRead(void *buffer, DWORD size, bool last)
 {
     DWORD read = 0;
@@ -419,7 +434,7 @@ DWORD CDvdFile::DoRead(void *buffer, DWORD size, bool last)
 }
 
 // FUNCTION: 0x001b3a80
-// Seeking to the end of a file whose size isn't a whole number of sectors is done by hand.
+// Seeking to the end of a file whose size isn't a whole number of sectors (of 0x800 bytes) is done by hand.
 __int64 CDvdFile::DoSeek(__int64 offset, DWORD method)
 {
     if (method == FILE_END && offset == 0 && (__int64)m_size % 0x800 != 0) {
@@ -435,6 +450,7 @@ __int64 CDvdFile::DoSeek(__int64 offset, DWORD method)
 }
 
 // FUNCTION: 0x001b3af0
+// The thread drops the request: a file that was to be opened is free again, any other stays open.
 void CDvdFile::FinishCancel()
 {
     if (m_request != DVDREQ_OPEN && m_request != DVDREQ_SONG_INFO && m_request != DVDREQ_SONG_OPEN) {

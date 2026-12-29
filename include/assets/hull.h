@@ -1,5 +1,6 @@
-// CHull: a convex collision hull (vertices, face planes, triangles, edges) built in place into
-// buffers owned by the caller (world entities, 0x106A90 etc.).
+// CHull: a convex collision hull (vertices, face planes, triangles, edges). It only points at its parts, which belong to somebody else:
+// the file of a car's model, a car that has its own copy, or a loose part or a prop, for which MakeBox makes a box
+// (vehicle/rigidbody.cpp, vehicle/propphysics.cpp).
 #ifndef ASSETS_HULL_H
 #define ASSETS_HULL_H
 

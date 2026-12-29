@@ -1,8 +1,9 @@
 // Save-game storage device, src/cg1/fs/savedevice.cpp.
 // One instance lives in the game object at +0x2A220 (0x4D13C0). It wraps the XAPI save-game calls
 // (XFindFirstSaveGame, XCreateSaveGame) and overlapped file I/O on one of nine storage units: the
-// eight memory-unit slots (port = i >> 1, slot = i & 1) and the hard disk ("u:").
-// The save code in src/app (0x21D60-0x22432) drives it as a polled state machine through Poll().
+// eight memory-unit slots (port = i >> 1, slot = i & 1) and the hard disk ("u:"). The game only ever uses the hard disk.
+// The save code in src/profile/profiles.cpp (0x21D60-0x22432) drives it as a polled state machine: FindSave, CreateSave, Read,
+// Write or Close begins something and sets the unit's state, and Poll() says what has become of it.
 #ifndef CG1_SAVEDEVICE_H
 #define CG1_SAVEDEVICE_H
 
@@ -17,7 +18,7 @@ enum ESaveError
     SAVEERR_NOT_FOUND   = 9,    // file/path not found, no more files, bad name
     SAVEERR_CORRUPT     = 10,   // CRC, seek, write fault, ...
     SAVEERR_FULL        = 11,   // ERROR_HANDLE_DISK_FULL (39; ERROR_DISK_FULL 112 is SAVEERR_FAILED)
-    SAVEERR_12          = 12,
+    SAVEERR_12          = 12,   // Poll asks for it after FindSave; nothing sets it
     SAVEERR_FAILED      = 13,
 };
 
@@ -46,7 +47,7 @@ enum ESaveMode
 enum ESavePoll
 {
     SAVEPOLL_WAIT = 0,          // stand still until it is done
-    SAVEPOLL_LOOK = 1           // only look, and return at once
+    SAVEPOLL_LOOK = 1           // only look, and return at once; it takes what still goes on for a failure (WaitIO), so all who read or write wait
 };
 
 // A memory unit in a controller, or the hard disk. One file at a time; reading and writing go on in the background until Poll

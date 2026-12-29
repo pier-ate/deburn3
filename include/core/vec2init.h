@@ -1,9 +1,9 @@
 // SVec2Init: a CVec2 with a value in the file, the twin of SVec4Init (core/vec4init.h).
 //
 // Not needed for new definitions: `CVec2 g_x(64.0f, 112.0f);` leaves the bytes in .data where the game has them. Some files still
-// use this older form, read as a CVec2 through a macro of the usual name (a linker alias in its place changes the code, 0x103150):
-//     extern SVec2Init g_feJoinAnchorData;                 // 0x004053C0
-//     #define g_feJoinAnchor ((CVec2 &)g_feJoinAnchorData)
+// use this older form, read as a CVec2 through a macro of the usual name:
+//     extern SVec2Init g_driverStatsSizeData;              // 0x00403698
+//     #define g_driverStatsSize ((CVec2 &)g_driverStatsSizeData)
 #ifndef CORE_VEC2INIT_H
 #define CORE_VEC2INIT_H
 

@@ -18,7 +18,7 @@ enum
     kXPadNumValues  = 28,
     kXPadNumButtons = 23,               // the slots that get a pressed flag: all buttons but the right trigger (23)
     kXPadNumPorts   = 4,
-    kXPadInserted   = 2,                // SPadPort::m_state
+    kXPadInserted   = 2,                // SPadPort::m_state, else 0
 };
 
 // One controller port in CInput (+0x00, stride 0x20): the open device and its last state.
@@ -36,7 +36,7 @@ class CXInputPad
 public:
     virtual void ClearFeedback();               // 0x001B5780 slot 0
     virtual void Update();                      // 0x001B5180 slot 1
-    virtual void ResetRumble(bool reset);       // 0x001B5650 slot 2
+    virtual void ResetRumble(bool reset);       // 0x001B5650 slot 2: true stops both motors, false does nothing
     virtual bool Attach(SPadPort *ports, int port);    // 0x001B56A0 slot 3
     virtual void Detach();                      // 0x001B56E0 slot 4
 
@@ -60,13 +60,13 @@ public:
         return r;
     }
 
-    int           m_type;                       // +0x004 2
+    int           m_type;                       // +0x004 always 2, compared with SPadPort::m_state by CInput::Poll
     bool          m_connected;                  // +0x008
-    bool          m_wasDown[kXPadNumValues];    // +0x009
+    bool          m_wasDown[kXPadNumValues];    // +0x009 at the last Update
     bool          m_isDown[kXPadNumValues];     // +0x025
-    float         m_value[kXPadNumValues];      // +0x044
+    float         m_value[kXPadNumValues];      // +0x044 0 to 1, the stick axes -1 to 1, up and right positive
     float         m_pressThreshold;             // +0x0B4 value above which a slot is "down"
-    float         m_buttonMax;                  // +0x0B8 analogue buttons
+    float         m_buttonMax;                  // +0x0B8 analogue buttons: from this level on 1, up to m_buttonMin 0. The same for the next two pairs
     float         m_buttonMin;                  // +0x0BC
     float         m_triggerMax;                 // +0x0C0
     float         m_triggerMin;                 // +0x0C4

@@ -1,4 +1,5 @@
-// The listener of 3D sound (CListenerRef): position, velocity and direction.
+// The listener of 3D sound (CListenerRef): position, velocity and direction. The game's side of it, which follows the car or the
+// camera and calls these functions, is audio/listener.cpp. Each marks what is new in m_dirty (EListenerDirty) for RenderWare Audio.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"
@@ -40,6 +41,7 @@ const float krFullLevel = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants581(float r) { return r * krHalfPower + r * krSilence + r * krSideLevel + r * krFullLevel; }
 
+// The third axis from the other two: up x at.
 static __forceinline void UpdateLeft(CListenerRef *r)
 {
     r->m_data->m_left.x = r->m_data->m_at.z * r->m_data->m_up.y - r->m_data->m_at.y * r->m_data->m_up.z;
@@ -48,7 +50,8 @@ static __forceinline void UpdateLeft(CListenerRef *r)
 }
 
 // FUNCTION: 0x001c9f10 ?Update@CListenerRef@@QAEXPBUCVec3f@@M@Z
-// Derives the velocity from the position change; a jump of more than 100 units/s in velocity is ignored.
+// Moves the listener. Its velocity (for the Doppler effect) follows from the way since the last call and the time in between; one that
+// differs from the last by more than 100 m/s, as after a cut of the camera, is not taken over.
 void CListenerRef::Update(const CVec3f *pos, float time)
 {
     float *lastTime = &m_lastTime;

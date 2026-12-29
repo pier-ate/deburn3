@@ -1,4 +1,6 @@
-// The fades of the pitch and volume of the 16 groups of sounds, streamed or not.
+// The fades of the pitch and volume of the 16 groups of sounds, streamed or not. What goes on in the race decides how loud each group
+// is to be (SelectStreamGroupLevels, audio/audiogame.cpp, which starts the fades of the first 15); the voices read the result,
+// g_streamGroupLevels.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"

@@ -7,6 +7,7 @@
 #include "cg1/filedevice.h"
 
 // FUNCTION: 0x001b3ca0
+// The thread: one step of work for each file that wants something, in turn, and asleep while none does.
 DWORD WINAPI DvdIoThread(LPVOID param)
 {
     CDvdDevice *device = (CDvdDevice *)param;
@@ -54,6 +55,7 @@ int CFileDevice::GetStatus()
 }
 
 // FUNCTION: 0x001b3d60
+// Starts the thread, one step more urgent than the game's own, and takes over the caller's `numFiles` file objects.
 void CDvdDevice::Init(unsigned int numFiles, CDvdFile *files, const char *drive)
 {
     m_wakeEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
@@ -84,7 +86,8 @@ CFile *CDvdDevice::GetFile(int index)
 }
 
 // FUNCTION: 0x001b3e20
-// Opens a soundtrack song asynchronously on the first idle file.
+// Opens a song of one of the player's own soundtracks (from the console's hard disk) on the first file that is free; NULL if none is.
+// The thread does the work: Poll until the file is no longer BUSY. For CMusicStream (audio/musicstream.cpp).
 CFile *CDvdDevice::OpenSong(DWORD soundtrack, UINT song)
 {
     for (unsigned int i = 0; i < m_numFiles; i++) {

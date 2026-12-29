@@ -21,6 +21,8 @@ extern "C" DWORD __stdcall XGetVideoFlags();
 #define XC_VIDEO_FLAGS_PAL_60Hz     0x00000040
 
 // FUNCTION: 0x00020760
+// The defaults, at the start of the program (CB3Game::Init); also finds out the console's picture standard and language. Changes
+// nothing that can be seen or heard yet: that is Apply.
 void CGameOptions::Reset()
 {
     if (XGetVideoStandard() == XC_VIDEO_STANDARD_PAL_I)
@@ -52,9 +54,10 @@ void CGameOptions::Reset()
 }
 
 // FUNCTION: 0x00020800
+// The cameras, the place of the picture on the screen, and what ApplySound sets.
 void CGameOptions::Apply()
 {
-    g_viewModeA = chaseView1 ? 2 : 5;
+    g_viewModeA = chaseView1 ? 2 : 5;           // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
     g_viewModeB = chaseView2 ? 2 : 5;
     float y = screenY * -0.0075f;
     float x = screenX * 0.0075f;
@@ -64,7 +67,8 @@ void CGameOptions::Apply()
 }
 
 // FUNCTION: 0x00020860
-// The volumes, the rumble switches and the DJ: without him the songs follow each other without a break.
+// The volumes, the rumble switches and the DJ: without him the songs follow each other without a break (the bits 2 SONGF_GO_ON and
+// 8 MUSICF_GO_ON; which of the two depends on the way the player reads its songs).
 void CGameOptions::ApplySound()
 {
     g_soundMgr.SetSfxVolume(sfxVolume * kHundredth);

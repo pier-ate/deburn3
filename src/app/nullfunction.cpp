@@ -9,8 +9,8 @@
 #include "game/input.h"
 
 // FUNCTION: 0x00020cd0
-// The single ICF-folded copy of every empty function in the game (11 direct callers, from game
-// code and RenderWare). The first empty function in link order lands here.
+// The one copy of all empty functions of the game: the linker folds functions with the same code into the first of them. 11 calls lead
+// here, two from the game's code and nine from RenderWare, and it stands in tables of functions and as a callback that does nothing.
 void NullFunction()
 {
 }

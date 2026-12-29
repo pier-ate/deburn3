@@ -1,4 +1,4 @@
-// Reading and writing a block of memory like a file (CMemStream).
+// Reading and writing a block of memory like a file (CMemStream). It has nothing to do with sound, whatever the folder says.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -46,6 +46,7 @@ static __forceinline int AlignedSize(int size, int align)
 }
 
 // FUNCTION: 0x001c9500
+// 1, or 0 if there is no room for `size` bytes.
 int CMemStream::Write(const void *data, int size)
 {
     if (m_size + (m_base - m_cur) < size) {
@@ -60,6 +61,7 @@ int CMemStream::Write(const void *data, int size)
 }
 
 // FUNCTION: 0x001c9580
+// The same the other way. Only the end of the memory stops it, not the end of what was written.
 int CMemStream::Read(void *data, int size)
 {
     if (m_size + (m_base - m_cur) < size) {
@@ -74,8 +76,8 @@ int CMemStream::Read(void *data, int size)
 }
 #include "cg1/spheretree.h"     // CPool
 
-// The two halves of a cubic Bezier curve as matrices (de Casteljau at 1/2); UiItemSplit in uilist.cpp
-// reads them, but their address is among this file's data.
+// The two halves of a cubic Bezier curve as matrices (de Casteljau at 1/2): row i is the weight of the curve's point i in each point
+// of the half. UiItemSplit in cg1/render2d/uilist.cpp reads them, but their address is among this file's data.
 #include "core/vec4init.h"
 // In front of them and behind them the game has the unit axes twice more and a unit matrix; nothing reads them.
 CVec4F g_uiUnitAxes[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00417F70

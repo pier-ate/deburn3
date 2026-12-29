@@ -73,7 +73,9 @@ void CB3TwoPlayerSplitScreenStage::Construct()
 
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 // FUNCTION: 0x000209a0 ?Prepare@CB3TwoPlayerSplitScreenStage@@
-// Starts the race: a pad for each player, two views (one while a replay is shown) and the HUD for two. False while not ready.
+// Sets the race up: a pad for each player, two views and the HUD for two, 30 pictures a second (g_halfRateRequest). A crash event begins
+// with one view for its intro; the mode splits the screen after it (gamemodes/crashmode.cpp). False for the first two frames, until
+// the memory manager has taken back the memory of the stage before (m_modeHold). slot0Time, slot1Time: when a player last pressed something.
 bool CB3TwoPlayerSplitScreenStage::Prepare()
 {
     g_onlineStage = false;
@@ -109,6 +111,7 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
 }
 
 // FUNCTION: 0x00020ac0
+// One step of the race; the cameras (g_app.showA: the picture is not held) come last.
 void CB3TwoPlayerSplitScreenStage::Update()
 {
     if (g_app.running) {
@@ -125,8 +128,8 @@ void CB3TwoPlayerSplitScreenStage::Update()
 }
 
 // FUNCTION: 0x00020b30
-// Draws both halves of the screen, then the HUD over them. Of the two cameras only the second goes through a local pointer;
-// that must stay.
+// Draws both halves of the screen (in the intro and the aftermath of a crash event one picture, BeginFrame), then the HUD over them. Of
+// the two cameras only the second goes through a local pointer; that must stay.
 void CB3TwoPlayerSplitScreenStage::Render()
 {
     g_viewCamera.Update();
@@ -156,6 +159,8 @@ void CB3TwoPlayerSplitScreenStage::Render()
 }
 
 // FUNCTION: 0x00020c70
+// The race is left. In the menus both pads count again, and the memory stays reserved for two more frames. g_raceStartTime and
+// g_raceStartTime2 are the slot0Time and slot1Time of Prepare.
 void CB3TwoPlayerSplitScreenStage::Release()
 {
     reset = true;

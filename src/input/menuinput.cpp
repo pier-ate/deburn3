@@ -1,4 +1,7 @@
 // CInput: the menu buttons of a player, the pads a player may use, controller rumble, and how long a player has been idle.
+//
+// The Menu.. functions ask whether a button went down in this step on one of the pads that `player` (0, 1, or -1 for anybody) may use;
+// GetPads says which these are. A direction that is held counts again and again (auto-repeat, menurepeat.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,6 +30,7 @@
 #include "game/racers.h"
 
 // FUNCTION: 0x00017750
+// False while the controller of a player who has one is unplugged ("controller removed").
 bool CInput::ActivePadsConnected()
 {
     for (char i = 0; i < kNumPlayers; i++) {
@@ -37,6 +41,7 @@ bool CInput::ActivePadsConnected()
 }
 
 // FUNCTION: 0x00017790
+// Remembers in acceptPad which pad it was; the screens pass that on (CFeFade::m_pad).
 bool CInput::MenuAccept(char player)
 {
     CPad *list[kNumPads];
@@ -225,6 +230,7 @@ bool CInput::MenuRightTrigger(char player)
 }
 
 // FUNCTION: 0x00017b70
+// Whether somebody holds the button combination that opens the last film, the credits (IsComboHeld, app/padcombo.cpp).
 bool CInput::AnyComboHeld()
 {
     CPad *list[kNumPads];
@@ -270,7 +276,8 @@ bool CInput::UpdateRumble(char player)
     if (!rumbleOn[padOfPlayer[player]])
         return false;
 
-    // Stop rumbling outside the race, or when this player is out of it.
+    // In a race only a player who drives feels anything: not one that the computer drives for or who has finished, and nobody in the
+    // rolling start, a replay, or the intro and the aftermath of a crash event.
     if (g_game.current && g_game.current != (CStageBase *)&g_frontEnd) {
         if (g_raceState.numLocal > player) {
             CRacer *racer = &g_raceState.racerPool[player];
@@ -346,7 +353,8 @@ enum { kJoltSmall = 0, kJoltLarge = 1 };
 
 // FUNCTION: 0x00017ec0
 // A jolt of one of the two motors. Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount",
-// "... Jolt time", "... Fade time").
+// "... Jolt time", "... Fade time"; input/rumbletuning.cpp). `delay` is not used. `mask` must have bit 0 (CanRumble). No jolt
+// starts in a pause, in a replay or while a screen of the menus is open.
 void CInput::Jolt(int type, int player, float amount, float time, float delay, float fade,
                   unsigned mask)
 {
@@ -364,6 +372,7 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
 }
 
 // FUNCTION: 0x00017f00
+// Seconds; the small motor has no levels. Lengthens a jolt that runs, never shortens it.
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
     if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
@@ -373,6 +382,7 @@ void CInput::JoltSmall(char player, float time, unsigned mask)
 }
 
 // FUNCTION: 0x00017f60
+// Takes the place of a jolt that runs only if it is stronger.
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
     if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
@@ -387,7 +397,7 @@ void CInput::JoltLarge(char player, float amount, float time, float fade, unsign
 }
 
 // FUNCTION: 0x00017ff0
-// The steady level of the large motor, which stays until it is set again.
+// The steady level of the large motor (0 to 1, of which 0.9 is taken), which stays until it is set again.
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
     if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
@@ -423,7 +433,8 @@ bool CInput::Init()
 }
 
 // FUNCTION: 0x00018110
-// Clears every pad's menu axes and auto-repeat states.
+// Clears every pad's menu axes and auto-repeat states. `last` is 1, as if every button were down: one that really is must be let go
+// before it counts.
 bool CInput::ResetMenus()
 {
     for (char i = 0; i < kNumPads; i++) {
@@ -441,6 +452,7 @@ bool CInput::ResetMenus()
 }
 
 // FUNCTION: 0x00018170
+// The end of Poll (padassignment.cpp), once per step of the game: the rumble, then every pad's menu input.
 void CInput::Update()
 {
     OutputRumble();
@@ -452,7 +464,7 @@ void CInput::Update()
 }
 
 // FUNCTION: 0x000181c0
-// Seconds since the player's pads last saw any input.
+// Seconds since the player's pads last saw any input. After some time without one the title screen shows a film (titlescreen.cpp).
 float CInput::IdleTime(char player)
 {
     float idle = 100000000.0f;
@@ -470,6 +482,7 @@ float CInput::IdleTime(char player)
 }
 
 // FUNCTION: 0x00018210
+// Starts the time of IdleTime anew.
 void CInput::MarkActive(char player)
 {
     CPad *list[kNumPads];
@@ -481,6 +494,8 @@ void CInput::MarkActive(char player)
 }
 
 // FUNCTION: 0x00018250
+// Stops the motors of the pads that the players use (OutputRumble) and ends the pause's hold on them (`rumbleOff`;
+// SetRumbleEnabled(false) lets them run again, in spite of its name).
 void CInput::StopRumble()
 {
     if (rumbleOff) {
@@ -502,7 +517,7 @@ bool CInput::BlackButtonPressed()
     GetPads(list, 0);
     for (char i = 0; i < kNumPads; i++) {
         if (list[i])
-            pressed = pressed || (list[i]->device->connected && list[i]->device->JustPressed(20));
+            pressed = pressed || (list[i]->device->connected && list[i]->device->JustPressed(kPadBlack));
     }
     return pressed;
 }

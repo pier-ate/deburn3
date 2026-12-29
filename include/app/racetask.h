@@ -1,11 +1,12 @@
 // The race stages: objects inside the game object (g_game) that run one kind of race. The stage the game runs is
-// CB3Game::current (0x4D5370).
+// CB3Game::current (0x4D5370). Below the classes: names for the places in the big objects that the stages set up.
 //
 //   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/oneplayerstage.cpp)     one player
 //   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/onlinestage.cpp)   online
 //   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/splitscreenstage.cpp) split screen
 //
-// The base of all stages is CStageBase (app/stagebase.h). What these three share is in CRaceStage; its functions are in oneplayerstage.cpp.
+// The base of all stages is CStageBase (app/stagebase.h). What these three share is in CRaceStage; its functions are in
+// oneplayerstage.cpp.
 #ifndef APP_RACETASK_H
 #define APP_RACETASK_H
 
@@ -45,13 +46,13 @@ public:
     virtual void Update();                              // 0x0001AC30
     virtual void Render();                              // 0x0001AD00
     virtual void Release();                             // 0x0001ADF0
-    virtual int  GetNumLaps();                          // 0x0001AF30 (oneplayerstage.cpp; returns m_lapCount)
+    virtual int  GetNumLaps();                          // 0x0001AF30: m_lapCount
     virtual void Destruct();                            // 0x0001AF20
 
     char  pad1c4[4];
     int   m_1c8;                                        // +0x1C8 cleared by Prepare, no reader found
-    int   m_lapCount;                                   // +0x1CC
-    int   step;                                         // +0x1D0 step of Start; 0x17 running, 0x18 stopped, 0x19 after StartReplay
+    int   m_lapCount;                                   // +0x1CC laps, or rounds of a crash mode, as agreed in the lobby: set by OnlineLoadGameInfo (g_onlineNumLaps)
+    int   step;                                         // +0x1D0 step of Prepare: LOADSTEP_ (core/loadsteps.h), 2 to 7 in between
 };
 
 // 0x3A939C: the two-player split-screen race.
@@ -66,7 +67,7 @@ public:
     virtual void Destruct() {}                          // NullFunction (0x20CD0)
 
     char  pad1c4[0x1C8 - 0x1C4];
-    int   m_wins[2];                                    // +0x1C8 rounds won by each player (game/teamcrashtally.h)
+    int   m_wins[2];                                    // +0x1C8 events that each player has won against the other (game/teamcrashtally.h)
 };
 
 // Race start-up globals.
@@ -74,21 +75,21 @@ public:
 #define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 
-// Per-race view state at 0x4CFAD0 (g_game+0x28930).
+// The two players at this console: twice CViewSlot (game/gameobj.h; slot0Entry .. of CB3Game), also in use in the menus.
 struct CPad;
-#define g_racePad IN_OBJECT(g_game, 0x28930, CPad **)  // 0x004CFAD0 the local player's pad
-#define g_raceLocalPlayer IN_OBJECT(g_game, 0x28948, char *)  // 0x004CFAE8
+#define g_racePad IN_OBJECT(g_game, 0x28930, CPad **)  // 0x004CFAD0 the first player's pad
+#define g_raceLocalPlayer IN_OBJECT(g_game, 0x28948, char *)  // 0x004CFAE8 his number, an index into CInput::padOfPlayer
 #define g_racePad2 IN_OBJECT(g_game, 0x28954, CPad **)  // 0x004CFAF4 the second player's pad (split screen)
 #define g_raceLocalPlayer2 IN_OBJECT(g_game, 0x2896c, char *)  // 0x004CFB0C
-#define g_raceStartTime IN_OBJECT(g_game, 0x2894c, float *)  // 0x004CFAEC
-#define g_player1Active IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
-#define g_raceStartTime2 IN_OBJECT(g_game, 0x28970, float *)  // 0x004CFB10
+#define g_raceStartTime IN_OBJECT(g_game, 0x2894c, float *)  // 0x004CFAEC in spite of its name: when he last pressed something (g_audioTime). The stages set it to now
+#define g_player1Active IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0 he takes part in the race: he can pause it
+#define g_raceStartTime2 IN_OBJECT(g_game, 0x28970, float *)  // 0x004CFB10 as g_raceStartTime, of the second player
 #define g_player2Active IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 
-// Fields of g_game that CB3Game does not name.
-#define g_halfRateRequest IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
-#define g_halfRateOn IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E
-#define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
+// The picture rate and the frame timer: halfRateRequest, halfRateOn and timerMode of CB3Game (game/b3game.h).
+#define g_halfRateRequest IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D a stage asks for 30 pictures a second instead of 60
+#define g_halfRateOn IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E it is so
+#define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390 TIMERMODE_ (cg1/frametimer.h)
 
 #define g_audioNumPlayers IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
 
@@ -107,7 +108,7 @@ struct CLapSource
 #define g_gameDataLoaded IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
 #define g_currentEvent IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
 
-// The game-mode objects inside g_game whose HUD state the online task leaves alone.
+// The rules of Team Crush and Double Impact, inside g_game: with them the online stage does not change the picture rate in a crash.
 #ifndef OWN_g_onlineCoOpCrash
 #define g_onlineCoOpCrash IN_OBJECT(g_game, 0x2de5c, char (*)[])  // 0x004D4FFC (g_game+0x2DE5C)
 #else
@@ -145,8 +146,8 @@ public:
     CB3World() {}                       // must stay: it puts g_world among the objects that start-up code constructs
     char m_members[0x144388];           // the whole object: names for its places are IN_OBJECT macros (core/inobject.h)
 
-    void BeginFrame();                 // 0x001AE2A0 (this=ESI)
-    void RenderTwoPlayer();            // 0x001AE2F0 (this=ESI)
+    void BeginFrame();                 // 0x001AE2A0 (this=ESI): draws the world in one view, the whole of it
+    void RenderTwoPlayer();            // 0x001AE2F0 (this=ESI): the same in both halves of a split screen
     void Construct();                 // 0x001A9C50 (this on the stack, ret 4; called by CB3Game::Init)
     void Update();                 // 0x001AA720 (this on the stack, ret 4; called by CB3Game::UpdateCurrent)
 };

@@ -29,6 +29,8 @@
 #include "cg1/spheretree.h"     // CPool
 
 // FUNCTION: 0x001cbf00
+// Cuts the memory from `base` on into the slots, `stride` bytes each, all free. CSoundMgr::OpenEngine calls it for the memory of the
+// streamed files; CFeVoicePool::Acquire hands the slots out. Always true.
 bool CSlotTable::Layout(int base, int stride)
 {
     m_base = base;

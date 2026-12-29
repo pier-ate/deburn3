@@ -48,12 +48,12 @@
 #include "gamemodes/modec.h"
 #include "gamemodes/memorytable.h"
 
-// The racers the online start-up links to the net players: CPlayerCar-sized objects (0x1AB0 bytes)
-// at 0x0074A7C0 (the storage after g_raceState.aiDrivers, which the front-end calls g_feShowCars[5]).
+// The cars that the other consoles drive, behind g_raceState.aiDrivers. Prepare below links each to its net player. The full type is
+// SEntNetworkRacer (world/entitylayout.h); `ai` is its m_player, no AI driver.
 struct CNetRaceCar
 {
     char  pad[0x1A98];
-    void *ai;                           // +0x1A98 (back link to the net player)
+    void *ai;                           // +0x1A98 the CNetPlayer who drives it
     char  pad1a9c[0x1AB0 - 0x1A9C];
 };
 #define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[])  // 0x0074A7C0
@@ -74,9 +74,10 @@ void CB3OnlineStage::Construct()
 }
 
 // FUNCTION: 0x0001a930 ?Prepare@CB3OnlineStage@@UAE_NXZ
-// Starts an online race. The steps 1 to 6 fall through one another (after Release it begins again; 3 to 5 have nothing to do): link
-// the net players to cars, sort them, tell the friends' lists that a game runs, then the race view set-up of
-// CB3OnePlayerStage::Prepare. The `started` flag, the empty steps and the `goto` must stay.
+// Sets an online race up, all steps in one call (after Release it begins again; 2 to 5 have nothing to do): link the other players to
+// their cars, sort all by id, tell the friends that the player is in a race, start to match the consoles' clocks, then what
+// CB3OnePlayerStage::Prepare does. False for the first two frames, as there. After the race the menus begin with the autosave.
+// g_raceStartTime: when the player last pressed something. The `started` flag, the empty steps and the `goto` must stay.
 bool CB3OnlineStage::Prepare()
 {
     bool started = false;
@@ -97,7 +98,9 @@ bool CB3OnlineStage::Prepare()
         g_initialMenuState = kMenuStateAutoSave;
         g_onlineStage = true;
         g_onlineMenus = false;
-        bool gapPassed = false;             // an empty place was among the players: those after it take the car before theirs
+        // The place of the player at this console is empty in m_players (LobbyPlayerCallback, net/netsession.cpp) and has no car among
+        // these: the players after it take the car before theirs.
+        bool gapPassed = false;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
             if (!player) {
@@ -130,7 +133,7 @@ bool CB3OnlineStage::Prepare()
                 g_netSession.m_players[i]->m_inGame = 1;
         }
         if (g_buddyClient.m_state != BUDDYSTATE_HIDDEN) {
-            g_buddyClient.m_state = (EBuddyState)5;
+            g_buddyClient.m_state = (EBuddyState)5;     // in a race (BuddyApiPresence)
             BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
             BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_hasHeadset, g_buddyClient.m_statusSameGame, 0);
         }
@@ -166,6 +169,9 @@ bool CB3OnlineStage::Prepare()
 }
 
 // FUNCTION: 0x0001ac30
+// One step of the race. There is no replay: at the end it goes back to the menus. While the player crashes the game asks for 30
+// pictures a second (g_halfRateRequest), but not in Team Crush and Double Impact. The cameras (g_app.showA: the picture is not held)
+// come last.
 void CB3OnlineStage::Update()
 {
     if (g_app.running) {
@@ -221,6 +227,8 @@ void CB3OnlineStage::Render()
 }
 
 // FUNCTION: 0x0001adf0 ?Release@CB3OnlineStage@@UAEXXZ
+// The race is left: stops the messages that match the clocks (the host has a pair for each player, the others one), marks all players
+// as not racing and tells the friends that the player is back online.
 void CB3OnlineStage::Release()
 {
     reset = true;
@@ -259,4 +267,5 @@ void CB3OnlineStage::Destruct()
 }
 
 // FUNCTION: 0x0001af30 ?GetNumLaps@CB3OnlineStage@@UAEHXZ
+// The laps, or in the crash modes the rounds, that were agreed in the lobby.
 int CB3OnlineStage::GetNumLaps() { return m_lapCount; }

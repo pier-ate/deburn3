@@ -71,6 +71,7 @@ void CXInputPad::Init()
 }
 
 // FUNCTION: 0x001b50c0
+// 0 to 1. Does nothing while the last command to the motors is still on its way.
 void CXInputPad::SetLargeMotor(float speed)
 {
     if (m_connected && m_feedback.Header.dwStatus != ERROR_IO_PENDING) {
@@ -91,8 +92,9 @@ void CXInputPad::SetSmallMotor(float speed)
 }
 
 // FUNCTION: 0x001b5180
-// Reads the port's last XInput state into the value slots and updates the pressed flags. The numbers without a name are the halves of
-// the sticks' axes as buttons: 4 to 7 left stick up, down, left, right, 8 to 11 the right stick.
+// Reads the port's last XInput state into the value slots and updates the pressed flags: a button is down above 0.2. The right trigger,
+// slot 23, gets no flag; only its value is used. The numbers without a name are the halves of the sticks' axes as buttons: 4 to 7
+// left stick up, down, left, right, 8 to 11 the right stick.
 void CXInputPad::Update()
 {
     if (m_ports) {
@@ -200,8 +202,7 @@ void CXInputPad::Update()
 }
 
 // FUNCTION: 0x001b5650
-// Stops both motors if `reset`. CInput::SetRumbleEnabled passes its new setting, so it stops them when the rumble is switched on
-// and not when it is switched off: probably a mistake of the game.
+// Stops both motors if `reset`. Only for a pause, through CInput::SetRumbleEnabled.
 void CXInputPad::ResetRumble(bool reset)
 {
     if (m_connected) {
@@ -214,6 +215,7 @@ void CXInputPad::ResetRumble(bool reset)
 }
 
 // FUNCTION: 0x001b56a0
+// The port that this object reads from now on; `ports` is CInput's table of the four. CInput::Poll calls it for a new controller.
 bool CXInputPad::Attach(SPadPort *ports, int port)
 {
     bool valid = ports != NULL;
@@ -272,6 +274,8 @@ void CXInputPad::ClearFeedback()
 }
 
 // FUNCTION: 0x001b57a0
+// The other way round than its name says: true, at the beginning of a pause, stops the motors of all pads; false, at its end, does
+// nothing but take the note back (CB3Game::UpdatePreSimulation). `rumbleEnabled` is that note.
 void CInput::SetRumbleEnabled(bool on)
 {
     if (on != rumbleEnabled) {
@@ -284,7 +288,8 @@ void CInput::SetRumbleEnabled(bool on)
 }
 
 // FUNCTION: 0x001b57e0
-// Opens and closes devices as they are inserted and removed, then reads every open one.
+// The first half of CInput::Poll: opens and closes the ports as controllers are inserted and removed, and reads every open one. The
+// pads take their values from here in Update.
 void CInput::PollDevices()
 {
     DWORD inserted, removed;

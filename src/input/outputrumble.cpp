@@ -27,7 +27,8 @@
 #include <xtl.h>
 
 // FUNCTION: 0x00021b40
-// Sends each active player's motor levels to their pad.
+// Called once per step of the game by CInput::Update: runs the motors of each player who has a pad for a step, and sends their speeds to
+// the pad when one has changed (SendRumble and UpdateRumble, game/input.h). Not in a pause (rumbleOff).
 void CInput::OutputRumble()
 {
     if (rumbleOff)

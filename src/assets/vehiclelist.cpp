@@ -161,7 +161,8 @@ void CIdList::GetTrackPath(char *out, CgsID id)
 }
 
 // FUNCTION: 0x001575a0
-// IDs that are not in the list count as enabled.
+// The flag of an entry: a vehicle that can be offered, but a track that has no laps (CIdList::enabled). True for IDs that are not in
+// the list.
 bool CIdList::IsEnabled(CgsID id)
 {
     for (int i = 0; i < count; i++) {

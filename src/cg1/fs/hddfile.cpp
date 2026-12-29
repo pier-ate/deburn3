@@ -26,6 +26,7 @@ int CHddFile::Poll()
 }
 
 // FUNCTION: 0x001b3ef0
+// For reading a file on the disc, otherwise a new, empty one on the hard disk. 0, or 2 if it cannot be opened.
 int CHddFile::Open(int owner, const char *path, unsigned int flags)
 {
     char fullPath[MAX_PATH];
@@ -84,6 +85,7 @@ int CHddFile::Write(const void *buffer, DWORD size)
 }
 
 // FUNCTION: 0x001b40e0
+// The new place in the file. A step of 0 from the current place only asks for it.
 // The high-dword test reads the parameter's memory (not the `high` copy): that is what keeps
 // offset.hi in ECX and origin in EAX.
 __int64 CHddFile::Seek(__int64 offset, int origin)
@@ -110,6 +112,7 @@ __int64 CHddFile::Seek(__int64 offset, int origin)
 }
 
 // FUNCTION: 0x001b4160
+// Nothing goes on in the background here, so there is nothing to wait for.
 int CHddFile::Update(int)
 {
     return m_state;

@@ -1,7 +1,8 @@
-// DVD streaming file device, src/cg1/fs/filedevice.cpp, and the RenderWare file-system hooks that route RW's file I/O through the
-// game's devices. The DVD device (vtable 0x3AAD78, static instance 0x3F9040) owns five 0x160-byte
-// files (vtable 0x3AAD58, 0x3F9070) and an I/O thread (0x1B3CA0) that services asynchronous
-// requests ("s" in the RW access mode); the hard-disk device is cg1/hddfile.h.
+// DVD streaming file device, src/cg1/fs/dvddevice.cpp (the drive) and filedevice.cpp (its files), and the RenderWare file-system
+// hooks that route RW's file I/O through the game's devices. The DVD device (vtable 0x3AAD78, static instance 0x3F9040, g_fileDevice)
+// owns five 0x160-byte files (vtable 0x3AAD58, 0x3F9070) and an I/O thread (0x1B3CA0) that services asynchronous
+// requests (FILEOPEN_ASYNC, "s" in the RW access mode); the other device and the base classes are in cg1/hddfile.h.
+// A read goes past the system's buffers, so its place, size and address must be whole sectors.
 #ifndef CG1_FILEDEVICE_H
 #define CG1_FILEDEVICE_H
 
@@ -21,7 +22,7 @@ enum EDvdRequest
     DVDREQ_SONG_OPEN = 5,       // open it
 };
 
-enum { DVD_READ_CHUNK = 0x20000 };
+enum { DVD_READ_CHUNK = 0x20000 };      // bytes that the thread reads for one file before it looks at the next
 
 class CDvdFile : public CFile       // a file on the disc, vtable 0x3AAD58, 0x160 bytes
 {
@@ -56,9 +57,9 @@ public:
         };
     };
     MATCH_VOLATILE int m_request;           // must stay MATCH_VOLATILE; +0x140 EDvdRequest (shared with the I/O thread)
-    bool            m_cancel;               // +0x144
+    bool            m_cancel;               // +0x144 the thread shall drop the request
     CDvdDevice     *m_device;               // +0x148
-    DWORD           m_soundtrack;           // +0x14C
+    DWORD           m_soundtrack;           // +0x14C one of the player's own on the hard disk (CDvdDevice::OpenSong)
     UINT            m_songIndex;            // +0x150
     DWORD           m_songId;               // +0x154
     DWORD           m_songLength;           // +0x158
