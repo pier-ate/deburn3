@@ -102,6 +102,8 @@ typedef struct RwXbRenderStateCache {
     RwBlendFunction srcBlend;                   /* +0x40 */
     RwBlendFunction destBlend;
 } RwXbRenderStateCache;                         /* 0x48 */
+/* the only texture stage whose raster, filter and addressing the cache holds; the others are set without a look at what they were */
+#define CACHEDSTAGE 0
 
 // GLOBAL: 0x0041AA70
 static RwXbRenderStateCache cache = {0};
@@ -270,7 +272,7 @@ static RwBool setTextureAddress(RwTextureAddressMode address, RwUInt32 stage)
 {
     RwXbQueueStageStateMacro(stage, D3DTSS_ADDRESSU, addressConv[address]);
     RwXbQueueStageStateMacro(stage, D3DTSS_ADDRESSV, addressConv[address]);
-    if (stage == 0) {
+    if (stage == CACHEDSTAGE) {
         cache.textureAddressU = address;
         cache.textureAddressV = address;
     }
@@ -283,7 +285,7 @@ static RwBool setTextureFilter(RwTextureFilterMode filter, RwUInt32 stage)
     RwXbQueueStageStateMacro(stage, D3DTSS_MINFILTER, filterConv[filter].minMag);
     RwXbQueueStageStateMacro(stage, D3DTSS_MAGFILTER, filterConv[filter].minMag);
     RwXbQueueStageStateMacro(stage, D3DTSS_MIPFILTER, filterConv[filter].mip);
-    if (stage == 0) {
+    if (stage == CACHEDSTAGE) {
         cache.textureFilter = filter;
     }
     return TRUE;
@@ -305,7 +307,7 @@ static RwBool setTextureFilter(RwTextureFilterMode filter, RwUInt32 stage)
 // FUNCTION: 0x001D9BC0
 static void setTextureRaster(RwRaster *raster, RwUInt32 stage)
 {
-    if (stage == 0) {
+    if (stage == CACHEDSTAGE) {
         if (raster != cache.textureRaster) {
             if (raster) {
                 RwXbRasterExt *ext = RWXBRASTEREXT(raster);
@@ -360,7 +362,7 @@ void RwXbSetTexture(RwTexture *texture, RwUInt32 stage)
             filter = (RwTextureFilterMode)(texture->filterAddressing & 0xFF);
         }
 
-        if (stage == 0) {
+        if (stage == CACHEDSTAGE) {
             if (addressU != cache.textureAddressU) {
                 RwXbQueueStageStateMacro(0, D3DTSS_ADDRESSU, addressConv[addressU]);
                 cache.textureAddressU = addressU;
@@ -389,7 +391,7 @@ void RwXbSetTexture(RwTexture *texture, RwUInt32 stage)
             RwXbQueueStageStateMacro(stage, D3DTSS_MAXANISOTROPY, maxAnisotropy);
             setTextureRaster(texture->raster, stage);
         }
-    } else if (stage == 0) {
+    } else if (stage == CACHEDSTAGE) {
         if (cache.textureRaster) {
             g_rwXbStageTexture[0] = NULL;
             TEXTUREALPHAOFF();
