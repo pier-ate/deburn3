@@ -21,7 +21,8 @@ typedef struct LobbyApiEventT
                                 //       4 news from the server ('move', 'user', 'game', 'play', ..), 5 each LobbyApiUpdate while
                                 //       the state is not 'offl'
     int iCmd;                   // +0x08 4cc ('ping', 'conn', 'disc', 'move', ...) or the list slot (kind 2)
-    int iArg;                   // +0x0C a reply: 0 or the 4cc of the error; 'disc': the reason; chat: its flags; -1 = ping timeout
+    int iArg;                   // +0x0C a reply: 0 or the 4cc of the error ('news' number n: 'new0' + n); 'disc': the reason; chat: its
+                                //       flags; -1 = ping timeout
     void *pData;                // +0x10 tag record / LobbyListT * / room name
 } LobbyApiEventT;
 

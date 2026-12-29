@@ -264,8 +264,8 @@
     "evidence": "Read whole, and followed the voices of a channel through CreateChannelVoice, g_soundEngineTable2, CEngineDsp::Init and RenderWare Audio's outputMixBins. Corrected: the mix bins 0x11 and 0x12 are the inputs of the two engine filters, not of the reverb, so the extra output of a channel is no loudspeaker; SListenerObj +0x64 is no gain. Names changed since (rn4): g_soundEngineTable2 -> g_soundFilterOutputs, nothing else."
   },
   "include/cg1/audiostream.h": {
-    "sha256": "f16ca86c237994b4749ad6afe0df9d37b449ecb78b6cd836a9d8480dd08b547f",
-    "evidence": "Second reader after sc6. Compared the numbers of the states and the ring's fields with audiostream.cpp, read whole; STREAMF_STOPPED is never set there and Play's offset has no effect, as the header says. Nothing changed."
+    "sha256": "f4b5322b5f619101a03f722c0aa9eabc9d86a9271f9b71484eb39bd9ed7fa0d7",
+    "evidence": "States, flags and members compared with every use in audiostream.cpp and with the users musicplayer.cpp, feloadtask.cpp and caraward.cpp (sc6, which corrected STREAMF_RESUME and STREAMF_STOPPED). Second reader after sc6 (ta3): the numbers of the states and the ring's fields compared with audiostream.cpp. Second reader (tb5): followed all seven calls of Allocate. Corrected: the streams are not the music player's alone, films of the menus (feloadtask.cpp) and the car award (caraward.cpp) take them too; Resume leaves STREAMF_RESUME set only for a stopped song."
   },
   "include/cg1/buddyclient.h": {
     "sha256": "548ff864c11c05dd39d591e379be3dd0248cddb04994786fa2d85b6c6eb4e373",
@@ -324,8 +324,8 @@
     "evidence": "Second reader after rvw. Followed a request and its reply through CNetClockSync::Update and the message pairs (netclock.cpp, netpeers.cpp); 0xFFFF as 'no request yet' agrees with both. Nothing changed."
   },
   "include/cg1/netconn.h": {
-    "sha256": "d5144e77a6db44794cc666583cf61a224c4dd3b2f17af5278db70b7ae80de4b1",
-    "evidence": "Second reader after sb6 and sc6. Followed the status words from CXNetLink::UpInterface (xnetlink.cpp) and lobbyclient.cpp, which ask for them. Nothing changed."
+    "sha256": "4f355abd320473b74619416585294d1aafad735c67b47557ab10b95460a4d0f4",
+    "evidence": "Every declaration compared with its function in src/eaonline (netconnxbox.cpp, xluserxbox.cpp) and with the calls in xnetlink.cpp and signin.cpp (sc6, which renamed the parameter of XlUserCreate). Second reader after sb6 and sc6 (ta3): followed the status words from CXNetLink::UpInterface and lobbyclient.cpp. Second reader (tb5): compared the XlUser functions with xluserxbox.cpp and the callers again. Corrected: XlUserGetAcceptedInvite gives 0 for none and else an error, not only 1."
   },
   "include/cg1/netpeers.h": {
     "sha256": "9234336494fe9c13e94860cfa5caee6dcfb7d38d87e0946bf257bd82921327da",
@@ -640,8 +640,8 @@
     "evidence": "Every member compared with its writers in hashtable.cpp; the first line says that the ping cache is in the file too. Second reader (rwb): members read against hashtable.cpp once more; nothing to correct."
   },
   "include/eaonline/lobbyapi.h": {
-    "sha256": "25689268ec63e746e956a92f9d824fd479138de14c3c5cff33692dbd66a30230",
-    "evidence": "Compared the states, the kinds of events, the time limits, the ping members, the ids and the list slots of the snapshots with where lobbyapi.cpp sets and reads them. Nothing corrected. Names changed since (rn4): iPort2 -> iRedirPort, iRoom -> iRank, names of moved files, nothing else."
+    "sha256": "b3ed24f441e203e4eec57afdd34c2ea00abe91bda673fb78471a69d040bde98b",
+    "evidence": "Compared the states, the kinds of events, the time limits, the ping members, the ids and the list slots of the snapshots with where lobbyapi.cpp sets and reads them. Nothing corrected. Names changed since (rn4): iPort2 -> iRedirPort, iRoom -> iRank, names of moved files, nothing else. Second reader (tb5): read whole beside lobbyapi.cpp; one comment corrected, that of LobbyApiEventT::iArg: the answer to 'news' number n carries 'new0' + n, which is no error (LobbyApiConfigCb, LobbyNewCallback)."
   },
   "include/eaonline/lobbygame.h": {
     "sha256": "b1bd049c396e6fc272b11a4136b54e933052fa8362aa545020ba8c97b0fc15ca",
@@ -662,6 +662,14 @@
   "include/eaonline/netconnxbox.h": {
     "sha256": "876580b73f810f46d2270305d683f7e268d1701dbae2e0317904a796321c780f",
     "evidence": "Return values and argument meanings compared with netconnxbox.cpp and netconnidle.cpp. Second reader (rwb): compared with netconnxbox.cpp, read whole, and with the XDK's connect states 0 to 3; nothing to correct."
+  },
+  "include/eaonline/netthread.h": {
+    "sha256": "b8aac83ac9ebe9eac3e5299f60caffadaf1e34c71001add1b800b06d28966793",
+    "evidence": "Declarations and comments compared with netthread.cpp and the users, the sockets in eaonline/buddyclient.cpp. Second reader (tb5): searched all users: only buddyclient.cpp has any, ProtoAries has none (the first reader named it). Compared the offsets of EaLockT with the gaps between the globals (0x28 bytes). Corrected 'Nothing spins': EaLock waits in the critical section and then tries the flag again, in a loop."
+  },
+  "include/eaonline/netutil.h": {
+    "sha256": "b5e1bd7f49361b8c14f81f88a17354d924b122a818d9be812ee23a90d07bac3a",
+    "evidence": "Compared with netutil.cpp and the callers in the lobby session (digest) and the game's buddy client (time zone). Second reader (tb5): compared with both callers again and with LobbyApiOpenList and LobbyApiCloseList for the list's user pointer. Added what the digest is for: the server's CPAT names the memory ranges, CDEV takes the digest back (lobbysession.cpp 290-295)."
   },
   "include/eaonline/onlinemessage.h": {
     "sha256": "86d286b5f030c11766743571c3cf05c66d01c0f08ec4dcdf79438bcd512d52a1",
@@ -2172,8 +2180,8 @@
     "evidence": "Read whole, after sa5, sb6, sc6 and rv14. Followed a sound from the loading of its bank to channel, voice, fade round a pause and end, and OpenEngine and UpdateEngine from vehicleaudiomgr.cpp and soundmgr.h. Gave RenderWare's calls their own names in the comments, said what OpenEngine's and InitPoolVoice's parts are and that a 'slot handle' is an address. The flagged cases are steps and offsets explained beside them."
   },
   "src/cg1/audio/audiostream.cpp": {
-    "sha256": "c898a293efde614a5a1f24ee3a3cb609903dced49a0b830ac9ec2ed6e2697451",
-    "evidence": "Second reader after sc6. Followed a stream from opening through FillRing and the ring's three positions to its end and the pause, against audiostream.h. All comments agree; nothing changed."
+    "sha256": "dd384dcde4214fda202c2dfa1504eb91569b9c5b9652268d302c354c3534cfa2",
+    "evidence": "A song followed from Play through LoadBank, FillRing, Update and Resume, with its callers in musicplayer.cpp; Stop and StreamReadData compared with the disassembly (sc6). Second reader after sc6 (ta3): followed a stream from opening to its end and the pause. Second reader (tb5): compared Resume (0x1CE9F0) and the jump table of Play (0x1CE908) with the disassembly. Corrected: Resume always ends in STREAM_PLAYING, and a second one during a flush takes the request back; Play does not go on from STREAM_READ_TABLE; where the second stream's scratch area lies; when StreamReadData gives 0."
   },
   "src/cg1/audio/memstream.cpp": {
     "sha256": "f579384f780e754bca856c358238ae8395f72e7d5bf948766842814a0849ec87",
@@ -2535,6 +2543,10 @@
     "sha256": "8ccbc4daaddfa3170a938fe48b89769640211ed7ab2fb504199b437d33927e4f",
     "evidence": "The table followed from LobbyApi, the ping cache into protoping.cpp. Corrected against the code at 0x222450: an address nobody has asked for since its last ping is pinged again, not dropped. Added when PingAddress ignores the callback and that Insert does not look for duplicates. Second reader (rwb): the ping cache's times confirmed in the machine code at 0x222450, the hash compared with RankHashStr in rankquery.cpp."
   },
+  "src/eaonline/lobbyapi.cpp": {
+    "sha256": "f201e727beec1716cb28a604d594ba434ff6210f9e3244ee3c018ae825ed9c73",
+    "evidence": "Whole file read against lobbyapi.h: time limits, the record kinds with '+' and the list each goes to, the two cancel functions. The remaining raw offsets into records are explained beside them. Second reader (tb5): followed a failed ping through protoping.cpp and PingManagerUpdate (no callback, as the comment says), the connection packets through protoaries.cpp, all lists and handlers to lobbyclient.cpp, rankquery.cpp and lobbysession.cpp; the table of refusal codes has no reference in the program. Corrected: iType is not only 0 or an error ('new0' + n, LobbyNewCallback); the version goes to the redirector's '@dir' only, not to the first messages; nothing measures the ping of a room. Added: which lists the game opens, '+ses', '+mgm', the row of '+usm', offset 0x198."
+  },
   "src/eaonline/lobbylist.cpp": {
     "sha256": "7eac7cb9a016a20d413513e10ed194cb358a00bba654b87e4134483d4bebfe33",
     "evidence": "Whole file read; growth, filter, sort and the results 2, 1 and 0 of LobbyListUpdate followed to the callers that test them."
@@ -2558,6 +2570,14 @@
   "src/eaonline/netconnxbox.cpp": {
     "sha256": "20a86ea7a3eb1c4454ca941ab670d9111afdc56d85754441a63fdd0ab4a5d357",
     "evidence": "Compared the results with the names in the XDK's xonline.h, the offsets with XNADDR, XONLINE_USER and XNQOS, and 0x2153B0 with the machine code (the speeds are set to iRttMed - 1). Said at each use what aUnk07A7[0] and [1] mean. The flagged numbers are the steps that the comment of NetConnIdleProcDirty lists."
+  },
+  "src/eaonline/netthread.cpp": {
+    "sha256": "98de5a9884d7ad4f14440799342e9027c32055b55c24a290ae3ca4bb630827ff",
+    "evidence": "Whole file read; followed an idle callback from EaCallbackAdd (SocketCreate) to its call and removal, and the locks round it. The missing test for room is already in the list of original bugs. Second reader (tb5): compared the kernel ordinals with the import table (277, 294, 291), every reference to the thread's two flags (0x41CFC4, 0x3C5E24) with the functions, and SocketCreate, SocketClose and SocketDestroy with the order of remove, sync and stop. Added what EaCallbackAdd, EaNetStart (why the handle is 1 first) and EaNetStop do."
+  },
+  "src/eaonline/netutil.cpp": {
+    "sha256": "3267993e2f1902044062658bf9db9cba0ff88e2554e18034fab1090eb6bb067c",
+    "evidence": "Whole file read; the date arithmetic and the MD5 followed to their callers in lobbysession.cpp and cg1/online/buddyclient.cpp. The month problem of the time zone is already in the list of original bugs. Second reader (tb5): compared NetMd5Digest with the disassembly (0x21C440), CryptMd5Update's negative length and TagFieldGetDate, which adds the offset. Corrected: the time zone's caller is the buddy client, not lobbyclient.cpp; a leftover 'not the time' now says local minus UTC and when it is wrong; the purpose of the digest is said."
   },
   "src/eaonline/packetsecurity.cpp": {
     "sha256": "5aada5efbc1b708ca32f317abd53f736e3c72990f8ff04aee0c35e4e4b4bf9f2",
@@ -4682,6 +4702,10 @@
   "src/track/roaddebug.cpp": {
     "sha256": "3124640be061948ed52a3ace894bb1e5353cc939a6134c35c6017193864604ff",
     "evidence": "The comments called it a ribbon along the road; compared with ai/airoad.h and with m_nextSectionSlice (world/trafficmodels.cpp) it is a wall across the road, lane by lane, where the next traffic section starts. Header, comments and five locals corrected (left/right for previous/next); its caller is CAppState::DrawDebug. Second reader (rvu): the writer of m_nextSectionSlice, the caller and the colours of blocked and open lanes compared; the comments hold. Second reader (sa1): checked the changes: its own copy of the road node is replaced by CRoadNode of ai/airoad.h, whose m_slice is the same member."
+  },
+  "src/track/roaddebugconst.cpp": {
+    "sha256": "0e344f303909a7013c23e9c804bbd1b7700c11b4b5963b710cebaa992838dd8c",
+    "evidence": "A file of constants only; what its head says about its place beside roaddebug.cpp and the order of the values holds. Second reader (tb5): read the values at 0x387C04 to 0x387C88 and searched the whole program for their addresses: 0x387C04 has twelve references, 0x387C84 and 0x387C88 none, as the comments say; the start-up functions stand from 0x263360 on; the headers are those of row 86 of header_profiles.csv."
   },
   "src/track/texdict.cpp": {
     "sha256": "e080a15cf7c3111fc3f6c6ca330bb23df9b6fb5e88d503caedd3d521cf9fa41e",

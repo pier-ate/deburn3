@@ -189,7 +189,8 @@ static void LobbyApiListPoll(LobbyApiT *pApi)
 
 // FUNCTION: 0x00215CD0 _LobbyApiUpdatePing
 // the pings: moves the ping cache on, answers 'ping' requests that have timed out (PING 0), then asks the cache for the ping
-// of one user of our room, the next one each time, and writes it as text into his record (+0x18, aPing)
+// of one user of our room (LobbyApiUserT), the next one each time, by his address (+0x198, aMAddr), and writes it as text into
+// his record (+0x18, aPing)
 static void LobbyApiUpdatePing(LobbyApiT *pApi)
 {
     LobbyApiReqT Req;
@@ -425,7 +426,8 @@ int LobbyApiDelHandler(LobbyApiT *pApi, int iHandler)
 }
 
 // makes list iSlot (LobbyApiT::aList); what the server sends for it is kept only from here on. iCallback hears of changes and
-// gets iCallbackArg as its last argument
+// gets iCallbackArg as its last argument. The game opens 0, 1, 4 and 5 (cg1/online/lobbyclient.cpp), its rankings 6 to 9
+// (rankquery.cpp)
 // FUNCTION: 0x00216330 _LobbyApiOpenList
 LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iCallback, int iCallbackArg)
 {
@@ -738,7 +740,8 @@ static int LobbyApiCancelOnce(LobbyApiT *pApi, int iId)
     return 1;
 }
 
-// pVers is sent along with the first messages and when signing in: a version text (becomes VERS=..) or a whole record
+// pVers is sent to the redirector ('@dir') and when signing in ('auth', 'acct', 'pass'): a version text (becomes VERS=..) or a
+// whole record
 // FUNCTION: 0x00216E10 _LobbyApiCreate
 LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
 {
@@ -982,7 +985,8 @@ void LobbyApiUpdate(LobbyApiT *pApi)
         return;
     }
     LobbyApiUpdatePing(pApi);
-    // each packet: iKind = what it is, iType = 0 or the 4cc of an error. (-1, -1) = connected, (-1, 0xFEFEFEFE) = connection lost
+    // each packet: iKind = what it is, iType = 0 or the 4cc of an error ('new0' + n in the answer to 'news' number n).
+    // (-1, -1) = connected, (-1, 0xFEFEFEFE) = connection lost
     while ((iLen = ProtoAriesPeek(pApi->pProto, (unsigned int *)&iKind, (unsigned int *)&iType, &pData)) >= 0)
     {
         pApi->iDeadline = pApi->iIdleTimeout + iTime;
@@ -1152,6 +1156,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+ses')
             {
+                // a game starts: its record, which the game keeps (LobbyPlayCallback)
                 Event.iId = 0;
                 Event.iKind = 4;
                 Event.iCmd = 'play';
@@ -1161,6 +1166,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+mgm')
             {
+                // probably the game we are in ('sele' asks for it with MYGAME); Burnout does not listen to 'game'
                 Event.iId = 0;
                 Event.iKind = 4;
                 Event.iCmd = 'game';
@@ -1211,7 +1217,8 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+rom' && pApi->aList[0].pTable != 0)
             {
-                // a room of the room list: added / updated (keeps a measured ping), or removed (no N)
+                // a room of the room list: added / updated, or removed (no N). A ping that begins with a digit, a measured one, is
+                // kept, but nothing measures the pings of rooms: those of the server read "~%dms" or "---"
                 int iIdent = TagFieldGetNumber(TagFieldFind(pData, "I"), -1);
 
                 if (iIdent >= 0)
@@ -1447,7 +1454,8 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+usm')
             {
-                // a member of user set S (0..3), a row of list slot 11 + S; no N = removed
+                // a member of user set S (0..3), a row of list slot 11 + S; no N = removed. The row: his number, his name (16
+                // bytes), F and G as in LobbyApiUserT
                 int iSlot = TagFieldGetNumber(TagFieldFind(pData, "S"), -1);
 
                 if (iSlot >= 0 && iSlot < 4 && pApi->aList[11 + iSlot].pTable != 0)

@@ -1,4 +1,4 @@
-// Streamed audio (music): WMA files read from the DVD device into a 256 KB ring, decoded by the
+// Streamed audio (songs, the DJ, the sound of films): WMA files read from the DVD device into a 256 KB ring, decoded by the
 // XDK's in-memory WMA decoder and played on a DirectSound stream. Code: src/cg1/audio/audiostream.cpp.
 // A pool of two CAudioStream objects lives in the audio engine (callers 0x1CA411...).
 #ifndef CG1_AUDIOSTREAM_H
@@ -41,7 +41,7 @@ enum EStreamState
 enum
 {
     STREAMF_FLUSHED  = 0x01,    // the packets of the DirectSound stream have been thrown away, and it may not have finished with them
-    STREAMF_RESUME    = 0x02,    // play on when that flush is over (Resume sets it, Update does it)
+    STREAMF_RESUME    = 0x02,    // play on when that flush is over (Resume sets it for a stopped song, Update does it)
     STREAMF_STOPPED  = 0x08,    // stop as soon as the song is ready to play; never set, as Stop looks for a loading song too late
     STREAMF_HELD     = 0x10,    // paused by the music player: SetPaused does nothing until Resume
 };
@@ -86,7 +86,7 @@ extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
 #define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC
 
 // A song played straight from the disc: the file is read into a ring and decoded into packets, which the sound chip plays. One
-// song at a time; it stays allocated while the music player uses it.
+// song at a time; it stays allocated while its user needs it: the music player (song, DJ), a film of the menus or the car award.
 class CAudioStream                  // one stream, 0x26C bytes
 {
 public:
@@ -155,7 +155,7 @@ public:
 };
 typedef char CheckSize_CAudioStream[sizeof(CAudioStream) == 0x26C ? 1 : -1];
 
-// The two streams there are; the music player takes one and gives it back.
+// The two streams there are; whoever wants to play something takes one and gives it back.
 class CAudioStreamPool
 {
 public:

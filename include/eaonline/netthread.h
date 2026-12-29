@@ -8,8 +8,8 @@ extern "C" {
 
 typedef struct EaCritSecT { unsigned char aBytes[0x1C]; } EaCritSecT;   // an Xbox RTL_CRITICAL_SECTION
 
-// a recursive lock: a busy flag in front of the kernel critical section. Nothing spins: EaLock waits in the critical
-// section, EaNetPoll gives up when the flag is set
+// a recursive lock: a busy flag in front of the kernel critical section. When the flag is set, EaLock waits in the critical
+// section and then tries again, and EaNetPoll gives up
 typedef struct EaLockT
 {
     unsigned int uOwner;    // +0x00 owning thread id

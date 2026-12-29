@@ -12,7 +12,8 @@ extern "C" {
 
 long NetTimeGetSeconds(void);                                      // 0x21C540 (CRT time(0))
 unsigned int NetTimeZoneOffset(void);                                        // 0x21C550 (local time zone offset, cached)
-// 0x21C440: MD5 of pText, of the memory ranges "start:end," it names, and of pText again
+// 0x21C440: MD5 of pText, of the ranges of the game's memory "start:end," it names, and of pText again. The lobby server names them
+// at the sign-in (CPAT) and gets the digest back (CDEV), probably to find cheat devices
 void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen);
 
 #ifdef __cplusplus

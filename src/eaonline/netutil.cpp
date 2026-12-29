@@ -74,7 +74,8 @@ static __inline const char *SkipComma(const char *pText)
 
 // FUNCTION: 0x0021C440 _NetMd5Digest
 // MD5 of pText (iLen bytes, < 0 = strlen), of every memory range its "start:end," hex pairs name inside the window
-// [g_uNetMd5Lo, g_uNetMd5Hi), and of pText again; the digest goes to pOut (CryptMd5Final)
+// [g_uNetMd5Lo, g_uNetMd5Hi), and of pText again; the digest goes to pOut (CryptMd5Final). LobbySessionOnReply answers the
+// server's CPAT with it (as CDEV), probably so that the server can find cheat devices
 void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
 {
     CryptMd5T md5;
@@ -159,7 +160,8 @@ static int s_iNetTimeZone = -1;     // 0x3C5E20: local minus UTC seconds-of-mont
 #define NET_TM_SECONDS(pTm) ((((pTm)->tm_mday * 24 + (pTm)->tm_hour) * 60 + (pTm)->tm_min) * 60 + (pTm)->tm_sec)
 
 // FUNCTION: 0x0021C550 _NetTimeZoneOffset
-// not the time: the local time zone offset in seconds (cached after the first call)
+// the local time zone's offset in seconds, local minus UTC (cached after the first call). Wrong while the two dates are in
+// different months, because it compares the seconds of the month
 unsigned int NetTimeZoneOffset(void)
 {
     time_t tNow;

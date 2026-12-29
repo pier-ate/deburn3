@@ -31,7 +31,7 @@ int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB
 int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0 address of the message for a failure, and drops the error
 int          XlUserMessageIndex(XlUserRefT *ref, int value);             // 0x210C40 the number of such a message (`value`) in the table
 int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 what was chosen: the account, or its pass code
-int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one; buf: the state text of the friend who invited
+int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one, 0 = none, else an error; buf: the state text of the friend who invited
 
 const char  *TagFieldFind(const char *record, const char *tag);       // 0x2134B0
 int          TagFieldGetNumber(const char *field, int def);           // 0x213DA0

@@ -90,6 +90,7 @@ void EaUnlock(EaLockT *pLock)
     EA_RELEASE(pLock);
 }
 
+// from now on the thread calls pFn(pArg) in each poll. Nothing tests that the table has room
 // FUNCTION: 0x0021C680 _EaCallbackAdd
 void EaCallbackAdd(void (*pFn)(void *pArg), void *pArg)
 {
@@ -183,6 +184,8 @@ void EaNetThread(void)
     g_iEaThreadRun = 0;
 }
 
+// empties the table and starts the thread. The thread runs as long as g_hEaThread isn't 0, so that is set to 1 before there is a
+// handle; the handle itself is closed at once and only serves as this flag
 // FUNCTION: 0x0021C870 _EaNetStart
 void EaNetStart(int iPriority)
 {
@@ -207,6 +210,7 @@ void EaNetStart(int iPriority)
     }
 }
 
+// tells the thread to end and waits until it has
 // FUNCTION: 0x0021C900 _EaNetStop
 void EaNetStop(void)
 {

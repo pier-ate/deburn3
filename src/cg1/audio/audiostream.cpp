@@ -1,4 +1,4 @@
-// Streamed audio: WMA music from the DVD through a ring buffer onto a DirectSound stream.
+// Streamed audio: WMA music, DJ and film sound from the DVD through a ring buffer onto a DirectSound stream.
 // See include/cg1/audiostream.h.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
@@ -134,7 +134,8 @@ void CALLBACK StreamPacketDone(LPVOID context, LPVOID packetContext, DWORD statu
 
 // FUNCTION: 0x001ce290
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
-// into the scratch area after the ring); 0 if its first byte isn't buffered (whether the rest is, is not tested). Both ends
+// into the scratch area after the ring); 0 if it begins in front of the buffered part or behind its end (whether all of it is
+// buffered, is not tested). Both ends
 // of the second copy must be read into locals before the counters change.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
 {
@@ -178,7 +179,7 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
 // FUNCTION: 0x001ce3b0
 // Creates the DirectSound stream (stereo 16-bit 44.1 kHz PCM), sets its mix volumes, and carves the
 // caller's buffer into the bank header (0x800), the decoded packets and the ring at its end. m_wrap points behind that end: the
-// scratch area of the first stream is the bank header of the second one.
+// scratch area of the first stream is the bank header of the second one, that of the second lies behind the whole buffer.
 void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
 {
     CONV_STACK(fileDevice);
@@ -278,7 +279,8 @@ bool CAudioStream::LoadBank(const char *path)
 // FUNCTION: 0x001ce6a0
 // Prepares song `song` of the bank at `path`, a part of the work per call; true once the packets are full and the stream waits,
 // paused, for Resume. It probably should start `offset` bytes in, but that only sets m_playStart, which nothing reads: the song
-// starts at its beginning.
+// starts at its beginning. It does not go on from STREAM_READ_TABLE: a bank whose table is longer than the first read (0x800
+// bytes) has to be opened with LoadBank first, as the music player does with the DJ's.
 // The entry must be read through m_entry, not through a local.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
@@ -387,10 +389,10 @@ void CAudioStream::SetPaused(bool pause)
 }
 
 // FUNCTION: 0x001ce9f0
-// ApplyPause written out per arm: both arms' flushed tests share one `clear:` block (the game's
-// `and [mem]`), and a stream not in a pausable state skips straight to the final state store.
-// Lets the stream play; while a flush is under way STREAMF_RESUME asks Update to do it afterwards. The gotos must stay: the game's
-// branches meet in these places.
+// Lets the stream play and sets STREAM_PLAYING whatever its state was. While the flush of a stop is under way, STREAMF_RESUME asks
+// Update to do it afterwards; but if the state is a playing or paused one by then (a second Resume), the request is taken
+// back at once and Update pauses the stream. ApplyPause is written out in both arms; the gotos must stay: the game's branches
+// meet in these places.
 void CAudioStream::Resume()
 {
     if (m_flags & STREAMF_FLUSHED) {
