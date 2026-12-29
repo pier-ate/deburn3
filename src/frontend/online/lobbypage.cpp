@@ -632,7 +632,7 @@ void CB3OnlineLobbyPage::UpdateVoIP()
                 bool post = true;
                 switch (g_netComms.GetVoiceIcon()) {
                 case VOICEICON_NONE:
-                case 1:
+                case 1:                 // GetVoiceIcon never gives a 1 or a 3
                 case 3:
                     state = NETVOICE_NONE;
                     break;
@@ -936,8 +936,9 @@ static __forceinline void KickUnlinkedPlayer(CNetPlayer *p)
 // FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@
 // Per-frame NAT check of the lobby: sends every player our table of links, notes (m_allLinked) whether every console reaches
 // every other one, and when this console is the host and that is not so, looks for pairs of players whose link has failed
-// and kicks the later one in the list. An empty slot is the local player. Each player has two tables of eight ids and link
-// states (ENatState): m_peer.., how this console reaches the players, and m_receivedPeer.., how that player does.
+// and kicks the later one in the list (never this console: in a pair with it, the other one). An empty slot is the local
+// player. Each player has two tables of eight ids and link states (ENatState): m_peer.., how this console reaches the players,
+// and m_receivedPeer.., how that player does.
 void CB3OnlineLobbyPage::UpdateNATData()
 {
     CONV_STACK_THIS();
@@ -2221,7 +2222,7 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 void CB3OnlineLobbyPage::RebuildList()
 {
     SLobbyGameInfo info;
-    bool foundSelf = false;
+    bool foundSelf = false;             // not this console's player: the one whose menu was opened (m_playerName) is still here
     bool asked = false;
     g_netSession.m_lobby.GetGameInfo(&info);
     ScrollBack();

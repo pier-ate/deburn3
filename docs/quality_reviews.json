@@ -843,6 +843,10 @@
     "sha256": "859b2088e01d68114e1f40678624047552d961c19ae4836640cdb8ca8fd40603",
     "evidence": "Compared with screens/newprofile.cpp and the state and message names of CB3MyBurnoutProfileCreateNewPage; FeProfileMenuSetup's mode is a message, not a state. Second reader (sc1): compared the names with the two enums of that class in screenmgr.h; nothing to correct."
   },
+  "include/frontend/online/boardinput.h": {
+    "sha256": "64fa1cfc712febba9a59cd9c5bdc36b6040a50e1368e1caacc882cd071eed41b",
+    "evidence": "FIRST reader. Compared every declaration with its body. Corrected the header (the functions are in boardbase.cpp, boardinput.cpp and groupboard.cpp, not in one file), what BoardShow and BoardApply do, and FormatTextNumber (seconds left, rounded up); the types and g_feBoardBars keep their form for the link names. Second reader (tb1): read boardbase.cpp, boardinput.cpp and groupboard.cpp, compared the three button masks with HINT_ and with SetMask's two groups, the ten places of g_feBoardBars with the next address, and the users of the style template and of g_feBoardGridBytes (harness only). Nothing to correct."
+  },
   "include/frontend/online/connecting.h": {
     "sha256": "5ae454f9fd95d16296121d6227f04ad2159f0f66457558836268c3808192fee8",
     "evidence": "Second reader after sb3. Compared states, phases and members with connecting.cpp, read whole; the claims that nothing sets PHASE_LINK and that Activate starts with the manager hold."
@@ -906,6 +910,10 @@
   "include/frontend/online/onlinescreens.h": {
     "sha256": "ab93e24ca82cf1a2500cfa54f9ce32582541ec8f8c712ba2194b9c50c9054395",
     "evidence": "The states of the 'creating game' screen were compared with creatinggame.cpp; the one that said it joins with the password is corrected. The other classes were compared with their files onlinemenu.cpp, rankingsmenu.cpp and crashrankings.cpp. Second reader (sc3): read the header beside those four files; the claims hold."
+  },
+  "include/frontend/online/onlinetable.h": {
+    "sha256": "b0983ebc402a83d75c8e092e675befc9dcbaeaf8c94ed8430b30d9cfeeb26ed7",
+    "evidence": "FIRST reader. Compared the claims with all users: maxSize is (-1, -1) in each table of this record, which now says what that means, and `flexible` is true only in boardbase.cpp and for the captions in rankings.cpp. The records are the same as in fegrid.h and fedraw.h, as the comments say. Second reader (tb1): checked all writers of maxSize and flexible again (the other sizes belong to CFeGrid tables) and MeasureSpriteGrid. The comment now says what `flexible` does, not only where it is set; added that the result boards use PrepareRowBackgrounds, and corrected the header that has CFeIconData."
   },
   "include/frontend/online/playerlist.h": {
     "sha256": "b948cfbf5a7e8b513bcac97a49453a8955f79c48ddf0ef137d8e92575b9052ec",
@@ -1218,6 +1226,10 @@
   "include/net/sessionhost.h": {
     "sha256": "db2c9dddda7877ba3ecff5843952ec0ef78ee71bbcfc8f9fb3e2c07f3feb8cb2",
     "evidence": "Compared the inline test with IsGameOwner and GetHostId and followed g_onlineMenus and g_onlineStage to the places that set them (onlinestage.cpp and the online menus). The heading's description holds; nothing changed. Second reader (rvz): the functions named with addresses exist and use it (0x28310, 0x288A0, 0x2A440, 0x1ADF0, 0x8AFF0); it has more users in the lobby screens, so the list is one of examples; holds. Names changed since (rn3): netsession_min -> netsession, nothing else."
+  },
+  "include/online/lobbyerrorbox.h": {
+    "sha256": "ff5b05f8cdfea90be1b4c7f3bf518b43de6f78522436db332d3cec9fdc980006",
+    "evidence": "FIRST reader. One declaration, compared with its body in src/online/lobbyerrorbox.cpp (old box closed, ErrorTextId, box with OK) and with its only caller, uploadresults.cpp; the other ShowLobbyError functions are members of screens. Second reader (tb1): compared the same body and searched all uses of the name: FailLobbyRequest in uploadresults.cpp is the only caller of this one. Nothing to correct."
   },
   "include/physics/cardamage.h": {
     "sha256": "7ace9787cf0bd9cd27f243601ae53d53a699a3fa0b95a2e7aa8f92503c4f832f",
@@ -2767,6 +2779,10 @@
     "sha256": "b6d1064e91ec1746979149ae4feb3d2c264bd8be7ab1b6fcf551aa8dfc2cb8ad",
     "evidence": "Followed a chosen event from the map page (screens/worldmap.cpp) through the search in g_progressionData into g_eventRequest, and g_profileResets to its writer ResetProfile. Corrected what g_profileResets counts, the 'online arm' that serves the crash junctions and an arm that no page result reaches; a bare 1 became FROM_WORLD_TOUR. The flagged raw offsets are ONLY-MATCHING and explained there. Second reader (rvv): followed the callers of ResetProfile; saving from the PROFILE menu runs it too (CSaveGame::Save with resetAll, then Load), so the map also starts at the globe after a save. Both comments said only that a profile was loaded or reset; corrected. Names changed since (rn3): CFeFade -> CFrontEndShared, modec -> onlinemodeglobals, nothing else. Names changed since (rn4): CSeriesInfo -> CChallengeInfo, CSeriesStage -> CChallengeStage, nothing else."
   },
+  "src/frontend/flow/yesno.cpp": {
+    "sha256": "05f56e85070a26517898e6b92b4aa5f6299482031eda59fbaf28096c62047d09",
+    "evidence": "FIRST reader. One handler: enter shows CB3NFSConfirmPage, yes ends the program, no goes to the films. Compared with the list of states without an entry in menuflow.h; the header now says which question it is and that the game does not use the state. The raw byte 0x2E21F is written only and explained. Second reader (tb1): compared with the page itself (screens/yesno.cpp: YES gives RESULT_DONE_0, NO and back give RESULT_BACK), the text 0x8C4, CB3Game::quit, and searched src and include for the state's id and the byte: the id stands only in the table, the byte is not read. Nothing to correct."
+  },
   "src/frontend/online/accountdetails.cpp": {
     "sha256": "bfd711c153c04519ed0508b7656ac0ccfd47267ef3479e919fa530b7c9be3b23",
     "evidence": "Every state was followed through Update, the download into ReceiveWebText and the account into RegisterAccount. The comment on the table of genders ('not days') said nothing and is replaced. The read through a null pointer after a failed download, which a comment names, was confirmed at 0x901E2. Second reader (sd3): followed the download to FreeWebText and the null read at 0x901E2 in the disassembly; both as the comments say. Names changed since (rn4): SMenuHeader -> CFeListPos, SelectAccents -> PressAccents, SelectCapsLock -> PressCapsLock, SelectShift -> PressShift, SelectSymbols -> PressSymbols, krItemTextCentreX -> krValueColumnX, m_spamA -> m_contactMe, m_spamB -> m_shareInfo, spamA -> contactMe, spamB -> shareInfo, nothing else."
@@ -2803,6 +2819,10 @@
     "sha256": "c339a01fba1c6fe6ad93221d82fe1f6812540cc2af803f6b0d960a2340c5187d",
     "evidence": "Second reader after sc3. Followed the rows of the wishes into SLobbyFilter and compared each value with the test in OnlineAddGame (gamebrowser.cpp) that uses it. Names and comments agree; the prompt mask without a name is commented."
   },
+  "src/frontend/online/gameoptions.cpp": {
+    "sha256": "abf9f07e9d94fcf16af66afca63e304813357ee2a8eaa04772e5947bbd7e9fa9",
+    "evidence": "FIRST reader, whole file. Followed opening for a new and an existing game, the rows of each mode, left/right, the lists of regions, tracks, events and car classes, and what accept writes into SLobbyGameInfo. Checked that nothing writes m_oldMode and said what follows from it; the helpers that repeat COption and ShowTextPanel stay for the bytes. Second reader (tb1): read the whole file with both callers (creategame.cpp, gamelobby.cpp), CIdList::flags and tracksetup.cpp. Corrected: \"CREATE\" and \"CONFIRM\" are stored but never shown, the flag of a track means that it has no laps (was \"probably\" and \"enabled\"), what PickRandomTrackA leaves out besides, when SelectOnlineTrack opens the row of the laps wrongly, and what the unwritten m_oldMode does in each of the two functions."
+  },
   "src/frontend/online/joingame.cpp": {
     "sha256": "85da4882a192ba319b6efedd66dc2f52eb73bea85e713aa8d731f1b1ca6a120b",
     "evidence": "Second reader after sb3. Followed the two tables (received, shown), the cursor and window over the lobby's games, password, room and join. Added at the help text that it is read from the list being received while UpdateList reads the shown one; the remaining numbers are buffer sizes and table columns."
@@ -2810,6 +2830,10 @@
   "src/frontend/online/lobbylist.cpp": {
     "sha256": "bbe1d372de20c783de3e26fad236db20b63095417141c4bf8bcba8f7909743c5",
     "evidence": "Second reader after sb3. Followed the list of lobbies from the callback to the menu and the chosen room id that the flow states take over. While the page is open m_count only grows (the callback raises it, opening clears it); comments agree, nothing changed."
+  },
+  "src/frontend/online/lobbypage.cpp": {
+    "sha256": "2b6f31220ef3085b6d04a739591adf12e26c50c04edf0af3835666c214baa3fa",
+    "evidence": "FIRST reader, all 2760 lines. Followed the requests to the lobby server and their states, both menus, the table with its icons, the class limit, the NAT check with its kicks and the two-step start of the race. Corrected the comment of the icon constants (names that no longer exist), VOICESTATE_ to NETVOICE_ twice, and named the prompt bit for Y; the many bare numbers are widths, colours and buffer lengths. Second reader (tb1): read all of it against lobbypage.h, networkplayer.cpp (tables of links, AllPeersReady), voicepeers.cpp, prompts.cpp, the error texts, the mail callbacks and KickPlayer. Corrected whom the NAT check kicks in a pair with this console; explained the local foundSelf, which means the player whose menu was opened, and the voice icons 1 and 3, which GetVoiceIcon never gives."
   },
   "src/frontend/online/lobbyroom.cpp": {
     "sha256": "f4ad7f351180dd2f6aea63f64438b8af9a3ddcc8af7ddd48eebf64d1932c889a",

@@ -1,5 +1,6 @@
 // The records of the online screens' tables (lobby, join game, player list, rankings, ..). A screen fills one STable with
-// its cells and hands it to the table widget (CB3TableComponent::PrepareSplitBackground and Prepare). Each cell names
+// its cells and hands it to the table widget (CB3TableComponent::PrepareSplitBackground or Prepare; the result boards:
+// PrepareRowBackgrounds). Each cell names
 // two callbacks of the 2D library and the record they draw: a text (CFeStyledCell), an icon (SOnlineIconCtx), ..
 #ifndef FRONTEND_ONLINE_ONLINETABLE_H
 #define FRONTEND_ONLINE_ONLINETABLE_H
@@ -28,7 +29,9 @@ struct STableTrack                      // 0xC bytes: one row or one column
 {
     float gap;                          // +0x00 in front of it
     float size;                         // +0x04 its height or width
-    bool  flexible;                         // +0x08 true for the rows of the result boards and the captions of the leaderboards
+    // +0x08 it takes the size of its largest cell (MeasureSpriteGrid 0x1C4A60 writes `size`). Used for the rows of the result
+    // boards and the captions of the leaderboards; everything else has a fixed size.
+    bool  flexible;
 };
 
 struct STable                           // 0x20 bytes
@@ -45,7 +48,7 @@ struct STable                           // 0x20 bytes
 // The text cells are CFeStyledCell (frontend/fegrid.h).
 typedef char CheckSize_CFeStyledCell[sizeof(CFeStyledCell) == 0x50 ? 1 : -1];
 
-// An icon cell of DrawFeIcon / FeGetIconSize (cg1/fenode.h's CFeIconData): a colour, then the size, pivot and UV
+// An icon cell of DrawFeIcon / FeGetIconSize (CFeIconData, cg1/feicondata.h): a colour, then the size, pivot and UV
 // rectangle of the image, and its texture.
 struct SOnlineIconCtx                   // 0x40 bytes with the padding of its CVec4
 {

@@ -1,5 +1,6 @@
 // The online game's options screen: race type, region, track (or crash event), laps (or rounds) and the allowed car
-// classes. A player who makes a game sets it up here ("CREATE"), and its owner can change it from the lobby ("CONFIRM").
+// classes. A player who makes a game sets it up here, and its owner can change it from the lobby. The words chosen for the two
+// cases (m_acceptText, "CREATE" and "CONFIRM") are never shown: the prompt for A is "Continue" in both.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -110,8 +111,8 @@ static __forceinline CgsID OnlGameCrashEvent(const SLobbyGameInfo *game)
     return u.id;
 }
 
-// The tail shared by the first-open paths: the row of the laps. On a track that IsFlagged says yes to (probably: a
-// point-to-point one) it shows 1 and can't be changed.
+// The last step of opening the screen, for a new game and for an existing one: the row of the laps. On a track without laps,
+// from a start to an end (CIdList::flags), it shows 1 and can't be changed.
 static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
 {
     enum { ROW_LAPS = CB3OnlineGameOptionsPage::ROW_LAPS };
@@ -450,7 +451,7 @@ void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
         ChangeTrackOption();
 }
 
-extern const int g_raceTypeTextIds[];         // 0x00393758 (.rdata: text ids of the page-0 options)
+extern const int g_raceTypeTextIds[];         // 0x00393758 (.rdata: text ids of the modes' names, by EMode)
 
 extern CVec2 g_gameOptionsPanelPivot;               // 0x004A2F90 (0, 0) the panel pivot
 
@@ -631,7 +632,9 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
     }
     // Another mode has other rows, another region other tracks: build the menu again.
     if (m_list.pos == ROW_MODE) {
-        unsigned char oldMode = m_oldMode;      // always 0, MODE_RACE: nothing writes it, so the choice of the track stays here
+        // Always 0, MODE_RACE: nothing writes it. So the number of the chosen track stays, even for a crash mode, where it then
+        // selects a crash event.
+        unsigned char oldMode = m_oldMode;
         m_state = STATE_MENU;
         if (oldMode != MODE_RACE && oldMode != MODE_ROAD_RAGE) {
             m_region = 0;
@@ -780,6 +783,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         g_widgetMgr.m_vOptionsSelect.SetItemValue(m_list.pos, *sel);
     }
     if (m_list.pos == ROW_MODE) {
+        // Always 0 here too: every change of the mode goes back to "random".
         unsigned char oldMode = m_oldMode;
         m_state = STATE_MENU;
         if (oldMode == MODE_RACE || oldMode == MODE_ROAD_RAGE) {
@@ -848,8 +852,8 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
 }
 
 // FUNCTION: 0x0009ac40
-// Picks a random track id among the listed tracks that are in the list and open in the profile
-// (the same selection as PickRandomTrackA 0x79BF0, without the enabled/name filters).
+// Picks a random one of the game's tracks that are open in the profile. (PickRandomTrackA 0x79BF0, for two players on one
+// console, also leaves out the tracks without laps and those with an 'M' as the fourth character of the name.)
 CgsID PickRandomTrackB()
 {
     CgsID id;
@@ -1272,7 +1276,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
     }
 }
 
-// CIdList::IsFlagged (0x1575A0) inlined: an absent ID counts as enabled.
+// CIdList::IsFlagged (0x1575A0) inlined, for a track: whether it has no laps. An ID that is not in the list counts as such.
 static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
 {
     for (int i = 0; i < list->count; i++) {
@@ -1292,8 +1296,8 @@ static __forceinline int TrackTextId(CgsID id)
 // FUNCTION: 0x0009bf20 ?SelectOnlineTrack@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z
 // Selects the screen's entries for one id. In a race or a road rage it is a track: finds the track's region (m_region),
 // then rebuilds the list of listed, open tracks of that region and selects the entry holding `id`. In the other modes
-// it is a crash event. On a one-lap track the row of the laps gets the wrong state here (enabled when the mode is disabled);
-// OpenScreenPickTail puts it right.
+// it is a crash event. On a track without laps the row of the laps should always be closed, but is opened here when the game's
+// limit of players does not fit the mode; OpenScreenPickTail then closes it.
 void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id)
 {
     if (screen->m_mode != CB3OnlineGameOptionsPage::MODE_RACE && screen->m_mode != CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
