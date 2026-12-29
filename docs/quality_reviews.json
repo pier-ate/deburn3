@@ -864,8 +864,8 @@
     "evidence": "First reader rv10. Second reader (sa2): worked out the sizes and the offset of hudLayout against hudwidget.h, whose guard keeps the two apart, and looked up the 14 source files that include it."
   },
   "include/hud/hudscore.h": {
-    "sha256": "3fecbddcc46467ce387ebea561de2f4b55fb49ea0da7a921b9ba11e429d2dea7",
-    "evidence": "First reader rvu, as barwidget.h. Second reader (sa2): compared every member with Prepare, UpdateSmallMessage, ShowBarEntry and UpdateScoreObject in hudscore.cpp. Added that m_messageText to m_messagePool are one CBarEntry, what the delays, the mask's bits and the message flags mean, and the units. The flagged members are only written, as the file says."
+    "sha256": "1e42d163c827fa2bc2ba198ecfecfacfb1fd4a291193740b5ace9138f359adba",
+    "evidence": "First reader rvu, as barwidget.h. Second reader (sa2): compared every member with Prepare, UpdateSmallMessage, ShowBarEntry and UpdateScoreObject in hudscore.cpp. Added that m_messageText to m_messagePool are one CBarEntry, what the delays, the mask's bits and the message flags mean, and the units. The flagged members are only written, as the file says. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed."
   },
   "include/hud/hudwidget.h": {
     "sha256": "9f60b4dd93a572c4b1c2ce8f40f3e893be2db19c7e874ee323e0d9c458f5bdcf",
@@ -2732,8 +2732,8 @@
     "evidence": "First readers rv3 and rv10. Second reader (sa2): searched the tree for users of the widget, its texture and kBlankSize: only the online layouts of PrepareNormalComponents set it up, and nothing draws. The head says so now; what it was for is marked as probable. m_50 has no reader; layoutMode == 2 is split screen."
   },
   "src/hud/buttonprompt.cpp": {
-    "sha256": "0a799d9ded1b092811b2f463ea4c989ddae4fa42451a44a44cf1a128ab872a0b",
-    "evidence": "First readers rv3 and rv10; rn3 renamed the constants as asked. Second reader (sa2): compared Update's three conditions with the comment, m_boost and m_lastExplosionTime with their writers, and the bonus line with IsBonusEvent. Corrected: the 0.9 s after an explosion counts in crash mode only; the button's picture reaches to the edge of the texture (MakeUVRect takes a size, not a corner). Names changed since (rn4): IsBonusEvent -> IsBeginnerEvent, m_boost -> m_crashTime, names of moved files, nothing else."
+    "sha256": "c8d6649cfc83797e22719d2bcada17e339ce5368f6c6ff82b55ca8ea2eb929c2",
+    "evidence": "First readers rv3 and rv10; rn3 renamed the constants as asked. Second reader (sa2): compared Update's three conditions with the comment, m_boost and m_lastExplosionTime with their writers, and the bonus line with IsBonusEvent. Corrected: the 0.9 s after an explosion counts in crash mode only; the button's picture reaches to the edge of the texture (MakeUVRect takes a size, not a corner). Names changed since (rn4): IsBonusEvent -> IsBeginnerEvent, m_boost -> m_crashTime, names of moved files, nothing else. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed."
   },
   "src/hud/crashcombo.cpp": {
     "sha256": "67f70ed480a3d4de1152f5eb9c8f904b4972229c47a196c7b8071c92b27517c9",
@@ -4024,8 +4024,8 @@
     "evidence": "Followed the first traffic of a race and the step of each frame to CRoadNode (roadnode.cpp) and CTrafficCar (trafficcars.cpp). Outdated header lines, unused declarations and an unused helper removed; markers, links and the 'block given back' state named; noted that UpdateLoad's questions about the mode have no effect. The kinds in the numbered lines are explained beside them; m_37400 and m_37404 have no reader. All functions match. Names changed since (rn4): names of moved files, nothing else."
   },
   "src/world/vehiclefire.cpp": {
-    "sha256": "0860d5ddb72598fb441c5f6967259ebbb5a7cb15acd8b620b6ac7c2d75c121d0",
-    "evidence": "Both functions were followed from corona.cpp (DoVehicleFire 0x181780 per burning point, FxUpdatePoints 0x181900 once per explosion) to the particles' fields; both tables were compared with the XBE. Corrected: the names of the callers, what the narrower box is, and a local called `colour` that holds the velocity. The file still matches. The flagged line: `v` is explained above it. Second reader (rvt): read the caller, the table's fields and the rings that the particles go to (render/trails.h). Corrected: `v` is only the velocity along the ground, the caller sets its y to 0. Second reader (sa1): checked the changes (merged types SSparkParticle, CParticleType, CParticle); the claim that two headers clash was false (vehiclemodel.cpp includes both) and is removed. Names changed since (rn4): streaks -> particleTypes, nothing else."
+    "sha256": "6f876dd7a2ec0cf6468e5ab55fdd05ec5759a139615c447ba94e34b3b5d352b3",
+    "evidence": "Both functions were followed from corona.cpp (DoVehicleFire 0x181780 per burning point, FxUpdatePoints 0x181900 once per explosion) to the particles' fields; both tables were compared with the XBE. Corrected: the names of the callers, what the narrower box is, and a local called `colour` that holds the velocity. The file still matches. The flagged line: `v` is explained above it. Second reader (rvt): read the caller, the table's fields and the rings that the particles go to (render/trails.h). Corrected: `v` is only the velocity along the ground, the caller sets its y to 0. Second reader (sa1): checked the changes (merged types SSparkParticle, CParticleType, CParticle); the claim that two headers clash was false (vehiclemodel.cpp includes both) and is removed. Names changed since (rn4): streaks -> particleTypes, nothing else. Comment corrected after round 6 (found by ta4, checked against the code): the present name of the particle types, or that the flag is set by IsBeginnerEvent; nothing else changed."
   },
   "src/world/worldstream.cpp": {
     "sha256": "af033deba6db702f771a67c22ec4ac6d09124b29874ef5d625e80a636d7c0feb",

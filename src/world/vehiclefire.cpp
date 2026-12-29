@@ -1,5 +1,5 @@
 // The fire effects: the flames of a burning vehicle (SFxFireSys::Spawn, called while it burns) and the explosion of one
-// (SFxCarRows::StartExplosionFire). Both add particles to the types of g_effectsManager.streaks (render/trails.h).
+// (SFxCarRows::StartExplosionFire). Both add particles to the types in g_effectsManager.particleTypes (render/trails.h).
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"
@@ -14,7 +14,7 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h)
 
 // One layer of the flames of SFxFireSys::Spawn (0x40 bytes each, three of them at 0x0041A6D8, .data). Each adds particles to
-// the second ring of one of the particle types g_effectsManager.streaks (a "streak" is a type of particle: render/trails.h).
+// the second ring of one of g_effectsManager.particleTypes (a "streak" here is a type of particle: render/trails.h).
 struct SFxFireSpawnKind
 {
     int   streak;                       // +0x00 0xF smoke, 0x10 fire, 0x11 smoke

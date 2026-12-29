@@ -1,4 +1,4 @@
-// CB3HUDImpactTime: the IMPACT TIME prompt after a crash, and in a bonus event the line that says what scores.
+// CB3HUDImpactTime: the IMPACT TIME prompt after a crash, and in an event for beginners (m_bonusEvent: IsBeginnerEvent) the line that says what scores.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
