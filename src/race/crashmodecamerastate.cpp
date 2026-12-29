@@ -74,7 +74,7 @@ static inline void FlowPartArm(CB3CrashCameraDirector *part)
     part->m_numShots = 0;
     part->m_shotState = 0;
     part->m_insideVehicle = false;
-    part->m_replay = false;
+    part->m_tallyView = false;
     part->m_elapsed = 0.0f;
     part->m_timeLeft = 0.0f;
     part->m_active = true;
@@ -139,6 +139,6 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
 #include "game/b3game.h"
 #include "game/input.h"
 #include "camera/cameratuning.h"
-#include "camera/players.h"
+#include "camera/flyaroundcamera.h"
 #include "cg1/viewcamera.h"
 extern bool g_afterClipLoaded;

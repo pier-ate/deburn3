@@ -16,7 +16,7 @@ python tools/permuter.py <tu> <va> [--time 600] [--iters N] [--jobs N] [--seed S
 python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [--jobs N] [--apply]
 python tools/permuter.py --list-mutations
 python tools/permuter.py world/trafficmodels 0x1A5880 --weights ternary_if=20,commute=0
-python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-adapt --no-precheck
+python tools/permuter.py track/championshipchallenge 0x2d530 --out build/permuter_dev --no-adapt --no-precheck
 python tools/permuter.py ai/aiavoidance 0x16F000 --gen own          # our mutators only (default --gen mix, see perm2)
 python tools/permuter.py --near 0.06 --turn 60 --max-turns 4    # near misses, closest first, 60 s turns (perm2)
 python tools/test_permuter_dp.py                                # perm2 helper tests
@@ -143,7 +143,7 @@ variant). The 0x160080 own/mix rows were re-run after the `.nogl` fix. Before it
 | 0x18EF10 | vehicle/cartags | 6 | 6 | 6 | 6 | 43 / 8 |
 | 0x160080 | camera/cameratuning | 4 | 4 | 4 | 4 | 48 / 12 |
 | 0x1A6A30 | world/trafficmodels | 7 | 7 | 7 | 7 | 42 / 4 |
-| 0x10CD10 | vehicle/crashprops | 8 | 8 | 8 | 8 | 39 / 4 |
+| 0x10CD10 | vehicle/crashdirector | 8 | 8 | 8 | 8 | 39 / 4 |
 | 0x148520 | audio/trafficaudio | 6 | 6 | 6 | 6 | 37 / 5 |
 
 - dp variants fail to build at 10-20%, against our mutators' 0-12%.
@@ -769,7 +769,7 @@ statistics added. Both ran while a 24-worker batch was using the same machine, s
 | VA | TU | Before: failed / built | Best | After: failed / built | Best |
 |---|---|---|---|---|---|
 | 0x1B2DF0 | `cg1/string/wstring` | 230 / 554 (41.5%) | 8 → 8 | 0 / 175 (0%) | 8 → 8 |
-| 0x2D530 | `track/gamedata` | 122 / 259 (47.1%) | 4 → 4 | 0 / 182 (0%) | 4 → 4 |
+| 0x2D530 | `track/championshipchallenge` | 122 / 259 (47.1%) | 4 → 4 | 0 / 182 (0%) | 4 → 4 |
 | 0x18E860 | `vehicle/raceposition` | 60 / 214 (28.0%) | 6 → 6 | 0 / 321 (0%) | 6 → 6 |
 | **total** | | **412 / 1027 (40.1%)** | | **0 / 678 (0%)** | |
 | 0x1BC310 | `cg1/online/lobbyclient` | 70 / 357 (19.6%) | 26 → 26 | 16 / 435 (3.7%) ¹ | 26 → 23 |

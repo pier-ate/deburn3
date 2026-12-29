@@ -968,7 +968,7 @@ junction, crash, Crashbreaker, aftermath camera), out_mp1 (both views with cloud
 Time crash cameras with letterbox bars and tumbling cars: out_crash2, out_boost.
 
 **Checked and correct:**
-- Blob shadows (CScoreShadowCaster::DrawShadow -> ShadowDrawSegments, vs 0x1F / ps 0x20: colour t0.rgb, alpha
+- Blob shadows (CCarShadowCaster::DrawShadow -> ShadowDrawSegments, vs 0x1F / ps 0x20: colour t0.rgb, alpha
   t0.a * c0.a with c0.a = 0.7 * strength, texture "blobbyshadow" black with an alpha blob): they draw and pass the
   depth test; only the part outside the car's outline shows (skipping the car's vs 0xD shows the whole blob,
   out_glow3). The draw log now prints a combiner draw's c0, alpha test and depth function.
@@ -1340,7 +1340,7 @@ hdd_win2 (two golds, the 10,000-points car, a bronze Road Rage after elim1).
 each): CRacer::Retire 0x18E050 (src/vehicle/vehiclemodel.cpp) copies the racer's progress there and, for a finish,
 stores the finish counter (g_raceState + 8 = 0x73A18C). Func_61FC0 0x61FC0 (src/frontend/loadscreen.cpp) then lays
 the results out from it (Func_61420: place 1/2/3 -> gold/silver/bronze heading and `m_C4`, which
-SelectEventOrVehicle 0x1DFC0 turns into the event's medal level) and CSeries::Score 0x2D6C0 (src/track/gamedata.cpp)
+SelectEventOrVehicle 0x1DFC0 turns into the event's medal level) and CSeries::Score 0x2D6C0 (src/track/championshipchallenge.cpp)
 adds the series points from it. So `B3_POKE=<race start>-<after results>:73B8A0:1:1` (held: written after every Swap
 of the range) makes the player win whatever place the race gives it; nothing else changes (the AI finish order and the
 HUD's live position stay). Other pokes used: g_eventUnlocked **0x44D01F** (73 bytes, include/assets/events.h; 49 = every
@@ -3266,7 +3266,7 @@ second crash at t 36-38 s), old option vs off (build/a48/before_race_rng.txt):
 - **First divergence: step 11519, the 30 Hz mode's first Swap (frame 11537 off / 11538 on, t 27.283)**, three
   generators at once:
   - g_game + 0x2AE38 = **0x4D1FD8** (the same object as g_feRandom): CB3Game::Update **0x165F0** steps it once per
-    call, i.e. once per Swap (src/game/gameobj.cpp:798, `idLo = (idLo << 16) + ...`). Its other users are the front
+    call, i.e. once per Swap (src/game/gameobj.cpp:798, `randomA = (randomA << 16) + ...`). Its other users are the front
     end's random picks (PickEventCar 0x5EC40, CEventCars::PickRandomCars 0x5FFD0, PickRandomTrackA 0x79BF0 /
     PickRandomTrackB 0x9AC40, PickRandomCrashEvent 0x8D630, SetupSingleRace, the loading hints ShowHintPanel): with the
     old option every event car / track / hint picked after a crash camera differed from the original's.

@@ -51,7 +51,7 @@ const float krStartCountdown = 4.5f;
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -116,12 +116,12 @@ int CB3OfflineBurningLapLogic::GetTitleType()
 
 // FUNCTION: 0x00024800 ?OnIntroFinished@CModeSlots@@UAEXXZ
 // Slot 7 (of all six modes that are not crash), called by their Update as soon as the world is ready: the event begins. The menus go
-// to their state for the game, the cameras show the rolling start, and the race clock runs. (All six have CanRestart: the other arm
+// to their state for the game, the cameras show the rolling start, and the race clock runs. (All six have HasRollingStart: the other arm
 // never runs.)
 void CModeSlots::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
-    if (CanRestart()) {
+    if (HasRollingStart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(CAMEVENT_ROLLING_START, 0);
         CStateMachine *flow1 = &g_playerFlows[1];

@@ -14,7 +14,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include <string.h>
 #include <stddef.h>
 #include "core/defs.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "core/rdataconst.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
@@ -170,7 +170,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
     if (kind == LOOSEPART_WHEEL) {
         bound->m_matrix = owner->m_wheelMounts[part];
         float radius = owner->m_wheels[part].m_radius;
-        bound->m_hullReady = 1;
+        bound->m_hullKind = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         bound->m_boundRadius = radius;
         ((CHullVec *)&bound->m_boxMin)->Set(-0.1f, 0.0f - radius, 0.0f - radius);
@@ -180,7 +180,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
         bound->m_restitution = 0.7f;
     } else if (kind == LOOSEPART_BODY) {
         bound->m_matrix = &owner->m_damage->partBase[part];
-        bound->m_hullReady = 1;
+        bound->m_hullKind = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         const CVec4 *srcBox = owner->m_def->model->partBox[part];
         CVec4 *ext = &bound->m_boxMax;
@@ -202,7 +202,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
         SCarPayloadPart *rec = &owner->m_damage->payload->parts[part];
         bound->m_partMatrix = rec->matrix;
         bound->m_matrix = &bound->m_partMatrix;
-        bound->m_hullReady = 1;
+        bound->m_hullKind = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         const CVec4 *srcBox = owner->m_def->model->payloadBox[rec->box];
         CVec4 *ext = &bound->m_boxMax;
@@ -258,7 +258,7 @@ void CB3CollidingBody::UpdateBodyPart(float dt)
 
 // FUNCTION: 0x00106ef0
 // Frees the object: the loose part it was belongs to no car any more.
-void CB3CollidingBody::ResetTarget()
+void CB3CollidingBody::FreePart()
 {
     CLooseBodyPart *part = (CLooseBodyPart *)this;
     part->m_ownerCar = 0;
@@ -321,7 +321,7 @@ void CCarView::StartLoosePart()
         part->m_boxMin -= part->m_centreOffset;
         part->m_boxMax -= part->m_centreOffset;
     }
-    part->m_hullReady = 1;
+    part->m_hullKind = 1;
     part->m_hull = (CHull *) & part->m_hullStorage;
     InitBoxHull(part);
 }
@@ -476,7 +476,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
 
 // FUNCTION: 0x00107940
 // Slot 3 (StopCrashing) of a loose part: Reset, and its next step does nothing.
-void CB3CollidingBody::SetFlagAndReset()
+void CB3CollidingBody::ResetAndSkipStep()
 {
     ((CLooseBodyPart *)this)->m_skipNextStep = true;
     Reset();
@@ -838,7 +838,7 @@ void CVehicle::SetInertia(float a, float b, float c)
 // ---- 0x109270: resets the rigid body of a car, a loose part or a crash object ----
 // FUNCTION: 0x00109270
 // Puts a rigid body in its start state: no speed, no forces, no contacts, mass 1, not at rest, no racer (-1), and
-// empties the shared contact list. m_hullReady and m_hull must be stored through pointers.
+// empties the shared contact list. m_hullKind and m_hull must be stored through pointers.
 bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
 {
     CMat3 r;
@@ -890,7 +890,7 @@ bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
     s->m_contactSurface = 0;
     s->m_contactKind = 0;
     s->m_carContactPoint = zero4;
-    char *hullReady = &s->m_hullReady;
+    char *hullReady = &s->m_hullKind;
     *hullReady = 0;
     CHull **hull = &s->m_hull;
     *hull = 0;

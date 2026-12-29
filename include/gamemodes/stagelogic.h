@@ -143,7 +143,7 @@ public:
     virtual float GetBoostEarnScale();                  // slot 43 (+0xAC), 0x155A0 (base: 1.0): used by CBoostBar::Add
     virtual bool IsRoadRage();                          // slot 44 (+0xB0)
     virtual bool IsCrashType();                         // slot 45 (+0xB4)
-    virtual bool CanRestart();                          // slot 46 (+0xB8): offline races and road rage, which begin with a rolling start; false for crash and online
+    virtual bool HasRollingStart();                          // slot 46 (+0xB8): offline races and road rage, which begin with a rolling start; false for crash and online
     virtual bool DisplayDollarValuesAboveTraffic();     // slot 47
     virtual bool DoAfterTouchNotSlowMo();               // slot 48
     virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId); // slot 49 (online): a player has got our message

@@ -503,7 +503,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotP
 }
 
 // ---- 0x160080 (CB3BehaviourTrackSide slot 4) ----
-extern float g_camAimStep;  extern float g_camAimLimit;                     // 0x3F7228 / 0x3F722C
+extern float g_camDeadZoneUp;  extern float g_camDeadZoneSide;                     // 0x3F7228 / 0x3F722C
 // 0xFF270 CMatrix::Orthonormalise (this=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque. esc564: one member
 // stand-in for both callers (esc562 had a free one plus a CMatrixOrthoView member one).

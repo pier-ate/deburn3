@@ -40,14 +40,14 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // FUNCTION: 0x000722c0 Open@CB3ChallengeInfoPage
 // Becomes the current screen. The title depends on the kind of event (GetTitleType, EVENTTITLE_); for the
 // crash modes it is the name of the crash event.
-bool CB3ChallengeInfoPage::Open(bool canRestart, bool waitForAccept)
+bool CB3ChallengeInfoPage::Open(bool closesItself, bool waitForAccept)
 {
     CStageBase *link = g_game.current;
     int mode = link->mode->GetTitleType();
     SetCurrentScreen(this);
     m_waitForAccept = waitForAccept;
-    m_canRestart = canRestart;
-    if (canRestart)
+    m_closesItself = closesItself;
+    if (closesItself)
         m_waitForAccept = false;
 
     int text;
@@ -119,12 +119,12 @@ void FeExitScreenWhenIdle()
 }
 
 // FUNCTION: 0x00072500
-// While idle: with m_canRestart the front-end is reset after three seconds in the flow's state; with m_waitForAccept pad 0's
+// While idle: with m_closesItself the front-end is reset after three seconds in the flow's state; with m_waitForAccept pad 0's
 // confirm closes the screen, or pad 1's in a split-screen race (g_special).
 void CB3ChallengeInfoPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        if (m_canRestart && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
+        if (m_closesItself && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
             g_feFade.Reset();
         if (m_waitForAccept && (g_game.input.MenuAccept(0) ||
                      (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))

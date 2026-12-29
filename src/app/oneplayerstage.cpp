@@ -220,7 +220,7 @@ void DrawRaceMessages(CRacer *racer)
     CVec4 colour;   // 0 to 255 until the end
     const UTF16 *msg;
     float height = 60.0f;
-    if (!g_game.current->mode->CanRestart() && racer->progress.startTime >= g_worldTime) {
+    if (!g_game.current->mode->HasRollingStart() && racer->progress.startTime >= g_worldTime) {
         int n = (int)ceil((double)(racer->progress.startTime - g_worldTime));
         UTF16 *p = buf;
         if (n < 0) {
@@ -233,7 +233,7 @@ void DrawRaceMessages(CRacer *racer)
         colour.v = RaceMsgColour(255.0f);
     } else {
         float d;
-        if (g_game.current->mode->CanRestart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
+        if (g_game.current->mode->HasRollingStart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;
             msg = (const UTF16 *)g_textBank->strings[TEXT_GET_READY];

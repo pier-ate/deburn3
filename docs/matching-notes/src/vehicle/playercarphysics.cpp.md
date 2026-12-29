@@ -13,7 +13,7 @@ Constants the game's file also has; where it reads them is not known. Like the h
 ---- playercarrumble_109EA0.cpp before the merge (tools/filemerge.py) ----
 
 p8x: that byte is g_app.debug.b12 (ResetDebugDisplay 0x116080 sets it at boot); as a global of its own it stayed 0 in our link.
-(q28x) The two limits 0x109EA0 reads are vtcar.cpp's constants (start-up functions 0x2B92A0, 0x2B9280), not copies of this file's own.
+(q28x) The two limits 0x109EA0 reads are collidingbody.cpp's constants (start-up functions 0x2B92A0, 0x2B9280), not copies of this file's own.
 
 `float g_rumbleAnchorPad = 0.5f;`
 0x003EBF5C (q31x: from core/gamedata.cpp)
@@ -556,7 +556,7 @@ m43y: the height first, then the position (fl in XMM1, 0x11E570)
 
 m43y: the game compares sl with 0 here (0x11EAC4) and uses the result for nothing: the two arms are equal, VC joins them.
 
-Func_10DCA0 0x10DCA0's body (crashprops.cpp), which the game expands in 0x11BE50: starts the car's crash for `slot`,
+Func_10DCA0 0x10DCA0's body (crashdirector.cpp), which the game expands in 0x11BE50: starts the car's crash for `slot`,
 or for the racer's own slot in a replay and in the shared-crash modes. (esc685: it also keeps the 0x10DD20 call out
 of the aligned caller's own body, which would re-home that function's EBX `this` in the whole-program link.)
 
@@ -606,7 +606,7 @@ at 0x11C3F0), not 0, and takes the slot index re-read after V40 / the mode test 
 
 FUNCTION: 0x00122d00 CarGatherContacts
 h1c 96 -> MATCH: the surface byte is written by the surface id's setter `word &= 0xFF00; word |= type` (CSurfaceId,
-vtcar.h): after constant folding only `lea eax,[eax+edx*2]; mov byte ptr [eax],0x26` is left, the address kept in a
+collidingbody.h): after constant folding only `lea eax,[eax+edx*2]; mov byte ptr [eax],0x26` is left, the address kept in a
 register by the (deleted) second access. All four copies are struct assignments; loop 2 steps `src` after the tail,
 loop 1 before it (`add ecx,0x40` last / first in the game).
 Earlier notes (superseded where they differ): (w57b 187 -> 96: the game's four copies are NOT one form: loop 1 (4 triangles) and the two extra lists are 64-byte STRUCT assignments (`((CContactTri *)h->m_4)[n] = src` with the list index `n` read once for the 0x60 test: loop 1 gives `add eax,[edx+4]` + the walk pointer's early `add ecx,0x40`, the lists give `[eax+ebx]` first), loop 2 (6 triangles) stays RumbleCopy64 (`mov ebx,[edx+4]`; [eax+ebx]); left: the four surface byte stores are `lea eax,[eax+edx*2]; mov byte [eax]` in the game (a typed CRumbleSurf element or a named element pointer folds the same: tried), loop 1 / loop 2 head pad (jmp over a pad in the game's loop 1, ours in loop 2), loop 2's count increment in EBX (ours EDX), the last loop's `[eax+edi+0x4b2]` operand order. Earlier esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)

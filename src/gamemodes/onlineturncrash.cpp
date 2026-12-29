@@ -58,7 +58,7 @@ inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
 
 // Marks the accept button of player 1's pad as not held when the result is sent, probably meant to keep a press during the crash from
 // counting as Continue. It changes nothing: the button has no auto-repeat, and a new press needs it to be up first (CPadRepeat, game/input.h).
-static __forceinline void ClearOnlinePadShort()
+static __forceinline void ReleaseAcceptButton()
 {
     g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
 }
@@ -243,7 +243,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     // passed round first. SyncSnapshotToSession starts it, and StartReplay below then puts the state back to MODE_STATE_RACING; at its
     // end it comes through here again and starts anew.
     case STATE_SEND_RESULT :
-        ClearOnlinePadShort();
+        ReleaseAcceptButton();
         if (g_replayPlaying || UpdateSendResults()) {
             m_state = STATE_OWN_REPLAY;
         }
@@ -500,7 +500,7 @@ void CB3OnlineTurnBasedCrashLogic::LeaveLobby()
 // all rounds are played, the next one is being ordered or started, or a replay runs.
 bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 {
-    if (LobbyIface().IsConnected() || g_modeOnlineStage) {
+    if (LobbyIface().AmIInGame() || g_modeOnlineStage) {
         if (g_onlineMenus) {
             if (!LobbyIface().IsGameOwner())
                 return false;

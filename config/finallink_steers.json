@@ -840,7 +840,7 @@
 ],
 [
 "?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
-"?CanRestart@CB3StageLogic@@UAE_NXZ"
+"?HasRollingStart@CB3StageLogic@@UAE_NXZ"
 ],
 [
 "?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
@@ -1160,7 +1160,7 @@
 ],
 [
 "?ModeReturnTrue@@YA_NXZ",
-"?CanRestart@CModeSlots@@UAE_NXZ"
+"?HasRollingStart@CModeSlots@@UAE_NXZ"
 ],
 [
 "?ModeReturnTrue@@YA_NXZ",

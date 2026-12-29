@@ -16,10 +16,10 @@ struct SScoreEventInfo
 enum { SCOREEVENT_NONE = 0x1F };
 extern const SScoreEventInfo g_scoreEvents[30];     // 0x003A4B40 (combo.cpp)
 
-// The racer's total of Burnout Points (A), the part of it from scoring events (B), the part from fights with rivals, and the flag
+// The racer's total of Burnout Points, the part of it from scoring events, the part from fights with rivals, and the flag
 // that blocks awards. Kept as functions: some of their callers only match with the inlined call.
-inline int  &ProgressPointsA(CRaceProgress *p) { return p->points; }
-inline int  &ProgressPointsB(CRaceProgress *p) { return p->eventPoints; }
+inline int  &ProgressTotalPoints(CRaceProgress *p) { return p->points; }
+inline int  &ProgressEventPoints(CRaceProgress *p) { return p->eventPoints; }
 inline int  &ProgressAttackPoints(CRaceProgress *p) { return p->attackPoints; }
 inline bool RacerNoAwards(const CRacer *r) { return r->progress.crashing != 0; }
 

@@ -47,7 +47,7 @@ bool CRaceProgress::CheckIfNeedRevenge(CRaceProgress *other)
 }
 // esc416: the real body (noinline; game set eax,ecx, xmmclobber --gp MORE!: the game keeps EDX across it) scored
 // 0x18F060 1880 -> 1881, so the opaque stand-in stays.
-int CScoreCombo::CurrentEvent() const
+int CScoreCombo::ComboVictim() const
 {
     if (m_kind > 0)
         return (int)m_lastVictim;

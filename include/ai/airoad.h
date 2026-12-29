@@ -14,7 +14,7 @@ enum ENodeKind
 {
     NODEKIND_ONCOMING_1 = 1,            // the oncoming lanes; what tells the two kinds apart is not known
     NODEKIND_ONCOMING_3 = 3,
-    NODEKIND_RESTRICTED = 4,            // to be used only with permission (CAIPlanner::m_kind4Allowed)
+    NODEKIND_RESTRICTED = 4,            // to be used only with permission (CAIPlanner::m_restrictedAllowed)
     NODEKIND_BLOCKED    = 5,            // nobody can drive here
     NODEKIND_MASK       = 7
 };

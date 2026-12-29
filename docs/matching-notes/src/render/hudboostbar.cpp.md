@@ -267,4 +267,4 @@ realign (esc34; a dead CVec2 instead also realigns but limits 0x4D310's callee 0
 whole-program link: LTCG holds only a constant no other file can see over a store.
 
 `float g_breakerRandScale = 2.32830644e-10f;`
-0x0054f46c (XCU sets 2^-32 = 0x2F800000; mvploop62)   // q6x: until vehiclesoundset.cpp, rigidbody.cpp, propphysics.cpp, crashcount.cpp, trafficaudio.cpp, trackaudio.cpp, musicplayer.cpp, corona.cpp, crashprops.cpp, fxtypes.h, stylisedtext2d.cpp, partdamage.cpp, entitytable.cpp, trafficwreck.cpp, trafficmodels.cpp, aicarphysics.cpp, debugdisplay.cpp, vehiclefire.cpp, roadnode.cpp read their inlined copy of the code that reads this file's krRandomIntToUnit
+0x0054f46c (XCU sets 2^-32 = 0x2F800000; mvploop62)   // q6x: until vehiclesoundset.cpp, rigidbody.cpp, propphysics.cpp, crashcount.cpp, trafficaudio.cpp, trackaudio.cpp, musicplayer.cpp, corona.cpp, crashdirector.cpp, fxtypes.h, stylisedtext2d.cpp, partdamage.cpp, entitytable.cpp, trafficwreck.cpp, trafficmodels.cpp, aicarphysics.cpp, debugdisplay.cpp, vehiclefire.cpp, roadnode.cpp read their inlined copy of the code that reads this file's krRandomIntToUnit

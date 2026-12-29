@@ -174,9 +174,9 @@ void CMatrix::Orthonormalise()          // esc564: a CMatrix member (this=ESI)
     m->row[1].y = 1.0f;
 }
 
-// esc465: 0x10C3B0 SignedAngleAbout (crashprops.cpp): a=EAX, b=ECX, axis on the stack; aligned frame
+// esc465: 0x10C3B0 SignedAngleAbout (crashdirector.cpp): a=EAX, b=ECX, axis on the stack; aligned frame
 // (the physics/partdamage stand-in's form). Undefined before: an opaque cdecl call in UpdateHingedPart.
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 static float g_angSink;
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {

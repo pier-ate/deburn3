@@ -1489,7 +1489,7 @@ UnitSignOf volatile left 0x1A0B70 at 184, so check the game's code for the singl
 Other findings:
 - 0x10D490 (crashprops): its `else if (Abs(a) > 10.0f) { if (a > 0 ...) else if (a < 0 ...) else ...; } else ...`
   with `car->m_steer` re-read at every use (no `steer` local; the game reloads [esi+0x1164] each time): 462 -> 408.
-  The CRandom::Float stand-in in harness/vehicle/crashprops.p301.cpp returned a float global, so LTCG gave it an
+  The CRandom::Float stand-in in harness/vehicle/crashdirector.p301.cpp returned a float global, so LTCG gave it an
   XMM0 return and ours did the `(Float() - 0.5f) * 10 + angle` in SSE; the game's Float (0x48760) returns in ST0
   and the caller stays on x87 (`fsub; fmul; fadd; fstp`). A body that converts an unsigned (`return
   (float)(unsigned)g_s301 * 2.3283064e-10f;`) returns on x87: 408 -> 350. Calling `Int()` in the stand-in instead

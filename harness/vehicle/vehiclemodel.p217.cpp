@@ -4,7 +4,7 @@
 #include "ai/airoad.h"
 #include "camera/cameratuning.h"
 #include "game/b3game.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "gamemodes/offlinemodes.h"
 #include "world/eventdata.h"
 
@@ -43,7 +43,7 @@ void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 // 0x10E550 (index=EAX, records=EDX)
 void StopRaceCarCrashing(int index, CB3CrashActionDirector *records)
 {
-    records->slots[index].time = -1.0f;   // esc77: the game's shape (crashprops.cpp, MATCH): records=EDX via the imul copy
+    records->slots[index].time = -1.0f;   // esc77: the game's shape (crashdirector.cpp, MATCH): records=EDX via the imul copy
     g_sP = index;
     g_fpP();
 }

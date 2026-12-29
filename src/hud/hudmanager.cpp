@@ -449,7 +449,7 @@ void CB3HUDManager::Update(float dt)
 
 // FUNCTION: 0x00053620
 // Brings up the widgets for driving on all views: called while the race has not started yet (score.cpp), from 1.4 seconds before
-// it, or with a standing start (RACESTATE_ROLLING) all the time.
+// it, or with a standing start (RACESTATE_STANDING_START) all the time.
 void __stdcall HudSetAllStates(CB3HUDManager *hud)
 {
     CONV_STACK(hud);

@@ -14,7 +14,7 @@
 #include "core/defs.h"
 #include "core/conv.h"
 #include "core/basis.h"                 // LookBasisCall (0xBFB50)
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
 #include "gamemodes/modec.h"
@@ -32,8 +32,8 @@
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "camera/cameratuning.h"
-#include "vehicle/crashprops.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/crashdirector.h"
+#include "vehicle/collidingbody.h"
 #include "render/water.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
@@ -745,7 +745,7 @@ bool CB3RaceCar::Prepare()
         r->progress.stoppedCrashing = true;
         r->progress.keepBlur = false;
         r->progress.controlsOn = true;
-        r->progress.m8EE = true;
+        r->progress.mayStopCrashing = true;
         r->progress.retiredSlice = -1;
         r->progress.retiredSection = -1;
         break;

@@ -146,7 +146,7 @@ static __forceinline void PostAndPay(CScoreCombo *combo, CRacer *const &racer, i
     CRaceProgress *stats = &racer->progress;
     if (SESSION_MODE()->GetScoreModeFlags() & 1) {
         int n = (int)(float)value;
-        ProgressPointsA(stats) += n;
+        ProgressTotalPoints(stats) += n;
         ProgressAttackPoints(stats) += n;
     }
 }
@@ -156,12 +156,12 @@ extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
-extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (messages in g_slamMessages)
+extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (messages in g_aftertouchMessages)
 extern float g_doubleTakedownWindow;    // 0x003F7410 (1.0) s between takedowns for a double takedown
 extern float g_takedownSpreeWindow;    // 0x003F7414 (30.0) s for a takedown spree
 extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
 // The messages of the first to the fifth aftertouch takedown of one crash (AWARD_AFTERTOUCH_TAKEDOWN on), not of slams.
-extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
+extern const unsigned char g_aftertouchMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
 // { message, points, variants } of the scoring events (declared in score/combo.h).
 extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
     { 1, 25, 0, 0 }, { 2, 25, 0, 0 }, { 3, 25, 0, 0 }, { 4, 40, 0, 0 }, { 5, 50, 2, 0 }, { 7, 50, 0, 0 },
@@ -255,7 +255,7 @@ static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool
         }
     }
 }
-extern const unsigned char g_slamMessages[5];
+extern const unsigned char g_aftertouchMessages[5];
 extern const STakedownZone g_takedownZones[67];
 extern const STakedownCar g_takedownCars[8];
 extern float g_boostStartBoost;
@@ -300,7 +300,7 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     CRaceProgress *progress = &combo->m_racer->progress;
     if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int n = (int)(float)points;
-        ProgressPointsA(progress) += n;
+        ProgressTotalPoints(progress) += n;
         progress->attackPoints += n;
     }
 }
@@ -331,7 +331,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
     int msg = AWARD_TAKEDOWN;
     int points = g_takedownPoints;
     if (combo->m_aftertouch) {          // an aftertouch takedown: no signature, no chain, no revenge
-        msg = g_slamMessages[Min(combo->m_numAftertouch, 4)];
+        msg = g_aftertouchMessages[Min(combo->m_numAftertouch, 4)];
         combo->m_numAftertouch++;
         combo->m_racer->progress.numAftertouch++;
         points = g_aftertouchTakedownPoints;
@@ -536,8 +536,8 @@ void CScoreCombo::ScoreEvent(int event)
     CRaceProgress *progress = &m_racer->progress;
     if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int n = (int)(float)points;
-        ProgressPointsA(progress) += n;
-        ProgressPointsB(progress) += n;
+        ProgressTotalPoints(progress) += n;
+        ProgressEventPoints(progress) += n;
     }
 }
 
@@ -560,7 +560,7 @@ void CScoreCombo::PostAward(int type, int value)
 
 // FUNCTION: 0x0019a030
 // The last racer hit (a CRacer *, not an event) while a combo runs, else 0. The tags over the cars ask it (vehicle/cartags.cpp).
-int CScoreCombo::CurrentEvent() const
+int CScoreCombo::ComboVictim() const
 {
     if (m_kind > 0)
         return (int)m_lastVictim;

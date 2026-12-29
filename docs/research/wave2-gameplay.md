@@ -124,7 +124,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
   - a `CMatrix` at +0x10 (at row +0x30, position +0x40);
   - `CVec4 m_velocity` at +0x18E0;
   - `bool` at +0x1550.
-  - These are accessor inlines in `boostbar.h` and `ai/aicar.h` for now.
+  - These are accessor inlines in `boostbar.h` and `ai/cargap.h` for now.
 - `include/gamemodes/gamemode.h`: slot 43 `float GetBoostEarnScale()`. It's a 44-slot view class (`CBoostRules`) for now.
 - `include/core/matrix.h`: replace `QuatToMatrix(q)` with `CQuat::ToMatrix()`, currently in `include/race/quat.h`.
 - **ValueDB:** move `include/physics/valuedb.h` to `include/core/valuedb.h`.

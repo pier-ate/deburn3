@@ -26,8 +26,8 @@ struct CViewSlot
     char   m_pad16[2];
     char   m_localPlayer;               // +0x18 (g_raceLocalPlayer)
     char   m_pad19[3];
-    float  m_startTime;                 // +0x1C g_audioTime when the player last pressed a button (CB3Game::Update, slot0Time)
-    bool   m_reset;                     // +0x20 (0x004CFAF0) slot0Active: set when a race with this player starts
+    float  m_lastInputTime;             // +0x1C g_audioTime when the player last pressed a button (CB3Game::Update, slot0Time)
+    bool   m_active;                    // +0x20 (0x004CFAF0) slot0Active: set when a race with this player starts
     char   m_pad21[3];
 
     void SetName(const UTF16 *name);    // 0x00015530 (this=EAX, name=ECX)

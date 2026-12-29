@@ -1,6 +1,6 @@
 // Harness driver for src/ai/b3aicar.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 extern const float g_k3A2928;
 extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "ai/airoad.h"
@@ -13,13 +13,13 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "ai/aigaps.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
 #include "vehicle/vehiclesim.h"
 #include "world/entitymgr.h"
 #include "common/pin.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 
 float *volatile g_worldTimePin = &g_worldTime;
 extern "C" char g_trackerStorage[0x100];
@@ -103,7 +103,7 @@ volatile int g_sinkUpd;
 void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
 static CVec4 *volatile g_fwdEsc;
 static float g_fwdRet;
-float CAIPlanner::DistanceToCarSegFwd() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
+float CAIPlanner::CarAcrossShare() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
 bool CRacer::HasFullPhysics() { g_sink = (int)this; return g_sink != 0; }
 static float g_t1204;
 void CVehicle::SetForwardSpeed(float t) { g_sink = (int)this; g_t1204 = t; }   // m30: ASM_OPAQUE() here loses 0x170820 (the original 0x1204C0 is NOT opaque to it; R6f)

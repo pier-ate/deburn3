@@ -145,7 +145,7 @@ struct CPickupMarker : public CB3CrashPickup
 };
 
 // The six corner points of a crash ramp, by the kind of the ramp; Update finds the nearest one to each
-// racer's car (src/fx/roadboxes.cpp).
+// racer's car (src/fx/crashramps.cpp).
 struct CB3CrashRamp                     // 0x70 bytes
 {
     CVec4 m_points[6];
@@ -155,7 +155,7 @@ struct CB3CrashRamp                     // 0x70 bytes
     void Update(float *nearestFirst, float *nearestOthers, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
     bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX)
 };
-// The same, for the function that draws the ramp with a texture (src/fx/roadboxes.cpp).
+// The same, for the function that draws the ramp with a texture (src/fx/crashramps.cpp).
 struct CRampMarker : public CB3CrashRamp
 {
     void Update(int texture);           // 0x0017D1F0 (this=EDI, texture pushed, ret 4)

@@ -31,12 +31,12 @@ const float krFullLevel = 1.0f;
 #include "net/netvoice.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "world/entitymgr.h"
 #include "vehicle/slottables.h"
 #include "game/b3game.h"
 #include "game/racers.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "ai/airoad.h"
 #include "ai/b3aidriver.h"
 #include "ai/aiavoidance.h"
@@ -200,7 +200,7 @@ void CAICarSlots::Update(int arg)
         int unused;
         ClearContactState(unused, car);
     }
-    if (car->m_racer->progress.state == RACESTATE_GRID) {
+    if (car->m_racer->progress.state == RACESTATE_ROLLING_START) {
         // Must call CVehicle's own members here and at SetVelocityRatios below, not the ones of playercar.h.
         ((CVehicle *)g_slotCars[car->m_racer->progress.slot].car)->SetForwardSpeed(kr50MilesPerHour);
         float pulse = g_worldTime * 0.16666667f + 0.75f;
@@ -213,7 +213,7 @@ void CAICarSlots::Update(int arg)
             // The two parts of the driver are cast, not taken with Planner() and Driver(): inline_depth is 0 here.
             CRacer *d = s->m_driver;
             if (((CAIPlanner *)d->progress.planner)->m_attackMode == ATTACK_MATCH_SPEED) {
-                car->SetSpeedAlongRoad();
+                car->SetSpeedAlongVelocity();
             } else if (((CAIPlanner *)d->progress.planner)->m_wantsDrift && !IsNearZero(((CB3AIDriver *)d->progress.planner)->m_catchupAccel)) {
                 CVec4 velocity;
                 velocity.v = ((CVec4 *)&car->m_velocityX)->v;   // no call: inline_depth is 0 here
@@ -269,7 +269,7 @@ void CAICarSlots::Controls()
     s->m_brakingHard = false;
     bool crashModeOver = car->m_racer->progress.finalScore.finishReason == FINISH_OUT && g_game.IsCrashMode();
     if (car->m_racer->progress.active && !crashModeOver) {
-        if (car->m_racer->progress.state == RACESTATE_GRID)
+        if (car->m_racer->progress.state == RACESTATE_ROLLING_START)
             car->FollowSpeed();
         else if (car->m_racer->progress.driveStage == DRIVESTAGE_RACING)
             car->GetRacingDrivingControls();
@@ -283,7 +283,7 @@ void CAICarSlots::Controls()
         car->m_throttle = 0.0f;
         car->m_steer = 0.0f;
     }
-    if (car->m_racer->progress.state != RACESTATE_GRID) {
+    if (car->m_racer->progress.state != RACESTATE_ROLLING_START) {
         car->m_throttle = car->m_pedal * car->m_accelMultiplier;
         if (car->m_throttle > krFullThrottle)
             car->m_throttle = krFullThrottle;
@@ -397,7 +397,7 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
 }
 
 // FUNCTION: 0x00105150
-// Steering and throttle/brake for a car before a rolling start (RACESTATE_GRID), from the speed its driver wants: the steering is the driver's angle
+// Steering and throttle/brake for a car before a rolling start, from the speed its driver wants: the steering is the driver's angle
 // as a share of the AI's lock, the pedals follow the speed difference, and a change of the throttle takes two seconds
 // (m_pedalRampEnd). Speeds are in m/s: 8.9408 is 20 mph, 13.4112 is 30 mph.
 void CPlayerCar::FollowSpeed()
@@ -420,7 +420,7 @@ void CPlayerCar::FollowSpeed()
             s->m_brakingHard = true;
         return;
     } else {
-        if (m_racer->progress.state != RACESTATE_GRID) {
+        if (m_racer->progress.state != RACESTATE_ROLLING_START) {
             m_throttle = 0.0f;
             m_pedal = 0.0f;
         }
@@ -621,7 +621,7 @@ void CPlayerCar::GetRacingDrivingControls()
         float diff = drv->progress.Driver().m_desiredSpeed - c->m_speed;
         if (diff > 1.0f) {
             c->m_pedal = 1.0f;
-            if (r->progress.state == RACESTATE_GRID)
+            if (r->progress.state == RACESTATE_ROLLING_START)
                 goto ramp;
             c->m_brake = 0.0f;
             c->m_throttle = 1.0f;
@@ -689,9 +689,9 @@ ramp:
 }
 
 // FUNCTION: 0x00105aa0
-// Sets the car to the speed its driver asks for, along the way it moves (or points, if it stands; not along the road, in spite of
-// the name), with the engine speed and gear that go with it. Only on a surface that slopes by less than 30 degrees.
-void CPlayerCar::SetSpeedAlongRoad()
+// Sets the car to the speed its driver asks for, along the way it moves (or points, if it stands),
+// with the engine speed and gear that go with it. Only on a surface that slopes by less than 30 degrees.
+void CPlayerCar::SetSpeedAlongVelocity()
 {
     if (!IsTouchingLevelSurface((CCarView *)this, true, 30.0f))
         return;

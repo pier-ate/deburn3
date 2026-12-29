@@ -2955,7 +2955,7 @@ Fix recipes that worked (esc77; each checked with `--dump`/the audit, scores fro
 - A `movsx`/byte-store of another param claimed EAX first (CB3FinishedScore::Prepare this=EDX,
   CIdList::GetVehiclePath out=ECX): store the wanted EAX param to a sink first.
 - A leaf original stood in for by a `g_fp()` body: copy the matched src body (CLock::TryAcquire 0x18BB0 from
-  game/locks.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashprops.cpp).
+  game/locks.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashdirector.cpp).
 Not solved by the stand-in: LookBasis 0xBFB50 (hidden return slot in EBX; the real body in carstats.cpp
 gets it on the stack too, an alignment-context problem, R7d/esc43), CFeSpriteDef::SetupTextBox in
 hud/hudscore (this EAX instead of ESI; a third use after the call did not change it).
@@ -4023,7 +4023,7 @@ Evidence (tryfn variants and harness scores):
   (reads ESP); `const CMatrix *rt = &CMatrix::Rotation(..)` then `rot.row[i].v = rt->row[i].v`: 119, block
   identical except slot offsets. Taking the address of the temporary is the MSVC C4238 extension; it is what
   makes the copy read through EAX, the call's returned pointer.
-- 0x15C130 (players.cpp V04; five sites in the inline_depth(255) body, three in the forceinline Turn helper
+- 0x15C130 (flyaroundcamera.cpp V04; five sites in the inline_depth(255) body, three in the forceinline Turn helper
   defined under depth(0)): 1102 -> 1039 (assign form at the five) -> 992 (pointer form in Turn).
 - copy-init -> assign: 0xC0960 318 -> 191, 0x12AC0 853 -> 810, 0x303D0 1926 -> 1873 (BuildDirectionMatrix),
   0xF2E70 155 -> 135 (the game then keeps only the rows it uses: `movaps xmm0,[eax+0x10]`), 0x12D640

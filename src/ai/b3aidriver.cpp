@@ -62,7 +62,7 @@ inline float UnplacedConstants471(float r)
 #include "core/vec2.h"
 #include "core/assign.h"
 #include "ai/aispline.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "audio/sound3d.h"
 #include <math.h>
 
@@ -229,7 +229,7 @@ bool CB3AIDriver::Prepare()
     m_a16 = false;
     m_aggression = 0.0f;
     m_difficultyShare = 0.0f;
-    m_catchupEndLap = 0.0f;
+    m_catchupEndShare = 0.0f;
     m_startAggression = 0.0f;
     m_aggressionGain = 0.0f;
     m_maxAggression = 0.0f;
@@ -533,7 +533,7 @@ void CB3AIDriver::CalculateDesiredSpeed()
     m_roadTargetSpeed = road;
     m_desiredSpeed = road;
     racer = m_racer;
-    if (racer->progress.state == RACESTATE_GRID) {
+    if (racer->progress.state == RACESTATE_ROLLING_START) {
         float cap = kr50MilesPerHour;       // 0x005A9770
         m_desiredSpeed = cap;
         m_desiredSpeed = MinF(cap, speed);
@@ -610,7 +610,7 @@ void CB3AIDriver::GenerateProfile()
 #define T8(j, i) (m_latestTimes[j][i])
 #define ROAD ((const CTrackData *)g_trackDataTables[0])
     if (m_racer->progress.attackMode == AIMODE_ROAD_RAGE) {
-        m_catchupEndLap = 1.0f;
+        m_catchupEndShare = 1.0f;
         m_startAggression = 1.0f;
         m_aggressionGain = 1.0f;
         m_maxAggression = 1.0f;
@@ -629,7 +629,7 @@ void CB3AIDriver::GenerateProfile()
         if (g_trackDataTables[3] != 0 && (slot = (signed char)m_racer->progress.slot) <g_trackDataTables[7]) {
             const CAIProfileRec *rec = (const CAIProfileRec *)g_trackDataTables[3] + slot;
             m_difficultyShare = rec->m_difficulty * kHundredth;
-            m_catchupEndLap = rec->m_catchupEnd * kHundredth;
+            m_catchupEndShare = rec->m_catchupEnd * kHundredth;
             m_startAggression = kHundredth * rec->m_aggression;
             m_aggressionGain = rec->m_aggressionGain * kHundredth;
             m_maxAggression = rec->m_maxAggression * kHundredth;
@@ -653,7 +653,7 @@ void CB3AIDriver::GenerateProfile()
             }
         } else {
             g_game.IsCrashMode();
-            m_catchupEndLap = 0.0f;
+            m_catchupEndShare = 0.0f;
             m_aggressionGain = 0.1f;
             m_startAggression = 0.0f;
             m_maxAggression = 1.0f;
@@ -870,7 +870,8 @@ road:
 // FUNCTION: 0x001734c0
 // Rubber-band speed for the AI when it is behind its player, in a race also only while a human player is within a few places ahead
 // (the slack depends on the category of the first player's car): speed + 45 m/s with full physics (m_catchupAccel is 17.9 to 35.8 then, more
-// the farther the player), else the top speed + 45. Otherwise the speed unchanged. Past the share of the race in m_catchupEndLap the catching up ends for good (m_catchupOver).
+// the farther the player), else the top speed + 45. Otherwise the speed unchanged. Past the share of the race in m_catchupEndShare the
+// catching up ends for good (m_catchupOver).
 float CB3AIDriver::CalcCatchupSpeed(float speed)
 {
     CONV_STACK_THIS();
@@ -882,7 +883,7 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
         frac = prog->LapProgress() / RaceLength(prog->numLaps);
     else
         frac = 0.0f;
-    if (frac >= m_catchupEndLap && !m_catchupOver) {
+    if (frac >= m_catchupEndShare && !m_catchupOver) {
         m_timeError = 0.0f;
         m_catchupOver = true;
         return speed;

@@ -85,8 +85,8 @@ static __forceinline float UnitSignF(float x)
 
 // How far from the middle of the picture the racer may be before the camera turns, as shares of the field of view: to the side,
 // and up and down.
-extern float g_camAimLimit;             // 0x003F7228 (0.2)
-extern float g_camAimStep;              // 0x003F722C (0.3)
+extern float g_camDeadZoneSide;             // 0x003F7228 (0.2)
+extern float g_camDeadZoneUp;              // 0x003F722C (0.3)
 
 // The numbers of Prepare 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
@@ -231,9 +231,9 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
         float pitch = 0.0f - ASinDeg(s);
-        float limUp = out->m_fov / out->m_lens->m_aspect * g_camAimStep;
+        float limUp = out->m_fov / out->m_lens->m_aspect * g_camDeadZoneUp;
         // ONLY-MATCHING: volatile, so that the limit is loaded before m_fov
-        float limSide = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_fov;
+        float limSide = *(MATCH_VOLATILE float *)&g_camDeadZoneSide * out->m_fov;
         if (Abs(pitch) > limUp)
             pitch = pitch - UnitSignF(pitch) * limUp;
         else
@@ -292,8 +292,8 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     s = d.y / s;
     float pitch = 0.0f - ASinDeg(s);
     float limUp = out->m_fov / out->m_lens->m_aspect;
-    limUp *= g_camAimStep;      // must stay a statement of its own
-    float limSide = out->m_fov * g_camAimLimit;
+    limUp *= g_camDeadZoneUp;      // must stay a statement of its own
+    float limSide = out->m_fov * g_camDeadZoneSide;
     if (Abs(yaw) > limSide)
         yaw = yaw - UnitSignF(yaw) * limSide;
     else
@@ -350,5 +350,5 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 float g_fovMax = 60.0f;                                  // 0x003F7224
-extern float g_camAimLimit;
-extern float g_camAimStep;
+extern float g_camDeadZoneSide;
+extern float g_camDeadZoneUp;

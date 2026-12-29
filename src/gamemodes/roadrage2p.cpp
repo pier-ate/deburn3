@@ -47,7 +47,7 @@
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"

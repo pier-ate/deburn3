@@ -1068,7 +1068,7 @@ Consolidation of esc562's three TU-local views (report docs/research/batches/esc
 
 - **0xFF270 `CMatrix::Orthonormalise()`** (core/matrix.h; definition src/net/networkplayer.cpp and
   harness/net/orthonormalise_real.h). Every caller (net x3, camera/cameratuning x2, camera/camerarig,
-  camera/players, ai/b3aicar, traffic/carbody, vehicle/rigidbody, vehicle/playercarphysics) and all
+  camera/flyaroundcamera, ai/b3aicar, traffic/carbody, vehicle/rigidbody, vehicle/playercarphysics) and all
   seven stand-ins switched from the free `Orthonormalise(CMatrix *)`: 12 TUs scored before/after with
   `harness.py --score all`, every MATCH kept, one NONMATCHING gain (players 0x15C130 891 -> 889, the 0x160666 call
   site that re-leas the matrix after the call), nothing worse. The callers that keep the pointer in ESI across the
@@ -1283,7 +1283,7 @@ want different aliasing for one global: one of them still has a source differenc
 ## esc574: by-value results: an [eax] read and a shared slot exclude each other; R11 counterexample (2026-11-07)
 
 **A by-value call result is either read through EAX or shares a slot, not both (VC 7.1).** C_vt_003A9514::Setup
-0x15BD10 (camera/players). The game copies CamLookAt's matrix result through the returned pointer
+0x15BD10 (camera/flyaroundcamera). The game copies CamLookAt's matrix result through the returned pointer
 (`movaps xmm0,[eax]; [eax+0x10] ..`) AND puts that result in the same 0x40-byte slot as the earlier ToMatrix result
 (frame 0xF8). Measured forms, all with `CVec4 d; d = TransformPoint(..)` (the game's copy of d; with it every
 instruction matches and only slots differ):
@@ -2498,7 +2498,7 @@ Shared-header candidates. Report: docs/research/batches/esc620.md.
   computation of a register argument at a call whose conv line is SAME. Plain loads (`movss xmm1,[edx]`) do not
   show it; only an argument that needs arithmetic does.
 - **An explicit out-pointer is a different convention from a by-value return.** Tested for 0x15BD10
-  (src/camera/players.cpp): `CMatrix *CamLookAtP(CMatrix *out, from, to, up)` makes LTCG pass `out` in ESI (conv
+  (src/camera/flyaroundcamera.cpp): `CMatrix *CamLookAtP(CMatrix *out, from, to, up)` makes LTCG pass `out` in ESI (conv
   DIFF, and Setup loses its EDI this), while the game pushes the slot at +4 like the by-value hidden return of
   `CMatrix CamLookAt(from, to, up)`. A slot pushed and read back through EAX is a by-value return; do not turn
   such a callee into an out-pointer API (0x109190's Mat3Mul is the case where the game's convention allows it).
@@ -3892,7 +3892,7 @@ the whole-program link; tools/ptrcopy.py).
    the 17 form lacked two). Read the `!<` rows before ranking forms by score.
 7. Harness vs whole-program: 0x19A7C0 MATCHES in ltcgfull (3126 -> 3127) while its harness scores 27. The remaining
    harness rows are load-hoisting decisions that follow the callee ShadowDrawSegments 0x43570: the stand-in in
-   harness/score/scoreshadow.drv.cpp stores its pointer arguments into a global, so the callers' locals escape; the
+   harness/render/carshadow.drv.cpp stores its pointer arguments into a global, so the callers' locals escape; the
    real body (src/render/shadow.cpp) only reads through them. A read-through stand-in gives 0x19A7C0 27 -> 9 but
    moves 0x19A3E0 9 -> 26; none of three variants reproduced the whole-program code for both, so the driver is
    unchanged (follow-up: link the real shadow.cpp body into the case, as harness/physics/partdebugdraw.render.cpp
@@ -3911,7 +3911,7 @@ Full report: docs/research/batches/esc673.md (2 MATCH: 0x19A7C0, 0x19A3E0; tools
    extern, stands in only for what lies beyond it (RW: `../render/rw.standins.cpp`; RenderWare draw as a pinned
    opaque cdecl), and carries `// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED`
    when the body calls D3D/XG. Remove the driver's stand-ins of the same names. Three imitations of
-   ShadowDrawSegments scored 9/26, 48/34 and 50/31 on 0x19A7C0/0x19A3E0; the real body (harness/score/scoreshadow.shadow.cpp)
+   ShadowDrawSegments scored 9/26, 48/34 and 50/31 on 0x19A7C0/0x19A3E0; the real body (harness/render/carshadow.shadow.cpp)
    gave 0/0 after one source line. Corollary: scores against an unfaithful stand-in do not rank source forms
    (esc672's "21" form of 0x19A3E0 was the right one; the landed "9" form scored 19 in ltcgfull).
 2. Negative (8 TUs, 17 variants): replacing `g_sink = (int)p` by `g_sink = *(const int *)p` in a stand-in whose game

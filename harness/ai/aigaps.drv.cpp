@@ -1,5 +1,5 @@
 // Harness driver for src/ai/aigaps.cpp: call sites shaped like the originals.
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "game/racers.h"
 
 struct CAITarget

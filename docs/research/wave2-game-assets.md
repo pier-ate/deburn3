@@ -17,7 +17,7 @@ always: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `python tools/progress.py` went fr
 | `input/padassignment` | 1/3 | `CInput::ReleasePlayers` (match), `ReleasePlayer`, `Poll` (input code, not profile) |
 | `profile/records` | not started | records/best-times tables (19 functions, 4.4 KB) |
 | `input/rumbletuning` | 1/2 | the 47 `Input/rumble.cfg` ValueDB variables, generated from the disassembly |
-| `track/gamedata` | 10/15 | the series task (vtable 0x3A962C), `SeriesFinish/Abort`, and the single-race task (0x3A987C) |
+| `track/championshipchallenge` | 10/15 | the series task (vtable 0x3A962C), `SeriesFinish/Abort`, and the single-race task (0x3A987C) |
 | `track/tournament` | 5/6 | the tournament task |
 | `track/neartrafficdebug`, `track/roaddebug` | not started | one function each (1.2 KB, 3.1 KB) |
 | `assets/hulldebug` | 0/1 | skeleton debug draw, first draft |
@@ -119,7 +119,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
   the inline `CInput::SendRumble`, so they are probably one input TU together with 0x21B40.
 - **`game_001`/`input/menuinput` are one family** (menu queries on `GetPads`). Their CSV segments differ, so
   they're kept as two files.
-- `track/gamedata.cpp` holds three classes: the series task 0x3A962C, the free functions
+- `track/championshipchallenge.cpp` holds three classes: the series task 0x3A962C, the free functions
   `SeriesFinish`/`SeriesAbort` and the single-race task 0x3A987C (0x2D780-0x2D7A0).
 - `game/locks.cpp` is the head of the `CStatusTable` module that `game_007`/`game_008` continue.
 
@@ -194,21 +194,21 @@ The driver now passes the game object as a parameter (the game reaches the queue
 0x000219C0,CInput::ReleasePlayer,func,"this=edi player=bl",guess,input/padassignment,
 0x00021A50,CInput::Poll,func,this=edi,guess,input/padassignment,"tail-jumps to CInput::Update"
 0x00021B40,CInput::OutputRumble,func,this=edi,matched,profiles,
-0x0002D270,SeriesFinish,func,,matched,track/gamedata,"inlined SetState(MFS_LOADINGS)"
-0x0002D300,SeriesAbort,func,,matched,track/gamedata,
-0x0002D380,CSeries::Slot0,func,thiscall,matched,track/gamedata,"vtable 0x3A962C"
-0x0002D3A0,CSeries::ResetStandings,func,this=eax,matched,track/gamedata,
-0x0002D400,CSeries::Slot1,func,thiscall,guess,track/gamedata,
-0x0002D490,CSeries::Slot2,func,thiscall,matched,track/gamedata,
-0x0002D4B0,CSeries::Restart,func,"this=edx undo=al",matched,track/gamedata,
-0x0002D510,CSeries::Slot5,func,thiscall,guess,track/gamedata,
-0x0002D530,CSeries::Slot6,func,thiscall,guess,track/gamedata,
-0x0002D560,CSeries::Slot7,func,thiscall,matched,track/gamedata,
-0x0002D5B0,CSeries::LoadStage,func,"this=edx stage=eax",guess,track/gamedata,
-0x0002D6C0,CSeries::Score,func,"this=stack ret 4",guess,track/gamedata,
-0x0002D780,CSingleRace::Slot0,func,thiscall,matched,track/gamedata,"vtable 0x3A987C"
-0x0002D790,CSingleRace::Slot5,func,thiscall,matched,track/gamedata,
-0x0002D7A0,CSingleRace::Slot6,func,thiscall,matched,track/gamedata,
+0x0002D270,SeriesFinish,func,,matched,track/championshipchallenge,"inlined SetState(MFS_LOADINGS)"
+0x0002D300,SeriesAbort,func,,matched,track/championshipchallenge,
+0x0002D380,CSeries::Slot0,func,thiscall,matched,track/championshipchallenge,"vtable 0x3A962C"
+0x0002D3A0,CSeries::ResetStandings,func,this=eax,matched,track/championshipchallenge,
+0x0002D400,CSeries::Slot1,func,thiscall,guess,track/championshipchallenge,
+0x0002D490,CSeries::Slot2,func,thiscall,matched,track/championshipchallenge,
+0x0002D4B0,CSeries::Restart,func,"this=edx undo=al",matched,track/championshipchallenge,
+0x0002D510,CSeries::Slot5,func,thiscall,guess,track/championshipchallenge,
+0x0002D530,CSeries::Slot6,func,thiscall,guess,track/championshipchallenge,
+0x0002D560,CSeries::Slot7,func,thiscall,matched,track/championshipchallenge,
+0x0002D5B0,CSeries::LoadStage,func,"this=edx stage=eax",guess,track/championshipchallenge,
+0x0002D6C0,CSeries::Score,func,"this=stack ret 4",guess,track/championshipchallenge,
+0x0002D780,CSingleRace::Slot0,func,thiscall,matched,track/championshipchallenge,"vtable 0x3A987C"
+0x0002D790,CSingleRace::Slot5,func,thiscall,matched,track/championshipchallenge,
+0x0002D7A0,CSingleRace::Slot6,func,thiscall,matched,track/championshipchallenge,
 0x0002D7B0,CTournament::Slot0,func,thiscall,matched,track/tournament,"vtable 0x3AA0F8"
 0x0002D880,CTournament::Slot1,func,thiscall,matched,track/tournament,
 0x0002D8F0,CTournament::Slot7,func,thiscall,guess,track/tournament,
@@ -265,7 +265,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
 - Stand-in sources that `#include` other TUs' `src/` files work well, but two of them can't share one
   file when they define the same helper class. Split them into one `harness/<tu>.<name>.cpp` per include.
 - `g_menuFlow` (a `CMenuFlow` with a constructor and screens) can't be instantiated in a small harness.
-  `/ALTERNATENAME` onto plain storage works (`harness/track/gamedata.standins.cpp`).
+  `/ALTERNATENAME` onto plain storage works (`harness/track/championshipchallenge.standins.cpp`).
 - Shared headers with virtuals (`CStatusTable`, `CPadDevice`) can't grow virtuals without breaking
   other agents' harnesses, which must then define them. Pinning plain members to thiscall is the workaround.
 - Scratch helpers are in `build/agent_w2f/`: `var.py` (variant runner), `tudis.py` (TU disassembly

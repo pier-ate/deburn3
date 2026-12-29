@@ -41,11 +41,11 @@ const float krSteepSlopeY     = -0.7f;
 #include "vehicle/vehiclesim.h"
 #include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "core/maths.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
@@ -121,11 +121,11 @@ template <class T> static inline T &CarAt(void *base, int offset) { return *(T *
 #include "core/vec4init.h"
 extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -20, 0, 0), .data
 // 0x00107950 (src/traffic/carbody.cpp): the contact of a box. BodyContactStep takes it for the bodies whose hull is a box
-// (m_hullReady 1: loose parts and props), while the debug flag g_app.debug.b12 (0x4A52B2) is set; ResetDebugDisplay 0x116080 sets
+// (m_hullKind 1: loose parts and props), while the debug flag g_app.debug.b12 (0x4A52B2) is set; ResetDebugDisplay 0x116080 sets
 // it at boot.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
-// The two limits 0x109EA0 reads are vtcar.cpp's constants (start-up functions 0x2B92A0, 0x2B9280).
+// The two limits 0x109EA0 reads are collidingbody.cpp's constants (start-up functions 0x2B92A0, 0x2B9280).
 extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
 float g_propAnchorPad = 0.5f;                          // 0x003EBF5C
@@ -162,7 +162,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         CVec4                      push;
         __declspec(align(16)) char pair[0x140];     // the used part of the 0x210-byte CCollisionPair
     } contact;
-    if (c->m_hullReady == 1 && g_app.debug.b12) {
+    if (c->m_hullKind == 1 && g_app.debug.b12) {
         c->m_touching = BoxContactTriangles(&c->m_boxMax, c->m_matrix, &c->m_invMatrix, c->m_contacts,
                                             &c->m_contactPoint, &c->m_contactNormal, &c->m_contactSurface,
                                             &c->m_contactEnds[0], &c->m_contactEnds[1], &contact.push);
@@ -276,11 +276,11 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 }
 
 // Members of the game's big objects. Must be reached through the object: as globals of their own they change the code of 0x11D460.
-// g_onlineStage: true in an online race. g_modeA and g_modeB: the two online crash modes in which all players crash at the same
-// time, co-operative (CB3OnlineCoOpCrashLogic) and competitive (CB3OnlineCompCrashLogic).
+// g_onlineStage: true in an online race. g_onlineCoOpCrash and g_onlineCompCrash: the two online crash modes in which all players
+// crash at the same time, co-operative (CB3OnlineCoOpCrashLogic) and competitive (CB3OnlineCompCrashLogic).
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
-#define g_modeA IN_OBJECT(g_game, 0x2de5c, char (*)[])          // 0x004D4FFC (app/racetask.h)
-#define g_modeB IN_OBJECT(g_game, 0x2ded0, char (*)[])          // 0x004D5070 (app/racetask.h)
+#define g_onlineCoOpCrash IN_OBJECT(g_game, 0x2de5c, char (*)[])          // 0x004D4FFC (app/racetask.h)
+#define g_onlineCompCrash IN_OBJECT(g_game, 0x2ded0, char (*)[])          // 0x004D5070 (app/racetask.h)
 
 // FUNCTION: 0x0011a7b0
 // One gear up. A CGearboxGears is the gear part of a CGearbox: the names suggest a list, but nothing else uses it.
@@ -331,7 +331,7 @@ struct SGroundHit                       // QueryB result, 0x70 bytes (the rest i
 // Returns false when there is no ground (the car then stays where it is, without speed), or when an AI's or a network player's
 // car is outside the loaded sections of the track.
 //
-// Must stay: m_lastSlideBlend and m_slideBlend each copied straight from m_driftSlideMax, the matrix pointer re-read at
+// Must stay: m_lastDriftPushShare and m_driftPushShare each copied straight from m_driftSlideMax, the matrix pointer re-read at
 // each use, and the _mm_store_ps stores (the compiler does not move other loads above them).
 bool CVehicle::ResetOnTrack(bool atSpeed, int leader)
 {
@@ -341,11 +341,11 @@ bool CVehicle::ResetOnTrack(bool atSpeed, int leader)
     m_lastSteer = 0.0f;
     m_1428 = 0.0f;
     m_slideTime = 0.0f;
-    m_lastSlideBlend = m_driftSlideMax;
+    m_lastDriftPushShare = m_driftSlideMax;
     m_1434 = 0.0f;
     m_fullSteerTime = 0.0f;
     m_airTime = 0.0f;
-    m_slideBlend = m_driftSlideMax;
+    m_driftPushShare = m_driftSlideMax;
     m_boosting = 0;
     m_wasInAir = 0;
     m_boostStart = 0;
@@ -673,14 +673,14 @@ void CVehicle::StartCrashing(int crasher, int crashInfo)
 }
 
 // FUNCTION: 0x0011fe90
-// Ends the crash that StartCrashing began, once the racer allows it (m8EE): resets the crash state and tells the racer, puts the
+// Ends the crash that StartCrashing began, once the racer allows it (mayStopCrashing): resets the crash state and tells the racer, puts the
 // car back on the road at speed (not a network player's car, nor an AI's that runs on simple physics), gives heavy cars their
 // normal mass back in a crash event, and makes the car invincible for a second.
 // Must stay: `rc` assigned inside the condition.
 void CVehicle::StopCrashing()
 {
     ((CEntityTable *)&g_carMgr)->ResetRacerSlot(m_racer->progress.slot);
-    if (!m_crashed || !m_racer->progress.m8EE)
+    if (!m_crashed || !m_racer->progress.mayStopCrashing)
         return;
     ((CB3VehiclePhysics *)this)->CB3VehiclePhysics::Reset();
     ((IRacerSlot4 *)m_racer)->StopCrashing();
@@ -949,7 +949,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
 // FUNCTION: 0x0011a8f0 ?PrepareCar@CCarSlot9Base@@
 // Attaches the car to its racer: `in` is a CRacer, not a player's input. Sets the matrices, tuning record and gearbox, a
 // collision box of fixed width for three car models (HSPCCAR23, 24 and 25; m_boxMax / m_boxMin), and clears what the last race left.
-// Must stay: m_lastSlideBlend and m_slideBlend both copied straight from m_driftSlideMax, and m_buttons cleared in front of
+// Must stay: m_lastDriftPushShare and m_driftPushShare both copied straight from m_driftSlideMax, and m_buttons cleared in front of
 // the first copy.
 bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
 {
@@ -974,7 +974,7 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     }
     car->SetDrivingInertia();
     m_buttons = 0;
-    m_lastSlideBlend = m_driftSlideMax;
+    m_lastDriftPushShare = m_driftSlideMax;
     m_throttle = 0.0f;
     m_brake = 0.0f;
     m_steer = 0.0f;
@@ -997,7 +997,7 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     m_startStageA = 0;
     m_startStageB = 0;
     CMatrix *basis = &m_steerMatrix;
-    m_slideBlend = m_driftSlideMax;
+    m_driftPushShare = m_driftSlideMax;
     memset(basis, 0, sizeof(CMatrix));
     SetIdentityRows(basis);
     m_invincibleTime = -1.0f;
@@ -2207,17 +2207,17 @@ haveLock:
         float x = (1.0f - side / c->m_cosMaxDriftAngle) * (c->m_driftSlideMax - c->m_driftSlideMin)
                   + c->m_driftSlideMin;
         x += c->m_brake;
-        c->m_slideBlend = x;
+        c->m_driftPushShare = x;
         if (c->m_pedal > 0.5f)
-            c->m_slideBlend = x - (c->m_pedal - 0.5f);
-        if (c->m_slideBlend < c->m_driftSlideMin)
-            c->m_slideBlend = c->m_driftSlideMin;
-        if (c->m_slideBlend > c->m_driftSlideMax)
-            c->m_slideBlend = c->m_driftSlideMax;
-        blend = c->m_slideBlend;
+            c->m_driftPushShare = x - (c->m_pedal - 0.5f);
+        if (c->m_driftPushShare < c->m_driftSlideMin)
+            c->m_driftPushShare = c->m_driftSlideMin;
+        if (c->m_driftPushShare > c->m_driftSlideMax)
+            c->m_driftPushShare = c->m_driftSlideMax;
+        blend = c->m_driftPushShare;
     } else
         blend = c->m_driftSlideMax;
-    c->m_slideBlend = (blend - c->m_lastSlideBlend) * g_frameTime + c->m_lastSlideBlend;
+    c->m_driftPushShare = (blend - c->m_lastDriftPushShare) * g_frameTime + c->m_lastDriftPushShare;
     if (c->m_powerslide == POWERSLIDE_NONE) {
         float steer = Abs(c->m_steer);
         if (steer > 0.9f && c->m_throttle > 30.0f / spd)
@@ -2232,11 +2232,11 @@ haveLock:
             if (c->m_steer > 0.1f) {
                 c->m_powerslide = POWERSLIDE_RIGHT;
                 c->m_slideTime = 0.0f;
-                c->m_lastSlideBlend = c->m_driftSlideMax;
+                c->m_lastDriftPushShare = c->m_driftSlideMax;
             } else if (c->m_steer < -0.1f) {
                 c->m_powerslide = POWERSLIDE_LEFT;
                 c->m_slideTime = 0.0f;
-                c->m_lastSlideBlend = c->m_driftSlideMax;
+                c->m_lastDriftPushShare = c->m_driftSlideMax;
             }
         }
     } else {
@@ -2249,7 +2249,7 @@ haveLock:
         c->m_lastThrottle = c->m_throttle;
     c->m_lastBrake = c->m_brake;
     c->m_lastSteer = c->m_steer;
-    c->m_lastSlideBlend = c->m_slideBlend;
+    c->m_lastDriftPushShare = c->m_driftPushShare;
 }
 
 // The four trig values of a bicycle sub-step (wheel yaw sin/cos, steer sin/cos) as one vector built from a temporary.
@@ -2433,11 +2433,11 @@ static inline CVec4 MvpScale(const CVec4 &a, float s) { return a * s; }
 static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.v = _mm_add_ps(acc.v, a.v); }
 
 // The torque with which the steering turns a car in a powerslide: grows with the square of the steering, and is less the greater
-// m_slideBlend is.
+// m_driftPushShare is.
 static __forceinline float MvpSlideTarget(CVehicle *c, const float &steer, float k)
 {
     float a = Abs(steer);
-    float t = (1.0f - c->m_slideBlend * 0.75f) * c->m_driftTurnRate;
+    float t = (1.0f - c->m_driftPushShare * 0.75f) * c->m_driftTurnRate;
     t = t * steer;
     t = t * a;
     return t * k;
@@ -2446,7 +2446,7 @@ static __forceinline float MvpSlideTarget(CVehicle *c, const float &steer, float
 static __forceinline float MvpSlideTargetAbsFirst(CVehicle *c, const float &steer, float k)
 {
     float a = Abs(steer);
-    return (1.0f - c->m_slideBlend * 0.75f) * c->m_driftTurnRate * a * steer * k;
+    return (1.0f - c->m_driftPushShare * 0.75f) * c->m_driftTurnRate * a * steer * k;
 }
 
 // A point at which ApplyDrivingForces damps the motion of a car in the air: on the car's length axis (z), the direction that is
@@ -2562,13 +2562,13 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
                 if (side > CAR_AT(float, m_sinMinDriftAngleInAir)) {
                     if (CAR_AT(int, m_powerslide) == POWERSLIDE_NONE) {
                         CAR_AT(float, m_slideTime) = 0.0f;
-                        CAR_AT(float, m_lastSlideBlend) = CAR_AT(float, m_driftSlideMax);
+                        CAR_AT(float, m_lastDriftPushShare) = CAR_AT(float, m_driftSlideMax);
                     }
                     c->m_powerslide = POWERSLIDE_RIGHT;
                 } else if (side < 0.0f - CAR_AT(float, m_sinMinDriftAngleInAir)) {
                     if (c->m_powerslide == POWERSLIDE_NONE) {
                         CAR_AT(float, m_slideTime) = 0.0f;
-                        CAR_AT(float, m_lastSlideBlend) = CAR_AT(float, m_driftSlideMax);
+                        CAR_AT(float, m_lastDriftPushShare) = CAR_AT(float, m_driftSlideMax);
                     }
                     c->m_powerslide = POWERSLIDE_LEFT;
                 }
@@ -2735,7 +2735,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
                 // Boost start: the tyres pull harder (4 times in the two online crash modes, else 8). Two heavy cars do not
                 // turn in the first moment.
                 void *mode = g_onlineStage ? g_session->mode : 0;
-                if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
+                if (mode && (mode == (void *)g_onlineCoOpCrash || mode == (void *)g_onlineCompCrash))
                     lonF *= krLaunchPullSpecial;
                 else
                     lonF *= krLaunchPull;
@@ -2755,13 +2755,13 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
                 CVec4 latF = MvpScale(sdr, lat);
                 float cosSlip = MvpDot3(c->m_direction, M.row[2]);
-                float blend = c->m_slideBlend;
+                float blend = c->m_driftPushShare;
                 float gd = (1.0f - blend * kMvpDriftLoss) * (cosSlip * kMvpDriftPushGain + kMvpDriftPush);
                 float push = lat > 0.0f ? gd : 0.0f - gd;
                 const float &slideTime = c->m_slideTime;     // this and `slide` must be references: they decide the order of the factors
                 if (slideTime < 1.0f)
                     push = push * slideTime;
-                const float &slide = c->m_slideBlend;
+                const float &slide = c->m_driftPushShare;
                 push = push * slide;
                 fl = MvpAdd(MvpScale(sdr, push), MvpScale(latF, 1.0f - slide));
                 pt.x = 0.0f;
@@ -2897,7 +2897,7 @@ tail:
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)            // 0x004D4CF4
 #define g_crashParty2PLogic IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)          // 0x004D4DA4
 
-// StartCrashOfRaceCar 0x10DCA0's body (crashprops.cpp), which the game expands in StepPhysics: starts the car's crash, caused by
+// StartCrashOfRaceCar 0x10DCA0's body (crashdirector.cpp), which the game expands in StepPhysics: starts the car's crash, caused by
 // racer `slot`, or by its own racer in the modes in which several players crash together.
 static __forceinline void StartCrashInline(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *contactPair,
                                            const CRaceResult *crashInfo)
@@ -2906,7 +2906,7 @@ static __forceinline void StartCrashInline(CB3CrashActionDirector *table, CSlotC
     if (!mode->IsCrashBattle()) {
         if (g_session) {
             void *m = g_session->mode;
-            if (m == (void *)&g_teamCrashLogic || m == (void *)&g_crashParty2PLogic || m == (void *)g_modeA)
+            if (m == (void *)&g_teamCrashLogic || m == (void *)&g_crashParty2PLogic || m == (void *)g_onlineCoOpCrash)
                 goto useOwnSlot;        // the same call as for a crash battle
         }
         car->StartRaceCarCrashing(table, contactPair, slot, crashInfo);
@@ -2917,14 +2917,14 @@ useOwnSlot:
 }
 
 // True (and `half` set) when the physics runs as two half steps: for a player at this console, and for network players in the
-// two online crash modes that run at 30 frames a second (g_modeA, g_modeB). The early return must stay.
+// two online crash modes that run at 30 frames a second (g_onlineCoOpCrash, g_onlineCompCrash). The early return must stay.
 static __forceinline bool StepsInHalves(CCarSlot9Base *car, bool &half)
 {
     if (car->m_racer->progress.kind == RACERKIND_PLAYER)
         half = true;
     if (car->m_racer->progress.kind == RACERKIND_NETWORK) {
         void *mode = g_session->mode;
-        if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
+        if (mode && (mode == (void *)g_onlineCoOpCrash || mode == (void *)g_onlineCompCrash))
             return half = true;
     }
     return half;
@@ -3083,7 +3083,7 @@ void CCarSlot9Base::StepPhysics(int arg)
 }
 
 // ---- The physics of a crashed car ----
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "audio/trackaudio.h"
 extern const float krSettleSpinSpeed;                   // 0x005A80B8 (wreckparts.cpp) compared with the spin squared
 extern const float krPartRipOffLimit;                     // 0x005A80C8 (wreckparts.cpp) 999: only a part whose wear was set to 1000 is torn off
@@ -3200,7 +3200,7 @@ void CVehicle::CrashStep(float dt)
     bool half = false;
     if (g_onlineStage) {
         void *mode = g_session->mode;
-        if (mode && (mode == g_modeA || mode == g_modeB))
+        if (mode && (mode == g_onlineCoOpCrash || mode == g_onlineCompCrash))
             half = true;
     }
     c->m_inAir = 1;

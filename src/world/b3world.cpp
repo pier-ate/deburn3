@@ -109,7 +109,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include <math.h>
 #include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
 #include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "core/vec2.h"
 
 // FUNCTION: 0x001a98f0
@@ -141,10 +141,10 @@ SEntityLayout::SEntityLayout()
 
 // The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
-    CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::ResetTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::SetFlagAndReset),
+    CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::FreePart), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::ResetAndSkipStep),
     CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
 extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
-    CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
+    CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::FreeProp), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
     CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
 extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),

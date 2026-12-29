@@ -181,7 +181,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng
     g_game.LeaveFor(&g_frontEnd);            // push 0x4d4008; mov eax,0x4a71a0; call
     if (g_game.IsInSeries())                 // result tested with test al,al
         r++;
-    if (g_game.IsTeamCrashTwoPlayer())                 // 0x261f6: call; test al,al; je
+    if (g_game.IsSplitScreen())                 // 0x261f6: call; test al,al; je
         r++;
     if (g_game.IsCrashMode())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
         r++;

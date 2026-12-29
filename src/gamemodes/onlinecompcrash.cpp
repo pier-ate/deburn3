@@ -48,7 +48,7 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 
 // Marks the accept button of player 1's pad as not held when the result is sent, probably meant to keep a press during the crash from
 // counting as Continue. It changes nothing: the button has no auto-repeat, and a new press needs it to be up first (CPadRepeat, game/input.h).
-static __forceinline void ClearOnlinePadShort()
+static __forceinline void ReleaseAcceptButton()
 {
     g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
 }
@@ -169,7 +169,7 @@ void CB3OnlineCompCrashLogic::Update()
     // Send the own result and wait for the other player's. Then each tells the other that he has them all (status 8) and waits for
     // the same message. In the waits `all` is true when nobody else is there any more.
     case STATE_SEND_RESULT:
-        ClearOnlinePadShort();
+        ReleaseAcceptButton();
         if (UpdateSendResults()) {
             m_resultsSent = true;
             m_state = STATE_WAIT_RESULTS;
@@ -324,7 +324,7 @@ void CB3OnlineCompCrashLogic::LeaveLobby()
 // rounds are played, or it is at the results as the owner, or the next round is being ordered or started.
 bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
-    if (LobbyIface().IsConnected() || g_modeOnlineStage) {
+    if (LobbyIface().AmIInGame() || g_modeOnlineStage) {
         if (IsSessionHost(&LobbyIface())) {
             if (GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
                 return true;

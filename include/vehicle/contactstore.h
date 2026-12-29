@@ -17,7 +17,7 @@ struct CContactStore
     short m_ids[0x60];                  // +0x1810
 };
 typedef char CheckSize_CContactStore[sizeof(CContactStore) == 0x18D0 ? 1 : -1];
-extern CContactStore g_contactStore;        // 0x005A3AA0 (src/vehicle/vtcar.cpp)
+extern CContactStore g_contactStore;        // 0x005A3AA0 (src/vehicle/collidingbody.cpp)
 #define g_contactStoreTris ((char *)g_contactStore.m_tris)     // 0x005A3AB0
 #define g_contactStoreIds ((char *)g_contactStore.m_ids)      // 0x005A52B0
 

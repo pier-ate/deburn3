@@ -54,7 +54,7 @@ public:
     virtual void GetAddressText();
     virtual void GetRequestStatus2();
     virtual void IsLoggedIn();
-    virtual void GetUserId();
+    virtual void GetGameID();
     virtual void StartGame();
     virtual void HasLaunched();
     virtual void LaunchComplete();
@@ -82,7 +82,7 @@ public:
     virtual void RegisterChatMessageCallback();
     virtual void KickPlayer();
     virtual void GetCurrentLobbyName();
-    virtual bool IsConnected();                                 // slot 52, 0x1BC7F0
+    virtual bool AmIInGame();                                 // slot 52, 0x1BC7F0
 };
 inline CLobbyIface &LobbyIface() { return reinterpret_cast<CLobbyIface &>(g_netSession.m_lobby); }
 

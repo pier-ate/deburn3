@@ -36,7 +36,7 @@
 #include "hud/hudwidget.h"              // g_hudTextures
 #include "core/textbank.h"
 #include "fx/fxtypes.h"                 // g_breakerState
-#include "game/b3game.h"                // g_game.IsTeamCrashTwoPlayer
+#include "game/b3game.h"                // g_game.IsSplitScreen
 #include "game/racers.h"                // g_raceState
 #include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "vehicle/snapshotbuffer.h"     // g_session

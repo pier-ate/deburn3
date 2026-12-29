@@ -7,7 +7,7 @@
 #include "game/b3game.h"
 #include "traffic/carview.h"
 #include "vehicle/entitycontacts.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "physics/carphyscallees.h"
 #include "fx/fxtypes.h"
 

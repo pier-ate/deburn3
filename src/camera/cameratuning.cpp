@@ -59,8 +59,8 @@ extern int g_cameraBuffer;          // 0x0047A134
 #define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 void ReleaseSlot(unsigned __int64 id);
 
-extern float g_camAimLimit;             // 0x003F7228 (0.2)
-extern float g_camAimStep;              // 0x003F722C (0.3)
+extern float g_camDeadZoneSide;             // 0x003F7228 (0.2)
+extern float g_camDeadZoneUp;              // 0x003F722C (0.3)
 
 static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 {
@@ -1113,8 +1113,8 @@ CVec4 CKey::Tangent(int i)
     r.v = _mm_mul_ps(r.v, hv);
     return r;
 }
-float g_camAimLimit = 0.2f;                              // 0x003F7228
-float g_camAimStep = 0.3f;                               // 0x003F722C
+float g_camDeadZoneSide = 0.2f;                              // 0x003F7228
+float g_camDeadZoneUp = 0.3f;                               // 0x003F722C
 // Names for the camera editor of the developers, which the retail game does not have: nothing reads them.
 const char *g_camShotKindNames[3] = { "Static", "Rig Position", "Rig Orientation" }; // 0x003F7230
 const char *g_camBlendNames[4] = { "Cut", "Linear", "Smooth In/Out", "Catmull" }; // 0x003F723C

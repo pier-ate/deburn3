@@ -237,14 +237,14 @@ void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
 }
 
 // FUNCTION: 0x001654c0
-bool CB3CrashCameraDirector::Start(bool b)
+bool CB3CrashCameraDirector::Start(bool tallyView)
 {
     m_numShots = 0;
     m_shotState = 0;
     m_insideVehicle = false;
     m_elapsed = 0.0f;
     m_timeLeft = 0.0f;
-    m_replay = b;
+    m_tallyView = tallyView;
     m_active = true;
     return true;
 }
@@ -407,8 +407,8 @@ void CB3ClusterRig::BuildFollowing(CB3CrashCameraDirector *part, CFlowLeaf *leaf
 void CB3CrashCameraDirector::Update(float dt)
 {
     if (g_game.IsCrashMode()) {
-        if (m_replay)
-            UpdateReplay(dt);
+        if (m_tallyView)
+            UpdateTally(dt);
         else
             UpdateCrashMode(dt);
     } else {
@@ -654,10 +654,10 @@ bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 }
 
 // FUNCTION: 0x00165f30
-// Not a replay, in spite of the name: the view behind the tally at the end of a crash event (Start's one caller, for the event 0x19 of
+// The view behind the tally at the end of a crash event (Start's one caller, for the event 0x19 of
 // frontend/screens/resulttally.cpp). On the first frame it takes the most interesting car of the largest group of wrecks and shows it
 // with the crash camera (CAMVIEW_CRASH), which then stands still.
-void CB3CrashCameraDirector::UpdateReplay(float dt)
+void CB3CrashCameraDirector::UpdateTally(float dt)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING: Update (0x165940) needs it
     if (m_elapsed == 0.0f) {

@@ -25,7 +25,7 @@ public:
 struct CSlotCar;
 #include "core/inobject.h"
 #ifndef OWN_g_nearRampKinds
-#define g_nearRampKinds IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (g_eventMarkers+0x428) per racer slot: the kind of the crash ramp nearest to the car (fx/roadboxes.cpp); 2 and 3 throw it to one side
+#define g_nearRampKinds IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (g_eventMarkers+0x428) per racer slot: the kind of the crash ramp nearest to the car (fx/crashramps.cpp); 2 and 3 throw it to one side
 #else
 extern int g_nearRampKinds[];  // 0x007353E8
 #endif

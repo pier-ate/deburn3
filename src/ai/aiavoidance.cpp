@@ -22,7 +22,7 @@ extern const float krInvMoveTime;       // visible outside: aiavoidance.h's g_ai
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "core/rdataconst.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "vehicle/vehiclemodel.h"
@@ -990,7 +990,7 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
 // this one chases and human drivers who are not crashing; also a wreck that it took down itself.
 void CB3AIAvoidanceMap::CheckRaceCar()
 {
-    if (m_racer->progress.state == RACESTATE_GRID)
+    if (m_racer->progress.state == RACESTATE_ROLLING_START)
         return;
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *other = g_raceState.racers[i];

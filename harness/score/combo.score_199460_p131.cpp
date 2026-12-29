@@ -20,7 +20,7 @@ void *volatile harness_escape_p131[] = { &g_carClearWaitTime, g_grindPoints, &g_
 // (p553: now the real draft body in src/score/score.cpp; the stand-in is gone.) Its tables:
 // (b6x: g_comboRepeatMsg.. are defined there too)
 extern const unsigned char g_comboEventMsg[]; // 0x3A4B04
-extern const unsigned char g_slamMsgOwn[];                    // 0x3A4B18
+extern const unsigned char g_slamMsgOwn[];                    // 0x3A4B14
 extern const unsigned char g_slamMsgVictim[];                 // 0x3A4B28
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
 void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *pair, const CRaceResult *info)

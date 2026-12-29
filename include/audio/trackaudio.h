@@ -242,7 +242,7 @@ struct CTrackAudio
     bool          m_hornSkipped;            // +0x8DA this crash gets no horn
     bool          m_crashStreamOpen;        // +0x8DB
     bool          m_crashStreamStarted;     // +0x8DC
-    bool          m_holdCrashStream;                    // +0x8DD keeps the crash stream from being heard (set by crashprops.cpp)
+    bool          m_holdCrashStream;                    // +0x8DD keeps the crash stream from being heard (set by crashdirector.cpp)
     bool          m_crashStreamFading;      // +0x8DE
     bool          m_clockNotNormal;         // +0x8DF g_clockState is not 1: most cues do not start
     bool          m_crashStreamPlaying;     // +0x8E0

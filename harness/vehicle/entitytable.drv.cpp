@@ -14,12 +14,12 @@
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
 #include "gamemodes/offlinemodes.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
 #include "vehicle/snapshotbuffer.h"
 #include "vehicle/carentity.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "world/trafficlight.h"
 
 CEntityTable g_entityTable;                      // 0x0064B310
@@ -124,7 +124,7 @@ extern int g_aiPhysicsMonitorId;                   // 0x003EBDC0
 extern int g_physicsMonitorIds[];           // 0x003EBDCC
 extern bool g_aiPhysicsRegistered;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
-void CVehicle::ResetNetState() { m_speed = -1.0f; g_clob(5); }
+void CVehicle::SetUpLocalCar() { m_speed = -1.0f; g_clob(5); }
 void ConstructVehiclePhysics(CVehicle *car)
 {
     g_clob(1);
@@ -225,7 +225,7 @@ extern "C" __declspec(dllexport) void HarnessEntry41()
 }
 
 // 0x111750 callers (0x26ADB...): racer=EBX, mgr=ESI (g_carMgr), other and zero pushed.
-void *volatile harness_escape_pairs[] = { g_slotPairs, g_crashedTraffic, &g_raceState };
+void *volatile harness_escape_pairs[] = { g_crashActionDirector.marks, g_crashedTraffic, &g_raceState };
 // 0x114910: this=ECX, six stack arguments, ret 0x18.
 // (0x114910 is real now: src/vehicle/entitytable.cpp)
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
@@ -263,7 +263,7 @@ extern "C" __declspec(dllexport) void HarnessEntry13()
 }
 
 // ---- p227_veh: callees and call site of 0x1135E0 (caller 0x111D86: push pair; push world) ----
-extern int g_netClockTick;                         // 0x004A1D9C
+extern int g_looseTrafficRestitution;                         // 0x004A1D9C
 struct CHullPairBlock { char pad[0x210]; };
 static CVec4 g_p227Out;
 // 0x10ABC0 GenerateContacts: block in EAX, aligned frame, returns AL (alias GenerateContactsFor).

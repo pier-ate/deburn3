@@ -1362,7 +1362,7 @@ the same line.
 | src/net/networkplayer.cpp | `rt = &CMatrix::Rotation(..)` |
 | src/vehicle/playercarphysics.cpp | `m = &..->ToMatrix()`, `um = &uq.ToMatrix()`, `turned = &TransformDirection(..)` |
 | src/camera/pathcamera.cpp | `lookMatrix = &CamLookAt(..)` |
-| src/camera/players.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
+| src/camera/flyaroundcamera.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
 
 Side effect: the camera and player-car sites were behind earlier web-vs-native state differences. In the full Node
 suite against the native baseline, the state of these scenes is now EXACT:

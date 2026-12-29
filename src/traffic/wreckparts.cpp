@@ -155,7 +155,7 @@ static __forceinline void DotTo(float &out, const CVec4 &a, const CVec4 &b)
     _mm_store_ss(&out, _mm_add_ss(_mm_add_ss(p, y), z));
 }
 #include "cg1/intersection.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "render/water.h"
 #include "vehicle/playercar.h"
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp), degrees
@@ -289,7 +289,7 @@ void CCarView::DetachAll(bool now)
 }
 
 // FUNCTION: 0x00125490
-// Gives the car a ramp of its own to crash over, at the place of the car that it hit (StartRaceCarCrashing, crashprops.cpp): a half
+// Gives the car a ramp of its own to crash over, at the place of the car that it hit (StartRaceCarCrashing, crashdirector.cpp): a half
 // cone of four triangles round point p, bulging towards n, with the height q->y at p, the half width q->x and the length q->z.
 // The caller takes the other car's height for the first and its whole width for both others.
 // The normals of the last three triangles are worked out with the second corner of the first one (pl[0].b), not with their own,
@@ -345,7 +345,7 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00125790
-// Gives the car the faces of a crash ramp that stands on the road near it (CB3CrashRamp::Update, fx/roadboxes.cpp): six triangles
+// Gives the car the faces of a crash ramp that stands on the road near it (CB3CrashRamp::Update, fx/crashramps.cpp): six triangles
 // from the ramp's corners (ch: CB3CrashRamp::m_points, 0..3 on the ground, 4 and 5 raised at one end) and its axes (target). The
 // first two are the slope, then the two sides, then the high end; `flag` chooses along which diagonal the slope is split.
 void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target)

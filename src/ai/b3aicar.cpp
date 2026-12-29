@@ -20,7 +20,7 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/racers.h"
 #include "vehicle/vehiclemodel.h"
 #include "vehicle/playercar.h"
@@ -30,7 +30,7 @@
 #include "app/feloader.h"
 #include "ai/aigaps.h"
 #include "ai/airoad.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "vehicle/vehiclesim.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
@@ -40,7 +40,7 @@
 #include "world/eventdata.h"
 #include "camera/trackdata.h"
 #include "core/matrix.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "fx/fxtypes.h"
 #include "physics/cardamage.h"
 #include "core/loadsteps.h"
@@ -110,7 +110,7 @@ bool CB3AICar::Prepare()
     m_planner.m_oncomingTimeLeft = 0.0f;
     m_planner.m_1f2 = true;
     m_planner.m_oncomingAllowed = false;
-    m_planner.m_driftCornerSpeed = 170.0f;      // a radius in metres: corners tighter than this are drifted
+    m_planner.m_driftCornerRadius = 170.0f;      // a radius in metres: corners tighter than this are drifted
 done:
     return true;
 }
@@ -445,7 +445,7 @@ void CB3AICar::CheckSunkBelowRoad()
         const CAILaneLink *p = &pts[n];         // this lane point and the next (p[1])
         unsigned a = p[0].m_a, c = p[1].m_a, b = p[0].m_b, d = p[1].m_b;
         float alongShare = ClampF(m_planner.m_carAlong, 0.0f, 1.0f);
-        float acrossShare = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
+        float acrossShare = ClampF(m_planner.CarAcrossShare(), 0.0f, 1.0f);
         const CVec4 *points = (const CVec4 *)g_trackDataTables[4];
         float heightA = points[a].y;
         float heightB = points[b].y;

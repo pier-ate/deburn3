@@ -89,7 +89,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 #define g_onlineTeamCrushRules IN_OBJECT(g_game, 0x2de5c, CB3StageLogic *)  // 0x004D4FFC
 #define g_onlineDoubleImpactRules IN_OBJECT(g_game, 0x2ded0, CB3StageLogic *)  // 0x004D5070
 #define g_onlineCrashPartyRules IN_OBJECT(g_game, 0x2df44, CB3StageLogic *)  // 0x004D50E4
-class CB3SingleChallenge;                      // the task of a race outside a series (vtable 0x3A987C, track/gamedata.cpp): owns all set-ups but 0x5F0A0's
+class CB3SingleChallenge;                      // the task of a race outside a series (vtable 0x3A987C, track/championshipchallenge.cpp): owns all set-ups but 0x5F0A0's
 #define g_singleRace IN_OBJECT(g_game, 0x2e068, CB3SingleChallenge *)  // 0x004D5208
 // The event ids of the race types outside a series, a forward and a reversed one each. The set-ups below only take the forward ones, and the
 // online games all the first of theirs.
@@ -229,7 +229,7 @@ SEventEntry *FindEvent(const SEventKey *key)
 {
     SEventEntry *e = g_eventList->m_entries;
     for (int i = 0; i < g_eventList->m_count; e++, i++) {
-        if (e->m_track == key->m_track && e->m_event == key->m_event)
+        if (e->m_event == key->m_event && e->m_track == key->m_track)
             return e;
     }
     return 0;
@@ -248,11 +248,11 @@ struct SStageRec
 };
 
 // One car of an event's record in Data/stagehed.bin, six of which stand at its start (stride 0x98): the player's, then the opponents'.
-// `car` is a class ("COMP"), 0 = any; `prefix`, if not 0, the number of the car in it, which goes behind the first four letters.
+// `carClass` is a class ("COMP"), 0 = any; `carNumber`, if not 0, the number of the car in it, which goes behind the first four letters.
 struct SCarPick
 {
-    CgsID car;                          // +0x00
-    CgsID prefix;                       // +0x08
+    CgsID carClass;                     // +0x00
+    CgsID carNumber;                    // +0x08
     char  pad10[0x94 - 0x10];
     signed char colour;                 // +0x94 (-1: pick one)
     char  pad95[0x98 - 0x95];
@@ -324,26 +324,26 @@ CgsID __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *re
     CgsID list2[NUM_CARS];
     int n;
     CgsID result;
-    CgsID car;
     CgsID cls;
+    CgsID number;
     if (picks != 0) {
-        car = picks[slot].car;
-        cls = picks[slot].prefix;
-        if (car == 0) {
-            car = base;
-            cls = 0;
+        cls = picks[slot].carClass;
+        number = picks[slot].carNumber;
+        if (cls == 0) {
+            cls = base;
+            number = 0;
         }
     } else {
-        car = base;
-        cls = 0;
+        cls = base;
+        number = 0;
     }
-    if (cls != 0) {
-        CgsIDToString(car, text.joined);
-        CgsIDToString(cls, text.joined + 4);
+    if (number != 0) {
+        CgsIDToString(cls, text.joined);
+        CgsIDToString(number, text.joined + 4);
         result = CgsIDFromString(text.joined);
         goto picked;
     }
-    CgsIDToString(car, text.prefix);
+    CgsIDToString(cls, text.prefix);
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
         CgsID id = CarIdAt(i);
@@ -445,8 +445,8 @@ CStageBase *__stdcall SetupTourStage(CEventRequest *request, int stage)
         break;
     }
     for (int i = 0; i < data->numAIDrivers; i++) {
-        if (picks[i + 1].car == 0)
-            picks[i + 1].car = picks[0].car;
+        if (picks[i + 1].carClass == 0)
+            picks[i + 1].carClass = picks[0].carClass;
     }
     request->m_used = 1;
     data->numLocal = 1;

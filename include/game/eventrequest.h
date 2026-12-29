@@ -111,12 +111,12 @@ public:
 typedef char CheckOffset_CCarSlots_m_tex[(unsigned)&((CCarSlots *)0)->m_tex == 0x6BC ? 1 : -1];
 
 // Data/stagehed.bin (g_eventList 0x4D41D4 points at it): every event on every track, with the cars that take part.
-// Here and in SEventKey the two names are the wrong way round: the game's order is the track, then the event (CSeriesStage).
+// The order is the track, then the event, as in CSeriesStage.
 struct SEventEntry                      // 0x3E0 bytes
 {
     char  pad000[0x390];                // six cars, SCarPick in eventrecords.cpp
-    CgsID m_event;                      // +0x390 the track
-    CgsID m_track;                      // +0x398 the event
+    CgsID m_track;                      // +0x390
+    CgsID m_event;                      // +0x398
     char  pad3A0[0x3E0 - 0x3A0];
 };
 // The list itself: the number of events and the events.
@@ -131,8 +131,8 @@ struct SEventList
 // The key FindEvent searches for: the start of a CSeriesStage.
 struct SEventKey
 {
-    CgsID m_event;                      // the track
-    CgsID m_track;                      // the event
+    CgsID m_track;                      // +0x00
+    CgsID m_event;                      // +0x08
 };
 
 extern CEventRequest g_eventRequest;    // 0x00463AF0

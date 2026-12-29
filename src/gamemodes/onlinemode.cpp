@@ -154,7 +154,7 @@ extern float g_takedownBoost;           // 0x003F73FC (720.0)
 // FUNCTION: 0x00029bf0
 // Slot 7, called when the info screen before the event closes: the event begins. The race clock runs, the menus go to
 // their state for the game, the player's camera goes behind the car, every player is sent our car each 5th tick, and the network
-// clock starts from here. No online mode has CanRestart, so none begins with the camera of the rolling start.
+// clock starts from here. No online mode has a rolling start, so none begins with its camera.
 // Every concrete mode's OnIntroFinished calls it.
 void CB3OnlineStageLogic::OnIntroFinished()
 {
@@ -165,7 +165,7 @@ void CB3OnlineStageLogic::OnIntroFinished()
     }
     ChangeState(&g_frontEndFlow, kMenuStateGame, 0);
     CStateMachine &playerFlow = g_playerFlows[0];
-    if (CanRestart())
+    if (HasRollingStart())
         playerFlow.Notify(CAMEVENT_ROLLING_START, 0);
     else
         playerFlow.Notify(CAMEVENT_IN_GAME, 0);
@@ -305,7 +305,7 @@ bool CB3OnlineStageLogic::UpdateLaunch(bool request, bool finish)
                     g_raceClock.m_running = false;
                 }
                 g_frontEndFlow.SetState(kMenuStateChallengeInfo, 0);
-                if (!CanRestart())
+                if (!HasRollingStart())
                     g_ambientMuted = true;
             }
             m_loadingTrack = false;
@@ -341,7 +341,7 @@ void CB3OnlineStageLogic::BeginCountdownSync()
 // the common start time: 5 seconds from now, 10 in road rage. Returns whether the start time is settled.
 bool __stdcall UpdateWaitInitCountdownHost(CB3OnlineStageLogic *mode)
 {
-    if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
+    if ((LobbyIface().AmIInGame() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
         unsigned short clock = g_netClock;
         if (clock == 0xFFFF) {
             clock = 0;
@@ -447,7 +447,7 @@ waiting :
 bool __stdcall UpdateWaitInitCountdownClient(CB3OnlineStageLogic *mode)
 {
     if (!mode->m_helloSent) {
-        if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
+        if ((LobbyIface().AmIInGame() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
             unsigned int clock = g_netClock;
             if ((unsigned short)clock == 0xFFFF) {
                 clock = 0;

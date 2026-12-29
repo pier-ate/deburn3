@@ -52,7 +52,7 @@ const float krStartCountdown = 4.5f;
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -136,9 +136,9 @@ bool CModeRaceSlots::Prepare()
 // FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
 // The per-frame state machine of a race: single race, burning lap and split-screen race (and the end of the eliminator's
 // Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. Before the start: once the world is
-// ready the event's info screen opens. A mode with a rolling start (CanRestart) does not wait for it: the menus go on to the game
+// ready the event's info screen opens. A mode with a rolling start (HasRollingStart) does not wait for it: the menus go on to the game
 // at once, the screen stays for three seconds over the moving cars (CB3ChallengeInfoPage::Update), and the race runs when the
-// start time of 4.5 seconds has passed. All six modes that use this class are of that kind, so the arms for !CanRestart never
+// start time of 4.5 seconds has passed. All six modes that use this class are of that kind, so the arms for !HasRollingStart never
 // run. In the race: when every local racer has finished, it is over and the menus go to "event finished", else a player's START
 // button pauses the game.
 void CModeRaceSlots::Update()
@@ -199,9 +199,9 @@ void CModeRaceSlots::Update()
             }
         }
         self->m_48 = -1.0f;
-        if (!self->CanRestart())
+        if (!self->HasRollingStart())
             ArmRacerTimers(krStartCountdown);
-        // Has every player at this console finished? The camera of one who has goes round the car.
+        // Has every player at this console finished? The camera of one who has stands still ahead of the car on the road.
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
@@ -245,11 +245,11 @@ void CModeRaceSlots::Update()
                     g_raceClock.m_running = false;
                 }
                 self->m_worldPrepared = false;
-                if (self->CanRestart()) {
+                if (self->HasRollingStart()) {
                     self->OnIntroFinished();
                     ArmRacerTimers(krStartCountdown);
                 }
-            } else if (self->CanRestart()) {
+            } else if (self->HasRollingStart()) {
                 if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
                     self->m_state = RACEMODE_RUN;
             }
@@ -286,7 +286,7 @@ bool CModeRaceSlots::StartReplay()
     ResetSlots();
     m_finished = false;
     m_state = RACEMODE_START;
-    if (CanRestart()) {
+    if (HasRollingStart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(CAMEVENT_ROLLING_START, 0);
         CStateMachine *flow1 = &g_playerFlows[1];

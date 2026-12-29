@@ -102,7 +102,7 @@ public:
     void SetForwardSpeed(float speed) { ((CVehicle *)this)->SetForwardSpeed(speed); }
     void EnterFullPhysics();                 // 0x106290 (this=EAX): comes near a player: placed on the road, full physics
     void LeaveFullPhysics();                 // 0x106150 (this=EAX; aicarphysics.cpp): too far from the players: forces and contacts cleared
-    void SetSpeedAlongRoad();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): takes the driver's speed, the way it moves
+    void SetSpeedAlongVelocity();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): takes the driver's speed, the way it moves
     void UpdatePlayerPlace();                 // 0x106370 (this=ESI; aicarphysics.cpp): ahead of or behind which player, and how far
     void ApplyNetMotion();                  // 0x10EE20 (this=ESI)
     void PlaceAt(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
@@ -138,7 +138,7 @@ void RemoveRollMomentum(CPlayerCar *car);                                    // 
 // +0x160. Must stay here in the header, `noinline` and with the unused first parameter (0x10F770, 0x18E6B0).
 // Its address annotation is in src/vehicle/aicarphysics.cpp.
 #include <string.h>
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 inline __declspec(noinline) void __fastcall ClearContactState(int, CPlayerCar *car)
 {
     CB3CollidingBody *v = (CB3CollidingBody *)car;

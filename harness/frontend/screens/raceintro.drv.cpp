@@ -33,11 +33,11 @@ void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_fe
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
-    // Callers 0x66B70: this=ECX, canRestart=AL, b pushed.
+    // Callers 0x66B70: this=ECX, closesItself=AL, b pushed.
     if (n == 1)
         g_drvSink = g_screenMgr.m_challengeInfo.Open(false, true);
     else
-        g_drvSink = g_screenMgr.m_challengeInfo.Open(g_game.current->mode->CanRestart(), false);
+        g_drvSink = g_screenMgr.m_challengeInfo.Open(g_game.current->mode->HasRollingStart(), false);
 }
 
 // ---- the driver of screens_003.cpp until q2x (tools/filemerge.py) ----

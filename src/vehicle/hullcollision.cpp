@@ -343,7 +343,7 @@ struct CManifoldOut
     CVec4   push;                       // +0xD0
     unsigned short faceInfo;            // +0xE0
 };
-struct SFaceInfo { unsigned short word; };      // a face's surface word, as CSurfaceId (vehicle/vtcar.h)
+struct SFaceInfo { unsigned short word; };      // a face's surface word, as CSurfaceId (vehicle/collidingbody.h)
 
 // dst[i] = src[i].xyz * m without the translation, the direction form of matrix.h's TransformPointsInline. Used once, by
 // 0x10B500 (0x10B998, count 1).

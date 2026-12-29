@@ -46,7 +46,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 44,src/gamemodes/crashmode.cpp,0x025FC0,0x026CA0,19,3137,35,,game-mode rule classes (16 event types),high,row 42; a file of the game; start high 1.00: another vtable class (0x3A9170); rule: (q5x) game mode 0x3A9170 (0x3A93E8 0x3A9650 0x3A9C40 0x3AA130 derive from it); the row's own 30 0.35 0.05 are read by 0x26BD0 0x26050 0x26A70
 45,src/gamemodes/raceslots.cpp,0x026CA0,0x027670,10,2429,36,,game-mode rule classes (16 event types),high,row 43; a file of the game; start high 1.00: another vtable class (0x3A9B18); rule: (q5x) game mode 0x3A9770 (base of 0x3A99A8 0x3A9D50 0x3A9FB8); the row's own 4.5 is read by 0x26D30
 46,src/gamemodes/takedownslots.cpp,0x027670,0x027CC0,10,1530,37,,game-mode rule classes (16 event types),high,row 44; a file of the game; start high 1.00: another vtable class (0x3A9048); rule: (q5x) CModeSlots / STakedownShow (base of the offline modes); of the whole game only 0x27AD0 reads the row's own 4.8 and with one more function its 2.8; 2.5 1.5 300 too
-47,src/gamemodes/crashturnsresult.cpp,0x027CC0,0x027D20,1,81,38,,game-mode rule classes (16 event types),high,row 45; a file of the game; start high 1.00: another vtable class (0x3A93E8); rule: (q5x) game mode 0x3A93E8 / 0x3A9C40; between rows 44 and 46
+47,src/gamemodes/crashpartystart.cpp,0x027CC0,0x027D20,1,81,38,,game-mode rule classes (16 event types),high,row 45; a file of the game; start high 1.00: another vtable class (0x3A93E8); rule: (q5x) game mode 0x3A93E8 / 0x3A9C40; between rows 44 and 46
 48,src/gamemodes/onlinecompcrash.cpp,0x027D20,0x028450,13,1740,39,,game-mode rule classes (16 event types),high,row 46; a file of the game; start high 1.00: another vtable class (0x3A9280); rule: (q5x) game mode 0x3A9280; rows 46 47 51 own one constant 30 each and the three classes 0x3A9280 0x3A9EA0 0x3A98A0 share the folded ResetForRace 0x28900 which reads 30
 49,src/gamemodes/onlinecrash.cpp,0x028450,0x028950,10,1233,40,m:3a9528 m:3a98a0 m:3aa240,game-mode rule classes (16 event types),high,row 47; a file of the game; start high 1.00: another vtable class (0x3A9EA0); rule: (q5x) game mode 0x3A9EA0
 50,src/gamemodes/onlineroadrage.cpp,0x028950,0x0298D0,17,3826,41,,game-mode rule classes (16 event types),high,row 48; a file of the game; start high 1.00: another vtable class (0x3AA240); rule: (q5x) game mode 0x3AA240
@@ -55,7 +55,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 53,src/gamemodes/onlineturncrash.cpp,0x02B5C0,0x02C0D0,22,2642,44,,game-mode rule classes (16 event types),high,row 51; a file of the game; start high 1.00: another vtable class (0x3A98A0); rule: (q5x) game mode 0x3A98A0
 54,src/track/neartrafficdebug.cpp,0x02C0D0,0x02C640,2,1377,45,,game-mode rule classes (16 event types),high,row 52; goes to src/gamemodes/normaliselength.cpp; start high 0.94: header-inline copies start
 55,src/track/roaddebug.cpp,0x02C640,0x02D270,1,3118,46,,track game-data (Gamedata.bgd) loader,low,row 53; a file of the game; start low 0.59: no call or data joins the two sides
-56,src/track/gamedata.cpp,0x02D270,0x02D7B0,15,1219,47,m:3a962c,track game-data (Gamedata.bgd) loader,medium,row 54; a file of the game; start medium 0.60: another vtable class (0x3A962C)
+56,src/track/championshipchallenge.cpp,0x02D270,0x02D7B0,15,1219,47,m:3a962c,track game-data (Gamedata.bgd) loader,medium,row 54; a file of the game; start medium 0.60: another vtable class (0x3A962C)
 57,src/track/tournament.cpp,0x02D7B0,0x02DD30,6,1354,48,m:3aa0f8,track game-data (Gamedata.bgd) loader,high,row 55; a file of the game; start high 0.93: another vtable class (0x3AA0F8)
 58,src/track/lastturn.cpp,0x02DD30,0x02DD80,1,68,49,,track game-data (Gamedata.bgd) loader,medium,row 56; a file of the game; start medium 0.60: another class
 59,src/track/texdict.cpp,0x02DD80,0x02DE40,3,173,50,,track game-data (Gamedata.bgd) loader,high,row 57; goes to src/track/vec2subtract.cpp; start high 0.94: header-inline copies start
@@ -391,11 +391,11 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 389,src/vehicle/rigidbody.cpp,0x106630,0x107950,11,4818,350,,world entities: player/race cars + crash physics,low,row 364; goes to src/vehicle/applyforce.cpp
 390,src/traffic/carbody.cpp,0x107950,0x107E90,1,1331,,,world entities: player/race cars + crash physics,high,row 365; goes to src/vehicle/rigidbody.cpp; start high 0.96: another vtable class (0x3B1160)
 391,src/vehicle/rigidbody.cpp,0x107E90,0x109CE0,12,7676,351,,world entities: player/race cars + crash physics,high,row 365
-392,src/vehicle/vtcar.cpp,0x109CE0,0x109EA0,4,416,352,,world entities: player/race cars + crash physics,medium,row 366; start medium 0.66: another vtable class (0x3B1108)
-393,src/vehicle/playercarphysics.cpp,0x109EA0,0x10A440,1,1435,,,world entities: player/race cars + crash physics,medium,row 366; goes to src/vehicle/vtcar.cpp
-394,src/vehicle/vtcar.cpp,0x10A440,0x10A9D0,4,1384,,,world entities: player/race cars + crash physics,medium,row 366
+392,src/vehicle/collidingbody.cpp,0x109CE0,0x109EA0,4,416,352,,world entities: player/race cars + crash physics,medium,row 366; start medium 0.66: another vtable class (0x3B1108)
+393,src/vehicle/playercarphysics.cpp,0x109EA0,0x10A440,1,1435,,,world entities: player/race cars + crash physics,medium,row 366; goes to src/vehicle/collidingbody.cpp
+394,src/vehicle/collidingbody.cpp,0x10A440,0x10A9D0,4,1384,,,world entities: player/race cars + crash physics,medium,row 366
 395,src/vehicle/hullcollision.cpp,0x10A9D0,0x10C3B0,13,6532,353,,world entities: player/race cars + crash physics,low,row 367; a file of the game; start low 0.34: no call or data joins the two sides
-396,src/vehicle/crashprops.cpp,0x10C3B0,0x10EDF0,21,10640,354,,world entities: player/race cars + crash physics,medium,row 368; a file of the game; start medium 0.87: header-inline copies start
+396,src/vehicle/crashdirector.cpp,0x10C3B0,0x10EDF0,21,10640,354,,world entities: player/race cars + crash physics,medium,row 368; a file of the game; start medium 0.87: header-inline copies start
 397,src/vehicle/networkcarphysics.cpp,0x10EDF0,0x10F8D0,13,2705,355,,world entities: player/race cars + crash physics,medium,row 369; a file of the game; start medium 0.70: another vtable class (0x3B1138)
 398,src/vehicle/contactimpulse.cpp,0x10F8D0,0x10FB20,1,590,,,world entities: player/race cars + crash physics,low,row 370; a file of the game; start low 0.49
 399,src/vehicle/entitytable.cpp,0x10FB20,0x115FC0,35,25506,356,,world entities: player/race cars + crash physics,high,row 371; start high 0.97: header-inline copies start
@@ -479,7 +479,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 477,src/camera/camerarig.cpp,0x159C00,0x159C10,1,7,,m:3a93d0,players + camera behaviours,low,row 432; goes to src/camera/pathcamera.cpp
 478,src/camera/camerarig.cpp,0x159C10,0x15B670,14,6662,416,,players + camera behaviours,medium,row 433; a file of the game; start medium 0.89: another vtable class (0x3A93D0)
 479,src/camera/camerashake.cpp,0x15B670,0x15BD10,5,1659,417,m:3aa118,players + camera behaviours,high,row 434; a file of the game; start high 0.90: another vtable class (0x3AA118)
-480,src/camera/players.cpp,0x15BD10,0x15CDF0,5,4281,418,m:3a9514,players + camera behaviours,high,row 435; a file of the game; start high 0.90: another vtable class (0x3A9514)
+480,src/camera/flyaroundcamera.cpp,0x15BD10,0x15CDF0,5,4281,418,m:3a9514,players + camera behaviours,high,row 435; a file of the game; start high 0.90: another vtable class (0x3A9514)
 481,src/camera/blendcamera.cpp,0x15CDF0,0x15DA10,7,3042,419,m:3aa0c4,players + camera behaviours,high,row 436; a file of the game; start high 0.91: another vtable class (0x3AA0C4)
 482,src/camera/placedcamera.cpp,0x15DA10,0x15DC60,2,580,420,m:3a9384,players + camera behaviours,high,row 437; a file of the game; start high 0.91: another vtable class (0x3A9384)
 483,src/camera/carviewcamera.cpp,0x15DC60,0x15E040,2,986,421,m:3a94fc m:3a975c m:3a9ab8 m:3a9c28,camera tuning + replay keyframes,high,row 438; a file of the game; start high 0.91: another vtable class (0x3A975C)
@@ -524,7 +524,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 522,src/score/boostbar.cpp,0x17A0F0,0x17A6B0,6,1405,457,,boost bar,high,row 475; a file of the game; start high 0.90
 523,src/fx/crashrecorder.cpp,0x17A6B0,0x17C0F0,20,6607,458,,boost bar,medium,row 476; a file of the game; start medium 0.71: no call or data joins the two sides
 524,src/fx/crashpickups.cpp,0x17C0F0,0x17CE70,4,3419,459,m:3b122c,in-game visual effects,low,row 477; a file of the game; start low 0.44: no call or data joins the two sides
-525,src/fx/roadboxes.cpp,0x17CE70,0x17D790,3,2317,461,,in-game visual effects,medium,row 479; a file of the game; start medium 0.86: another class
+525,src/fx/crashramps.cpp,0x17CE70,0x17D790,3,2317,461,,in-game visual effects,medium,row 479; a file of the game; start medium 0.86: another class
 526,src/fx/crashcount.cpp,0x17D790,0x17E100,14,2283,462,,in-game visual effects,low,row 480; a file of the game; start low 0.40: another vtable class (0x3B122C)
 527,src/fx/crashtags.cpp,0x17E100,0x17E490,4,878,,,in-game visual effects,low,row 481; goes to src/physics/corona.cpp; start low 0.33: no call or data joins the two sides
 528,src/physics/corona.cpp,0x17E490,0x17F7E0,13,4825,463,,collision response / crash detection,low,row 481
@@ -550,7 +550,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 548,src/score/score.cpp,0x190220,0x190270,1,79,,,scoring: burnout points + boost earning,medium,row 494; goes to src/vehicle/snapshotbuffer.cpp
 549,src/score/score.cpp,0x190270,0x199350,66,36580,476,,scoring: burnout points + boost earning,low,row 495; a file of the game; start low 0.21
 550,src/score/combo.cpp,0x199350,0x19A3E0,11,4127,477,,scoring: burnout points + boost earning,low,row 496; a file of the game; start low 0.17: header-inline copies start
-551,src/score/scoreshadow.cpp,0x19A3E0,0x19A9E0,3,1514,478,,scoring: burnout points + boost earning,medium,row 497; a file of the game; start medium 0.68: no call or data joins the two sides
+551,src/render/carshadow.cpp,0x19A3E0,0x19A9E0,3,1514,478,,scoring: burnout points + boost earning,medium,row 497; a file of the game; start medium 0.68: no call or data joins the two sides
 552,src/score/scoregate.cpp,0x19A9E0,0x19AAC0,1,223,479,,scoring: burnout points + boost earning,medium,row 498; a file of the game; start medium 0.68: no call or data joins the two sides
 553,src/world/markerboard.cpp,0x19AAC0,0x19AE10,1,833,480,,track bloom / static world,high,row 499; a file of the game; start high 0.96: no call or data joins the two sides
 554,src/world/statictrack.cpp,0x19AE10,0x19B1B0,2,919,481,,track bloom / static world,medium,row 500; a file of the game; start medium 0.70: no call or data joins the two sides

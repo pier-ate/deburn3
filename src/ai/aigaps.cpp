@@ -17,7 +17,7 @@
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "game/racers.h"
 
 // How many places a human player may be ahead of an AI racer and still count as just ahead of it, by the category of the first

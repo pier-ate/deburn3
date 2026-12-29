@@ -160,17 +160,17 @@ struct CB3CrashCameraDirector
     int          m_flowIndex;              // +0x28 the player's number: of the flow, the record and the world stream
     int          m_shotState;              // +0x2C ECrashShot
     bool         m_insideVehicle;              // +0x30 the camera was inside a vehicle once; it then stays further away
-    bool         m_replay;              // +0x31 no replay: the still view behind the tally of a crash event (UpdateReplay)
+    bool         m_tallyView;       // +0x31 shows the still view behind the tally of a crash event (UpdateTally)
     bool         m_raised;          // +0x32 the camera has been raised because the car is at a blocked road node (UpdateCrash)
     bool         m_active;              // +0x33
 
-    bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)
+    bool Start(bool tallyView);     // 0x1654C0 (this=EAX, ret 4)
     void Init(CB3PlayerCameraManager *flow);   // 0x165460 (this=EAX, flow=ECX)
     bool IsPlaceOnRoad(CWorldPos *ctx); // 0x166C30 (this=EAX, ret 4)
     bool IsPointInsideVehicle(void *p);      // 0x166D60 (this=EAX, ret 4; returns 0x162440's AL, used by 0x1662A0)
     bool IsAboveGround(CWorldPos *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
-    void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
+    void UpdateTally(float dt);     // 0x165F30 (this=EBX, ret 4)
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
     float ShotWeight(bool a, CB3ClusterRig *snap, bool b);
     void UpdateCrashMode(float dt);     // 0x1659A0 (this=ESI, ret 4)

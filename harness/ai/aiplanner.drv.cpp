@@ -71,7 +71,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CRoadSeg *seg, unsigned shor
 // 0x176e33: this=EBX.
 extern "C" __declspec(dllexport) void HarnessEntry5(CAIPlanner *p)
 {
-    p->UpdateRoadDistance();
+    p->UpdateTargetAcross();
 }
 
 // 0x176290 UpdateCurrentSegment: planner on the stack (ret 4); called from UpdateTarget 0x175B10 (MVP-only).
@@ -129,8 +129,8 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CRoadSeg *lane, unsigned sh
 extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
 {
     p->UpdateDriftFlag();
-    float a = p->DistanceToCarSeg();
-    return a + p->DistanceToCarSegFwd();
+    float a = p->CarAlongShare();
+    return a + p->CarAcrossShare();
 }
 
 

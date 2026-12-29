@@ -48,7 +48,7 @@ Remaining:
 | world/meshrenderer | 1/1 | `CMeshGroupList::Render` (0x19B1B0) |
 | world/staticworld | 2/3 | static-world relocation; `0x19B4E0` NONMATCHING (operand order in two loops, a copy through ESI) |
 | gamemodes_005 | 2/3 | `ResetForRace` (slot 27), `Slot60`; `0x242E0` RecordGoals NONMATCHING (racer load placement) |
-| gamemodes/crashturnsresult | 1/1 | slot 18 `OnRacerResult` (0x3A93E8/0x3A9C40) |
+| gamemodes/crashpartystart | 1/1 | slot 18 `OnRacerResult` (0x3A93E8/0x3A9C40) |
 | gamemodes_012 | 1/1 | group-C slot 27 (tail-calls the base) |
 | gamemodes_015 | 0/1 | `FormatWithText`: `name` in EAX instead of ECX |
 | C_vt_003AADEC | 0/1 | save-flow `CState::OnMessage`; block layout, tail merging, and one inlined Notify |
@@ -188,8 +188,8 @@ audio/enginedspupdate. Observations for the next agent:
 0x0001D2C0,IsGoalMet,func,"set=edx goal=edi ret=al",likely,harness/gamemodes/gamemodes_005.drv.cpp,
 0x0044D620,g_raceStats,data,,likely,src/gamemodes/gamemodes_005.cpp,"profile+0xB00"
 0x0044CFBC,g_goalSet,data,,likely,src/gamemodes/gamemodes_005.cpp,
-0x00027CC0,C_vt_003A93E8::OnRacerResult,func,"slot 18 ret 8 (this unused)",matched,src/gamemodes/crashturnsresult.cpp,"also 0x3A9C40"
-0x00197750,CRaceProgress::SetResult,func,"result=eax this=stack ret 4",likely,harness/gamemodes/crashturnsresult.drv.cpp,
+0x00027CC0,C_vt_003A93E8::OnRacerResult,func,"slot 18 ret 8 (this unused)",matched,src/gamemodes/crashpartystart.cpp,"also 0x3A9C40"
+0x00197750,CRaceProgress::SetResult,func,"result=eax this=stack ret 4",likely,harness/gamemodes/crashpartystart.drv.cpp,
 0x00028900,CGameModeC::ResetForRace,func,"thiscall slot 27",matched,src/gamemodes/gamemodes_012.cpp,
 0x0002C080,FormatWithText,func,"name=ecx dst,fmt=stack",guess,src/gamemodes/gamemodes_015.cpp,NONMATCHING
 0x00022520,C_vt_003AADEC::OnMessage,func,"slot 0 ret 0x10",guess,src/gamemodes/savewait.cpp,NONMATCHING

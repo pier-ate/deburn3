@@ -55,7 +55,7 @@ void CNetPlayer::ClearPendingMessages()          // this=ESI
     g_sink9 = id;
     m_dropped = true;
 }
-bool CLobbyIface::IsConnected() { g_fp(); return g_sink9 != 0; }
+bool CLobbyIface::AmIInGame() { g_fp(); return g_sink9 != 0; }
 bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink9 == 3; }
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 void CB3OnlineStageLogic::OnIntroFinished() { g_fp(); g_sink9 = 3; }     // 0x29BF0

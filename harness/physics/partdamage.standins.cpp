@@ -57,7 +57,7 @@ void SCarPartFx::WorkInHit()
 #endif
 
 // ---- p215_phys ----
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 // 0x10C3B0: a=EAX, b=ECX, axis on the stack; realigns the stack.
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {

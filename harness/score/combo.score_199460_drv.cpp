@@ -192,8 +192,8 @@ extern float g_tailgateMaxDistance;
 extern float g_tailgateConeAngle;
 extern float g_tailgateBoostRate;
 extern float g_tailgateMinTime;
-extern const unsigned g_flashPatterns[];
-int   g_nextFlashPattern;
+extern const unsigned g_hornPatterns[];
+int   g_nextHornPattern;
 CRandom g_aiRandom;
 // 0x48760 CRandom::Float (this=EAX, result on x87): the game's leaf body.
 extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
@@ -201,7 +201,7 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
     return (float)Int() * krRandomIntToUnit;
 }
 void DetectAndScoreTailgating(CRaceProgress *p);
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextFlashPattern
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextHornPattern
 void *volatile harness_escape_m19[] = { g_racerSlotCars, &g_tailgateMaxDistance, &g_tailgateConeAngle, &g_tailgateBoostRate, &g_tailgateMinTime, &g_aiRandom };
 
 void UnregisterScoreTuning();                   // 0x192320 (src/score/score.cpp)

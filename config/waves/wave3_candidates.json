@@ -169,7 +169,7 @@
   "src/score/score_005.cpp",
   "src/score/score_003.cpp",
   "src/score/score_006.cpp",
-  "src/score/scoreshadow.cpp"
+  "src/render/carshadow.cpp"
  ],
  "input": [
   "src/input/options.cpp"

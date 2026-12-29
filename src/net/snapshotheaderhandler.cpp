@@ -40,7 +40,7 @@
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"
 #include "vehicle/entitytable.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "hud/racestate.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"

@@ -6,7 +6,7 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
 #include "hud/hudplayer_min.h"

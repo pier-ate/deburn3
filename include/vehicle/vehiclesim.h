@@ -52,7 +52,7 @@ struct CVehicle : public CCarEntity
     // 0x00118E30 (this=ECX, two stack arguments, ret 8; virtual): saves the damage state, then StartCrashing (0x11FC60).
     void StartCrashingPlayer(int crasher, int crashInfo);
     // 0x0011A470 (this=ECX; virtual).
-    void ClearTarget();
+    void FreeProp();
     // 0x00104C70 (this=ECX; virtual).
     void ReleaseTuning();
     // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of the loose props, vehicle/propphysics.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
@@ -63,7 +63,7 @@ struct CVehicle : public CCarEntity
     // 0x0011FC10 (this=EAX).
     void Refresh();
     // 0x00117730 (this=EAX): sets up a local player's car: ConstructVehiclePhysics, then the fields of its own.
-    void ResetNetState();
+    void SetUpLocalCar();
     // 0x0011F800 (this=EAX): damps the car's roll in the air (its spin about the forward axis) by m_inAirCorkscrewDamping.
     void DampAirRoll();
 

@@ -1748,7 +1748,7 @@ annotated va of the TU before and after (build/agent_esc450/tuscore.py); no MATC
 2. **CRT/maths one-liners under depth 0** (0x11ECF0 CPlayerCar::Func_11ECF0, 940 -> 810). `fabsf()` is a C++
    inline in math.h: under depth 0 it is a call. The game expands maths.h Abs (movss to a stack copy, fld /
    fabs / fstp, movss back): write the three `__asm` lines on a named local (`float side = dotR; __asm fld side
-   ...`). players.cpp's ABS_INTO and vehicle/networkcarphysics's ABS_IN_PLACE are the same idea as macros.
+   ...`). flyaroundcamera.cpp's ABS_INTO and vehicle/networkcarphysics's ABS_IN_PLACE are the same idea as macros.
 3. **Operator style, continued (0x12FA40 SpawnDebrisPiece, 305 -> 138, esc449's suspicion confirmed).** Under the
    function's depth 0: `d = *dir` called CVec4::operator= where the game copies with movaps: `d.v = dir->v`
    (esc425); `CMatrix mat = fx->def->m` was `rep movsd` where the game has 4 movaps row copies: `CMatrix mat;
@@ -1985,7 +1985,7 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
 
 ## esc458: else-if arm layout, call-first by-value operands, forced asm inlines in depth islands (2026-11-05)
 
-- **A goto block parked at the function end.** Func_10E690 (vehicle/crashprops, 0x10E690) picks the dynamic car
+- **A goto block parked at the function end.** Func_10E690 (vehicle/crashdirector, 0x10E690) picks the dynamic car
   from two "static" flags. The game lays out: aStatic arm (`test b; jne ret; mov ebx,edi; mov edi,edx; jmp L`),
   then the both-dynamic block (slot tests, two energy terms, `jmp tail`), then the bStatic arm (`mov ebx,edx`).
   Ours had `if (aStatic) { dyn=..; oth=..; if (bStatic) return; } else { dyn=..; oth=..; if (!bStatic) { ..;
@@ -3568,10 +3568,10 @@ wrapper (a register-param callee called from an aligned driver body) is the same
 ## esc501: esc497's wrapper on src callers: two convention DIFFs fixed; when the wrapper does nothing (2026-11-06)
 
 Report build/reports/esc501.txt; scratch build/agent_esc501/ (h.sh: one TU's harness with progress.py's file list
-and flags). 0 MATCH change, 0 MATCH lost (camera/players 2/5 -> 2/5, physics/corona 22/54 -> 22/54).
+and flags). 0 MATCH change, 0 MATCH lost (camera/flyaroundcamera 2/5 -> 2/5, physics/corona 22/54 -> 22/54).
 
 - **R11 explained two long-standing conv DIFFs once the aligned src caller called through a forwarding
-  `static __forceinline` wrapper.** C_vt_003A9514::Retarget 0x15BEF0 (camera/players): its one caller V04 0x15C130
+  `static __forceinline` wrapper.** C_vt_003A9514::Retarget 0x15BEF0 (camera/flyaroundcamera): its one caller V04 0x15C130
   is aligned (CMatrix locals) and passes `out`/`this`; game slot=EAX out=ECX cam=ESI, ours had out on the stack.
   `RetargetCall(...)` in V04: conv SAME (83 -> 80; V04 903 -> 891). FxSpawnGlass 0x1824C0 (corona): FxDoVehicleGlass
   0x181130 passes `&pos, &axis, &light` (aligned CVec4 locals); game tbl=EAX kind=ECX, ours had kind on the stack.
@@ -4130,7 +4130,7 @@ copy taken at the start). Seven near misses: 1 MATCH (0x674A0), 0x15BEF0 46 -> 6
   giving the stand-in more locals.
 - **Callers of a function that calls a COMDAT copy reload memory after the call.** Retarget 0x15BEF0 stores
   `cam->m_68 = slot` before `qp->ToMatrix()` (0x13E50) and the game reloads m_68 after the call; ours forwarded slot
-  in EBX into the `to` index. players.app001.cpp linked the real app/mathcopies ToMatrix, whose CQuat::ToMatrix is expanded
+  in EBX into the `to` index. flyaroundcamera.app001.cpp linked the real app/mathcopies ToMatrix, whose CQuat::ToMatrix is expanded
   or a visible COMDAT, so LTCG knew the call writes only its return slot. In the game 0x13E50 calls 0x13D10 (the
   out-of-line copy of the header inline CQuat::ToMatrix), and esc31/esc512's COMDAT opacity extends to memory: the
   callers can't forward stores across it. The harness copy now routes the product through
@@ -4204,7 +4204,7 @@ symcalls.py: what a symbol calls in every existing harness build; memlab*.cpp: t
   12 game call sites of 0x11B10 load EAX first (`convprobe.py xbe 0x11B10 --callers 40`), which is what core/matrix.h's
   `GetQuatOf(CVec4 &q, const CMatrix &mat)` (match_m35) already models. Calling `GetQuatOf(qp->rot, m)` under the
   file's `#pragma inline_depth(0)` emits the COMDAT copy and the call with the game's order; the GetQuatPlain stand-in
-  is gone from harness/camera/players.drv.cpp. Rule: a stand-in for an out-of-line header copy is a second
+  is gone from harness/camera/flyaroundcamera.drv.cpp. Rule: a stand-in for an out-of-line header copy is a second
   declaration that can set its args up in the other order; call the header inline itself under inline_depth(0).
 - **harness/common/quatpos_opaque.h** holds esc515's memory-opaque CQuatPos::ToMatrix (quat product through a
   noinline ASM_OPAQUE helper). Every harness that linked src/app/mathcopies.cpp for ToMatrix callers now includes it

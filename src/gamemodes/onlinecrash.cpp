@@ -39,7 +39,7 @@ const float krCrashTimeLimit = 30.0f;
 // Marks the accept button of player 1's pad as not held when the result is sent, probably meant to keep a press during the crash from
 // counting as Continue. It changes nothing: the button has no auto-repeat, and a new press needs it to be up first (CPadRepeat, game/input.h).
 // The same in 0x27DE0 and 0x2B690.
-static __forceinline void ClearOnlinePadShort()
+static __forceinline void ReleaseAcceptButton()
 {
     g_pads[g_padOfPlayer1].menu.rep[kMenuAccept].held = 0;
 }
@@ -132,7 +132,7 @@ void CB3OnlineCoOpCrashLogic::Update()
         break;
     // Send the own result, then wait for the other player's.
     case STATE_SEND_RESULT:
-        ClearOnlinePadShort();
+        ReleaseAcceptButton();
         if (UpdateSendResults()) {
             m_crashResultsSent = true;
             m_state = STATE_WAIT_RESULTS;
@@ -242,7 +242,7 @@ void CB3OnlineCoOpCrashLogic::LeaveLobby()
 // FUNCTION: 0x000288a0
 bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 {
-    if (LobbyIface().IsConnected() || g_modeOnlineStage) {
+    if (LobbyIface().AmIInGame() || g_modeOnlineStage) {
         if (IsSessionHost(&LobbyIface()) && m_state >= STATE_RESULTS && m_state <= STATE_START_ROUND)
             return true;
     }

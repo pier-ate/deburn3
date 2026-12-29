@@ -20,7 +20,7 @@ extern int g_aftertouchTakedownPoints;
 extern float g_doubleTakedownWindow;
 extern float g_takedownSpreeWindow;
 extern int g_takedownChainPoints[10];
-extern const unsigned char g_slamMessages[];
+extern const unsigned char g_aftertouchMessages[];
 struct STakedownZone { int trackA, trackB; unsigned char msg, sectionMin, sectionMax, pad[5]; };
 extern const STakedownZone g_takedownZones[];
 struct STakedownCar { int region, variant, idA, idB, msg, pad; };

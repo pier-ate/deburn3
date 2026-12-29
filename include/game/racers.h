@@ -29,14 +29,14 @@ struct CRacerAI
     bool  disabled;                     // 0x4D8C
 };
 
-// CRaceProgress::state. The first two names are the wrong way round: _GRID is the rolling start of the offline modes (CanRestart)
-// and _ROLLING the standing start of all others, with the digits of a countdown (ScoreUpdate, score/score.cpp).
+// CRaceProgress::state (ScoreUpdate, score/score.cpp). A race begins in one of the first two: the offline modes have the rolling start
+// (CB3StageLogic::HasRollingStart), all others the standing one, with the digits of a countdown.
 enum ERaceState
 {
-    RACESTATE_GRID     = 0,             // before a rolling start: the car goes at 50 mph, the computer drives the players' too
-    RACESTATE_ROLLING  = 1,             // before a standing start: the car waits on the grid, a boost start is possible
-    RACESTATE_RACING   = 2,
-    RACESTATE_FINISHED = 3,             // the race is over for this racer
+    RACESTATE_ROLLING_START  = 0,       // before a rolling start: the car goes at 50 mph, the computer drives the players' too
+    RACESTATE_STANDING_START = 1,       // before a standing start: the car waits on the grid, a boost start is possible
+    RACESTATE_RACING         = 2,
+    RACESTATE_FINISHED       = 3,       // the race is over for this racer
 };
 
 // CRaceProgress::kind.
@@ -251,7 +251,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     m8E0, m8E4, m8E8;         // 0x8E0
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
     char      controlsOn;               // 0x8ED (racer+0x19BD) the player's pad drives the car; cleared when a player opens the pause page online
-    bool      m8EE;                     // 0x8EE (racer+0x19BE) the crash of its car ends (CVehicle::StopCrashing)
+    bool      mayStopCrashing;          // 0x8EE (racer+0x19BE) the crash of its car may end (CVehicle::StopCrashing)
     char      pad8EF;
     float     driveDir[4];              // 0x8F0 (racer+0x19C0) AI drivers: the way the car goes while it moves without physics,
     float     lastDriveDir[4];          // 0x900 (racer+0x19D0) and in the last frame
@@ -263,7 +263,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      padAFC[0x1310 - 0xAFC];
     float     aggression;               // 0x1310 (racer+0x23E0)
     char      pad1314[0x1320 - 0x1314];
-    float     angerRate;                // 0x1320 (racer+0x23F0) aggression that a slam adds
+    float     aggressionGain;                // 0x1320 (racer+0x23F0) aggression that a slam adds
     float     maxAggression;            // 0x1324 (racer+0x23F4)
     char      pad1328[0x133C - 0x1328];
     float     catchupAllowedTime;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
@@ -375,7 +375,7 @@ struct CRacer                           // 0x27E0 bytes
     char          pad10C3[0x10D0 - 0x10C3];
     CRaceProgress progress;             // 0x10D0
 
-    void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/gamedata.cpp calls it
+    void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/championshipchallenge.cpp calls it
     bool HasFullPhysics();              // 0x00171880 (ai/aigaps; this=EAX, ret AL): it has a car, simulated in full
 
     __forceinline SCarDefinition &Definition() { return *(SCarDefinition *)matrix; }        // +0x10 (physics/cardamage.h): place, model, lights
@@ -400,7 +400,7 @@ struct CSplit
 
 enum { kMaxRacers = 6 };
 
-// One AI driver as raw storage (the class is ai/aidriver.h's CB3AICar, 0x2470 bytes).
+// One AI driver as raw storage (the class is ai/b3aicar.h's CB3AICar, 0x2470 bytes).
 // The five live inside the race state (0x73F190 = 0x73A184 + 0x500C; the entity manager reaches
 // them as 0x60EA00 + 0x130790, counted by numAIDrivers). Must be members of the same object as the counts (0x25850).
 struct CAIDriverSlot

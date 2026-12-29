@@ -15,7 +15,7 @@ Harness MATCH is per-function evidence only.
 
 Counts after the last full run: gamemodes/onlinecompcrash 10/11, gamemodes/onlinecrash 5/7 (V01 matched after the escape rule below), gamemodes/onlinemode 31/31.
 
-Not started: track/roaddebug (0x2C640, 3118: deferred), score/scoreshadow, ai/*, traffic/*, score/score.cpp, gamemodes/crashmode.
+Not started: track/roaddebug (0x2C640, 3118: deferred), render/carshadow, ai/*, traffic/*, score/score.cpp, gamemodes/crashmode.
 Deferred (>= 0x600): 0x2C640, 0x29140 (1403), 0x2B690 (1172), 0x2A720 (1105), 0x289D0 not (924, below limit but not attempted).
 
 ## New matching rules

@@ -31,5 +31,5 @@ the link, 0 lost. Literals
 ## 0x0017E0C0 BreakerRefresh
 
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-(dp1) The vectors of the two debug models are in the files that read them, crashpickups.cpp and roadboxes.cpp: by their addresses in rows 477 and 479.
+(dp1) The vectors of the two debug models are in the files that read them, crashpickups.cpp and crashramps.cpp: by their addresses in rows 477 and 479.
 ==== end of data ====

@@ -122,7 +122,7 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 #include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
 #include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "core/vec2.h"
 
 // ---- the scenery's instanced meshes (CInstancedMesh) and the wall behind the player (names are ours) ----
@@ -1255,7 +1255,7 @@ void CB3World::RenderTwoPlayer()
     for (int i = 0; i < w->m_numRacers; i++)
         RacerOf(w->m_racers[i])->progress.visible = true;
 }
-#define g_scoreShadowView IN_OBJECT(g_environment, 0x640, CScoreShadowView *)    // 0x0060E680
+#define g_carShadowView IN_OBJECT(g_environment, 0x640, CCarShadowView *)    // 0x0060E680
 bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (blursetup.cpp)
 void FlushFlareC();                                                  // 0x33740 (lensflare.cpp)
 void __stdcall DrawTrafficValues(void *arg);                           // 0x18EE10 (cartags.cpp)
@@ -1346,7 +1346,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     RenderWorldRaceCars(mgr, flag, flag);
     g_effectsManager.ClearLists();
     RenderStreamDecals((CWorldStream *)stream);
-    DrawBlobShadows(&g_scoreShadowView, flag);
+    DrawBlobShadows(&g_carShadowView, flag);
     CB3EffectsManager *fx = &g_effectsManager;
     fx->Render(flag);
     CoronaFxDraw(fx, flag);
@@ -1524,7 +1524,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     DrawTrackMeshLists(&w->TrackRenderer(), 1);
     DrawTrackMeshLists(&w->TrackRenderer(), 2);
     if (cursor >= 0)
-        SetupScoreShadow(&g_scoreShadowView, cursor);
+        DrawCarShadow(&g_carShadowView, cursor);
     g_environment.SpawnSunFlare();
     if (g_game.pausedBy == -1)
         LobbyBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom,

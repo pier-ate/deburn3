@@ -6,7 +6,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 extern unsigned char g_debugDrawOn;
 extern unsigned char g_texturedFlag;
 extern int g_blendMode;

@@ -2,7 +2,7 @@
 // CB3BehaviourFlyAround::Init 0x15BFF0 (two register params + one on the stack, ret 4; calls strcpy-like code: opaque),
 // AcquireSlot 0x160690 (a leaf scan of two slots, id on the stack, caller-pop: stays a leaf). Distinct sinks.
 #include "camera/cameratuning.h"
-#include "camera/players.h"
+#include "camera/flyaroundcamera.h"
 #include "common/leafclob.h"
 
 static void (*volatile g_r3fp)();

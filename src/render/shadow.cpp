@@ -33,7 +33,7 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 #include "render/graphicsmgr.h"
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "physics/physicsdebug.h"       // DrawDebugTriStrip, DrawDebugLines, CDebugVertex
 
 unsigned char g_debugDrawOn = 0;                          // 0x004A1D29

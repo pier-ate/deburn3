@@ -52,7 +52,7 @@ const float krStartCountdown = 4.5f;
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -161,9 +161,9 @@ void CB3OfflineRoadRageLogic::Update()
             }
         }
         m_48 = -1.0f;
-        if (!CanRestart())
+        if (!HasRollingStart())
             ArmRacerTimers(krStartCountdown);
-        // Is every player at this console out? The camera of one who is goes round the car.
+        // Is every player at this console out? The camera of one who is stands still ahead of the car on the road.
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
@@ -210,11 +210,11 @@ void CB3OfflineRoadRageLogic::Update()
                     g_raceClock.m_running = false;
                 }
                 m_worldPrepared = false;
-                if (CanRestart()) {
+                if (HasRollingStart()) {
                     OnIntroFinished();
                     ArmRacerTimers(krStartCountdown);
                 }
-            } else if (CanRestart()) {
+            } else if (HasRollingStart()) {
                 if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
                     m_state = RACEMODE_RUN;
             }

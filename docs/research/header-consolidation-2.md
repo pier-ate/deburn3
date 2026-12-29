@@ -99,7 +99,7 @@ drivers include `cg1/hddfile.h` themselves.
     wave2-misc as a "remote flag" (the game modes test it `== 0`). It is one `int`, named
     `playerIndex`.
 - `CCarEntity` (`vehicle/carentity.h`) gained `m_world` (`CMatrix`, +0x10), `m_control` +0x215,
-  `m_racer` +0x13F4, `m_1550` and `m_velocity` +0x18E0. The accessor shims in `ai/aicar.h` and
+  `m_racer` +0x13F4, `m_1550` and `m_velocity` +0x18E0. The accessor shims in `ai/cargap.h` and
   `score/boostbar.h` (`CarAt`, `CarPos`, `CarVelocity`, `CarFlag1550`, `CarControl`, `CarRacer`)
   are gone.
 
@@ -201,7 +201,7 @@ end of the TU that absorbs them. No rows were moved or deleted.
     - Evidence against a header inline: 0x172F0 is in the middle of gameobj, so it is not a
       header copy. It is recipe 6's case: `inline` in gameobj.cpp.
     - Tried that way, gameobj's harness can't emit the out-of-line copy (unresolved external),
-      so 0x172F0 would be lost. `gamedata.cpp` keeps its hand-inlined copy.
+      so 0x172F0 would be lost. `championshipchallenge.cpp` keeps its hand-inlined copy.
   - Both need the tooling item PROGRESS 3(a) (headers' `// FUNCTION:` annotations), or a
     harness mode that keeps out-of-line copies of inlines.
 - **Not made `CB3Game` members:**

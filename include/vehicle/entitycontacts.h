@@ -25,17 +25,6 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
 void UpdateSlotBounds(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
 void LinkSlot(CEntityTable *table, int index);          // 0x00111AC0 (table=EAX, index=ECX)
 
-// One record per crashed traffic car (12 bytes each, at 0x0064AF64): SCrashedTrafficMark (vehicle/crashprops.h) of the crash
-// director, but seen from its second member on, so that the last bytes are the first member of the next record.
-struct CSlotPair
-{
-    CRacer *m_racer;                    // +0x00 SCrashedTrafficMark::target, the car it steers into (a car, not a CRacer)
-    char    pad04;                      // +0x04 its `rolled`
-    char    m_5;                        // +0x05 its `thrown`
-    char    m_6;                        // +0x06 its `bA`; no reader found
-    char    pad07[5];
-};
-#define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64
 struct CPoolCar;                        // vehicle/poolcar.h
 #define g_crashedTraffic IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90
 
@@ -73,7 +62,7 @@ struct SContactWorld { void *table; };
 void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair);
 // 0x00112E70 (ret 8): a car against a driving traffic car.
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair);
-// 0x0010C550 / 0x0010C570 / 0x0010C590 (crashprops.cpp, x=EAX, caller-pop, 0x17 bytes each):
+// 0x0010C550 / 0x0010C570 / 0x0010C590 (crashdirector.cpp, x=EAX, caller-pop, 0x17 bytes each):
 //   0x10C550 returns *(char *)x is 0, 1 or 2; 0x10C570 returns x[+0x19] && x[+0x18] (bytes);
 //   0x10C590 returns x[+0xC] && x[+0x14] (dwords). Callers: 0x111CD0, 0x113960, 0x10DD20.
 struct CRaceProgress;

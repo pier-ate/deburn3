@@ -18,7 +18,7 @@ void *volatile g_p318Esc[] = { &g_effectsManager, g_crashAftermathPage, &g_playe
 
 // 0x17390 (real body shape): this=EAX, returns AL.
 CStageBase *volatile g_special318;
-bool CB3Game::IsTeamCrashTwoPlayer()
+bool CB3Game::IsSplitScreen()
 {
     if (current && current == g_special318)
         return true;

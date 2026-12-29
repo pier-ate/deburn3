@@ -44,7 +44,7 @@
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
-#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
+#include "camera/flyaroundcamera.h" // CB3BehaviourFlyAround::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
 // The file's own constants, in the original's order: the states of the flow and where they lie in it, by id.

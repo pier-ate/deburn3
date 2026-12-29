@@ -1,5 +1,5 @@
 // CB3AIDriver (the PS2 version's name): how fast an AI driver goes: its speed on the coming corner, catching up or waiting
-// for the player, boost and drifting. The object lies at the planner's place in the car (CB3AICar+0x1A00, ai/aidriver.h).
+// for the player, boost and drifting. The object lies at the planner's place in the car (CB3AICar+0x1A00, ai/b3aicar.h).
 #ifndef AI_B3AIDRIVER_H
 #define AI_B3AIDRIVER_H
 
@@ -19,9 +19,9 @@ struct CB3AIDriver
     float   m_latestTimes[8][8];        // +0x8C0 the same for the slowest wanted
     float   m_steerAngle, m_desiredSpeed, m_steerDist, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC (m_steerDist in seconds)
     // +0x9E0..0x9F4. Every slam by a player adds m_aggressionGain times its strength to m_aggression, up to m_maxAggression
-    // (0x1989A0, score.cpp). m_catchupEndLap is no lap but the share of the race, 0..1, after which the catching up ends.
+    // (0x1989A0, score.cpp). m_catchupEndShare is the share of the race, 0..1, after which the catching up ends.
     // m_difficultyShare is never read.
-    float   m_aggression, m_difficultyShare, m_catchupEndLap, m_startAggression, m_aggressionGain, m_maxAggression;
+    float   m_aggression, m_difficultyShare, m_catchupEndShare, m_startAggression, m_aggressionGain, m_maxAggression;
     int     m_difficultyType;           // +0x9F8 what a hit by a player does to its steering (aicarphysics.cpp): 0 = full lock the wrong
                                         // way after half the time, 1 = frozen, 2 = it keeps control
     float   m_latestTime;               // +0x9FC race time at which it should pass the checkpoint at the latest

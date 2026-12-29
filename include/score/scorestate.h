@@ -334,7 +334,7 @@ struct CScoreCombo
     int     m_unusedAward;                      // +0x14C AWARD_RACEBREAKER_AVAILABLE, in a road rage AWARD_RAGEBREAKER_AVAILABLE; no reader found
     int     m_variant;                  // +0x150 cycles the variant messages of an event (0..1000)
 
-    int  CurrentEvent() const;          // 0x19A030 (this=EAX): the last victim (a CRacer *) while a combo runs, else 0
+    int  ComboVictim() const;          // 0x19A030 (this=EAX): the last victim (a CRacer *) while a combo runs, else 0
     // 0x199350 (score.cpp): posts message msg unless one with a higher id is showing (then only
     // the value is merged). mask selects the GetScoreModeFlags() bits that let the value count; force
     // posts even when the racer blocks awards. this=ESI, msg=EDI, three stack arguments (ret 0xC).

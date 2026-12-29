@@ -1,5 +1,5 @@
 // Stand-ins: gamedata's own stand-ins plus the tournament's globals.
-#include "gamedata.standins.cpp"
+#include "championshipchallenge.standins.cpp"
 
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8

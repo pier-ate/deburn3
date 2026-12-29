@@ -31,7 +31,7 @@
 // FUNCTION: 0x0015b670 ?Reset@CB3BehaviourEffect@@
 void CB3BehaviourEffect::Reset()
 {
-    m_04 = false;
+    m_posed = false;
     m_owner = 0;
     m_mode = SHAKE_TREMBLE;
     m_clockKind = SHAKECLOCK_GAME;

@@ -46,13 +46,13 @@ for which no matching version is available), and our build tool, not the linker,
 |---|---|
 | The file is named after what is in it | 1,281 of 1,281 (100.0%) |
 | No functions, classes or globals named by address | 1,258 of 1,281 (98.2%) |
-| No fields named by offset | 1,064 of 1,281 (83.0%) |
+| No fields named by offset | 1,068 of 1,281 (83.3%) |
 | No memory read through a cast and a number | 1,274 of 1,281 (99.4%) |
 | No bare number for a state, a `case` or a text | 1,137 of 1,281 (88.7%) |
 | No function with five or more names of one letter | 1,213 of 1,281 (94.6%) |
 | No matching diary in the comments | 1,280 of 1,281 (99.9%) |
-| **All of them** | **925 of 1,281 (72.2%)** |
-| **Read in full, with a recorded review** | **128 of 1,281 (9.9%)** |
+| **All of them** | **929 of 1,281 (72.5%)** |
+| **Read in full, with a recorded review** | **125 of 1,281 (9.7%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

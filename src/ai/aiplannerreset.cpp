@@ -17,7 +17,7 @@ void CAIPlanner::Reset()
     m_aimAtTarget = false;
     m_attacking = false;
     m_matchSpeed = false;
-    m_owner->progress.Planner().m_kind4Allowed = false;
+    m_owner->progress.Planner().m_restrictedAllowed = false;
     m_chasedRacer = 0;
     m_sideGap = 0.0f;
     m_aheadGap = 0.0f;

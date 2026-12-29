@@ -25,11 +25,11 @@
 #include "vehicle/vehiclesim.h"
 #include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "core/maths.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
@@ -92,7 +92,7 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 #include "render/water.h"               // InvertRigid 0x40AE0
 #include "core/vec4init.h"
 #include "gamemodes/carparts.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "audio/trackaudio.h"
 
 // FUNCTION: 0x00119f40
@@ -159,7 +159,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     b->m_verts = b->m_vertStore;
     b->m_edges = b->m_edgeStore;
     b->m_10 = b->m_store10;
-    o->m_hullReady = 1;
+    o->m_hullKind = 1;
     CrashMakeBox((CHull *)b, v);
     o->m_mass = MaxF((o->m_boxMax.x - o->m_boxMin.x) * (o->m_boxMax.z - o->m_boxMin.z) * krPropMassPerArea, 100.0f);
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();
@@ -210,7 +210,7 @@ void CVehicle::UpdateProp(int dtBits)
 
 // FUNCTION: 0x0011a470
 // Slot 1 of a loose prop: frees the object.
-void CVehicle::ClearTarget()
+void CVehicle::FreeProp()
 {
     ((CCrashObj *)this)->m_prop = 0;
     ((CCrashObj *)this)->m_endTime = -1.0f;

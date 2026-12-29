@@ -60,7 +60,7 @@ bool CB3StageLogic::IsCrashBattle() { return s_modeSink == 40; }
 bool CB3StageLogic::IsCrashIntroPlaying() { return s_modeSink == 41; }
 bool CB3StageLogic::UseCrashBattleScoring() { return s_modeSink == 42; }
 bool CB3StageLogic::IsCrashType() { return s_modeSink == 45; }
-bool CB3StageLogic::CanRestart() { return s_modeSink == 46; }
+bool CB3StageLogic::HasRollingStart() { return s_modeSink == 46; }
 bool CB3StageLogic::DisplayDollarValuesAboveTraffic() { return s_modeSink == 47; }
 bool CB3StageLogic::DoAfterTouchNotSlowMo() { return s_modeSink == 48; }
 void CB3StageLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { s_modeSink = 49; }

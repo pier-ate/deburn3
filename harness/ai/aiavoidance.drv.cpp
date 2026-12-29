@@ -8,7 +8,7 @@ extern const float g_k384208 = 1.5258789e-05f;  // 0x00384208 (rdataconst.h)
 extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "ai/aituning.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "vehicle/vehiclemodel.h"

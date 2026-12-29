@@ -30,7 +30,7 @@ session was interrupted once by an API limit. TUs listed as "not started" were n
 | `score/boostbar` | 2/4 | `RegisterBoostBarTuning` 0x17A0F0, `UnregisterBoostBarTuning` 0x17A320 match. NONMATCHING: `CBoostBar::Reset` 0x17A3C0 (operand order of one multiply), `CBoostBar::Update` 0x17A480 (block layout) |
 | `score/score_003` | 1/1 attempted | `CarNameText` 0x17A6B0. Not started: 0x17A720 |
 | `score/score_006` | 1/1 attempted | `CScoreCombo::CurrentEvent` 0x19A030. Not started: 0x19A050 |
-| `score/score_005`, `score/scoreshadow` | – | not started |
+| `score/score_005`, `render/carshadow` | – | not started |
 | `score/boostfx` (leftover) | – | not started |
 
 "Not a TU" or header-inline rows in the assignment: none. But 0x23BB0 inside C_vt_003AAE48's range

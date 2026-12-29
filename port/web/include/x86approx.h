@@ -2,7 +2,7 @@
 //
 // RSQRTSS / RSQRTPS and RCPSS / RCPPS are approximations (about 12 bits) whose exact results are the CPU's own;
 // Emscripten's xmmintrin.h computes 1 / sqrt(x) and 1 / x exactly instead. The game normalises vectors with
-// _mm_rsqrt_ss (core/vec4.h CVec4::Normalise 0xFF030, core/anglebetween.h, world/markerboard, crashprops, audio/trackaudio, net), so
+// _mm_rsqrt_ss (core/vec4.h CVec4::Normalise 0xFF030, core/anglebetween.h, world/markerboard, crashdirector, audio/trackaudio, net), so
 // every such normalise differed from the native build in the low bits. These are table lookups of an Intel CPU's
 // results (x86approx_table.inc, written by tools/x86approx.py on the machine whose native build is the reference:
 // RSQRTSS depends on the exponent's parity and the top 10 mantissa bits, RCPSS on the top 11; tools/x86approx.py

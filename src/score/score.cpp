@@ -762,7 +762,7 @@ void HandlePropHit(CRaceProgress *p)
         int n = p->propChain * g_propHitPoints;
         if (g_game.current->mode->GetScoreModeFlags() & 1) {
             int pts = (int)(float)n;
-            ProgressPointsA(p) += pts;
+            ProgressTotalPoints(p) += pts;
             p->drivingPoints += pts;
         }
     }
@@ -863,7 +863,7 @@ void __stdcall ScorePositionAwards(CRaceProgress *p)
             int value = g_positionPoints[n - 1];
             if (SESSION_MODE()->GetScoreModeFlags() & 1) {
                 int pts = (int)(float)value;
-                ProgressPointsA(p) += pts;
+                ProgressTotalPoints(p) += pts;
                 p->drivingPoints += pts;
             }
             if (SESSION_MODE()->GetScoreModeFlags() & 1) {
@@ -937,7 +937,7 @@ void ScoreWindowAwards(CRaceProgress *p)
         int value = g_youWereLuckyPoints;
         if (SESSION_MODE()->GetScoreModeFlags() & 1) {
             int pts = (int)(float)value;
-            ProgressPointsA(p) += pts;
+            ProgressTotalPoints(p) += pts;
             p->attackPoints += pts;
         }
     }
@@ -945,7 +945,7 @@ void ScoreWindowAwards(CRaceProgress *p)
     int value = g_takedownDeniedPoints;
     if (SESSION_MODE()->GetScoreModeFlags() & 1) {
         int pts = (int)(float)value;
-        ProgressPointsA(p) += pts;
+        ProgressTotalPoints(p) += pts;
         p->attackPoints += pts;
     }
     p->takedownDenied = false;
@@ -1938,8 +1938,8 @@ extern float g_tailgateMaxDistance;        // 0x003F75B4 (15.0) tailgating: maxi
 extern float g_tailgateConeAngle;        // 0x003F75BC (15.0) tailgating: maximum angle off the car ahead (deg)
 extern float g_tailgateBoostRate;        // 0x003F75C0 (15.0) tailgating: boost per second
 extern float g_tailgateMinTime;        // 0x003F75C4 (0.5) tailgating: time behind before boost is paid (s)
-extern const unsigned g_flashPatterns[16];             // 0x003A2638 of the horn, not of lights (CAIBehaviour::StartHornSignal)
-extern int   g_nextFlashPattern;                        // 0x004A1E24
+extern const unsigned g_hornPatterns[16];             // 0x003A2638 of the horn, not of lights (CAIBehaviour::StartHornSignal)
+extern int   g_nextHornPattern;                        // 0x004A1E24
 
 // A per-racer value tracker closes its sample: the value becomes the previous one.
 static __forceinline void ScoreTrackerClose(CThresholdTracker *t)
@@ -2012,8 +2012,8 @@ void DetectAndScoreTailgating(CRaceProgress *p)
                         CRacer *me = p->racer;
                         if (me->progress.kind == RACERKIND_AI && !me->progress.Behaviour().m_hornSignal
                             && !(me->progress.Behaviour().m_hornTime > 0.0f)) {
-                            unsigned pattern = g_flashPatterns[g_nextFlashPattern];
-                            g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
+                            unsigned pattern = g_hornPatterns[g_nextHornPattern];
+                            g_nextHornPattern = (g_nextHornPattern + 1) & 15;
                             float time = 0.5f + (g_aiRandom.Float() * 2.5f);
                             me->progress.Behaviour().m_hornStep = 0.05f;   // must stay before the pattern
                             me->progress.Behaviour().m_hornPattern = pattern;
@@ -2089,7 +2089,7 @@ bool CB3Score::Prepare(int slot)
     racer = g_raceState.racers[slot] ? g_raceState.racers[slot] : 0;
     boostBar.Reset();
     ScoreComboAttach(&combo, racer);
-    int notRestartable = !g_game.current->mode->CanRestart();
+    int standingStart = !g_game.current->mode->HasRollingStart();
     startTime = -1.0f;
     timeLeft = -1.0f;
     cleanDistance = 0.0f;
@@ -2106,7 +2106,7 @@ bool CB3Score::Prepare(int slot)
     lastLapBurnout = false;
     lapLeadTime = -1.0f;
     numGatesPassed = 0;
-    state = notRestartable;             // RACESTATE_GRID (which means the rolling start) or RACESTATE_ROLLING (the standing one)
+    state = standingStart;              // RACESTATE_ROLLING_START or RACESTATE_STANDING_START
     MoveFrom().v = _mm_setzero_ps();
     MoveTo().v = _mm_setzero_ps();
     ClearLapTable(gateTimes);
@@ -2273,8 +2273,8 @@ extern float g_tailgateMaxDistance;        // 0x003F75B4 (15.0) tailgating: maxi
 extern float g_tailgateConeAngle;        // 0x003F75BC (15.0) tailgating: maximum angle off the car ahead (deg)
 extern float g_tailgateBoostRate;        // 0x003F75C0 (15.0) tailgating: boost per second
 extern float g_tailgateMinTime;        // 0x003F75C4 (0.5) tailgating: time behind before boost is paid (s)
-extern const unsigned g_flashPatterns[16];             // 0x003A2638
-extern int   g_nextFlashPattern;                        // 0x004A1E24
+extern const unsigned g_hornPatterns[16];             // 0x003A2638
+extern int   g_nextHornPattern;                        // 0x004A1E24
 #include "ai/aituning.h"            // g_aiRandom 0x47A138
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 
@@ -2310,7 +2310,7 @@ static __forceinline void AddDrivingPoints(CRaceProgress *p, int pts)
 {
     if (SessionMode()->GetScoreModeFlags() & 1) {
         int n = (int)(float)pts;
-        ProgressPointsA(p) += n;        // must go through the accessor
+        ProgressTotalPoints(p) += n;        // must go through the accessor
         p->drivingPoints += n;
     }
 }
@@ -2954,10 +2954,9 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 
 // FUNCTION: 0x001935f0 ?ScoreUpdate@@
-// The score of one racer, once a frame. First its state: before a rolling start (RACESTATE_GRID: the name is wrong) the car
-// already goes at 50 mph, before a standing start (RACESTATE_ROLLING, wrong too) it waits; when the world clock passes the start
-// time, the race runs. While the racer drives, all the detectors above run; while it
-// is crashed their trackers are cleared instead. Then the way driven, facing backwards,
+// The score of one racer, once a frame. First its state: before a rolling start the car already goes at 50 mph, before a
+// standing start it waits; when the world clock passes the start time, the race runs. While the racer drives, all the detectors above
+// run; while it is crashed their trackers are cleared instead. Then the way driven, facing backwards,
 // laps gained or lost over the start line, the boost bar and the award for speed over 120 mph while boosting.
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -2975,7 +2974,7 @@ void ScoreUpdate(CRaceProgress *progress)
             canRetire = false;
     }
     switch (p->state) {
-    case RACESTATE_GRID: {                              // before a rolling start (offline races and road rage)
+    case RACESTATE_ROLLING_START: {                              // before a rolling start (offline races and road rage)
         bool roadRage = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE;
         float now = g_worldTime;
         if ((roadRage && p->isPursuer && p->startTime >= 0.0f && 3.0f >= p->startTime - now)
@@ -3025,7 +3024,7 @@ void ScoreUpdate(CRaceProgress *progress)
         }
         break;
     }
-    case RACESTATE_ROLLING:                             // before a standing start: online and in crash events
+    case RACESTATE_STANDING_START:                             // before a standing start: online and in crash events
         if (p->startTime >= 0.0f && g_worldTime > p->startTime) {
             if (p->racer->progress.driveStage == DRIVESTAGE_GRID)
                 p->racer->progress.driveStage = DRIVESTAGE_RACING;
@@ -3225,7 +3224,7 @@ static __forceinline void LapAward(CRaceProgress *p, float boost, const int *poi
     int v = *points;
     if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int pts = (int)(float)v;
-        ProgressPointsA(p) += pts;
+        ProgressTotalPoints(p) += pts;
         p->drivingPoints += pts;
     }
     p->combo.Post(msg, *points, 1, false);
@@ -3303,7 +3302,7 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
         int v = g_lapLeadPoints;
         if (g_game.current->mode->GetScoreModeFlags()) {
             int pts = (int)(float)v;
-            ProgressPointsA(p) += pts;
+            ProgressTotalPoints(p) += pts;
             p->drivingPoints += pts;
         }
         p->combo.Post(AWARD_LAP_LEADER, g_lapLeadPoints, -1, false);
@@ -3327,7 +3326,7 @@ extern float g_slamBoost;        // 0x003F73EC (.data, 360): added to the slam c
 extern int   g_slamPoints[4];           // 0x003F7448 (.data, 20 x4): combo points by meeting kind (CarsMeeting)
 extern int   g_superSlamPoints[4];       // 0x003F7458 (.data, 30 x4): the same for a "weak" victim
 // g_boostingHitPoints 0x3F7444 (added while the attacker boosts) and the horn patterns
-// g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
+// g_hornPatterns 0x3A2638 / g_nextHornPattern 0x4A1E24 are declared above.
 
 static inline CRacer *SlotRacer(CSlotCar *c) { return ((CCarEntity *)c)->m_racer; }
 
@@ -3431,14 +3430,14 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
     pM->contactTime = pM->time;
     CRacer *rM = SlotRacer(mine);
     if (rM->progress.kind == RACERKIND_AI && SlotRacer(other)->progress.kind == RACERKIND_PLAYER) {
-        float rage = rM->progress.angerRate * s + rM->progress.aggression;
+        float rage = rM->progress.aggressionGain * s + rM->progress.aggression;
         rM->progress.aggression = rage;
         if (rage > rM->progress.maxAggression)
             rM->progress.aggression = rM->progress.maxAggression;
         if (!rM->progress.Behaviour().m_hornSignal && !(rM->progress.Behaviour().m_hornTime > 0.0f)) {
             if (!(0.1f > g_aiRandom.Float())) {
-                unsigned line = g_flashPatterns[g_nextFlashPattern];   // the victim sounds its horn
-                g_nextFlashPattern = (g_nextFlashPattern + 1) & 0xF;
+                unsigned line = g_hornPatterns[g_nextHornPattern];   // the victim sounds its horn
+                g_nextHornPattern = (g_nextHornPattern + 1) & 0xF;
                 float r = g_aiRandom.Float();
                 rM->progress.Behaviour().m_hornStep = 0.05f;
                 rM->progress.Behaviour().m_hornPattern = line;
@@ -3555,7 +3554,7 @@ extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch 
 extern float g_doubleTakedownWindow;    // 0x003F7410 (1.0) s between takedowns for a double takedown
 extern float g_takedownSpreeWindow;    // 0x003F7414 (30.0) s for a takedown spree
 extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
-extern const unsigned char g_slamMessages[5];   // 0x003A4B38 of aftertouch takedowns
+extern const unsigned char g_aftertouchMessages[5];   // 0x003A4B38 of aftertouch takedowns
 
 // The signature takedowns: places and traffic cars. Both are explained in combo.cpp, which holds the tables.
 struct STakedownZone

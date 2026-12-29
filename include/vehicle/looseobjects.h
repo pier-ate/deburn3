@@ -4,7 +4,7 @@
 #ifndef VEHICLE_LOOSEOBJECTS_H
 #define VEHICLE_LOOSEOBJECTS_H
 
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 
 struct CCarEntity;                      // vehicle/carentity.h
 

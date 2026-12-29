@@ -263,7 +263,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 }
 
 // FUNCTION: 0x00122500
-// First-time set-up of a car's physics body (at boot, from ResetVehicleBank / ResetNetState): the shared
+// First-time set-up of a car's physics body (at boot, from ResetVehicleBank / SetUpLocalCar): the shared
 // contact list, the body reset, six default wheels and the suspension defaults.
 // ONLY-MATCHING: the three BLOCK_BORDERs, the three volatile reads and the order of the stores must stay.
 void ConstructVehiclePhysics(CVehicle *car)
@@ -317,7 +317,7 @@ void ConstructVehiclePhysics(CVehicle *car)
     CAR_HULL(car)->numVerts = 0;
     CAR_HULL(car)->numPlanes = 0;
     CAR_HULL(car)->numEdges = 0;
-    car->m_hullReady = 2;
+    car->m_hullKind = 2;
     car->m_hull = CAR_HULL(car);
     car->m_boxMin = g_carVecZero;
     car->m_boxMax = g_carVecZero;
@@ -354,7 +354,7 @@ bool PrepareVehiclePhysics(CVehicle *car)
         car->m_hull = CAR_HULL(car);
         car->m_rampFacesOn = 0;
         car->m_crashRampFacesOn = 0;
-        car->m_hullReady = 2;
+        car->m_hullKind = 2;
         car->m_collisionOff = 0;
         car->m_settleFrames = 0;
     }
@@ -403,7 +403,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     // ONLY-MATCHING: the zero made in front of the block border, and the three stores from it.
     __m128 zero = _mm_setzero_ps();
     BLOCK_BORDER(still)
-    m_hullReady = 2;
+    m_hullKind = 2;
     _mm_store_ss(&m_boundCentreX, zero);
     _mm_store_ss(&m_boundCentreY, zero);
     _mm_store_ss(&m_boundCentreZ, zero);
@@ -419,7 +419,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     hull->m_hdr.arr[3] = hull->m_d;
     hull->m_hdr.arr[4] = hull->m_e;
     m_hull = (CHull *)hull;
-    m_hullReady = 2;
+    m_hullKind = 2;
     memset(m_partBodies, 0, sizeof(m_partBodies));
     for (int k = 0; k < m_def->model->numParts; k++) {
         // m_partBodies must be indexed at every use.
@@ -479,7 +479,7 @@ extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.
 
 // ---- The contact of a hinged part (PART_DETACHED: it swings, and can be knocked off). ----
 #include "cg1/intersection.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "render/water.h"
 #include "vehicle/playercar.h"
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/networkplayer.cpp)

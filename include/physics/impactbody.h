@@ -5,7 +5,7 @@
 // Include traffic/carview.h first: it brings CMatrix, CVec4 and CMat3 (core/mat3.h).
 
 // The world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix pointer at +0x204
-// (a CB3CollidingBody, vehicle/vtcar.h).
+// (a CB3CollidingBody, vehicle/collidingbody.h).
 struct CImpactBody
 {
     char     pad00[0x40];

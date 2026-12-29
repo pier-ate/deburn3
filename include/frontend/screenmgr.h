@@ -1342,12 +1342,12 @@ class CB3ChallengeInfoPage : public CScreen
 public:
     void Update();
     void Release();
-    // 0x722C0 (screens/raceintro; this=ECX, b on the stack, canRestart=AL, ret 4): opens the screen
+    // 0x722C0 (screens/raceintro; this=ECX, waitForAccept on the stack, closesItself=AL, ret 4): opens the screen
     // (called by the flow state CB3ChallengeInfoState).
-    bool Open(bool canRestart, bool b);
+    bool Open(bool closesItself, bool waitForAccept);
 
-    bool m_waitForAccept;                          // +0x4 (b)
-    bool m_canRestart;                          // +0x5 (canRestart)
+    bool m_waitForAccept;               // +0x4
+    bool m_closesItself;                // +0x5 before a rolling start: the screen goes by itself
     char m_pad06[2];
 };
 

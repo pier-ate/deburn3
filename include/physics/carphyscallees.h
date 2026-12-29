@@ -5,10 +5,10 @@
 
 #include "physics/cardamage.h"
 
-// ---- small helpers in src/vehicle/crashprops.cpp (0x17 bytes each, x=EAX, caller-pop) ----
+// ---- small helpers in src/vehicle/crashdirector.cpp (0x17 bytes each, x=EAX, caller-pop) ----
 // 0x0010C550: kind byte 0, 1 or 2. Callers 0x111CD0 (twice, x = a slot byte at +0x242A / an EBX record).
 bool CrashKindIsLow(const unsigned char *kind);
-struct SCrashRecord;                    // vehicle/crashprops.h
+struct SCrashRecord;                    // vehicle/crashdirector.h
 // 0x0010C570: hard && side. Caller 0x10DD20 (record=EDI).
 bool HitSideOfHeavy(const SCrashRecord *record);
 // 0x0010C590: cornerA && cornerB. Caller 0x10DD20 (record=EDI).

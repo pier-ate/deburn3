@@ -61,7 +61,7 @@
 #include "camera/cameratuning.h"        // CB3BehaviourOffset
 #include "camera/flowblend.h"           // CB3BehaviourEffect
 #include "camera/flowtimercamera.h"
-#include "camera/players.h"             // CB3BehaviourFlyAround
+#include "camera/flyaroundcamera.h"     // CB3BehaviourFlyAround
 #include "app/carviewer.h"
 #include "track/racetasks.h"
 #include "render/graphicsmgr.h"
@@ -206,7 +206,7 @@ bool CB3StageLogic::IsCrashIntroPlaying() { return false; }
 bool CB3StageLogic::UseCrashBattleScoring() { return false; }
 bool CB3StageLogic::IsRoadRage() { return false; }
 bool CB3StageLogic::IsCrashType() { return false; }
-bool CB3StageLogic::CanRestart() { return false; }
+bool CB3StageLogic::HasRollingStart() { return false; }
 bool CB3StageLogic::DisplayDollarValuesAboveTraffic() { return false; }
 bool CB3StageLogic::DoAfterTouchNotSlowMo() { return false; }
 void CB3StageLogic::SetGameModeStatusMessageDelivered(unsigned short, int) {}
@@ -484,7 +484,7 @@ void CB3Game::Init()
     trackList.count = 0;
     trackListLoaded = false;
     BY_ADDRESS(bool, b2E20A) = false;
-    CRandomGen *rng = reinterpret_cast<CRandomGen *>(&idLo);
+    CRandomGen *rng = reinterpret_cast<CRandomGen *>(&randomA);
     rng->m_b = 0x02B9D6F8;
     rng->m_a = (int)0xFD462907;
     bootState = 1;
@@ -881,9 +881,9 @@ bool CB3Game::LoadStep()
 void CB3Game::Update()
 {
     CONV_STACK_THIS();
-    // CRandomGen::Next (0x15510) written out, on idLo and idHi
-    idLo = (idLo << 16) + ((idLo >> 16) + idHi);
-    idHi += idLo;
+    // CRandomGen::Next (0x15510) written out, on randomA and randomB
+    randomA = (randomA << 16) + ((randomA >> 16) + randomB);
+    randomB += randomA;
     ApplyPauseRequests(&g_app);
     if (stopWorldRequest)
         worldRunning = false;
@@ -1313,9 +1313,9 @@ bool CB3Game::IsInSeries()
     return false;
 }
 
-// Whether the stage is the split screen's (g_special), which is so for any event of two players, not only for the Team Crush of the name.
+// Whether the stage is the split screen's (g_special): so for any event of two players at one console.
 // FUNCTION: 0x00017390
-bool CB3Game::IsTeamCrashTwoPlayer()
+bool CB3Game::IsSplitScreen()
 {
     if (current && current == &g_special)
         return true;

@@ -3,10 +3,10 @@
 #define AI_AIGAPS_H
 
 #include "ai/aibehaviour.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "game/racers.h"
 
-// 0x1716D0 (ai/b3aicar; a in EAX, b in ECX, result XMM0): how far the two are apart sideways, as a sees it; CarGapAhead (aicar.h)
+// 0x1716D0 (ai/b3aicar; a in EAX, b in ECX, result XMM0): how far the two are apart sideways, as a sees it; CarGapAhead (cargap.h)
 // is the distance along the road.
 float CarGapOther(const CRacer *a, const CRacer *b);
 

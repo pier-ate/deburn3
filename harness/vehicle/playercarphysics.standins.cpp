@@ -2,13 +2,13 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/leafclob.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "world/entitymgr.h"
 #include <string.h>
 #include "common/xmmparam.h"
@@ -365,7 +365,7 @@ void CMatrix::Orthonormalise()
 void __fastcall CarGatherContacts(CVehicle *car);
 void *volatile harness_keep_gather = (void *)&CarGatherContacts;   // pin (ECX); not PIN_FUNC: its name made the symbol ambiguous
 
-// 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashprops.h).
+// 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashdirector.h).
 // esc218: forwarded to a __fastcall sink so table/car arrive in ECX/EDX (the plain body took EAX/ECX); the game's calls.
 struct CB3CrashActionDirector;
 static void __fastcall Sink10ED30(int a, int b) { g_s += a ^ b; }

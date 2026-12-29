@@ -1445,7 +1445,7 @@ CTrafficJunction::Update (TrafficUpdate_Junction: UpdateLane 0x19C3B0 EBX) and R
 FxSub187C70 (RenderTraffic_CarFx: 0x187C70 EBX); vehiclemodel: DrawModel 0x18DE00 -> Func_17F730 (DrawModelCarEffects).
 
 **ltcgfull after: 2919/4250 (+114, 0 lost)**, per function build/agent_esc568/lcmp.py: SetState, FindState and
-~95 SetState callers (savegame, gamemodes/saveflow/002/007/013, track/gamedata, C_vt_003AA0F8, the whole frontend/flow
+~95 SetState callers (savegame, gamemodes/saveflow/002/007/013, track/championshipchallenge, C_vt_003AA0F8, the whole frontend/flow
 set, race/playerflow, ai OnMessage handlers), 0xC3260, 0x187C70, 0x19C3B0, 0x1A0B00, 0xFE5F0, 0x111850. Harness: 0 MATCH
 lost in the 3 changed TUs (loadscreen 41, vehiclemodel 27, trafficmodels 45). Other agents edited src in between
 (esc567: annotations and driver arrays), so a few of the 114 may be theirs; none of the listed TUs was in their diff.
@@ -2171,7 +2171,7 @@ Snapshot build/ltcgfull_f41 + HEAD's f41a / f41b files (null relink f41c_null2).
   `*(unsigned *)&c->m_68`, the store as `*(void **)&c->m_68 = (void *)slot` or as a 4-byte struct assignment all keep
   `slot` cached in EBX (45 / 45 / 48); only a float-typed store (`movss`) breaks the forwarding and gives the game's
   re-read (34, wrong store instruction). So no integer spelling of the store or the load explains the re-read.
-  (2) CQuatPos::ToMatrix as an `extern inline` COMDAT defined in BOTH app/mathcopies and camera/players (the caller's own
+  (2) CQuatPos::ToMatrix as an `extern inline` COMDAT defined in BOTH app/mathcopies and camera/flyaroundcamera (the caller's own
   copy discarded by the linker): still cached (45). src/app/mathcopies.cpp's own header says 0x13B80-0x13EB0 are header
   inlines placed at the head of the first module, so 0x13E50 probably is one, but a duplicate COMDAT does not hide
   its summary. (3) g4's seven callee forms stand. Open: only a call the link cannot see reproduces it.
@@ -3195,7 +3195,7 @@ variable; it is a crossed sum too.
 call `[eax + 8]` at 0xFC914, so CNetSession's frame function matched, while in a linked game the lobby's per-frame poll went to a stub. Check a table of ours slot by slot against the game's (names from the map).
 - The constructors run in place: `((T *)(self + off))->T::T()` compiles to the one store the game has (the base's store is dead). ConstructRaceObj 0x15790, CPlayerFlowStorage::Construct 0x15900 and CNetSession's 0xFC3D0 match with it.
 - A member that becomes virtual keeps its direct calls on an object (`g_netSession.m_lobby.F()`); through a pointer write `lobby->CLobbyClient::F()`.
-- The new empty, `return true` and forwarding slots are equal to functions elsewhere. Look in the link which copy the linker kept: defined in lobbyclient.cpp and gamedata.cpp, the lobby's slots 7 and 14 and CSingleRace's slot 1 displaced the
+- The new empty, `return true` and forwarding slots are equal to functions elsewhere. Look in the link which copy the linker kept: defined in lobbyclient.cpp and championshipchallenge.cpp, the lobby's slots 7 and 14 and CSingleRace's slot 1 displaced the
   game's copies 0x24BA0, 0x1213A0 and 0x29800; two equal slots of one class (CTournament 0 and 2) must stand next to each other.
 - In the harness a virtual callee no longer counts towards the four aligned callees of a provider (0xA4CB0: 0 -> 187, back to 0 with two other stand-ins aligned). Seen once.
 
@@ -3779,7 +3779,7 @@ A distance is not an address: one step moves everything behind it, so tools/plac
 **1. The file of a constant vector is in its address.** The vectors of the shared headers come first in a file (0x30, 0x70 or 0xA0 bytes: worldaxes.h 3,
 matrixaxes.h 4, objectaxes.h 3), the file's own right behind them, and `config/xcu/header_profiles.csv` gives each file's range (`data_va`). So 0x415EC0,
 behind the 0xA0 bytes of row 477, belongs to row 477's file whoever reads it. Moved for that reason: g_gravity4 (vehicle/networkcarphysics), g_boxClipMin/Max
-(vehicle/rigidbody), g_feGlowOffsets (frontend/render/textwidth), the debug models' vectors (fx/crashpickups, fx/roadboxes), g_hudAnchors / g_hudSlideDirs
+(vehicle/rigidbody), g_feGlowOffsets (frontend/render/textwidth), the debug models' vectors (fx/crashpickups, fx/crashramps), g_hudAnchors / g_hudSlideDirs
 (hud/hudmanager). g_statusTable 0x3F9CC0 is the first object behind row 34's headers: that file, until then only constants, now holds the table and its eight
 functions 0x22EF0-0x23B00.
 

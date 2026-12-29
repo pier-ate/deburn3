@@ -584,7 +584,7 @@ same game step, and five of the seven are real comparisons.
 1. **xemurun game-time events** (emulator.md "Game-time events"): pokes, pins, peeks, memory snapshots and shots at
    a race step (`rS`, the port's `racestep`), N Swaps after one (`rS+N`), or N Swaps after a chain anchor's Swap
    (`stepK+fN`, the port's `frames N` after `wait screen=`). The guest is stopped once per Swap at the top of
-   CB3Game::Update (a write watchpoint on g_game.idHi 0x4D1FDC): the point where the port's script runs, so a write
+   CB3Game::Update (a write watchpoint on g_game.randomB 0x4D1FDC): the point where the port's script runs, so a write
    lands before the next step's pad poll and a shot shows the frame the port's shot shows (xemu displays a Swap's
    frame two Swaps late: the xemu shot specs are +2). porttest's `[scene.xemu] pokes` take the same forms
    (`step12+r540+4`, `step13+f120`, `step12+r530-r99999/1`, `step12+0.3-r0/swap`).
@@ -592,7 +592,7 @@ same game step, and five of the seven are real comparisons.
    CFrameTimer::Update returns the minimum steps, as the port's virtual clock does; the port is unchanged by it).
    Without it a slow xemu runs two steps on some Swaps and the per-Swap code (g_feRandom, the sound service's
    generators, the crash cameras' Tick) runs a different number of times per step.
-3. **The event cars' generator** (`fe_rng` / `xemu_fe_rng`). g_feRandom 0x4D1FD8 (= g_game.idLo / idHi) is stepped
+3. **The event cars' generator** (`fe_rng` / `xemu_fe_rng`). g_feRandom 0x4D1FD8 (= g_game.randomA / randomB) is stepped
    once per Swap from boot on, and CEventCars::PickRandomCars 0x5FFD0 picks the rivals' cars and colours from it at
    the car select's A: on the original its state there followed the wall clock of every menu before, so race cars 1,
    2 and 5 were already 4 cm apart at race step 1 (a different car model sits at another height and length). It is
@@ -624,7 +624,7 @@ port's `--env B3_STATELOG=6 --env B3_STATELOG_V=1`, compared per race step):
 - The first difference is in the cars' orientation matrices while they settle on the grid (race step 80, the low
   bits of car 1's rotation rows: `--snap-at` of the data range vs the port's `dump`, diffed dword by dword), not in a
   generator or an input. Likely cause (not proven): the game's fast normalise uses the SSE `rsqrtss` estimate
-  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, markerboard.cpp), whose low bits are the CPU's own:
+  (include/core/vec4.h 0xFF030, anglebetween.h, crashdirector.cpp, markerboard.cpp), whose low bits are the CPU's own:
   QEMU computes it exactly (1/sqrt), the port gets the host CPU's estimate, and a real Xbox its Pentium III's; the
   port's other float code (another compiler) adds its own last-bit differences. Shots after ~10 s of driving
   therefore cannot match, whatever the timing.
@@ -796,7 +796,7 @@ eliminator. Merged so that each keeps its own anchors:
   grand_prix.keys' FINAL STANDINGS A moved from +7 s to +16 s (the guest runs at ~25 fps while a halt shot is armed).
   The GP's races still end on the wall-clock force_finish pokes.
 - **Known limit: the Swap watch next to wall-clock pins and a halt shot.** A first try put gp_final on game time
-  (`step20+f302/3/12`, as el_finish). That keeps xemurun's Swap watch (g_game.idHi) armed from the rivals' pin at
+  (`step20+f302/3/12`, as el_finish). That keeps xemurun's Swap watch (g_game.randomB) armed from the rivals' pin at
   step 11 through all three races, where the force_finish pins halt the guest every 0.5 s on the wall clock and
   gp1_intro's halt-shot breakpoint is armed too: two captures hung at race 1 (`halt()`: the GDB stub never answered
   the interrupt, `TimeoutError` in read_packet). Each pair alone works (race / eliminator: watch + halt shot;
@@ -804,7 +804,7 @@ eliminator. Merged so that each keeps its own anchors:
   events and its wall-clock pins apart in time, or make the pins game-time (`rS-rS1/1`).
 - **xemurun**: `--snap-at` and `--halt-shot` both kept; `--stop-after-shots` waits for the named shots, the game-time
   shots and the halt shots at every one of its three checks. The halt shots' breakpoint (CB3Game::Update 0x165F0)
-  and the game-time Swap stop (a write watchpoint on g_game.idHi at 0x16617) are different GDB stops and coexist.
+  and the game-time Swap stop (a write watchpoint on g_game.randomB at 0x16617) are different GDB stops and coexist.
 - **porttest `--env`**: one option for timing / determinism / run (`partition`, so `NAME=` alone is allowed);
   refused for `baseline`.
 

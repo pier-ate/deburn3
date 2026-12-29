@@ -59,8 +59,8 @@ const float krBootLengthScale = 1.6f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants2(float r) { return r * krBootValue30; }
 
-// The active online player's pad.
-static __forceinline CPad *ActiveOnlinePad()
+// The pad of player 1.
+static __forceinline CPad *Player1Pad()
 {
     return &g_pads[g_padOfPlayer1];
 }
@@ -71,7 +71,7 @@ static __forceinline CPad *ActiveOnlinePad()
 // FUNCTION: 0x00011FB0
 bool OnlinePadLeftThumbPressed(char *obj)
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     char *latch = obj + 0x24C;
     float v = pad->Value(kPadLeftThumb);
     if (Abs(v) < krBootDeadZone) {
@@ -90,7 +90,7 @@ bool OnlinePadLeftThumbPressed(char *obj)
 // FUNCTION: 0x00012040
 bool OnlinePadDownPressed(char *obj)
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     char *latch = obj + 0x230;
     float v = pad->Value(kPadDown);
     if (Abs(v) < krBootDeadZone) {
@@ -109,7 +109,7 @@ bool OnlinePadDownPressed(char *obj)
 // FUNCTION: 0x000120D0
 bool OnlinePadRightThumbPressed(char *obj)
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     char *latch = obj + 0x231;
     float v = pad->Value(kPadRightThumb);
     if (Abs(v) < krBootDeadZone) {
@@ -128,7 +128,7 @@ bool OnlinePadRightThumbPressed(char *obj)
 // FUNCTION: 0x00012170
 bool OnlinePadStartPressed(char *obj)
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     char *latch = obj + 0x232;
     float v = pad->Value(kPadStart);
     if (Abs(v) < krBootDeadZone) {
@@ -147,7 +147,7 @@ bool OnlinePadStartPressed(char *obj)
 // FUNCTION: 0x00012200
 bool OnlinePadUpHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadUp);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -157,7 +157,7 @@ bool OnlinePadUpHeld()
 // FUNCTION: 0x00012280
 bool OnlinePadWhiteHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadWhite);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -167,7 +167,7 @@ bool OnlinePadWhiteHeld()
 // FUNCTION: 0x00012300
 bool OnlinePadBlackHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadBlack);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -177,7 +177,7 @@ bool OnlinePadBlackHeld()
 // FUNCTION: 0x00012380
 bool OnlinePadYHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadY);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -187,7 +187,7 @@ bool OnlinePadYHeld()
 // FUNCTION: 0x00012400
 bool OnlinePadAHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadA);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -197,7 +197,7 @@ bool OnlinePadAHeld()
 // FUNCTION: 0x00012480
 bool OnlinePadXHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadX);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -207,7 +207,7 @@ bool OnlinePadXHeld()
 // FUNCTION: 0x00012500
 bool OnlinePadBHeld()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadB);
     if (Abs(v) < krBootDeadZone)
         return false;
@@ -217,14 +217,14 @@ bool OnlinePadBHeld()
 // FUNCTION: 0x00012580
 float OnlinePadRightStickX()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     return pad->Value(kPadRightStickX);
 }
 
 // FUNCTION: 0x000125E0
 float OnlinePadLeftStickX()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadLeftStickX);
     if (Abs(v) < krBootDeadZone)
         return 0.0f;
@@ -234,7 +234,7 @@ float OnlinePadLeftStickX()
 // FUNCTION: 0x000126A0
 float OnlinePadLeftStickY()
 {
-    CPad *pad = ActiveOnlinePad();
+    CPad *pad = Player1Pad();
     float v = pad->Value(kPadLeftStickY);
     if (Abs(v) < krBootDeadZone)
         return 0.0f;
@@ -441,10 +441,10 @@ void CCarViewer::Update()
     damage->fx.Update();
     d->m_cameraYaw += OnlinePadLeftStickX() * krBootTurnRate;
     d->m_cameraPitch += OnlinePadLeftStickY() * krBootTurnRate;
-    float zoom = ActiveOnlinePad()->Value(kPadRightStickY);
+    float zoom = Player1Pad()->Value(kPadRightStickY);
     d->m_cameraDistance -= zoom * krBootZoomRate;
     d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinDistance, krBootMaxDistance);
-    d->m_wheelSpin = ActiveOnlinePad()->Value(kPadRightTrigger) * krBootSpinRate;
+    d->m_wheelSpin = Player1Pad()->Value(kPadRightTrigger) * krBootSpinRate;
     if (OnlinePadLeftThumbPressed((char *)this))
         d->m_showOverlay = !d->m_showOverlay;
     if (OnlinePadDownPressed((char *)this)) {
@@ -476,7 +476,7 @@ void CCarViewer::Update()
             d->m_hitStrength = 0.333f;
     }
     if (car->model->payloads) {
-        float stickX = ActiveOnlinePad()->Value(kPadRightStickX);
+        float stickX = Player1Pad()->Value(kPadRightStickX);
         if (stickX > krBootAxisLimit) {
             if (!d->m_payloadButton) {
                 d->m_payload = Min(d->m_payload + 1, car->model->numPayloads - 1);
@@ -564,7 +564,7 @@ void CCarViewer::Update()
             car->colour = car->colour % mdl->colourTexture->m_numSurfaces;
         }
     }
-    float back = ActiveOnlinePad()->Value(kPadBack);
+    float back = Player1Pad()->Value(kPadBack);
     if (!(Abs(back) < 0.3f)) {
         if (d->m_viewerMode != VIEWERMODE_BODY) {
             SCarDamage *dented = &g_raceState.racers[0]->Damage();

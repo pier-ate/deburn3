@@ -27,7 +27,7 @@
 #include "core/maths.h"
 #include "ai/airoad.h"                // g_vecUp
 #include "world/entitymgr.h"           // g_worldTime
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "ai/aibehaviour.h"
 #include "ai/aiplanner.h"
 #include "ai/b3aidriver.h"
@@ -40,7 +40,7 @@ const float krFlashFirstTime = 0.05f;
 const float krFlashRange     = 25.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-extern const unsigned g_flashPatterns[16] = {            // 0x003A2638
+extern const unsigned g_hornPatterns[16] = {            // 0x003A2638
     0x1d4e8e27, 0xf680bd1d, 0xa0e08104, 0xfe78fe7d, 0x8d275659, 0xaa48e76f, 0x968cd67, 0xa2a80144, 0xf079ceff,
     0xa6024301, 0xd3b84fbb, 0xa35973df, 0xace24141, 0x12094208, 0xff387e00, 0xa5434220,
 };
@@ -50,7 +50,7 @@ inline float UnplacedConstants465(float r) { return r * krFlashFirstTime + r * k
 static __forceinline void ClearAttack(CAIBehaviour *b, CRacer *owner)
 {
     b->m_aimAtTarget = false;
-    owner->progress.Planner().m_kind4Allowed = 0;
+    owner->progress.Planner().m_restrictedAllowed = 0;
     b->m_attacking = false;
     b->m_matchSpeed = false;
     b->m_target = 0;
@@ -187,7 +187,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
         return false;
     case ATTACKSTATE_SLAM:
         b->m_matchSpeed = true;
-        b->m_owner->progress.Planner().m_kind4Allowed = 1;
+        b->m_owner->progress.Planner().m_restrictedAllowed = 1;
         if (expired) {
             float wait = WaitTime(b);
             if (KeepsTarget(b, wait))
@@ -271,7 +271,7 @@ static __forceinline void SetMayHitThings(CAIBehaviour *b, bool running)
 void CAIBehaviour::Update()
 {
     if ((m_owner->progress.kind == RACERKIND_PLAYER && m_owner->progress.state != RACESTATE_FINISHED) ||
-        m_owner->progress.state == RACESTATE_GRID) {
+        m_owner->progress.state == RACESTATE_ROLLING_START) {
         m_aimAtTarget = false;
         m_hit = false;
         return;
@@ -493,7 +493,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
             end += dur;
         b->m_aimAtTarget = false;
         b->m_endTime = end;
-        owner->progress.Planner().m_kind4Allowed = 0;
+        owner->progress.Planner().m_restrictedAllowed = 0;
         b->m_attacking = false;
         b->m_matchSpeed = false;
         b->m_target = 0;
@@ -533,7 +533,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     b->m_aimPoint += ownSide * 5.0f;
     bool canAim = AIBehaviour_CanAimAtTarget(0, b);
     b->m_aimAtTarget = canAim;
-    b->m_owner->progress.Planner().m_kind4Allowed = canAim;
+    b->m_owner->progress.Planner().m_restrictedAllowed = canAim;
     b->m_side = toOwner.Dot(b->m_owner->Left());
     return true;
 }
@@ -548,7 +548,7 @@ void AIBehaviour_End(CAIBehaviour *b)
     b->m_aimAtTarget = false;
     b->m_attacking = false;
     b->m_matchSpeed = false;
-    b->m_owner->progress.Planner().m_kind4Allowed = 0;
+    b->m_owner->progress.Planner().m_restrictedAllowed = 0;
     b->m_target = 0;
     b->m_sideGap = 0.0f;
     b->m_aheadGap = 0.0f;
@@ -710,8 +710,8 @@ void CAIBehaviour::UpdateGaps()
 }
 
 // The horn patterns (one bit per 0.05 s), handed out in turn.
-extern const unsigned g_flashPatterns[16];     // 0x003A2638
-extern int g_nextFlashPattern;                  // 0x004A1E24
+extern const unsigned g_hornPatterns[16];     // 0x003A2638
+extern int g_nextHornPattern;                  // 0x004A1E24
 
 // FUNCTION: 0x0016a830
 // Starts a horn signal of 0.5 to 3 s: the pattern drives hornOn, which sounds the horn and makes the traffic in front move over
@@ -730,8 +730,8 @@ void CAIBehaviour::StartHornSignal(int mode)
         if (g_aiRandom.Float() < kTenth)
             return;
     }
-    unsigned pattern = g_flashPatterns[g_nextFlashPattern];
-    g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
+    unsigned pattern = g_hornPatterns[g_nextHornPattern];
+    g_nextHornPattern = (g_nextHornPattern + 1) & 15;
     float time = 0.5f + (g_aiRandom.Float() * 2.5f);
     m_hornPattern = pattern;
     m_hornStep = kTwentieth;
@@ -797,5 +797,5 @@ bool CAIBehaviour::TryAttack()
 }
 
 // ==== data this file owns ====
-int g_nextFlashPattern = 0;                              // 0x004A1E24
+int g_nextHornPattern = 0;                              // 0x004A1E24
 // ==== end of data ====

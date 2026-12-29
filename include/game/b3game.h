@@ -90,8 +90,8 @@ struct CB3Game
     char        playerFlows[2][0xC50];  // 0x28980 CB3PlayerCameraManager (race/playerflow.h) and its states, g_playerFlows
     char        saveDevice[0x2AE38 - 0x2A220];  // 0x2A220 CSaveDevice (cg1/savedevice.h), g_saveDevice; its end is not known
     // The start-up load buffers and flags (LoadStep 0x15F10).
-    int         idLo;                   // 0x2AE38 state of a random generator, a CRandom (Init 0x02B9D6F8FD462907)
-    int         idHi;                   // 0x2AE3C
+    int         randomA;                // 0x2AE38 the two words of a CRandom, g_feRandom (Init sets 0x02B9D6F8FD462907)
+    int         randomB;                // 0x2AE3C
     struct CTexDict *globalTxdBuf;      // 0x2AE40 the loaded Data/Global.txd (g_hudTextures)
     bool        globalTxdLoaded;        // 0x2AE44
     char        pad2AE45[3];
@@ -186,7 +186,7 @@ struct CB3Game
     void LeaveFor(CStageBase *t);
     bool IsCrashMode();             // 0x00017310 (this=EAX, ret AL)
     bool IsInSeries();
-    bool IsTeamCrashTwoPlayer();
+    bool IsSplitScreen();
 
     // src/game/gameobj.cpp.
     void Init();                        // 0x00015A60 (this on the stack, ret 4)

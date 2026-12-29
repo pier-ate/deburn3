@@ -19,7 +19,7 @@
 #include "ai/aiplanner.h"
 #include "ai/aibehaviour.h"
 #include "core/rdataconst.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "ai/aituning.h"
 #include "game/racers.h"
 #include "gamemodes/gamemode.h"         // g_racerSlots

@@ -4,7 +4,7 @@
 #ifndef TRAFFIC_CARBODY_H
 #define TRAFFIC_CARBODY_H
 
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "gamemodes/carparts.h"
 
 // 0x00122C20 (stdcall, dst then src, returns dst): copies a car's hull (CCarHull, vehicle/carfields.h).
@@ -31,7 +31,7 @@ public:
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A;
-    char          m_crashSteering;               // +0x116B 1 = a wreck that still steers at a car (UpdateCrashingTraffic, vehicle/crashprops.cpp)
+    char          m_crashSteering;               // +0x116B 1 = a wreck that still steers at a car (UpdateCrashingTraffic, vehicle/crashdirector.cpp)
     float         m_crashStartHeight;               // +0x116C height at which its crash began, to notice a deep fall; 9999 = not crashed
 
     CCarHull *OwnHull() { return &m_hullStorage; }

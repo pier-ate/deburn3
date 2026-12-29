@@ -6,7 +6,7 @@
 extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 #include "core/inobject.h"
 #include "common/pin.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/snapshotbuffer.h"
 #include "game/eventrequest.h"
@@ -23,10 +23,10 @@ typedef void (CB3CollidingBody::*PFN_f)(float);
 PIN_METHOD(CB3CollidingBody, UpdateBodyPart, PFN_f);   // virtual slot 0
 #include "core/vec4init.h"
 CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);      // 0x004A3830
-PIN_METHOD(CB3CollidingBody, ResetTarget, PFN_v);
+PIN_METHOD(CB3CollidingBody, FreePart, PFN_v);
 PIN_METHOD(CB3CollidingBody, Arm, PFN_ci);
 PIN_METHOD(CB3CollidingBody, Reset, PFN_v);
-PIN_METHOD(CB3CollidingBody, SetFlagAndReset, PFN_v);   // virtual slot 3 of 0x3B1108
+PIN_METHOD(CB3CollidingBody, ResetAndSkipStep, PFN_v);   // virtual slot 3 of 0x3B1108
 PIN_METHOD(CB3CollidingBody, CollideLoosePart, PFN_v);   // virtual slot 4: keeps its declared thiscall
 
 bool (*volatile g_cb)(CMeshItem *, CB3CollidingBody *) = CollectSurfaceCallback;
@@ -52,7 +52,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const 
     // 0x106319: eax = [edi+0x204]; mov edx,edi; call
     SetCarMatrix(car, m);
     // virtual slots
-    car->ResetTarget();
+    car->FreePart();
     car->Arm((char)n, 0);
     car->Reset();
     RemoveRollMomentum(pc);
@@ -121,7 +121,7 @@ extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
 
 // 0x10A490: called from 0x113840 (LooseObjectTrafficResponse): carB=EDI, carA=ESI, five stack arguments, ret 0x14.
 struct CB3TrafficVehicle;
-float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
+float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int restitutionBits, CVec4 *force);
 CB3TrafficVehicle *volatile g_hitB;
 CCarEntity *volatile g_hitA;
 volatile int g_hitStamp;

@@ -1,6 +1,6 @@
 // The rules of the eleven offline game modes: race, burning lap, eliminator, road rage and crash, for one or two players.
 // Which class is which mode follows from the set-ups in src/game/eventrecords.cpp (0x5F0A0, 0x5F4A0, 0x5F7B0, 0x5FB20).
-// Their code is in src/gamemodes/: takedownslots, raceslots, burninglap, eliminator, roadrage, roadrage2p, crashmode, crashturnsresult and
+// Their code is in src/gamemodes/: takedownslots, raceslots, burninglap, eliminator, roadrage, roadrage2p, crashmode, crashpartystart and
 // bothplayers.cpp, the shortest ones in src/game/gameobj.cpp. The base class is in gamemodes/stagelogic.h, with what "folded" means.
 #ifndef GAMEMODES_OFFLINEMODES_H
 #define GAMEMODES_OFFLINEMODES_H
@@ -32,7 +32,7 @@ struct STakedownShow
 // The slow motion: g_raceClock.m_newRate, the frames of the game that make one tick of the race's clock (cg1/raceclock.h). 1 is the
 // normal speed, 5 a fifth of it.
 #define g_raceClockNewRate IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
-struct CB3CrashActionDirector;                           // vehicle/crashprops.h
+struct CB3CrashActionDirector;                           // vehicle/crashdirector.h
 #define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, CB3CrashActionDirector *)  // 0x0064ACE8
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
 #define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
@@ -60,7 +60,7 @@ enum ECrashModeState
 };
 struct CSlotContact;                    // vehicle/entitycontacts.h
 struct CRaceResult;                     // gamemodes/racestats.h
-// 0x0010DCA0 (crashInfo=ESI, pair=EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp): `slot` is that of the racer that
+// 0x0010DCA0 (crashInfo=ESI, pair=EDI, three stack arguments, ret 0xC; src/vehicle/crashdirector.cpp): `slot` is that of the racer that
 // causes the crash, `pair` the contact with another car and `crashInfo` what is remembered as the cause; both may be 0.
 void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *director, CSlotCar *car, int slot, const CSlotContact *pair,
                                    const CRaceResult *crashInfo);
@@ -115,7 +115,7 @@ public:
     virtual bool CanAdjustCameras();                 // 0x000155D0: m_state == 2 (gameobj)
     virtual void OnIntroFinished();              // 0x00024800 (slot 7 of all six)
     virtual void OnPostCrashReset(CCarEntity *car);  // 0x00024960 (slot 20 of all six, ret 4)
-    virtual bool CanRestart() { return true; }      // folded into 0x29800
+    virtual bool HasRollingStart() { return true; }      // folded into 0x29800
 
     char  m_pad44;
     bool  m_secondHitPossible;                         // +0x45 the message TAKE HIM DOWN! can still come: two racers, no slam given (0x27500)

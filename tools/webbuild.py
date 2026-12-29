@@ -129,7 +129,7 @@ WEB_SUBST = {
          "const CMatrix *m = &m_;"),
         ("        const CMatrix *um = &q.ToMatrix();",
          "        const CMatrix um_ = q.ToMatrix(); const CMatrix *um = &um_;")],
-    "src/camera/players.cpp": [
+    "src/camera/flyaroundcamera.cpp": [
         ("    const CMatrix *qm = &qp->ToMatrix();",
          "    const CMatrix qm_ = qp->ToMatrix(); const CMatrix *qm = &qm_;"),
         ("    const CMatrix *rt = &CMatrix::Rotation(axis, degrees);",
@@ -151,7 +151,7 @@ WEB_LAYOUT = [
     ("src/race/playerflow.cpp", "    char  m_pad08[0x14 - 8];", 4),                        # CFlowIndexState
     ("src/frontend/screens/groupboard.cpp", "    int  count;                                 // +0x40", 16),  # SBoardIconCtx
     # MSVC rounds a class's own vfptr up to the class alignment (16 with CVec4 members): the first field at +0x10
-    ("include/ai/aidriver.h", "    char    m_pad10[0x18FA - 0x10];", 16),                   # CB3AICar
+    ("include/ai/b3aicar.h", "    char    m_pad10[0x18FA - 0x10];", 16),                   # CB3AICar
     ("include/camera/camerarig.h", "    char    m_pad10[0x40 - 0x10];", 16),             # C_vt_003A93D0
     ("include/vehicle/vehiclemodel.h", "    char    m_pad10[0x40 - 0x10];", 16),             # CB3PlayerCar
 ]

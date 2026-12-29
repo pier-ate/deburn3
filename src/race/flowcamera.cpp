@@ -55,7 +55,7 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 #include "game/b3game.h"        // g_gameRunning (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
-#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
+#include "camera/flyaroundcamera.h" // CB3BehaviourFlyAround::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
 // FUNCTION: 0x00166f80

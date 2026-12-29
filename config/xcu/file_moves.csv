@@ -117,13 +117,13 @@ va,name,from,to,row,confidence,kind
 0x1068A0,ConstructBodyPart,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x1069C0,BindMgrObj,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x106D00,CB3CollidingBody::UpdateBodyPart,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
-0x106EF0,CB3CollidingBody::ResetTarget,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x106EF0,CB3CollidingBody::FreePart,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x106F20,CCarView::StartLoosePart,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x1072A0,CB3CollidingBody::CollideLoosePart,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x1073E0,CollideWheelWithWorld,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
-0x107940,CB3CollidingBody::SetFlagAndReset,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x107940,CB3CollidingBody::ResetAndSkipStep,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x107950,BoxContactTriangles,src/traffic/carbody.cpp,src/vehicle/rigidbody.cpp,365,medium,split
-0x109EA0,CVehicleBaseView::CollideWithWorld,src/vehicle/playercarphysics.cpp,src/vehicle/vtcar.cpp,366,low,split
+0x109EA0,CVehicleBaseView::CollideWithWorld,src/vehicle/playercarphysics.cpp,src/vehicle/collidingbody.cpp,366,low,split
 0x115FC0,CEntityTable::ResetRacerSlot,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116080,ResetDebugDisplay,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116110,UpdateDebugMaxima,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge

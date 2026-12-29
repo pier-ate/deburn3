@@ -53,7 +53,7 @@ const float krStartCountdown  = 3.0f;
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "ai/aidriver.h"
+#include "ai/b3aicar.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -145,7 +145,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 m_state = CRASHMODE_INFO;
                 m_loadingTrack = false;
                 g_ambientMuted = true;
-                if (g_game.IsTeamCrashTwoPlayer())
+                if (g_game.IsSplitScreen())
                     g_graphicsManager.SetSplitViews();
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {

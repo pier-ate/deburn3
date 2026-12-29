@@ -9,7 +9,7 @@
 #include "render/water.h"
 #include "world/environment.h"
 #include "physics/corona.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "rw/rwcore.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -105,7 +105,7 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
     g_lFp();
 }
 // 0x19A3E0: view=EAX, racerIndex=ECX.
-void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
+void DrawCarShadow(CCarShadowView *view, int racerIndex)
 {
     ALIGN_NEED();
     g_lA = (int)view;

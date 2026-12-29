@@ -243,8 +243,8 @@ void SetupBoostFx(const CViewCamera *view, CRacer *racer, SBlurView *fx)
 {
     // Must stay for the whole-program link: it makes the callers (0x1A6A0, 0x1AD00, 0x20B30) align the stack.
     CONV_ALIGN_NEED();
-    fx->bloom[0] = g_boostFxA;
-    fx->bloom[1] = g_boostFxB;
+    fx->bloom[0] = g_bloomThreshold;
+    fx->bloom[1] = g_bloomIntensity;
     CB3PlayerCameraManager *flow;
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
                   (flow->m_flags & (1 << CAMVIEW_BEHIND)) || (flow->m_flags & (1 << 3))        // 3: a second chase camera, which no code found shows

@@ -11,7 +11,7 @@
 #include "vehicle/gearbox.h"
 #include "vehicle/driverkind.h"
 
-struct CContactList;                    // vehicle/vtcar.h
+struct CContactList;                    // vehicle/collidingbody.h
 struct CHull;                           // vehicle/collisionhull.h
 struct CVehicleTuning;                  // physics/vehicletuning.h
 struct SCarDefinition;                  // physics/cardamage.h
@@ -166,7 +166,7 @@ struct CRigidBodyFields : public CBefore
     CContactList *m_contacts;       // +0x200 the world's triangles near the body
     CMatrix      *m_matrix;         // +0x204 (row 3 = position)
     CHull        *m_hull;           // +0x208
-    char          m_hullReady;      // +0x20C 0 = no hull yet, 1 = the hull is a box (loose parts, props), 2 = the car's own hull
+    char          m_hullKind;      // +0x20C 0 = no hull yet, 1 = the hull is a box (loose parts, props), 2 = the car's own hull
     unsigned char m_debugSlot;      // +0x20D
     bool          m_atRest;            // +0x20E
     char          m_20F;            // +0x20F only cleared
@@ -309,11 +309,11 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     float         m_lastSteer;      // +0x1424
     float         m_1428;           // +0x1428 written, never read
     float         m_slideTime;      // +0x142C
-    float         m_lastSlideBlend; // +0x1430
+    float         m_lastDriftPushShare; // +0x1430
     float         m_1434;           // +0x1434 set and negated, never read for anything else
     float         m_fullSteerTime;  // +0x1438
     float         m_airTime;        // +0x143C
-    float         m_slideBlend;     // +0x1440 in a powerslide: the share of the fixed drift push in each wheel's sideways force; the
+    float         m_driftPushShare;     // +0x1440 in a powerslide: the share of the fixed drift push in each wheel's sideways force; the
                                     //         rest is the tyre's own. m_driftSlideMax otherwise
     bool          m_boosting;       // +0x1444
     char          m_wasInAir;       // +0x1445 m_inAir of the step before

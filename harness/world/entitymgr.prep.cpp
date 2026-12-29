@@ -16,7 +16,7 @@
 #include "physics/corona.h"
 #include "fx/crashtags.h"
 #include "world/eventmarkers.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "core/conv.h"
 #include "common/align.h"
 #include "common/pin.h"
@@ -81,7 +81,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *world, int view)
 }
 PIN_FUNC(RenderTraffic);
 // 0x19A580: two pushed, ret 8.
-void __stdcall DrawBlobShadows(CScoreShadowView *view, int index)
+void __stdcall DrawBlobShadows(CCarShadowView *view, int index)
 {
     ALIGN_NEED();
     CONV_STACK(view); CONV_STACK(index);

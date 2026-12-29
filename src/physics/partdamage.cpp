@@ -38,7 +38,7 @@ const float krPartTornOffWear = 1000.0f;                                // no an
 #include "core/maths.h"
 #include "world/entitymgr.h"
 #include "core/random.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "fx/fxtypes.h"
 #include "camera/pathcamera.h"
 #include "physics/physicsdebug.h"

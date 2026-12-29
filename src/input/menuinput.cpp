@@ -276,7 +276,7 @@ bool CInput::UpdateRumble(char player)
             CRacer *racer = &g_raceState.racerPool[player];
             if (racer && (racer->progress.aiControlled || racer->progress.state == RACESTATE_FINISHED))
                 stop[player] = true;
-            if (g_crashSceneActive || g_replayPlaying || racer->progress.state == RACESTATE_GRID)
+            if (g_crashSceneActive || g_replayPlaying || racer->progress.state == RACESTATE_ROLLING_START)
                 stop[player] = true;
         } else
             stop[player] = true;

@@ -2,7 +2,7 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/vehiclesim.h"
 #include "render/water.h"
 

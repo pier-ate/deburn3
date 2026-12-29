@@ -386,7 +386,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 
 // Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the health bar's unit,
 // `bar * 2.0f` again in the money line's call, `name = true` in both cases of case 5, `mine` set in two cases (it keeps
-// the CurrentEvent call in front of CheckIfNeedRevenge), TransformPoint called directly.
+// the ComboVictim call in front of CheckIfNeedRevenge), TransformPoint called directly.
 // FUNCTION: 0x0018f060
 // Draws one tag at the world position *pos.
 // - Works out where it is on the screen and how big; gives up if it is behind the camera or off the screen.
@@ -430,7 +430,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
     if (racer != 0) {
         if (!TAG_PROGRESS((void *)racer)->active)
             return;
-        if (TAG_STATE((void *)racer) == RACESTATE_GRID)
+        if (TAG_STATE((void *)racer) == RACESTATE_ROLLING_START)
             return;
     }
     CVec4 vp;                   // the tag in view space; x and y are then replaced by the screen position
@@ -525,7 +525,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
                 name = true;
             if (TAG_PROGRESS((void *)viewer)->CheckIfNeedRevenge(TAG_PROGRESS((void *)racer)))
                 col1 = kTagRed;
-            else if (racer == TAG_COMBO((void *)viewer)->CurrentEvent())
+            else if (racer == TAG_COMBO((void *)viewer)->ComboVictim())
                 col1 = kTagOrange;
             else
                 col1 = g_hudManager.textColour * kTagDim;
@@ -534,7 +534,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
             if (TAG_STATE((void *)racer) == RACESTATE_FINISHED)
                 box = true;
             bool mine;          // must be set in two cases
-            if (racer == TAG_COMBO((void *)viewer)->CurrentEvent())
+            if (racer == TAG_COMBO((void *)viewer)->ComboVictim())
                 mine = true;
             else
                 mine = false;

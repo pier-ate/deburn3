@@ -57,7 +57,7 @@ KERNEL_EXPORTS = {95: "KeBugCheck", 96: "KeBugCheckEx", 49: "HalReturnToFirmware
 HOT_KERNEL_EXPORTS = {151: "KeStallExecutionProcessor"}
 VECTORS = {0x00: "#DE", 0x06: "#UD", 0x0D: "#GP", 0x0E: "#PF"}
 RACE_CLOCK = 0x60EA20      # the original's g_worldTime = g_raceClock.m_time (game-time events, agent 51)
-SWAP_WATCH = 0x4D1FDC      # g_game.idHi: CB3Game::Update 0x165F0 writes it first thing every Swap ...
+SWAP_WATCH = 0x4D1FDC      # g_game.randomB: CB3Game::Update 0x165F0 writes it first thing every Swap ...
 SWAP_WATCH_EIP = 0x1661D   # ... at 0x16617 (the stop reports the next instruction); other writers are ignored
 RW_SHOT_SETTLE_S = 0.3     # a game-time shot: the guest stopped, let xemu's window show the last flipped frame
 ERRCODE = {0x0D, 0x0E}
@@ -1157,7 +1157,7 @@ def main(argv=None):
         # S, the port's `racestep` (1/60 s steps of the world clock g_worldTime 0x60EA20 = g_raceClock.m_time since
         # its last reset, port/platform/testscript.cpp). Events are run at the port script's own point: once per
         # Swap, at the top of the next CB3Game::Update 0x165F0, before any of its simulation steps (and their pad
-        # polls) run. The stop is a write watchpoint on g_game.idHi 0x4D1FDC, which Update writes first thing (the
+        # polls) run. The stop is a write watchpoint on g_game.randomB 0x4D1FDC, which Update writes first thing (the
         # per-Swap generator step, the write at 0x16617; other writers of it, the front end's picks, are told apart
         # by their EIP). There the screen shows the frame the port's shot would take and a write lands before the next
         # step. rS-rS1/PER repeats every PER steps up to S1 (--poke-repeat: a pin, written on every Swap as the
@@ -1901,7 +1901,7 @@ def main(argv=None):
                 g.resume(eip, bps)
                 continue
             if mw and RW["armed"] and abs(int(mw.group(1), 16) - rwatch) < 16:   # (a wider store reports its start)
-                if rwatch_eip is None or eip == rwatch_eip:     # (the front end's picks write idHi too)
+                if rwatch_eip is None or eip == rwatch_eip:     # (the front end's picks write it too)
                     rw_stop()
                 g.resume(eip, bps)
                 if a.stop_after_shots and any(e["kind"] == "shot" for e in rev) and rw_shots_done() and \

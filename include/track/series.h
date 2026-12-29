@@ -1,6 +1,6 @@
 // CB3ChampionshipChallenge: the task of every World Tour event. A Grand Prix is a series of races with points for the places; any
 // other event has one stage. It decides what follows each race (one instance, g_game.series, vtable 0x003A962C); also the list of
-// stages. src/track/gamedata.cpp.
+// stages. src/track/championshipchallenge.cpp.
 #ifndef TRACK_SERIES_H
 #define TRACK_SERIES_H
 

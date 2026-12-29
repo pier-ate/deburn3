@@ -13,7 +13,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
 
-// 0x722C0 stand-in: this=ECX (copied to EDI), canRestart=AL (copied to BL), b on the stack,
+// 0x722C0 stand-in: this=ECX (copied to EDI), closesItself=AL (copied to BL), b on the stack,
 // ret 4; makes a virtual call first.
 static void (*volatile g_clob722C0)();
 static volatile int g_sink722C0[4];
@@ -21,17 +21,17 @@ struct CPinnedHelper { void Touch(); };
 void CPinnedHelper::Touch() { g_sink722C0[3] = (int)this; g_clob722C0(); }
 typedef void (CPinnedHelper::*PFN_Touch)();
 PFN_Touch volatile g_pinTouch = &CPinnedHelper::Touch;
-// 0x722C0 CB3ChallengeInfoPage::Open (this=ECX, canRestart=AL, b on the stack, ret 4).
-bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
+// 0x722C0 CB3ChallengeInfoPage::Open (this=ECX, closesItself=AL, b on the stack, ret 4).
+bool CB3ChallengeInfoPage::Open(bool closesItself, bool b)
 {
     CB3ChallengeInfoPage *screen = this;
     CONV_STACK(b);
     g_clob722C0();
     screen->m_waitForAccept = b;
-    screen->m_canRestart = canRestart;
+    screen->m_closesItself = closesItself;
     g_sink722C0[1] = (int)screen;
     g_clob722C0();
-    if (canRestart)
+    if (closesItself)
         g_sink722C0[0] = (int)screen;
     for (int i = 0, n = g_sink722C0[2], k = g_sink722C0[3]; i < n; i++) {   // reuses EBX/ESI/EDI
         g_clob722C0();

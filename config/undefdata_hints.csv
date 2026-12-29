@@ -1,7 +1,7 @@
 address,name,count,owner,reason
 0x003F74E4,g_nearMissAwards,4,,"b5x: 5 10 15 25; the next object is the position table 0x3F74F4"
 0x003F7508,g_takedownChainPoints,10,,"b5x: the next object is 0x3F7530"
-0x003A4B18,g_slamMsgOwn,16,,"b5x: slam kind * 4 + weak + bonus * 2, kinds 0-3"
+0x003A4B14,g_slamMsgOwn,20,,"b5x: 4 + slam kind * 4 + weak + bonus * 2, kinds 0-3; the first four are 0"
 0x003A4B28,g_slamMsgVictim,16,,"b5x: as g_slamMsgOwn"
 0x00394158,g_onlineRowTexts,16,,"q3x: 0xAAD00 reads [11 + column], the five captions 3984 907 908 910 911 behind the row texts; the file constants follow"
 0x003938C4,g_joinGameCarClassTexts,11,,"b5x: ends at g_onlineColCaptions 0x3938F0"

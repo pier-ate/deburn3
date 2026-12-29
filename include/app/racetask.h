@@ -108,15 +108,15 @@ struct CLapSource
 #define g_currentEvent IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
 
 // The game-mode objects inside g_game whose HUD state the online task leaves alone.
-#ifndef OWN_g_modeA
-#define g_modeA IN_OBJECT(g_game, 0x2de5c, char (*)[])  // 0x004D4FFC (g_game+0x2DE5C)
+#ifndef OWN_g_onlineCoOpCrash
+#define g_onlineCoOpCrash IN_OBJECT(g_game, 0x2de5c, char (*)[])  // 0x004D4FFC (g_game+0x2DE5C)
 #else
-extern char g_modeA[];  // 0x004D4FFC
+extern char g_onlineCoOpCrash[];  // 0x004D4FFC
 #endif
-#ifndef OWN_g_modeB
-#define g_modeB IN_OBJECT(g_game, 0x2ded0, char (*)[])  // 0x004D5070 (g_game+0x2DED0)
+#ifndef OWN_g_onlineCompCrash
+#define g_onlineCompCrash IN_OBJECT(g_game, 0x2ded0, char (*)[])  // 0x004D5070 (g_game+0x2DED0)
 #else
-extern char g_modeB[];  // 0x004D5070
+extern char g_onlineCompCrash[];  // 0x004D5070
 #endif
 
 // ---- functions and objects of other modules ----

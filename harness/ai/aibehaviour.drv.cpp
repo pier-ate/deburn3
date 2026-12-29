@@ -100,8 +100,8 @@ void *volatile harness_escape_wt[] = { &g_worldTime, &g_aiTuning };
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC
 CRandom    g_aiRandom;                  // 0x0047A138
-extern const unsigned g_flashPatterns[16];
-extern int g_nextFlashPattern;          // 0x004A1E24
+extern const unsigned g_hornPatterns[16];
+extern int g_nextHornPattern;          // 0x004A1E24
 void *volatile g_pins[] = { &g_worldTime, &g_frameTime, &g_raceState };
 
 // 0x48760 (render/hudboostbar.cpp): this in EAX, result on x87.

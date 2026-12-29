@@ -8,7 +8,7 @@
 #include "traffic/carview.h"
 #include "audio/sound3d.h"
 #include "vehicle/entitycontacts.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "camera/cartables.h"
 #include "vehicle/vehiclesim.h"
 #include "physics/cardamage.h"
@@ -80,7 +80,7 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
     g_p525s += (int)this + *(int *)c;
 }
 
-// 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashprops.cpp): a leaf that touches only
+// 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashdirector.cpp): a leaf that touches only
 // EAX, ECX, EDX and XMM0.
 void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
 {

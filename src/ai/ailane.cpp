@@ -38,7 +38,7 @@
 #include "core/vec2.h"
 #include "core/assign.h"
 #include "ai/aispline.h"
-#include "ai/aicar.h"
+#include "ai/cargap.h"
 #include "audio/sound3d.h"
 #include <math.h>
 

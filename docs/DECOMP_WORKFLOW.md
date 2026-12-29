@@ -32,7 +32,7 @@ Operators, constructors and destructors need it spelled out:
 
 ```cpp
 // FUNCTION: 0x00017390
-bool CB3Game::IsTeamCrashTwoPlayer()
+bool CB3Game::IsSplitScreen()
 
 // FUNCTION: 0x00015790 ??0CB3Game@@
 CB3Game::CB3Game()

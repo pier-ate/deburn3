@@ -11,9 +11,9 @@
 
 class CViewCamera;                      // cg1/viewcamera.h: the view the blur is drawn for, of which only two scales are read
 
-// The track's own settings of the bloom, not of the boost: CB3StaticTrack::m_bloomThreshold and m_bloomIntensity (world/statictrack.h).
-#define g_boostFxA IN_OBJECT(g_world, 0x12adc0, float *)  // 0x007397C0
-#define g_boostFxB IN_OBJECT(g_world, 0x12adc4, float *)  // 0x007397C4
+// The track's own settings of the bloom: CB3StaticTrack::m_bloomThreshold and m_bloomIntensity (world/statictrack.h).
+#define g_bloomThreshold IN_OBJECT(g_world, 0x12adc0, float *)  // 0x007397C0
+#define g_bloomIntensity IN_OBJECT(g_world, 0x12adc4, float *)  // 0x007397C4
 
 // 0x179C90: the live values, for SetupBoostFx (flow=ECX, racer=EDI, view=EBX, fx=ESI, bar on the stack). The order of the
 // parameters must stay.

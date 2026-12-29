@@ -57,7 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     g_text = SkipBlockHeader(text);
     ((CVehicle *)car)->InitRacerSlotBase(user);
     car->EnterFullPhysics();
-    car->SetSpeedAlongRoad();
+    car->SetSpeedAlongVelocity();
     car->UpdatePlayerPlace();
     car->LeaveFullPhysics();
     ((CAICarSlots *)car)->Update((int)user);

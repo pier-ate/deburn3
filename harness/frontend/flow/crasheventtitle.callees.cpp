@@ -51,7 +51,7 @@ SEventEntry *FindEvent(const SEventKey *key)
 {
     SEventEntry *e = g_eventList->m_entries;
     for (int i = 0; i < g_eventList->m_count; e++, i++) {
-        if (e->m_track == key->m_track && e->m_event == key->m_event)
+        if (e->m_event == key->m_event && e->m_track == key->m_track)
             return e;
     }
     return 0;

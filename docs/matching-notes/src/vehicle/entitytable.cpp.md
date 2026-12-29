@@ -370,7 +370,7 @@ w49l: a view of the bank, not a cached local (the game forms the base per use)
 0x003EBDC4 (q27x: nothing reads it)
 
 `const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg";`
-0x003EBDC8 (q31x: from crashprops.cpp)
+0x003EBDC8 (q31x: from crashdirector.cpp)
 
 `float g_3EBE58 = 800.0f;`
 0x003EBE58 (q27x: nothing reads it)

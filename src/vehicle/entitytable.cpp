@@ -42,13 +42,13 @@ const float krNearContactSq = 256.0f;
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
 #include "gamemodes/offlinemodes.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
 #include "vehicle/snapshotbuffer.h"
 #include "vehicle/carentity.h"
 #include "world/eventmarkers.h"         // CStartPlace
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "world/trafficlight.h"
 #include "gamemodes/modec.h"
 #include "physics/carphyscallees.h"
@@ -191,7 +191,7 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
 void __stdcall ResetVehicleBank(CVehicleBank *bank)
 {
     for (int i = 0; i < 2; i++)
-        ((CVehicle *)bank->m_localCars[i])->ResetNetState();
+        ((CVehicle *)bank->m_localCars[i])->SetUpLocalCar();
     for (int i = 0; i < 5; i++) {
         CVehicle *car = (CVehicle *)&bank->m_aiCars[i];
         ConstructVehiclePhysics(car);
@@ -897,26 +897,25 @@ void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// Makes crashed traffic car idx, unless it is a trailer, steer into the car `racer` (UpdateCrashingTraffic, crashprops.cpp).
-// Its record is SCrashedTrafficMark of vehicle/crashprops.h, seen from `target` on: m_racer = target, m_5 = thrown (its spin at
-// the end is still to come), m_6 = bA, which nothing reads. g_crashedTraffic is the entity table's own list (m_crashed).
-static __forceinline void MarkSlotPair(int idx, CRacer *racer)
+// Makes crashed traffic car idx, unless it is a trailer, steer into the car `racer` (UpdateCrashingTraffic, crashdirector.cpp).
+// Its spin at the end is still to come (thrown). g_crashedTraffic is the entity table's own list (m_crashed).
+static __forceinline void SteerWreckInto(int idx, CRacer *racer)
 {
-    // ONLY-MATCHING: volatile keeps the car load behind the m_6 store. In the original both arrays are members of
+    // ONLY-MATCHING: volatile keeps the car load behind the noTarget store. In the original both arrays are members of
     // one object (the entity manager, 0x60EA00); here they are two globals.
-    *(MATCH_VOLATILE char *) &g_slotPairs[idx].m_6 = 0;
+    *(MATCH_VOLATILE bool *) &g_crashActionDirector.marks[idx].noTarget = false;
     CPoolCar *c = *(CPoolCar *MATCH_VOLATILE *) &g_crashedTraffic[idx];
     if (!c->m_isTrailer) {
         c->m_crashSteering = 1;
-        g_slotPairs[idx].m_5 = 0;
-        g_slotPairs[idx].m_racer = racer;
+        g_crashActionDirector.marks[idx].thrown = false;
+        g_crashActionDirector.marks[idx].target = (CPoolCar *) racer;
     }
 }
 
 // FUNCTION: 0x00111750
 // The car `racer` crashes the driving traffic car `other` without touching it (both are cars, not racers): when the collide
 // table allows it `other` becomes a crashed car (CrashTrafficBody), which with `zero` set also steers into the car `racer`.
-// Returns the crashed car, or 0. MarkSlotPair must be written out in both arms.
+// Returns the crashed car, or 0. SteerWreckInto must be written out in both arms.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -943,9 +942,9 @@ CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRace
     if ((char) zero) {
         // The last car of the list, or the one before it when its truck or trailer has just been added too.
         if (obj->m_towPartner)
-            MarkSlotPair(((CVehicleBank *) table)->m_numCars[3] - 2, racer);
+            SteerWreckInto(((CVehicleBank *) table)->m_numCars[3] - 2, racer);
         else
-            MarkSlotPair(((CVehicleBank *) table)->m_numCars[3] - 1, racer);
+            SteerWreckInto(((CVehicleBank *) table)->m_numCars[3] - 1, racer);
     }
     return (CSlotCar *) obj;
 }
@@ -990,8 +989,8 @@ static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
     return GenerateContacts((CCollisionPair *)block);
 }
 // 0x0010A490: the impulse response; returns the strength and writes the force to apply to the first car.
-float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
-extern int g_netClockTick;              // 0x004A1D9C no clock, despite the name: the restitution, a float of 0, passed as its bits
+float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int restitutionBits, CVec4 *force);
+extern int g_looseTrafficRestitution;   // 0x004A1D9C the restitution of the contact below: the bits of a float, always 0
 
 // FUNCTION: 0x001135e0 LooseObjectTrafficResponse
 // Despite the name: a loose prop or loose car part (slot a) against a driving traffic car (slot b). If their hulls touch,
@@ -1043,7 +1042,7 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
     float scale = carB->m_speed;
     vel.v = _mm_sub_ps(_mm_mul_ps(slotB->model->row[2].v, _mm_load1_ps(&scale)), vel.v);
     CVec4 force;
-    float strength = ContactImpulseBox(carB, carA, &res->point, &vel, &res->normal, g_netClockTick, &force);
+    float strength = ContactImpulseBox(carB, carA, &res->point, &vel, &res->normal, g_looseTrafficRestitution, &force);
     if (strength > 0.0f) {
         carA->ApplyImpulse(force, res->point);
         res->depth = strength;
@@ -1510,7 +1509,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
         CarContactTell(mode, pair, carB, carA, false, strength, side, light, 1);
 }
 
-#include "app/appstate.h"                // g_app.debug.b13 (0x4A52B3, set at boot by 0x116080): test boxes, not hulls, where m_hullReady is 1
+#include "app/appstate.h"                // g_app.debug.b13 (0x4A52B3, set at boot by 0x116080): test boxes, not hulls, where m_hullKind is 1
 #include "vehicle/debugdisplay.h"
 extern float g_crashPairRestitution;    // 0x004A1D98 (0.0): e of the crashed-pair impulse
 extern float g_crashPairCrashDepth;     // 0x003EBE50 5000: impulse above which a racer hitting a wreck crashes too
@@ -1542,7 +1541,7 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 
 // FUNCTION: 0x00113960 ?BodyBodyResponse@@
 // Two bodies that touch, of which at least one is crashed or loose. The contact comes from the box test
-// BodiesTouch when m_hullReady is 1 on both and g_app.debug.b13 is set, else from the hulls (SetupPair). The bodies are pushed
+// BodiesTouch when m_hullKind is 1 on both and g_app.debug.b13 is set, else from the hulls (SetupPair). The bodies are pushed
 // apart by mass (one of collide kind 2 and a racer still driving do not move; a truck and its trailer move together), the
 // normal is bent towards the closing velocity, and the impulse between the two (ContactImpulse2) is applied. A racer still
 // driving that gets more than 5000 (a rival on a local player's wreck: 2500) crashes too, in the crash of the racer whose
@@ -1562,7 +1561,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
         return;
     if (pair->a->type == SLOTTYPE_WRECK && pair->b->type == SLOTTYPE_WRECK && TOWED(carA) == carB)
         return;
-    if (g_app.debug.b13 && carA->m_hullReady == 1 && carB->m_hullReady == 1) {
+    if (g_app.debug.b13 && carA->m_hullKind == 1 && carB->m_hullKind == 1) {
         CVec4 pt, dir;
         float depth;
         {
@@ -2768,5 +2767,5 @@ CTuningBank g_tuningBank;                                // 0x00478A50
 // The three `= 0` must be written out: it decides where the globals are placed.
 bool g_aiPhysicsRegistered = false;                             // 0x004A1D8C
 float g_crashPairRestitution = 0.0f;                     // 0x004A1D98
-int g_netClockTick = 0;                                  // 0x004A1D9C
+int g_looseTrafficRestitution = 0;                                  // 0x004A1D9C
 // ==== end of data ====

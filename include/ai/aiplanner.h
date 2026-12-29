@@ -99,9 +99,9 @@ struct __declspec(align(16)) CAIPlanner
     float           m_carAlong;        // +0x1E0 how far the car is along the road from m_node to the next, 0..1
     float           m_oncomingWait;              // +0x1E4 seconds until it may use the oncoming lanes again
     float           m_oncomingTimeLeft;              // +0x1E8 seconds for which it still may
-    float           m_driftCornerSpeed; // +0x1EC a radius, 170 m: tighter corners are taken drifting (0x1787D0, 0x1772A0)
+    float           m_driftCornerRadius; // +0x1EC 170 m: tighter corners are taken drifting (0x1787D0, 0x1772A0)
     bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520); in a real corner they always do
-    bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
+    bool            m_restrictedAllowed;    // +0x1F1 the same for kind 4 (NODEKIND_RESTRICTED)
     bool            m_1f2;              // +0x1F2 no reader found
     char            m_wideApex;            // +0x1F3 the corner's apex is taken a car's width further from the edge
     int             m_cornerSide;              // +0x1F4 ECornerSide
@@ -127,15 +127,15 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad278[0x280 - 0x278];
     CVec4           m_targetOffset;     // +0x280 from the car to m_targetPoint
     unsigned char   m_lane;             // +0x290 0xFF = none
-    bool            m_kind4Soft;              // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
+    bool            m_restrictedSoft;   // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
     bool            m_oncomingSoft;              // +0x292 the same for kinds 1 and 3
     bool            m_293;              // +0x293 written, never read
     bool            m_294;              // +0x294 written, never read
     bool            m_295;              // +0x295 written, never read
     bool            m_forceTarget;              // +0x296 move the target point on at the next update in any case
     char            m_pad297[0x298 - 0x297];
-    float           m_cornerSpeed;      // +0x298 the corner's radius in metres, taken as the speed for it in m/s (0x176150)
-    float           m_unusedCornerSpeed; // +0x29C the second speed that AIFindNextCorner gives; written, never read
+    float           m_cornerRadius;     // +0x298 metres; the same number is taken as the speed for the corner in m/s (0x176150)
+    float           m_unusedCornerSpeed; // +0x29C 0 from AIFindNextCorner; written, never read
     float           m_cornerAngle;      // +0x2A0 degrees between its first and its last node (0x1772A0); never read
     short           m_unusedCornerNode; // +0x2A4 written, never read
     short           m_cornerSearchNode;              // +0x2A6 0 or 0xFFFF
@@ -179,10 +179,10 @@ struct __declspec(align(16)) CAIPlanner
     void TargetSteering();              // 0x16AE20 (ai/aiarbitrator; this=ESI)
     void UpdateAheadOfPlayer();         // 0x16AEA0 (ai/aiarbitrator; this=EDI)
     void UpdateAttack();                // 0x16AF10 (ai/aiarbitrator; this=ECX)
-    void UpdateRoadDistance();          // 0x178190 (ai/aiplanner; this=EBX)
+    void UpdateTargetAcross();          // 0x178190 (ai/aiplanner; this=EBX)
     void UpdateDriftFlag();             // 0x1787D0 (ai/aiplanner; this=EAX) sets the byte at +0x212
-    float DistanceToCarSeg();           // 0x1782B0 (ai/aiplanner; this=ECX) along the road to the next node, at most 1
-    float DistanceToCarSegFwd();        // 0x178250 (ai/aiplanner; this=EAX) across the lane, 0..1
+    float CarAlongShare();              // 0x1782B0 (ai/aiplanner; this=ECX) along the road to the next node, at most 1
+    float CarAcrossShare();             // 0x178250 (ai/aiplanner; this=EAX) across the lane, 0..1
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai/aiplanner; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai/aiplanner; this=EAX, node=ESI, ret 4)
     void ApplyLaneChoice();             // 0x1769E0 (ai/aiplanner; this=EAX) sets the target point
@@ -196,7 +196,7 @@ struct __declspec(align(16)) CAIPlanner
 // 0x1772A0 (ai/aiplanner): the look-up in the track's corner table; self first, then 12 more stack args (ret 0x34).
 struct CRoadSeg;
 bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *startNode,
-                                short *apexNode, short *endNode, float *speed, float *unusedSpeed, float *angle, int *side,
+                                short *apexNode, short *endNode, float *radius, float *unusedSpeed, float *angle, int *side,
                                 int *kind, char *takeDrifting, char *wideApex);
 // 0x175A00: the CRT's acosf.
 float AIAcosf(float x);

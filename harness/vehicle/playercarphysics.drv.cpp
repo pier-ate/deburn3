@@ -5,8 +5,8 @@
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
-#define OWN_g_modeA
-#define OWN_g_modeB
+#define OWN_g_onlineCoOpCrash
+#define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "frontend/fefade.h"
 CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
@@ -23,10 +23,10 @@ extern const float g_k3A69C0 = 0.9f;
 #include "game/eventrequest.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "vehicle/snapshotbuffer.h"
@@ -36,7 +36,7 @@ extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CB3Game g_game;                            // 0x004A71A0
-char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
+char g_onlineCoOpCrash[0x74], g_onlineCompCrash[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
 extern float g_hevyTuning[3];
 float       g_5A8070;                       // 0x005A8070
 char        g_contactLock;                  // 0x00478A30
@@ -65,7 +65,7 @@ typedef void (CVehicle::*PFN_v)();
 typedef void (CVehicle::*PFN_vii)(int, int);
 PIN_METHOD(CVehicle, NoHitsWhenRetired, PFN_v);
 PIN_METHOD(CVehicle, StartCrashingPlayer, PFN_vii);
-PIN_METHOD(CVehicle, ClearTarget, PFN_v);
+PIN_METHOD(CVehicle, FreeProp, PFN_v);
 typedef void (CVehicle::*PFN_vi)(int);
 PIN_METHOD(CVehicle, UpdateProp, PFN_vi);      // virtual slot 0 of C_vt_003B1120
 PIN_FUNC(AcquireTuning);
@@ -96,7 +96,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CGearboxGears 
     car->SetVelocityRatios(t);
     if (PointsClose(&g_va, &g_vb))         // 0x11AD5E: lea eax,[ebp-0x40]; lea ecx,[ebp-0x60]
         g_pcSink++;
-    car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
+    car->SetUpLocalCar();                  // 0x110295: mov eax,esi; call 0x117730
     car->CopyDriveState();
     LookCalls();
     car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below

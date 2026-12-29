@@ -183,7 +183,7 @@
    "n_funcs": 17
   },
   {
-   "tu": "src/camera/players.cpp",
+   "tu": "src/camera/flyaroundcamera.cpp",
    "level": 17,
    "code_bytes": 4281,
    "n_funcs": 5
@@ -1147,7 +1147,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/score/scoreshadow.cpp",
+   "tu": "src/render/carshadow.cpp",
    "level": 11,
    "code_bytes": 1514,
    "n_funcs": 3
@@ -1317,7 +1317,7 @@
    "n_funcs": 60
   },
   {
-   "tu": "src/vehicle/crashprops.cpp",
+   "tu": "src/vehicle/crashdirector.cpp",
    "level": 30,
    "code_bytes": 10640,
    "n_funcs": 21

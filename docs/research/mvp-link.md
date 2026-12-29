@@ -1403,7 +1403,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     0x122D00, which calls the body contact 0x109EA0. 0x10D1C0 counts the record's timer down, then respawns
     through 0x114D10.
 - **Drafts** (B3_MVP, from the disassembly; there's no gate):
-  - 0x10DD20 in crashprops.cpp;
+  - 0x10DD20 in crashdirector.cpp;
   - 0x125100 in carbody.cpp: an impulse of dir·10·mass·scale at a body point, then the crash sound 0x151490;
   - in playercarphysics.cpp: 0x118E60 (a 0xF88-byte memberwise copy), 0x122D00, 0x123000 and CVtCar::Func_109EA0.
 - **Result.**
@@ -1511,7 +1511,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   No keys beyond timed A presses are needed.
 - **Runs in a busy tree.** With round 51/56's crash path in the tree (ungated B3_MVP), the RT-only car did not finish
   the 1-lap race in r1-r3 (it stopped at a fence; fell into the lake). r4 relinked (`mvplink --relink`) with round
-  52's objects of vehicle/crashprops, vehicle/playercarphysics and traffic/carbody and finished at race+142.
+  52's objects of vehicle/crashdirector, vehicle/playercarphysics and traffic/carbody and finished at race+142.
 - No drift (2421). Full report: build/reports/mvploop55.txt. Check-ins: build/agent_mvploop55/checkins.txt
 
 ## Round 57 (mvp_loop57, 2026-10-10): boost glow, crash sparks, the particle-trail pass
@@ -1803,7 +1803,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Ours:**
   - r1/r2 (the drafts under a test gate): no fault to 240/220 s. Contacts and sparks against rivals; SlamImpl
     ran five times; SCORE 419 on the HUD at race+18 (gallery).
-  - r3 (gates lifted): `#PF` at race+137 in Func_10DD20+0x766. This is the tail of crashprops.cpp's crash
+  - r3 (gates lifted): `#PF` at race+137 in Func_10DD20+0x766. This is the tail of crashdirector.cpp's crash
     start, `g_playerFlows[racer->27D0]` with a garbage racer reloaded from its stack slot. The path was
     Func_112E70 (car vs traffic, round 63) -> 0x10DCA0 -> the pair branch of 10DD20. **Open.**
 - **Still traps:**

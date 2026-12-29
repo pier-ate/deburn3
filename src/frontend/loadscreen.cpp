@@ -1144,7 +1144,7 @@ static inline bool IsTeamModeSession_61E40()
     if (!g_game.current)
         return false;
     CB3StageLogic *mode = g_game.current->mode;
-    if (mode == &g_teamCrashLogic || mode == &g_crashParty2PLogic || mode == (CB3StageLogic *)g_modeA)
+    if (mode == &g_teamCrashLogic || mode == &g_crashParty2PLogic || mode == (CB3StageLogic *)g_onlineCoOpCrash)
         return true;
     return false;
 }

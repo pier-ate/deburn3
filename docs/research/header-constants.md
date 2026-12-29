@@ -458,7 +458,7 @@ Per row: build/reports/q11x.txt. The row of a file comes from config/xcu/link_or
 5. **A constant can stand in front of the first header**: 2.23694 is the first of row 365, so its line is above `allmaths.h`.
 6. **A second `ownwrite.py --apply` maps names by index**: after a wrong first spec start again from the text before it. Own constants that equal optional HUD constants (40, 1.5, 0.1) can shift the count (row 517).
 7. **Split before naming.** A row without a file of its own takes its constants out of the neighbour's run. filesplit.py leaves helpers and `#undef` lines where they cannot work for the other half (0x1A4710: `TF`);
-   the harness of the new file copies the old one's, and `filemerge.py --move` between two big harnesses fails on the drivers. 0x109EA0 moved into vehicle/vtcar with a small driver scored 114: LengthSq 0x38BC0
+   the harness of the new file copies the old one's, and `filemerge.py --move` between two big harnesses fails on the drivers. 0x109EA0 moved into vehicle/collidingbody with a small driver scored 114: LengthSq 0x38BC0
    goes in line there, at every -inlT from 56 to 64.
 
 ## q14x: the last render files (2026-12-26)

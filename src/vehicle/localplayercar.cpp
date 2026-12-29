@@ -31,11 +31,11 @@ const float krLargeMotorShare = 0.9f;
 #include "vehicle/vehiclesim.h"
 #include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "core/maths.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
-#include "score/scoreshadow.h"
+#include "render/carshadow.h"
 #include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
@@ -254,7 +254,7 @@ extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"
 #include "render/water.h"
 #include "gamemodes/carparts.h"
-#include "vehicle/crashprops.h"
+#include "vehicle/crashdirector.h"
 #include "audio/trackaudio.h"
 
 // FUNCTION: 0x00117240 PackQuat
@@ -358,7 +358,7 @@ void RegisterLocalPlayerUsedCrashBreaker(CNetSession *session)
 // FUNCTION: 0x00117730
 // Sets a local player's car up, once at boot. The first half is what every racer's car gets (entitytable.cpp has the same lines for
 // the AI's), so it is an AI car for a moment.
-void CVehicle::ResetNetState()
+void CVehicle::SetUpLocalCar()
 {
     ConstructVehiclePhysics(this);
     int lead = g_aiPhysicsMonitorId;
@@ -952,12 +952,12 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 }
 
 // FUNCTION: 0x00119c00
-// Slot 3: the car drives on after a crash, once the racer allows it (m8EE): undoes the crash state (StopCrashing), puts the game's
+// Slot 3: the car drives on after a crash, once the racer allows it (mayStopCrashing): undoes the crash state (StopCrashing), puts the game's
 // speed and the pitch of the sounds back to normal and restores the damage that the car had before the crash. A part that was still
 // flying then (PART_FLYING) is gone by now (PART_GONE).
 void CVehicle::StopCrashingPlayer()
 {
-    if (m_playerRacer->progress.m8EE) {
+    if (m_playerRacer->progress.mayStopCrashing) {
         StopCrashing();
         g_raceClockNewRate = 1;
         SCarDamage *damage = m_damage;

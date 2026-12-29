@@ -7,7 +7,7 @@
 
 #include "vehicle/cartables.h"          // the tables of the records' virtual functions
 #include "vehicle/entitytable.h"        // CEntitySlot
-#include "vehicle/vtcar.h"
+#include "vehicle/collidingbody.h"
 #include "vehicle/vehiclesim.h"
 #include "traffic/carview.h"
 #include "traffic/carbody.h"

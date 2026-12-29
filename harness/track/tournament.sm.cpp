@@ -1,1 +1,1 @@
-#include "gamedata.sm.cpp"
+#include "championshipchallenge.sm.cpp"

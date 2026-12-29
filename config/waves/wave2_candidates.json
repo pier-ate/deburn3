@@ -60,7 +60,7 @@
   "src/gamemodes/gamemodes_015.cpp",
   "src/gamemodes/savewait.cpp",
   "src/gamemodes/gamemodes_012.cpp",
-  "src/gamemodes/crashturnsresult.cpp",
+  "src/gamemodes/crashpartystart.cpp",
   "src/gamemodes/gamemodes_005.cpp",
   "src/gamemodes/gamemode.cpp"
  ],
@@ -136,7 +136,7 @@
   "src/input/rumbletuning.cpp"
  ],
  "track": [
-  "src/track/gamedata.cpp",
+  "src/track/championshipchallenge.cpp",
   "src/track/neartrafficdebug.cpp",
   "src/track/tournament.cpp",
   "src/track/roaddebug.cpp"

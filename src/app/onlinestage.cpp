@@ -178,7 +178,7 @@ void CB3OnlineStage::Update()
             g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         g_hudManager.Update(g_timeStep);
-        if (mode != (CB3StageLogic *)g_modeA && mode != (CB3StageLogic *)g_modeB) {
+        if (mode != (CB3StageLogic *)g_onlineCoOpCrash && mode != (CB3StageLogic *)g_onlineCompCrash) {
             if (g_player1Crashing) {
                 if (!g_halfRateOn)
                     g_halfRateRequest = true;
