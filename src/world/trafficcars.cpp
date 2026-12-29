@@ -365,7 +365,7 @@ void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix
 
 // FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_N_N@Z
 // Moves a lane car along its path by speed * frame time. Bit 0 of m_flags is set when it crosses a path point; the
-// car's frame (g_trafficFrames[index]) is rebuilt with GetFrame and shifted sideways by the clamped lane offset
+// car's frame (g_trafficFrames[index]) is rebuilt with GetFrame, and its lanePos is the place in it shifted sideways by the clamped
 // m_lateral. On a crossing, unless a turn is pending, it looks for a turn (not for the special types, TRAFFICFLAG_SPECIAL) and
 // re-attaches the route. Returns false when the car is inactive or ran off the end of the path.
 bool CTrafficCar::Advance(bool scripted)
@@ -757,7 +757,8 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 // FUNCTION: 0x001a03f0 ?Place@CTrafficRoute@@QAE_NPAUCTrafficPath@@MMH@Z
 // Puts the car on the lane of `path` at path parameter `param` (lateral offset `offset`) and links it into
 // the lane's car list, ordered by path parameter: `carInFront` is the next car further along the path, `carFollowing` the one before
-// it. The neighbours must stay reached through GetTrafficCar, and `mode` must stay the last parameter.
+// it. A `mode` above 2 becomes TRAFFICCAR_STOPPING. The neighbours must stay reached through GetTrafficCar, and `mode` must stay the
+// last parameter.
 bool CTrafficRoute::Place(CTrafficPath *path, float param, float offset, int mode)
 {
     CONV_STACK(path);
@@ -970,7 +971,7 @@ void CTrafficCar::Reset()
 // When the car passes a road node: picks the offset and the gaps to other cars for the way ahead and takes over that link's speed
 // (in free traffic without a table with a random change of up to 15%). `special`: a type that keeps to its path (TRAFFICFLAG_SPECIAL);
 // that one and a car of scripted traffic pick no new way.
-// `path` is really the junction the route attaches to (its links list nodes and the points along them).
+// CJunction is the same record as CTrafficPath, seen as the list of the path's road nodes.
 // FUNCTION: 0x001a09f0
 void CTrafficRoute::Attach(CTrafficPath *path, bool special, bool scripted)
 {
@@ -1141,7 +1142,8 @@ float CalcFormationSpeedChange(CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a0f50
-// The gap in metres between two cars, less an extra length for trucks, buses and big rigs.
+// The gap in metres between the rear of `self` and the front of `other` behind it, less an extra length when `self` is a truck, a bus or
+// a big rig.
 float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
 {
     CVec4 d;

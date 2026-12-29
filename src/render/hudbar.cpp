@@ -1,4 +1,5 @@
-// The dark bar behind the HUD's texts: a left end, a middle and a right end from one texture.
+// The dark bar behind the texts of the HUD and of some tables of the menus: a left end, a middle and a right end from one texture
+// ("hud_element01").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,12 +42,14 @@ inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }
 #define kBarBottom g_hudGridBottom
 
 // FUNCTION: 0x00048430
-// Draws a bar as up to three textured rectangles: a left part filled to fill[0], the middle,
-// and a right part from 1 - fill[1]. Corners and UVs are pairs (top-left, bottom-right).
+// Draws a bar as up to three textured rectangles: the left end, the middle and the right end. ctx = two floats, the shares of the
+// bar's width that the ends take; 0 = no such end, the bar is then cut off straight. Only the middle is stretched: who sets a bar
+// up works the shares out so that the ends keep their shape (38 and 19 pixels wide in the texture). Corners and UVs are pairs
+// (top-left, bottom-right).
 void DrawSplitBar(CHudSprite *spr, void *ctx)
 {
     CHudElement *e = (CHudElement *)spr;
-    const float *fill = (const float *)ctx;
+    const float *ends = (const float *)ctx;
     CVec2 uvs[6];
     CVec2 corners[6];
     int n = 2;
@@ -54,8 +57,8 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
 
-    if (fill[0] > 0.0f) {
-        float x = e->m_size.x * fill[0];
+    if (ends[0] > 0.0f) {
+        float x = e->m_size.x * ends[0];
         CVec2 &end = corners[n - 1];
         end.x = x;
         end.y = e->m_size.y;
@@ -69,8 +72,8 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     uvs[n - 2] = CVec2(krMiddleLeft, kBarTop);
     uvs[n - 1] = CVec2(krMiddleEnd, kBarBottom);
 
-    if (fill[1] > 0.0f) {
-        float x = (1.0f - fill[1]) * e->m_size.x;
+    if (ends[1] > 0.0f) {
+        float x = (1.0f - ends[1]) * e->m_size.x;
         CVec2 &end = corners[n - 1];
         end.x = x;
         end.y = e->m_size.y;

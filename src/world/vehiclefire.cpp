@@ -48,7 +48,7 @@ static __forceinline void SetPair(CVec4 &a, CVec4 &b, __m128 av, const CVec4 &bv
 }
 
 // FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z
-// The flames at one fire point of a vehicle, called every frame by CB3EffectsManager::DoVehicleFire 0x181780. Each layer adds
+// The flames at one fire point of a vehicle, called every frame by CVehicle::DoVehicleFire 0x181780. Each layer adds
 // particles in a square around `pos`; they drift inwards (dirScale is negative) and up, with random spin, size, opacity and
 // brightness. The part of a particle that is left over is kept in g_fxFireAcc for the next call.
 // The named intermediate values and their order must stay.
@@ -120,10 +120,10 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             seg->pos[1] = q1.y;
             seg->pos[2] = q1.z;
             seg->time = epoch;
-            float *colour = seg->vel;    // holds the velocity
-            colour[0] = vel.x;
-            colour[1] = vel.y;
-            colour[2] = vel.z;
+            float *velocity = seg->vel;     // must stay a pointer
+            velocity[0] = vel.x;
+            velocity[1] = vel.y;
+            velocity[2] = vel.z;
             float r = (float)raw * g_breakerRandScale;
             float turn = r * spin.scale;
             seg->spin = turn + spin.base;
@@ -157,13 +157,14 @@ struct SFxCarFireRec
 };
 typedef char CheckSize_SFxCarFireRec[sizeof(SFxCarFireRec) == 0x38 ? 1 : -1];
 
-// A car-fire spark (0x30 bytes, five at the start of g_fxFireSys).
+// A spark of an explosion (0x30 bytes, five at the start of g_fxFireSys): SSparkParticle of physics/corona.h with one more field.
+// UpdateSparks 0x18AF90 moves them.
 struct SFxFireSlot
 {
     CVec4 pos;                          // +0x00
     CVec4 vel;                          // +0x10
-    float life;                         // +0x20 <= 0: free
-    bool  dead;                         // +0x24
+    float life;                         // +0x20 seconds left; <= 0: free
+    bool  dead;                         // +0x24 only cleared; no reader is known
     char  pad25[0x0B];
 };
 typedef char CheckSize_SFxFireSlot[sizeof(SFxFireSlot) == 0x30 ? 1 : -1];
@@ -212,9 +213,9 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
 }
 
 // FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUCMatrix@@PAUCVec4@@@Z
-// The explosion of a vehicle, called by CB3EffectsManager::UpdateCrashingVehicleEffectsPoints 0x181900. `this` holds the two
-// corners of the car's box, `place` its axes and position, `v` its velocity. Works out a flattened copy of the box, adds five
-// bursts of fire and smoke around the car, throws up 1-4 sparks and plays the sound of the explosion.
+// The explosion of a vehicle, called by FxUpdatePoints 0x181900 (physics/corona.cpp). `this` holds the two corners of the car's
+// box, `place` its axes and position, `v` its velocity along the ground (the caller sets y to 0). Works out a narrower box round the
+// middle of the car's floor, adds five bursts of fire and smoke there, throws up 1-4 sparks and plays the sound of the explosion.
 // This form is fragile: the locals, their scopes and the order of the statements must stay.
 void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *v)
 {
@@ -322,10 +323,10 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
             seg->pos[1] = p.y;
             seg->pos[2] = p.z;
             seg->time = time;
-            float *colour = seg->vel;    // the velocity; must stay a pointer, as in Spawn 0x189D50
-            colour[0] = vel.x;
-            colour[1] = vel.y;
-            colour[2] = vel.z;
+            float *velocity = seg->vel;     // must stay a pointer, as in Spawn 0x189D50
+            velocity[0] = vel.x;
+            velocity[1] = vel.y;
+            velocity[2] = vel.z;
             seg->spin = q2.z;
             seg->halfLightRange = 0.0f;
             seg->midLight = q2.x;

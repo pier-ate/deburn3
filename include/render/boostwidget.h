@@ -1,5 +1,5 @@
 // The boost bar of the race display (vtable 0x003AB368, src/render/hudboostbar.cpp; one per player, at
-// 0x003FD550 and 0x003FE6A0): up to four segments with a flame over them, and the messages that pop up above. Animate (0x4C390)
+// 0x003FD550 and 0x003FE6A0): up to four segments, the flame that shows how full they are, and the messages that pop up above. Animate (0x4C390)
 // takes the number of segments and the fill from the player's boost bar (CBoostBar in the race state +0x68C, level at +0xFC).
 #ifndef RENDER_BOOSTWIDGET_H
 #define RENDER_BOOSTWIDGET_H
@@ -12,7 +12,7 @@ struct CBoostFlameParticle
 {
     CVec2 place;                        // +0x00 in bar sizes, at its birth
     CVec2 speed;                        // +0x08 bar sizes per second
-    float time;                         // +0x10 clock at its birth
+    float time;                         // +0x10 at its birth: m_clock for `front`, m_cueTime for `back`
     float spin;                         // +0x14 turning speed, radians per second
     float scale;                        // +0x18 of the size in its look (CBoostParticleLook)
     float alpha;                        // +0x1C
@@ -29,8 +29,8 @@ enum EBoostCue
 // widget+0x20 as the flame sprite's draw context).
 struct CBoostFlames
 {
-    CBoostFlameParticle front[20];      // +0x000
-    CBoostFlameParticle back[20];       // +0x280
+    CBoostFlameParticle front[20];      // +0x000 sparks off the end of the flame (kFlameSparks)
+    CBoostFlameParticle back[20];       // +0x280 smoke of a lost segment (kBurstSmoke)
     float       m_clock;                // +0x500 runs on with every frame
     float       m_barLength;            // +0x504 a quarter for each segment
     float       m_fill;                 // +0x508 where the boost in the bar ends, on the same scale

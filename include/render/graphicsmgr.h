@@ -138,7 +138,7 @@ public:
     DWORD       m_trackKind7PS;                 // +0x40C
     DWORD       m_trackKind10PS;                // +0x410
     DWORD       m_trackCameraTintPS;            // +0x414 kind 2
-    DWORD       m_trackAdditiveVS;              // +0x418 kind 4
+    DWORD       m_trackAdditiveVS;              // +0x418 kind 4: thin dark lines, nothing is added
     DWORD       m_trackAdditivePS;              // +0x41C
     DWORD       m_trackKind9VS;                 // +0x420
     DWORD       m_trackKind8VS;                 // +0x424

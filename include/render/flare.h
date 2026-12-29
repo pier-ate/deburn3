@@ -8,7 +8,7 @@
 #include "cg1/twod.h"
 #include "track/texdict.h"
 
-// One vertex of the flare quad (0x30 bytes, drawn with a DrawPrimitiveUP-style call at 0x1D7D50).
+// One vertex of a flare rectangle on the screen (0x30 bytes); RwXbDrawWithState 0x1D7D50 draws four straight from memory.
 struct CFlareVertex
 {
     float          x, y, z, rhw;        // 0x00
@@ -27,25 +27,26 @@ struct CFlareCorner
     char  pad8[0x18 - 8];
 };
 
-extern CFlareVertex g_flareVerts[4];    // 0x004D9240
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // the constructor must stay, as above
-extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198
+extern CFlareVertex g_flareVerts[4];    // 0x004D9240 the rectangle FlushFlareA draws to test how much of the sun is seen
+// A vertex in the world. The constructor must stay, as above.
+struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };
+extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198 the sun itself, 8000 m away (FlushFlareB)
 #define g_flareCorners IN_OBJECT(g_flareQuad, 0x10, CFlareCorner (*)[4])  // 0x004D91A8
 extern C2DTexture  *g_sunBlobTexture;         // 0x0045D128 (texture drawn by FlushFlareA)
-extern int          g_flareTexture;         // 0x0045D138
-extern void        *g_flareSkyTexture;        // 0x0045D164
-extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun")
-extern int          g_flareQueryIdx;    // 0x0045D174
-extern int          g_flareFrame;       // 0x0045D18C
+extern int          g_flareTexture;         // 0x0045D138 a pointer: the texture of the flare and its ghosts (FlushFlareC)
+extern void        *g_flareSkyTexture;        // 0x0045D164 a texture of the sky, the second one of FlushFlareA
+extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun", FlushFlareB)
+extern int          g_flareQueryIdx;    // 0x0045D174 the visibility test whose result is read next, of ten in a ring
+extern int          g_flareFrame;       // 0x0045D18C the one that is used next
 
 // 0x32930: in-place inverse of an affine CMatrix (this in EAX; render/lensflare).
 struct CMatrix;
 void MatrixInverse(CMatrix *m);
 // 0x32C40: dst[i] = m[0] * src[i].x + m[1] * src[i].y + m[2] * src[i].z for i < n (cdecl; dst may be src).
 void TransformVec3Array(const CVec4 *m, CVec4 *dst, const CVec4 *src, int n);
-// 0x32CA0: resets the quad's UVs, the corner table and the flare state (no arguments).
+// 0x32CA0: once when the world object is made: the texture coordinates of g_flareVerts and g_flareQuad, and no textures.
 void InitFlareQuad();
-// 0x32D80: sunBlob=EAX, flare=ECX, sky on the stack (caller-pop); looks up the "envmapsun" texture.
+// 0x32D80: the textures of the track that was loaded (sunBlob=EAX, flare=ECX, sky on the stack, caller-pop); looks up "envmapsun".
 bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky);
 
 // 0x32DC0: sun flare set-up (sunColour=EAX, sunDir=EDI, testSize and flareSize on the stack; caller-pop). Must keep sunDir first,

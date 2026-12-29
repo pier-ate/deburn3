@@ -1,5 +1,6 @@
-// The boost bar of the race display (CB3HUDBoostBar, include/render/boostwidget.h): the segmented bar, the flame drawn over it
-// while boosting, and the messages that pop up above it. Also small helpers (random floats, sine / cosine pairs) used elsewhere.
+// The boost bar of the race display (CB3HUDBoostBar, include/render/boostwidget.h): the segmented bar, the flame that shows how much
+// boost is in it (its tongues grow while boosting), and the messages that pop up above it. Also small helpers (random floats, sine /
+// cosine pairs) used elsewhere.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -161,7 +162,7 @@ const float krSparkFirstRise = 0.0f / krFlameHeight;                    // 0x005
 const float krSparksLowerRise = -18.0f / krFlameHeight;                 // 0x0054F440 -0.642857
 const float krLossEarlyDriftX = 150.0f / krFlameWidth;                  // 0x0054F3EC 0.416667
 const float krBurstMinRateX = 64.0f / krFlameWidth;                     // 0x0054F438 0.177778
-const CBoostParticleLook kFlameSparks(1.0f, 0.8f, 0.4f, 0.0f, 1.0f, 0.15f, 0.05f, 0.4f, 1.0f, 0.1f, 0.0f, 0.0f, 0.6f, 0.4f, 12.0f, 32.0f, 12.0f, -7.0f); // 0x003FCB10 in front of the bar
+const CBoostParticleLook kFlameSparks(1.0f, 0.8f, 0.4f, 0.0f, 1.0f, 0.15f, 0.05f, 0.4f, 1.0f, 0.1f, 0.0f, 0.0f, 0.6f, 0.4f, 12.0f, 32.0f, 12.0f, -7.0f); // 0x003FCB10 off the end of the flame
 const CBoostParticleLook kBurstSmoke(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.2f, 0.2f, 0.2f, 0.0f, 0.6f, 0.3f, 12.0f, 32.0f, 64.0f, -1.0f); // 0x003FCB60 a segment lost
 const CVec2 kPipTextureSize(64.0f, 32.0f);                              // 0x003FCBB0
 const CVec2 kStarTextureSize(64.0f, 32.0f);                             // 0x003FCBB8
@@ -1134,7 +1135,7 @@ static __forceinline void AddX(CVec2 &v, float dx)
 // FUNCTION: 0x0004b4d0 DrawBoostMessage
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
-// as a 4-point strip shaded left to right from the HUD text colour (pale yellow) to yellow (yellow). Then, with a level > 0,
+// as a 4-point strip; the shade runs over the whole text, from the HUD text colour (pale yellow) to full yellow. Then, with a level > 0,
 // one pip per level after the text (the last one scaled by pipScale) and, while starFade > 0, a star spinning at angle
 // starAngle after the pips (alpha * starFade).
 void DrawBoostMessage(CHudSprite *spr, void *ctx)
@@ -1524,7 +1525,8 @@ void CB3HUDBoostBar::Animate(float dt)
         }
     }
     flags[0] = g_game.IsCrashMode() ? 0 : level;
-    // The fill runs up to its new place and drops at once; `rising` while it still runs.
+    // The fill runs up to its new place and drops at once; `rising` while it still runs. Less boost than the player can start with
+    // (m_minFill) shows as an empty bar, unless he is boosting.
     const CRaceProgress *prog = m_ref;
     if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
         float target = m_flames.m_barLength * (prog->boostBar.m_fill * invMax);

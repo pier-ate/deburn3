@@ -36,7 +36,8 @@ inline float UnplacedConstants80(float r) { return r * krGlowShare; }
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (RenderWare)
 
-// The RenderWare camera-like block the glow pass reads its near plane from (0x7592A0 holds a pointer to it).
+// The current RenderWare camera (RwCamera, rw/rwcore.h), of which only the near plane is read here. 0x7592A0 is the first field of
+// RenderWare's globals (RwGlobals::curCamera); both names are ours and say less than that.
 struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
 extern SGlowViewBlock *g_glowViewBlock;     // 0x007592A0
 

@@ -51,7 +51,7 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
     bits[word] |= 1 << (n % 32);
 }
 
-extern unsigned char g_trafficLaneCars[0x3E80];          // 0x00494F00 the lane record at each point of all lanes, 0xFF = none
+extern unsigned char g_trafficLaneCars[0x3E80];          // 0x00494F00 for each point of all lanes the lane record at it or the next one ahead, 0xFF = none
 extern unsigned char g_edgeBits[];                      // 0x00498D80 for each of these points two bits: in the stretch of player 0, 1
 
 // A vehicle that can appear on the track (0x18 bytes).
@@ -152,7 +152,7 @@ public:
     unsigned char   m_removedRingHead;      // +0x36398 place of the oldest driver of the queue in m_removedRing
     unsigned char   m_removedRingPos;       // +0x36399 and of the next one
     char            m_pad3639A[0x3639C - 0x3639A];
-    unsigned char  *m_laneCars;             // +0x3639C 0x3E80 bytes (g_trafficLaneCars): the car at each point of all lanes, 0xFF = none (g_laneCars)
+    unsigned char  *m_laneCars;             // +0x3639C g_trafficLaneCars, 0x3E80 bytes (g_laneCars)
     float           m_nextSectionTime;                // +0x363A0 when the next set of figures begins: its race time,
     unsigned short  m_nextSectionSlice;                // +0x363A4 or slice of the track
     unsigned char   m_nextSectionLap;                // +0x363A6 and lap
@@ -180,7 +180,7 @@ public:
     char            m_drawPose[0x1040];     // +0x363C0 SCarDamage (physics/cardamage.h): filled for each car as it is drawn
     int             m_37400;                // +0x37400 written, never read
     int             m_37404;                // +0x37404 written, never read
-    float           m_paintLevels[26];            // +0x37408 three rows of eight, then two more
+    float           m_paintLevels[26];            // +0x37408 three rows of eight, then two more; written, no reader is known
     char            m_pad37470[0x374F0 - 0x37470];
     bool            m_modelRead;            // +0x374F0 set by the load queue when a model is in
     signed char     m_loadingModel;         // +0x374F1 index into m_modelIds

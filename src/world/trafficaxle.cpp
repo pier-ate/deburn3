@@ -1,5 +1,5 @@
-// Keeps an axle of a traffic vehicle on the road: finds the road quad under it, sets its height and the road's normal
-// (CTrafficAxle, see include/world/trafficaxle.h).
+// Keeps an axle of a traffic vehicle on the road: finds the road quad under it, sets its height and takes the road's normal
+// (CTrafficAxle, see include/world/trafficaxle.h). The vehicle steers and moves its axles itself (traffic/trafficvehicle.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -23,6 +23,8 @@ inline CB3TrafficVehicle *GetTrafficDriver(unsigned char index)
 }
 
 // FUNCTION: 0x0019dbf0
+// Puts the axle on the lane of its vehicle, a towed one's on the lane that the towing vehicle's rear axle is on, and then down on
+// the road. m_pos must be set before.
 void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
 {
     const CTrafficAxle *leaderAxles = (const CTrafficAxle *)driver->m_leader;       // the towing vehicle begins with its two axles
@@ -39,8 +41,9 @@ void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
 }
 
 // FUNCTION: 0x0019dc60
-// Keeps the axle on its lane: while on the path, steps to the next point when the probe misses; when off
-// the path, searches back (up to 10 points) from the driver's position for the quad under the car.
+// Sets the axle down on the road where it now stands. While its quad is known, tries that one and the next. When both miss (false,
+// the caller then takes a normal from elsewhere), the next call searches anew: from the vehicle's place on its lane, for a towed one
+// from the rear axle in front of it, up to 10 points back. That can move the axle on to the lane the vehicle has turned into.
 // driver->m_leader must stay read again in the branch.
 bool CTrafficAxle::Advance()
 {
@@ -95,8 +98,8 @@ bool CTrafficAxle::Advance()
 }
 
 // FUNCTION: 0x0019ddf0
-// Intersects a vertical probe, 10 up to 10 down along m_dir, with the two triangles of the current
-// quad; on a hit, snaps the height and takes the quad's normal.
+// Is the axle over (or up to 10 m under) its quad? Tests the line from 10 m above to 10 m below it, along m_dir, against the quad's
+// two triangles. On a hit sets the height so that a wheel stands on the road and takes the quad's normal; x and z stay.
 // Must stay: the order of the locals, the corners loaded in the order b, d, a, c, and the const references.
 bool CTrafficAxle::Probe()
 {
@@ -119,17 +122,17 @@ bool CTrafficAxle::Probe()
             hit = IntersectSegmentTriangle(seg, c, b, d, &t, &u, &v);
     }
     if (hit) {
-        float offset = t * -20.0f;
+        float offset = t * -20.0f;      // the road above the axle, in metres along m_dir: 10 - 20 t
         offset += 10.0f;
         __m128 vb = b->v;
         __m128 vd = d->v;
         __m128 va = a->v;
         __m128 vc = c->v;
         const CVec4 &edgeBD = CVec4(_mm_sub_ps(vd, vb));
-        const CVec4 &across = CVec4(_mm_add_ps(_mm_sub_ps(vc, va), edgeBD.v));
-        CVec4 along;
-        along.v = _mm_add_ps(_mm_sub_ps(va, vb), _mm_sub_ps(vc, vd));
-        CVec4 normal = Vec4Cross(across, along);
+        const CVec4 &forwards = CVec4(_mm_add_ps(_mm_sub_ps(vc, va), edgeBD.v));
+        CVec4 toLeft;
+        toLeft.v = _mm_add_ps(_mm_sub_ps(va, vb), _mm_sub_ps(vc, vd));
+        CVec4 normal = Vec4Cross(forwards, toLeft);
         if (normal.NormaliseLength() == 0.0f) {
             normal.x = 0.0f;
             normal.y = 1.0f;
@@ -163,9 +166,9 @@ static __forceinline float FollowLength(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
 // FUNCTION: 0x0019dfd0
-// Slides the axle's position toward the lane centre line: projects it onto the quad's mid-line
-// (near edge midpoint to far edge midpoint) and re-places it at the original distance from
-// target along the direction from target to that projected point.
+// Only for what runs on rails (trams, the monorail): moves the axle to the middle of the lane. Projects it onto the quad's
+// mid-line (near edge midpoint to far edge midpoint) and puts it in that direction from `target` (the axle or hitch in front of
+// it), as far away as it was before.
 void CTrafficAxle::Follow(const CVec4 *target)
 {
     unsigned short q0 = m_quad.v[0];

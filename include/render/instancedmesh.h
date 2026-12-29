@@ -1,7 +1,7 @@
 // The drawing of one mesh of the track many times: street furniture, near trees and the props a crash knocks over
 // (src/render/trackmesh.cpp, meshinstances.cpp). A box turned into eight
 // corners, a matrix, and the parameters 0x3A840/0x3AAD0 use to cull and draw the meshes.
-// One instance at 0x00549E50 (filled by 0x1ACE70). The names of the class and of its functions are ours.
+// One instance at 0x00549E50, which Setup 0x3A740 fills for each mesh. The names of the class and of its functions are ours.
 #ifndef RENDER_INSTANCEDMESH_H
 #define RENDER_INSTANCEDMESH_H
 
@@ -37,7 +37,7 @@ enum ETrackMaterial
     TRACKMATERIAL_TINTED        = 1,    // tinted by the light of the place
     TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, probably by the direction it is seen from (its shader gets the camera's row 0, to the left)
     TRACKMATERIAL_SCREEN        = 3,    // with the picture of the scene as second texture, fixed to the screen
-    TRACKMATERIAL_ADDITIVE      = 4,    // glows
+    TRACKMATERIAL_ADDITIVE      = 4,    // misnamed: thin dark lines without a texture, blended in (not added); probably cables
     TRACKMATERIAL_NONE          = 5,    // nothing is set
     TRACKMATERIAL_24_BYTE       = 9     // its vertices have 24 bytes
 };

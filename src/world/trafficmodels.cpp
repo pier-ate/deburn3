@@ -933,8 +933,8 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // FUNCTION: 0x001a3470
 // Fills or empties one piece of a lane for local player `racer`, by the piece's kind and the way the player drives round the
 // track. Filling marks its points as the player's (g_edgeBits) and has each node along it start its vehicles (RunLink, which
-// also gets `a` and `b`). Emptying takes the marks away and removes the vehicles there that are not the other player's too,
-// up to the first gap or a vehicle of a special type (6 to 10, but not 8).
+// also gets `a` and `b`). Emptying takes the marks away and removes the vehicles there that are not the other player's too, from the
+// piece's start on, until none is left on it or it meets one of a special type (6 to 10, but not 8) or a towed one.
 void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int a, int b, int racer)
 {
     CB3TrafficSystem *world = (CB3TrafficSystem *)view;
@@ -1591,7 +1591,7 @@ void UpdateTrafficSystem(void *traffic)
         return;
     TrafficDrainRemoved(tw);
     // With two local players (m_hasEdgeBits) that of the one who has driven further without a crash, else player 0's.
-    unsigned short leadSlice;    // GAME BUG (0x1A20F0, kept for matching): unset when no racer's +0x1358 is > 0
+    unsigned short leadSlice;    // GAME BUG (0x1A20F0, kept for matching): unset when neither player's cleanDistance is > 0
     unsigned char leadLap;
     if (tw->m_hasEdgeBits) {
         CRacer *rcs[2];

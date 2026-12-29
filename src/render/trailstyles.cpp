@@ -1,5 +1,6 @@
-// The settings of the types of flying sparks (CTrailDef, render/trails.h). In the game this is one file with the functions
-// 0x35230-0x36080, which stand in streaks.cpp; its header constants have their start-up functions here (0x261100 on).
+// The settings of the types of flying sparks (CTrailDef, render/trails.h), and the constants of the headers below with their
+// start-up functions (0x261100 on). In the game this is probably one file with BeginTrails 0x35F40 and EndTrails 0x36070, which
+// stand in streaks.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

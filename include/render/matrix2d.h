@@ -1,5 +1,6 @@
-// A 2D transformation (rotation, scale and shift), used by the menus to turn rectangles (callers 0xC7E9B, 0xD7A10, 0xD7B25,
-// 0xF95B4, which transform the four corners in place).
+// A 2D transformation (rotation, scale and shift). The menus turn textured rectangles with it: the four corners are written down
+// around the origin and turned: the medal (0xC7E9B), the flashing icons on the map (0xD7A10, 0xD7B25; only turned, the draw adds
+// their place) and the other icons (0xF95B4).
 #ifndef RENDER_MATRIX2D_H
 #define RENDER_MATRIX2D_H
 

@@ -38,8 +38,7 @@ const float krJunctionReach    = 160.0f;
 // The code below has some of them as numbers (0.3f, 160.0f), which must stay: a name would change the order of its instructions.
 inline float UnplacedConstants516(float r) { return r * krSpawnJitter + r * krJunctionReach; }
 
-// 0x004D2408 (pairs) / 0x004D2A08: lookup of a lane value by a two-word key.
-#define g_roadNet IN_OBJECT(g_world, 0x4de0, CRoadNetwork *)  // 0x006137E0's network view
+#define g_roadNet IN_OBJECT(g_world, 0x4de0, CRoadNetwork *)  // 0x006137E0, the traffic system; CRoadNetwork's functions do not use it
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 #include "game/gameobj.h"
 #include "hud/racestate.h"
@@ -190,7 +189,8 @@ bool CRoadNode::Init(const CNodeLinks *links)
 }
 
 // FUNCTION: 0x001a5790
-// Sets the times at which the next vehicle of each kind appears on each link; with `onlyDue` only those that are over.
+// Sets the times at which the next vehicle of each kind appears on each link; with `onlyDue` only those that are over. Kind 6, the
+// special vehicles, is due at once.
 // `cell` must stay local to the onlyDue arm.
 void CRoadNode::RefreshTimes(float t, bool onlyDue)
 {
@@ -472,8 +472,9 @@ void CRoadNode::StepLinks(int markers, int numMarkers)
 }
 // FUNCTION: 0x001a6070 ?RunLink@CRoadNode@@QAEXHHHHHH_N@Z
 // Spawns the traffic of one node link over the point span [min(pos, point), max(pos, point)]: the number of cars is
-// span / (speed mph * 0.44704) / 60 * the sum of the link's six rates; each one is placed at a (randomly
-// spaced, +-30% jittered) parameter, checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
+// span / (speed mph * 0.44704) / 60 * the sum of the link's first six rates (kinds 0 to 5). Each one is placed evenly or at random
+// spaces, then moved by up to 30 % of its whole parameter (not of the space, so the farther along the path, the more) and kept
+// within the span; checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
 // with SpawnOnLink; a car within 160 m of one of the `count` start markers at `racers` is removed again. With `mode` set and no car
 // already inside, the length that the number comes from reaches on to the nearer of the two cars around the span.
 // This form is fragile: the locals, their order and the products written in steps must stay.

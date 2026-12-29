@@ -6,8 +6,8 @@
 #include "core/consts/smallranges.h"
 
 // The file's own constants, in the game's order (0x386DC0). The game reads two of the values from here: -29.4 (three times 9.8 downwards, so a gravity: the
-// product has the game's bits, the number -29.4 has not) and 0.0491667, both only in start-up code of other files. For the others no reader is known; the
-// names only number them.
+// product has the game's bits, the number -29.4 has not) and 0.0491667, both only in the start-up function 0x261360 that fills the table of the flying
+// sparks (trailstyles.cpp). For the others no reader is known; the names only number them, and nothing here is about puffs.
 const float krPuffGravity       = -29.4000015f;
 const float krPuffFileValue01   = 0.5f;
 const float krPuffFileValue02   = 0.0491666682f;

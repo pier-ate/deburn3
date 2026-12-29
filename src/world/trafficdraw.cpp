@@ -305,9 +305,11 @@ int CompareByKeyDword12(const void *a, const void *b)
 // Draws the traffic of one view:
 // 1. which stream blocks show;
 // 2. the traffic drivers near the view's racer: distance and block (neither is asked of the special types, TRAFFICFLAG_SPECIAL), level
-//    of detail, frustum, and not when the camera is inside the car (+0x17A bit 1; only asked in sub-state 2 of the player's camera);
+//    of detail, frustum, and not when the camera is inside the car (bit 1 of m_placeFlags; only asked while the player's camera is
+//    the one behind his car, CAMVIEW_BEHIND, and for a car that is partly in the picture);
 // 3. the flow cars (g_crashedTraffic: cars with a physics body, which a traffic car becomes once it has been hit);
-// 4. sorted by distance and limited to 32 cars, at most 8 of them special ones, and 32 flow cars, then lit and drawn with turned wheels;
+// 4. sorted by distance and limited to 32 cars, at most 8 of them special ones (`vip`), and 32 flow cars. The traffic cars are then lit
+//    and drawn with turned wheels, the flow cars drawn as their physics left them;
 // 5. the car lights, and the glows of the traffic lights.
 // This form is fragile: the shared counter, the shared vectors and the statement order must stay.
 // FUNCTION: 0x001a4710 ?RenderTraffic@@YGXPAVCB3TrafficSystem@@H@Z
