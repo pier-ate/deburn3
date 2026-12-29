@@ -8,8 +8,9 @@
 #include "core/vec4.h"
 
 
-enum { FEICON_MISSING = 167,            // 0x4646B4
-       FEICON_VEHICLE_FALLBACK = 162 }; // 0x4646A0
+// What GetFeIcon and GetVehicleIcon give when there is no picture.
+enum { FEICON_MISSING = 167,            // 0x4646B4 "cross"
+       FEICON_VEHICLE_FALLBACK = 162 }; // 0x4646A0 "hud_sign_exclam"
 
 // The pictures in g_feIconTextures that the code asks for by number. The number is the place of the texture's name in
 // g_feSlotTexNames (frontend/carslots.cpp); from 143 on it is that of g_hudSlotTexNames + 143.
@@ -139,12 +140,12 @@ struct CFeSpriteDef
     PFN_FeSpriteDraw draw;             // +0x3C
 
     // 0xF9C00 (render/boxsprite): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
-    // Not a text but a box; `flags` = FEBOX_ (render/boxsprite.cpp), `shadow` how far its shadow falls. The pointers must stay
-    // before the two.
+    // A box with edges: `flags` = FEBOX_, `shadow` how many pixels its shadow falls to the right and down (one is added). The
+    // pointers must stay before the two.
     void SetupBox(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags, float shadow);
     // 0x1C2790 text box (this=ESI, width=XMM6, seven stack arguments,
-    // ret 0x1C): the text is wrapped at `width`. `params` is the 0x571DA0 block (CFeTextBoxParams in
-    // frontend/online/terms.h), `drawKind` 0 plain, 1 with a shadow,
+    // ret 0x1C): the text is wrapped at `width`. `params` is a CFeTextBoxParams (frontend/textboxparams.h); only its address is
+    // kept, so it must outlive the sprite. `fade` gives the colour (its first member). `drawKind` 0 plain, 1 with a shadow,
     // 2 with an outline. flags & 3: the alignment (0, 1 left, 2 right, 3 centred); with all of 0x64 long words are broken too.
     void SetupTextBox(float width, const struct CVec2 *pos, const struct CVec2 *pivot,
                       const struct CFrontEndShared *fade, const unsigned short *text, const void *params, int flags, int drawKind);

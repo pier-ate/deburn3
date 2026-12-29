@@ -120,7 +120,7 @@ struct CFrontEndRequest
     bool m_grandPrix;                   // +0xD1 series event of several races: show the series totals
     bool m_moreRounds;                  // +0xD2 another round follows
     bool m_onlinePending;               // +0xD3 m_online, cleared when the flow leaves the results
-    bool m_canReplay;                   // +0xD4 a crash event: the crash is shown again behind its results
+    bool m_canReplay;                   // +0xD4 a crash event, also a crash party or one for two players: the crash is shown again behind its results
     bool m_twoPlayers;                  // +0xD5 two players' results side by side
     bool m_online;                      // +0xD6
     bool m_crashParty;                  // +0xD7 players take turns (m_round, m_player)

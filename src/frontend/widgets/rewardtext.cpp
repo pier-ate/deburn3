@@ -81,8 +81,9 @@ extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 
 
 // FUNCTION: 0x000b8850
-// Opens the text for reward `mode` (CB3MoviePage::KIND_, see BuildTexts); `arg` = which car, event or lap. Sets when each
-// text comes and how long it stays: for a new event or tour lap the first three come 4 s later.
+// Opens the text for reward `mode` (CB3MoviePage::KIND_, see BuildTexts); `arg` = which car, tour or lap, for a special
+// event its region (the other kinds don't read it). Sets when each text comes and how long it stays: for a new event or
+// tour lap the first three come 4 s later.
 bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     m_mode = mode;

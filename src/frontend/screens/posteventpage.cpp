@@ -393,7 +393,8 @@ bool CPostEventView::PromptCountdownStart()
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// Must be a helper: the `ready || m_loadingShown` value is then made once and stored once.
+// Must be a helper: the `ready || m_loadingShown` value is then made once and stored once. (`ready` in Update: the results are
+// still being counted up.)
 static __forceinline void HidePrompts(bool hide) { g_widgetMgr.m_prompts.m_hidden = hide; }
 
 // FUNCTION: 0x00087de0

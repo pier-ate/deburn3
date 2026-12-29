@@ -200,7 +200,7 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);
-    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // must be a local
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // the parent of the sprites (no texture); must be a local
     m_active = true;
     m_0B = false;
     m_panel = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);

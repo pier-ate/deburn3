@@ -121,7 +121,8 @@ static const int kRowString[6] = { TEXT_TARGET_GOLD, TEXT_TARGET_SILVER, TEXT_TA
 extern const wchar_t kRowBlanks[] = L"            ";                // 0x0039668C
 extern const wchar_t kRowBlank[] = L" ";                            // 0x003966A8
 
-// Places the bar behind a row: its texture scale for the current HUD grid, then position, size and colour.
+// Places the bar behind a row: how wide its two textured ends are (38 and 19 pixels of a texture that is 32 high, as in
+// totalwins.cpp) for the current HUD grid, then position, size and colour.
 static __forceinline void SetSplitBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
                                       const CVec4 &colour)
 {

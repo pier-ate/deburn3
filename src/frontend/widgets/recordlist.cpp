@@ -248,7 +248,7 @@ static __forceinline CGt2dFrame *FeAddRootInline(CFeBlockList *list, CGt2dFrame 
 
 // FUNCTION: 0x000e9da0 ?Setup@CB3TabbedDisplayComponent@@QAE_NHHHHHH@Z
 // Opens the list for `mode` (LIST_): the records of a track and the trophies have four rows, the records of a crash
-// junction one. LIST_NEW_TROPHIES has a second root and the first new target that is shown as met. `idLow`, `idHigh` = the
+// junction one. LIST_NEW_TROPHIES has a second root, which pulses, and begins with the first of the targets just met. `idLow`, `idHigh` = the
 // two halves of the id of the track or crash event.
 bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selected, int useHeap, int fitPanel)
 {

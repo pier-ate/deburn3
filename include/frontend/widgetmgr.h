@@ -177,8 +177,8 @@ public:
     struct CFeSpriteDef *m_text;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_backdrop;          // +0x10
     struct CFeSpriteDef *m_icon;          // +0x14 (layer + 2)
-    struct CFeSpriteDef *m_textNode;          // +0x18 root node
-    float                m_slideTime;         // +0x1C the title's slide after a change of text, 0 to 0.4 (-1 = none)
+    struct CFeSpriteDef *m_textNode;          // +0x18 its rectangle cuts the title off; it moves, the title does not
+    float                m_slideTime;         // +0x1C covering and uncovering the title for a new text, 0 to 0.4 (-1 = not now)
     const unsigned short *m_newText;          // +0x20 the title to change to, or 0
     short                m_newTextId;         // +0x24 the same as a text id (0xF90 = none)
     signed char          m_style;             // +0x26 the style, or the medal / the winner shown later
@@ -774,7 +774,7 @@ public:
     struct CFeSpriteDef *m_panel;               // +0x80
     struct CFeSpriteDef *m_text;                // +0x84
     unsigned __int64     m_oldPrompts;          // +0x88 the button prompts before the box, given back when it closes
-    int                  m_oldFlagBox;          // +0x90
+    int                  m_oldFlagBox;          // +0x90 and its PADARROW_ arrows
     char                 m_mode;                // +0x94 the kind of box, an index into g_promptButtons
     bool                 m_tall;                // +0x95
 };
@@ -782,7 +782,7 @@ public:
 // The two answers of each kind of message box, as indexes into g_buttonTextIds (10 or more = none).
 struct CPromptButtons { int first, second; };
 extern CPromptButtons g_promptButtons[];    // 0x003EBC98
-extern int            g_buttonTextIds[];    // 0x003EBC5C (15:text ids of the button names)
+extern int            g_buttonTextIds[];    // 0x003EBC5C (15 text ids of the button names)
 
 // The animation shown while an online connection is being made.
 class CB3ConnectionAnimationComponent : public CFeWidget       // size <= 0xf0

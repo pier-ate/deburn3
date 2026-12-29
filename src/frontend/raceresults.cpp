@@ -341,6 +341,7 @@ void FillCrashPartyResults(CFrontEndRequest *block)
     block->m_statRows = STATROW_VEHICLE_DAMAGE | STATROW_CASH_BONUSES | STATROW_MULTIPLIER;
     block->m_resultTextId = TEXT_FINAL_STANDINGS + (block->m_moreRounds ? TEXT_ROUND_STANDINGS - TEXT_FINAL_STANDINGS : 0);
     if (block->m_teams) {
+        // The turns are counted by team here; m_player becomes the first player of the team.
         unsigned char doubled = block->m_player;
         doubled <<= 1;
         block->m_statRows = STATROW_VEHICLE_DAMAGE | STATROW_CASH_BONUSES | STATROW_MULTIPLIER | STATROW_COMBINED_CASH;

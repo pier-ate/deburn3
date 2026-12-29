@@ -117,7 +117,7 @@ void CB3PromptsComponent::Init()
 void CB3PromptsComponent::AddHint(int textId, int slot, float place)
 {
     int layer = m_layer;
-    int texId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     if (place < 0.0f)
         place = krHintPlaces[slot];
     float pivotX = 0.0f;
@@ -133,12 +133,12 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float place)
     } else
         textX = halfWidth + buttonX;
     if (!m_texts[slot])
-        m_texts[slot] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        m_texts[slot] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 textPivot(pivotX, 0.5f);
     CVec2 textPos(textX, posY);
     m_texts[slot]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_buttons[slot])
-        m_buttons[slot] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        m_buttons[slot] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     CVec2 buttonPos(buttonX, posY);
     m_buttons[slot]->SetupButton(&buttonPos, &buttonPivot, slot);
@@ -177,7 +177,7 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);             // 0xD43D0
 void BuildChatPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float x = kAltAnchor.x;
     float y = kAltAnchor.y;
     float bx = x;
@@ -186,13 +186,13 @@ void BuildChatPrompt(CB3PromptsComponent *w)
     half = half * 0.5f + 5.0f;
     x -= half;
     if (!w->m_texts[3])
-        w->m_texts[3] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        w->m_texts[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 pivot(1.0f, 0.5f);
     const unsigned short *text = g_textBank->strings[TEXT_CHAT_PROMPT];
     CVec2 textPos(x, y);
     w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_buttons[3])
-        w->m_buttons[3] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        w->m_buttons[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(bx, y);
     w->m_buttons[3]->SetupButton(&anchor, &btnPivot, 3);
@@ -204,9 +204,9 @@ void BuildChatPrompt(CB3PromptsComponent *w)
 void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 {
     int layer = m_layer;
-    int texId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_upperTexts[1])
-        m_upperTexts[1] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        m_upperTexts[1] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
     if (inBar) {
         const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
@@ -220,7 +220,7 @@ void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
         m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     }
     if (!m_upperButtons[1])
-        m_upperButtons[1] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        m_upperButtons[1] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     if (inBar) {
         CVec2 buttonPivot(0.5f, 0.5f);
         m_upperButtons[1]->SetupButton(&kSlideAnchor, &buttonPivot, 5);
@@ -235,17 +235,17 @@ void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += kBackAnchor.x;
     if (!w->m_upperTexts[2])
-        w->m_upperTexts[2] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        w->m_upperTexts[2] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     const unsigned short *text = g_textBank->strings[TEXT_SWITCH_TEAMS];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, kBackAnchor.y);
     w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_frontEndShared.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_upperButtons[2])
-        w->m_upperButtons[2] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        w->m_upperButtons[2] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->m_upperButtons[2]->SetupButton(&kBackAnchor, &btnPivot, 3);
 }
@@ -255,16 +255,16 @@ void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
-    int texId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float labelX = kLowerRightAnchor.x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[4])
-        prompts->m_upperTexts[4] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        prompts->m_upperTexts[4] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     const unsigned short *labelText = g_textBank->strings[TEXT_NEXT_SOUNDTRACK];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kLowerRightAnchor.y);
     prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[4])
-        prompts->m_upperButtons[4] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
+        prompts->m_upperButtons[4] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->m_upperButtons[4]->SetupButton(&kLowerRightAnchor, &buttonPivot, 3);
 }
@@ -274,17 +274,17 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 {
     int layer = prompts->m_layer;
-    int texDictId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     int stringId = randomly ? TEXT_PLAY_TRACKS_RANDOMLY : TEXT_PLAY_TRACKS_IN_ORDER;
     float labelX = kUpperRightAnchor.x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[3])
-        prompts->m_upperTexts[3] = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
+        prompts->m_upperTexts[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     const unsigned short *text = g_textBank->strings[stringId];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kUpperRightAnchor.y);
     prompts->m_upperTexts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[3])
-        prompts->m_upperButtons[3] = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
+        prompts->m_upperButtons[3] = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->m_upperButtons[3]->SetupButton(&kUpperRightAnchor, &buttonPivot, 8);
 }
@@ -295,7 +295,7 @@ void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 void CB3PromptsComponent::AddDpadHint(int textId, bool rightOfMiddle)
 {
     int layer = m_layer;
-    int texDictId = g_frontEndShared.m_spritePool.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     float anchorX = krLabelCentre;
     float anchorY = krHiddenRowInsetY;
     if (!rightOfMiddle)
@@ -303,13 +303,13 @@ void CB3PromptsComponent::AddDpadHint(int textId, bool rightOfMiddle)
     if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         anchorY = krHelpShift + krHiddenRowInsetY;
     if (!m_dpadText)
-        m_dpadText = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
+        m_dpadText = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
     m_dpadText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_dpad)
-        m_dpad = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
+        m_dpad = g_frontEndShared.m_spritePool.Alloc(parent, layer);
     CVec2 boxPivot(0.5f, 0.5f);
     CVec2 boxAnchor(anchorX, anchorY);
     m_dpad->SetupDirectionPad(&boxAnchor, &boxPivot, m_dpadArrows);

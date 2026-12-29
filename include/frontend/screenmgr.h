@@ -1388,8 +1388,8 @@ public:
     int   m_step;                       // +0x04 Update's state
     float m_length;                     // +0x08 the film's length in seconds; then the picture fades
     bool  m_canSkip;                 // +0x0C a button may end the film
-    bool  m_streaming;                  // +0x0D the movie's stream is ready (g_frontEnd.StreamReady)
-    bool  m_loaded;                     // +0x0E the movie is loaded (g_frontEnd.LoadMovie)
+    bool  m_streaming;                  // +0x0D the movie's file is open (g_frontEnd.OpenMovieFile)
+    bool  m_loaded;                     // +0x0E the movie's sound is open (g_frontEnd.OpenMovieSound)
     bool  m_message;                    // +0x0F a training film: it has a heading
     char  m_pad10[0x18 - 0x10];
 };

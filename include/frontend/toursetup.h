@@ -1,12 +1,14 @@
-// A second view of the event request (CEventRequest g_eventRequest 0x463AF0, game/eventrequest.h) from +0x20 on, which the menu
-// states of the Crash Party and of a single event write through: players = m_numCars, rounds = m_numEvents, index = m_slot,
-// cls = m_carClasses, crashEvents = m_events. Must stay one object (0x6B380).
+// A second view of the event request (CEventRequest g_eventRequest 0x463AF0, game/eventrequest.h) from +0x20 on. It has nothing to
+// do with the World Tour, in spite of its name: the menu states of the Crash Party (flow/partycrash.cpp), of a single event and of
+// events for two players write through it. players = m_numCars, rounds = m_numEvents, index = m_slot, cls = m_carClasses,
+// crashEvents = m_events. Its two tables are longer than the real ones. Must stay one object (0x6B380).
 #ifndef FRONTEND_TOURSETUP_H
 #define FRONTEND_TOURSETUP_H
 #include "core/inobject.h"
 #include "core/defs.h"
 
-// 0x463B10-0x463C30. cls[] runs over CEventRequest's m_cars and m_colours (only the first `players` entries, at most 8, are used).
+// cls[] runs over CEventRequest's m_cars and m_colours (only the first `players` entries, at most 8, are used), crashEvents[] over
+// m_series and what follows it (only the first `rounds`, at most 5, are used).
 struct STourSetup
 {
     int   m_pad00;                         // +0x00 0x463B10

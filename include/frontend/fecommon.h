@@ -24,20 +24,20 @@ struct CVec4;
 
 // Sprites that show the picture of a movie, in the menus always g_frontEnd.m_movie. Both functions must stay free
 // __stdcall functions with the parameters in this order, the movie last.
-// 0x1C58A0 (render2d/moviesprite): SetupMovieSprite plus scale/size at +0x28; movie=ESI, size=ECX,
-// scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC).
+// 0x1C58A0 (render2d/moviesprite): SetupMovieSprite and a border behind the film, `border` wide (its width as a part of the
+// sprite's size is kept at +0x28); movie=ESI, size=ECX, border=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC).
 void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                                   const CVec2 *size, const CVec2 *scale, const CXmvMovie *movie);
+                                   const CVec2 *size, const CVec2 *border, const CXmvMovie *movie);
 
 // 0x1C57C0: movie=ESI, out=EAX, size=ECX, pivot=EDI, anchor and colour on the stack (ret 8).
 // Fills `out` as a sprite at anchor - pivot * size, drawn by 0x1C59A0.
 void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie);
 
-// CFeSpritePool / g_frontEndShared.m_texDict (0x557A20) are in include/frontend/feheap.h.
+// The sprite pool, CFeSpritePool g_frontEndShared.m_spritePool (0x557A20), is in include/frontend/fefade.h.
 
-extern float     g_feBackgroundWidth;           // 0x0056FD58 (shared by many front-end TUs)
-extern float     g_feFadeDuration;           // 0x00557838 (the screen timer's restart value)
+extern float     g_feBackgroundWidth;           // 0x0056FD58 how wide a full-screen background or film is drawn
+extern float     g_feFadeDuration;           // 0x00557838 0.4 s: what g_frontEndShared.m_timer starts from when a screen fades out
 
 // The front-end sound object at 0x411560 is CSfxPlayer g_sfx (include/audio/sfxplayer.h).
 

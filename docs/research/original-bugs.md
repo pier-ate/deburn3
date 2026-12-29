@@ -126,6 +126,11 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 
 | Address | Function | What the code does | Probably meant | What a player would see | Sure |
 |---|---|---|---|---|---|
+| 0xE83C0 | CB3PostEventComponent::CentreItemY | Moves a row's bar, texts and icons, but not its shadow | All of them | While two rows of the standings change places, their shadows stay behind. Not tried in the game | read in the code |
+| 0xC4AC0 | CB3EventSummaryComponent::Show | Keeps 10 characters for the text of a target; "$1,000,000" needs 11 with its end mark | Room for the longest | Only for a crash event with a target of a million or more: the next text would be joined to the amount. Not known whether there is one | the size is sure, the rest is not |
+| 0xD80E0 | the map's list of events (widgets/satnav.cpp) | Counts a crash junction with a car to win also after its gold medal; a race then no longer counts | As for races | The map would go on showing the car's sign there; not known whether a junction has a car to win | read in the code |
+| 0xEC920 | FeFitText | Measures a name in the ordinary font to cut it to its column, but it is drawn in the small one | The small font | Long names in the records are cut a little too early | read in the code |
+| 0xEFF90 | CB3VOptionsSelectComponent::UpdateFrame | At 0xF0372 it also colours the values of the chosen row when none is chosen (-1), and reads in front of its lists | A test | Nothing known | read in the code |
 | 0x628D0 | NextNewSpecialEvent | Goes through the newly opened special events with the length of another list (that of new gold medals) | Its own length | When one race opens several special events, only the first may be announced | read in the code |
 | 0x82BB0 | CB3MyBurnoutSettingsAudioPage::Update | The volume of the effects stops at 5 on the way down (`> 5`), that of the music at 0 (`>= 5`) | 0 for both | The effects can not be switched off in the options | read in the code |
 | 0x1B45E0 | CSaveDevice::FindSave | Closes a handle for searching files with the function for ordinary handles | FindClose | Nothing: a little memory is lost | read in the code |

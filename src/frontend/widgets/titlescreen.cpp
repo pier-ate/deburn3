@@ -34,7 +34,8 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krCopyrightY belongs to the copyright line at the bottom.
+// krNamePositionX is the middle of the pulsing text, krSubtitlePivotX and krCopyrightY that of the copyright line at the
+// bottom, krCreditsGameLogoCentrePosY the height of the logo's middle.
 const float krCriterionLineY             = 26.0f;
 const float krEaTextSize   = 21.0f;
 const float krCriterionTextSize      = 26.0f;

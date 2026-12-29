@@ -1,6 +1,6 @@
 // What src/frontend/raceresults.cpp, carslots.cpp and newtarget.cpp offer: filling in the results of a race (g_frontEndRequest,
 // 0x00463C78) and walking through what it has won, and the shared pictures of the menus and the race displays (g_carSlots,
-// 0x00464018). In spite of the name it is not the loading screen; that is screens/loadingscreen.cpp.
+// 0x00464018).
 #ifndef FRONTEND_RACERESULTS_H
 #define FRONTEND_RACERESULTS_H
 

@@ -1,5 +1,5 @@
-// The car-unlock screen (CB3CarAwardPage, g_screenMgr+0x37D0): the new car turning in the showroom, with its name, its
-// description and two sound streams, an intro and the sound under the car.
+// The car-unlock screen (CB3CarAwardPage, g_screenMgr+0x37D0): the new car in the showroom, with its name, what it was
+// awarded for and two sound streams, an intro and the sound under the car.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

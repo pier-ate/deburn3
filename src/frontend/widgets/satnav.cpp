@@ -673,12 +673,13 @@ static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
 extern bool  g_eventListBuilt;                        // 0x004A1D54
 
 struct CTexture;
-extern bool  g_eventListBuilt;                // 0x004A1D54 (a flag next to the texture-heap blocks)
+extern bool  g_eventListBuilt;                // 0x004A1D54 (the list has been made once: m_listedJunctions is complete)
 struct CTexture;
 
 // FUNCTION: 0x000d6d20
 // Builds the sprites of one row of the event list (`entryPtr`, one of m_entries): finds the location's next race event or
-// crash junction, sets the icon of its medal or lock, its name, and a badge for a race that still has a car to win.
+// crash junction, sets the icon of its medal or lock, its name, and a badge for a race that still has a car to win. The badge
+// is never seen: it is made with alpha 0, and UpdateListCursor keeps it so.
 // `offsetX` is how far to the right the row still is.
 // When nothing is left it frees the row's sprites.
 void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
@@ -1118,7 +1119,8 @@ static __forceinline int ProfileEntryState(const signed char *profile, int base,
 // FUNCTION: 0x000d80e0 ?CountEvents@CB3SatNavComponent@@QAEHHH@Z
 // Fills the slot's list with the events of its location (race events when it is one of the region's first ones, the race
 // tracks; crash junctions otherwise) and counts how many of them are unlocked, won with gold (+0x7FC) and still have a
-// car to win (+0x86C). Returns the unlocked count.
+// car to win (+0x86C; also a Grand Prix without a medal, and a crash junction with a car even when it has gold). Returns the
+// unlocked count.
 int CB3SatNavComponent::CountEvents(int region, int slot)
 {
     CONV_STACK(slot);
@@ -1330,7 +1332,7 @@ static __forceinline void PickPlaceImageUvFirst(SPickImage *img, const CVec2 &an
 }
 
 extern const unsigned char g_pickKindIdx[];     // 0x0039F990 per layout row: index into g_pickKindMode
-extern const int g_pickKindMode[];              // 0x0039F978 (0x2F = the row lists career events)
+extern const int g_pickKindMode[];              // 0x0039F978 the icon of the kind: FEICON_RACE = a location with race events
 extern const int g_pickBgIcons[];               // 0x0039F7E8 per region: two rows of three backdrop icon indices
 #include "render/texrect.h"
 extern const CTexRect kHelpRowArea, kBottomFadeArea;   // 0x0056FDB0 / 0x0056FE08 (background.cpp)
@@ -1362,7 +1364,7 @@ extern float g_entryViewTime;                // 0x004A1D64
 extern bool  g_junctionChanging;                // 0x004A1D6C
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_game+0x2D0A8)
 extern const unsigned char g_pickKindIdx[];     // 0x0039F990 (per layout row: index into g_pickKindMode)
-extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row lists career events)
+extern const int           g_pickKindMode[];    // 0x0039F978 (FEICON_RACE = race events)
 
 // FUNCTION: 0x000d8530?Prepare@CB3SatNavComponent@@QAE_NHHH@Z
 // Opens the map of region `newRegion`: resets the state, numbers the region's locations (race tracks from 0, crash junctions
@@ -1687,7 +1689,7 @@ bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
 }
 extern float g_fe4A1D68;                // 0x004A1D68
 
-extern void *g_junctionMovieSprite;                // 0x004A1D58 (a block of the texture heap, layer + 8)
+extern void *g_junctionMovieSprite;                // 0x004A1D58 (a sprite of layer + 8: the junction's preview film)
 
 // FUNCTION: 0x000d9730 ?UpdateFrame@CB3SatNavComponent@@
 // Per-frame update (the argument is the frame time, a float in an int slot). In VIEW_INTRO the intro runs. After it,
@@ -1736,7 +1738,7 @@ void CB3SatNavComponent::UpdateFrame(int arg)
     }
 }
 
-extern void *g_junctionMarkerSprite;             // 0x004A1D50 (a block of the texture heap, layer + 8)
+extern void *g_junctionMarkerSprite;             // 0x004A1D50 (a sprite of layer + 8: the junction's marker)
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
 
@@ -3934,8 +3936,8 @@ void CB3SatNavComponent::FreeSlots()
 
 // FUNCTION: 0x000e0ca0 ?OpenLocation@CB3SatNavComponent@@QAEXXZ
 // Opens a location: the map zooms in on it and its list of events is made.
-// Works out the scale and the offset of the map at which the location's box fills the 416 units left of the list, and
-// starts the list at its top. The scale and the offset must be stored through pointers.
+// Works out the scale and the offset of the map at which the location's box is 416 wide on the screen (the list begins at
+// x = 400), and starts the list at its top. The scale and the offset must be stored through pointers.
 void CB3SatNavComponent::OpenLocation()
 {
     float factor = krLayoutViewWidth / (float)g_layoutBoxes[LayoutBase(m_region) + m_pos].w;

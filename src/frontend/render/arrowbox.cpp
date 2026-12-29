@@ -1,5 +1,5 @@
-// The arrow box sprite: four small arrows (up, down, left, right), each drawn bright or dim, to show which ways a stick or
-// pad can be pushed.
+// The picture of the direction pad in the bar of prompts (CB3PromptsComponent::AddDpadHint): four small arrows (up, down, left,
+// right), each drawn bright or dim, to show which of them do something. "Arrow box" and "flag box" in the names below mean this picture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -59,8 +59,8 @@ const CVec2 kDownShift(OverLength(CVec2((krPadBoxSide - krArrowWidth) * 0.5f, kr
 void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx);       // 0x000F2570
 
 // FUNCTION: 0x000f24a0
-// Sets the sprite up as an arrow box at anchor - pivot * size: the low four bits of flags (PADARROW_UP, DOWN, LEFT,
-// RIGHT of frontend/widgetmgr.h) pick the "on" arrows (the bytes at +0x20, the draw callback's context).
+// Sets the sprite up as the picture, 32 x 32 at anchor - pivot * size: the low four bits of flags (1, 2, 4, 8: PADARROW_UP,
+// DOWN, LEFT, RIGHT of frontend/widgetmgr.h) pick the bright arrows (the four bytes at +0x20, the draw callback's context).
 void CFeSpriteDef::SetupDirectionPad(const CVec2 *anchor, const CVec2 *pivot, int flags)
 {
     unsigned char *f = (unsigned char *)&invSize;

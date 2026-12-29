@@ -94,7 +94,7 @@ const float krHiddenArrowTop = krBarTitleOutY + krHeadingTextInsetY - krMenuName
 const float krTitleBackExtent = krMenuTotalWidth;                       // 0x005707F4 640
 const float krPageSizeY = krLayoutSizeY;                                // 0x00570774 480
 const float krPanelX = krMenuPageRightEdge;                             // 0x00570710 610
-extern const float krNameInnerFarX = krPanelX - krTitleLeftNoIcon;         // 0x00570760 450: how far a title without an icon slides
+extern const float krNameInnerFarX = krPanelX - krTitleLeftNoIcon;         // 0x00570760 450: the width of the strip that is uncovered for a title without an icon
 const float krArrowRollFactorInPixels = 360.0f / (krMedalSize * krPi);  // 0x005707F0 1.14592 degrees the medal turns per pixel it rolls
 // the medal: x where it begins to roll, x where it rests, the way between them, y
 const float krMedalStartX = krMenuPageRightEdge - krMedalStartInset;                // 0x005707CC 510
@@ -818,7 +818,8 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
 }
 
 // FUNCTION: 0x000c9240
-// Opens the heading in `style` with the title `text`, which gets a node of its own so that it can slide.
+// Opens the heading in `style` with the title `text`. The title stands still; the node m_textNode, whose rectangle cuts its
+// layer off, begins right of it (krPanelX) and moves to the left, so that the title is uncovered from the right.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     FeTitleSetStyle(this, style);
@@ -865,9 +866,9 @@ static __forceinline bool StepTitleTimer(bool flag, float &timer, float dt)
 }
 
 // FUNCTION: 0x000c9460 ?UpdateFrame@CB3HeadingComponent@@UAEXH@Z
-// Slot 0, the per-frame update. Moves the band (and the wide picture) down on the first screen and up on the last, slides
-// the title in and out from the right with the screen (`shown`) and rolls the medal in (`slide`). A new title (m_newTextId or
-// m_newText) makes the old one slide out over 0.4 s and the new one in; krInvFontScaleX, 2.5, serves as 1 / 0.4 s there.
+// Slot 0, the per-frame update. Moves the band (and the wide picture) down on the first screen and up on the last, uncovers
+// the title from the right and covers it again with the screen (`shown`, see SetText) and rolls the medal in (`slide`). For a new
+// title (m_newTextId or m_newText) the old one is covered within 0.4 s and the new one uncovered; krInvFontScaleX, 2.5, serves as 1 / 0.4 s there.
 // The order of the cases and the gotos must stay.
 void CB3HeadingComponent::UpdateFrame(int arg)
 {
@@ -904,7 +905,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
         if (!m_textNode) {
             return;
         }
-        // a new title: the old one slides out, then the new one is laid out and slides in
+        // a new title: the old one is covered, then the new one is laid out and uncovered
         if (m_slideTime < 0.0f) {
             if (m_newTextId < TEXT_NONE || m_newText != 0) {
                 m_slideTime = 0.4f;

@@ -171,22 +171,22 @@ struct CFrontEndShared
     CVec4 m_selected;                   // +0x010 the selected item
     CVec4 m_dimmed;                  // +0x020 the normal colour at an alpha of 0.4: a disabled item, an arrow at the end of a list
     CVec4 m_colour30;                   // +0x030 a darker blue: rows of the records list that are not selected, the help bar's box
-    CVec4 m_text;                       // +0x040
-    CVec4 m_text2;                      // +0x050
-    CVec4 m_colour60[6];                // +0x060
-    CVec4 m_boxColour;                      // +0x0C0
-    CVec4 m_promptColour;                      // +0x0D0
-    CVec4 m_promptShade;                      // +0x0E0
+    CVec4 m_text;                       // +0x040 titles and names, light blue ..
+    CVec4 m_text2;                      // +0x050 .. and their outline or shadow, dark blue
+    CVec4 m_colour60[6];                // +0x060 three pairs of a light and a dark colour; no reader known
+    CVec4 m_boxColour;                      // +0x0C0 the inside of a box (render/boxsprite.cpp), nearly black
+    CVec4 m_promptColour;                      // +0x0D0 the prompt bar's texts and the lit arrows of its direction pad
+    CVec4 m_promptShade;                      // +0x0E0 the arrows that are not lit, half as bright
     CVec4 m_colourF0;                   // +0x0F0 the fine grid of the backgrounds, 0.2 opaque
     CVec4 m_black;                      // +0x100 lists
     CVec4 m_white;                      // +0x110
     CVec4 m_panelA;                     // +0x120
     CVec4 m_panelB;                     // +0x130
-    CVec4 m_colour140;                  // +0x140
+    CVec4 m_colour140;                  // +0x140 dark blue; no reader known
     CVec4 m_panelWide;                  // +0x150
-    CVec4 m_colour160[2];               // +0x160
-    CVec4 m_caption;                    // +0x180
-    CVec4 m_caption2;                   // +0x190
+    CVec4 m_colour160[2];               // +0x160 two shades of orange; no reader known
+    CVec4 m_caption;                    // +0x180 yellow: numbers and captions
+    CVec4 m_caption2;                   // +0x190 red
     CFeSpritePool     m_spritePool;           // +0x1A0 the sprite view
     int            m_numPools;          // +0x1D0 of the sprite view (CSpriteView::numPools)
     int            m_nextLayer;         // +0x1D4 next free layer number (bumped by 5)

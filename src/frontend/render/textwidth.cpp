@@ -73,14 +73,15 @@ CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
 };
 
 // The file's own constants, in the game's order.
-// The same seven numbers as in textsprites.cpp, which says what they do; several names do not fit. Only the kerning is used here.
-const float krItalicLean    = 0.3f;                                  // not the glow: how far italic letters lean
-const float krTextOutlineOffset = 1.2f;                                  // of the outline
-const float krTextShadowOffset   = 2.5f;                                  // of the shadow
-const float krTextShadowAlpha  = 0.75f;
-const float krNarrowKerning    = -0.2f;                                 // of FETEXT_NARROW, not of italic text: part of a space's advance
-const float krTextGlowStrength     = 0.2f;                                  // the glow's strength
-const float krTextGlowScale    = 0.06f;
+// The numbers with which textsprites.cpp draws a text (FETEXT_); it has them as plain numbers. Here only the kerning is used, as a plain
+// number too.
+const float krItalicLean        = 0.3f;                                 // how far italic letters lean, as a share of their height
+const float krTextOutlineOffset = 1.2f;                                 // how far the outline stands off, in pixels
+const float krTextShadowOffset  = 2.5f;                                 // the same for the shadow
+const float krTextShadowAlpha   = 0.75f;
+const float krNarrowKerning     = -0.2f;                                // FETEXT_NARROW: added after each letter, as a share of a space's advance
+const float krTextGlowStrength  = 0.2f;
+const float krTextGlowScale     = 0.06f;                                // how far the glow's copies stand off, as a share of the text's height
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants332(float r) { return r * krItalicLean + r * krTextOutlineOffset + r * krTextShadowOffset + r * krTextShadowAlpha + r * krNarrowKerning + r * krTextGlowStrength + r * krTextGlowScale; }

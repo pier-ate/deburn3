@@ -259,6 +259,7 @@ static __forceinline void FillEntries(CB3CarouselComponent *w)
 // FUNCTION: 0x000bd180 ?Prepare@CB3CarouselComponent@@QAE_NHHH_N@Z
 // Opens the list at `entry`: the panel and the bar behind the selected row (when `panel`), the arrows, the node the rows
 // hang on, and in the car list the names of the class and of the car. `kind` = what is listed, see FillCarouselEntries.
+// `texture` is really the node that all the sprites hang on, here and in LayoutVisibleEntries.
 bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
 {
     m_pos = entry;

@@ -312,7 +312,7 @@ bool CB3CreditsComponent::IsDone()
 // Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
 void CB3CreditsComponent::NextSprite()
 {
-    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // must be read here
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // the sprite's parent (no texture); must be read here
     int slot = (int)m_counter % 32;
     m_counter++;
     if (!m_sprites[slot])

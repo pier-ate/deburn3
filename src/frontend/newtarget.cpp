@@ -1,5 +1,6 @@
-// Finding the next takedown target ("goal" here) that a finished event has met. The same for the other awards is in
-// carslots.cpp (NextNewTargetGroup and those after it).
+// Finding the next takedown target that a finished event has met. The same for the other awards is in carslots.cpp. There are
+// 20 targets in four groups of five (g_targetGroup); the award screens (flow/awards.cpp) ask whether a group has a new one, and
+// the list of targets (widgets/recordlist.cpp) steps through those of its group.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

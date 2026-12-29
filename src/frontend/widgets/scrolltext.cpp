@@ -91,8 +91,10 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 }
 
 // FUNCTION: 0x000d0150 ?Setup@CB3PageTextComponent@@QAE_NPBUCVec2f@@0PBGH@Z
-// Opens the box at `pos`, `size` large, with `text`. The text stands under a node that cuts it off at the edges; there is no
-// bar yet. `pivot` must be declared before `anchor`.
+// Opens the box at `pos`, `size` large, with `text`; `mode` = the flags of SetupTextBox (every caller: 0x65, left, and words
+// that are too long are broken). The text's layer is cut off at the edges of the node m_clip; there is no bar yet. Of the text only
+// the lines from s_window.firstLine on are drawn, up to and with s_window.lastLine, so scrolling must keep that number up to
+// date. `pivot` must be declared before `anchor`.
 bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
@@ -153,8 +155,8 @@ void CB3PageTextComponent::Release()
 }
 
 // FUNCTION: 0x000d0440
-// Moves the bar down by a line, or the text up once the bar is at the bottom. Returns false at the end of the text. The goto
-// must stay.
+// Moves the bar down by a line, or the text up once the bar is at the bottom. Returns false at the end of the text. The first
+// part is for a text that is shorter than the box. PlaceCursor must have made the bar. The goto must stay.
 bool CB3PageTextComponent::ScrollDown()
 {
     CFeSpriteDef *text = m_text;

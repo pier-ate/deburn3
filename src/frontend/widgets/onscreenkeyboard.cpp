@@ -321,7 +321,7 @@ void CB3OnScreenKeyboardComponent::PressAccents()
         HighlightKey(false, kFeKeyAccents);
 }
 
-// Highlights the key at (type, index), or not: HighlightKey with the id put together from its two words.
+// Highlights the key at row `type`, column `index`, or not: HighlightKey with the pair put together from its two numbers.
 static __forceinline void ShowAt(CB3OnScreenKeyboardComponent *k, bool on, int type, int index)
 {
     CFeIdPair key;
@@ -331,8 +331,8 @@ static __forceinline void ShowAt(CB3OnScreenKeyboardComponent *k, bool on, int t
 }
 
 // FUNCTION: 0x000ce080 ?SelectNextLeft@CB3OnScreenKeyboardComponent@@QAEXXZ
-// Moves the cursor one key back along its row (m_selectedKey: type = row, index = key). In rows 3 and 4 a wide key covers
-// several indices and is left in one step; row 2 has no key 0xB. All arms must share the call at the end.
+// Moves the cursor one key back along its row, from the first to the last. In rows 3 and 4 a wide key covers
+// several columns and is left in one step; row 2 has no key in column 0xB. All arms must share the call at the end.
 void CB3OnScreenKeyboardComponent::SelectNextLeft()
 {
     HighlightKey(false, m_selectedKey);
@@ -852,7 +852,7 @@ static __forceinline int Toggled(bool on)
 }
 
 // FUNCTION: 0x000cf2e0 ?PressKey@CB3OnScreenKeyboardComponent@@QAEXUCFeIdPair@@@Z
-// The key `key` (type = row, index = column) was pressed. Shift, caps lock, symbols and accents switch their state, the
+// The key `key` was pressed. Shift, caps lock, symbols and accents switch their state, the
 // two arrows move the cursor, any other key types its character (AddCharToString). The characters on the keys are set again
 // when a state changed, and the key is highlighted. `key` must be one pair passed by value.
 void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair key)
@@ -974,7 +974,7 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, unsigned short *buf, CFeIconXform *x
 }
 
 // FUNCTION: 0x000cf0d0 ?HighlightKey@CB3OnScreenKeyboardComponent@@QAEX_NUCFeIdPair@@@Z
-// Highlights (highlight) or un-highlights the key at key.type / key.index (row, column): the key's background takes the
+// Highlights (highlight) or un-highlights the key `key`: its background takes the
 // selected colour and its text the selected text colour. The wide keys map to their first cell; the
 // arrows (4,12)/(4,14) have their own cells; Shift/Caps Lock keep a faint highlight while latched
 // (m_shift/m_capsLock); keys that may not be typed (m_keyEnabled is false) keep a quarter alpha.
@@ -1093,7 +1093,7 @@ void CB3OnScreenKeyboardComponent::SetupTable()
     k.m_rows[4].gap = 4.0f; k.m_rows[4].size = 29.0f; k.m_rows[4].flexible = false;
     k.m_columns[0].gap = 0.0f; k.m_columns[0].size = 29.0f; k.m_columns[0].flexible = false;
     k.m_columns[1].gap = 2.0f; k.m_columns[1].size = 76.0f; k.m_columns[1].flexible = false;
-    CFeIdPair key;                              // type = row, index = column
+    CFeIdPair key;
     for (key.column = 2; key.column < 15; key.column++) {
         if (key.column == 1 || key.column == 12)
             k.m_columns[key.column].gap = 9.0f;

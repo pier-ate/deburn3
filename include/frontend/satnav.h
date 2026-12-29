@@ -55,8 +55,8 @@ public:
     void UpdateFrame(int arg);
     void Release();
 
-    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): forwards twin of PrevEntry
-    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): seeks back to the nearest unlocked entry
+    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): the same forwards
+    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): back to the nearest location with something unlocked
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
     enum EOpenKind { OPEN_MAP = 0, OPEN_EVENT_LIST = 1 };       // Prepare's kind
     enum EStart                         // Prepare's start
@@ -75,9 +75,9 @@ public:
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
     void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3): positions the selection bar, blend t
-    void  OpenIntro();                 // 0xDDCF0 (this EAX): allocates the five backdrop sprites
+    void  OpenIntro();                 // 0xDDCF0 (this EAX): makes the intro's four pictures and the quad that ends the 3D view
     void  UpdateIntro(float t);         // 0xDE220 (this ESI, t XMM0)
-    void  MoveCursorLines(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the two edge sprites to the blended layout point
+    void  MoveCursorLines(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the cursor's two lines towards the selected location
     void  UpdateTrackIconsAnim(float t);          // 0xDA910 (this ESI, t on the stack, ret 4)
     void  Update(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4): per-state update
     void  UpdateZoom(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8)
@@ -92,14 +92,14 @@ public:
     void  PrepareTrackIcons();                 // 0xDA0B0 (this on the stack, ret 4)
     void  FreeSlots();                 // 0xE09F0 (this on the stack, ret 4)
     void  BuildSlots();                 // 0xDF960 (this EAX)
-    void  UpdateEventSlots(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): reveal timer update, slides the two slots to the event's track point
-    void  EndIntro();                 // 0xDF6E0 (this ECX): frees the sprite blocks, parks the picker at the layout point
+    void  UpdateEventSlots(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): slides out the two panels at the event's track
+    void  EndIntro();                 // 0xDF6E0 (this ECX): frees the intro's sprites, puts the cursor on the current location
     void  BuildEventSlots();                 // 0xE0740 (this EBX)
     void  OpenEventList();                 // 0xDC3E0 (this EDI)
-    void  OpenLocation();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
+    void  OpenLocation();                 // 0xE0CA0 (this EAX): starts the zoom into the current location and opens its list
     void  UpdateTrackIcons();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
     void  UpdateTrackOutline(float alpha);      // 0xE1CA0 (this and alpha on the stack, ret 8): tints the location's outline and picks its path
-    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
+    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): slides the rows of the list in, then PlaceBar
 
     // A row of the list of a location's events or junctions.
     struct Entry
@@ -208,7 +208,7 @@ public:
     int    m_numUnlocked[28];           // +0x71C per location
     int    m_numEntries[28];            // +0x78C
     int    m_numGold[28];               // +0x7FC
-    int    m_numWithCar[28];            // +0x86C with a car still to win
+    int    m_numWithCar[28];            // +0x86C with a car still to win (a crash junction counts also after gold)
     int    m_numJunctions;              // +0x8DC
     int    m_numLocations;              // +0x8E0
     signed char m_viewState;            // +0x8E4 VIEW_INTRO ..
@@ -227,7 +227,7 @@ public:
     int    m_listedJunctions[12];           // +0x9C0 the junctions listed, also those out of sight
 };
 // Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
-// the picker's highlight; its +0x20.. fields drive the blink.
+// an icon on the map; its +0x20.. fields drive the blink.
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pair EAX, alpha XMM0)
 
 enum { FLASH_NO_OUTLINE = 0x8F, FLASH_NO_NUMBER = 0xFF };   // CFeFlashParams::m_outlineIcon, m_number

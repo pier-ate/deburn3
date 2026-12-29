@@ -53,7 +53,10 @@
 
 // The file's own constants, in the game's order. The names of the calculated ones must stay: they set the order in memory.
 // krResultNameX is the x of a name in the match standings, krTeamIconX and krResultIconX the x of the icons there (first and second of a
-// team), krSeriesIconX in the series; krFlashShadowShift is how far a shadow moves, krValuePulseTime the time of krValuePulseCount pulses.
+// team), krSeriesIconX in the series; krFlashShadowShift is how far a shadow moves, krValuePulseTime the time of one of the krValuePulseCount
+// pulses, krLargeFactorValue of all. Some calculated ones have names that do not fit: krPulseRowOutAnchorX is the x at which the rows wait
+// right of the screen, krLeftRowsLeftX the same on the left; krIconInvIntroTime and krIconInversePulseRampDuration are 1 / krCountTime and
+// 1 / krRowSwapTime; kUpperUV is the picture of a new headline, kPulseSmallIconTextureInPixels that of a new signature takedown (as uv, not pixels).
 #include "core/vec4init.h"
 const float krRowInset         = 40.0f;
 const float krWideRowWidth     = 480.0f;
@@ -191,7 +194,7 @@ static __forceinline void PostEventTakedownRowCue(int step) { g_sfx.PlayTakedown
 #include "core/vec2init.h"
 #include "core/vec4init.h"
 
-#include "game/twoplayerwins.h"         // the two numbers shown by the crash-breaker screen (0x004D4960)
+#include "game/twoplayerwins.h"         // the two numbers of the row "TOTAL WINS" (0x004D4960)
 
 #include "profile/records.h"
 
@@ -1097,7 +1100,7 @@ bool CB3PostEventComponent::PrepareRaceStats()
     Clear();
     m_page = PAGE_RACE_STATS;
     AddRecordRows();
-    LayoutRows(0, m_numItems, krRaceStatsCentreY, krRaceStatsRowsPitch, krPulseRowOutAnchorX);  // centred on height 294 (no x), 60 apart
+    LayoutRows(0, m_numItems, krRaceStatsCentreY, krRaceStatsRowsPitch, krPulseRowOutAnchorX);  // centred on height 294, 60 apart, right of the screen: SlideRowsIn brings them in
     return true;
 }
 void FeRowRefreshItem(int index, CB3PostEventComponent *widget);
@@ -2150,7 +2153,7 @@ inline int FindNextCarInl(int before, int now, int unlockKind)
     return FindNextCar(before, now, unlockKind);
 }
 
-// One goal row of the summary: value, start, the value text (E7A70 formats it into m_valueTexts[idx]), type 10, the
+// One goal row of the summary: value, start, the value text (E7A70 formats it into m_valueTexts[idx]), type ROW_GOAL, the
 // caption and the value label. FeSummaryRow above is the same with start 0 and a free type.
 static __forceinline void FeGoalRow(CB3PostEventComponent *w, int value, int start, int textId)
 {
@@ -2551,7 +2554,7 @@ inline __declspec(noinline) void CB3PostEventComponent::MoveItemLayers(int index
 }
 
 // FUNCTION: 0x000e83c0
-// Centres the sprites of an item vertically on y.
+// Centres the bar and the texts and icons of an item vertically on y. Its shadow stays where it is.
 void CB3PostEventComponent::CentreItemY(int index, float y)
 {
     CFeRowItem *item = &m_items[index];
@@ -2634,7 +2637,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
         m_items[m_playerRow].HighlightItem((kPulseTop - wave) * kPulseHalf, 3);
         return;
     }
-    // `horizon` is the time at which the next step begins. In a series the player's row pulses once first.
+    // `horizon` is the time at which the next step begins. In a series the player's row pulses twice first (2 seconds).
     float horizon = kStartTime;
     m_clock = m_clock + dt;
     if (m_page == PAGE_SERIES_STANDINGS) {

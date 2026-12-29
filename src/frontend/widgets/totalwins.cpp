@@ -43,7 +43,7 @@ const float krNumberHeight  = 1.2f;
 const float krNameHeight    = 0.7f;
 const float krNumberColumns[2] = { 0.55f, 0.83f }; // shares of the bar's width
 
-const CVec2 kOutlineOffset(1.2f, 1.2f);                                   // 0x00407880 no stretch: how far the outline stands out, in pixels
+const CVec2 kOutlineOffset(1.2f, 1.2f);                                   // 0x00407880 how far the outline of the names and numbers stands out, in pixels
 // The brackets must stay: the game multiplies twice.
 extern const CVec2 kBarPos(0.5f * (krMenuTotalWidth * 0.25f), krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
 extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x00407888 480
@@ -51,7 +51,8 @@ extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x004
 // The address of a vector built in the argument list of a call.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
-// Makes `spr` a bar with a textured part at each end (DrawSplitBar).
+// Makes `spr` a bar with a textured part at each end (DrawSplitBar). In the texture the ends are 38 and 19 pixels wide, and the bar
+// is (g_hudGridBottom - g_hudGridTop) * 32 pixels high; u and v are the shares of the bar's width that keep the ends' shape.
 static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
                                       const CVec4 &colour)
 {

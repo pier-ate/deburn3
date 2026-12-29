@@ -623,7 +623,7 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         m_items[1].text = g_textBank->strings[TEXT_SAVE_PROFILE];
         m_items[1].disabled = false;
         m_items[1].isNew = false;
-        if (((const char *)&g_options)[0x3F])       // must stay a store per arm
+        if (((const char *)&g_options)[0x3F])       // g_options.autosave; must stay a store per arm
             m_items[2].text = g_textBank->strings[TEXT_AUTOSAVE_ON];
         else
             m_items[2].text = g_textBank->strings[TEXT_AUTOSAVE_OFF];
