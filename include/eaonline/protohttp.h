@@ -11,7 +11,8 @@ typedef struct ProtoHttpT
 {
     struct SslT *pSsl;          // +0x000 ProtoSsl connection (SslNew 0x224160 / SslDestroy 0x224190)
     char aHost[0x100];          // +0x004 host of the open connection (ProtoHttpRequest)
-    int iSecure;                // +0x104 1 = https
+    int iSecure;                // +0x104 meant for 1 = https, but nothing sets it: always 0, so ProtoHttpRequest never uses an
+                                //        open https connection again
     int iState;                 // +0x108 0 = no request, 1 to 5 = under way (ProtoHttpUpdate), 6 = complete, 7 = failed
     int iMode;                  // +0x10C what is wanted ('mode'): 1 = only the header, 2 = header and body, 4 = the body, what
                                 //        the buffer has no room for thrown away, else the body

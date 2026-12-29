@@ -611,8 +611,8 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
 }
 
 // FUNCTION: 0x0021A6E0 _RankQueryStatus
-// 'cate': 1 = the view is here, else iStatus. 'list': 1 = the answer for the selected board has come, 0 = not yet, -6 = no
-// board is selected. The test with the number of rows holds before they have all come, too
+// 'cate': 1 = the view is here, else iStatus. 'list': 1 = all rows of the selected board's answer have come, 0 = not yet, -6 =
+// no board is selected. It is the test of iState that waits for the rows; the one with their number is true before that, too
 int RankQueryStatus(RankQueryT *pQuery, int iTag)
 {
     RankSlotT *pSlot;

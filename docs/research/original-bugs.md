@@ -318,7 +318,7 @@ replaces the console's network functions below it. What decides whether a mistak
 | 0x219B40 | RankQueryViewDone | Trusts the numbers of groups and entries from the server, and fills an array of 8 without counting | Tests | Nothing with an honest server | read in the code |
 | 0x21A5D0 | RankQueryOpen | Compares with the name of the open product, which nobody ever stores, so the same product is always asked for again | The name stored | Nothing; perhaps a short wait | read in the code |
 | 0x21A770 | RankQuerySelectBoard | Uses the lists without a test that the reply has come | An error before that | Nothing: the game waits for it | read in the code |
-| 0x21A8B0 | RankQueryRequest | Marks the rows as held before the request is sent, so after a failed request they count as there | Marked after sending | Perhaps empty rows in the online rankings | read in the code |
+| 0x21A8B0 | RankQueryRequest | Marks the rows as held before the request is sent, so after a failed request they count as there | Marked after sending | Nothing: every caller clears the rows first | read in the code |
 | 0x21A2B0 | RankQueryStepIndex | The command -95 returns the count, one past the last entry | The last entry | Nothing: the game does not use it | probably |
 | 0x214910 | SocketLookupPoll | A lookup that failed counts as "not ready yet", for ever; the handle of the first step is not closed | "Failed" | A wait that only the caller's own time limit ends | read in the code |
 | 0x212C60 | BuddyApiChatDispatch | Copies the text of a chat message up to the length limit without an end mark | An end mark | Nothing with short messages | read in the code |
@@ -342,9 +342,9 @@ replaces the console's network functions below it. What decides whether a mistak
 | 0x217010 | LobbyApiCancel | Does not cancel requests whose number has the bit 0x1000 | All requests | Nothing: it needs over 4096 requests in one connection | read in the code |
 | 0x221320 | ProtoAriesBufReserve | A size that came in damaged and is negative makes it read in front of the buffer | A test | Nothing with an honest server | read in the code |
 | 0x220DF0 | the state of a buddy socket | Answers 0 for a connection that has failed | The error | Whoever asks waits for its time limit, 30 s | read in the code |
-| 0x224240, 0x224551 | the start of an SSL connection, SslUpdate | If the name look-up cannot be started, a null pointer is called | A test | A crash of the game is possible; rare | read in the code |
-| 0x21E3A0 | the Xbox friends list | "Appear offline" chosen during a race does not start the list again, nor does going online later | A new start | No invitations until the next sign-in | read in the code |
-| 0x2258E0 | the mute list | If the list cannot be had, the count may stay at -1, and up to 31 KB behind the array are read and sent | 0 | Not known; only if the XDK does not set the count | read in the code |
+| 0x224240, 0x224551 | the start of an SSL connection, SslUpdate | If the name look-up cannot be started, a null pointer is called | A test | Practically nothing: the look-up can always be started (`batches/rwc.md`) | read in the code |
+| 0x225980 | the mute list | Its request is not closed on a stop, and the next start overwrites the handle | Closed | Nothing: a little memory is lost, when a race starts before the list has come | read in the code |
+| 0x21E3A0 | the Xbox friends list | "Appear offline" chosen during a race does not start the list again, nor does going online later | A new start | No invitations until the next online race is over | read in the code |
 | 0x21B830, 0x21B860 | LobbyTrackerSetCells | Asks for memory for one column of cells, but places the columns only 32 bytes from each other, so they overlap | Rows times columns | Nothing: the game does not show such a table | read in the code |
 | 0x222AE0 | EaSortCtx | The table of the sorted runs is one or two entries too short from 511 elements on | A larger table | Nothing: the lists are shorter | read in the code |
 | 0x222E60, 0x213DF0 | CryptStrCmpI, TagFieldGetFlags | Use a character with its sign as an index, so characters from 0x80 on read in front of the table. TagFieldGetFlags is reached in the PC version | Without the sign | Nothing: these texts are plain ASCII | read in the code |

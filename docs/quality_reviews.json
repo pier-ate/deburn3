@@ -267,6 +267,10 @@
     "sha256": "bb109a05f1776e056f10f0745585155517452c863c3ae0b0646b4a06c38f59e2",
     "evidence": "The example compared with its definition (g_unitXData, 0x408F10, fe3d.cpp and fe3d.h), and the two forms' uses listed (SVec4Init in 17 files, CVec4F in 72). Nothing to correct. Second reader (rvx): the uses counted again: SVec4Init in 17 files, CVec4F in 72 (71 was one too few). Holds."
   },
+  "include/eaonline/buddyxbox.h": {
+    "sha256": "162ad6aa1218e6ebf265e6857e0387ed7d152fa20f9a8046c4904dadb5d4cf84",
+    "evidence": "Members compared with their writers in buddyxbox.cpp, the state bits, list sizes and answers with the XDK's xonline.h, the change list with its reader BuddyClientXboxFriends; that nothing starts the task at +0x55F8 was searched for. Second reader (rwc): compared the friend record, the state bits and the answers with xonline.h, iCur and iState with Update and BuddyClientXboxFriends; nothing to correct."
+  },
   "include/eaonline/cryptarc4.h": {
     "sha256": "e8289aa8172a0a1982a456547c130bbef54f5505fa2dbb8cf0654ee098cb45c3",
     "evidence": "Every claim on iIter and the shared state compared with cryptarc4.cpp and with the call in LobbyApiRequest. Second reader (rwb): the claims read against cryptarc4.cpp once more; nothing to correct."
@@ -274,6 +278,10 @@
   "include/eaonline/cryptmd5.h": {
     "sha256": "dcd7c239d07a4032f9ae7cc14849efce9adcbded1b75367413ab816b9b9efa90",
     "evidence": "Compared with cryptmd5.cpp and its callers in packetsecurity.cpp, which take the first 8 bytes of the digest. Second reader (rwb): compared with cryptmd5.cpp and with the callers in protossl.cpp too, which pass -1 as the length of a text."
+  },
+  "include/eaonline/cryptrsa.h": {
+    "sha256": "594ae0d37bfb133c5c9efebd1e0692a088e06b61fd49fcdbb36d7feb0df8b716",
+    "evidence": "Every member and line compared with cryptrsa.cpp and with the callers in protossl.cpp and packetsecurity.cpp. Corrected: the cipher is RC4 itself, only that its key can be worked in more than once. Second reader (rwc): compared the members with their uses in cryptrsa.cpp and the callers of the cipher in protossl.cpp and packetsecurity.cpp; nothing to correct."
   },
   "include/eaonline/dirtynetxbox.h": {
     "sha256": "6869485ddc4a079a7b56a64b619a3a87503d923b361f1f0fefe93ea8c9a4456e",
@@ -307,9 +315,21 @@
     "sha256": "52369d3fe1bc9ef2e29d18cb7b751ebc017def81c545e188404253a24c2dbf21",
     "evidence": "The wire format and every member compared with protoaries.cpp and with what LobbyApiUpdate reads (type = 0 or an error code; LobbyApiCreate passes 0x8000). Second reader (rwb): members and states compared with all places in protoaries.cpp that write them; no place sets state 1, as the header says."
   },
+  "include/eaonline/protohttp.h": {
+    "sha256": "75cb46ac98c4664d020e57403265089de7a3a32663c8c00f35fa7845318c4191",
+    "evidence": "States, modes and members compared with protohttp.cpp. Corrected what the game uses it for: all three callers (terms.cpp, accountdetails.cpp, newsandterms.cpp) load a text in mode 3. Second reader (rwc): looked for the writers of each member; corrected iSecure, which nothing ever sets, checked in the machine code of ProtoHttpRequest up to 0x219911."
+  },
   "include/eaonline/protoping.h": {
     "sha256": "228f368b3da539b4a61e3879fd120e9e665d09c6a51c7ea1ce966a39beb81d78",
     "evidence": "States and offsets compared with protoping.cpp and with XNQOS in the XDK's winsockx.h. Second reader (rwb): the XNQOSINFO flags looked up in winsockx.h and the states in protoping.cpp; they agree."
+  },
+  "include/eaonline/protossl.h": {
+    "sha256": "60c6dc53f1fb145380aa4b28a3d80b998cfcf0d709191ad817a26f4cf706aa56",
+    "evidence": "Every member compared with all places in protossl.cpp that write or read it, the lookup object with BuddyLookupT in buddyclient.h. Corrected when the record's length becomes that of the payload. Second reader (rwc): followed iRdPos and iRdEnd through SslUpdate, SslRecParse and SslRecv, and added that iRdEnd first counts the four bytes of the header."
+  },
+  "include/eaonline/rankquery.h": {
+    "sha256": "eed8dd1a9296212c1814bed40b3de58d5755c46b6b228e07d4fcfb75c704d09c",
+    "evidence": "Every member and result code compared with rankquery.cpp and with the '+snp' rows that LobbyApiUpdate puts into the lists 6 to 9; nothing to correct. Second reader (rwc): looked for the writers of the slot's and the query's members and of each result code in rankquery.cpp; nothing to correct."
   },
   "include/eaonline/tagfield.h": {
     "sha256": "bbc60ac948265c59a5d07a936f1a2c31767be66bb38b41a22a834cac96793372",
@@ -1075,6 +1095,10 @@
     "sha256": "655feb2d2dfb6f4f85eb8016b1576d7e7c1980b64734945fafe3c0864f043330",
     "evidence": "Only HEADER_INLINE lines; each compared with the declaration in maths.h, vec4.h, matrix.h or colour.h and its address there. Second reader (rvm): all 19 lines compared with the addresses and signatures in the headers again; nothing to correct."
   },
+  "src/eaonline/buddyxbox.cpp": {
+    "sha256": "d9bfc2de5b6941597565bb41fe8f1085d416b3c8f4890fe3e52066583117d31e",
+    "evidence": "The friends list followed from Start through Update, Poll and Diff to BuddyClientXboxFriends, the invites from BuddyClientGameInvite and RespondGame; answers and error numbers compared with xonline.h. Corrected against the machine code at 0x2258E0: the text of the mute list may be cut, and the callback is called after a failed request too. Second reader (rwc): read XOnlineMutelistGet (0x324F63) and its task (0x322203) in the machine code: the count is 0 from the start, so after a failure the text is empty and BuddyClientSendMuteList sends nothing; said so in the comment. Also corrected that BuddyXboxReset leaves the request for the mute list running."
+  },
   "src/eaonline/cryptarc4.cpp": {
     "sha256": "735856de34d11cfec7b9161c0a30ef181fd5e9212a57cea4afb80906d2e5a030",
     "evidence": "CryptArc4Text followed from the PASS field of LobbyApiRequest, the sort from LobbyListUpdate. Added how the end of the text is marked. Second reader (rwb): cipher and sort read whole, the limit of the sort's table checked by its sizes; nothing to correct."
@@ -1082,6 +1106,10 @@
   "src/eaonline/cryptmd5.cpp": {
     "sha256": "20b42c3ea02db9c02726d925c86d1a9807e57e0e8010f5ff3883ce226c33e940",
     "evidence": "The three steps and the two forms of the result read and compared with the callers. The short names a, b, c, d are those of the MD5 standard. Second reader (rwb): read whole; what it says about lengths and results agrees with the callers in packetsecurity.cpp and protossl.cpp."
+  },
+  "src/eaonline/cryptrsa.cpp": {
+    "sha256": "2f045cb0e570f9db01e40aad1cc9cfc08b07993fe374ae7b5e27430d470c6381",
+    "evidence": "RC4, SHA-1 and the padding compared step by step with their standards, the RSA operation followed from SslCertVerify and SslUpdate. Added what iIter does and that an odd modulus length (the RSA Data Security key has 125 bytes) loses the first byte of the result, which SslCaDecrypt allows for. Second reader (rwc): worked through the digit counts of BnFromBytes and EaRsaModExp for 128 and 125 bytes, the bit index of BnModMul and the passes that the callers ask for (3, 1, -1); nothing to correct."
   },
   "src/eaonline/cryptstrcmp.cpp": {
     "sha256": "bde0a623846cd08031e16bcec108a7f6a72c6a05085b1fa367dabc56a2bdd85b",
@@ -1119,9 +1147,21 @@
     "sha256": "a06cfc9fd48d06ca15b921814895d6e0b33ab27e2199c687a5d5217092b74646",
     "evidence": "Connecting, sending and receiving followed into the packet security and up to LobbyApiUpdate. Added what BufReserve, Peek and Recv return and that BufReserve reads enciphered sizes. The flagged numbers are the states, listed above ProtoAriesUpdate and in the header, and null tests. Second reader (rwb): the enciphered sizes in BufReserve confirmed in the machine code at 0x221320, the connecting followed on into protossl.cpp and the sockets."
   },
+  "src/eaonline/protohttp.cpp": {
+    "sha256": "42e9b3074c9ea8d88cbf8a397699dd6c4273684468a36745a9e585835277d7a6",
+    "evidence": "The load of the terms followed from StartTosDownload and CLobbyClient::ReceiveWebText through Request, Update, Status and Recv into protossl.cpp; Create also in the machine code. Corrected when Recv returns fewer bytes than asked for. The flagged numbers are the states and modes that the header lists. Second reader (rwc): compared the comments on Request, Status and Recv with the code and with the three downloads of the game; nothing to correct."
+  },
   "src/eaonline/protoping.cpp": {
     "sha256": "bf32ee537839fe3489ffae564203a629e57b52c2c78e234c92487f4636d6540c",
     "evidence": "A ping followed from the cache's request to the answer, the flags compared with the XDK's XNET_XNQOSINFO values. The flagged numbers are the states that the header lists. Second reader (rwb): read whole together with the ping cache in hashtable.cpp, which calls it; nothing to correct."
+  },
+  "src/eaonline/protossl.cpp": {
+    "sha256": "7f689787cab3c93ebe306ea53d3282c56b92585f252c84258f811fd02b61be9d",
+    "evidence": "A connection followed from ProtoAriesUpdate and ProtoHttpRequest through SslConnect, the handshake, Send and Recv down to the sockets in buddyclient.cpp, the handshake compared with the SSL 2 protocol. Corrected against the machine code at 0x220DF0: a refused connection is never reported as failed; also what the random pool holds and what EaRandomBytes does. The flagged numbers are the states listed above SslUpdate, the signature kinds of the table g_aSslOid and null tests. Second reader (rwc): compared SslConnect and the first half of SslUpdate with the machine code, and the answers of SslControl for each state with BuddySockControl; nothing to correct."
+  },
+  "src/eaonline/rankquery.cpp": {
+    "sha256": "4703febfa229a2e6fb5f3853fb01062aed55706288d7d0a26c4505089df90f8a",
+    "evidence": "The leaderboard requests of the game's rankrequests.cpp and rankresults.cpp followed through SelectBoard, Request, the reply and the '+snp' rows of lobbyapi.cpp to GetField. Added what the first row -93 means without a name, which is how the game asks for the rows around the player. The flagged numbers are the request states of the header, four-character codes with their text and the steps of the list parser, named by their members. Second reader (rwc): worked through every command of StepIndex and the four requests in rankrequests.cpp; corrected the comment on RankQueryStatus, which sounded as if 'list' could answer 1 too early: the test of iState prevents that."
   },
   "src/eaonline/tagfield.cpp": {
     "sha256": "186215808879aa9ac2ceeae3842fa7b360052277f10ae1f0792ab69ce2c35784",

@@ -102,8 +102,9 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
 }
 
 // FUNCTION: 0x002258E0 _BuddyXboxPollMuteList
-// once the request for the mute list has ended (well or not, that isn't tested): formats its xuids as "%I64x," and hands the text
-// to pNotify; what does not fit into the text is left out.
+// once the request for the mute list has ended: formats its xuids as "%I64x," and hands the text to pNotify; what does not fit
+// into the text is left out. Whether it went well isn't tested: after a failure the text is empty, because XOnlineMutelistGet
+// sets the count to 0 at its start.
 // `iLen = i = 0` must stand in front of the close call
 void BuddyXboxPollMuteList(BuddyXboxT *pX)
 {
@@ -194,7 +195,7 @@ int BuddyXboxStartTail(BuddyXboxT *pX)
     return BuddyXboxStart(pX);
 }
 
-// stops the tasks and forgets both lists
+// stops the friends' tasks (a request for the mute list goes on) and forgets both lists
 // FUNCTION: 0x00225AC0 _BuddyXboxReset
 int BuddyXboxReset(BuddyXboxT *pX)
 {
