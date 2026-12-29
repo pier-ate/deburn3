@@ -210,7 +210,7 @@ public:
     };
 
     int   m_mode;                       // +0x18
-    float m_timer;                      // +0x1C seconds in the current step
+    float m_timer;                      // +0x1C seconds since the state was entered, over both pages and the replay
     unsigned char m_sent[8];            // +0x20 per-player "sent" flags
     bool  m_28;                         // +0x28 no reader found
 };

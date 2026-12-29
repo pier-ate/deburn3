@@ -22,7 +22,7 @@ enum
 // 0x463C48: the training film to play (CB3PlayVideoPage::Show), filled in by the flow states.
 struct CFlowFilm
 {
-    int   film;                        // +0x0 EFeMovie: each training film exists once per language
+    int   film;                        // +0x0 EFeMovie: each training film exists in eight languages; any other language gets the English one
     int   heading;                       // +0x4 its title, a text number
     float length;                        // +0x8 the film's length in seconds
 };
@@ -33,8 +33,8 @@ extern int g_language;                  // 0x0045B9BC
 // Its values, in the order of g_onlineLocales (cg1/timer/timer.cpp).
 enum ELanguage
 {
-    LANGUAGE_ENGLISH_UK = 0,
-    LANGUAGE_ENGLISH    = 1,
+    LANGUAGE_ENGLISH_UK = 0,            // English outside North America, and any language that has no number here
+    LANGUAGE_ENGLISH    = 1,            // American English
     LANGUAGE_JAPANESE   = 2,
     LANGUAGE_GERMAN     = 3,
     LANGUAGE_FRENCH     = 4,

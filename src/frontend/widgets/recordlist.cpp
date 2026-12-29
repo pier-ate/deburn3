@@ -687,7 +687,7 @@ static __forceinline UTF16 *ListCell(CB3TabbedDisplayComponent *w, int k)
     return w->m_cellTexts[k];
 }
 
-// The grey strip under the column titles of the list page (shared by the four pages).
+// The strip under the column titles of a table of records (the trophies have none).
 static __forceinline void ListPanel(CB3TabbedDisplayComponent *w, CGt2dFrame *owner)
 {
     CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc((int)owner, w->m_layer + 1);
@@ -730,7 +730,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
     const UTF16 *titles[3];
     int frames[5];
     const UTF16 *texts[6];
-    // each case fills the cells of the table row by row; a record nobody holds shows dashes and the plain car icon
+    // each case fills the cells of the table row by row; a record nobody holds shows dashes and no car
     switch (m_mode) {
     case LIST_CRASH_RECORDS: {
         int idx = FindCrashEventIndex(*(CgsID *)m_id);
@@ -984,7 +984,8 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 // FUNCTION: 0x000eb5e0
 // Builds the rows of the 3-column list page `w` (the caller is BuildPage 0xEAC60): `count` header
 // texts, then `rows` rows of two text cells and a third cell that is either a text (texts != 0) or a
-// car icon (car ids in cars, frame numbers in frames, -999 = the plain icon).
+// picture of a car (`cars`: numbers in g_carIds; `frames`: the car's colour, -999 = nobody holds the record: the picture
+// is there but quite transparent).
 void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *cars, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles)

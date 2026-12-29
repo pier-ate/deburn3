@@ -411,6 +411,14 @@
     "sha256": "a79dbeb078b8d451d216391bb62325634ec9026fc04825263a7d88906e6bce8a",
     "evidence": "The members and states were compared with carousel.cpp, read whole beside it. Second reader (sc2): the same comparison, and carstatbars.cpp as a reader of the states and of both lists of entries."
   },
+  "include/frontend/carpictures.h": {
+    "sha256": "dc610aa8b58d4290965c0e347e75eab74b4b87fbe3d4c9c8735d10571c6ef2cd",
+    "evidence": "The place of the carousel in g_widgetMgr was calculated (0x5560F0), and the three fields in front of it were compared with carview.h: two had names that no longer exist (now m_visibleSlot, m_loadStep); corrected. Second reader (sd2): calculated 0x54FF30 + 0x61C0 and the three fields (+0xAE, +0xA4, +0x10) again and looked up the screens that use g_carousel; nothing to correct."
+  },
+  "include/frontend/chatdisplay.h": {
+    "sha256": "3bf8b80ab66cc335a36b9a28becab0daa03938ee20d0d3488e6366b93586f73a",
+    "evidence": "Compared with chatdisplay.cpp, read whole, and with its callers: the lobby opens it as 2 (host) or 3, the room as 1, nobody as 0. The place of the lobby's box was missing and is added; the rows hold 17 and 64 characters, enough for a typed line of 63. Second reader (sd2): compared the places with the constants and the styles with lobbypage.cpp and lobbyroom.cpp; nothing to correct."
+  },
   "include/frontend/controllerremoved.h": {
     "sha256": "4a1dbead8e6a113d4cd1352ee5842c063fc7f89ef235e2ffb95d483233e5c6d6",
     "evidence": "Read with widgets/controllerremoved.cpp and its users in fefade.cpp and loadingscreen.cpp. m_disabled had no comment: it is cleared by Init and set by no code, now said. Second reader (rvy): searched the sources and the game's file for the address of m_disabled (0x555FA0): no direct reference, so no code sets it as far as can be seen; the layers and sizes agree with CreateEntry and MakeBackdrop."
@@ -463,6 +471,10 @@
     "sha256": "d46ff7fc4d634b51a83cccbe5372cf3b854cfb46430d9a35ade8633115e3af95",
     "evidence": "The FETEXT_ flags and the fields of a text were compared with SetText and both draw functions in textsprites.cpp and with textwidth.cpp. Second reader (sc2): compared with the flags that heading.cpp, trackselector.cpp and rewardtext.cpp pass; the meanings hold."
   },
+  "include/frontend/fetextfit.h": {
+    "sha256": "cb8a33816a6cded116ee5b67eb99e4613fa3b38d63a6f812e1ec722fdff7d14c",
+    "evidence": "Compared with both functions in recordlist.cpp: slot 2 * row + column + 15 of nine characters is m_fittedNames (+0x10E); the original text comes back when it fits its 111.2 pixels, else the cut copy. All callers are in that file. Second reader (sd2): calculated the offset (15 x 18 bytes = 0x10E) and both limits again and read all callers; nothing to correct."
+  },
   "include/frontend/fetextpos.h": {
     "sha256": "cf72f62db41e051aa5414f7b38dfcc9193efb9caeecb38756320f4cb66aff831",
     "evidence": "Both functions were read in the 2D library and in table.cpp, which calls them for its bars. Second reader (sc2): read whole beside table.cpp; it holds."
@@ -471,9 +483,17 @@
     "sha256": "4113459e4269e445b9f3474b076e12bf90886b9c568fbce8ffe3b3b9aa37430b",
     "evidence": "The numbers were compared with the list of texture names in carslots.cpp; what stands at 0 was added. Second reader (sc2): all named entries (1, 2, 3, 5, 10, 14 to 16, 18, 29) were compared with that list again and hold, and heading.cpp's four icons use the same numbers."
   },
+  "include/frontend/fetitle.h": {
+    "sha256": "152e26d0332fe725344686f435695913c910d9482d06bb6c65721df161d3b229",
+    "evidence": "Compared with heading.cpp, read whole: the fields that the set-up fills are the ones both draw callbacks read. The head promised layout globals that are not here; it now says what the two sprites are and which two screens use the band directly. Second reader (sd2): compared the fields with SetupMedal, FeMedalDraw and SetupFull, and the two screens (messagescreen.cpp, titlescreen.cpp); nothing to correct."
+  },
   "include/frontend/flowscreens.h": {
     "sha256": "9acce0721e228efa25cc36b354d5409453df2e447b80c71d4799dd22fb5181a3",
     "evidence": "Compared the declarations with screens/carselect.cpp, recordsselect.cpp, records.cpp and rewardsmenu.cpp. OpenDetail's `a, b` are kind and region; the `list of extras` is the REWARDS menu; g_tourPairs explained from flow/partycrash.cpp. Second reader (sc1): kind and region agree with the call in flow/records.cpp line 62, OpenCarShow's parameters with flow/carselect.cpp line 216."
+  },
+  "include/frontend/freeroot.h": {
+    "sha256": "d1b1a064324a0f2e285d373defedbed81cc1954a58e6450f9da1eca80269fa1f",
+    "evidence": "Compared step by step with FeFreeRootSprite and CGt2dFrame::FreeChildren in sprites.cpp: the same work with one level written out. The three functions named (0xC5670, 0xD9860, 0xBF860) are its three users. Second reader (sd2): made the same comparison and found the uses in eventsummary.cpp, satnav.cpp and carstatbars.cpp; nothing to correct."
   },
   "include/frontend/frontendrequest.h": {
     "sha256": "11c8a46d79401155fb0a4b23be74e2840254a30ff8089e5771e61285318c2e40",
@@ -562,6 +582,10 @@
   "include/frontend/scrollbar.h": {
     "sha256": "339d14519cc6a267af141705bdad44b9b50e2e404eecfe0d9ed09bf9ae0f24b8",
     "evidence": "The members were compared with scrollbar.cpp, read whole beside it. Second reader (sc2): read again beside scrollbar.cpp; m_pos and m_count are the values shown, not the list's."
+  },
+  "include/frontend/textboxparams.h": {
+    "sha256": "eaccf4a7aec04920e9849b7b9c120ac7c9c653e6e116c96280055033c7e6e642",
+    "evidence": "Followed the fields through SetupTextBox and the draw callbacks in sprites.cpp: the outlined box ignores firstLine and lastLine, and with a shadow a lastLine of -1 draws no line when firstLine is not -1 (0x1C2D90, in original-bugs.md). Second reader (sd2): read all three draw callbacks (0x1C2BC0, 0x1C2D90, 0x1C3020). 'firstLine -1 = all lines' was only true with the shadow, the plain box goes by lastLine; and the offset is the outline's too. Both corrected."
   },
   "include/frontend/textsprite.h": {
     "sha256": "8dbe20126b3bb38f52a9a6e5a1a4c2c5cad0f897b0d14b3dbfd8c2ba6217df0d",
@@ -2167,6 +2191,10 @@
     "sha256": "a8e4e5bed27e9601ee5f1c575c27d811070333dc79886bbbad0df2a37957b296",
     "evidence": "The answers were followed from SetPrompt over g_promptButtons to Poll, the pulse into DrawFeMenuText; the height of the last answer was corrected to about 32. Kind 1, flagged, was found in no call and is explained in widgetmgr.h; m_0B has no reader. Second reader (sc2): read whole; the numbers that Poll returns agree with the list at the class."
   },
+  "src/frontend/widgets/passcode.cpp": {
+    "sha256": "843e2ddb76bcbdc95317ef9262cb9a04311628781cda7491d67eba0ffe841efb",
+    "evidence": "Followed from online/signin.cpp: it opens the box when Xbox Live asks for the pass code (XLUSER_PASS_CODE) and writes one star per button. The two functions of the scrolling text agree with scrolltext.cpp (27 pixels a line). Second reader (sd2): checked the box's address in the game (0xB4372 reads m_numTyped) and added that the text has a shadow two pixels off. The flagged m_0B is a flag that nobody can explain yet."
+  },
   "src/frontend/widgets/pictures.cpp": {
     "sha256": "a712f4159e83e1964b02fa715be8926d4a30863f4eb6898163d3e572f221f026",
     "evidence": "Compared the eight parameters with the calls in choicescreen.cpp, driverdetails.cpp (four pictures), drivermenu.cpp and extrasmenu.cpp; the comments hold. m_0B is the field of all widgets without a known reader. Second reader (rvy): compared Setup with its calls in drivermenu.cpp, extrasmenu.cpp and driverdetails.cpp:543 and the step of each table with its type; nothing to correct. Names changed since (rn3): g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
@@ -2186,6 +2214,10 @@
   "src/frontend/widgets/scrollbar.cpp": {
     "sha256": "0e479f7ecc8c58ea7f36d0671fc913d376707a5c88fa84603a0729839e8cf69c",
     "evidence": "Read whole with scrollbar.h; the thumb's step and the dim arrow at each end were worked out. The flagged m_0B is a byte that nothing reads. Second reader (sc2): read whole; both arrows' rectangles agree with feiconuvs.h."
+  },
+  "src/frontend/widgets/scrollvselect.cpp": {
+    "sha256": "9dfc7b393f642732d03530f12fff1d597d87759a4023b3a0d655823d220988e6",
+    "evidence": "Read whole with its class. The slide of the rows, the flash (0.4 s), the gap of the bar (label plus 14.8) and the dim arrows at both ends were worked out from the constants; the three pages said to read its constants (0x73CE0, 0x90FC0, 0x95510) do. Second reader (sd2): 'seven rows are visible' is only the usual number, two online pages (friendslist.cpp, nameentry.cpp) set five; corrected, and the parts of the 14.8 are explained. The flagged cases 1 to 3 are distances in rows."
   },
   "src/frontend/widgets/table.cpp": {
     "sha256": "7ad58c1bd8bb577e2bd4c6f5ca859b5e9c183083571576ebb961ff0ab2c20ea6",

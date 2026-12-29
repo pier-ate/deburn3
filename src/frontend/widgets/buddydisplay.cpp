@@ -209,8 +209,8 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         const CVec2 *size = &g_buddyPanelSize;
         CVec2 *inv = &panel->invSize;       // +0x20 to +0x2C must go through one pointer
         *inv = CVec2(1.0f / size->x, 1.0f / size->y);
-        ((int *)inv)[2] = 0x1F;             // m_28: the panel's corner flags
-        ((int *)inv)[3] = 0;                // style
+        ((int *)inv)[2] = FEPANEL_SMALL_BOX;    // the `flags` and
+        ((int *)inv)[3] = 0;                // `wideFrame` of CFeSpriteSetup::SetupPanelEx, which is written out here
         panel->pos = anchor - pivot * *size;
         panel->size = *size;
         panel->colour = g_frontEndShared.m_white;
@@ -352,9 +352,9 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
 {
     if (!g_buddyClient.m_connected)
         return;
-    bool kicked = g_buddyClient.m_changed;
+    bool changed = g_buddyClient.m_changed;
     g_buddyClient.m_changed = false;
-    if (kicked)
+    if (changed)
         RefreshPage(false);
     bool newMsg = false;
     for (int i = m_scroll; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
@@ -392,7 +392,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
             unsigned f = BuddyRosterGetFlags(e);
-            if ((f & 0x400000) && !(f & 8))
+            if ((f & 0x400000) && !(f & 8))     // BUDDY_GAME_RECEIVED, not yet BUDDY_GAME_ACCEPTED (eaonline/buddyapi.h)
                 invitedUs = true;
         }
         int state;
@@ -401,7 +401,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
             unsigned f = BuddyRosterGetFlags(e);
-            if ((f & 0x20000) && !(f & 8))
+            if ((f & 0x20000) && !(f & 8))      // BUDDY_GAME_SENT, not yet accepted
                 invited = true;
         }
         int hasHeadset;

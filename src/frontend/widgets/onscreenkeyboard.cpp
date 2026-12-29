@@ -491,8 +491,7 @@ extern CVec4F g_keyNotSelectedColour;              // 0x004A33A0 (0,0,0,0: marks
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);  // 0x1C7C90
 
 // FUNCTION: 0x000cf820
-// Draw callback of a key with an arrow: draws the key, then the small triangle in its middle. `pointsLeft` means the
-// opposite: when it is set the point lies left of the middle.
+// Draw callback of a cursor key: draws the key, then the small triangle in its middle, 8 wide and 16 high.
 void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeIconXform *xf,
                      const CFeArrowCell *cell)
 {

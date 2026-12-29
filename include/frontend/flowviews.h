@@ -1,4 +1,5 @@
-// Functions shared by the menu-flow states after an event and of the two-player game, and a few globals they use.
+// A few functions and globals of the menu flow without a header of their own: the title screen, the pages after an event, the choice
+// of a game for several players, and a counter of the debug menu.
 #ifndef FRONTEND_FLOWVIEWS_H
 #define FRONTEND_FLOWVIEWS_H
 
@@ -7,7 +8,7 @@
 #include "frontend/posteventpage.h"
 #include "frontend/afterrace.h"           // ScreenRefresh
 
-#define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC MULTI_ (game/gamemodes.h): the event chosen for several players
+#define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC MULTI_ (game/gamemodes.h): the kind of game chosen for several players
 
 // 0x00467730 Two things that have nothing to do with each other: [0] is no pointer but the CFeListPos of the pages after an event
 // (which one is up, how many there are), [1] the text of the search for saves (screens/savesearch.cpp).

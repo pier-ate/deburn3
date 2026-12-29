@@ -499,7 +499,8 @@ void CB3CarViewComponent::UpdateTurntable(int dt)
 extern float g_unlockCameraAngles[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
 
 // FUNCTION: 0x000c0960
-// The camera of the unlock screens. m_shot is the shot, m_shotTime its clock; every shot but the last ends in a flash.
+// The camera of the unlock screens. m_shot is the shot, m_shotTime its clock; every shot but the last ends in a flash,
+// started 0.06665 s before the cut: that is when a flash of 0.5 s is at its brightest (krFlashPeak).
 // Distances and heights follow the size of the car (`box`: its bounding box, largest corner first). `dt` holds a float.
 // The locals of each case must stay in their own block, and the products and sums in their steps.
 void CB3CarViewComponent::UpdateUnlockCamera(int dt)

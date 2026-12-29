@@ -21,14 +21,14 @@ struct CFeFrontEnd
     unsigned short *m_next;                     // +0x19F8
 };
 
-// The sprites of one row of the table: its bar, and up to five texts or icons (stride 0x24).
+// The sprites of one row of the table: its bar, and up to five texts or icons (0x24 bytes).
 struct CFeRowItem
 {
-    CFeSpriteDef *m_bar;
-    CFeSpriteDef *m_shadow;
-    int           m_node;
-    CFeSpriteDef *m_centre;                 // (a sprite array runs m_centre..m_20 from here)
-    CFeSpriteDef *m_sprites[5];
+    CFeSpriteDef *m_bar;                    // +0x00
+    CFeSpriteDef *m_shadow;                 // +0x04 a dark copy behind the bar; of a ROW_MAIN_ICON the globe
+    int           m_node;                   // +0x08 (a CGt2dFrame) the row's node: slides the row in, holds its height
+    CFeSpriteDef *m_centre;                 // +0x0C node at the middle of the bar, about which the row grows, or 0
+    CFeSpriteDef *m_sprites[5];             // +0x10 what each is goes by the row's type (AddTargetAchievedText ..)
 
     void HighlightItem(float value, int slot);     // 0xE8A70 (this=EBX, ret 8)
 };
@@ -71,7 +71,7 @@ public:
         BAR_NARROW      = 0,            // 300
         BAR_340         = 1,
         BAR_MEDIUM      = 2,            // 380
-        BAR_WIDE_CENTRE = 3,            // 480, in the middle of the screen; the others end at its right side
+        BAR_WIDE_CENTRE = 3,            // 480, in the middle of the screen; the others end at x = 600
         BAR_FULL        = 4,            // 560
         BAR_NONE        = 5
     };
@@ -179,8 +179,9 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
 const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponent *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
-extern float g_pulseRowOutAnchorX;                 // 0x0057198C
-extern float g_leftRowsLeftX;                 // 0x005719D4
-extern float g_labelPlace;                 // 0x00571A54
+// Constants of postevent.cpp under other names.
+extern float g_pulseRowOutAnchorX;      // 0x0057198C 640: x of the rows that wait outside the screen at the right
+extern float g_leftRowsLeftX;           // 0x005719D4 -640: of those at the left
+extern float g_labelPlace;              // 0x00571A54 -30: a value's right end, from the right end of its bar
 
 #endif

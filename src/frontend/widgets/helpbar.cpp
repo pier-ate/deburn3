@@ -495,8 +495,9 @@ bool CB3HelpBarComponent::Prepare()
 }
 
 // FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@
-// Opens the bar with help texts: `help` has one text per entry of the menu, and `list` says which entry is selected.
-// `gap` is the room before a text repeats.
+// Opens the bar with help texts, one per entry of the menu; `list` says which entry is selected. Only the address of
+// help->text is kept, as an array of texts: the main menu passes a plain array of pointers (mainmenu.cpp), the others the
+// single text of g_singleHelp. `gap` is the room before a text repeats.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float gap, CFeListPos *list, bool atLeft)
 {
     m_active = true;
@@ -674,9 +675,10 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *bar, float dt)
 }
 
 // FUNCTION: 0x000ca8f0 ?UpdateFrame@CB3HelpBarComponent@@
-// Slot 0, the per-frame update. While the screen opens or closes the bar slides in and out. While it is shown an
-// amount pulses for 0.8 s after it was set, the two amounts slide to each other's label (SwapAmounts), and the help
-// text scrolls or changes. `pos` must be one variable for the whole function.
+// Slot 0, the per-frame update. While the screen opens or closes the bar slides in and out. While it is shown an amount
+// pulses for 0.8 s after it was set (only during the aftermath of a crash event, g_crashSceneActive), the two amounts
+// slide to each other's label (SwapAmounts), and the help text scrolls or changes. `pos` must be one variable for the
+// whole function.
 void CB3HelpBarComponent::UpdateFrame(int arg)
 {
     CVec2 pos;

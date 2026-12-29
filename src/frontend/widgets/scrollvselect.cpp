@@ -1,6 +1,7 @@
-// CB3ScrollVSelectComponent (g_widgetMgr+0xC8C): a menu that scrolls. Seven rows are visible, the selected entry is always
-// the middle one, between the two arrows of the bar, and the labels fade with the distance from it. An arrow above and one
-// below go dim where the list ends. Three of the file's constants must stand between the includes, as below.
+// CB3ScrollVSelectComponent (g_widgetMgr+0xC8C): a menu that scrolls. Seven rows are visible (five on the two online pages
+// that set it up themselves), the selected entry is always the middle one, between the two arrows of the bar, and the labels
+// fade with the distance from it. An arrow above and one below go dim where the list ends. Three of the file's constants must
+// stand between the includes, as below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -50,8 +51,8 @@ extern const float krScrollListMenuExtentX;
 #include "core/vec4init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krBarGapShare above and krBarWidth belong to the bar: its share in the gap between the two arrows, its width at rest.
-// krScrollBarClearance is how much wider than the label that gap is.
+// krBarWidth is the width of the bar at rest. krScrollBarClearance is how much wider than the label the gap between the bar's
+// two arrows is: krBarGapShare (above) of two arrow heights, and the border.
 #include "core/vec4init.h"
 const float krSelectedLabelHeight = 40.0f;
 const float krSlideInShare        = 0.9f;                               // of the fade, spread over the rows
