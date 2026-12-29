@@ -23,7 +23,7 @@ public:
 
 enum { kTourRounds = 5, kTourPlayers = 8 };
 
-// The tournament's base class: the task interface (CTask, gamemodes/task.h, whose slot 1 here returns a value). It must be derived,
+// The tournament's base class: the task interface (CChallenge, gamemodes/challenge.h, whose slot 1 here returns a value). It must be derived,
 // so that the members start at +4, right behind the vtable pointer, though the class holds __int64s.
 class CTaskBase
 {
@@ -48,7 +48,7 @@ public:
     void Clear();                       // slots 0 and 2 (inline)
     void LoadRace();                    // 0x0002DB60 (this on the stack, ret 4)
 
-    int   m_type;                         // +0x04 CHALLENGETYPE_ (gamemodes/task.h), as in all these classes
+    int   m_type;                         // +0x04 CHALLENGETYPE_ (gamemodes/challenge.h), as in all these classes
     CgsID m_events[kTourRounds];        // +0x08
     CgsID m_tracks[kTourRounds];        // +0x30
     int   m_score[kTourPlayers];          // +0x58 the score of the last turn, by player (or pair), like the next two

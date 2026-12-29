@@ -3,7 +3,7 @@
 // (110 -> 59; the opaque ones took `this` in other registers).
 #include "core/conv.h"
 #include <string.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "net/netvoice.h"
 #include "cg1/lobbyclient.h"
 

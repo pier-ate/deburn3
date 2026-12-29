@@ -41,7 +41,7 @@ bool ResetProfile(SProfileRecord *record)          // 0x1B5C0: record=EBX
     return true;
 }
 bool ResetRecords(SRecords *records) { g_goOp(); g_goSink[2] = (int)records; g_goOp(); g_goSink[2] += (int)records; return true; }   // 0x1EE50: ESI
-bool WaitDiscReady(CB3Game *game)                  // 0x21790: game=EBX
+bool InitPadsFilesAndSound(CB3Game *game)                  // 0x21790: game=EBX
 {
     g_goOp();
     g_goSink[3] = (int)game;

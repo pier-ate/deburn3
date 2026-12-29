@@ -80,7 +80,7 @@ struct CSfxPlayer
     bool       m_inGame;               // +0x00 in an event, not in the menus (LoadBanks): which bank the cues of the menus come from
     char       m_01;                    // +0x01 only cleared
     char       pad02[2];
-    CSfxVoice *m_voice;                // +0x04 the noise of the car viewer: CSfxVoiceOwner::PlayStart (this object) starts it, StopVoice stops it
+    CSfxVoice *m_noiseVoice;                // +0x04 the noise of the car viewer: PlayStaticNoise starts it, StopStaticNoise stops it
     CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
     CVoice    *m_testVoiceB;            // +0x0C
     bool       m_verticalStarted;       // +0x10 VERTICAL has been started in this frame: not twice (Update clears these three)
@@ -134,7 +134,8 @@ struct CSfxPlayer
     void PlayBack();                 // 0x00141480 (this=EAX; front end, the "back" counterpart)
     void PlayTallySwoosh(float volume, float pitch);    // 0x00141F90 (this=ESI, ret 8)
     void PlayTallyCount();                 // 0x00141FF0 (this=ESI) COUNT once; no loop
-    void StopVoice();                   // 0x00142160 (this=EDI)
+    void PlayStaticNoise();                   // 0x00142020 (this on the stack, ret 4)
+    void StopStaticNoise();                   // 0x00142160 (this=EDI)
     void PlayPointsCount();                 // 0x001421A0 (this=ESI)
     void PlayPointsTotal();                 // 0x001421D0 (this=EAX)
     void PlayPointsMulti();                 // 0x001423C0 (this=EAX)

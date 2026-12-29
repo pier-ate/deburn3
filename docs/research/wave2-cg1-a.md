@@ -141,13 +141,13 @@ online/peerjoin OnPacket) with `CONV_STACK`.
 ## Merge items
 
 - `include/cg1/lobbyclient.h` defines a fuller `CLobbyClient` (vtable 0x3AC6F8). It overlaps the
-  minimal one in `include/net/netsession_min.h`. The net header should include the cg1 one, and
+  minimal one in `include/net/netsession.h`. The net header should include the cg1 one, and
   part 2's C_vt_003AC6F8 work should extend it rather than define another.
 - `include/cg1/xmvmovie.h` (`CXmvMovie`) should be shared with part 2's moviectl.cpp
   (0x1C9200-0x1C9480).
 - `include/cg1/peerjoin.h` has minimal session and player views (`SJoinSessionView`,
   `SJoinPlayerView`). They show the player's message slot as `{state, ?, msg*}` starting at +0x2C,
-  so **`CNetPlayer::m_inSlots` in netsession_min.h is 8 bytes off** (the slot begins at +0x2C, not
+  so **`CNetPlayer::m_inSlots` in netsession.h is 8 bytes off** (the slot begins at +0x2C, not
   +0x34).
 - The new headers are `cg1/cgsid.h`, `cg1/raceclock.h`, `cg1/viewfrustum.h`, `cg1/lobbyclient.h`,
   `cg1/peerjoin.h` and `cg1/xmvmovie.h`.

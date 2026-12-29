@@ -25,7 +25,7 @@ extern const float g_k39A25C;
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 // The file's own constants, in the game's order.
 const float krPacketSmall = 5.0f;                                       // no reader found

@@ -84,43 +84,43 @@ static inline void SetMenuRange(COption *body, const unsigned short *label, unsi
 // password, two lists) filled from the values the caller left in m_game.
 bool CB3OnlineGameCreateOptionsPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     // Room for the texts. The password's is taken twice, in the original too; the first one stays unused.
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_nameText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_passwordText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_nameItemText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_passwordItemText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_passwordText = text;
     }
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x80;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x80;
         m_helpText = text;
     }
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
@@ -176,7 +176,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
 // Each state must have its own call, also where two are the same.
 void CB3OnlineGameCreateOptionsPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -219,11 +219,11 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         m_game.m_password = m_passwordUtf8;
         m_game.m_maxPlayers = m_numPlayers;
         ClearLowByteThenOr(&m_game.m_word1c, m_rankLimit);
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -234,10 +234,10 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)

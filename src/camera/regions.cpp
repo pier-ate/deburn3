@@ -25,10 +25,10 @@
 #include "assets/trackregion.h"         // TrackVariantRegion
 
 // The file's own constants, in the game's order: the twenty takedown goals, five each of four kinds (the
-// texts of kPlayText1: "EASY TAKEDOWNS" ..), for example "2 WALL TAKEDOWNS IN A RACE". g_goalTypes says what is counted
+// texts of g_goalGroupTextIds: "EASY TAKEDOWNS" ..), for example "2 WALL TAKEDOWNS IN A RACE". g_goalTypes says what is counted
 // (EGoalType, gamemodes/racestats.h) and g_goalTargets how many it takes.
 extern const int g_goalGroupTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
-extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/moviescreen.cpp)
+extern const int g_goalGroupTextIds[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/mainmenuupdate.cpp)
 extern const int g_takedownTargetTextIds[20] = {                  // 0x0039FB60
     2877, 2878, 2879, 2880, 2881, 2882, 2883, 2884, 2885, 2886, 2887, 2888, 2889, 2890, 2891, 2892, 2893, 2894, 2895,
     2896,
@@ -50,7 +50,7 @@ bool IsRegionAvailable(int region)
         if (region == TrackVariantRegion(track) && !IsEventLocked(i))
             return true;
     }
-    for (int i = 0; i < kNumUnlockables; i++) {
+    for (int i = 0; i < kNumCrashEventIds; i++) {
         char buf[16];
         char *name = buf;               // must stay a pointer: it changes what the caller 0x74C60 reads again after the call
         CgsIDToString(g_crashEventIds[i], name);
@@ -70,7 +70,7 @@ bool IsRegionAvailable(int region)
         default:
             continue;
         }
-        if (!IsLocked(i))
+        if (!IsCrashEventLocked(i))
             return true;
     }
     return false;

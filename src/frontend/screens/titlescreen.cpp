@@ -74,14 +74,14 @@ static __forceinline bool SplashRealignW(CB3TitleScreenComponent *w)
 // The loop counters must be char.
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_START;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_START;
     CPad *players[4];
     for (char i = 0; i < 4; i++)
         players[i] = &g_pads[i];
@@ -101,9 +101,9 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     heading.m_medalToPlace = false;
     heading.m_medalRolling = false;
     heading.m_text = 0;
-    heading.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_rootNode, layer);
+    heading.m_backdrop = g_frontEndShared.m_spritePool.Alloc(g_frontEndShared.m_spritePool.m_rootNode, layer);
     float extra = 0.0f;
-    if (g_feFade.m_phase != CFeFade::PHASE_START)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_START)
         extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
@@ -124,16 +124,16 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 // the game was started to accept a friend's invitation; accept leaves that message.
 void CB3TitleScreenPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     int *state = &m_state;
     float *startTime = &m_startTime;
     // Nobody plays: leave for the film.
     if (g_game.input.IdleTime(-1) > krAttractIdleSeconds) {
-        g_feFade.m_result = CFeFade::RESULT_IDLE;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_IDLE;
+        g_frontEndShared.m_startFlag = true;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -149,7 +149,7 @@ void CB3TitleScreenPage::Update()
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         break;
     case STATE_PRESS_START:
         if (!g_game.input.StartButtonPressed(true, -1))
@@ -169,15 +169,15 @@ void CB3TitleScreenPage::Update()
             *state = STATE_INVITATION;
             return;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         break;
     default:
         return;
     }
-    g_feFade.m_result = CFeFade::RESULT_DONE;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     if (!g_sfx.m_selectStarted) {
         g_sfx.m_selectStarted = true;
         if (g_sfx.m_inGame)

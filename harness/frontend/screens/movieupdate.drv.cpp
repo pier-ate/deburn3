@@ -13,8 +13,8 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
 float      g_feBackgroundWidth;
 int        g_sink[8];
@@ -73,7 +73,7 @@ void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CV
     out->draw = DrawMovieSprite;
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeBlock *b = m_layers[layer].blocks.heap->freeList;

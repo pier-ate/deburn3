@@ -85,9 +85,9 @@ void SCarPartFx::DrawBoxes()
         v[21].x = hi.x; v[21].y = hi.y; v[21].z = hi.z;
         v[22].x = lo.x; v[22].y = hi.y; v[22].z = hi.z;
         v[23].x = lo.x; v[23].y = lo.y; v[23].z = hi.z;
-        BeginDebugDraw();
+        BeginSimpleDraw();
         SetDebugUntextured();
-        DrawDebugLines(&def->m, v, 24);
+        DrawLines(&def->m, v, 24);
         ResetAlphaBlend();
     }
 }
@@ -111,9 +111,9 @@ void SCarPartFx::DrawRect(float x0, float y0, float z0, float x1, float y1, floa
     v[3].x = x1;
     v[3].y = y0;
     v[3].z = z1;
-    BeginDebugDraw();
+    BeginSimpleDraw();
     SetDebugUntextured();
-    DrawDebugTriStrip(&def->m, v, 4);
+    DrawTriStrip(&def->m, v, 4);
     ResetAlphaBlend();
 }
 
@@ -194,9 +194,9 @@ void SCarDamage::DrawOverlay(SCarPartFx *dbg, SCarDefinition *carDef)
         h2 = Vec4Add(d, h2);
         CDebugArrow *lines = &arrow;
         lines->Set(red, p, d, h1, h2);
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
-        DrawDebugLines(&dbg->def->m, lines->v, 6);
+        DrawLines(&dbg->def->m, lines->v, 6);
         ResetAlphaBlend();
     }
 
@@ -230,9 +230,9 @@ void SCarDamage::DrawOverlay(SCarPartFx *dbg, SCarDefinition *carDef)
             h2 = Vec4Add(d, h2);
             CDebugArrow *lines = &arrow;
             lines->Set(yellow, p, d, h1, h2);
-            BeginDebugDraw();
+            BeginSimpleDraw();
             SetDebugUntextured();
-            DrawDebugLines(&dbg->def->m, lines->v, 6);
+            DrawLines(&dbg->def->m, lines->v, 6);
             ResetAlphaBlend();
         }
     }

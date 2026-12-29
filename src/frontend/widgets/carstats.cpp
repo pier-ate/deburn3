@@ -48,7 +48,7 @@ extern const float g_k395D78;
 #include "frontend/fesprite.h"
 #include "physics/cardamage.h"          // SCarPartModel
 #include "vehicle/vehiclemodel.h"       // CB3PlayerCar::SetCar (the show cars)
-#include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
+#include "audio/carscrape.h"
 #include "frontend/carpictures.h"       // g_carousel
 #include <stdio.h>
 
@@ -173,7 +173,7 @@ extern CGraphicsManager g_graphicsManager;      // 0x004D6170
 static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float alpha)
 {
     CVec4 colour;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     colour.w = alpha;
     spr->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, texture, &kPictureUV0,
                   &kPictureUV1, 0);
@@ -190,17 +190,17 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     AssignRef(m_random[0], (int)0xFD462907);   // ONLY-MATCHING: a plain store changes the order of the instructions
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_carAside = aside;
     m_unlockCamera = flash;
     m_noiseSprite = 0;
     m_flash = 0;
     if (!flash) {
-        g_feFade.m_texDict.m_layers[m_layer].mode = 8;
-        m_noiseSprite = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
+        g_frontEndShared.m_spritePool.m_layers[m_layer].mode = 8;
+        m_noiseSprite = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     } else {
-        g_feFade.m_texDict.m_layers[m_layer].mode = 2;
-        m_flash = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
+        g_frontEndShared.m_spritePool.m_layers[m_layer].mode = 2;
+        m_flash = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     }
     m_noiseAlpha = krFullScale;
     m_c4 = 0.0f;
@@ -212,14 +212,14 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     m_noiseTextures[4] = (int)g_feTextures->Find("Camchange5");
     CVec4 colour;
     if (m_noiseSprite) {
-        colour = g_feFade.m_white;
+        colour = g_frontEndShared.m_white;
         colour.w = m_noiseAlpha;
         m_noiseSprite->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, (CTexture *)m_noiseTextures[0],
                          &kPictureUV0, &kPictureUV1, 0);
     }
     if (m_flash) {
         // must be the same variable as above
-        colour = g_feFade.m_white;
+        colour = g_frontEndShared.m_white;
         colour.w = 0.0f;
         m_flash->Place(kPicturePosition, kPicturePivot, kPictureSize, colour, Draw2DSprite);
     }
@@ -343,7 +343,7 @@ void CB3CarViewComponent::UpdateLoadState()
             g_feShowCars[m_loadingSlot].colour = m_colour;
             m_loadStep = LOAD_CHANGE;
             m_noiseState = NOISE_FADE_IN;
-            ((CSfxVoiceOwner *)&g_sfx)->PlayStart();
+            g_sfx.PlayStaticNoise();
         }
         break;
     case LOAD_CHANGE: {
@@ -658,7 +658,7 @@ void CB3CarViewComponent::UpdateFlash(float dt)
     CONV_STACK(dt);
     if (m_flashing) {
         CVec4 colour;
-        colour.v = g_feFade.m_white.v;
+        colour.v = g_frontEndShared.m_white.v;
         float &time = m_flashTime;      // must be a reference
         float now = time + dt;
         float light = now / m_flashLength;      // how much of it is over, then how bright it is
@@ -695,7 +695,7 @@ void CB3CarViewComponent::UpdateCameraNoise(int dt)
         break;
     case NOISE_GONE:
         m_noiseAlpha = 0.0f;
-        g_sfx.StopVoice();
+        g_sfx.StopStaticNoise();
         break;
     case NOISE_FADE_IN:
         m_noiseAlpha = frameTime * krNoiseFadeRate + m_noiseAlpha;
@@ -716,7 +716,7 @@ void CB3CarViewComponent::UpdateCameraNoise(int dt)
             m_noiseIndex = next;
         }
     }
-    CVec4 colour = g_feFade.m_white;
+    CVec4 colour = g_frontEndShared.m_white;
     colour.w = m_noiseAlpha;
     m_noiseSprite->colour = colour;
 }
@@ -755,14 +755,14 @@ void CB3CarViewComponent::Release()
     m_active = false;
     (&m_component)->Release();
     if (m_noiseSprite) {
-        g_feFade.m_texDict.Free(m_layer, m_noiseSprite);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_noiseSprite);
         m_noiseSprite = 0;
     }
     if (m_flash) {
-        g_feFade.m_texDict.Free(m_layer, m_flash);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_flash);
         m_flash = 0;
     }
-    ReleaseVoice(g_sfx.m_voice);
+    ReleaseVoice(g_sfx.m_noiseVoice);
 }
 
 #include "core/vec2init.h"

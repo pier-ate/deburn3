@@ -118,7 +118,7 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
   direction at +0x90. I added accessors.
 
 New headers: `audio/audiogame.h`, `audio/listener.h`, `frontend/fetextrecord.h`,
-`score/scoremessage.h`.
+`score/crashmessage.h`.
 
 ## Matching notes worth keeping
 

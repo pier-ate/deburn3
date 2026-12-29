@@ -41,7 +41,7 @@ const float krStreamRate   = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants584(float r) { return r * krStreamStart + r * krStreamVolume + r * krStreamPitch + r * krStreamLeft + r * krStreamRight + r * krStreamRate; }
 
-struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 no id: the address of its audio memory
+struct SVoiceRaw { char pad00[0x134]; int memoryAddress; int memorySize; };      // +0x134 no id: the address of its audio memory
 
 // Takes a free voice: the node goes to the front of the list of those in use. The voice stands behind the node.
 static __forceinline SPoolNode *PopFreeNode(CVoicePool *p)
@@ -96,6 +96,6 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
       done:;
     }
     v->memorySize = size;
-    v->slotId = address;
+    v->memoryAddress = address;
     return (CStreamVoice *)v;
 }

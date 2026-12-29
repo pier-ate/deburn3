@@ -1,6 +1,6 @@
 // Harness driver for src/render/blursetup.cpp: call sites shaped like those in 0x459C0.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "core/matrix.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"

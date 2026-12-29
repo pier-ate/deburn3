@@ -16,7 +16,7 @@
 #include "common/align.h"
 
 unsigned short *g_postEventScratch[2];
-void *volatile g_escapeP[] = { &g_feFade.m_strings.m_next, &g_postEventScratch };
+void *volatile g_escapeP[] = { &g_frontEndShared.m_strings.m_next, &g_postEventScratch };
 
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)
@@ -120,5 +120,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int id)
     // esc36: reached through the vtable in the game; an indirect call keeps this=ECX (a direct call
     // re-homes it in ESI), from a non-aligned context so the target realigns itself.
     g_ac0e8->Update();
-    ((CSfxPlayer *)g_escapeP[0])->Play((void *)1, kSoundFeStart, 1.0f, 1.0f, false, 0.0f);   // other objects/banks exist (keeps bank=EAX)
+    ((CSfxPlayer *)g_escapeP[0])->Play((void *)1, SOUND_SELECT, 1.0f, 1.0f, false, 0.0f);   // other objects/banks exist (keeps bank=EAX)
 }

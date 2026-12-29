@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-C_vt_003AC10C: the game's source file of row 129 of config/xcu/header_profiles.csv. Part of awards.cpp until q2x (tools/filesplit.py; the evidence is in
+C_vt_003AC10C: the game's source file of row 129 of config/xcu/header_profiles.csv. Part of takedowns.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 `#include "frontend/loadscreen.h"`

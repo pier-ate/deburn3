@@ -55,7 +55,7 @@ struct CFont;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
-void *volatile g_onlEscIcon[] = { g_feSharedIconTextures, g_iconRects, &g_feFade, &g_graphicsManager.m_fontSmall };   // w34a: &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] per label)
+void *volatile g_onlEscIcon[] = { g_feSharedIconTextures, g_iconRects, &g_frontEndShared, &g_graphicsManager.m_fontSmall };   // w34a: &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Show: this=ECX, show=AL, arg on the stack, ret 4.
 void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
@@ -97,7 +97,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
             return m_players[i];
     return 0;
 }
-#include "gamemodes/modec.h"            // g_localPlayerKey (its m_onRedTeam was g_fe_57C3CA, esc132)
+#include "gamemodes/onlinemodeglobals.h" // g_localPlayerKey (its m_onRedTeam was g_fe_57C3CA, esc132)
 // ---- 0x9FA60's callees ----
 // EA's voice module (non-LTCG, cdecl; pointer arguments escape).
 extern "C" int VoipLocal(VoipRefT *v) { g_onlEsc2[3] = v; g_onlClob(); return g_onlSink[24]; }

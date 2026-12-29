@@ -28,11 +28,11 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include "render/graphicsmgr.h"
 #include "render/water.h"               // SCubeView
 #include "input/options.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // ---- CGraphicsManager::Construct (0x3C8A0) -------------------------------------------------------------------
 #include "cg1/spheretree.h"             // CPackedTable
-#include "game/locks.h"                 // CLock
+#include "game/memoryblock.h"           // CMemoryBlock
 #include "cg1/rendertarget.h"           // CRenderTarget
 #include "render/bitmapfonts.h"         // g_fontGlobal, g_fontSmall, g_fontHead
 #include <math.h>
@@ -50,7 +50,7 @@ const DWORD g_vsDeclTrackTint[6] = {                        // 0x0038758C
 const DWORD g_vsDeclTrack[6] = {                        // 0x003875A4
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x40220009, 0xFFFFFFFF,
 };
-const DWORD g_vsDeclTrackAdditive[6] = {                        // 0x003875BC
+const DWORD g_vsDeclTrackLine[6] = {                        // 0x003875BC
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x50020000, 0xFFFFFFFF,
 };
 const DWORD g_vsDeclTrackKind9[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
@@ -86,7 +86,7 @@ const float krGammaPower       = 0.95f;                                 // the e
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants77(float r) { return r * krGraphicsScale + r * krGraphicsNearClip + r * krGraphicsFarClip + r * krGraphicsAspect; }
 
-void __stdcall InitViewsAndFonts(CGraphicsManager *gm);   // 0x2EF90 (render/radialblur.h)
+void __stdcall InitViewsAndFonts(CGraphicsManager *gm);   // 0x2EF90 (render/carmeshdraw.h)
 void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
 
 // The packed images of the three linked-in fonts (render/bitmapfonts.h). Construct copies them, back to back, into the block of the
@@ -106,15 +106,15 @@ unsigned long g_debugVSProgram[34] = {                    // 0x003EAD60 (created
     0x3800106C, 0xE0A0F818, 0x00000000, 0x0087601A, 0xC400286A, 0xF0B0E801, 0x00000000,
 };
 
-// CLock::TryAcquire (0x18BB0) as the game inlines it here (and at 0x13526D in soundmgr).
-static __forceinline int TryAcquireInline(CLock &lock, int id)
+// CMemoryBlock::TryAcquire (0x18BB0) as the game inlines it here (and at 0x13526D in soundmgr).
+static __forceinline int TryAcquireInline(CMemoryBlock &block, int id)
 {
-    if (lock.owner >= 0 && lock.owner != id)
+    if (block.mode >= 0 && block.mode != id)
         return 0;
-    if (lock.busy != 0)
+    if (block.busy != 0)
         return 0;
-    lock.busy = -1;
-    return lock.value;
+    block.busy = -1;
+    return block.address;
 }
 
 // CPackedTable::Fixup (0x1BEEF0) expanded in place: the game does this for the second and third image and calls
@@ -212,12 +212,12 @@ void CGraphicsManager::Construct()
     GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, m_blobShadowVS);
     GM_PS(g_psBlobShadowDef, m_blobShadowPS);
     GM_PS(g_psUnusedDef, m_unusedPS);
-    GM_VS(g_vsDeclTrack, g_vsBlurCode, m_blurVS);
-    GM_PS(g_psBlurDef, m_blurPS);
+    GM_VS(g_vsDeclTrack, g_vsMirroredSkyCode, m_mirroredSkyVS);
+    GM_PS(g_psMirroredSkyDef, m_mirroredSkyPS);
     GM_VS(g_vsDeclTrack, g_vsWaterCode, m_waterVS);
     GM_PS(g_psWaterDef, m_waterPS);
-    GM_VS(g_vsDeclTrackAdditive, g_vsTrackAdditiveCode, m_trackAdditiveVS);
-    GM_PS(g_psTrackAdditiveDef, m_trackAdditivePS);
+    GM_VS(g_vsDeclTrackLine, g_vsTrackLineCode, m_trackLineVS);
+    GM_PS(g_psTrackLineDef, m_trackLinePS);
     GM_VS(g_vsDeclSkyDome, g_vsSkyDomeCode, m_skyDomeVS);
     GM_VS(g_vsDeclSkyDome, g_vsSkyDomeMode4Code, m_skyDomeMode4VS);
     GM_PS(g_psSkyDomeDef, m_skyDomePS);

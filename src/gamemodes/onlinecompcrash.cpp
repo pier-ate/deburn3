@@ -27,7 +27,7 @@ const float krStartCountdown = 30.0f;
 #include "core/consts/distances.h"
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/b3game.h"
 #include "audio/musicplayer.h"
 #include "app/racetask.h"
@@ -55,7 +55,7 @@ static __forceinline void ReleaseAcceptButton()
 
 // FUNCTION: 0x00027d20
 // Closes the front end's current screen, if one is up.
-bool CFeFade::CloseScreen()
+bool CFrontEndShared::CloseScreen()
 {
     if (m_screen) {
         Reset();
@@ -76,8 +76,8 @@ void COnlineStateMode::Construct()
 // introduction. The first state is the one that loads the track.
 bool CB3OnlineCompCrashLogic::Prepare()
 {
-    m_clearUpRequested = false;
-    m_clearUpRequested2 = false;
+    m_ownCrashEnded = false;
+    m_otherCrashEnded = false;
     m_crashBegan = false;
     m_guestsReady = false;
     m_restartOrdered = false;
@@ -144,7 +144,7 @@ void CB3OnlineCompCrashLogic::Update()
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_crashBegan) {
-            if (m_clearUpRequested)
+            if (m_ownCrashEnded)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         } else if (g_player1Crashing) {
             m_crashBegan = true;
@@ -239,8 +239,8 @@ void CB3OnlineCompCrashLogic::Update()
     // Start the event again; this mode has nothing more to do until then.
     case STATE_START_ROUND:
         g_netSession.PrepareSyncTime();
-        g_feFade.CloseScreen();
-        g_netSession.ResetNetworkTime();
+        g_frontEndShared.CloseScreen();
+        g_netSession.ResetForNewEvent();
         g_netSession.ClearPendingMessages(false);
         g_eventRequest.Start();
         m_state = STATE_OVER;
@@ -277,7 +277,7 @@ void CB3OnlineCompCrashLogic::OnIntroFinished()
         if (g_netSession.m_players[i])
             g_netSession.m_players[i]->ClearPendingMessages();
     }
-    g_netSession.ResetSlots();
+    g_netSession.ResetResults();
     m_state = MODE_STATE_RACING;
     m_numRoundsPlayed++;
 }

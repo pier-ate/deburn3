@@ -9,7 +9,7 @@
 // whose BUTTONS AND TRIGGERS row opens the second).
 // A page change leaves the screen with a result code of its own (0x70 + page), which the options flow state
 // (port/src/frontend/flow/options.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
-// through the game's own screen life cycle (fade in, widgets released by CFeFade::Reset).
+// through the game's own screen life cycle (fade in, widgets released by CFrontEndShared::Reset).
 //
 // Values change with left / right and apply at once (port/platform/settings.cpp PortSettingsSet). On a category page
 // A confirms (writes deburn3.ini) and B cancels (restores the settings the page was entered with, keys included for
@@ -28,7 +28,7 @@
 #include "frontend/feheap.h"
 #include "frontend/screenmgr.h"
 #include "frontend/voptionsselect.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "audio/sfxplayer.h"
@@ -176,7 +176,7 @@ class CPcSettingsScreen : public CScreen
 {
 public:
     void Update();                       // the per-frame input (the front end's screen tick)
-    void Release() {}                     // release: the widgets are released by CFeFade::Reset
+    void Release() {}                     // release: the widgets are released by CFrontEndShared::Reset
 
     void Open(int page, int cursor);
     void ShowRow(int i);
@@ -440,22 +440,22 @@ void CPcSettingsScreen::Open(int page, int cursor)
         g_widgetMgr.m_heading.SetText(5, m_caption);
         CB3BackgroundComponent &fader = g_widgetMgr.m_background;
         int lo = fader.m_layer + 1, hi = fader.m_layer + 2;
-        fader.m_loadingShown = g_feFade.m_loading;
+        fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[hi].mode = 16;
-        g_feFade.m_texDict.m_layers[lo].mode = 8;
+        g_frontEndShared.m_spritePool.m_layers[hi].mode = 16;
+        g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
     } else {
         // the heading's left-hand logo (style 14) comes from FeTitleMenuNameId 0xC8710, which looks the current screen
         // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
-        void *self = g_feFade.m_screen;
-        g_feFade.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
+        void *self = g_frontEndShared.m_screen;
+        g_frontEndShared.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
         g_widgetMgr.m_heading.SetText(0xE, m_caption);
-        g_feFade.m_screen = self;
+        g_frontEndShared.m_screen = self;
         g_widgetMgr.m_background.Open(0);
     }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the
@@ -579,11 +579,11 @@ void CPcSettingsScreen::OpenPage(int page, bool accept)
 // Leaves through the fade with a result code (phase 3 keeps the selected label, as an accept; 4 slides everything)
 void CPcSettingsScreen::Leave(int code, bool accept)
 {
-    g_feFade.m_result = code;
-    g_feFade.m_pad = g_game.input.acceptPad;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = accept ? 3 : 4;
+    g_frontEndShared.m_result = code;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = accept ? 3 : 4;
     if (accept)
         PlayFeStartSound();
     else
@@ -592,7 +592,7 @@ void CPcSettingsScreen::Leave(int code, bool accept)
 
 void CPcSettingsScreen::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_frontEndShared.m_phase != 5)
         return;
     if (m_page == PAGE_DISPLAY && m_fullscreenShown != PortSettingsGet().fullscreen) {
         m_fullscreenShown = PortSettingsGet().fullscreen;   // F11 toggled it while the page is open
@@ -640,10 +640,10 @@ void CPcSettingsScreen::Update()
         // as they are now (every change is already live) and are saved, as a Confirm would.
         PortSettingsSave();
         s_active = false;
-        g_feFade.m_result = 6;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_frontEndShared.m_result = 6;
+        g_frontEndShared.m_startFlag = true;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = 4;
         PlayFeBackSound();
         return;
     }

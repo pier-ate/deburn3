@@ -26,12 +26,12 @@
 #include "frontend/online/reportplayer.h"
 #include "cg1/wstring.h"
 #include "cg1/lobbyclient.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "frontend/helpbar.h"
 
 #include "frontend/textpanel.h"
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
 #include "cg1/unicode.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
@@ -90,25 +90,25 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_mode = mode;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    unsigned short *title = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *title = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_personaText = title;
     m_persona = (const char *)persona;
     Utf8ToUnicode((const char *)persona, title, 0x20);
-    unsigned short *line = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
+    unsigned short *line = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
     const unsigned short *caption = g_textBank->strings[TEXT_FEEDBACK];
     OnlineFormatPair(&caption, line, L"%1 - %2", &m_personaText);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, line);
@@ -136,7 +136,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 void CB3OnlineFeedbackPage::Update()
 {
     CONV_ALIGN_NEED();
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -193,13 +193,13 @@ void CB3OnlineFeedbackPage::PollList()
     if (g_game.input.MenuBack(0)) {
         // Each arm must do all of its own stores.
         if (m_mode == MODE_MESSAGE) {
-            g_feFade.m_result = CFeFade::RESULT_READ_MESSAGE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_READ_MESSAGE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         } else {
-            OnlineScreenBack(CFeFade::RESULT_BACK);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         }
     }
 }
@@ -210,10 +210,10 @@ void CB3OnlineFeedbackPage::PollDone()
 {
     if (g_game.input.MenuAccept(0)) {
         if (m_mode == MODE_MESSAGE) {
-            g_feFade.m_result = CFeFade::RESULT_READ_MESSAGE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_READ_MESSAGE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         } else {
             OnlineScreenAccept();

@@ -71,13 +71,13 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
 // Accept fades to the next screen, back leaves, Y opens the friends list.
 void CB3OnlineCrashRecordsMenuPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            OnlineScreenBack(CFeFade::RESULT_BACK);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
             return;
         }
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
@@ -87,6 +87,6 @@ void CB3OnlineCrashRecordsMenuPage::Update()
         if (g_game.input.MenuDown(0) && m_list.Next())
             return;
         if (g_game.input.MenuPressedY(0))
-            OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
+            OnlineScreenBack(CFrontEndShared::RESULT_FRIENDS_LIST);
     }
 }

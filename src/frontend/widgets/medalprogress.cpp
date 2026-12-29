@@ -35,7 +35,7 @@
 #include "core/conv.h"
 #include "frontend/feicons.h"           // g_graphicsManager.m_font, CFeSpriteDef::SetupFontText
 #include "frontend/febar.h"             // CFeBarSprite::Setup
-#include "hud/awardswidget.h"           // g_hudFontTextDraw
+#include "hud/takedownswidget.h"        // g_hudFontTextDraw
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
@@ -132,8 +132,8 @@ static __forceinline UTF16 *CatEnd(UTF16 *dst, const UTF16 *src)
 // Takes room for `units` characters from the memory for the screen's texts.
 static __forceinline UTF16 *AllocText(int units)
 {
-    UTF16 *r = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += units;
+    UTF16 *r = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += units;
     return r;
 }
 
@@ -162,9 +162,9 @@ static __forceinline void WriteSignedN(UTF16 *p, int v)
 // Makes the picture behind the blocks and the title "MEDALS AWARDED" (text 0x9AB) above it.
 void CB3ProgressComponent::BuildPanel()
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     CTexture *texture = g_feSettingsTexture;
-    CFeSprite *panel = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
+    CFeSprite *panel = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_panel = panel;
     {
     CVec2 size(krSettingsExtentX, krPanelRise);
@@ -172,13 +172,13 @@ void CB3ProgressComponent::BuildPanel()
     CVec2 uv0(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(krPanelX, krBoxY);
-    panel->SetImage(&pos, &pivot, &size, &g_feFade.m_white, texture, &uv0, &uv1, 0);
+    panel->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, texture, &uv0, &uv1, 0);
     }
-    CFeSprite *title = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+    CFeSprite *title = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 2);
     m_title = title;
     {
     CVec2 titlePivot(1.0f, 0.0f);
-    title->SetText(&kTitleOrigin, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[TEXT_MEDALS_AWARDED], FETEXT_OUTLINE | FETEXT_NARROW, 3.4028235e38f);
+    title->SetText(&kTitleOrigin, &titlePivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[TEXT_MEDALS_AWARDED], FETEXT_OUTLINE | FETEXT_NARROW, 3.4028235e38f);
     }
 }
 
@@ -193,7 +193,7 @@ static __forceinline void MeterSetup(CFeSpriteSetup *pile, const CVec2 *anchor, 
 // Makes the pile of medals of each region: gold, silver, bronze and those still missing.
 void CB3ProgressComponent::LayoutMeters()
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     int i = 0;                          // must stand before the pivot
     CVec2 pivot(0.0f, 0.0f);
     for (; i < 3; i++) {
@@ -201,7 +201,7 @@ void CB3ProgressComponent::LayoutMeters()
         int silver = CellBm(i, m_current);
         int bronze = CellAm(i, m_current);
         int missing = CellRestm(i, m_current);
-        CFeSpriteSetup *pile = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        CFeSpriteSetup *pile = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 2);
         m_medalPiles[i] = (CFeSprite *)pile;
         CVec2 anchor(krDeltaLeft[i], krNumberLineY[i]);
         MeterSetup(pile, &anchor, &pivot, gold, silver, bronze, missing);
@@ -215,7 +215,7 @@ extern CVec4F g_feBarOuterClear;  // 0x004A33F0 (all zero)
 // block, once their widths are known.
 void CB3ProgressComponent::Layout()
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     LayoutMeters();
     CVec2 size1(krMeterWidth, krMeterLineHeight);
     CVec2 zero1(0.0f, 0.0f);
@@ -230,11 +230,11 @@ void CB3ProgressComponent::Layout()
     CVec2 pivot4(0.0f, 1.0f);
     for (int row = 0; row < 3; row++) {
         // upper line, lower line, dark field, medals won, events
-        m_topLines[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_bottomLines[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_darkFields[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_medalsTexts[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        m_eventsTexts[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        m_topLines[row] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_bottomLines[row] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_darkFields[row] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_medalsTexts[row] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 2);
+        m_eventsTexts[row] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 2);
         CFeSprite *pile = m_medalPiles[row];
         float pileHeight = pile->size.y + pile->pos.y - pile->pos.y;
         float fieldHeight = pileHeight + 12.0f;
@@ -259,7 +259,7 @@ void CB3ProgressComponent::Layout()
         {
             CFeSpriteDef *s = label;
             CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + pileHeight + 14.0f);
-            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_frontEndShared.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;      // must go through a pointer
             *scale = inv;
@@ -274,7 +274,7 @@ void CB3ProgressComponent::Layout()
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
-            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_frontEndShared.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -284,7 +284,7 @@ void CB3ProgressComponent::Layout()
             CFeSpriteDef *s = label;
             left = krValueMidX + krBarStartX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
             CVec2 pos(left,bar->size.y + bar->pos.y - 4.0f);
-            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_frontEndShared.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -292,7 +292,7 @@ void CB3ProgressComponent::Layout()
         {
             CVec2 pos(label->size.x + left + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_frontEndShared.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -334,27 +334,27 @@ void CB3ProgressComponent::FreeSprites()
 {
     for (int row = 0; row < 3; row++) {
         if (m_darkFields[row]) {
-            g_feFade.m_texDict.FreeInline(m_darkFields[row], m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(m_darkFields[row], m_layer + 1);
             m_darkFields[row] = 0;
         }
         if (m_topLines[row]) {
-            g_feFade.m_texDict.FreeInline(m_topLines[row], m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(m_topLines[row], m_layer + 1);
             m_topLines[row] = 0;
         }
         if (m_bottomLines[row]) {
-            g_feFade.m_texDict.FreeInline(m_bottomLines[row], m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(m_bottomLines[row], m_layer + 1);
             m_bottomLines[row] = 0;
         }
         if (m_medalPiles[row]) {
-            g_feFade.m_texDict.FreeInline(m_medalPiles[row], m_layer + 2);
+            g_frontEndShared.m_spritePool.FreeInline(m_medalPiles[row], m_layer + 2);
             m_medalPiles[row] = 0;
         }
         if (m_medalsTexts[row]) {
-            g_feFade.m_texDict.FreeInline(m_medalsTexts[row], m_layer + 2);
+            g_frontEndShared.m_spritePool.FreeInline(m_medalsTexts[row], m_layer + 2);
             m_medalsTexts[row] = 0;
         }
         if (m_eventsTexts[row]) {
-            g_feFade.m_texDict.FreeInline(m_eventsTexts[row], m_layer + 2);
+            g_frontEndShared.m_spritePool.FreeInline(m_eventsTexts[row], m_layer + 2);
             m_eventsTexts[row] = 0;
         }
     }
@@ -365,11 +365,11 @@ void CB3ProgressComponent::Release()
 {
     m_active = false;
     if (m_panel) {
-        g_feFade.m_texDict.Free(m_layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
         m_panel = 0;
     }
     if (m_title) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_title);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_title);
         m_title = 0;
     }
     FreeSprites();

@@ -24,7 +24,7 @@
 #include "cg1/font.h"                   // CFont (g_graphicsManager.m_font)
 #include "cg1/spriteview.h"             // CSpriteView (CHudView::Reset)
 #include "cg1/wstring.h"
-#include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
+#include "frontend/feheap.h"            // CFeSpritePool (CHudView::AllocSprite / FreeSprite)
 #include "frontend/fespritecore.h"      // CFeSprite (CHudSprite::SetImage / SetText are its members)
 #include "cg1/fenode.h"                 // CGt2dFrame (CreateNode below calls its AddChildAt)
 #include "core/textbank.h"
@@ -180,13 +180,13 @@ struct CHudView
     // CSpriteView::Reset 0x001C66F0 (cg1/spriteview.h).
     void        Reset() { ((CSpriteView *)this)->Reset(); }
     // The 2D library's methods on this object (src/cg1/render2d/batch2d.cpp):
-    // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
-    // CFeTexDict::Free(int pool, void *spr) 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
+    // CFeSpritePool::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
+    // CFeSpritePool::Free(int pool, void *spr) 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
     CHudSprite *AllocSprite(int pool, CHudSprite *parent)
     {
-        return (CHudSprite *)((CFeTexDict *)this)->Alloc((int)parent, pool);
+        return (CHudSprite *)((CFeSpritePool *)this)->Alloc((int)parent, pool);
     }
-    void        FreeSprite(int pool, CHudSprite *spr) { ((CFeTexDict *)this)->Free(pool, spr); }
+    void        FreeSprite(int pool, CHudSprite *spr) { ((CFeSpritePool *)this)->Free(pool, spr); }
     void        MoveSprite(CHudSprite *spr, int fromPool, int toPool);  // 0x000487A0 (this on the stack, spr=EAX, from=EDX, to=ECX, ret 4; src/render/hudboostbar.cpp)
 };
 
@@ -206,7 +206,7 @@ struct CB3HUD
     CVec2         rectMax;      // 0x50
     int           nPools;       // 0x58 how many pools, sprites and nodes the registered widgets need
     int           nSprites;     // 0x5C
-    int           nTexts;       // 0x60 no texts: the nodes (CGt2dFrame)
+    int           nNodes;       // 0x60 (CGt2dFrame)
     int           rootFrame;         // 0x64 with two players a node (CGt2dFrame *) as large as the player's half of the screen, else 0
     class CB3HUDComponent *widgets;  // 0x68 registered widgets (CB3HUDComponent::m_next)
     char          pad6C[0x70 - 0x6C];
@@ -272,10 +272,10 @@ public:
     virtual void UpdateTransition(float t, bool fadeIn, int state, int prevState);     // 0x0004E1B0
     virtual void StartTransition(bool on, int state, int prevState);                    // 0x0004E2F0 (empty)
 
-    bool Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags);   // 0x0004E100
+    bool Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags);   // 0x0004E100
     void SetVisible(bool show);         // 0x0004E300 (this=EDI, ret 4): shows or hides the pools
     void AdjustScalingForSplitScreen();               // 0x0004E360 (this=EAX): scales nothing; clips the pools to the player's half
-    void Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts);          // 0x00053DE0
+    void Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nNodes);          // 0x00053DE0
 
     CB3HUDManager        *m_owner;       // 0x04
     CHudSprite  *m_root;        // 0x08
@@ -357,7 +357,7 @@ inline wchar_t *FormatInt(wchar_t *out, int value)
 extern CVec2 g_hudAnchors[];           // 0x003FD410, 9 anchor points (fractions of the view)
 extern CVec2 g_hudSlideDirs[];         // 0x003FD458, per anchor: direction widgets slide in from
 extern const int g_hudStateMasks[];     // 0x00388F78 widget flag mask shown in each HUD state
-extern int g_hudMaxTexts;               // 0x004A1D38 largest per-view counts (CB3HUDComponent::Register)
+extern int g_hudMaxNodes;               // 0x004A1D38 largest per-view counts (CB3HUDComponent::Register)
 extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
 extern float g_hudGridBottom;            // 0x0054F374 where the bar of DrawSplitBar ends and begins in its texture, 0..1

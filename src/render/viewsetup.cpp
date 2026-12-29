@@ -48,7 +48,7 @@ inline float UnplacedConstants59(float r)
 #include "core/assign.h"                // AssignRef
 #include "core/matrix.h"
 #include "core/vec2.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "render/bitmapfonts.h"           // g_fontGlobal, g_fontSmall, g_fontHead
 #include "cg1/twod.h"                     // g_2dBoundTexture
 #include "world/environment.h"            // g_environment
@@ -341,7 +341,7 @@ bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm)
     gm->m_blobShadowsOn = 1;
     gm->m_60 = 1;
     gm->m_61 = 1;
-    gm->m_feViewPasses = true;
+    gm->m_screenBlurOn = true;
     gm->m_hudOn = 1;
     gm->m_coronaPassOn = 1;
     gm->m_viewHasWorld = true;

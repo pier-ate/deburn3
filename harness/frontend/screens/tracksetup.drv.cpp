@@ -21,7 +21,7 @@ extern const float g_k398CC0 = 240.0f;      // (q37x: no longer defined in track
 #include "frontend/flowviews.h"
 #include "screen_standins.h"
 
-// Real callees: CgsIDToString 0x1AECC0 (valuedb/cgsid), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
+// Real callees: CgsIDToString 0x1AECC0 (valuedb/cgsid), CIdList::IsFlagged/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/cgsid.cpp"
 #include "../../../src/assets/vehiclelist.cpp"
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };  // 0x00572104
@@ -162,8 +162,8 @@ CgsID g_pickOut;
 void *volatile g_escape78DD0[] = { (void *)g_crashEventIds };
 // Front-end screen state every screen's Open writes (0x557A70 current screen, 0x55927F, 0x557A5C timer, 0x557A64
 // phase): escaped so 0x78DD0 keeps its stores (esc251, as decompdecomp's driver).
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeFeCurrent[] = { &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_screen };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeFeCurrent[] = { &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_screen };
 // 0x8D630 PickRandomCrashEvent: no arguments, u64 in EDX:EAX.
 static volatile CgsID g_unlockSink;
 CgsID PickRandomCrashEvent() { g_ssClob(); return g_unlockSink; }

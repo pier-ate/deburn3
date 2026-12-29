@@ -5,7 +5,7 @@
 #include "frontend/online/lobbylist.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/helpbar.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/unicode.h"
 #include "common/conv.h"
@@ -26,7 +26,7 @@ char g_a8NetSessionStorage[0x30E00];
 void *volatile g_a8NetEsc = &g_a8NetSessionStorage;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_a8Escape[] = { &g_feFade.m_strings.m_next, &g_inLobbyGame, &g_singleHelp };
+void *volatile g_a8Escape[] = { &g_frontEndShared.m_strings.m_next, &g_inLobbyGame, &g_singleHelp };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

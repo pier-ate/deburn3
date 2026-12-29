@@ -27,7 +27,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/b3game.h"
 #include "core/conv.h"
 
@@ -41,13 +41,13 @@ void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *stat
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case CFeFade::RESULT_LINK_FAILED:
+    case CFrontEndShared::RESULT_LINK_FAILED:
         FlowState17C_ShowEventPrompt(state);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
@@ -59,14 +59,14 @@ void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
 void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_xnetLink.CXNetLink::Release();     // must be qualified, here and below: a direct call, not one through the vtable
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case CFeFade::RESULT_LINK_FAILED:
+    case CFrontEndShared::RESULT_LINK_FAILED:
         FlowState17C_ShowEventPrompt(state);
         break;
     case 0x1C:
@@ -85,11 +85,11 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 void ConnectEventPromptResult(int result)
 {
     switch (result) {
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         g_xnetLink.CXNetLink::Release();
         break;
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;   // ONLY-MATCHING: volatile
         if (*kind == 4 || *kind == 3 || *kind == 5) {

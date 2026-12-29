@@ -63,15 +63,15 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_loadingShown = g_feFade.m_loading;
+    w->m_loadingShown = g_frontEndShared.m_loading;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     return layer;
 }
 
@@ -106,14 +106,14 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
             g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     } else {
         // A black screen with the loading bar, until the film begins.
-        int tex = g_feFade.m_texDict.m_rootNode;
+        int tex = g_frontEndShared.m_spritePool.m_rootNode;
         int layer = FeFaderBegin(w, CB3BackgroundComponent::STYLE_BLACK);
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(tex, layer);
         w->m_picture = spr;
         float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
-        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
+        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_frontEndShared.m_black);
         g_widgetMgr.m_loadingBar.Prepare(0);
     }
     return true;
@@ -140,7 +140,7 @@ static __forceinline void NoticeAcceptCue()
 void CB3PlayVideoPage::Update()
 {
     CB3PlayVideoPage *s = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (s->m_step) {
@@ -157,17 +157,17 @@ void CB3PlayVideoPage::Update()
         w->m_active = false;
         w->Close();
         if (s->m_message) {
-            int textureId = g_feFade.m_texDict.m_rootNode;
+            int textureId = g_frontEndShared.m_spritePool.m_rootNode;
             int layer = FeFaderBegin(w, CB3BackgroundComponent::STYLE_FADING_MOVIE);
             w->m_movieStarted = true;
             w->m_movieLoaded = true;
             w->m_fade = 0.0f;
-            CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(textureId, layer);
+            CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(textureId, layer);
             w->m_picture = spr;
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            SetupMovieSprite(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+            SetupMovieSprite(spr, &anchor, &g_frontEndShared.m_white, &pivot, &size, &g_frontEnd.m_movie);
             w->FadeTo(-1.0f);
             w->LayPattern();
             w->m_fadeTime = s->m_length;
@@ -200,19 +200,19 @@ void CB3PlayVideoPage::Update()
         g_frontEnd.StopMovie();
         w->Open(CB3BackgroundComponent::STYLE_BLACK);
         if (s->m_step == STEP_ENDED) {
-            g_feFade.m_startFlag = false;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_timer = 0.0f;     // must be set before m_progress
-            g_feFade.m_progress = 0.0f;
-            g_feFade.m_result = CFeFade::RESULT_DONE_2;
-            g_feFade.m_pad = g_acceptPad;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_timer = 0.0f;     // must be set before m_progress
+            g_frontEndShared.m_progress = 0.0f;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_2;
+            g_frontEndShared.m_pad = g_acceptPad;
         } else {
-            g_feFade.m_startFlag = false;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_timer = 0.0f;
-            g_feFade.m_progress = 0.0f;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_pad = g_acceptPad;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_timer = 0.0f;
+            g_frontEndShared.m_progress = 0.0f;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_pad = g_acceptPad;
         }
         return;
     }

@@ -42,7 +42,7 @@ compared after zeroing the COFF TimeDateStamp, with the same output path for bot
 
 - A small test file (virtual class, floats, switch): non-/GL object identical.
 - 9 real sources: cg1/online/lobbyclient, cg1/audio/audioengine, gamemodes/crashmode, ai/aiplanner, score/score,
-  game/gameobj, world/trafficmodels, frontend/loadscreen and vehicle/entitytable (41-119 KB objects). **9/9 non-/GL
+  game/gameobj, world/trafficsystem, frontend/loadscreen and vehicle/entitytable (41-119 KB objects). **9/9 non-/GL
   objects byte-identical.**
 
 ## 3. /GL objects and the harness
@@ -72,7 +72,7 @@ swap procedure and that harness results reproduce.
 | ai\aiplanner | 56/82 | 56/82 | 56/82 | yes | yes |
 | score\score | 55/73 | 55/73 | 55/73 | yes | yes |
 | game\gameobj | 46/53 | 46/53 | 46/53 | yes | yes |
-| world\trafficmodels | 39/66 | 39/66 | 39/66 | yes | yes |
+| world\trafficsystem | 39/66 | 39/66 | 39/66 | yes | yes |
 | frontend\loadscreen | 39/44 | 39/44 | 39/44 | yes | yes |
 | vehicle\entitytable | 17/37 | 17/37 | 17/37 | yes | yes |
 

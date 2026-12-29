@@ -78,7 +78,7 @@ struct CFeTallySprite : CFeSpriteDef
 // The big texts and icons in the middle of the screen while the bonuses are counted: CB3AftermathComponent::m_tally.
 struct CFeTallyObj                      // 0x6C bytes
 {
-    CFeTexDict   *m_dict;               // +0x00 (g_feFade.m_texDict)
+    CFeSpritePool   *m_dict;               // +0x00 (g_frontEndShared.m_texDict)
     int           m_layerA;             // +0x04 (layer + 1)
     int           m_layerB;             // +0x08 (layer)
     void         *m_bannerText;                 // +0x0C sprite freed by the widget's reset (0xB69A0)
@@ -98,7 +98,7 @@ struct CFeTallyObj                      // 0x6C bytes
     int           m_root;             // +0x60 the layer the widget's sprites are parented to (0xB5D80 reads w+0x70)
     char          m_pad64[0x6c - 0x64];
 
-    void Init(CFeTexDict *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
+    void Init(CFeSpritePool *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
     void FreeTexts();                                         // 0xB8360 (this=ECX)
     void ShowCentre(int parent, bool second, const wchar_t *text);      // 0xB84C0
     void ShowLeft(int parent, bool second, const wchar_t *text);       // 0xB8550

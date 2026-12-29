@@ -34,18 +34,18 @@ inline float UnplacedConstants155(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x00069210
 // Shows the choice screen (g_screenMgr+0x3294); accepting it opens the detail screen
 // (g_screenMgr+0xFF8) for the two stored choices, "back" returns to the driver details, or from
-// the records to the choice screen. ChoiceViewShow (0x89950) must be called in each arm by itself.
+// the records to the choice screen. ShowRecordsSelect (0x89950) must be called in each arm by itself.
 void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        ChoiceViewShow((CChoiceView *)&g_screenMgr.m_recordsSelect, 0);
+        ShowRecordsSelect(&g_screenMgr.m_recordsSelect, 0);
         m_mode = MODE_CHOICE;
         return;
 
     case FLOW_MSG_RESULT:
-        if (b != CFeFade::RESULT_DONE_0) {
-            if (b != CFeFade::RESULT_BACK)
+        if (b != CFrontEndShared::RESULT_DONE_0) {
+            if (b != CFrontEndShared::RESULT_BACK)
                 return;
             switch (m_mode) {
             case MODE_CHOICE:
@@ -53,7 +53,7 @@ void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
                 m_mode = MODE_CHOICE;
                 return;
             case MODE_RECORDS:
-                ChoiceViewShow((CChoiceView *)&g_screenMgr.m_recordsSelect, 1);
+                ShowRecordsSelect(&g_screenMgr.m_recordsSelect, 1);
                 m_mode = MODE_CHOICE;
                 return;
             }

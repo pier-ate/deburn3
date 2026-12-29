@@ -16,12 +16,12 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
-void *volatile g_escape[] = { &g_game, &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
+void *volatile g_escape[] = { &g_game, &g_frontEndShared };
 
-// 0x63670 CFeFade::Reset: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out.
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 
 // 0x769F0 CB3InGameCheatPage::Activate: this=EAX, calls out.
 bool CB3InGameCheatPage::Activate()

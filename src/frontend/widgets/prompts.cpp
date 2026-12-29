@@ -117,13 +117,13 @@ void CB3PromptsComponent::Init()
 void CB3PromptsComponent::AddHint(int textId, int slot, float place)
 {
     int layer = m_layer;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     if (place < 0.0f)
         place = krHintPlaces[slot];
     float pivotX = 0.0f;
     float buttonX = (krRightLeft - krLeftBaseX) * place + krLeftBaseX;
     float posY = krHiddenRowInsetY;
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         posY = krHiddenRowInsetY + krHelpShift;
     float textX;
     float halfWidth = 0.5f * g_feButtonSizes[slot].x + 5.0f;
@@ -133,22 +133,22 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float place)
     } else
         textX = halfWidth + buttonX;
     if (!m_texts[slot])
-        m_texts[slot] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_texts[slot] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     CVec2 textPivot(pivotX, 0.5f);
     CVec2 textPos(textX, posY);
-    m_texts[slot]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
+    m_texts[slot]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_buttons[slot])
-        m_buttons[slot] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_buttons[slot] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     CVec2 buttonPos(buttonX, posY);
     m_buttons[slot]->SetupButton(&buttonPos, &buttonPivot, slot);
 }
 
-// FeFree with the layer table g_feFade.m_texDict.m_layers (0x557A4C) indexed by byte offset.
+// FeFree with the layer table g_frontEndShared.m_spritePool.m_layers (0x557A4C) indexed by byte offset.
 static __forceinline void FreeSpriteLayer(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)&g_feFade.m_texDict.m_layers->blocks + layer * sizeof(CFeHeapLayer));
+    CFeBlockList *list = (CFeBlockList *)((char *)&g_frontEndShared.m_spritePool.m_layers->blocks + layer * sizeof(CFeHeapLayer));
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -167,7 +167,7 @@ static __forceinline void FreeSpriteLayer(void *mem, int layer)
 static __forceinline void FreeSpriteAtOffset(void *mem, int off)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = (CFeBlockList *)((char *)g_feFade.m_texDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
+    CFeBlockList *list = (CFeBlockList *)((char *)g_frontEndShared.m_spritePool.m_layers + off + offsetof(CFeHeapLayer, blocks));
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -185,7 +185,7 @@ static __forceinline void FreeSpriteAtOffset(void *mem, int off)
 // The same free with the layer's list formed before the block.
 static __forceinline void FreeSpriteInLayer(int layer, void *mem)
 {
-    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_frontEndShared.m_spritePool.m_layers[layer].blocks;
     CFeBlock *block = (CFeBlock *)mem - 1;
     if (block->next)
         block->next->prev = block->prev;
@@ -214,7 +214,7 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);             // 0xD43D0
 void BuildChatPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     float x = kAltAnchor.x;
     float y = kAltAnchor.y;
     float bx = x;
@@ -223,13 +223,13 @@ void BuildChatPrompt(CB3PromptsComponent *w)
     half = half * 0.5f + 5.0f;
     x -= half;
     if (!w->m_texts[3])
-        w->m_texts[3] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_texts[3] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     CVec2 pivot(1.0f, 0.5f);
     const unsigned short *text = g_textBank->strings[TEXT_CHAT_PROMPT];
     CVec2 textPos(x, y);
-    w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_buttons[3])
-        w->m_buttons[3] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_buttons[3] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(bx, y);
     w->m_buttons[3]->SetupButton(&anchor, &btnPivot, 3);
@@ -241,23 +241,23 @@ void BuildChatPrompt(CB3PromptsComponent *w)
 void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 {
     int layer = m_layer;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_upperTexts[1])
-        m_upperTexts[1] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_upperTexts[1] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
     if (inBar) {
         const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kSlideAnchor.x + textOffsetX, kSlideAnchor.y);
-        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     } else {
         const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kFlagAnchor.x + textOffsetX, kFlagAnchor.y);
-        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     }
     if (!m_upperButtons[1])
-        m_upperButtons[1] = g_feFade.m_texDict.Alloc(texId, layer);
+        m_upperButtons[1] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     if (inBar) {
         CVec2 buttonPivot(0.5f, 0.5f);
         m_upperButtons[1]->SetupButton(&kSlideAnchor, &buttonPivot, 5);
@@ -272,17 +272,17 @@ void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += kBackAnchor.x;
     if (!w->m_upperTexts[2])
-        w->m_upperTexts[2] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_upperTexts[2] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[TEXT_SWITCH_TEAMS];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, kBackAnchor.y);
-    w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_frontEndShared.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_upperButtons[2])
-        w->m_upperButtons[2] = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_upperButtons[2] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->m_upperButtons[2]->SetupButton(&kBackAnchor, &btnPivot, 3);
 }
@@ -292,16 +292,16 @@ void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     float labelX = kLowerRightAnchor.x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[4])
-        prompts->m_upperTexts[4] = g_feFade.m_texDict.Alloc(texId, layer);
+        prompts->m_upperTexts[4] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     const unsigned short *labelText = g_textBank->strings[TEXT_NEXT_SOUNDTRACK];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kLowerRightAnchor.y);
-    prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[4])
-        prompts->m_upperButtons[4] = g_feFade.m_texDict.Alloc(texId, layer);
+        prompts->m_upperButtons[4] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->m_upperButtons[4]->SetupButton(&kLowerRightAnchor, &buttonPivot, 3);
 }
@@ -311,17 +311,17 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 {
     int layer = prompts->m_layer;
-    int texDictId = g_feFade.m_texDict.m_rootNode;
+    int texDictId = g_frontEndShared.m_spritePool.m_rootNode;
     int stringId = randomly ? TEXT_PLAY_TRACKS_RANDOMLY : TEXT_PLAY_TRACKS_IN_ORDER;
     float labelX = kUpperRightAnchor.x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[3])
-        prompts->m_upperTexts[3] = g_feFade.m_texDict.Alloc(texDictId, layer);
+        prompts->m_upperTexts[3] = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
     const unsigned short *text = g_textBank->strings[stringId];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kUpperRightAnchor.y);
-    prompts->m_upperTexts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->m_upperTexts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[3])
-        prompts->m_upperButtons[3] = g_feFade.m_texDict.Alloc(texDictId, layer);
+        prompts->m_upperButtons[3] = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
     prompts->m_upperButtons[3]->SetupButton(&kUpperRightAnchor, &buttonPivot, 8);
 }
@@ -332,21 +332,21 @@ void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 void CB3PromptsComponent::AddFlagBoxHint(int textId, bool rightOfMiddle)
 {
     int layer = m_layer;
-    int texDictId = g_feFade.m_texDict.m_rootNode;
+    int texDictId = g_frontEndShared.m_spritePool.m_rootNode;
     float anchorX = krLabelCentre;
     float anchorY = krHiddenRowInsetY;
     if (!rightOfMiddle)
         anchorX = krMiddleHintMiddle;
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         anchorY = krHelpShift + krHiddenRowInsetY;
     if (!m_flagBoxText)
-        m_flagBoxText = g_feFade.m_texDict.Alloc(texDictId, layer);
+        m_flagBoxText = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
-    m_flagBoxText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    m_flagBoxText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_frontEndShared.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_flagBox)
-        m_flagBox = g_feFade.m_texDict.Alloc(texDictId, layer);
+        m_flagBox = g_frontEndShared.m_spritePool.Alloc(texDictId, layer);
     CVec2 boxPivot(0.5f, 0.5f);
     CVec2 boxAnchor(anchorX, anchorY);
     m_flagBox->SetupFlagBox(&boxAnchor, &boxPivot, m_flagBoxFlags);
@@ -377,11 +377,11 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
     m_flagBoxFlags = arrows;
     m_hidden = false;
     float fadeAlpha;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN: case CFeFade::PHASE_FORWARD: case CFeFade::PHASE_BACK:
-        fadeAlpha = g_feFade.m_progress * 0.4f;
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN: case CFrontEndShared::PHASE_FORWARD: case CFrontEndShared::PHASE_BACK:
+        fadeAlpha = g_frontEndShared.m_progress * 0.4f;
         break;
-    case CFeFade::PHASE_SHOWN:
+    case CFrontEndShared::PHASE_SHOWN:
         fadeAlpha = 0.4f;
         break;
     default:
@@ -669,7 +669,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
 void CB3PromptsComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feFade.m_texDict.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     bool lit = false;
     int icon;
     unsigned __int64 shown = m_prompts;
@@ -707,7 +707,7 @@ void CB3PromptsComponent::UpdateFrame(int arg)
         if (lit == true) {
             CFeSprite *spr = (CFeSprite *)m_notifyIcon;
             if (!spr) {
-                spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer);
+                spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
                 m_notifyIcon = (CFeSpriteDef *)spr;
                 CVec4 colour;
                 colour.x = 1.0f; colour.y = 1.0f; colour.z = 1.0f; colour.w = 1.0f;
@@ -728,13 +728,13 @@ void CB3PromptsComponent::UpdateFrame(int arg)
     float t;
     float &timer = m_slideTime;
     bool slideOut;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN:
-    case CFeFade::PHASE_SHOWN:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_SHOWN:
         slideOut = m_hidden;
         break;
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK:
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK:
         slideOut = true;
         break;
     default:

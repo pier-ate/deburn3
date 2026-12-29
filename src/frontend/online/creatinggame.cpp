@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "frontend/online/onlinescreens.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/unicode.h"
 #include "gamemodes/modetext.h"
 #include "core/inobject.h"
@@ -37,7 +37,7 @@
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "render/graphicsmgr.h"
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next, RawAt
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next, RawAt
 #include "frontend/online/lobbypage.h"                  // g_tourTrack, g_tourEvent
 #include "frontend/online/terms.h"                      // g_feTextBoxParams
 #include "frontend/helpbar.h"
@@ -86,16 +86,16 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     // `request` must be read again at each use: with a copy, WStrFormat takes its parameters in other registers.
 #define params ((SLobbyCreateParams *)request)
 #define page ((CB3OnlineGameCreatePage *)screen)
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     page->m_text = text;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
     g_widgetMgr.m_background.Open(0);
@@ -158,9 +158,9 @@ void CB3OnlineGameCreatePage::ShowLobbyError(int code)
 {
     m_state = GAMECREATE_STATE_ERROR;
     g_widgetMgr.m_text.m_active = false;
-    g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+    g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
     if (g_widgetMgr.m_text.m_panel) {
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+        g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
         g_widgetMgr.m_text.m_panel = 0;
     }
     g_widgetMgr.m_text.m_text = 0;
@@ -187,7 +187,7 @@ static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
 // answer to the error prompt.
 void CB3OnlineGameCreatePage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -233,11 +233,11 @@ void CB3OnlineGameCreatePage::Update()
         case LOBBYREQ_DONE:
             if (g_netSession.ArePlayersFinal() && g_netSession.FindFreeSlot() > -1) {
                 g_sfx.PlayGameMade();
-                g_feFade.m_result = CFeFade::RESULT_DONE;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                g_feFade.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
 
                 BuddyShowStatus(m_gameName, g_textBank->strings[TEXT_PLAYING]);
@@ -247,7 +247,7 @@ void CB3OnlineGameCreatePage::Update()
         return;
     case GAMECREATE_STATE_ERROR:
         if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK)
-            OnlineScreenBack(CFeFade::RESULT_BACK);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
     }
 }

@@ -6,7 +6,7 @@ extern const float krBoardTextScale = 1.4f;        // 0x003925A4 (rdataconst.h)
 #include "core/inobject.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "traffic/carview.h"
@@ -15,8 +15,8 @@ extern const float krBoardTextScale = 1.4f;        // 0x003925A4 (rdataconst.h)
 #include "physics/physicsdebug.h"
 
 static void (*volatile g_fp2)();
-extern int g_partSlotTable[];                     // 0x003EBFAC
-extern int g_partPairTable[];                     // 0x003EBF8C
+extern int g_pointBone[];                     // 0x003EBFAC
+extern int g_boneMirror[];                     // 0x003EBF8C
 void __stdcall UpdateWearLevel(SCarPartFx *fx);     // 0x12EBA0 (fx on the stack, ret 4)
 PIN_FUNC(UpdateWearLevel);
 void __stdcall MovePartsWithBones(SCarPartFx *solver); // 0x12B390 (on the stack, ret 4)
@@ -51,7 +51,7 @@ static __declspec(noinline) void CallEdgeDp(CVec4 *pa, CVec4 *pb, CVec4 *pc)
 }
 static __declspec(noinline) void CallSnd(SCarPartFx *p)
 {
-    p->UpdateFlyingBitsBones(p->hitStrength, p->fullHitStrength);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
+    p->BendPartsAtHit(p->hitStrength, p->fullHitStrength);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
     p->UpdatePartStates();                       // 0x12eb83: mov eax,edi
 }
 static __declspec(noinline) void CallDyn(SCarPartFx *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)
@@ -190,7 +190,7 @@ static __declspec(noinline) void CallPlay(SCarPartFx *e, CCarEntity *car, int a,
 }
 static __declspec(noinline) void CallIK(SCarPartFx *fx, float a, float t, int sel)
 {
-    fx->SolvePairBend(a, t, sel);             // 0x12b33a: push 1; push edi; push ebx; mov eax,esi
+    fx->FoldBonnet(a, t, sel);             // 0x12b33a: push 1; push edi; push ebx; mov eax,esi
 }
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int c, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
@@ -217,7 +217,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SCarPartFx *fx, int id, int p
     CallRefit((SPartRefitHull *)pc, fx);
     fx->DeformRoof(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k
     CallGetBox(fx, part);
-    g_sinkV.x = fx->GetPairAngle(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
+    g_sinkV.x = fx->GetBonnetFold(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
     CallProbe(fx, id);
     CallExtents(fx);
     CallBoxProbe(fx);
@@ -244,10 +244,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(SCarPartFx *fx, int id, int p
     (fx)->BendPart((CCarEntity *)out, part, a, t);   // 0x23d89: this=ESI, car=EAX
     for (int k = 0; k < n; k++) {           // 0x12b280: push edi; push ebx; mov ecx,4; mov eax,esi; call
         switch (sel) {
-        case 0: fx->SwingType2(0, a, t); break;
-        case 1: fx->SwingType3(4, a, t); break;
-        case 2: fx->SwingType5(4, a, t); break;
-        case 3: fx->SwingType6(4, a, t); break;
+        case 0: fx->BendFrontBumper(0, a, t); break;
+        case 1: fx->BendRear3(4, a, t); break;
+        case 2: fx->BendBoot(4, a, t); break;
+        case 3: fx->BendRear6(4, a, t); break;
         }
     }
 }

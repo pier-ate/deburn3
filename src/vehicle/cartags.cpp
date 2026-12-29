@@ -119,7 +119,7 @@ inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Leng
 void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 {
     bool begun = false;
-    if (results->positionType && g_session != &g_tracker) {
+    if (results->positionType && g_session != &g_carViewer) {
         CRacer *self = &g_raceState.racerPool[view];
         int selfSlot = self->progress.slot;
         if (!self->progress.crashing && !self->progress.finishReason) {
@@ -202,11 +202,11 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 void __stdcall DrawTrafficValues(void *tags)
 {
     bool begun = false;
-    if (g_session != &g_tracker) {
+    if (g_session != &g_carViewer) {
         int n = g_numCrashedTraffic;
         for (int i = 0; i < n; i++) {
             CHudCar *car = g_flowCarTags[i];
-            int money = CrashedCarValue(&g_breakerState, (int)car);
+            int money = CrashedCarValue(&g_crashScore, (int)car);
             if (!begun) {
                 begun = true;
                 HudBeginBatch();

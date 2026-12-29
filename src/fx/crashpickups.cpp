@@ -23,7 +23,7 @@
 #include "core/consts/screen.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "game/b3game.h"
 #include "game/racers.h"
@@ -161,7 +161,7 @@ void CB3CrashPickup::Update(float time)
 #pragma inline_depth()
                 if ((int)m_rec->m_kind == PICKUP_HEARTBREAKER)
                     sphere.w = krPickupRadiusHeartbreaker;
-                else if (!(g_session && g_session == &g_special) && !g_onlineStage)
+                else if (!(g_session && g_session == &g_splitScreenStage) && !g_onlineStage)
                     sphere.w = krPickupRadius;
                 else
                     sphere.w = krPickupRadiusTwoPlayers;
@@ -210,46 +210,46 @@ void CB3CrashPickup::Update(float time)
                         g_sfx.PlayCBreak();
                         break;
                     case PICKUP_CASH_1:
-                        g_breakerState.AddAward(i, PICKUP_CASH_1);
+                        g_crashScore.AddAward(i, PICKUP_CASH_1);
                         PICKUP_AWARD(car->m_racer, AWARD_CASH_BONUS);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_2:
-                        g_breakerState.AddAward(i, PICKUP_CASH_2);
+                        g_crashScore.AddAward(i, PICKUP_CASH_2);
                         PICKUP_AWARD(car->m_racer, AWARD_CASH_BONUS + 1);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_3:
-                        g_breakerState.AddAward(i, PICKUP_CASH_3);
+                        g_crashScore.AddAward(i, PICKUP_CASH_3);
                         PICKUP_AWARD(car->m_racer, AWARD_CASH_BONUS + 2);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_HEARTBREAKER:
-                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_HEARTBREAKER] = 1;
+                        g_crashScore.m_multiplierPickups[i][MULTIPLIER_HEARTBREAKER] = 1;
                         PICKUP_AWARD(car->m_racer, AWARD_HEARTBREAKER);
                         if (cooperative) {
                             int other = (i == 0);
                             // ONLY-MATCHING: the test has no effect, the value is the car
                             SFxCar *oc = ((SFxCar *)g_slotCars[other].car) ? ((SFxCar *)g_slotCars[other].car) : 0;
-                            g_breakerState.m_multiplierPickups[other][MULTIPLIER_HEARTBREAKER] = 1;
+                            g_crashScore.m_multiplierPickups[other][MULTIPLIER_HEARTBREAKER] = 1;
                             PICKUP_AWARD(oc->m_racer, AWARD_HEARTBREAKER);
                         }
                         g_sfx.PlayHBreak();
                         break;
                     case PICKUP_MULTIPLIER_1:
-                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_1] = 1;
+                        g_crashScore.m_multiplierPickups[i][MULTIPLIER_1] = 1;
                         PICKUP_AWARD(car->m_racer, AWARD_CASH_MULTIPLIER);
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_MULTIPLIER_2:
-                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_2] = 1;
+                        g_crashScore.m_multiplierPickups[i][MULTIPLIER_2] = 1;
                         PICKUP_AWARD(car->m_racer, AWARD_CASH_MULTIPLIER + 1);
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_STEAL:
                         if ((unsigned char)car->m_driverKind == DRIVERKIND_NETWORK)
                             return;
-                        g_breakerState.m_scoreStealer = 1;
+                        g_crashScore.m_scoreStealer = 1;
                         if (g_onlineStage) {
                             PICKUP_AWARD(car->m_racer, AWARD_STEALER);
                             g_sfx.PlaySteal();
@@ -332,7 +332,7 @@ void CPickupMarker::Update(int player)
     v[3].x = hi.x; v[3].y = hi.y; v[3].z = hi.z; v[3].uv = g_fxModelUV2;
     v[4].x = lo.x; v[4].y = lo.y; v[4].z = lo.z; v[4].uv = g_fxModelUV[0];
     v[5].x = left.x; v[5].y = left.y; v[5].z = left.z; v[5].uv = g_fxModelUV[1];
-    BeginDebugDraw();
+    BeginSimpleDraw();
     g_debugQuadAlpha = krModelFxAlpha;
     RwXbSetRenderState(D3DRS_ALPHAREF, 0x13);
     BindDrawTexture(m_texture);

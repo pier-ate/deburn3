@@ -1,9 +1,9 @@
-// Stand-ins for CScoreMessage::GetText's callees (0x17A720) and its globals.
+// Stand-ins for CCrashMessage::GetText's callees (0x17A720) and its globals.
 #define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include <stdio.h>
 #include "common/conv.h"
 #include "common/pin.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "core/textbank.h"
 
 CTextBank *g_textBank;

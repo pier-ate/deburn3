@@ -24,7 +24,7 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "frontend/flow.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "vehicle/snapshotbuffer.h"
 
 // FUNCTION: 0x00066c00
@@ -39,7 +39,7 @@ void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE_2: {
+        case CFrontEndShared::RESULT_DONE_2: {
             CB3StageLogic *mode = g_session->mode;
             mode->StartLoadingTrack();
             break;

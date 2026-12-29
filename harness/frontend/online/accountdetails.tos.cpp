@@ -1,6 +1,6 @@
 // Stand-ins for src/frontend/online/accountdetails.cpp's StartEaTosDownload (p123_fe): same as the 0xA5800 case.
 #include "frontend/online/createaccount.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "common/pin.h"
 

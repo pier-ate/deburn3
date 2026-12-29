@@ -77,17 +77,17 @@ CgsID __stdcall PickRandomTrackAInRegion(int region);
 extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 
-// CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
+// CIdList::IsFlagged (0x1575A0) on the track list, as an inline copy.
 static __forceinline bool TrackListEnabled(CgsID id)
 {
     for (int i = 0; i < g_game.trackList.count; i++) {
         if (g_game.trackList.ids[i] == id)
-            return g_game.trackList.enabled[i] != 0;
+            return g_game.trackList.flags[i] != 0;
     }
     return true;
 }
 
-// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out; 0x78DD0 must use this one. The name
+// TrackAvailable with CIdList::IsFlagged / Find and FindTrackIndex written out; 0x78DD0 must use this one. The name
 // buffer must have 13 bytes, here and in the next function.
 static __forceinline bool TrackAvailableInl(CgsID id)
 {
@@ -118,14 +118,14 @@ static __forceinline int TrackIdRegion13(CgsID id)
 }
 
 // The tracks offered here: not those with an 'M' as the fourth character of the name, not the point-to-point ones
-// (CIdList::IsEnabled), and only those in the list and open in the profile.
+// (CIdList::IsFlagged), and only those in the list and open in the profile.
 static __forceinline bool TrackAvailable(CgsID id)
 {
     char name[16];
     CgsIDToString(id, name);
     if (name[3] == 'M')
         return false;
-    if (g_game.trackList.IsEnabled(id))
+    if (g_game.trackList.IsFlagged(id))
         return false;
     if (g_game.trackList.Find(id) < 0)
         return false;
@@ -143,14 +143,14 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 {
     CB3MultiplayerGameOptionsPage *screen = this;
     screen->m_mode = mode;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     screen->m_minOpponents = 0;
     screen->m_maxOpponents = 4;
     if (screen->m_opponents > 4)
@@ -161,7 +161,7 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
     screen->m_numCrashEvents = 1;
     int i = 0;
     do {        // must stay a do-while
-        if (!IsLocked(i)) {
+        if (!IsCrashEventLocked(i)) {
             screen->m_crashEvents[screen->m_numCrashEvents] = g_crashEventIds[i];
             int text = i + TEXT_CRASH_EVENT_NAME;
             if (i < 0)
@@ -254,7 +254,7 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 void CB3MultiplayerGameOptionsPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -283,11 +283,11 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
             m_crashEventId = 0;
             m_numOpponents = m_opponents;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE_0;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -298,10 +298,10 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -449,7 +449,7 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
             CgsIDToString(id, name);
             if (name[3] == 'M')
                 continue;
-            if (g_game.trackList.IsEnabled(id))
+            if (g_game.trackList.IsFlagged(id))
                 continue;
             if (!profile->IsTrackOpen(id))
                 continue;
@@ -574,7 +574,7 @@ CgsID PickRandomTrackA()
         CgsIDToString(id, nameA);
         if (nameA[3] == 'M')
             continue;
-        if (g_game.trackList.IsEnabled(id))
+        if (g_game.trackList.IsFlagged(id))
             continue;
         if (g_game.trackList.Find(id) < 0)
             continue;
@@ -589,7 +589,7 @@ CgsID PickRandomTrackA()
         CgsIDToString(id, nameB);
         if (nameB[3] == 'M')
             continue;
-        if (g_game.trackList.IsEnabled(id))
+        if (g_game.trackList.IsFlagged(id))
             continue;
         int listIndex = -1;
         for (int j = 0; j < g_game.trackList.count; j++) {
@@ -632,7 +632,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
             CgsIDToString(id, nameA);
             if (nameA[3] == 'M')
                 continue;
-            if (g_game.trackList.IsEnabled(id))
+            if (g_game.trackList.IsFlagged(id))
                 continue;
             if (g_game.trackList.Find(id) < 0)
                 continue;
@@ -649,7 +649,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
             CgsIDToString(id, nameB);
             if (nameB[3] == 'M')
                 continue;
-            if (g_game.trackList.IsEnabled(id))
+            if (g_game.trackList.IsFlagged(id))
                 continue;
             int listIndex = -1;
             for (int j = 0; j < g_game.trackList.count; j++) {

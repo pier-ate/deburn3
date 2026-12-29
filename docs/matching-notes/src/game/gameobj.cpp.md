@@ -87,7 +87,7 @@ flow, save job, value database) and resets the embedded mode objects and both pl
 `g_frameStep = 0.0166666675f;`
 1/60 (0x3C888889 at 0x3B1838; esc208: was 0.0166667f)
 
-esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
+esc694: g_raceClock (gamemodes/onlinemodeglobals.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
 uses both, and two extern names are two objects in the whole-program link ("orig 0x60ea00 -> two of ours"),
 so in this TU the clock is a view of g_world.
 

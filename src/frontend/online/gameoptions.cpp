@@ -110,12 +110,12 @@ static __forceinline CgsID OnlGameCrashEvent(const SLobbyGameInfo *game)
     return u.id;
 }
 
-// The tail shared by the first-open paths: the row of the laps. On a track that IsEnabled says yes to (probably: a
+// The tail shared by the first-open paths: the row of the laps. On a track that IsFlagged says yes to (probably: a
 // point-to-point one) it shows 1 and can't be changed.
 static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
 {
     enum { ROW_LAPS = CB3OnlineGameOptionsPage::ROW_LAPS };
-    if (g_game.trackList.IsEnabled(screen->m_tracks[screen->m_trackChoice])) {
+    if (g_game.trackList.IsFlagged(screen->m_tracks[screen->m_trackChoice])) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, 1, krItemTextCentreX[type]);
@@ -139,20 +139,20 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool newGam
     CB3OnlineGameOptionsPage *screen = (CB3OnlineGameOptionsPage *)screenArg;
     // SetCurrentScreen (frontend/screenmgr.h) written out: a text buffer, which nothing uses, is taken between its two halves.
     // The four stores must go through references.
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *unusedText = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 3;
-    void *&current = *(void **)&g_feFade.m_screen;
-    bool &startFlag = g_feFade.m_startFlag;
-    float &timer = g_feFade.m_timer;
-    int &phase = g_feFade.m_phase;
+    unsigned short *unusedText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 3;
+    void *&current = *(void **)&g_frontEndShared.m_screen;
+    bool &startFlag = g_frontEndShared.m_startFlag;
+    float &timer = g_frontEndShared.m_timer;
+    int &phase = g_frontEndShared.m_phase;
     current = screen;
     startFlag = false;
     timer = 0.0f;
-    phase = CFeFade::PHASE_FADE_IN;
+    phase = CFrontEndShared::PHASE_FADE_IN;
     screen->m_unusedText = unusedText;
     if (newGame) {
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
@@ -275,7 +275,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool newGam
 // The screen's update: hands the pad to the input routine for the current race type.
 void CB3OnlineGameOptionsPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_SCROLL:
             if (m_mode == MODE_ROAD_RAGE || m_mode == MODE_RACE)
@@ -306,7 +306,7 @@ static __forceinline bool BodyDisabled(const COption *b, int mode)
 // FUNCTION: 0x00099b90 ?UpdateRaceMenu@CB3OnlineGameOptionsPage@@
 // Option list input (MODE_RACE): accept stores the choice into the game's record and fades out, back
 // leaves, up/down move the cursor, left/right change the value (0x9A3A0).
-// The accept part is OnlineScreenAccept written out: g_feFade.m_pad must be stored last. Same in 0x9A0D0.
+// The accept part is OnlineScreenAccept written out: g_frontEndShared.m_pad must be stored last. Same in 0x9A0D0.
 void CB3OnlineGameOptionsPage::UpdateRaceMenu()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -321,17 +321,17 @@ void CB3OnlineGameOptionsPage::UpdateRaceMenu()
             m_game->SetNumLaps(m_numLaps);
             m_game->SetSeriesLock(m_carClasses[m_carClass]);
             m_game->SetLanguage(g_language);
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        OnlineScreenBack(CFeFade::RESULT_BACK);
+        OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
     }
     int cmode = m_mode;
@@ -370,18 +370,18 @@ void CB3OnlineGameOptionsPage::UpdateCrashMenu()
             m_game->SetSeriesLock(m_carClasses[m_carClass]);
             m_game->SetLanguage(g_language);
             // OnlineScreenAccept written out: the timer must be stored through a pointer.
-            float *timer = &g_feFade.m_timer;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            float *timer = &g_frontEndShared.m_timer;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             *timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        OnlineScreenBack(CFeFade::RESULT_BACK);
+        OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
     }
     int mode = m_mode;
@@ -422,17 +422,17 @@ void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
             } else {
                 m_game->m_redTeamInfiniteBoost = 0;
             }
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        OnlineScreenBack(CFeFade::RESULT_BACK);
+        OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
     }
     int cmode = m_mode;
@@ -705,23 +705,23 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         // must be read twice: `root` for the panel, `texture` for the text.
         const unsigned short *text = g_textBank->strings[textId];
         float width = kHelpPanelSize.x - 16.0f;
-        int root = g_feFade.m_texDict.m_rootNode;
+        int root = g_frontEndShared.m_spritePool.m_rootNode;
         {
             g_widgetMgr.m_text.m_active = true;
             g_widgetMgr.m_text.m_0B = false;
-            int texture = g_feFade.m_texDict.m_rootNode;
+            int texture = g_frontEndShared.m_spritePool.m_rootNode;
             PanelTextBoxOffset();
             g_feTextBoxParams.lineGap = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.firstLine = -1;
             g_feTextBoxParams.lastLine = -1;
-            g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.m_text->SetupTextBox(width, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.m_text = g_frontEndShared.m_spritePool.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.m_text->SetupTextBox(width, &kHelpPosition, &kHelpPivot, &g_frontEndShared,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_text.m_panel = 0;
         }
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, g_widgetMgr.m_text.m_layer);
         g_widgetMgr.m_text.m_panel = panel;
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
@@ -822,23 +822,23 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         // ShowTextPanel written out, as in ChangeTrackOption.
         const unsigned short *text = g_textBank->strings[textId];
         float width = kHelpPanelSize.x - 16.0f;
-        int root = g_feFade.m_texDict.m_rootNode;
+        int root = g_frontEndShared.m_spritePool.m_rootNode;
         {
             g_widgetMgr.m_text.m_active = true;
             g_widgetMgr.m_text.m_0B = false;
-            int texture = g_feFade.m_texDict.m_rootNode;
+            int texture = g_frontEndShared.m_spritePool.m_rootNode;
             PanelTextBoxOffset();
             g_feTextBoxParams.lineGap = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.firstLine = -1;
             g_feTextBoxParams.lastLine = -1;
-            g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.m_text->SetupTextBox(width, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.m_text = g_frontEndShared.m_spritePool.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.m_text->SetupTextBox(width, &kHelpPosition, &kHelpPivot, &g_frontEndShared,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_text.m_panel = 0;
         }
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, g_widgetMgr.m_text.m_layer);
         g_widgetMgr.m_text.m_panel = panel;
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
@@ -1047,7 +1047,7 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
-    if (g_game.trackList.IsEnabled(m_tracks[m_trackChoice])) {
+    if (g_game.trackList.IsFlagged(m_tracks[m_trackChoice])) {
         type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, 1, krItemTextCentreX[type]);
@@ -1149,7 +1149,7 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
-    if (g_game.trackList.IsEnabled(m_tracks[m_trackChoice])) {
+    if (g_game.trackList.IsFlagged(m_tracks[m_trackChoice])) {
         type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, 1, krItemTextCentreX[type]);
@@ -1208,7 +1208,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
     m_numCrashEvents = 1;
     int i = 0;
     do {
-        if (IsLocked(i))
+        if (IsCrashEventLocked(i))
             continue;
         m_crashEvents[m_numCrashEvents] = g_crashEventIds[i];
         m_crashEventTexts[m_numCrashEvents] = i >= 0 ? TEXT_CRASH_EVENT_NAME + i : TEXT_LOBBY_INVALID_GAME_ID;
@@ -1272,12 +1272,12 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
     }
 }
 
-// CIdList::IsEnabled (0x1575A0) inlined: an absent ID counts as enabled.
+// CIdList::IsFlagged (0x1575A0) inlined: an absent ID counts as enabled.
 static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
 {
     for (int i = 0; i < list->count; i++) {
         if (list->ids[i] == id)
-            return list->enabled[i] != 0;
+            return list->flags[i] != 0;
     }
     return true;
 }

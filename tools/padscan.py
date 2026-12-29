@@ -10,7 +10,7 @@ usage:
   python tools/padscan.py <tu> [--va 0x..,0x..] [--step 1] [--jobs 3] [--all]
   python tools/padscan.py --spec FILE.py [variant ..] [--va ..] [--step 4]    source variants, src/ and harness/ untouched
 
-<tu> is a path under src/ (render/radialblur, with or without src/ and .cpp). FILE.py defines TU and
+<tu> is a path under src/ (render/carmeshdraw, with or without src/ and .cpp). FILE.py defines TU and
 V = {name: [(file name, old text, new text), ..]} (each old text must occur once); `base` = the tree as it is.
 Output per variant and function: how many pads give which score, and the scores in pad order. Without --va only the functions
 that change are printed; --all prints also the functions with a constant score other than 0.

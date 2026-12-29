@@ -1,4 +1,4 @@
-// Non-LTCG stand-ins (RenderWare / XHV wrapper, cdecl) called by WaitDiscReady 0x21790.
+// Non-LTCG stand-ins (RenderWare / XHV wrapper, cdecl) called by InitPadsFilesAndSound 0x21790.
 static const void *volatile g_rwsink;
 static volatile int g_rwint;
 

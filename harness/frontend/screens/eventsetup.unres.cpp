@@ -13,8 +13,8 @@ static volatile int g_ufSink[16];
 static void __fastcall UfSinkFast(int a, int b) { g_ufSink[8] = a + b; g_ufClob(); }
 PIN_FUNC(UfSinkFast);
 
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_ufSink[0] = (int)this; g_ufClob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_ufSink[0] = (int)this; g_ufClob(); }
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {

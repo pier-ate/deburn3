@@ -13,7 +13,7 @@
 class CB3World;
 struct CIdList;
 // The tests of a body's place in the world, slot 5 of the vehicle classes' vtables (this=ECX).
-struct SVehicleFlags
+struct SStreamedBody
 {
     char pad000[0x216];
     char m_streamSection;
@@ -21,7 +21,12 @@ struct SVehicleFlags
     char m_wheelsCollided;
     int  IsCarOutsideStream();              // 0x1A98D0 (the cars' classes; it also asks for m_wheelsCollided, but that is always 1)
     bool IsOutsideStream();                 // 0x1A98C0 (the loose parts and props, vtables 0x3B1108 and 0x3B1120)
-    SVehicleFlags *EmptyConstructor();       // 0x1A9C40 (returns this): the empty constructor that the arrays of records in the cars and the network players are built with
+};
+// The linker folded the empty constructors of all kinds of records into one: the arrays of records in the cars and in the
+// network players are built with it.
+struct SEmptyRecord
+{
+    SEmptyRecord *EmptyConstructor();       // 0x1A9C40 (returns this)
 };
 struct CRacer;
 void  SetRacerName(CRacer *racer, const short *src);        // 0x1A98F0 (racer=EAX, src=ECX) 15-char wide name copy

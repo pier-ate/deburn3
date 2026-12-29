@@ -46,7 +46,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE:      // on to the next screen
+        case CFrontEndShared::RESULT_DONE:      // on to the next screen
             switch (s->m_screen) {
             case SCREEN_FIRST_PAGE:
                 s->m_screen = SCREEN_SECOND_PAGE;
@@ -85,7 +85,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             switch (s->m_screen) {
             case SCREEN_FIRST_PAGE:
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
@@ -101,15 +101,15 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
 
-        case CFeFade::RESULT_NAME_TAKEN:
+        case CFrontEndShared::RESULT_NAME_TAKEN:
             s->m_screen = SCREEN_OTHER_NAME;
             NAMESCREEN->Activate(true, false);
             break;
 
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             switch (s->m_screen) {
             case SCREEN_OTHER_NAME:
                 NAMESCREEN->ConfirmName();
@@ -123,7 +123,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             switch (s->m_screen) {
             case SCREEN_OTHER_NAME:
                 NAMESCREEN->CloseKeyboard();

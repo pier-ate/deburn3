@@ -36,7 +36,7 @@ inline bool CB3TextComponent::BuildText(bool wrap, const CVec2 *textPos, const C
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.lineGap = 1.0f;
@@ -45,18 +45,18 @@ inline bool CB3TextComponent::BuildText(bool wrap, const CVec2 *textPos, const C
         g_feTextBoxParams.firstLine = -1;
         g_feTextBoxParams.lastLine = -1;
         // Must go through the member, not a local pointer.
-        m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_text->SetupTextBox(wrapWidth, textPos, textPivot, &g_feFade, text,
+        m_text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_text->SetupTextBox(wrapWidth, textPos, textPivot, &g_frontEndShared, text,
                           &g_feTextBoxParams, boxFlags, 0);
     } else if ((char)withEffects) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         m_text = spr;
-        ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_feFade.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
+        ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_frontEndShared.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
     } else {
         // Must be stored first and read back from the member.
-        m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         SetupStyledTextInline(m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
-                              &g_feFade.colour, g_graphicsManager.m_font);
+                              &g_frontEndShared.colour, g_graphicsManager.m_font);
     }
     m_panel = 0;
     return true;
@@ -67,10 +67,10 @@ inline void CB3TextComponent::ReleaseInline()
 {
     CFeSpriteDef *text = m_text;
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, text);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, text);
     CFeSpriteDef *panel = m_panel;
     if (panel) {
-        g_feFade.m_texDict.Free(m_layer, panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, panel);
         m_panel = 0;
     }
     m_text = 0;
@@ -80,9 +80,9 @@ inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, con
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                          float height, bool wrap, const float &wrapWidth, int boxFlags, int withEffects)
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     bool ok = BuildText(wrap, textPos, textPivot, (const unsigned short *)text, height, wrapWidth, boxFlags, withEffects);
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_panel = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | FEPANEL_LINES, 0);
     return ok;

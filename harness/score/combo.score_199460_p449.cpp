@@ -8,18 +8,18 @@ static volatile int g_s449, g_in449a, g_in449b;
 
 
 // 0x17DB20: state=ESI, slot on the stack, ret 4.
-int __stdcall CrashDamageOf(CBreakerState *state, int slot)
+int __stdcall CrashDamageOf(CB3CrashScore *state, int slot)
 {
     CONV_STACK(slot);
     g_fp449();
     g_s449 = slot;
-    g_s449 += state->m_04;
+    g_s449 += state->m_pad04;
     state->m_08 = g_s449;
     return g_s449;
 }
 
 // 0x17DBE0: this=ECX, slot=EAX.
-int CBreakerState::AwardTotal(int slot)
+int CB3CrashScore::AwardTotal(int slot)
 {
     g_s449 = slot << (int)this;
     g_fp449();
@@ -27,7 +27,7 @@ int CBreakerState::AwardTotal(int slot)
 }
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX): the real bodies.
-__declspec(noinline) int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
+__declspec(noinline) int MultiplierKind(const CB3CrashScore *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -44,7 +44,7 @@ __declspec(noinline) int MultiplierKind(const CBreakerState *state, unsigned cha
         return 6;
     return (a & 2) == 2 ? 5 : 9;
 }
-__declspec(noinline) int BreakerScale(int b, int a, int mode)
+__declspec(noinline) int CrashScoreScale(int b, int a, int mode)
 {
     int r = a + b;
     switch (mode) {
@@ -58,19 +58,19 @@ __declspec(noinline) int BreakerScale(int b, int a, int mode)
         r = (int)((float)r * 0.5f);
         break;
     }
-    if (g_breakerState.m_override != -1)
-        r = g_breakerState.m_override;
+    if (g_crashScore.m_override != -1)
+        r = g_crashScore.m_override;
     return r;
 }
 
 // 0x17DEB0: slot=EAX, state=EBX; returns AL.
-unsigned char CarsCrashedBy(CBreakerState *state, int slot)
+unsigned char CarsCrashedBy(CB3CrashScore *state, int slot)
 {
     int a = g_in449a;
     int b = g_in449b;
     g_s449 = slot;
     g_fp449();
-    g_s449 = state->m_04 + a;
+    g_s449 = state->m_pad04 + a;
     g_s449 += state->m_08 + b;
     g_s449 += a;
     g_s449 += b;

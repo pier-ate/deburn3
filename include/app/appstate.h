@@ -9,7 +9,7 @@
 struct CAppState
 {
     bool  running;                       // 0x00 true while the game runs, false while it is held
-    bool  showA;                        // 0x01 draw the picture of the race
+    bool  camerasRun;                    // 0x01 true while the cameras move (and while the pause menu may open)
     bool  pauseLatched;                 // 0x02
     bool  showLatched;                  // 0x03
     char  pad004[0x710 - 4];
@@ -32,17 +32,17 @@ struct CAppState
 };
 typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g_game 0x4A71A0 follows
 
-// The instance (b3game.h's g_gameRunning is its first byte). The race stages run the game mode's Update only while `running` is set and its Render only while `showA` is set.
+// The instance (b3game.h's g_gameRunning is its first byte). The race stages run the game mode's Update only while `running` is set and its UpdateCameras only while `camerasRun` is set.
 extern CAppState g_app;                 // 0x004A4B90
 
 // Requests for the flags above, consumed once per frame by ApplyPauseRequests (0x13F10): PauseOn holds the game and the picture,
 // Pause only the game, PauseHold lets a held game run for one frame, PauseOff and Show release them. PauseState is no request but
 // ApplyPauseRequests's own note that a held game runs in this frame. They are developers' controls: nothing in the retail
-// game sets one, so `running` and `showA` stay true.
+// game sets one, so `running` and `camerasRun` stay true.
 extern bool g_reqPauseOn;               // 0x004A1C74
 extern bool g_reqPause;                 // 0x004A1C75
-extern bool g_reqPauseHold;             // 0x004A1C76
-extern bool g_reqPauseState;            // 0x004A1C77
+extern bool g_reqStepFrame;             // 0x004A1C76
+extern bool g_heldFrameRuns;            // 0x004A1C77
 extern bool g_reqPauseOff;              // 0x004A1C78
 extern bool g_reqShow;                  // 0x004A1C79
 void ApplyPauseRequests(CAppState *app);    // 0x00013F10 (app=EAX)

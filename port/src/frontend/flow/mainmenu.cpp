@@ -9,7 +9,7 @@
 #include "frontend/online/onlinefe.h"
 #include "audio/soundmgr.h"
 #include "game/gameobj.h"
-#include "game/teamcrashtally.h"
+#include "game/twoplayerwins.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "net/netvoice.h"
@@ -30,7 +30,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         if (PortMainMenuResult(b))      // the merged menu's LOCAL / ONLINE choice opened or left with Back
             break;
-        if (b == CFeFade::RESULT_DONE_0)
+        if (b == CFrontEndShared::RESULT_DONE_0)
             MainMenuNextPage(c);
         break;
 
@@ -96,7 +96,7 @@ void MainMenuNextPage(int pad)
                 name2 = g_textBank->strings[TEXT_P2];
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
-            g_teamCrashWins[1] = g_teamCrashWins[0] = 0;        // both players' totals
+            g_twoPlayerWins[1] = g_twoPlayerWins[0] = 0;        // both players' totals
             g_gameMode = GAMEMODE_MULTIPLAYER;
             g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;

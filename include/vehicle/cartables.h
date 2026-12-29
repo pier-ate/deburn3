@@ -6,9 +6,9 @@
 #ifndef VEHICLE_CARTABLES_H
 #define VEHICLE_CARTABLES_H
 
-#include "world/entitymgr.h"            // SVehicleFlags
+#include "world/entitymgr.h"            // SStreamedBody
 
-typedef void (SVehicleFlags::*CarSlot)();
+typedef void (SStreamedBody::*CarSlot)();
 #define CAR_SLOT(f) reinterpret_cast<CarSlot>(&f)
 #define CAR_FREE(f) ((const void *)&f)              // a __fastcall function that takes the car in ECX as well
 

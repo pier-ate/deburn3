@@ -61,17 +61,17 @@ bool CB3OnlineRankingsMenuPage::Activate()
 // FUNCTION: 0x000af610 ?Update@CB3OnlineRankingsMenuPage@@
 void CB3OnlineRankingsMenuPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            OnlineScreenBack(CFeFade::RESULT_BACK);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
-            OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
+            OnlineScreenBack(CFrontEndShared::RESULT_FRIENDS_LIST);
             return;
         }
         if (g_game.input.MenuUp(0) && m_list.Prev())

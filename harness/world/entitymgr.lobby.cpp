@@ -8,7 +8,7 @@
 #include "render/graphicsmgr.h"
 #include "render/water.h"
 #include "world/environment.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/carshadow.h"
 #include "rw/rwcore.h"
 #include "core/conv.h"
@@ -23,7 +23,7 @@ static volatile int g_lA, g_lB;
 // RestoreBackBuffer/D3DDevice_SetViewport were each folded to one address: tools/foldaudit.py FOLD/CALL/icf).
 void CEnvironment::RenderBackdropTexture() { ALIGN_NEED(); g_lA = (int)this + 1; g_lFp(); }
 void CEnvironment::SpawnSunFlare() { ALIGN_NEED(); g_lA = (int)this + 2; g_lFp(); }
-void CEnvironment::SpawnFlareA() { ALIGN_NEED(); g_lB = (int)this; g_lFp(); }
+void CEnvironment::TestSunForView() { ALIGN_NEED(); g_lB = (int)this; g_lFp(); }
 void CEnvironment::DrawEffect() { g_lA = (int)this + 3; g_lFp(); }
 void CEnvironment::DrawEffectsAndFlare() { ALIGN_NEED(); g_lFp(); g_lA = (int)this; g_lFp(); g_lB = (int)this; }
 // 0x3C810: this=EDI, target pushed, ret 4. 0x3DA90: this=EAX, view pushed, ret 4.
@@ -71,7 +71,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
 }
 PIN_FUNC(RenderBloom);
 // 0x33740: no arguments.
-void FlushFlareC() { ALIGN_NEED(); g_lFp(); }
+void DrawSunFlare() { ALIGN_NEED(); g_lFp(); }
 // 0x1D9280 (camera pushed, outside LTCG) and 0x402C0 (gm pushed, ret 4).
 RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_lA = (int)camera; g_lFp(); return camera; }
 PIN_FUNC(RwCameraEndUpdate);

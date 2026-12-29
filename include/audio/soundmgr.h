@@ -163,7 +163,7 @@ public:
 
     bool Shutdown();                    // 0x00135500 (this=EAX)
     void SetSfxVolume(float volume);    // 0x00135740 (this=ESI, ret 4)
-    bool IsIdle();                      // 0x001CA5A0 (this=ESI)
+    bool ReleaseSlots();                      // 0x001CA5A0 (this=ESI)
     void PauseVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Pause(); }     // 0x001CA680
     void ResumeVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Resume(); }   // 0x001CA710
     void ReleaseEngine();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams

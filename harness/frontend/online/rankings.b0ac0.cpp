@@ -3,7 +3,7 @@
 // functions below them are opaque stand-ins (rankings.buddy.nogl.cpp).
 #include <string.h>
 #include "frontend/online/rankings.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/buddyclient.h"
 #include "cg1/lobbyclient.h"
 

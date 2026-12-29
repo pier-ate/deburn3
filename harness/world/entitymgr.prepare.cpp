@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "world/entitymgr.h"
 #include "world/eventdata.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/worldstream.h"
 #include "world/environment.h"
 #include "world/statictrack.h"
@@ -24,9 +24,9 @@ static volatile int g_pv1, g_pv2, g_pv3, g_pv4, g_pv5, g_pv6, g_pv7, g_pv8, g_pv
 #define g_localOnlineName IN_OBJECT(g_netSession, 0x9a18, char (*)[0x40])  // 0x0057C398
 #define g_racerNameTexts IN_OBJECT(g_game, 0x28934, short (*)[6 * 0x12])  // 0x004CFAD4
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
-// esc329: re-escaped g_feFade.m_carSlotsWait (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_carSlotsWait (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_prep[] = { g_carViewerStage, g_localOnlineName, &g_textBank,
-                                         g_racerNameTexts, &g_currentTask, &g_feFade.m_carSlotsWait };
+                                         g_racerNameTexts, &g_currentTask, &g_frontEndShared.m_carSlotsWait };
 
 struct CB3CrashActionDirector;
 struct CTrafficWorldView;

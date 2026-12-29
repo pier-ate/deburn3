@@ -22,21 +22,21 @@
 #include "core/consts/fardistance.h"
 #include "world/eventdata.h"
 #include "core/rdataconst.h"
-#include "game/statustable.h"
+#include "game/memorymanager.h"
 #include "game/racers.h"
 #include "world/entitymgr.h"           // g_worldTime
 #include "track/texdict.h"
 #include "hud/hudwidget.h"
 #include "ai/airoad.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/trafficlight.h"
 #include "camera/trackscene.h"
 #include "camera/trackdata.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "vehicle/snapshotbuffer.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order.
 const float krPickupFull      = 1.0f;
@@ -70,7 +70,7 @@ struct CEventIndex
 };
 typedef char CheckSize_CEventIndex[sizeof(CEventIndex) == 0x800 ? 1 : -1];
 // Behind it in the file: what the single races and the multiplayer races of the track share, which have no such data of their own: the
-// rivals for each class of the player's car (CB3GameData::m_kind) and the traffic (by m_value, which is always 0).
+// rivals for each class of the player's car (CB3GameData::m_rivalSet) and the traffic (by m_value, which is always 0).
 struct CEventShared
 {
     char profiles[9][0x390];            // +0x0000 per class, 0 to 5 used: as CEventHeader::profiles
@@ -105,7 +105,7 @@ static __forceinline void AddSlot(CB3GameData *e, CB3CrashModePickupStruct *rec)
 // FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@
 // One step of loading the event's data; true once everything is there (or nothing is to be loaded). The file starts with a table
 // of event ids and offsets; the event's own header then gives the size and offset of each part. Each case waits until the read
-// before it is done. With m_sharedTraffic the AI rivals' profiles (by m_kind) and the traffic (by m_value) come from the shared table
+// before it is done. With m_sharedTraffic the AI rivals' profiles (by m_rivalSet) and the traffic (by m_value) come from the shared table
 // instead of the event's own.
 // The last step hands out the grid, the checkpoint and finish markers, the pickups of this mode and the ramps.
 bool CB3GameData::Prepare()
@@ -118,8 +118,8 @@ bool CB3GameData::Prepare()
     case LOADSTEP_RELEASED:
         e->m_588 = false;
         e->m_index = 0;
-        e->m_index = (CEventIndex *)(g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_splitPickups.TryAcquire(g_memoryManager.mode)
-                                               : g_memoryManager.m_racePickups.TryAcquire(g_memoryManager.mode));
+        e->m_index = (CEventIndex *)(g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_splitEventData.TryAcquire(g_memoryManager.mode)
+                                               : g_memoryManager.m_raceEventData.TryAcquire(g_memoryManager.mode));
         if (!e->m_index)
             return false;
         e->m_loadStep = EVENTSTEP_OPEN;
@@ -147,7 +147,7 @@ bool CB3GameData::Prepare()
             int offset = 0;
             // The count must stay read through e->m_index at each pass, and the ids compared as 64-bit numbers.
             for (int i = 0; i < e->m_index->count; i++) {
-                if (tab->ids[i] == *(__int64 *)e->m_crashEvent) {
+                if (tab->ids[i] == *(__int64 *)e->m_eventId) {
                     offset = tab->offsets[i];
                     break;
                 }
@@ -165,8 +165,8 @@ bool CB3GameData::Prepare()
         if (!IsIdle())
             return false;
         if (e->m_sharedTraffic) {
-            g_trackDataTables[3] = (int)e->m_shared->profiles[e->m_kind];
-            g_trackDataTables[7] = e->m_shared->numProfiles[e->m_kind];
+            g_trackDataTables[3] = (int)e->m_shared->profiles[e->m_rivalSet];
+            g_trackDataTables[7] = e->m_shared->numProfiles[e->m_rivalSet];
         } else {
             g_trackDataTables[3] = (int)e->m_header;
             g_trackDataTables[7] = e->m_header->numProfiles;
@@ -407,13 +407,13 @@ void CB3GameData::Shutdown()
     for (int i = 0; i < 5; i++)
         m_ramps[i].m_rec = 0;
     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-        g_memoryManager.m_splitPickups.busy = kStatusDone;
+        g_memoryManager.m_splitEventData.busy = kBlockGivenBack;
     else
-        g_memoryManager.m_racePickups.busy = kStatusDone;
+        g_memoryManager.m_raceEventData.busy = kBlockGivenBack;
 }
 
 // Which rivals and traffic the next event gets: `flag` (single races and multiplayer races, src/game/eventrecords.cpp) takes them from the
-// shared table, by m_kind and `value` (see Prepare). `kind` is the class of the player's car (EVehicleClass, assets/idlist.h: 0 compact,
+// shared table, by m_rivalSet and `value` (see Prepare). `kind` is the class of the player's car (EVehicleClass, assets/idlist.h: 0 compact,
 // 1 muscle, 2 coupe, 3 sports, 4 super); the shared table has them as 1 compact, 2 sports, 3 coupe, 4 muscle, 5 super and 0 any other.
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
@@ -422,22 +422,22 @@ void CB3GameData::Configure(int kind, int value, bool flag)
     m_sharedTraffic = flag;
     switch (kind) {
     case 0:
-        m_kind = 1;
+        m_rivalSet = 1;
         return;
     case 1:
-        m_kind = 4;
+        m_rivalSet = 4;
         return;
     case 2:
-        m_kind = 3;
+        m_rivalSet = 3;
         return;
     case 3:
-        m_kind = 2;
+        m_rivalSet = 2;
         return;
     case 4:
-        m_kind = 5;
+        m_rivalSet = 5;
         return;
     default:
-        m_kind = 0;
+        m_rivalSet = 0;
         return;
     }
 }
@@ -453,7 +453,7 @@ bool CB3GameData::IsIdle()
     }
 }
 
-// The same two vectors as in physics/corona.cpp, so they probably came from a header. They look like the factors of a pseudo-random
+// The same two vectors as in fx/effectsmanager.cpp, so they probably came from a header. They look like the factors of a pseudo-random
 // function (8388608 is 2^23, the first float without a fraction). Nothing reads them.
 #include "core/vec4init.h"
 CVec4F g_unread416340(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416340

@@ -22,7 +22,7 @@ void StartFormat() { g_kbSink[30]++; g_kbClob(); }
 // 0x1B44F0 CSaveDevice::SelectUnit: this=ECX, index=EAX; calls out.
 void CSaveDevice::SelectUnit(int index) { g_kbSink[31] = index; g_kbSink[32] = (int)this; g_kbClob(); }
 // 0x63B00 FeStartScreenBack: fade=EAX, result=ECX, flag=DL; calls out.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     g_kbSink[33] = (int)fade;
     g_kbSink[34] = result;
@@ -30,7 +30,7 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
     g_kbClob();
 }
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_kbSink[36] = (int)fade;
     g_kbSink[37] = result;

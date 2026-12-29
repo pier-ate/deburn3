@@ -8,7 +8,7 @@
 #include "common/pin.h"
 #include "vehicle/debugdisplay.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "render/graphicsmgr.h"
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
@@ -18,7 +18,7 @@
 #include "vehicle/debugdraw_standins.h"
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
-extern bool g_reqShow;  extern bool g_reqPauseState;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqPauseHold;  extern bool g_reqPause;
+extern bool g_reqShow;  extern bool g_heldFrameRuns;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqStepFrame;  extern bool g_reqPause;
 extern int g_debugVertexCount, g_debugVertexMax;
 AppCallback g_appCallback;
 CAppState g_app;                        // 0x004A4B90
@@ -36,7 +36,7 @@ void DrawEntityBoxes() { g_sink = 3; g_opaque(); }
 void DrawStreamDebug(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
 void DrawRoadDebug() { g_sink = 4; g_opaque(); }
 void DrawNearTrafficBounds() { g_sink = 5; g_opaque(); }
-void BeginDebugDraw() { g_opaque(); }
+void BeginSimpleDraw() { g_opaque(); }
 void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }

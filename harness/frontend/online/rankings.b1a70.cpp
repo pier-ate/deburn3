@@ -1,7 +1,7 @@
 // Stand-ins for the callees of 0xB1A70 CB3OnlineRecordsDisplayMenuPage::FillOwnRow (p462_fe): the profile and
 // record readers, the icon box and cell draw callbacks, and the lobby's GetRankField.
 #include "frontend/online/rankings.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/savegame.h"
 #include "camera/cartables.h"
 #include "frontend/fedraw.h"

@@ -59,7 +59,7 @@ struct CChallengeSet                    // 8 bytes
     CChallengeGroup *groups;           // +0x00
     int            numGroups;          // +0x04
 
-    void Relocate(char *base);         // 0x1596B0 (this=EBX, base=EDI; src/audio/engineslew.cpp)
+    void Relocate(char *base);         // 0x1596B0 (this=EBX, base=EDI; src/audio/engineparamlimit.cpp)
 };
 
 // The head of PrgData.bin; g_progressionData points at the loaded file. In the file all pointers are offsets from its start;

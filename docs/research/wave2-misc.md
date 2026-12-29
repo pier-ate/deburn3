@@ -55,8 +55,8 @@ Remaining:
 | audio_008 | 2/2 | `CSfxPlayer` cues |
 | audio/pointsounds | 3/3 | `StopVoice` and two cues |
 | audio_012 | 5/5 | cues |
-| audio/countsounds | 1/1 | countdown tones |
-| audio/ambientreset | 1/1 | `CAmbientAudio::Reset` |
+| audio/takedownrows | 1/1 | countdown tones |
+| audio/carscrape | 1/1 | `CAmbientAudio::Reset` |
 | audio_005 | 0/1 | sound-parameter defaults and the FindSound stand-in (id must be EBX) |
 | audio_009 | 0/1 | same, plus the audio RNG |
 | net/redteamcount | 2/2 | player count callback + query |
@@ -192,8 +192,8 @@ audio/enginedspupdate. Observations for the next agent:
 0x00197750,CRaceProgress::SetResult,func,"result=eax this=stack ret 4",likely,harness/gamemodes/crashpartystart.drv.cpp,
 0x00028900,CGameModeC::ResetForRace,func,"thiscall slot 27",matched,src/gamemodes/gamemodes_012.cpp,
 0x0002C080,FormatWithText,func,"name=ecx dst,fmt=stack",guess,src/gamemodes/gamemodes_015.cpp,NONMATCHING
-0x00022520,C_vt_003AADEC::OnMessage,func,"slot 0 ret 0x10",guess,src/gamemodes/savewait.cpp,NONMATCHING
-0x003F9BA0,g_saveFlow,data,,likely,src/gamemodes/savewait.cpp,"vtable 0x3AAE28"
+0x00022520,C_vt_003AADEC::OnMessage,func,"slot 0 ret 0x10",guess,src/gamemodes/saveformatstate.cpp,NONMATCHING
+0x003F9BA0,g_saveFlow,data,,likely,src/gamemodes/saveformatstate.cpp,"vtable 0x3AAE28"
 0x003F9AE0,g_saveState,data,,likely,,vtable 0x3AADEC
 0x00411560,g_sfx,data,,likely,src/audio/audio_008.cpp,CSfxPlayer
 0x00141010,CSfxPlayer::Play,func,"channel=eax ret 0x18",likely,disasm,
@@ -207,8 +207,8 @@ audio/enginedspupdate. Observations for the next agent:
 0x00142420,CSfxPlayer::Func_142420,func,"this=eax",matched,src/audio/audio_012.cpp,
 0x00142450,CSfxPlayer::Func_142450,func,"this=esi",matched,src/audio/audio_012.cpp,
 0x00142480,CSfxPlayer::Func_142480,func,"this=eax",matched,src/audio/audio_012.cpp,
-0x001424B0,CSfxPlayer::PlayCountdown,func,"this=eax step=ecx",matched,src/audio/countsounds.cpp,
-0x001521C0,CAmbientAudio::Reset,func,"this=esi ret=al",matched,src/audio/ambientreset.cpp,
+0x001424B0,CSfxPlayer::PlayCountdown,func,"this=eax step=ecx",matched,src/audio/takedownrows.cpp,
+0x001521C0,CAmbientAudio::Reset,func,"this=esi ret=al",matched,src/audio/carscrape.cpp,
 0x00142020,CSfxVoiceOwner::PlayStart,func,"this=stack ret 4",guess,src/audio/audio_009.cpp,NONMATCHING
 0x001419F0,PlayMenuLoop,func,,guess,src/audio/audio_005.cpp,NONMATCHING
 0x001C99D0,FindBankSound,func,"id=eax bank,flags=stack ret 8",likely,disasm,
@@ -267,7 +267,7 @@ audio/enginedspupdate. Observations for the next agent:
 - **`include/game/b3game.h` (not owned).**
   - `g_saveDevice` (+0x2A220) and `g_saveMode` (+0x2AE20) are `CB3Game` members.
   - `g_raceState.racerPool[0].progress.slot` is the `0x73BB8C` byte read by 0x18E820.
-- **`include/core/random.h` (not owned):** add `CRandom::Int()`; see `RandomInt` in `audio/ambientaudio.h`.
+- **`include/core/random.h` (not owned):** add `CRandom::Int()`; see `RandomInt` in `audio/carscrape.h`.
 - **`include/frontend/fecommon.h` (not owned):** `CFe411560` is `CSfxPlayer` (`audio/sfxplayer.h`).
 - **`include/audio/soundparams.h` (mine; left unchanged).**
   - Five functions (0x1419F0, 0x141B00, 0x142020, 0x159060, 0x159330) build `CSoundParams` with

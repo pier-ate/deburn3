@@ -31,7 +31,7 @@ const float krStartCountdown = 4.5f;
 #include "game/b3game.h"
 #include "track/series.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
@@ -263,7 +263,7 @@ void CModeRaceSlots::Update()
 // FUNCTION: 0x00027170
 int CB3OfflineSingleRaceLogic::GetTitleType()
 {
-    CTask *owner = g_session->owner;
+    CChallenge *owner = g_session->owner;
     if (owner) {
         switch (owner->type) {
         case CHALLENGETYPE_SINGLE:

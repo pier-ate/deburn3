@@ -44,7 +44,7 @@
 #include "core/valuedb.h"
 
 #include "core/random.h"                 // CRandom::Int (0x14F690's in-line steps on the pair at +0x520)
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "race/playerflow.h"
 #include "vehicle/looseobjects.h"       // CCollidingBody
 
@@ -289,7 +289,7 @@ extern float g_crashStreamScaleStart;             // 0x003EC41C (.data float 2.0
 // Loads the track-audio block's tuning defaults (the strengths, volumes and pitches of the cues) and registers
 // the Max/Min Impulse and Volume values of the eight kinds of load a truck can carry with the value database.
 // The order of the stores must stay: it decides which register holds each constant.
-void CAudioGame1150::LoadTuningDefaults()
+void CTrackAudioPlace::LoadTuningDefaults()
 {
     CTrackAudio *t = (CTrackAudio *)this;
     t->m_glassSidesMax = 0.4f;
@@ -454,7 +454,7 @@ void CAudioGame1150::LoadTuningDefaults()
 // Sets the track audio block to its start-up state: clears the voices and flags, loads the default
 // strengths and volumes of the cue windows and the tuning of the two layers of the scraping loops.
 // The order of the 0x528-0x574 stores must stay: it decides which registers hold the constants.
-void CAudioGame1150::Init()
+void CTrackAudioPlace::Init()
 {
     CTrackAudio *t = (CTrackAudio *)this;
     t->m_7c8 = t->m_7c4 = 0.0f;
@@ -552,7 +552,7 @@ static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
 // FUNCTION: 0x0014b600 Prepare
 // Gets the world's sounds ready for an event (g_trackAudio, called until it returns true): the bank of crash sounds, how loud
 // each kind of prop is on this track, the first crash stream, and in crash events crash3.rws.
-bool CAudioGame1150::Prepare()
+bool CTrackAudioPlace::Prepare()
 {
     CONV_STACK_THIS();
     CTrackAudio *t = (CTrackAudio *)this;
@@ -968,7 +968,7 @@ void CTrackAudio::ReleaseCrashStreams()
 // Releases the track audio object g_trackAudio: fades the six layered loops out and forgets
 // their voices (flags |= 4, fade times 0.1 s), unloads the bank of crash sounds, stops the car alarm voices.
 // The two voices must be written out separately: a helper with a `CVoice *&` changes the order of the loads.
-void CAudioGame1150::Release()
+void CTrackAudioPlace::Release()
 {
     CTrackAudio *track = (CTrackAudio *) this;
     {

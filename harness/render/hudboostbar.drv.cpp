@@ -137,7 +137,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     MsgHelper();
     w->Update(g_dt);
     w->UpdateTransition(g_dt, g_fadeIn, g_a, g_b);
-    DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
+    DrawBoostHalo(g_boostDrawSpr, g_boostShade, g_boostAlpha);
     InitHelper();
 }
 // DrawBoostMessage's inputs (values come from the game's data; addresses in the comments).

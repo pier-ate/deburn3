@@ -4,7 +4,7 @@
 //
 // The empty slots (3, 4, 5, 6, 7, 9, 12, 13) do something on the PS2 only, whose link has the same interface; the linker
 // folded them into equal functions (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). The interface is CNetTransport
-// below, which the net session holds at +0x7C (net/netsession_min.h).
+// below, which the net session holds at +0x7C (net/netsession.h).
 #ifndef CG1_XNETLINK_H
 #define CG1_XNETLINK_H
 

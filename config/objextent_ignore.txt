@@ -11,7 +11,7 @@ INSIDE 0x464654 # g_feSharedIconTextures in g_carSlots
 INSIDE 0x464688 # g_feFlagBoxTexture in g_carSlots
 INSIDE 0x4D532C # g_textBank in g_game
 INSIDE 0x64B288 # g_snapshot in g_world
-INSIDE 0x667E90 # g_localSlotA in g_world
+INSIDE 0x667E90 # g_firstPlayerCar in g_world
 INSIDE 0x734FA0 # g_fxContactCount in g_world
 INSIDE 0x73A164 # g_trackDataTables in g_world
 APART 0x60EA00 # g_slotCars in g_world

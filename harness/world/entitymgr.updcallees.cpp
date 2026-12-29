@@ -5,7 +5,7 @@
 #include "ai/aiavoidance.h"
 #include "assets/idlist.h"
 #include "game/b3game.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "race/flowrecord.h"
 #include "vehicle/raceposition.h"
 #include "vehicle/vehiclesim.h"

@@ -131,7 +131,7 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
 }
 PIN_FUNC(sprintf);
 
-// 0x146530 AmbientSlotUpdate is the real function now (src/audio/trafficaudio.cpp).
+// 0x146530 UpdateWhoosh is the real function now (src/audio/trafficaudio.cpp).
 
 // 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
 CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
@@ -203,13 +203,13 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     return 0;
 }
 
-// esc211: the real bodies of these two leaves (src/audio/enginesoundcfg.cpp, engineslew.cpp) cost
+// esc211: the real bodies of these two leaves (src/audio/enginesoundcfg.cpp, engineparamlimit.cpp) cost
 // 0x14A0D0 58 -> 65 and 0x149730 nothing, so the opaque stand-ins stay.
 // 0x1594E0: this=EAX, out=EDX, f18 on the stack (ret 4).
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
     CONV_STACK(f18);
-    g_abSink = src.m_player;
+    g_abSink = src.m_slot;
     out->rpm = f18;
     g_abFp();
 }

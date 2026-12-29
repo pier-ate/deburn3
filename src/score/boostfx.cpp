@@ -41,7 +41,7 @@ const float krBlurFullFade      = 0.985f;
 const float krBlurCentreX       = 0.5f;
 const float krBlurCentreY       = 0.5f;
 const float krBlurShare         = 0.9f;                                 // no reader is known
-const float krFlameSpeedLow     = 100.0f;                               // mph: m_blurStrength is 0 at the first and 1 at the second. Despite the names no flame reads them
+const float krFlameSpeedLow     = 100.0f;                               // mph: m_bloomTrail is 0 at the first and 1 at the second. Despite the names no flame reads them
 const float krFlameSpeedHigh    = 165.0f;
 const float krFlameGrowth       = 1.75f;                                // no reader is known
 const float krFlameHeldLevel    = 1.0f;
@@ -73,11 +73,11 @@ static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and 
 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): the
-// flame strength and the factors m_lateRamp, m_boostRamp and m_onsetPulse follow the boost, m_speedBlur and m_blurStrength the car's
-// speed (in mph; m_maxSpeedInBoost is in mph too). m_speedBlur alone is the blur; m_blurStrength only makes the bloom stay longer.
+// flame strength and the factors m_lateRamp, m_boostRamp and m_onsetPulse follow the boost, m_speedBlur and m_bloomTrail the car's
+// speed (in mph; m_maxSpeedInBoost is in mph too). m_speedBlur alone is the blur; m_bloomTrail only makes the bloom stay longer.
 // Must stay: every step written as two statements (step, then clamp), `dt * 2.0f` written out each time.
 // The easing of m_speedBlur is the wrong way round in the original: above the wanted value it adds and clamps down to it, below it
-// subtracts and clamps up, so it has the wanted value at once. The test of m_blurStrength looks at m_speedBlur, again as in
+// subtracts and clamps up, so it has the wanted value at once. The test of m_bloomTrail looks at m_speedBlur, again as in
 // the original: while the speed blur is above the wanted value, it rises by 2 a second and falls at once.
 void CBoostBar::UpdateEffects(CRacer *racer)
 {
@@ -141,9 +141,9 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         u = 0.0f;
     }
     if (m_speedBlur > u)
-        { m_blurStrength = m_blurStrength + dt * 2.0f; m_blurStrength = MinF(m_blurStrength, u); }
+        { m_bloomTrail = m_bloomTrail + dt * 2.0f; m_bloomTrail = MinF(m_bloomTrail, u); }
     else
-        { m_blurStrength = m_blurStrength - dt * 2.0f; m_blurStrength = MaxF(m_blurStrength, u); }
+        { m_bloomTrail = m_bloomTrail - dt * 2.0f; m_bloomTrail = MaxF(m_bloomTrail, u); }
 }
 
 // FUNCTION: 0x00179c90 ?ComputeBoostFx@@
@@ -207,7 +207,7 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRa
 }
 
 // FUNCTION: 0x00179f30
-// The flame to draw at the exhausts, for the car renderer (0x1871E0, physics/corona.cpp): type, colour and size. `strong` is
+// The flame to draw at the exhausts, for the car renderer (0x1871E0, fx/effectsmanager.cpp): type, colour and size. `strong` is
 // CRaceProgress::strongFlame, which the car sets (vehicle/vehiclemodel.cpp). Below strength 1 the colour fades, above it the flame grows.
 void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 {
@@ -250,7 +250,7 @@ void SetupBoostFx(const CViewCamera *view, CRacer *racer, SBlurView *fx)
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
                   (flow->m_flags & (1 << CAMVIEW_BEHIND)) || (flow->m_flags & (1 << 3))        // 3: a second chase camera, which no code found shows
                       || (flow->m_flags & (1 << CAMVIEW_LOOK_BACK)) || flow->TestFlag(CAMVIEW_BUMPER))) {
-        fx->bloom[2] = racer->progress.boostBar.m_blurStrength * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
+        fx->bloom[2] = racer->progress.boostBar.m_bloomTrail * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
         ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
     } else {
         fx->bloom[2] = 0.5f;

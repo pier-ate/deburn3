@@ -39,7 +39,7 @@
 #include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
-#include "gamemodes/modec.h"                // g_feFade
+#include "gamemodes/onlinemodeglobals.h"    // g_frontEndShared
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "core/textbank.h"
@@ -84,8 +84,8 @@ void CLobbyFlowState::PlayerCardResult2(int result)
 {
     CONV_STACK_THIS();
     switch (result) {
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK: {
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK: {
         struct { int pad; SLobbyGameInfo info; } padded;
         SLobbyGameInfo &info = padded.info;
         CB3OnlineLobbyPage *scr = LobbyScreen();
@@ -131,11 +131,11 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
     CB3OnlineLobbyPage *scr = LobbyScreen();
     switch (msg) {
     case STATEMSG_NOTIFY:
-        if (b == CFeFade::RESULT_GAME_GONE) {
+        if (b == CFrontEndShared::RESULT_GAME_GONE) {
             // `c` is the reason: 0 and 2 = thrown out of the game, 1 = the session has ended, 3 = the other players cannot be
             // reached.
-            if (g_feFade.m_screen)
-                g_feFade.Reset();
+            if (g_frontEndShared.m_screen)
+                g_frontEndShared.Reset();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_GAMESHUT, 0.35f, 1.0f, false, 0.0f);
             st->m_openScreen = CLobbyFlowState::SCREEN_MESSAGE;
             if (c == 0) {
@@ -239,14 +239,14 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
             g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
             FeBuddySendPresence(&g_buddyClient);
-            g_netSession.ResetNetworkTime();
+            g_netSession.ResetForNewEvent();
         }
         break;
 
     case STATEMSG_UPDATE:
         if (st->m_openScreen != CLobbyFlowState::SCREEN_LOBBY && g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED) != 0) {
             st->m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
-            g_feFade.CloseScreen();
+            g_frontEndShared.CloseScreen();
             g_netSession.m_lobby.GetGameParams(&scr->m_params);
             scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
             scr->m_paramsChanged = true;
@@ -265,8 +265,8 @@ void CLobbyFlowState::ApplyCarResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {
-        if (result > CFeFade::RESULT_DONE_2) {
-            if (result == CFeFade::RESULT_BACK) {
+        if (result > CFrontEndShared::RESULT_DONE_2) {
+            if (result == CFrontEndShared::RESULT_BACK) {
                 g_netSession.m_lobby.GetGameParams(&scr->m_params);
                 scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
                 scr->m_paramsChanged = true;
@@ -303,15 +303,15 @@ void CLobbyFlowState::ApplyCarResult(int result)
 void CLobbyFlowState::HandleResult(int result)
 {
     switch (result) {
-    case CFeFade::RESULT_GAME_LEFT:
+    case CFrontEndShared::RESULT_GAME_LEFT:
         g_lobbyRace.m_ids[0][0] = 0;
         g_lobbyRace.m_ids[0][1] = 0;
         g_netSession.ClearAllPlayers();
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
         break;
-    case CFeFade::RESULT_DONE_0:
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_DONE_2: {
+    case CFrontEndShared::RESULT_DONE_0:
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE_2: {
         // The players' cars and colours go into the event request, this console's player first.
         SLobbyGameInfo info;
         bool found = false;             // this console's player has come up in the list
@@ -350,32 +350,32 @@ void CLobbyFlowState::HandleResult(int result)
         ((CEventRequest *)&g_eventState)->Start();
         break;
     }
-    case CFeFade::RESULT_CHOOSE_CAR:
+    case CFrontEndShared::RESULT_CHOOSE_CAR:
         m_openScreen = CLobbyFlowState::SCREEN_CAR;
         ShowLobbyCar();
         break;
-    case CFeFade::RESULT_KEYBOARD_DONE:
+    case CFrontEndShared::RESULT_KEYBOARD_DONE:
         LobbyScreen()->OnKeyboardDone();
         break;
-    case CFeFade::RESULT_OPEN_KEYBOARD:
+    case CFrontEndShared::RESULT_OPEN_KEYBOARD:
         LobbyScreen()->OpenChatKeyboard();
         break;
-    case CFeFade::RESULT_KEYBOARD_LEFT:
+    case CFrontEndShared::RESULT_KEYBOARD_LEFT:
         LobbyScreen()->ClosePopup();
         break;
-    case CFeFade::RESULT_GAME_OPTIONS:
+    case CFrontEndShared::RESULT_GAME_OPTIONS:
         m_openScreen = SCREEN_GAME_OPTIONS;
         OpenOnlineGameOptions(&LobbyScreen()->m_gameInfo, &g_gameOptionsScreen, false);
         break;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
-    case CFeFade::RESULT_REPORT_PLAYER:
+    case CFrontEndShared::RESULT_REPORT_PLAYER:
         m_openScreen = SCREEN_PLAYER;
         ((CB3OnlineFeedbackPage *)&g_screenMgr.m_onlineFeedback)->Activate((const unsigned short *)LobbyScreen()->m_playerName,
                                                                                 CB3OnlineFeedbackPage::MODE_PLAYER);
         break;
-    case CFeFade::RESULT_PLAYER_STATS:
+    case CFrontEndShared::RESULT_PLAYER_STATS:
         m_openScreen = SCREEN_PLAYER;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, LobbyScreen()->m_playerName);
         break;
@@ -389,8 +389,8 @@ void CLobbyFlowState::ApplyResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {
-        if (result > CFeFade::RESULT_DONE_2) {
-            if (result == CFeFade::RESULT_BACK) {
+        if (result > CFrontEndShared::RESULT_DONE_2) {
+            if (result == CFrontEndShared::RESULT_BACK) {
                 m_openScreen = CLobbyFlowState::SCREEN_LOBBY;
                 g_netSession.m_lobby.GetGameParams(&scr->m_params);
                 scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
@@ -412,7 +412,7 @@ void CLobbyFlowState::ApplyResult(int result)
 // The "game is gone" message was answered: goes back to the lobby's room.
 void LobbyFlowBackToLobby(int result)
 {
-    if (result >= CFeFade::RESULT_DONE_0 && result <= CFeFade::RESULT_DONE_2) {
+    if (result >= CFrontEndShared::RESULT_DONE_0 && result <= CFrontEndShared::RESULT_DONE_2) {
         g_onlineCarId = 0;
         g_onlineCarIdHi = 0;
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
@@ -495,8 +495,8 @@ void CLobbyFlowState::PlayerCardResult(int result)
 {
     CONV_STACK_THIS();
     switch (result) {
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK: {
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK: {
         struct { int pad; SLobbyGameInfo info; } padded;
         SLobbyGameInfo &info = padded.info;
         CB3OnlineLobbyPage *scr = LobbyScreen();

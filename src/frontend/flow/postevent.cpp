@@ -29,7 +29,7 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
@@ -60,12 +60,12 @@ static const unsigned char kSeq508[] = { PAGE_STATISTICS, PAGE_END, 0, 0 };     
 
 // FUNCTION: 0x0006b7a0
 // Asks whether to do what `code` says (a result: start again or leave); the text also depends on the kind of event.
-void FlowStepA(CB3PostEventState *self, int code)
+void AskToConfirm(CB3PostEventState *self, int code)
 {
     self->m_asking = true;
     int textId;
     switch (code) {
-    case CFeFade::RESULT_QUIT_EVENT:
+    case CFrontEndShared::RESULT_QUIT_EVENT:
         if (g_frontEndRequest.m_grandPrix)
             textId = TEXT_ASK_QUIT_GRAND_PRIX;
         else
@@ -74,10 +74,10 @@ void FlowStepA(CB3PostEventState *self, int code)
     default:
         textId = g_frontEndRequest.m_grandPrix ? TEXT_ASK_RETRY_RACE : TEXT_ASK_RETRY;
         break;
-    case CFeFade::RESULT_RESTART_STAGE:
+    case CFrontEndShared::RESULT_RESTART_STAGE:
         textId = g_frontEndRequest.m_grandPrix ? TEXT_ASK_RETRY_RACE : TEXT_ASK_RETRY;
         break;
-    case CFeFade::RESULT_RESTART:
+    case CFrontEndShared::RESULT_RESTART:
         textId = TEXT_ASK_RESTART_GRAND_PRIX;
         break;
     }
@@ -87,7 +87,7 @@ void FlowStepA(CB3PostEventState *self, int code)
 // FUNCTION: 0x0006b830
 // Opens a page of the post-event screen; PAGE_END goes on to the next round, or out of the race back to the front-end.
 // `fromReplay` is set when the page was up before the replay, and always in a party crash.
-void __stdcall FlowStepB(CB3PostEventState *self, bool fromReplay, signed char page)
+void __stdcall OpenPostEventPage(CB3PostEventState *self, bool fromReplay, signed char page)
 {
     self->m_asking = false;
     switch (page) {
@@ -121,7 +121,7 @@ void __stdcall FlowStepB(CB3PostEventState *self, bool fromReplay, signed char p
 static __forceinline void FlowRestartEvent()
 {
     if (g_game.current) {
-        CTask *task = g_game.current->owner;
+        CChallenge *task = g_game.current->owner;
         if (task) {
             task->OnChallengeRestart();
             return;
@@ -144,58 +144,58 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
         if (m_asking) {
             // The answer to the question: what it was about, or no.
             switch (b) {
-            case CFeFade::RESULT_QUIT_EVENT:
+            case CFrontEndShared::RESULT_QUIT_EVENT:
                 g_menuFlow.SetState(kMenuStateLoading, 0);
                 g_initialMenuState = kMenuStateAutoSave;
                 g_game.LeaveFor(&g_frontEnd);
                 break;
-            case CFeFade::RESULT_RESTART_STAGE:
+            case CFrontEndShared::RESULT_RESTART_STAGE:
                 if (g_frontEndRequest.m_grandPrix) {
                     ((CB3ChampionshipChallenge *)&g_game.series)->Restart(true);
                     return;
                 }
                 // fall through
-            case CFeFade::RESULT_RESTART:
+            case CFrontEndShared::RESULT_RESTART:
                 FlowRestartEvent();
                 break;
-            case CFeFade::RESULT_BACK:
+            case CFrontEndShared::RESULT_BACK:
             case 4:
-                FlowStepB(this, false, m_sequence[list->pos]);
+                OpenPostEventPage(this, false, m_sequence[list->pos]);
                 break;
             }
         } else {
             // A page is left: on to the next one, a question first, or back to the page before or the replay.
             switch (b) {
-            case CFeFade::RESULT_DONE_2:
+            case CFrontEndShared::RESULT_DONE_2:
             {
                 signed char page;
                 if (list->Next())
                     page = m_sequence[list->pos];
                 else
                     page = PAGE_END;
-                FlowStepB(this, false, page);
+                OpenPostEventPage(this, false, page);
                 break;
             }
-            case CFeFade::RESULT_RESTART:
-            case CFeFade::RESULT_QUIT_EVENT:
-                FlowStepA(this, b);
+            case CFrontEndShared::RESULT_RESTART:
+            case CFrontEndShared::RESULT_QUIT_EVENT:
+                AskToConfirm(this, b);
                 break;
-            case CFeFade::RESULT_RESTART_STAGE:
+            case CFrontEndShared::RESULT_RESTART_STAGE:
                 if (g_game.IsCrashMode() && !g_onlineStage) {
                     m_asking = true;
                     FlowRestartEvent();
                     return;
                 }
-                FlowStepA(this, b);
+                AskToConfirm(this, b);
                 break;
-            case CFeFade::RESULT_BACK:
+            case CFrontEndShared::RESULT_BACK:
                 if (list->pos != 0) {
                     list->pos--;
                 } else if (g_frontEndRequest.m_canReplay) {
                     g_menuFlow.SetState(kMenuStateReplay, 0);
                     return;
                 }
-                FlowStepB(this, false, m_sequence[list->pos]);
+                OpenPostEventPage(this, false, m_sequence[list->pos]);
                 break;
             }
         }
@@ -230,7 +230,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             numPages++;
         list->count = numPages;
         list->pos = 0;
-        FlowStepB(this, fromReplay, m_sequence[0]);
+        OpenPostEventPage(this, fromReplay, m_sequence[0]);
         return;
     }
     case STATEMSG_INIT:

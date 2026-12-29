@@ -44,7 +44,7 @@ void RwXbSetRenderStateOOL(unsigned state, unsigned value);    // 0x00015750 (st
 #define g_trafficActive IN_OBJECT(g_world, 0x3b19b, char *)  // 0x00649B9B copy of the current task's byte at +0x1B4
 extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
-// The flag at 0x0060EA28 is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h).
+// The flag at 0x0060EA28 is g_raceClock.m_running (CRaceClock +0x28, gamemodes/onlinemodeglobals.h).
 
 struct CB3Game;
 void ConstructPlayerFlow(char *p);         // no such function any more: the next line's Construct is it

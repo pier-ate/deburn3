@@ -16,13 +16,13 @@ The race-award flow state (g_menuFlow+0x260). Entering it (from the awards, +0x9
 other state) picks which step machine runs; a finished one applies the profile and moves on.
 
 The unlock movies FlowStepA/FlowStepB start themselves (case 0); .rdata tables indexed by the list entry.
-(q10x: they and the movies' lengths belong to the movie screen, screens/moviescreen.cpp)
+(q10x: they and the movies' lengths belong to the movie screen, screens/mainmenuupdate.cpp)
 
 CMovieScreen::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
 profile's list. The kind is a constant at every call; the switch it leaves behind keeps `v` a value of its own
 (h10c: the game's early `lea edi,[esi+0x23]` in FlowStepA / B / C).
 
-(q10x) The movie screen's tables and lengths, defined in screens/moviescreen.cpp.
+(q10x) The movie screen's tables and lengths, defined in screens/mainmenuupdate.cpp.
 
 The movie-screen activation FlowStepA inlines three times (cases 0, 1, 0x13; CMovieScreen::Play 0x782F0 has
 the same body). setupMode < 0: no C_vt_003AB478::Setup call; help NULL: no help line.
@@ -61,7 +61,7 @@ was tested as a test of a fader field FlowBFaderSetup has just stored around Sta
 m_68, also around Start + Update): the test is not folded, 81-143 (build/agent_f38l/s655a0_a.py).
 The prologue now agrees (stdcall with the state on the stack via CONV_STACK, `and esp,-16` frame from a dead CVec4 in the call-free
 fader block FlowBFaderSetup, jump table, switch of 12 cases). Still differs: the stand-in NextList6/3/2 (harness/frontend/flow/
-awards.stepb.cpp) gets req=EDI/cur=ESI where the game has req=ESI/cur=EDI (use counts swapped in three variants), the case-0
+takedowns.stepb.cpp) gets req=EDI/cur=ESI where the game has req=ESI/cur=EDI (use counts swapped in three variants), the case-0
 movie block is scheduled differently (the game keeps the setup flag in BL and the -1.0 constant in XMM6; ours spills the flag to
 the stack), and the globals are loaded in another order. Not yet compared past the case-0 block.
 The award step machine of mode 1 (C_vt_003AC15C): each call shows the next post-race screen and

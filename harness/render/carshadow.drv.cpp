@@ -43,7 +43,7 @@ void *volatile harness_escape_p226c[] = { &g_caster, &g_fwdVec };
 // DrawBlobShadows (0x19A580): racer flows, traffic world, world streams and the HUD car list.
 #include "game/b3game.h"
 #include "race/playerflow.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/worldstream.h"
 CB3Game g_game;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8

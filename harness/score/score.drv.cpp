@@ -1,6 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/score/score.cpp (n2_score batch). Call sites shaped like the originals.
-extern const float g_k38994C = 2.2369363f;   // 0x0038994C (rdataconst.h; hud/awards.cpp has it)
+extern const float g_k38994C = 2.2369363f;   // 0x0038994C (rdataconst.h; hud/takedowns.cpp has it)
 extern const float g_k3A7950 = 20.0f;        // 0x003A7950 (rdataconst.h)
 extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "core/consts/randomconsts.h"
@@ -11,13 +11,13 @@ extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
 #include "vehicle/snapshotbuffer.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
 #include "common/pin.h"
 #include "score/combo.h"
 #include "gamemodes/moderules.standins.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 CB3Game g_game;
 #include "score/replay.standins.h"
 
@@ -29,15 +29,15 @@ static void (*volatile g_fp)();
 volatile int g_sinkS;
 void *volatile harness_escape_score[] = { &g_snapshot, &g_memoryManager.m_snapshotBuffer, &g_memoryManager.mode, g_slotCars };
 
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // 0x1989A0 SlamImpl: the real body is built everywhere since esc479 (its stand-in is gone).
@@ -138,18 +138,18 @@ float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
 float g_rumbleAirBigAirJoltTimeS = 0.05f;          // 0x003C8458
 // 0x17EC0 / 0x17F00 / 0x17F60: the game_004 bodies (Jolt's convention comes from them: this=EAX,
 // amount=XMM0, mask=EDX; type, player, time, delay, fade on the stack, ret 0x14).
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
 }
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;

@@ -140,9 +140,9 @@ bool CB3TitleScreenComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
-    CVec4 invisible = g_feFade.m_white;                 // its alpha is cleared below
-    CVec4 normalColour = g_feFade.colour;               // front-end colour 0 (175, 210, 255)
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CVec4 invisible = g_frontEndShared.m_white;                 // its alpha is cleared below
+    CVec4 normalColour = g_frontEndShared.colour;               // front-end colour 0 (175, 210, 255)
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CGt2dFrame *rootNode = FeAddChildNode(parent);
     m_root = (CFeSpriteDef *)rootNode;
     invisible.w = 0.0f;
@@ -152,13 +152,13 @@ bool CB3TitleScreenComponent::Prepare()
     FeResetRect(m_promptClip);
     m_promptClip->pos = ((const CVec2 *)&g_titlePromptArea)[0];
     m_promptClip->size = ((const CVec2 *)&g_titlePromptArea)[1];
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_promptClip;
-    m_criterionText = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-    m_eaText = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-    m_promptText = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
-    m_bottomTextLeft = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-    m_bottomTextRight = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-    m_logo = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_promptClip;
+    m_criterionText = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+    m_eaText = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+    m_promptText = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
+    m_bottomTextLeft = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+    m_bottomTextRight = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+    m_logo = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
     float titleX = krMenuPageCentreX;
     if (m_criterionText) {
         CVec4 grey;
@@ -248,23 +248,23 @@ bool CB3TitleScreenComponent::Prepare()
 // a second.
 void CB3TitleScreenComponent::UpdateFrame(int arg)
 {
-    CVec4 rootColour = g_feFade.m_white;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_START:
-    case CFeFade::PHASE_END:
+    CVec4 rootColour = g_frontEndShared.m_white;
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_START:
+    case CFrontEndShared::PHASE_END:
         rootColour.w = 0.0f;
-        PlacePrompt(1.0f - g_feFade.m_progress);
+        PlacePrompt(1.0f - g_frontEndShared.m_progress);
         break;
-    case CFeFade::PHASE_FADE_IN:
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK:
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK:
     {
-        float t = g_feFade.m_progress;
+        float t = g_frontEndShared.m_progress;
         rootColour.w = t;
         PlacePrompt(1.0f - t);
         break;
     }
-    case CFeFade::PHASE_SHOWN:
+    case CFrontEndShared::PHASE_SHOWN:
     {
         CVec4 white;
         white.x = 1.0f;
@@ -289,17 +289,17 @@ void CB3TitleScreenComponent::Release()
 {
     m_active = false;
     if (m_criterionText) {
-        g_feFade.m_texDict.Free(m_layer, m_criterionText);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_criterionText);
         m_criterionText = 0;
     }
     if (m_eaText) {
-        g_feFade.m_texDict.Free(m_layer, m_eaText);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_eaText);
         m_eaText = 0;
     }
-    g_feFade.m_texDict.Free(m_layer + 1, m_promptText);
-    g_feFade.m_texDict.Free(m_layer, m_bottomTextLeft);
-    g_feFade.m_texDict.Free(m_layer, m_bottomTextRight);
-    g_feFade.m_texDict.Free(m_layer, m_logo);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_promptText);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_bottomTextLeft);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_bottomTextRight);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_logo);
     m_promptText = 0;
     m_bottomTextLeft = 0;
     m_bottomTextRight = 0;

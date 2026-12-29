@@ -1,6 +1,6 @@
 // esc333: globals of 0x15F10 / 0x165F0 that were undefined under /FORCE:UNRESOLVED and so shared one address
 // (tools/foldaudit.py FOLD/DATA/unres). Non-LTCG, address-only definitions (stand-in layouts for the objects).
-bool g_reqPause, g_reqPauseHold, g_reqPauseOff, g_reqPauseOn, g_reqPauseState, g_reqShow;
+bool g_reqPause, g_reqStepFrame, g_reqPauseOff, g_reqPauseOn, g_heldFrameRuns, g_reqShow;
 int  g_debugVertexCount;
 // esc482: 0x165F0's globals that were still unresolved (all at 0x10000000 under /FORCE:UNRESOLVED).
 #include "core/inobject.h"

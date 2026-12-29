@@ -23,7 +23,7 @@
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
 #include "physics/cardamage.h"
-#include "world/trafficnet.h"           // CB3TrafficSystem (g_trafficSystem), CTrafficCar
+#include "world/trafficsystem.h"        // CB3TrafficSystem (g_trafficSystem), CTrafficCar
 #include "world/entitymgr.h"
 #include <string.h>
 
@@ -73,7 +73,7 @@ static __forceinline void VehicleReleaseCar(CB3TrafficVehicle *v) { g_trafficSys
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 
-// The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded where Update removes a vehicle. The flags must
+// The body of CTrafficCar::Reset (src/world/trafficsystem.cpp), expanded where Update removes a vehicle. The flags must
 // be read first and stored after rearZ.
 static __forceinline void ResetRouteFields(CTrafficCar *c)
 {
@@ -110,7 +110,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->sidePointB = 0xFFFF;
 }
 
-// Update must call UpdateLink through this wrapper, or CTrafficRoute::Attach (0x1A09F0) changes.
+// Update must call UpdateLink through this wrapper, or CTrafficCar::PassRoadNode (0x1A09F0) changes.
 static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
 {
     v->UpdateLink();
@@ -171,7 +171,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         }
     }
     // `route` is the car's entry in the traffic flow (CTrafficCar), which knows its lane, its place on it and its speed.
-    CTrafficCar *route = (CTrafficCar *)m_route;
+    CTrafficCar *route = m_route;
     if (!route)
         return;
     int param = (int)route->pathParam;  // must stand before the mode test
@@ -194,7 +194,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             // The brake lights (half a second from the last braking), then the indicators (until the last vehicle's rear axle is
             // on the new lane) and the horn, for three seconds: while the racer is ahead, the front lamps flash in the rhythm
             // of krHornTimes.
-            route = (CTrafficCar *)m_route;
+            route = m_route;
             if (0.0f >= route->speedChange) {
                 if (0.5f > m_speed)
                     m_brakeTime = 0.0f;
@@ -254,17 +254,17 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             }
         } else {                        // no player near: just carry it along with the flow
             m_placeFlags |= 1;
-            m_matrix = g_trafficFrames[m_route->m_index].m;
+            m_matrix = g_trafficFrames[m_route->index].m;
             m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_wheelRadius);
         }
     } else {                            // the flow has given the car up: free its entry, its trailer and the car
         m_placeFlags |= 1;
-        route->Unlink();
-        m_route->Clear();
-        CTrafficCar *freed = (CTrafficCar *)m_route;            // CB3TrafficSystem::FreeRoute, expanded
+        route->LeaveLightQueues();
+        m_route->LeaveLane();
+        CTrafficCar *freed = m_route;            // CB3TrafficSystem::FreeRoute, expanded
         ResetRouteFields(freed);
-        freed->carInFront = g_trafficSystem.m_routeCursor->index;
-        g_trafficSystem.m_routeCursor = freed;
+        freed->carInFront = g_trafficSystem.m_freeRoutes->index;
+        g_trafficSystem.m_freeRoutes = freed;
         ClearSlotBit(g_trafficSystem.m_usedRoutes, freed->index);
         freed->m_flags &= ~CARFLAG_USED;
         m_route = 0;
@@ -327,7 +327,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
         m_rearAxle = -0.5f;
     m_hornState = HORN_IDLE;
     m_hornRacer = -1;
-    m_steerAngle = 0.0f;
+    m_steerSin = 0.0f;
     m_rollSin = 0.0f;
     m_rollCos = 1.0f;
     m_pitchSin = 0.0f;
@@ -390,9 +390,9 @@ void CB3TrafficVehicle::InitalisePosition()
     CTrafficAxle *ax = (CTrafficAxle *)this;        // 0 the front axle, 1 the rear one
     m_pitchSin = m_rollSin = 0.0f;                 // these five must be set in this order
     m_rollCos = 1.0f;
-    m_steerAngle = 0.0f;
+    m_steerSin = 0.0f;
     m_pitchCos = 1.0f;
-    CTrafficFrame *lane = &g_trafficFrames[m_route->m_index];
+    CTrafficFrame *lane = &g_trafficFrames[m_route->index];
     m_matrix = lane->m;
     m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_wheelRadius);
     m_lanePos = m_matrix.row[3];
@@ -458,8 +458,8 @@ void CB3TrafficVehicle::Drive()
     // The way to the place on the lane, and the step: a little faster or slower than m_speed, to stay 1 m behind that place, and
     // never past it.
     // The named values from here to `dodge` count, see above.
-    CTrafficRoute *route = m_route;
-    int frame = route->m_index;
+    CTrafficCar *route = m_route;
+    int frame = route->index;
     CTrafficFrame *lane = &g_trafficFrames[frame];
     m_lanePos = lane->lanePos;
     float height = m_wheelRadius;
@@ -507,19 +507,19 @@ void CB3TrafficVehicle::Drive()
         steerSin = turnAxis.Length();
     else
         steerSin = 0.0f - turnAxis.Length();
-    float change = steerSin - m_steerAngle;
-    if (m_steerAngle > 0.0f) {
+    float change = steerSin - m_steerSin;
+    if (m_steerSin > 0.0f) {
         if (change > krSteerInStep)
-            steerSin = m_steerAngle + krSteerInStep;
+            steerSin = m_steerSin + krSteerInStep;
         if (-krSteerBackStep > change)
-            steerSin = m_steerAngle - krSteerBackStep;
+            steerSin = m_steerSin - krSteerBackStep;
     } else {
         if (change > krSteerBackStep)
-            steerSin = m_steerAngle + krSteerBackStep;
+            steerSin = m_steerSin + krSteerBackStep;
         if (-krSteerInStep > change)
-            steerSin = m_steerAngle - krSteerInStep;
+            steerSin = m_steerSin - krSteerInStep;
     }
-    m_steerAngle = steerSin;
+    m_steerSin = steerSin;
     // The front axle goes along the steered direction, the rear one with the car as it stood.
     float steerCos = Sqrt(1.0f - steerSin * steerSin);
     delta.x = m_matrix.row[2].x * steerCos - steerSin * m_matrix.row[2].z;
@@ -567,7 +567,7 @@ void CB3TrafficVehicle::Drive()
     }
     if (!(m_flags & TRAFFICFLAG_SPECIAL)) {
         m_pitchSin *= 0.95f;
-        float sway = ((CTrafficCar *)m_route)->speedChange * m_pitchGain * -0.05f;
+        float sway = m_route->speedChange * m_pitchGain * -0.05f;
         m_pitchSin = sway + m_pitchSin;
         m_pitchSin = ClampF(m_pitchSin, 0.0f - m_maxLean, m_maxLean);
         m_pitchCos = Sqrt(1.0f - m_pitchSin * m_pitchSin);
@@ -754,9 +754,9 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
 void CB3TrafficVehicle::ReleaseRoute()
 {
     if (m_route) {
-        ((CTrafficCar *)m_route)->Unlink();
-        m_route->Clear();
-        g_trafficSystem.FreeRoute((CTrafficCar *)m_route);
+        m_route->LeaveLightQueues();
+        m_route->LeaveLane();
+        g_trafficSystem.FreeRoute(m_route);
         m_route = 0;
     }
     if (m_link) {
@@ -793,7 +793,7 @@ void CB3TrafficVehicle::Reset()
     m_racersInRange = 0;
     m_index = 0;
     m_hornState = HORN_IDLE;
-    m_slot = 0;
+    m_entitySlot = 0;
     m_type = 0;
     m_colour = 0;
     m_leader = 0;
@@ -807,7 +807,7 @@ void CB3TrafficVehicle::Reset()
     m_rollCos = 1.0f;
     m_wheelAngle = 0.0f;
     m_12c = 0.0f;
-    m_steerAngle = 0.0f;
+    m_steerSin = 0.0f;
     m_wheelRadius = 0.0f;
     m_dodgeSharpness = 1.0f;
     m_13c = 0.0f;
@@ -841,8 +841,8 @@ void CB3TrafficVehicle::Reset()
 void CB3TrafficVehicle::TryLink()
 {
     bool turning = (m_route->m_flags >> 2) & 1;
-    if (m_route->FindLink(&m_link, &m_linkParam, &m_leaveParam, m_route->m_exitSide, turning) && turning) {
-        m_route->m_lanesToExit = 0;
+    if (m_route->FindLink(&m_link, &m_linkParam, &m_leaveParam, m_route->exitSide, turning) && turning) {
+        m_route->lanesToExit = 0;
         m_route->m_flags &= ~ROUTEFLAG_PENDING;
     }
 }
@@ -856,11 +856,11 @@ void CB3TrafficVehicle::UpdateLink()
 {
     CTrafficPath *link = m_link;
     if (link) {
-        CTrafficRoute *route = m_route;
-        if (route->m_pathParam >= m_leaveParam) {
+        CTrafficCar *route = m_route;
+        if (route->pathParam >= m_leaveParam) {
             EnterLink(link, m_linkParam);
-            if (m_route->m_state == TRAFFICCAR_SLOWER || m_route->m_state == TRAFFICCAR_FASTER)
-                m_route->m_state = TRAFFICCAR_DRIVING;
+            if (m_route->mode == TRAFFICCAR_SLOWER || m_route->mode == TRAFFICCAR_FASTER)
+                m_route->mode = TRAFFICCAR_DRIVING;
         } else {
             unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkParam];
             CTrafficCar *nextCar;
@@ -872,18 +872,18 @@ void CB3TrafficVehicle::UpdateLink()
                 return;
             float gap = m_linkParam - nextCar->pathParam;
             if (gap < 3.0f) {
-                if (m_leaveParam - route->m_pathParam > gap)
-                    route->m_state = TRAFFICCAR_SLOWER;
+                if (m_leaveParam - route->pathParam > gap)
+                    route->mode = TRAFFICCAR_SLOWER;
                 else
-                    route->m_state = TRAFFICCAR_FASTER;
+                    route->mode = TRAFFICCAR_FASTER;
             }
         }
-    } else if (m_route->m_lanesToExit > 0) {
+    } else if (m_route->lanesToExit > 0) {
         TryLink();
-        if (m_link && m_route->m_lanesToExit > 0)
-            m_route->m_lanesToExit--;
+        if (m_link && m_route->lanesToExit > 0)
+            m_route->lanesToExit--;
         if (!g_trafficScripted) {
-            if (m_route->m_exitSide)
+            if (m_route->exitSide)
                 m_blink |= BLINK_LEFT;
             else
                 m_blink |= BLINK_RIGHT;
@@ -895,25 +895,25 @@ void CB3TrafficVehicle::UpdateLink()
 
 // FUNCTION: 0x001a9040
 // Moves the vehicle onto the lane `link` at the point `linkParam` (a path parameter), a random 0.4 to 0.6 of the way across it. The
-// car that followed it on the old lane gives way to it, or to its trailer, until it is gone (m_owner: the vehicle it lets go first).
+// car that followed it on the old lane gives way to it, or to its trailer, until it is gone (m_leavingVehicle: the vehicle it lets go first).
 void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float linkParam)
 {
     float offset = (float)((int)(g_trafficRandom.Int() % 1000) - 500) * 0.0002f + 0.5f;
-    unsigned char follower = m_route->m_carFollowing;
+    unsigned char follower = m_route->carFollowing;
     if (follower != TRAFFICCAR_NONE) {
-        CTrafficRoute *car = TrafficRoute(follower);
-        if (car->m_owner == TRAFFICCAR_NONE) {
+        CTrafficCar *car = TrafficRoute(follower);
+        if (car->m_leavingVehicle == TRAFFICCAR_NONE) {
             if (m_trailer && !g_trafficTimedSections)
-                car->m_owner = m_trailer->m_index;
+                car->m_leavingVehicle = m_trailer->m_index;
             else
-                car->m_owner = m_index;
+                car->m_leavingVehicle = m_index;
         }
     }
-    m_route->Clear();
+    m_route->LeaveLane();
     m_route->Place(link, linkParam, offset, 1);
-    m_route->GetFrame(m_route->m_pathParam, &g_trafficFrames[m_route->m_index]);
+    m_route->GetFrame(m_route->pathParam, &g_trafficFrames[m_route->index]);
     bool special = (m_flags >> 2) & 1;              // TRAFFICFLAG_SPECIAL
-    m_route->Attach(link, special, false);
+    m_route->PassRoadNode(link, special, false);
     m_link = 0;
     m_linkParam = 0.0f;
     m_route->m_flags &= ~ROUTEFLAG_PENDING;
@@ -984,7 +984,7 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 // 10 to 25 m behind. If that one is more than 10 m ahead, the vehicle honks. racers[i] must be read at each use.
 bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist)
 {
-    CTrafficFrame *frame = &g_trafficFrames[m_route->m_index];
+    CTrafficFrame *frame = &g_trafficFrames[m_route->index];
 
     if (racers[i].hornOn) {
         if (dist < 40.0f && !(m_racerAhead[i] > 0.0f && dist >= krRacerPassedRange)) {
@@ -1030,7 +1030,7 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
 // `return dodged` at the end.
 bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {
-    CTrafficFrame *frame = &g_trafficFrames[m_route->m_index];
+    CTrafficFrame *frame = &g_trafficFrames[m_route->index];
     bool dodged = false;
     bool stillAhead = true;
 
@@ -1046,7 +1046,7 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
         if (!(side > -20.0f && side < 20.0f))
             goto done;
         CMatrix ahead;   // GetFrame writes only the matrix part of a frame
-        m_route->GetFrame(m_route->m_pathParam + m_racerAhead[i] * 0.16666667f, (CTrafficFrame *)&ahead);
+        m_route->GetFrame(m_route->pathParam + m_racerAhead[i] * 0.16666667f, (CTrafficFrame *)&ahead);
         CVec4 d = Vec4Sub(*racerPos, ahead.row[3]);
         float sideAhead = d.Dot(ahead.row[0]);
         if (!((sideAhead > -6.0f && sideAhead < -1.0f) || (sideAhead > 1.0f && sideAhead < 6.0f)))

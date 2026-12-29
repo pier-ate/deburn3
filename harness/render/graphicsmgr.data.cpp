@@ -4,14 +4,14 @@
 #include "render/graphicsmgr.h"
 #include "render/bitmapfonts.h"
 #include "cg1/spheretree.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "core/conv.h"
 #include "common/pin.h"
 
 struct SCubeProbe;
 extern int            g_rasterExtOffset;
 int            g_rasterExtOffset;
-// The fonts (render/radialblur.cpp). q31x: the shaders are in graphicsmgr.cpp itself.
+// The fonts (render/carmeshdraw.cpp). q31x: the shaders are in graphicsmgr.cpp itself.
 SBitmapFont g_fontGlobal, g_fontSmall, g_fontHead;
 
 static void (*volatile g_gdFp)();

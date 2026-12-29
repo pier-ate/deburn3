@@ -25,8 +25,8 @@
 #include <stdio.h>
 #include "core/rdataconst.h"
 #include "cg1/wstring.h"
-#include "score/scoremessage.h"
-#include "hud/barwidget.h"
+#include "score/crashmessage.h"
+#include "hud/hudscore.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupTextBox
 #include "core/conv.h"
 #include <float.h>
@@ -37,14 +37,14 @@
 #include "world/entitymgr.h"            // g_frameTime
 #include "game/b3game.h"
 #include "game/racers.h"
-#include "game/eventrequest.h"          // g_special
+#include "game/eventrequest.h"          // g_splitScreenStage
 #include "gamemodes/gamemode.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "score/combo.h"
 #include "frontend/femode.h"            // g_onlineStage
 #include "render/graphicsmgr.h"
 #include <xmmintrin.h>
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "frontend/fesprite.h"
 #include "cg1/twod.h"
 #include "cg1/twodtext.h"
@@ -52,7 +52,7 @@
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
 #include "hud/timerwidget.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "frontend/flow.h"              // LANGUAGE_
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename or
@@ -193,7 +193,7 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_showGaps = (mask & 4) == 4;
     m_142 = (mask & 8) == 8;
     m_bonus = false;
-    if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
+    if (g_game.current && g_game.current->owner == reinterpret_cast<CChallenge *>(&g_game.series) && g_game.series.event)
         m_bonus = IsBonusEvent(g_game.series.event->id);
     int laps = g_game.current->GetNumLaps();   // must be called before the test of pointToPoint
     if (g_raceState.pointToPoint || laps <= 1)
@@ -670,7 +670,7 @@ afterRank:
         return;
     case AWARDKIND_TAKEDOWN: {
         int diff = 0;
-        if (g_game.current && g_game.current->owner == (CTask *)&g_game.series && g_game.current->mode == &g_roadRageLogic)
+        if (g_game.current && g_game.current->owner == (CChallenge *)&g_game.series && g_game.current->mode == &g_roadRageLogic)
             diff = g_raceState.racerPool[0].progress.takedowns -
                    g_raceState.racerPool[0].progress.takedownTargets[MEDAL_GOLD];
         if (diff > 0) {
@@ -710,9 +710,9 @@ afterRank:
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x0005A920 (hud/timer)
 extern UTF16 g_barTitleBuf[];           // 0x00463A50 shared scratch for the formatted prompt title
 
-// ONLY-MATCHING: CFeTexDict::Alloc 0x1C6850 a second time, with the layer as the first parameter: ShowBarEntry prepares the two
+// ONLY-MATCHING: CFeSpritePool::Alloc 0x1C6850 a second time, with the layer as the first parameter: ShowBarEntry prepares the two
 // arguments in the other order than most callers. Both bodies give the same code, which the linker folds into one function.
-struct CTexDictNodes : CFeTexDict
+struct CTexDictNodes : CFeSpritePool
 {
     CFeSpriteDef *AllocNode(int layer, int parent);
 };
@@ -767,7 +767,7 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w);
 void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner, int type, float dt, bool hold)
 {
     if (text) {
-        CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
+        CFeSpritePool *dict = (CFeSpritePool *)&owner->m_owner->players[owner->m_player].view;
         UTF16 *buf = e->string;
         e->endTime = owner->m_progress->time + krGaugeTotal;
         WStrNCpy(buf, text, 0x40);
@@ -830,7 +830,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
                 CVec2 pos, pivot;
                 pivot.Set(0.5f, 0.0f);
                 pos.Set(0.0f, 0.0f);
-                ((CFeSpriteDef *)e->text)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.orange, text,
+                ((CFeSpriteDef *)e->text)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFrontEndShared *)&g_hudManager.orange, text,
                                                      &s_box, 3, 2);
             } else {
                 CVec2 pos, pivot;
@@ -851,7 +851,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         } else {
             e->slide = e->slide - dt;
             if (e->slide < 0.0f) {
-                CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
+                CFeSpritePool *dict = (CFeSpritePool *)&owner->m_owner->players[owner->m_player].view;
                 dict->Free(e->layer, (void *)e->text);
                 e->text = 0;
             } else {

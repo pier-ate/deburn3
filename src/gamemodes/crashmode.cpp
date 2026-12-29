@@ -32,7 +32,7 @@ const float krStartCountdown  = 3.0f;
 #include "gamemodes/racestats.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
@@ -49,6 +49,7 @@ const float krStartCountdown  = 3.0f;
 #include "frontend/flow.h"
 #include "frontend/carview.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
@@ -158,13 +159,13 @@ void CB3OfflineSingleCrashLogic::Update()
             if (!m_introStarted) {
                 g_menuFlow.SetState(kMenuStateCrashIntro, 0);
                 m_introStarted = true;
-                m_loadingScreenLeft = false;
+                m_titleClosed = false;
             }
             if ((char)NoIntroRunning()) {
                 if (g_musicPlayer.m_state == MUSICSTATE_OFF) {
-                    if (!m_loadingScreenLeft) {
+                    if (!m_titleClosed) {
                         FeExitScreen();
-                        m_loadingScreenLeft = true;
+                        m_titleClosed = true;
                     }
                 }
             }
@@ -240,7 +241,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 }
                 if (anyCrashing) {
                     // too few cars crashed: straight to the menus; else the aftermath screen over the stopped world
-                    if (g_raceState.racerPool[0].progress.finalScore.carsCrashed < g_currentEvent->crashBreakerCars - 2) {
+                    if (g_raceState.racerPool[0].progress.finalScore.carsCrashed < g_currentEvent->m_crashBreakerCars - 2) {
                         m_stageFinished = true;
                         if (!g_replayPlaying) {
                             g_game.current->owner->OnChallengeFinishDriving();
@@ -253,7 +254,7 @@ void CB3OfflineSingleCrashLogic::Update()
                         m_state = CRASHMODE_AFTERMATH;
                         PrepareCrashAftermathPage(&g_crashAftermathPage);
                         StartAftermathCamera();
-                        BreakerRefresh(&g_breakerState);
+                        CrashScoreRefresh(&g_crashScore);
                         g_raceClockNewRate = 1;
                         g_soundPitchScale = 1.0f;
                         m_slowMotionStart = -1.0f;
@@ -297,7 +298,7 @@ void CB3OfflineSingleCrashLogic::Release() { m_stageFinished = false; m_state = 
 // FUNCTION: 0x000268a0
 int CB3OfflineSingleCrashLogic::GetTitleType()
 {
-    CTask *owner = g_game.current->owner;
+    CChallenge *owner = g_game.current->owner;
     if (owner) {
         switch (owner->type) {
         case CHALLENGETYPE_SINGLE:
@@ -452,11 +453,11 @@ void CB3OfflineSingleCrashLogic::EndEvent()
     bool replaying = g_replayPlaying;
     if (!replaying) {
         CStageBase *session = g_session;
-        CTask *owner = session->owner;
+        CChallenge *owner = session->owner;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
         // ONLY-MATCHING: owner->OnChallengeFinishDriving() (slot 7) through the vtable, with an argument that the callee does not
         // read.
-        typedef void (__fastcall *FinishFn)(CTask *owner, void *unused);
+        typedef void (__fastcall *FinishFn)(CChallenge *owner, void *unused);
         (*(FinishFn **)owner)[7](owner, session);
 #else
         owner->OnChallengeFinishDriving();
@@ -464,7 +465,7 @@ void CB3OfflineSingleCrashLogic::EndEvent()
         OnRaceFinished(&g_raceRequest);
         g_menuFlow.SetState(kEventFinishedStateId, 0);
     }
-    if (g_session && g_session == &g_special)
+    if (g_session && g_session == &g_splitScreenStage)
         g_graphicsManager.SetSplitViews();
     g_crashSceneActive = false;
     g_aftermathTint = false;

@@ -71,7 +71,7 @@ def main():
     ap.add_argument("--all", action="store_true")
     a = ap.parse_args()
     units = json.load(open(os.path.join(a.ddc, "config", "burnout3", "b3_units.json")))
-    unit_of = {tu[4:-4]: u for u, tu in units.items()}   # "physics/corona" -> "b3_physics_corona"
+    unit_of = {tu[4:-4]: u for u, tu in units.items()}   # "fx/effectsmanager" -> "b3_physics_corona"
     prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))
     score_dll = scorer()
     rows = []

@@ -6,12 +6,12 @@
 #include "core/maths.h"
 #include "core/rdataconst.h"
 #include "core/matrix.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/trails.h"
 #include "audio/trackaudio.h"
 
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
-extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h, which clashes with corona.h)
+extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h, which clashes with effectsmanager.h)
 
 // One layer of the flames of SFxFireSys::Spawn (0x40 bytes each, three of them at 0x0041A6D8, .data). Each adds particles to
 // the second ring of one of the particle types g_effectsManager.streaks (a "streak" is a type of particle: render/trails.h).
@@ -104,7 +104,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         SFxRandRange rangeD;            // size, opacity, dark brightness, extra brightness in the light
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
-        CStreak *streak = &g_effectsManager.streaks[k->streak];
+        CParticleType *streak = &g_effectsManager.streaks[k->streak];
         while (n) {
             CVec4 q1;
             q1 = RandPointInRange(rng, &rangeA);
@@ -114,7 +114,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             unsigned raw = rng->Int();      // drawn here, converted below: must stay apart
             CVec4 w;
             w = RandVec4InRange(rng, &rangeD);
-            CStreakSegment *seg = &streak->lists[1].segs[streak->lists[1].next];
+            CParticle *seg = &streak->lists[1].segs[streak->lists[1].next];
             vel.v = _mm_add_ps(q2.v, off.v);
             seg->pos[0] = q1.x;
             seg->pos[1] = q1.y;
@@ -156,18 +156,6 @@ struct SFxCarFireRec
     float pad34;
 };
 typedef char CheckSize_SFxCarFireRec[sizeof(SFxCarFireRec) == 0x38 ? 1 : -1];
-
-// A spark of an explosion (0x30 bytes, five at the start of g_fxFireSys): SSparkParticle of physics/corona.h with one more field.
-// UpdateSparks 0x18AF90 moves them.
-struct SFxFireSlot
-{
-    CVec4 pos;                          // +0x00
-    CVec4 vel;                          // +0x10
-    float life;                         // +0x20 seconds left; <= 0: free
-    bool  dead;                         // +0x24 only cleared; no reader is known
-    char  pad25[0x0B];
-};
-typedef char CheckSize_SFxFireSlot[sizeof(SFxFireSlot) == 0x30 ? 1 : -1];
 
 // (sin yaw, cos yaw, sin pitch, cos pitch). Must stay returned by value.
 static __forceinline CVec4 SinCosPair(float yaw, float pitch)
@@ -213,7 +201,7 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
 }
 
 // FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUCMatrix@@PAUCVec4@@@Z
-// The explosion of a vehicle, called by FxUpdatePoints 0x181900 (physics/corona.cpp). `this` holds the two corners of the car's
+// The explosion of a vehicle, called by FxUpdatePoints 0x181900 (fx/effectsmanager.cpp). `this` holds the two corners of the car's
 // box, `place` its axes and position, `v` its velocity along the ground (the caller sets y to 0). Works out a narrower box round the
 // middle of the car's floor, adds five bursts of fire and smoke there, throws up 1-4 sparks and plays the sound of the explosion.
 // This form is fragile: the locals, their scopes and the order of the statements must stay.
@@ -286,7 +274,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
         int count = rec->count;
-        CStreak *streak = &g_effectsManager.streaks[rec->streak];
+        CParticleType *streak = &g_effectsManager.streaks[rec->streak];
         float inv = 1.0f / (float)(count - 1);
         hi1.z = rec->maxCarVelocity;
         range1.scale.v = _mm_sub_ps(hi1.v, lo1.v);
@@ -311,8 +299,8 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
             p = TransformPoint(box, p);
             CVec4 dir = CombineAxes(axes.x, up, axes.z, out);
             out = Vec4Add(dir, *v * q1.z);
-            CStreakList *list = &streak->lists[1];
-            CStreakSegment *seg = &list->segs[list->next];
+            CParticleRing *list = &streak->lists[1];
+            CParticle *seg = &list->segs[list->next];
             if (!s_evenInside) {
                 if (list->life > streak->time - seg->time)
                     break;
@@ -355,8 +343,8 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         SphereDirInto(out, trig, q1.x, q1.y, 1.0f);
         out *= q1.z;
         float best = 3.40282347e+38f;   // FLT_MAX (0x3B172C)
-        SFxFireSlot *pick = 0;
-        SFxFireSlot *slot = (SFxFireSlot *)sys;
+        SSparkParticle *pick = 0;
+        SSparkParticle *slot = sys->m_sparks;
         for (int j = 0; j < 5; slot++, j++) {
             if (slot->life > 0.0f) {
                 float life = slot->life;    // must stay read again here

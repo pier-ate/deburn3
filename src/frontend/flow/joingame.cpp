@@ -38,7 +38,7 @@
 #include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
-#include "gamemodes/modec.h"                // g_feFade
+#include "gamemodes/onlinemodeglobals.h"    // g_frontEndShared
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "core/textbank.h"
@@ -63,30 +63,30 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             if (m_mode == MODE_LIST) {
                 g_tourTrack = scr->m_trackId;
                 g_onlineRaceType = scr->m_joinMode;
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
             }
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (m_mode != MODE_LIST)
                 break;
             // fall through
-        case CFeFade::RESULT_LEAVE_LIST:
+        case CFrontEndShared::RESULT_LEAVE_LIST:
             g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
             break;
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             scr->JoinWithPassword();
             break;
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             scr->HideDialog();
             break;
-        case CFeFade::RESULT_FRIENDS_LIST:
+        case CFrontEndShared::RESULT_FRIENDS_LIST:
             g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             break;
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
         }
         break;

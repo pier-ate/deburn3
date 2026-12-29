@@ -53,7 +53,7 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
 void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
-void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_feFade.m_caption, &g_raceState,
+void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_frontEndShared.m_caption, &g_raceState,
                                 (void *)DrawFeCellFitA, (void *)FeGetCellTextSizeA };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
@@ -165,7 +165,7 @@ void CB3RoadRageResultsPage::Update() {}
 void CB3RoadRageResultsPage::Release() {}
 CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
-void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
+void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_frontEndShared.m_strings.m_next,
                               g_feBoardGridBytes, g_feBoardBars, g_pads, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
@@ -191,7 +191,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     SS_ALIGNED_FRAME();
     AlignedCallerA(&g_screen, n);
     AlignedCallerB(&g_screen, n);
-    CScreenItemI14 *item = &g_screen;
+    CResultBoardBase *item = &g_screen;
     item->AddRow((const SOnlineBoardRow *)n);
     item->ReplaceRow(row);
     s->StoreRow(row);

@@ -35,7 +35,7 @@
 void CB3PageTextComponent::RemoveBar()
 {
     if (m_cursor) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_cursor);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_cursor);
         m_cursor = 0;
     }
 }
@@ -53,9 +53,9 @@ bool CB3PassCodeComponent::Init()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
 
-    CFeSpriteDef *panel = g_feFade.m_texDict.Alloc(root, layer);
+    CFeSpriteDef *panel = g_frontEndShared.m_spritePool.Alloc(root, layer);
     m_panel = panel;
     CVec2 size(k120, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -68,11 +68,11 @@ bool CB3PassCodeComponent::Init()
     m_text.c[4] = 0;
     m_numTyped = 0;
     int textLayer = m_layer + 1;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, textLayer);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, textLayer);
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
     CVec2 textAnchor(k320, 290.0f);
-    text->SetupFontText(50.0f, g_graphicsManager.m_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c, g_2dTextDrawB[1]);
+    text->SetupFontText(50.0f, g_graphicsManager.m_font, &textAnchor, &textPivot, &g_frontEndShared.colour, m_text.c, g_2dTextDrawB[1]);
     CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };
     text->textScale = scale;
     for (int i = 0; i < 4; i++)
@@ -83,8 +83,8 @@ bool CB3PassCodeComponent::Init()
 // FUNCTION: 0x000d0820
 void CB3PassCodeComponent::Release()
 {
-    g_feFade.m_texDict.Free(m_layer, m_panel);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     m_panel = 0;
-    g_feFade.m_texDict.Free(m_layer + 1, m_textSprite);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_textSprite);
     m_active = false;
 }

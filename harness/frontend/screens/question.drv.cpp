@@ -54,7 +54,7 @@ CB3ErrorPage g_screenF0C;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreenI12 *s = &g_screenF0C;
+    CScreenPlain *s = &g_screenF0C;
     s->Update();
 }
 

@@ -119,7 +119,7 @@ inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
         struct CFeSpriteDef *&block = w.m_bar;
         w.m_active = false;
         if (block) {
-            g_feFade.m_texDict.Free(w.m_layer, block);
+            g_frontEndShared.m_spritePool.Free(w.m_layer, block);
             block = 0;
         }
     }
@@ -325,10 +325,10 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyIn
 #define g_pads IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724
 #define g_padOfPlayer1 IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 #define g_numEventPlayers IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C
-#define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
+#define g_launchHostId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
 
-// Colours of the red team's rows (0x4054B0: normal, selected, not ready). The other rows have g_feFade.colour (0x557880),
-// g_feFade.m_selected (+0x10) and g_feFade.m_dimmed (+0x20) for the same three.
+// Colours of the red team's rows (0x4054B0: normal, selected, not ready). The other rows have g_frontEndShared.colour (0x557880),
+// g_frontEndShared.m_selected (+0x10) and g_frontEndShared.m_dimmed (+0x20) for the same three.
 extern CVec4F g_redTeamRowColours[3];                // 0x004054B0
 
 // Size callback of the signal column's heading (+0x15C of the screen): the size of two icons with two pixels between them

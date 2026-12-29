@@ -12,7 +12,7 @@ extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
 extern const float g_k39C514; // 0x0039C514
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "audio/sound3d.h"
 #include "audio/audiogame.h"
 #include "camera/enginedsp.h"
@@ -65,7 +65,7 @@ extern float g_ambSqueakVolumeRange;  extern float g_ambSqueakPitchRange;  exter
 extern int g_ambSqueakLengthVar;  extern int g_ambSqueakLength;  extern int g_ambSqueakGapVar;  extern int g_ambSqueakGap;
 extern const char *g_ambGroup;  extern const char *g_ambCfgPath;
 extern bool g_ambTuningRegistered;
-// 0x1434E0 CAudioGame1A90::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
+// 0x1434E0 CAmbientSlotsPlace::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
 extern const char *g_trafficGroupSmall;  extern const char *g_trafficGroupLarge;  extern const char *g_trafficGroup;  extern const char *g_trafficCfgPath;  extern const char *g_pitchCurveGroup;  extern const char *g_boostGroup;  extern const char *g_boostCfgPath;
 extern int g_trafficSoundMonitorId;
 void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
@@ -80,7 +80,7 @@ static void (*volatile g_resetCaller)() = &ResetCaller;
 // esc675: Update's only caller (0x13F0B7, in CVehicleAudioMgr::UpdateGameAudio: `sub esp,0x3c`, no aligned frame)
 // gives it no aligned entry either. Called directly from the aligned HarnessEntry it padded its frame by 4
 // (0x20 against the game's 0x1c) and pushed EBX/EBP at entry.
-static void TrafficAmbientCaller() { ((CAudioGame1A90 *)g_resetSlots)->Update(); }
+static void TrafficAmbientCaller() { ((CAmbientSlotsPlace *)g_resetSlots)->Update(); }
 static void (*volatile g_trafficAmbientCaller)() = &TrafficAmbientCaller;
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
@@ -112,8 +112,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     loop->StopVoices();
     loop->UpdateVoices();               // 0x142786 (this=ESI)
     loop->UpdateSkid();                 // 0x1427a4 (this=EAX)
-    AmbientLoopStart(loop);             // 0x14277d (loop pushed)
-    AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
+    WreckLoopStartCrash(loop);             // 0x14277d (loop pushed)
+    WreckLoopStartSkid(loop);         // 0x14279b (loop pushed)
     g_resetSlots = audio;
     g_trafficAmbientCaller();           // 0x13F0B7 (this pushed), from a caller that is not aligned (esc675)
     // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CB3SoundCrashedTraffic::Init realigns itself.
@@ -123,7 +123,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     CAmbientVoice *av = &slot->m_whoosh;
     av->Reset(r, g_abPick());           // 0x147828 (this=EDI, two pushes)
     GetVehicleModelPath(id, slot->m_whoosh.m_count != 0, out);   // 0x148F5D
-    FxSoundSub((char *)audio, (CVehicle *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
+    KeepWreckNoise((char *)audio, (CVehicle *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
     ((CVehicleSoundSet *)g_slotObj)->Update((CEngineAudioSource *)r, *(float *)&r, *(float *)&r, *(float *)&r);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
@@ -138,7 +138,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AmbientSlotStartB(slot);            // 0x147005
     AmbientSlotStartHorn(slot);         // 0x1471C8
     float jitter = 0.0f;
-    AccumulateVoiceJitter((CVoiceJitter *)loop, &jitter, (CRacer *)slot);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
+    ShakeEngineAfterShift((CVoiceJitter *)loop, &jitter, (CRacer *)slot);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
     r += (int)jitter;
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
     {

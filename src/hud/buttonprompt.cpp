@@ -18,7 +18,7 @@
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
 
-const float krBoostRecentTime = 0.9f;
+const float krImpactRecentTime = 0.9f;
 
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
@@ -30,16 +30,16 @@ const float krBoostRecentTime = 0.9f;
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.
-const float krLapIconRowY        = 19.0f;
-const float krLapIconGap         = 4.0f;
-const float krLapLabelRowY       = 20.0f;
-const float krLapButtonWidth     = 30.0f;
-const float krLapButtonHeight    = 30.0f;
-const float krLapBonusTextHeight = 22.0f;
+const float krImpactIconRowY        = 19.0f;
+const float krImpactIconGap         = 4.0f;
+const float krImpactLabelRowY       = 20.0f;
+const float krImpactButtonWidth     = 30.0f;
+const float krImpactButtonHeight    = 30.0f;
+const float krImpactBonusTextHeight = 22.0f;
 
-const float krLapTextLineHeight = krSafeMarginHeight;                   // 0x0054F838 27
-const CVec2 kLapIconSize(54.0f, 36.0f);                                 // 0x003FD220
-const CVec2 kLapButtonSize(krLapButtonWidth, krLapButtonHeight);        // 0x003FD228
+const float krImpactTextLineHeight = krSafeMarginHeight;                   // 0x0054F838 27
+const CVec2 kImpactIconSize(54.0f, 36.0f);                                 // 0x003FD220
+const CVec2 kImpactButtonSize(krImpactButtonWidth, krImpactButtonHeight);        // 0x003FD228
 
 // The button graphic: texels (1,1)-(31,31) of a 32x32 texture.
 static CUVRect s_buttonUV = MakeUVRect(CVec2(1.0f, 1.0f), CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f)); // 0x0054F800
@@ -57,7 +57,7 @@ bool CB3HUDImpactTime::Init(int player, int anchor, int flags)
     m_sprites[BONUS] = 0;
     m_button = g_hudTextures->Find("A_Button");
     m_bonusEvent = false;
-    if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
+    if (g_game.current && g_game.current->owner == reinterpret_cast<CChallenge *>(&g_game.series) && g_game.series.event)
         m_bonusEvent = IsBonusEvent(g_game.series.event->id);
     return true;
 }
@@ -78,7 +78,7 @@ void CB3HUDImpactTime::Update(float dt)
     if (g_game.IsCrashMode()) {
         CVehicle *car = GetPlayerCar(0);
         float since = g_worldTime - car->m_lastExplosionTime;
-        if (since >= 0.0f && since <= krBoostRecentTime)
+        if (since >= 0.0f && since <= krImpactRecentTime)
             recent = true;
         else
             recent = false;
@@ -97,7 +97,7 @@ void CB3HUDImpactTime::Update(float dt)
         m_sprites[LABEL] = view->AllocSprite(pool, root);
         m_sprites[ICON] = view->AllocSprite(pool, root);
         const unsigned short *text = g_textBank->strings[TEXT_IMPACT_TIME];
-        m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, krLapLabelRowY)), TempVec2(CVec2(1.0f, 0.5f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krLapTextLineHeight, 1.0f, text,
+        m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, krImpactLabelRowY)), TempVec2(CVec2(1.0f, 0.5f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krImpactTextLineHeight, 1.0f, text,
                                   FETEXT_OUTLINE | FETEXT_SHADOW | FETEXT_ONE_COLOUR, 124.0f);
     }
 
@@ -106,14 +106,14 @@ void CB3HUDImpactTime::Update(float dt)
     if (buttonA == 0.0f && !recent && !(g_autoImpactTime && g_game.IsCrashMode())) {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
-        pos.x = m_sprites[LABEL]->pos.x - krLapIconGap - 15.0f;
+        pos.x = m_sprites[LABEL]->pos.x - krImpactIconGap - 15.0f;
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
-        pos.y = krLapLabelRowY;
-        m_sprites[ICON]->SetImage(&pos, &pivot, &kLapButtonSize, &white, m_button, &s_buttonUV.uv0,
+        pos.y = krImpactLabelRowY;
+        m_sprites[ICON]->SetImage(&pos, &pivot, &kImpactButtonSize, &white, m_button, &s_buttonUV.uv0,
                                   &s_buttonUV.uv1, 0);
     } else {
         CVec4 white;
@@ -121,7 +121,7 @@ void CB3HUDImpactTime::Update(float dt)
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
-        m_sprites[ICON]->Place(CVec2(m_sprites[LABEL]->pos.x - krLapIconGap, krLapIconRowY), CVec2(1.0f, 0.5f), kLapIconSize,
+        m_sprites[ICON]->Place(CVec2(m_sprites[LABEL]->pos.x - krImpactIconGap, krImpactIconRowY), CVec2(1.0f, 0.5f), kImpactIconSize,
                                white, HudDrawAftertouchDPad);
     }
 
@@ -129,7 +129,7 @@ void CB3HUDImpactTime::Update(float dt)
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
             const unsigned short *text = g_textBank->strings[TEXT_STEER_INTO_RIVALS];
-            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), TempVec2(CVec2(1.0f, 0.0f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krLapBonusTextHeight, 1.0f, text,
+            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), TempVec2(CVec2(1.0f, 0.0f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krImpactBonusTextHeight, 1.0f, text,
                                       FETEXT_OUTLINE | FETEXT_SHADOW | FETEXT_ONE_COLOUR, krScreenRight - 30.0f);
         }
     } else if (m_sprites[BONUS]) {

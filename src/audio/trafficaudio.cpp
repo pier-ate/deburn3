@@ -27,7 +27,7 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 
@@ -52,11 +52,11 @@ inline float UnplacedConstants401(float r) { return r * krHornShare + r * krEngi
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
 #undef CSoundCurve
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
@@ -80,7 +80,7 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 
 // The field reset at the top of Init. The unused CVec2 must stay, and must stay in this helper: it aligns Init's stack
 // without changing the registers of the bank loaders that Init calls (0x1C9C80, 0x1C9660).
-static __forceinline void AmbientLoopResetFields(CB3SoundCrashedTraffic *loop)
+static __forceinline void WreckLoopResetFields(CB3SoundCrashedTraffic *loop)
 {
     CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
     loop->m_framesLeft = 0;
@@ -110,7 +110,7 @@ static inline void StopStreamVoice(void *voice)
 // traffic-skid sounds. The result is always false, also when all went well; the caller does not look at it.
 bool CB3SoundCrashedTraffic::Init()
 {
-    AmbientLoopResetFields(this);
+    WreckLoopResetFields(this);
     if (m_skidBank == 0) {
         m_skidBank = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
         if (!m_skidBank) {
@@ -170,7 +170,7 @@ void CB3SoundCrashedTraffic::Update()
         if (wheelsDown == 0 && anyCrashing) {
             m_voiceFrames++;
             if (m_voiceA == 0)
-                AmbientLoopStart(this);
+                WreckLoopStartCrash(this);
             else
                 UpdateVoices();
         } else {
@@ -178,7 +178,7 @@ void CB3SoundCrashedTraffic::Update()
             StopVoices();
         }
         if (m_voice == 0)
-            AmbientLoopStartSkid(this);
+            WreckLoopStartSkid(this);
         else
             UpdateSkid();
         if (m_riseFrames) {
@@ -261,7 +261,7 @@ void CB3SoundCrashedTraffic::StopVoices()
 
 // FUNCTION: 0x00142990
 // Starts the two crash voices of a sliding wreck (the same sound at 2x and 2.05x its rate) at its position, still silent.
-void __stdcall AmbientLoopStart(CB3SoundCrashedTraffic *loop)
+void __stdcall WreckLoopStartCrash(CB3SoundCrashedTraffic *loop)
 {
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
     CSoundParams params;
@@ -333,7 +333,7 @@ void CB3SoundCrashedTraffic::StopVoice()
 // FUNCTION: 0x00142cd0
 // Starts the skid voice of a sliding wreck at its position, still silent: the large skid sound for a truck, lorry or bus,
 // else one of the two small ones. The level rises for the first 30..59 frames (random; an even number means the first sound).
-void __stdcall AmbientLoopStartSkid(CB3SoundCrashedTraffic *loop)
+void __stdcall WreckLoopStartSkid(CB3SoundCrashedTraffic *loop)
 {
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
     CONV_ALIGN_NEED();
@@ -419,7 +419,7 @@ extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
 extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
-// Slot lookup of CAudioGame1A90::Update: the first slot following `carId` for `racer`.
+// Slot lookup of CAmbientSlotsPlace::Update: the first slot following `carId` for `racer`.
 static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, signed char racer)
 {
     for (int i = 0; i < 16; i++) {
@@ -431,7 +431,7 @@ static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, s
 }
 
 
-// The groups and files of the tuning values that CAudioGame1A90::Init (soundcurve.cpp) registers with the ValueDB.
+// The groups and files of the tuning values that CAmbientSlotsPlace::Init (soundcurve.cpp) registers with the ValueDB.
 extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
 extern const char *g_trafficGroup;          // 0x003EC278 "Sound/Traffic"
 extern const char *g_trafficGroupLarge;     // 0x003EC27C "Sound/CrashingTraffic/Skids/Large"
@@ -457,14 +457,14 @@ bool CAmbientSlots::Reset()
 // The slot must stay the first parameter: the order of the parameters decides the caller's registers.
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
-// FUNCTION: 0x00145f60 ?Update@CAudioGame1A90@@QAEXXZ
+// FUNCTION: 0x00145f60 ?Update@CAmbientSlotsPlace@@QAEXXZ
 // Per-frame update of the ambient traffic sounds: fades the per-racer levels towards 1 while the racer is boosting and
 // towards 0 otherwise, gives every near traffic car of each local racer (up to 25 within 100 m, trafficvehicle.cpp) a slot while
 // there are free ones, retires the slots whose car is no longer near, counts the horns and updates the slots and loops.
 // The search for cars no longer near reads the list of the slot's racer once per local racer, but with the count of the loop's:
 // with two players a slot can live on from a stale end of the list. Probably a mistake of the game.
 // `j` must be set at the top of the racer loop, and `found |= boosting` must stay although nothing reads it.
-void CAudioGame1A90::Update()
+void CAmbientSlotsPlace::Update()
 {
     CONV_STACK_THIS();
     CAmbientSlots *r = (CAmbientSlots *)this;
@@ -556,7 +556,7 @@ void CAmbientSlots::ReleaseAll()
 // FUNCTION: 0x001462b0
 // Called in every frame for every crashed traffic car (FxCrashUpdate): keeps its loop going for five more frames, or gives it a
 // free loop (which begins to sound with the next call). `snd` = g_ambientAudio.
-void FxSoundSub(char *snd, CVehicle *car)
+void KeepWreckNoise(char *snd, CVehicle *car)
 {
     CAmbientSlots *slots = (CAmbientSlots *)snd;
     int freeSlot = -1;
@@ -653,7 +653,7 @@ bool CAmbientVoice::Reset(int kind, int racer)
     return true;
 }
 
-// The closing-speed measurement of AmbientSlotUpdate. Must stay a helper that holds all of its vectors: FindSound
+// The closing-speed measurement of UpdateWhoosh. Must stay a helper that holds all of its vectors: FindSound
 // (0x1C9E50) gets other registers when its caller has aligned objects of its own. inline_depth(2) expands the vector
 // operators, Abs, ClampF and CRandom::Int; Dot goes through AmbDot, one level deeper, so that it stays a call (0x13C60).
 #pragma inline_depth(2)
@@ -687,7 +687,7 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
         sideways = width;
     centred = (width - sideways) / width;
     float sidePitch = (g_ambientAudio.m_centrePitch - g_ambientAudio.m_edgePitch) * centred + g_ambientAudio.m_edgePitch;
-    // How fast. Here the closing speed is always below -m_minSpeed (AmbientSlotUpdate returns otherwise), so this is always 1:
+    // How fast. Here the closing speed is always below -m_minSpeed (UpdateWhoosh returns otherwise), so this is always 1:
     // m_minVolume and m_minPitch are never heard. Probably a mistake of the game about the sign.
     float range = g_ambientAudio.m_maxSpeed - g_ambientAudio.m_minSpeed;
     float speedPart = ClampF((range - (closingSpeed - g_ambientAudio.m_minSpeed)) / range, 0.0f, 1.0f);
@@ -701,7 +701,7 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
     v->m_closing = AmbDot(d, *velocity);
 }
 
-// FUNCTION: 0x00146530 ?AmbientSlotUpdate@@YGXPAUCAmbientVoice@@MPBUCVec4@@PAU2@11M@Z
+// FUNCTION: 0x00146530 ?UpdateWhoosh@@YGXPAUCAmbientVoice@@MPBUCVec4@@PAU2@11M@Z
 // Per-frame update of the whoosh of one passing traffic car. While the whoosh plays it is kept at the traffic car's
 // position. While it waits, and the two cars come nearer fast enough, the function measures whether the car has just passed
 // a point ahead of the player (m_pos, m_lead metres on; m_closing < 0 after being >= 0): from there the loudest moment of the
@@ -710,7 +710,7 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
 // boostLevel = the first player's (0..1: louder while boosting), playerPos = the position of the player's car, playerVelocity =
 // its velocity (normalised in place), closingSpeed below 0 while the two cars come nearer.
 // The products written as statements of their own, and the block around the whoosh, must stay.
-void __stdcall AmbientSlotUpdate(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *playerVelocity,
+void __stdcall UpdateWhoosh(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *playerVelocity,
                                  const CVec4 *trafficPos, const CVec4 *trafficDir, float closingSpeed)
 {
     CONV_STACK(whoosh); CONV_STACK(boostLevel); CONV_STACK(playerPos); CONV_STACK(playerVelocity);
@@ -1259,16 +1259,16 @@ void CAmbientSlot::Retire()
     DropSlotVoice(&m_whoosh);
 }
 
-// Must stay a wrapper without vectors: called straight from UpdateVoice, AmbientSlotUpdate and FindSound get other registers.
+// Must stay a wrapper without vectors: called straight from UpdateVoice, UpdateWhoosh and FindSound get other registers.
 static __forceinline void AmbSlotUpdateCall(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *velocity,
                                             const CVec4 *trafficPos, const CVec4 *trafficDir, float closingSpeed)
 {
-    AmbientSlotUpdate(whoosh, boostLevel, playerPos, velocity, trafficPos, trafficDir, closingSpeed);
+    UpdateWhoosh(whoosh, boostLevel, playerPos, velocity, trafficPos, trafficDir, closingSpeed);
 }
 // FUNCTION: 0x00147df0
 void CAmbientSlot::UpdateVoice(float boostLevel)
 {
-    // Hands the player's car and the traffic car to AmbientSlotUpdate, which plays the whoosh.
+    // Hands the player's car and the traffic car to UpdateWhoosh, which plays the whoosh.
     // The nested scopes and the reuse of `speed` must stay: they decide the order of the copies.
     {
         CCarEntity *car = g_slotCars[m_racer].car;
@@ -1544,7 +1544,7 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     *gainOut = curve->Eval(Abs(d), Abs(mph));
 }
 
-// Tuning constants of VehicleSlotEngineStep (.data at 0x003EC308..0x003EC324).
+// Tuning constants of ShakeEngineOffRoad (.data at 0x003EC308..0x003EC324).
 extern float g_offroadSaturationTime;           // 0x003EC308 2.0
 extern float g_offroadMaxAmplitude;            // 0x003EC310 250
 extern float g_offroadStartSpeed;          // 0x003EC314 0.3

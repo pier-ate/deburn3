@@ -159,7 +159,7 @@ i2d: a vector, 132 -> 113
 
 The glyph strip is quads of 4 vertices joined by 2 degenerate ones (count = 6 * quads - 2): after the
 quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
-cos of each lane: radialblur.h's CosV (0x45910) expanded, maths.h's asm Cos per lane (the game's
+cos of each lane: carmeshdraw.h's CosV (0x45910) expanded, maths.h's asm Cos per lane (the game's
 `movss [arg],xmm; fld [arg]; fcos; fstp [r]` per lane; the result is copied back over the argument)
 2t - t^2 in steps and by reference (n14x): the copy `r = t` costs the register allocator nothing, so the loop's 0.5f comes before this t (XMM3 and XMM4, 0x5BBC0).
 

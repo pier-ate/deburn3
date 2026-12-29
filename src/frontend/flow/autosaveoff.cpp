@@ -42,7 +42,7 @@ void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             break;
         }

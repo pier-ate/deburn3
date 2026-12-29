@@ -35,10 +35,10 @@ const float krPauseFade = 0.4f;     // seconds that a change of the HUD's state 
 #include "hud/buttonwidget.h"
 #include "hud/crashbreakerwidget.h"
 #include "hud/crashcombo.h"
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "hud/countdownwidget.h"
-#include "hud/awardswidget.h"
-#include "hud/barwidget.h"
+#include "hud/takedownswidget.h"
+#include "hud/hudscore.h"
 #include "hud/speedwidget.h"
 #include "hud/positionwidget.h"
 #include "hud/lapwidget.h"
@@ -133,7 +133,7 @@ static __forceinline void HudSetRootRect(CB3HUD *p, float x, float y, float w, f
 void HudInitLayoutWidgetsA(CB3HUDManager *hud);
 void HudInitLayoutWidgetsB(CB3HUDManager *hud);
 void HudInitMessageWidgets(CB3HUDManager *hud);
-int g_hudMaxTexts = 0;                                   // 0x004A1D38
+int g_hudMaxNodes = 0;                                   // 0x004A1D38
 int g_hudMaxSprites = 0;                                 // 0x004A1D3C
 int g_hudMaxPools = 0;                                   // 0x004A1D40
 
@@ -542,7 +542,7 @@ void CB3HUD::ResetView()
     CGt2dFrame *root = (CGt2dFrame *)view.root;
     nPools = 0;
     nSprites = 0;
-    nTexts = 0;
+    nNodes = 0;
     if (rootFrame)
         FreeSprites();
     view.Reset();
@@ -729,17 +729,17 @@ void CB3HUD::SetState(int newState)
 }
 
 // FUNCTION: 0x00053de0
-// Adds the widget to a player's HUD and reserves its share of pools, sprites and nodes (`nTexts`, CGt2dFrame).
-void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
+// Adds the widget to a player's HUD and reserves its share of pools, sprites and nodes (CGt2dFrame).
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nNodes)
 {
     CB3HUD *p = &owner->players[player];
     m_poolId = (short)p->nPools;
     p->nPools += nPools;
     p->nSprites += nSprites;
-    p->nTexts += nTexts;
+    p->nNodes += nNodes;
     m_next = p->widgets;
     p->widgets = this;
-    g_hudMaxTexts = MaxInt(p->nTexts, g_hudMaxTexts);
+    g_hudMaxNodes = MaxInt(p->nNodes, g_hudMaxNodes);
     g_hudMaxSprites = MaxInt(p->nSprites, g_hudMaxSprites);
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }

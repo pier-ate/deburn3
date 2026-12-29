@@ -9,8 +9,8 @@
 #define OWN_g_onlineCompCrash
 #include "common/pin.h"
 #include "frontend/fefade.h"
-CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                     // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern const float g_k39B2B0;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k39B264 = -0.7f;
@@ -21,7 +21,7 @@ extern const float g_k3A69C0 = 0.9f;
 #include "hud/racestate.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/collidingbody.h"
 #include "gamemodes/offlinemodes.h"

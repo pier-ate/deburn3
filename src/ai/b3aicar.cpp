@@ -372,7 +372,7 @@ bool CB3AICar::PrepareSound()
         return true;
     if (car->m_voice == 0) {
         CVehicleAudioAI *found = 0;
-        if (g_session != &g_tracker && g_session != &g_frontEnd) {
+        if (g_session != &g_carViewer && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
                 if (!set->m_ai[i].m_inUse) {

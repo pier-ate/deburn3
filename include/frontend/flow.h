@@ -14,7 +14,7 @@
 enum
 {
     FLOW_MSG_INIT   = STATEMSG_INIT,    // sent to every state by CStateMachine::Init
-    FLOW_MSG_2      = STATEMSG_LEAVE,   // b = the state that follows (CState *)
+    FLOW_MSG_LEAVE      = STATEMSG_LEAVE,   // b = the state that follows (CState *)
     FLOW_MSG_ENTER  = STATEMSG_ENTER,   // b = the state being left (CState *)
     FLOW_MSG_RESULT = STATEMSG_NOTIFY   // b = the screen's result code
 };

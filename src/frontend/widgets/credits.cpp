@@ -32,7 +32,7 @@
 #include <float.h>
 #include "frontend/feicons.h"
 #include "frontend/scrollbar.h"           // CFeSprite::SetImage, g_iconRects
-#include "frontend/screenmgr.h"           // g_feFade
+#include "frontend/screenmgr.h"           // g_frontEndShared
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText
 #include "core/textbank.h"
 #include "core/textids.h"
@@ -56,7 +56,7 @@ const float krShowTime        = 3.0f;
 const float krFullFade        = 1.0f;
 const float krEndWaitTime     = 0.1f;
 extern const float krCreditTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
-extern const int knCreditColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
+extern const int knCreditColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_frontEndShared colour index per kind
 
 const CVec2 kViewportOrigin(0.0f, 71.0f);                               // 0x00406EC0
 const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x00570410 640 416
@@ -152,7 +152,7 @@ bool CB3CreditsComponent::Prepare(bool atFourthLine)
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_endTime = -1.0f;
     m_lineTime = 0.0f;
     m_nextLine = 0;
@@ -180,7 +180,7 @@ bool CB3CreditsComponent::Prepare(bool atFourthLine)
     // must be a local
     CVec2 size(kViewEnd.x - kViewportOrigin.x, kViewEnd.y - kViewportOrigin.y);
     rootRef->size = size;
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = rootRef;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = rootRef;
     return true;
 }
 
@@ -212,7 +212,7 @@ void CB3CreditsComponent::Release()
     int n = 32;
     do {
         if (*p) {
-            g_feFade.m_texDict.FreeInline(*p, m_layer);
+            g_frontEndShared.m_spritePool.FreeInline(*p, m_layer);
             *p = 0;
         }
         p++;
@@ -312,11 +312,11 @@ bool CB3CreditsComponent::IsDone()
 // Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
 void CB3CreditsComponent::NextSprite()
 {
-    int tex = g_feFade.m_texDict.m_rootNode;  // must be read here
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // must be read here
     int slot = (int)m_counter % 32;
     m_counter++;
     if (!m_sprites[slot])
-        m_sprites[slot] = g_feFade.m_texDict.Alloc(tex, m_layer);
+        m_sprites[slot] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     m_current = m_sprites[slot];
 }
 
@@ -392,12 +392,12 @@ CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
         if (kind == 8 || kind == 9) {
             float height = krCreditTextHeights[kind];
             void **strings = (void **)g_textBank->strings;
-            ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, height, (const wchar_t *)strings[id], 0, FLT_MAX);
+            ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_frontEndShared.m_white, 1, 1, 0, height, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = m_current;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 anchor(krMenuTotalWidth * 0.5f, kViewEnd.y);
-            spr->SetupFontText(krCreditTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[knCreditColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
+            spr->SetupFontText(krCreditTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_frontEndShared)[knCreditColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
             CVec2 pixel(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&pixel;
         }
@@ -407,7 +407,7 @@ CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
         CVec2 size(400.0f, 100.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
-        ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
+        ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white,
                                            g_feLogoTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         ret = (CGt2dFrame *)m_current;
     }

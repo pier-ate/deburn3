@@ -14,7 +14,7 @@ extern char g_screenMgrStorage[0xDD70];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-extern CFeFade g_feFade;
+extern CFrontEndShared g_frontEndShared;
 extern void *volatile harness_escape_g_feFade[];
 extern CB3Game g_game;
 int        g_feSink[16];
@@ -25,7 +25,7 @@ const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 0, 1, 2, 3, 4 };
 void *volatile g_escape7B[] = { &g_textBank };  // g_textBank: the game reloads it after each item store (m32)
 static void (*volatile g_clob)();
 
-void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; g_clob(); }
+void CFrontEndShared::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; g_clob(); }
 // 0x17B70 CInput::AnyComboHeld: this=EDX.
 // esc359: the real body (menuinput.cpp) over leaf GetPads / IsComboHeld stand-ins was neutral (104): not kept.
 // esc515: the real AnyComboHeld + GetPads bodies (menuinput.cpp, MATCH there) over an IsComboHeld stand-in that

@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
 #include "core/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "lobby_vstubs.h"
 #include <stdio.h>
 #include "common/pin.h"
@@ -21,8 +21,8 @@ int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 extern CNetSession g_netSession;
 // 0x1A9C40, the element constructor Func_FC3D0 passes to ??_H (0x11000): defined so that it does not
 // resolve to the same /FORCE:UNRESOLVED address as ??_H itself (esc245: that alone scored 2).
-struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
-SVehicleFlags *SVehicleFlags::EmptyConstructor() { return this; }
+struct SEmptyRecord { SEmptyRecord *EmptyConstructor(); };
+SEmptyRecord *SEmptyRecord::EmptyConstructor() { return this; }
 
 static int CrtSink(const char *s) { return *s; }
 static int (*volatile g_crt)(const char *) = CrtSink;
@@ -35,7 +35,7 @@ PIN_FUNC(PlayerListChangedCallback);
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
-bool NotifyLobbyEvent(int value, CNetSession *session);
+bool LeftGameCallback(int value, CNetSession *session);
 void __stdcall ProcessNATData(CNetSession *sess);
 void CNetSession::ClearAllPlayers() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
 
@@ -50,7 +50,7 @@ void CNetSession::ReceiveMessages() { CONV_STACK_THIS(); g_sink2 = (int)this + 3
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 // g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
 // schedule the m_countFramesDropped load after the float stores, unlike the game (98.2% unresolved).
-// g_graphicsManager.m_netClock (0x4D6B2C) escapes: the game loads it after ResetNumFramesDropped's this-> stores (esc274).
+// g_graphicsManager.m_netClock (0x4D6B2C) escapes: the game loads it after StartCountingDroppedFrames's this-> stores (esc274).
 void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_graphicsManager.m_netClock };
 
 
@@ -108,11 +108,11 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
     g_netSession.SendHostKeepAlive();
     if (g_netSession.IsHostAvailable(a != 0))
         g_sink++;
-    g_netSession.ResetNumFramesDropped();
+    g_netSession.StartCountingDroppedFrames();
     g_netSession.UpdateHostKeepAlive(a != 0);
     g_netSession.UpdateHostKeepAlive(n != 0);
     g_netSession.ParseLobbyAddress();
-    if (NotifyLobbyEvent(n, sess))
+    if (LeftGameCallback(n, sess))
         g_sink++;
     if (g_netSession.IsLastRanked())
         g_sink++;

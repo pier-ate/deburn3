@@ -5,9 +5,9 @@
 #include "game/gameobj.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "input/options.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/offlinemodes.h"
 #include "common/pin.h"
@@ -19,7 +19,7 @@
 #include "render/graphicsmgr.h"
 #include "race/playerflow.h"
 #include "core/textbank.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (defined in gameobj.data.nogl.cpp)
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
@@ -90,8 +90,8 @@ float g_sfxVolumeScale, g_soundPitchScale;
 extern bool g_pal50Hz;
 extern int g_language;
 UTF16 g_thousandSep = ',';  UTF16 g_decimalPoint = '.';      // q31x: cg1/string/utf8tounicode.cpp
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern int g_netClock;  extern int g_frameCount;
 STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
 // esc482: g_raceClock IS the clock at the start of g_world (0x60EA00 for both: 0x165F0 passes it to
@@ -107,10 +107,10 @@ int g_rwXbRenderStateNumDirty;
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
 // nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_is60Hz costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
-// esc329: re-escaped g_feFade.m_loading, g_trafficActive (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_loading, g_trafficActive (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,
     &g_thousandSep, &g_decimalPoint, &g_gameRunning, &g_memoryManager.m_streamPool.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_musicBuffer.busy, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_trafficActive,
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_frontEndShared.m_loading, &g_trafficActive,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
     &g_memoryManager.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
     &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the BY_ADDRESS stores (0x16503, 0x1656C) */,

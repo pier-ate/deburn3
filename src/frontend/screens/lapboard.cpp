@@ -39,10 +39,10 @@ const float krWorstLapTime = 3.402823466e+38f;
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
 #include "frontend/online/boardinput.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
 #include "frontend/felist.h"
@@ -205,12 +205,12 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -223,7 +223,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 // Slot 0 of the online list screens (shared by CB3RaceResultsPage and CB3RoadRageResultsPage).
 void CB3RaceResultsPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_pads[g_padOfPlayer1]);
 }
 
@@ -258,12 +258,12 @@ void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
             Utf8ToUnicode(buf, text, 0x23);
             // ONLY-MATCHING: both arms set the same colour.
             if (r.m_player)
-                g_feBoardRecordTemplate.m_colour = g_feFade.m_selected;
+                g_feBoardRecordTemplate.m_colour = g_frontEndShared.m_selected;
             else
-                g_feBoardRecordTemplate.m_colour = g_feFade.m_selected;
+                g_feBoardRecordTemplate.m_colour = g_frontEndShared.m_selected;
         } else {
             CopyCellText(text, g_textBank->strings[TEXT_PENDING]);
-            g_feBoardRecordTemplate.m_colour = g_feFade.m_selected;
+            g_feBoardRecordTemplate.m_colour = g_frontEndShared.m_selected;
         }
         g_feBoardRecordTemplate.m_text = text;
         CopyBoardCell(g_feBoardRecords[j][COL_NAME], g_feBoardRecordTemplate);
@@ -281,7 +281,7 @@ void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
                 CopyCellText(text, g_textBank->strings[TEXT_TIMED_OUT]);     // "Timed Out"
             else
                 BoardFormatTime(text, r.m_bestLap);
-            g_feBoardRecordTemplate.m_colour = g_feFade.m_caption;
+            g_feBoardRecordTemplate.m_colour = g_frontEndShared.m_caption;
             g_feBoardRecordTemplate.m_pivot = CVec2(0.5f, 0.5f);
             g_feBoardRecordTemplate.m_text = text;
             CFeTextRecord &rec = g_feBoardRecords[j][COL_BEST_LAP];
@@ -301,7 +301,7 @@ void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
             else
                 BoardFormatTime(text, r.m_time);
             g_feBoardRecordTemplate.m_text = text;
-            g_feBoardRecordTemplate.m_colour = g_feFade.m_caption;
+            g_feBoardRecordTemplate.m_colour = g_frontEndShared.m_caption;
             CFeTextRecord &rec = g_feBoardRecords[j][COL_TOTAL_TIME];
             CopyBoardCell(rec, g_feBoardRecordTemplate);
             g_feBoardCells[j][COL_TOTAL_TIME].draw = (PTableCellCb)DrawFeCellFitA;
@@ -322,7 +322,7 @@ void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
                 dst = text + 1;
             }
             BoardSignedDigits(dst, value);
-            g_feBoardRecordTemplate.m_colour = g_feFade.m_caption;
+            g_feBoardRecordTemplate.m_colour = g_frontEndShared.m_caption;
             g_feBoardRecordTemplate.m_text = text;
             CFeTextRecord &rec = g_feBoardRecords[j][COL_TAKEDOWNS];
             CopyBoardCell(rec, g_feBoardRecordTemplate);
@@ -425,7 +425,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         g_feBoardRecords[i][COL_RANK].m_text = g_textBank->strings[kBoardRankIds[i - 1]];
         g_feBoardRecords[i][COL_RANK].m_pivot = CVec2(0.0f, 0.0f);
         g_feBoardRecords[i][COL_RANK].m_height = 35.0f;
-        g_feBoardRecords[i][COL_RANK].m_colour = g_feFade.m_caption;
+        g_feBoardRecords[i][COL_RANK].m_colour = g_frontEndShared.m_caption;
         g_feBoardCells[i][COL_RANK].draw = (PTableCellCb)DrawFeCellFitA;
         g_feBoardCells[i][COL_RANK].record = &g_feBoardRecords[i][COL_RANK];
         g_feBoardCells[i][COL_RANK].measure = (PTableCellCb)FeGetCellTextSizeA;

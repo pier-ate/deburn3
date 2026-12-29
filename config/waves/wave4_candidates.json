@@ -171,7 +171,7 @@
    "n_funcs": 7
   },
   {
-   "tu": "src/net/sessionslots.cpp",
+   "tu": "src/net/sessionresults.cpp",
    "level": 16,
    "code_bytes": 2595,
    "n_funcs": 14
@@ -189,7 +189,7 @@
    "n_funcs": 5
   },
   {
-   "tu": "src/world/trafficmodels.cpp",
+   "tu": "src/world/trafficsystem.cpp",
    "level": 24,
    "code_bytes": 32147,
    "n_funcs": 68
@@ -431,7 +431,7 @@
    "n_funcs": 14
   },
   {
-   "tu": "src/frontend/screens/titledpage.cpp",
+   "tu": "src/frontend/screens/newtrophy.cpp",
    "level": 12,
    "code_bytes": 171,
    "n_funcs": 1
@@ -581,7 +581,7 @@
    "n_funcs": 6
   },
   {
-   "tu": "src/frontend/screens/extrasmenu.cpp",
+   "tu": "src/frontend/screens/rewardsmenu.cpp",
    "level": 13,
    "code_bytes": 1030,
    "n_funcs": 3
@@ -695,7 +695,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/choicescreen.cpp",
+   "tu": "src/frontend/screens/recordsselect.cpp",
    "level": 13,
    "code_bytes": 1633,
    "n_funcs": 5
@@ -929,7 +929,7 @@
    "n_funcs": 19
   },
   {
-   "tu": "src/frontend/screens/driverdetails.cpp",
+   "tu": "src/frontend/screens/stats.cpp",
    "level": 16,
    "code_bytes": 4298,
    "n_funcs": 10
@@ -1001,7 +1001,7 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/moviescreen.cpp",
+   "tu": "src/frontend/screens/mainmenuupdate.cpp",
    "level": 18,
    "code_bytes": 1735,
    "n_funcs": 4
@@ -1031,7 +1031,7 @@
    "n_funcs": 61
   },
   {
-   "tu": "src/frontend/flow/extras.cpp",
+   "tu": "src/frontend/flow/rewards.cpp",
    "level": 19,
    "code_bytes": 395,
    "n_funcs": 4
@@ -1085,7 +1085,7 @@
    "n_funcs": 16
   },
   {
-   "tu": "src/frontend/flow/crashtour.cpp",
+   "tu": "src/frontend/flow/partycrash.cpp",
    "level": 22,
    "code_bytes": 1038,
    "n_funcs": 2
@@ -1287,7 +1287,7 @@
    "n_funcs": 4
   },
   {
-   "tu": "src/physics/corona.cpp",
+   "tu": "src/fx/effectsmanager.cpp",
    "level": 17,
    "code_bytes": 41228,
    "n_funcs": 56
@@ -1459,7 +1459,7 @@
    "n_funcs": 6
   },
   {
-   "tu": "src/hud/strikeout.cpp",
+   "tu": "src/hud/awardmessage.cpp",
    "level": 18,
    "code_bytes": 10627,
    "n_funcs": 24
@@ -1491,7 +1491,7 @@
    "n_funcs": 2
   },
   {
-   "tu": "src/render/radialblur.cpp",
+   "tu": "src/render/carmeshdraw.cpp",
    "level": 16,
    "code_bytes": 13131,
    "n_funcs": 30

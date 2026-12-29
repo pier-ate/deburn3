@@ -47,7 +47,7 @@ extern const char *const g_vehicleClassCodes[9] = { "COMP", "MSCL", "CUPE", "SPR
 extern const char *const g_regionCodes[3] = { "US", "EU", "AS" }; // 0x00389F18
 
 // The online session's players, not cars (CNetSession::m_players, +0x08; the local player's entry is 0) and their number (+0x28).
-#define g_netCars IN_OBJECT(g_netSession, 0x8, int (*)[])  // 0x00572988
+#define g_netPlayerPtrs IN_OBJECT(g_netSession, 0x8, int (*)[])  // 0x00572988
 #define g_netNumPlayers IN_OBJECT(g_netSession, 0x28, int *)  // 0x005729A8
 
 struct CFrontEndRequest;
@@ -63,7 +63,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 #define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B no player: the stage of the series to start with, always 0
+#define g_firstSeriesStage IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B no player: the stage of the series to start with, always 0
 
 // The Crash Party's rules objects for one and two controllers (game modes inside g_game).
 #define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
@@ -128,7 +128,7 @@ void CEventRequest::Start()
     CStageBase *setup;
     switch (m_mode) {
     case GAMEMODE_WORLD_TOUR:
-        setup = SetupTourStage(this, g_raceSetupPlayer);
+        setup = SetupTourStage(this, g_firstSeriesStage);
         break;
     case GAMEMODE_SINGLE_EVENT:
         setup = SetupSingleEvent(this);
@@ -175,7 +175,7 @@ void CStageBase::ApplyCars(CEventRequest *request)
             int numPlayers = g_netNumPlayers;
             bool pastLocalPlayer = false;
             for (int slot = 0; slot < numPlayers; slot++) {
-                if (g_netCars[slot] != 0) {
+                if (g_netPlayerPtrs[slot] != 0) {
                     if (pastLocalPlayer)
                         g_carSlots.Set(slot, request->m_cars[slot], request->m_colours[slot]);
                     else
@@ -416,31 +416,31 @@ picked:
 CStageBase *__stdcall SetupTourStage(CEventRequest *request, int stage)
 {
     CONV_STACK(stage);
-    SRaceSetupData *data = &g_crashSetup1P.setup;
+    SRaceSetupData *data = &g_onePlayerStage.setup;
     memset(data, 0, sizeof(*data));
-    g_crashSetup1P.owner = (CTask *)&g_game.series;
+    g_onePlayerStage.owner = (CChallenge *)&g_game.series;
     g_game.series.stage = stage;
     SCarPick *picks = (SCarPick *)FindEvent((const SEventKey *)StageTable(request)[5 + stage]);
     data->traffic = true;
     switch (StageTable(request)[5 + stage]->kind) {
     case OFFLINETYPE_RACE:
-        g_crashSetup1P.mode = &g_singleRaceLogic;
+        g_onePlayerStage.mode = &g_singleRaceLogic;
         data->numAIDrivers = (StageTable(request)[0]->f30 != EVENTTYPE_FACE_OFF) ? 5 : 1;
         break;
     case OFFLINETYPE_ELIMINATOR:
-        g_crashSetup1P.mode = &g_lapEliminatorLogic;
+        g_onePlayerStage.mode = &g_lapEliminatorLogic;
         data->numAIDrivers = 5;
         break;
     case OFFLINETYPE_ROAD_RAGE:
-        g_crashSetup1P.mode = &g_roadRageLogic;
+        g_onePlayerStage.mode = &g_roadRageLogic;
         data->numAIDrivers = 3;
         break;
     case OFFLINETYPE_BURNING_LAP:
-        g_crashSetup1P.mode = &g_burningLapLogic;
+        g_onePlayerStage.mode = &g_burningLapLogic;
         data->numAIDrivers = 0;
         break;
     case OFFLINETYPE_CRASH:
-        g_crashSetup1P.mode = &g_singleCrashLogic;
+        g_onePlayerStage.mode = &g_singleCrashLogic;
         data->numAIDrivers = 0;
         break;
     }
@@ -493,7 +493,7 @@ CStageBase *__stdcall SetupTourStage(CEventRequest *request, int stage)
         g_game.trackList.ids[FindTrackIndexInList(StageTable(request)[5 + stage]->track)]);
     sprintf(data->trackPath + strlen(data->trackPath), "%s", g_gameDataFile);
     data->event = StageTable(request)[5 + stage]->event;
-    return &g_crashSetup1P;
+    return &g_onePlayerStage;
 }
 
 // FUNCTION: 0x0005f4a0
@@ -502,9 +502,9 @@ CStageBase *__stdcall SetupTourStage(CEventRequest *request, int stage)
 // must be places in g_game (docs/research/ltcg-matching.md, "one game object, one object of ours").
 CStageBase *SetupSingleEvent(CEventRequest *request)
 {
-    SRaceSetupData *data = &g_crashSetup1P.setup;
+    SRaceSetupData *data = &g_onePlayerStage.setup;
     memset(data, 0, sizeof(*data));
-    g_crashSetup1P.owner = (CTask *)&g_singleRace;
+    g_onePlayerStage.owner = (CChallenge *)&g_singleRace;
     request->m_used = 1;
     data->numLocal = 1;
     data->cars[0] = request->m_cars[0];
@@ -512,7 +512,7 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
     data->traffic = request->m_trafficOn != false;
     switch (request->m_rules[0]) {
     case SINGLE_RACE:
-        g_crashSetup1P.mode = &g_singleRaceLogic;
+        g_onePlayerStage.mode = &g_singleRaceLogic;
         data->numAIDrivers = request->NumOpponents();
         data->track = request->m_track;
         for (int i = 0; i < data->numAIDrivers; i++) {
@@ -524,13 +524,13 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
                              request->WorldEnvValue(), true);
         break;
     case SINGLE_BURNING_LAP:
-        g_crashSetup1P.mode = &g_burningLapLogic;
+        g_onePlayerStage.mode = &g_burningLapLogic;
         data->numAIDrivers = 0;
         data->track = request->m_track;
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_BURNING_LAP]);
         break;
     case SINGLE_ROAD_RAGE:
-        g_crashSetup1P.mode = &g_roadRageLogic;
+        g_onePlayerStage.mode = &g_roadRageLogic;
         data->numAIDrivers = Min(request->NumOpponents(), 3);
         data->track = request->m_track;
         for (int i = 0; i < data->numAIDrivers; i++) {
@@ -540,7 +540,7 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_ROAD_RAGE]);
         break;
     case SINGLE_CRASH:
-        g_crashSetup1P.mode = &g_singleCrashLogic;
+        g_onePlayerStage.mode = &g_singleCrashLogic;
         data->numAIDrivers = 0;
         data->traffic = true;
         data->track = request->m_track;
@@ -549,7 +549,7 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
     }
     g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
-    return &g_crashSetup1P;
+    return &g_onePlayerStage;
 }
 
 // FUNCTION: 0x0005f7b0
@@ -557,9 +557,9 @@ CStageBase *SetupSingleEvent(CEventRequest *request)
 // or a road rage; Team Crush and Double Impact have the crash event of the request.
 CStageBase *SetupSplitScreen(CEventRequest *request)
 {
-    SRaceSetupData *data = &g_special.setup;
+    SRaceSetupData *data = &g_splitScreenStage.setup;
     memset(data, 0, sizeof(*data));
-    g_special.owner = (CTask *)&g_singleRace;
+    g_splitScreenStage.owner = (CChallenge *)&g_singleRace;
     request->m_used = 2;
     data->numLocal = 2;
     data->cars[0] = request->m_cars[0];
@@ -569,7 +569,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
     data->traffic = request->m_trafficOn != false;
     switch (request->m_rules[1]) {
     case MULTI_RACE:
-        g_special.mode = &g_race2PLogic;
+        g_splitScreenStage.mode = &g_race2PLogic;
         data->numAIDrivers = request->NumOpponents();
         if (data->numAIDrivers > 4)
             data->numAIDrivers = 4;
@@ -583,7 +583,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
                              request->WorldEnvValue(), true);
         break;
     case MULTI_ROAD_RAGE:
-        g_special.mode = &g_roadRage2PLogic;
+        g_splitScreenStage.mode = &g_roadRage2PLogic;
         data->numAIDrivers = Min(request->NumOpponents(), 4);
         for (int i = 0; i < data->numAIDrivers; i++) {
             data->cars[2 + i] = request->m_cars[request->m_used + i];
@@ -593,14 +593,14 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_ROAD_RAGE]);
         break;
     case MULTI_TEAM_CRUSH:
-        g_special.mode = &g_teamCrashLogic;
+        g_splitScreenStage.mode = &g_teamCrashLogic;
         data->numAIDrivers = 0;
         data->traffic = true;
         data->track = request->m_track;
         data->event = request->m_firstEvent;
         break;
     case MULTI_DOUBLE_IMPACT:
-        g_special.mode = &g_crashBattleLogic;
+        g_splitScreenStage.mode = &g_crashBattleLogic;
         data->numAIDrivers = 0;
         data->traffic = true;
         data->track = request->m_track;
@@ -609,7 +609,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
     }
     g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
-    return &g_special;
+    return &g_splitScreenStage;
 }
 
 // FUNCTION: 0x0005fb20
@@ -619,12 +619,12 @@ CStageBase *SetupCrashParty(CEventRequest *request)
 {
     CStageBase *setup;
     if (request->m_twoPlayers) {
-        setup = &g_special;
-        g_special.mode = &g_crashParty2PLogic;
+        setup = &g_splitScreenStage;
+        g_splitScreenStage.mode = &g_crashParty2PLogic;
         request->m_used = 2;
     } else {
-        setup = &g_crashSetup1P;
-        g_crashSetup1P.mode = &g_crashParty1PLogic;
+        setup = &g_onePlayerStage;
+        g_onePlayerStage.mode = &g_crashParty1PLogic;
         request->m_used = 1;
     }
     SRaceSetupData *data = &setup->setup;
@@ -649,7 +649,7 @@ CStageBase *SetupCrashParty(CEventRequest *request)
         data->cars[1] = request->m_cars[1];
         data->colours[1] = request->m_colours[1];
     }
-    setup->owner = (CTask *)laps;
+    setup->owner = (CChallenge *)laps;
     data->numLocal = request->m_used;
     data->traffic = true;
     data->numAIDrivers = 0;
@@ -712,7 +712,7 @@ CStageBase *SetupOnlineRace(CEventRequest *request)
 {
     SRaceSetupData *data = &g_onlineSetup.setup;
     memset(data, 0, sizeof(*data));
-    g_onlineSetup.owner = (CTask *)&g_singleRace;
+    g_onlineSetup.owner = (CChallenge *)&g_singleRace;
     request->m_used = 1;
     data->numLocal = 1;
     data->numAIDrivers = 0;
@@ -739,13 +739,13 @@ CStageBase *SetupOnlineRace(CEventRequest *request)
 // The set-up of the car viewer (mode 4): one car, the request's first, and no track.
 CStageBase *SetupCarViewer(CEventRequest *request)
 {
-    memset(&g_tracker.setup, 0, sizeof(g_tracker.setup));
+    memset(&g_carViewer.setup, 0, sizeof(g_carViewer.setup));
     request->m_used = 1;
-    g_tracker.setup.numLocal = 1;
-    g_tracker.setup.cars[0] = request->m_cars[0];
-    g_tracker.setup.colours[0] = 0;
-    g_tracker.setup.track = 0;
-    return &g_tracker;
+    g_carViewer.setup.numLocal = 1;
+    g_carViewer.setup.cars[0] = request->m_cars[0];
+    g_carViewer.setup.colours[0] = 0;
+    g_carViewer.setup.track = 0;
+    return &g_carViewer;
 }
 
 // ==== data this file owns ====

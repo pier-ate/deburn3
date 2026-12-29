@@ -1,5 +1,5 @@
 // The screen after an event that counts up what it brought: Burnout Points, takedowns or crash cash (CB3EventPointsPage,
-// g_screenMgr+0x37E0; the table is the widget CB3PostEventComponent). The awards (flow/awards.cpp) open it.
+// g_screenMgr+0x37E0; the table is the widget CB3PostEventComponent). The awards (flow/takedowns.cpp) open it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,14 +32,14 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     int style, text;
     switch (mode) {
     case CB3PostEventComponent::SUMMARY_POINTS:
@@ -73,7 +73,7 @@ void CB3EventPointsPage::Update()
 {
     bool counting = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
     g_widgetMgr.m_prompts.m_hidden = counting;
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         if (counting) {
             if (g_game.input.MenuAccept(0))
                 g_widgetMgr.m_postEvent.m_clock = krPopupWidth;     // 600 seconds: later than anything on it ends

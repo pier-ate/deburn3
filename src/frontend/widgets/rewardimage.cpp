@@ -110,8 +110,8 @@ void CB3RewardImageComponent::BuildMilestoneTexts()
     const unsigned short **slots = m_milestoneTexts;
     if (*slots)
         return;
-    UTF16 *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x400;
+    UTF16 *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x400;
     m_milestoneBuffer = text;
     for (int i = 0; i < 10; i++, slots++) {
         *slots = text;
@@ -145,7 +145,7 @@ bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int 
     BuildMilestoneTextsW(this);
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     CVec2 pos;
     // where it goes
     if (inMiddle == 0) {
@@ -158,7 +158,7 @@ bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int 
     CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
     C2DTexture *icon = GetFeIcon(index, kind);
     CVec2 size((float)icon->width, (float)icon->height);
-    m_image = g_feFade.m_texDict.Alloc(root, m_layer);
+    m_image = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     CVec4 colour;
     if (m_text) {
         colour.x = 0.9f;
@@ -207,11 +207,11 @@ void CB3RewardImageComponent::Release()
 {
     m_active = false;
     if (m_text) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_text);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_text);
         m_text = 0;
     }
     if (m_image) {
-        g_feFade.m_texDict.Free(m_layer, m_image);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_image);
         m_image = 0;
     }
 }

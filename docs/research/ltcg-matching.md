@@ -237,10 +237,10 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 218 | esc213: frontend/online C_vt_003ABF34 (lobby screen): block-scoped scratch structs, stores after a clamp | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 219 | esc215: audio/trackaudio (track audio): source-level call duplicates, the esc147 seed pointer, a dead annotation | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 220 | esc214: audio/trafficaudio: FindSound's EBX id is three R11 edges, and inline_depth(2) helpers replace inline_depth(0) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 221 | esc217: world/trafficmodels (whole TU): unrolled inits, walking pointers, materialised table pointers | [ltcg-matching-2.md](ltcg-matching-2.md) |
+| 221 | esc217: world/trafficsystem (whole TU): unrolled inits, walking pointers, materialised table pointers | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 222 | esc216: render2d/sprites (2D text/icon layout): walking pointers, temp-then-copy CVec2 locals, early reads | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 223 | esc218: vehicle/playercarphysics: stand-in conventions, then UpdatePlayerControls 803 -> 447 | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 224 | esc219: physics/corona (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold | [ltcg-matching-2.md](ltcg-matching-2.md) |
+| 224 | esc219: fx/effectsmanager (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 225 | esc220: the last unannotated starts; FeDrawListBar 0xF9850 (a select of two globals becomes cmov) | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 226 | esc221: TriProject's entry tie (register param after the stack param), an SSE intrinsic compare | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 227 | esc222: carstats, C_vt_003AC150 (online flow step), gameobj: a byte-array clear loop | [ltcg-matching-2.md](ltcg-matching-2.md) |
@@ -1478,7 +1478,7 @@ facts, each from a 2 s `tools/progress.py --no-map <tu>.cpp` + `tools/tuscore.py
    (two loads 0x61 bytes apart); what keeps it in memory is open (`rec = *(char **)&cur`: no change; the loop
    counter written as `cur` itself: 450).
 
-Refactor: the two tally numbers at 0x004D4960 have ONE declaration now, include/game/teamcrashtally.h
+Refactor: the two tally numbers at 0x004D4960 have ONE declaration now, include/game/twoplayerwins.h
 (`TeamCrashTally().m_numbers[i]`, the nested view f42d found); the stand-alone `extern int g_fe_4D4960[2]`
 (screens/twoplayermodeselect, C_vt_003AB500) and the raw `(char *)&g_game + 0x2D7C0` (C_vt_003AC12C, loadscreen.cpp) are gone.
 Every user compiles the same code as before (harness scores unchanged in the five TUs).
@@ -3235,7 +3235,7 @@ orders hang on symbol numbers, and dead locals are a coarse way to turn them. To
 5. **Solve, do not guess.** From the list read for each site which key must win; that gives a class (mod 4 or 8) for each pointer and a range for the components. At 0x5CA10
    `start = axis.y * c[0].y;` for the copy and `start *= c[0].y` lowers the pointers' numbers by one mod 4: two become right (c[0].y, c[0].x), three wrong (116).
 6. **What adds numbers** (whole TUs rebuilt with changed headers, against the unchanged build): CVec2's operators through the constructor or Set +60h at 0x5CA10 with the same code there
-   (operator* costs 0x5AC20 its MATCH), copy constructors +20h but 0x5DFD0 or 14 functions of corona.cpp lost, an `int` local in the two channel accessors of 0x16C4B0 +20h. Reference accessors for casts,
+   (operator* costs 0x5AC20 its MATCH), copy constructors +20h but 0x5DFD0 or 14 functions of effectsmanager.cpp lost, an `int` local in the two channel accessors of 0x16C4B0 +20h. Reference accessors for casts,
    byte offset helpers, loop forms, declaration order, constants written as `/ 255.0f * 8.0f` (folded before numbering): nothing. No helper form was found that helps an open
    function and keeps all MATCHes.
 7. **Two windows that overlap prove little.** The good shifts of 0x5CA10 (220h-280h) and 0x131F60 (1A0h-260h) overlap, but two unrelated windows of that width in 400h do so
@@ -3840,8 +3840,8 @@ Settles q19x 7, on top of "k2x". The 12 ties of `config/ties.csv` in the links l
 0x185360 FxRacerEffects matched in link i54own and in the harness, but links i55 and i56 had `movaps xmm4,[esp+0x90]` two instructions early (in front of `xorps xmm3,xmm3`).
 
 1. **It is not a symbol-order tie:** the function matches at all 64 pads of the harness.
-2. **A small link shows it.** corona.cpp with all of render/ and vehicle/ (74 objects) has the early load; with render/ or vehicle/ alone it has not. Such a link has other differences of its own (score 17 when
-   right, 23 when wrong), so look for the one row, not for score 0. Compile and link take 6 s, so all 44 commits between the good and the bad link could be tried: 607a0ee6f brought it in, with its corona.cpp alone.
+2. **A small link shows it.** effectsmanager.cpp with all of render/ and vehicle/ (74 objects) has the early load; with render/ or vehicle/ alone it has not. Such a link has other differences of its own (score 17 when
+   right, 23 when wrong), so look for the one row, not for score 0. Compile and link take 6 s, so all 44 commits between the good and the bad link could be tried: 607a0ee6f brought it in, with its effectsmanager.cpp alone.
 3. **The cause:** that commit removed the function's `char *f = (char *)fx;` and wrote `fx->m_frameTime` and `fx->scrapeMgr` for the two reads through `f`. With the function's old text the load is right. No single
    edit of the 66 in the file brings it back.
 4. **The form:** a typed copy, `CB3EffectsManager *effects = fx;`, used for both reads. For only one of them the load stays wrong. Why the copy of a parameter matters here is not known; the harness matches either way.

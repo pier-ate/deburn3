@@ -179,7 +179,7 @@ bool CVehicle::InitRacerSlotBase(void *racer)
     r->m_easingIn = 0;
     g_revPattern[*slot] = 0;
     g_revsUntilNewPattern[*slot] = 0;
-    g_slotValue[*slot] = 0.0f;
+    g_revPause[*slot] = 0.0f;
     return true;
 }
 
@@ -294,7 +294,7 @@ void CAICarSlots::Controls()
 // The AI car's virtual functions, written out (vehicle/cartables.h).
 extern const SRaceCarTable g_vtAICar = {                                            // 0x003B1240
     CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlotBase),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlotBase),
     CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CAICarSlots::Controls) };
 
 static __forceinline bool SlotIsIdle(const CSlotRecord *ease)
@@ -337,7 +337,7 @@ static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
 // The car does not race (it waits on the start line, or has been stopped). In the last quarter of the countdown a car with a
 // good start gets full throttle and the launch boost; until then the cars in odd slots rev their engines now and then, in one
 // of five random patterns.
-// The pause between two revs has no effect, probably a mistake of the original: g_slotValue is counted down and at once set anew,
+// The pause between two revs has no effect, probably a mistake of the original: g_revPause is counted down and at once set anew,
 // and nothing waits for `hold` (m_holdTime) either, so the next rev starts as soon as the last has ended.
 // Case 3 must use its own store order (StartSlotEaseOnFirst).
 void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
@@ -362,10 +362,10 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
         return;
     if (SlotIsIdle(&g_startRevs[slot])) {
         CSlotRecord *rec = &g_startRevs[slot];
-        if (g_slotValue[slot] > 0.0f)
-            g_slotValue[slot] -= g_frameTime;
+        if (g_revPause[slot] > 0.0f)
+            g_revPause[slot] -= g_frameTime;
         CRandom *rnd = &g_slotRand;
-        g_slotValue[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
+        g_revPause[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         float hold = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         // any other value starts nothing (0x105071)
         switch (g_revPattern[slot]) {
@@ -956,7 +956,7 @@ void CPlayerCar::UpdatePlayerPlace()
 
 // ==== data this file owns ====
 #include "core/startvalue.h"
-float g_slotValue[7];                                    // 0x00478934
+float g_revPause[7];                                    // 0x00478934
 CSlotRecord g_startRevs[6];                                // 0x00478950
 int g_revsUntilNewPattern[6];                                      // 0x004789F8
 CRandom g_slotRand;                                      // 0x00478A10

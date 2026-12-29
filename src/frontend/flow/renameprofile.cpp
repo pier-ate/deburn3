@@ -37,16 +37,16 @@ void CB3MyBurnoutProfileRenameState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             return;
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             CONV_ALIGN_NEED();      // ONLY-MATCHING
             break;
-        case CFeFade::RESULT_KEYBOARD_DONE:     // must stand before the next one (0x68C9B, 0x68CA7)
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:     // must stand before the next one (0x68C9B, 0x68CA7)
             g_screenMgr.m_myBurnoutProfileRename.OnKeyboardDone();
             return;
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             g_screenMgr.m_myBurnoutProfileRename.OnKeyboardCancel();
             return;
         }

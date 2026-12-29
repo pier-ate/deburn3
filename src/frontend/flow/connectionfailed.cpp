@@ -26,7 +26,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
@@ -46,11 +46,11 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_netSession.Release();
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
-        case CFeFade::RESULT_DONE: {
+        case CFrontEndShared::RESULT_DONE: {
             int code = g_netSession.m_lobby.m_lastError;
             if (LobbyResultIs(code, -0x38)) {           // signed out for doing nothing, and wants to sign in again
                 g_netSession.Release();

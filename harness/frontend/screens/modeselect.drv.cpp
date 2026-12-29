@@ -17,8 +17,8 @@
 #include "../../../src/app/padcombo.cpp"
 
 volatile int g_drvSink;
-// The game takes the addresses of the SetCurrentScreen globals elsewhere (screens/titledpage's driver).
-void *volatile g_drvEscape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_loading, &g_textBank };
+// The game takes the addresses of the SetCurrentScreen globals elsewhere (screens/newtrophy's driver).
+void *volatile g_drvEscape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_loading, &g_textBank };
 
 // Callers like 0x6A0A0: set the cursor, then tail-jump with this in EAX.
 extern "C" __declspec(dllexport) void HarnessEntry(int n)

@@ -9,14 +9,14 @@
 #include "common/pin.h"
 #include "audio/soundmgr.h"
 #include "input/options.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "app/appstate.h"
 #include "core/loadqueue.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "core/valuedb.h"
 #include "frontend/loadscreen.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "assets/progressiondata.h"
 #include "ai/aituning.h"
 #include "cg1/savedevice.h"
@@ -24,7 +24,7 @@
 #include "cg1/frametimer.h"
 #include "game/input.h"
 #include "render/eatrax.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "world/entitymgr.h"
 #include <math.h>
 #include "cg1/raceclock.h"
@@ -58,7 +58,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *o)
 bool CCarSlots::LoadDirectory() { BODY_EDI(4, this) return g_cS[46] != 0; }
 // 0x63590 (this=ESI)
 // h7d: the real body holds a CVec2 (its panel scale), so it needs an aligned stack and LoadStep 0x15F10 pads its frame.
-bool CFeFade::Restart() { double need = 0.0; (void)need; BODY_ESI(6, this) return g_cS[45] != 0; }
+bool CFrontEndShared::Restart() { double need = 0.0; (void)need; BODY_ESI(6, this) return g_cS[45] != 0; }
 // 0xFC5D0 (this=EAX, a on the stack, ret 4)
 bool CNetSession::Prepare(int a)
 {
@@ -139,15 +139,15 @@ BOOL CSaveDevice::Reset()
 }
 // 0x1C66F0 (this=EAX)
 void CSpriteView::Reset() BODY_EAX(24, this)
-// 0x18BB0 (this=ECX, id=EDX): the real leaf body (src/game/locks.cpp).
-int CLock::TryAcquire(int id)
+// 0x18BB0 (this=ECX, id=EDX): the real leaf body (src/game/memorymanager.cpp).
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // ---- Update (0x165F0) ----
@@ -168,7 +168,7 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = true;
         app->showLatched = true;
         app->running = false;
-        app->showA = false;
+        app->camerasRun = false;
     }
     if (g_reqPause) {
         app->pauseLatched = true;
@@ -178,27 +178,27 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = false;
         app->showLatched = false;
         app->running = true;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (g_reqShow) {
         app->showLatched = false;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (app->pauseLatched) {
-        if (g_reqPauseHold) {
+        if (g_reqStepFrame) {
             app->running = true;
-            g_reqPauseState = true;
+            g_heldFrameRuns = true;
         } else {
             app->running = false;
-            g_reqPauseState = false;
+            g_heldFrameRuns = false;
         }
     }
     if (app->showLatched)
-        app->showA = g_reqPauseState != false;
+        app->camerasRun = g_heldFrameRuns != false;
     g_reqPauseOn = false;
     g_reqPause = false;
-    g_reqPauseHold = false;
-    g_reqPauseState = false;
+    g_reqStepFrame = false;
+    g_heldFrameRuns = false;
     g_reqPauseOff = false;
     g_reqShow = false;
 }
@@ -236,7 +236,7 @@ void CGraphicsManager::StartView(int pass)
 void CInput::StopRumble()
 {
     if (rumbleOff) {
-        SetRumbleEnabled(false);
+        SetRumblePaused(false);
         rumbleOff = false;
     }
     for (char p = 0; p < kNumPlayers; p++)

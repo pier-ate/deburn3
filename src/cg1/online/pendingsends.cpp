@@ -4,7 +4,7 @@
 #include "core/consts/unitscale.h"
 #include <string.h>
 #include "cg1/peerjoin.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 
 // The voice message that is sent to the player, and the one that comes from him (against their names); 0 if not registered.

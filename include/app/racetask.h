@@ -12,7 +12,7 @@
 
 #include "core/inobject.h"
 #include "core/defs.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "app/stagebase.h"
 #include "gamemodes/stagelogic.h"       // the rules of the game mode, CStageBase::mode
 
@@ -67,7 +67,7 @@ public:
     virtual void Destruct() {}                          // NullFunction (0x20CD0)
 
     char  pad1c4[0x1C8 - 0x1C4];
-    int   m_wins[2];                                    // +0x1C8 events that each player has won against the other (game/teamcrashtally.h)
+    int   m_wins[2];                                    // +0x1C8 events that each player has won against the other (game/twoplayerwins.h)
 };
 
 // Race start-up globals.
@@ -81,9 +81,9 @@ struct CPad;
 #define g_raceLocalPlayer IN_OBJECT(g_game, 0x28948, char *)  // 0x004CFAE8 his number, an index into CInput::padOfPlayer
 #define g_racePad2 IN_OBJECT(g_game, 0x28954, CPad **)  // 0x004CFAF4 the second player's pad (split screen)
 #define g_raceLocalPlayer2 IN_OBJECT(g_game, 0x2896c, char *)  // 0x004CFB0C
-#define g_raceStartTime IN_OBJECT(g_game, 0x2894c, float *)  // 0x004CFAEC in spite of its name: when he last pressed something (g_audioTime). The stages set it to now
+#define g_player1LastInputTime IN_OBJECT(g_game, 0x2894c, float *)  // 0x004CFAEC when he last pressed something (g_audioTime). The stages set it to now
 #define g_player1Active IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0 he takes part in the race: he can pause it
-#define g_raceStartTime2 IN_OBJECT(g_game, 0x28970, float *)  // 0x004CFB10 as g_raceStartTime, of the second player
+#define g_player2LastInputTime IN_OBJECT(g_game, 0x28970, float *)  // 0x004CFB10 as g_player1LastInputTime, of the second player
 #define g_player2Active IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 
 // The picture rate and the frame timer: halfRateRequest, halfRateOn and timerMode of CB3Game (game/b3game.h).
@@ -93,20 +93,10 @@ struct CPad;
 
 #define g_audioNumPlayers IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
 
-// The event that is being driven: its medal targets (a lap time, a number of takedowns or a crash total, by the kind of
-// event) and its number of laps.
-struct CLapSource
-{
-    char  pad[0x3A0];
-    float goldTarget;                   // +0x3A0
-    float silverTarget;                 // +0x3A4
-    float bronzeTarget;                 // +0x3A8
-    int   crashBreakerCars;             // +0x3AC cars that have to crash before the player gets the Crash Breaker
-    char  pad3B0[0x3B8 - 0x3B0];
-    int   laps;                         // +0x3B8
-};
+// The event that is being driven: its medal limits, its number of laps (world/eventmarkers.h).
+struct CEventHeader;
 #define g_gameDataLoaded IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
-#define g_currentEvent IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
+#define g_currentEvent IN_OBJECT(g_world, 0x126b24, CEventHeader **)  // 0x00735524
 
 // The rules of Team Crush and Double Impact, inside g_game: with them the online stage does not change the picture rate in a crash.
 #ifndef OWN_g_onlineCoOpCrash
@@ -146,7 +136,7 @@ public:
     CB3World() {}                       // must stay: it puts g_world among the objects that start-up code constructs
     char m_members[0x144388];           // the whole object: names for its places are IN_OBJECT macros (core/inobject.h)
 
-    void BeginFrame();                 // 0x001AE2A0 (this=ESI): draws the world in one view, the whole of it
+    void RenderOneView();                 // 0x001AE2A0 (this=ESI): draws the world in one view, the whole of it
     void RenderTwoPlayer();            // 0x001AE2F0 (this=ESI): the same in both halves of a split screen
     void Construct();                 // 0x001A9C50 (this on the stack, ret 4; called by CB3Game::Init)
     void Update();                 // 0x001AA720 (this on the stack, ret 4; called by CB3Game::UpdateCurrent)

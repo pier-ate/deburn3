@@ -30,7 +30,7 @@ const float krStartCountdown = 4.5f;
 #include "gamemodes/racestats.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
@@ -47,6 +47,7 @@ const float krStartCountdown = 4.5f;
 #include "frontend/flow.h"
 #include "frontend/carview.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
@@ -102,7 +103,7 @@ void CModeSlots::Release() { m_finished = false; m_state = 0; m_worldPrepared = 
 // FUNCTION: 0x000247d0
 int CB3OfflineBurningLapLogic::GetTitleType()
 {
-    CTask *owner = g_game.current->owner;
+    CChallenge *owner = g_game.current->owner;
     if (owner) {
         switch (owner->type) {
         case CHALLENGETYPE_SINGLE:
@@ -190,7 +191,7 @@ bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity
 // Outside a series there is no last lap, but the drive ends with the first lap that is finished after 1500 seconds.
 void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
-    if (g_session && g_session->owner == (CTask *)&g_game.series)
+    if (g_session && g_session->owner == (CChallenge *)&g_game.series)
         return;
     if (krEventTimeLimit > 1800.0f - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
@@ -208,9 +209,9 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
-    g_lapMedalTimes[MEDAL_BRONZE] = g_currentEvent->bronzeTarget;
-    g_lapMedalTimes[MEDAL_SILVER] = g_currentEvent->silverTarget;
-    g_lapMedalTimes[MEDAL_GOLD] = g_currentEvent->goldTarget;
+    g_lapMedalTimes[MEDAL_BRONZE] = g_currentEvent->m_medalLimits[CEventHeader::LIMIT_BRONZE];
+    g_lapMedalTimes[MEDAL_SILVER] = g_currentEvent->m_medalLimits[CEventHeader::LIMIT_SILVER];
+    g_lapMedalTimes[MEDAL_GOLD] = g_currentEvent->m_medalLimits[CEventHeader::LIMIT_GOLD];
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
@@ -220,7 +221,7 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         bar.m_rate = g_boostRate[bar.m_level];
         bar.m_multiplier = g_boostEarningMult[bar.m_level];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
-        if (session && session->owner == (CTask *)&g_game.series) {
+        if (session && session->owner == (CChallenge *)&g_game.series) {
             racer->progress.lapTimeTargets = g_lapMedalTimes;
         } else {
             racer->progress.lapTimeTargets = 0;
@@ -233,7 +234,7 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
 // FUNCTION: 0x00024b20
 bool CB3OfflineBurningLapLogic::CanEndEarly()
 {
-    if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
+    if (g_game.current && g_game.current->owner == (CChallenge *)&g_game.series)
         return false;
     return g_raceState.racerPool[0].progress.lap > 0 ? true : false;
 }
@@ -244,7 +245,7 @@ float CB3OfflineBurningLapLogic::GetBoostEarnScale() { return krBoostEarnScale; 
 // FUNCTION: 0x00024b60
 int CB3OfflineBurningLapLogic::GetHUDType()
 {
-    if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
+    if (g_game.current && g_game.current->owner == (CChallenge *)&g_game.series)
         return HUDTYPE_SERIES_BURNING_LAP;
     return HUDTYPE_SINGLE_BURNING_LAP;
 }

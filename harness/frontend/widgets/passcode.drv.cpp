@@ -18,7 +18,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int arg)
 {
     CVec2 aligned(1.0f, 2.0f);          // the caller (0xB3xxx) has an 8-aligned frame
     g_feSink[3] = (int)&aligned;
-    g_feSink[4] = (int)&g_feFade.m_texDict.m_rootNode;  // address-taken in the game
+    g_feSink[4] = (int)&g_frontEndShared.m_spritePool.m_rootNode;  // address-taken in the game
     CB3PassCodeComponent *w = &g_widgetMgr.m_passCode;
     w->Init();                          // 0xB407A: result unused
     g_feSink[2] = g_widgetMgr.m_pageText.NumTextLines();

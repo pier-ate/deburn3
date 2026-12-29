@@ -1,4 +1,4 @@
-// The count of a crash (g_breakerState, 0x739C60; vtable 0x3B122C): which cars are in it and what each is worth, how they are
+// The count of a crash (g_crashScore, 0x739C60; vtable 0x3B122C): which cars are in it and what each is worth, how they are
 // shared out between two players, the bonuses taken, and how many cars the crash breaker still needs.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -35,7 +35,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "core/consts/highlightfade.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "game/b3game.h"
 #include "game/racers.h"
@@ -77,7 +77,7 @@ inline float UnplacedConstants480(float r) { return r * krBonusStep3 + r * krBre
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
 
-static __forceinline int BreakerFindCar(const CBreakerState *state, int car)
+static __forceinline int CrashScoreFindCar(const CB3CrashScore *state, int car)
 {
     for (int i = 0; i < state->m_numCars; i++) {
         if (state->m_cars[i] == car)
@@ -87,7 +87,7 @@ static __forceinline int BreakerFindCar(const CBreakerState *state, int car)
 }
 
 // FUNCTION: 0x0017d790 ?Prepare@CB3CrashScore@@UAE_NXZ
-// Resets the breaker tracker (see BreakerAddCar) for a new race: seeds the m_randA/m_randB words, clears the 66 car
+// Resets the breaker tracker (see CrashScoreAddCar) for a new race: seeds the m_randA/m_randB words, clears the 66 car
 // slots, both players' shares, awards (9 = none) and flags, the recent-car ring (times -1), and copies
 // three rule flags from the current game mode (all false without one).
 bool CB3CrashScore::Prepare()
@@ -135,9 +135,9 @@ bool CB3CrashScore::Prepare()
 
 // Adds a racer's car to the list of cars that count. If it is a traffic model it has a worth and counts for its driver at once.
 // FUNCTION: 0x0017d980
-void BreakerAddCar(CBreakerState *state, char *car)
+void CrashScoreAddCar(CB3CrashScore *state, char *car)
 {
-    if (BreakerFindCar(state, (int)car) != -1)
+    if (CrashScoreFindCar(state, (int)car) != -1)
         return;
     int n = state->m_numCars;
     CRacer *racer = ((SFxCar *)car)->m_racer;
@@ -158,9 +158,9 @@ void BreakerAddCar(CBreakerState *state, char *car)
 
 // Adds a traffic car (`obj` is its traffic record) with the worth of its model.
 // FUNCTION: 0x0017da40
-void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
+void __stdcall CrashScoreAddTracked(CB3CrashScore *state, char *car, char *obj, bool hit)
 {
-    if (BreakerFindCar(state, (int)car) != -1)
+    if (CrashScoreFindCar(state, (int)car) != -1)
         return;
     state->m_hit[state->m_numCars] = hit;
     state->m_cars[state->m_numCars] = (int)car;
@@ -171,7 +171,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
 // `player`'s car has crashed `car` (0: the racer whose crash the wreck belongs to, CCarFields::m_racerIndex): it counts from now
 // on, with a share of at least 0.1 for that player.
 // FUNCTION: 0x0017dab0
-void BreakerHit(char *player, char *car, CBreakerState *state)
+void CrashScoreHit(char *player, char *car, CB3CrashScore *state)
 {
     int n = state->m_numCars;
     for (int i = 0; i < n; i++) {
@@ -192,10 +192,10 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
     }
 }
 
-// FUNCTION: 0x0017db20 ?CrashDamageOf@@YGHPAUCBreakerState@@H@Z
+// FUNCTION: 0x0017db20 ?CrashDamageOf@@YGHPAVCB3CrashScore@@H@Z
 // The worth of all cars for one player. With m_battleScoring each car's worth is shared between the two players by their m_shares.
 // `(a > b) == 0` must stay.
-int __stdcall CrashDamageOf(CBreakerState *state, int slot)
+int __stdcall CrashDamageOf(CB3CrashScore *state, int slot)
 {
     CONV_STACK(slot);
     int total = 0;
@@ -223,9 +223,9 @@ int __stdcall CrashDamageOf(CBreakerState *state, int slot)
     return total;
 }
 
-// FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z
+// FUNCTION: 0x0017dbe0 ?AwardTotal@CB3CrashScore@@QAEHH@Z
 // The sum of the player's cash bonuses. Must stay the named constants 0x3A3408 / 0x3A340C / 0x3A35E4, not numbers.
-int CBreakerState::AwardTotal(int slot)
+int CB3CrashScore::AwardTotal(int slot)
 {
     float total = 0.0f;
     int n = m_numCashBonuses[slot];
@@ -247,7 +247,7 @@ int CBreakerState::AwardTotal(int slot)
 // Which pickup changes the score (EPickupKind, 9: none), from the flags of the player and of the partner (1 heartbreaker, 2 x2,
 // 4 x4). In a co-operative event a multiplier needs both players, the heartbreaker only one.
 // FUNCTION: 0x0017dc40
-int MultiplierKind(const CBreakerState *state, unsigned char pickups, unsigned char partnerPickups)
+int MultiplierKind(const CB3CrashScore *state, unsigned char pickups, unsigned char partnerPickups)
 {
     if (pickups & 1)
         return PICKUP_HEARTBREAKER;
@@ -267,7 +267,7 @@ int MultiplierKind(const CBreakerState *state, unsigned char pickups, unsigned c
 
 // The sum of the two amounts, multiplied: mode 4 by four, 2 by two, -2 by a half. m_override replaces the result unless it is -1.
 // FUNCTION: 0x0017dca0
-int BreakerScale(int b, int a, int mode)
+int CrashScoreScale(int b, int a, int mode)
 {
     int r = a + b;
     switch (mode) {
@@ -281,13 +281,13 @@ int BreakerScale(int b, int a, int mode)
         r = (int)((float)r * krBonusHalf);
         break;
     }
-    if (g_breakerState.m_override != -1)
-        r = g_breakerState.m_override;
+    if (g_crashScore.m_override != -1)
+        r = g_crashScore.m_override;
     return r;
 }
 
 // FUNCTION: 0x0017dcf0
-void CBreakerState::AddAward(int slot, int kind)
+void CB3CrashScore::AddAward(int slot, int kind)
 {
     if (m_numCashBonuses[slot] < 5) {
         m_cashBonuses[slot][m_numCashBonuses[slot]] = kind;
@@ -297,12 +297,12 @@ void CBreakerState::AddAward(int slot, int kind)
 
 // Two crashed cars touch: the players who have shares of one get more of the other, `added` of `car` and `addedOther` of `other`,
 // split between them by the shares they have. A share is at least 0.1.
-// FUNCTION: 0x0017dd20 ?ShareContact@CBreakerState@@QAEXPADMM0@Z
-void CBreakerState::ShareContact(char *car, float added, float addedOther, char *other)
+// FUNCTION: 0x0017dd20 ?ShareContact@CB3CrashScore@@QAEXPADMM0@Z
+void CB3CrashScore::ShareContact(char *car, float added, float addedOther, char *other)
 {
     CONV_STACK(other);
-    int index = BreakerFindCar(this, (int)car);
-    int otherIndex = BreakerFindCar(this, (int)other);
+    int index = CrashScoreFindCar(this, (int)car);
+    int otherIndex = CrashScoreFindCar(this, (int)other);
     float share0 = m_shares[0][index];
     float share1 = m_shares[1][index];
     float otherShare0 = m_shares[0][otherIndex];
@@ -323,7 +323,7 @@ void CBreakerState::ShareContact(char *car, float added, float addedOther, char 
 
 // How many cars the player has a share of, less one: probably his own.
 // FUNCTION: 0x0017deb0
-unsigned char CarsCrashedBy(CBreakerState *state, int slot)
+unsigned char CarsCrashedBy(CB3CrashScore *state, int slot)
 {
     unsigned char n = 0;
     for (int i = 0; i < state->m_numCars; i++) {
@@ -336,7 +336,7 @@ unsigned char CarsCrashedBy(CBreakerState *state, int slot)
 }
 
 
-static __forceinline int BreakerFindCarN(const CBreakerState *state, int car)
+static __forceinline int CrashScoreFindCarN(const CB3CrashScore *state, int car)
 {
     int n = state->m_numCars;
     for (int i = 0; i < n; i++) {
@@ -348,10 +348,10 @@ static __forceinline int BreakerFindCarN(const CBreakerState *state, int car)
 
 // The worth of a wreck: that of its model by how damaged it is, at most 100,000, less a random amount of up to 25 so that the
 // numbers do not look round.
-// FUNCTION: 0x0017df50 ?CrashedCarValue@@YAHPAUCBreakerState@@H@Z
-int CrashedCarValue(CBreakerState *state, int car)
+// FUNCTION: 0x0017df50 ?CrashedCarValue@@YAHPAVCB3CrashScore@@H@Z
+int CrashedCarValue(CB3CrashScore *state, int car)
 {
-    int i = BreakerFindCarN(state, car);
+    int i = CrashScoreFindCarN(state, car);
     if (i == -1) {
         return 0;
     }
@@ -378,21 +378,21 @@ int CrashedCarValue(CBreakerState *state, int car)
 }
 
 // FUNCTION: 0x0017e030 ?CrashBreakerVehiclesRemaining@@
-// How many more cars have to crash before the player gets the crash breaker (crashBreakerCars is the event's number).
+// How many more cars have to crash before the player gets the crash breaker (m_crashBreakerCars is the event's number).
 // The order of the parameters must stay.
-int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state)
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state)
 {
     CONV_STACK(state);
     if (g_game.IsCrashMode() && !state->m_breakerGiven[slot]) {
         int left;
         if (state->m_cooperative) {
-            left = g_currentEvent->crashBreakerCars - state->m_numCars;
+            left = g_currentEvent->m_crashBreakerCars - state->m_numCars;
             if (g_raceState.racers[0]->progress.crashing)
                 left++;
             if (g_raceState.racers[1]->progress.crashing)
                 left++;
         } else {
-            left = g_currentEvent->crashBreakerCars - CarsCrashedBy(state, slot);
+            left = g_currentEvent->m_crashBreakerCars - CarsCrashedBy(state, slot);
         }
         if (left >= 0)
             return left;
@@ -402,7 +402,7 @@ int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state)
 
 // Works out the worth of every car from its damage.
 // FUNCTION: 0x0017e0c0
-void BreakerRefresh(CBreakerState *state)
+void CrashScoreRefresh(CB3CrashScore *state)
 {
     for (int i = 0; i < 0x42; i++) {
         if (state->m_cars[i])

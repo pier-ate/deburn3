@@ -90,7 +90,7 @@ ABE7C 0x9D580, 0x9CB60; eatos 0x8DCA0, 0x8E0C0, 0x8F580. Under the limit but not
   AC094, ABF3C, AC02C, ABDF4) by typedefs to the COnlineScreen* classes in include/frontend/online/screens_*.h.
 - include/cg1/lobbyclient.h: CLobbyClient::Join(const SLobbyRequest*) (0x1BAD70, this=ECX, ret 4; lobby vtable slot 12 called directly), Func_1B9480,
   ListGames (0x1BB370), GetConfigUrl, GetPlayerPing, GetGameInfo, ProtoHttpCreate, ProtoHttpGet.
-- include/net/netsession_min.h: FindFreeSlot (0x1B7E40), IsOnlineFlag5 (byte +5), ErrorTextId (0xFE7D0), Func_1B7AB0, Func_FC5D0, Func_1B7A40, FindPlayerSlot.
+- include/net/netsession.h: FindFreeSlot (0x1B7E40), IsOnlineFlag5 (byte +5), ErrorTextId (0xFE7D0), Func_1B7AB0, Func_FC5D0, Func_1B7A40, FindPlayerSlot.
 - Widget headers: CB3OnScreenKeyboardComponent::Func_CDDD0, CB3HelpBarComponent::SetText, CB3VOptionsSelectComponent::SetItemEnabled, CB3TableComponent::Func_ED140/Func_ECA20/Func_ED6C0,
   C_vt_003AB498::Setup, CB3ChatDisplayComponent::Func_C1ED0, CB3VSelectComponent::Func_F1DB0, CB3ScrollVSelectComponent::Func_E3980, CB3BuddyDisplayComponent::Func_BAB00/Func_BC3E0.
 - Private widget fields read through workarounds (PromptState(), FePromptState(), g_fe_554954): add accessors to C_vt_003AB5A0 (+0x94) and C_vt_003AB590 (+0x14).
@@ -163,7 +163,7 @@ Not started (not-attempted): ECC 0x995F0 0x99B90 0x99E20 0x9A0D0 0x9A3A0 0x9A580
 - screenmgr.h: C_vt_003ABDF4 -> COnlineScreen3ABDF4 (online/lobbyroom.h), C_vt_003ABE8C -> COnlineScreen3ABE8C, C_vt_003ABECC/ABF84/AC0F0 likewise (screens_<tu>.h in include/frontend/online/).
 - widgetmgr.h: added CB3TableComponent::Func_ECA20 (0xECA20, this+4 pointers, ret 0x14) and Func_ED6C0 (0xED6C0, this on stack); needs a field accessor for C_vt_003AB5A0 +0x94 (PromptState(), playerlist.h) and C_vt_003AB590 +0x14 (g_fe_554954).
 - tools/harness.py: tail-jmp reach fix (above).
-- netsession_min.h: CNetSession::ErrorTextId (earlier, 0xFE7D0).
+- netsession.h: CNetSession::ErrorTextId (earlier, 0xFE7D0).
 
 ### Proposed symbols.csv rows
 0x000A7130,COnlineScreen3ABDF4::Slot0,func,"this=ecx",likely,src/frontend/online/lobbyroom.cpp,NONMATCHING
@@ -226,7 +226,7 @@ None found.
 
 ### Merge items
 - include/cg1/lobbyclient.h (added): GetConfigUrl 0x1BA710, GetPlayerPing 0x1BB530, GetGameInfo 0x1BC710, ProtoHttpCreate 0x219020, ProtoHttpGet 0x219570.
-- include/net/netsession_min.h (added): FindPlayerSlot 0x1B8650, ErrorTextId 0xFE7D0, CNetPlayer::Name4B8().
+- include/net/netsession.h (added): FindPlayerSlot 0x1B8650, ErrorTextId 0xFE7D0, CNetPlayer::Name4B8().
 - include/frontend/scrolltext.h: Setup 0xD0150; chatdisplay.h: Func_C1ED0; onscreenkeyboard.h: Func_CED80; widgetmgr.h: CB3VSelectComponent::Func_F1DB0.
 - include/frontend/online/newsandterms.h, lobbypage.h (new). Screens' class names: COnlineScreen3ABFA4 / 3ABF34; screenmgr.h opaque classes should become typedefs.
 - Panel state byte (g_widgetMgr+0xF04) is read via FePromptState() in lobbypage.h; belongs in C_vt_003AB5A0.

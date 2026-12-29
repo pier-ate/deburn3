@@ -54,8 +54,8 @@ void CancelNameEntry(CB3MyBurnoutProfileSavePage *s)
     W4A_NEEDS_ALIGNED();
     g_clob();
 }
-// 0x7F040 OpenNameEntry: s=ESI (kept).
-bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
+// 0x7F040 PrepareProfileSavePage: s=ESI (kept).
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();

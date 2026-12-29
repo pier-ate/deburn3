@@ -58,9 +58,9 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     g_lstSink[8] = a + b + ((int *)this)[3];
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp via gamebrowser.join.cpp),
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp via gamebrowser.join.cpp),
 // a leaf: this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

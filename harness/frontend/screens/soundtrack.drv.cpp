@@ -35,8 +35,8 @@ extern const int g_soundtrackModeTextIds[];
 extern const int g_songChoiceTextIds[4];
 extern const int g_songChoiceTextIds[];
 extern UTF16 g_lineBreak[];
-void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_feFade.m_screen, &g_feFade.m_phase,
-                              &g_feFade.m_startFlag, &g_feFade.m_timer,
+void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_frontEndShared.m_screen, &g_frontEndShared.m_phase,
+                              &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer,
                               &g_textBank /* esc411: 0x84570 re-reads it after every inline string copy */ };
 
 // 0xB9D10 FadeTo: this=ESI, t on the stack, ret 4; an aligned (and esp,-16) frame.
@@ -60,7 +60,7 @@ static __declspec(noinline) void ActivateCaller() { g_activateScreen->Activate()
 void (*volatile g_activateCaller)() = ActivateCaller;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreenI12 *s = &g_screen;
+    CScreenPlain *s = &g_screen;
     g_screen.CB3MyBurnoutSettingsEATraxPage::Update();
     s->Release();
     g_drvSink = SongFlagsToChoice(g_drvSink);

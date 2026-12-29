@@ -21,7 +21,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SCarPartFx *dbg, CDebugArrow 
     for (int i = 0; i < n; i++) {
         q->Set(colour, a, b, c, d);
         g_fp();
-        DrawDebugLines(&dbg->def->m, q->v, 6);
+        DrawLines(&dbg->def->m, q->v, 6);
     }
     // 0x1322E1: push colour, z1, y1, x1, z0, y0, x0, this.
     CVec4 c2 = g_v[5];

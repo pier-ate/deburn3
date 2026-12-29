@@ -2,7 +2,7 @@
 
 Physics and vehicle batches kept returning 0 matches because the remaining functions (physics/partdamage, corona,
 surfaces, playercarrumble) need records that were known only through about 30 per-function "view"
-structs. `include/physics/cardamage.h` lays them out once. `partfx.h` and `corona.h` include it, so every
+structs. `include/physics/cardamage.h` lays them out once. `partfx.h` and `effectsmanager.h` include it, so every
 physics TU sees it. Offsets come from three sources:
 
 - the existing views;
@@ -55,7 +55,7 @@ So the part-effects object is embedded in the damage block, and its +0x14 points
 
 ## View merge map
 
-Done for the rows of physics/partfx.h, gamemodes/carparts.h and physics/corona.h: only the right-hand classes are left there.
+Done for the rows of physics/partfx.h, gamemodes/carparts.h and fx/effectsmanager.h: only the right-hand classes are left there.
 `SCarBody` in the table is now `CVehicle` (its members at +0x290..+0x2BB were those of a loose part, `CLooseBodyPart`), and
 `SCarWheel` is `CWheelRec`.
 
@@ -68,11 +68,11 @@ Done for the rows of physics/partfx.h, gamemodes/carparts.h and physics/corona.h
 | SPartOwner, SPartAnchorOwner | physics/partfx.h | SCarDefinition |
 | CCarDef, CPartLayout, CCarDamage | gamemodes/carparts.h | SCarDefinition, SCarPartModel, SCarDamage |
 | CCarDamageView, CWheelFlags | traffic/carview.h | SCarDamage, SCarWheel(+0x50) |
-| SFxDamage, SFxFireDmg, SFxSteamDmg, SFxFlashDmg, SFxImpDmg | physics/corona.h | SCarDamage |
-| SFxGlowDef, SFxSteamPts, SFxFirePts | physics/corona.h | SCarPartModel (`pointLists[12]`, `pointCounts[12]`) |
-| SFxMatCar, SFxSteamDef, SFxFireDef, SFxFlashDef, SFxImpDef, SFxTrailOwner | physics/corona.h | SCarDefinition |
-| SFxCar, SFxHitCar, SFxCrashCar, SFxCrashCarEx, SFxPlaceCar, SFxImpCar, SFxFlashCar, SFxTrailCar, SFxUpdCar, SFxRumbleCar | physics/corona.h | SCarBody |
-| SFxWheelRec | src/physics/corona.cpp | SCarWheel |
+| SFxDamage, SFxFireDmg, SFxSteamDmg, SFxFlashDmg, SFxImpDmg | fx/effectsmanager.h | SCarDamage |
+| SFxGlowDef, SFxSteamPts, SFxFirePts | fx/effectsmanager.h | SCarPartModel (`pointLists[12]`, `pointCounts[12]`) |
+| SFxMatCar, SFxSteamDef, SFxFireDef, SFxFlashDef, SFxImpDef, SFxTrailOwner | fx/effectsmanager.h | SCarDefinition |
+| SFxCar, SFxHitCar, SFxCrashCar, SFxCrashCarEx, SFxPlaceCar, SFxImpCar, SFxFlashCar, SFxTrailCar, SFxUpdCar, SFxRumbleCar | fx/effectsmanager.h | SCarBody |
+| SFxWheelRec | src/fx/effectsmanager.cpp | SCarWheel |
 | CPlayerWheel, CCarFields (partly), CWheelState, CVehicle (partly), CCollisionBody, CTrafficAudioCar | vehicle/playercar.h, vehiclesim.h, collisionhull.h, audio/vehicleaudiomgr.h | SCarWheel(+0x50), SCarBody |
 
 Converting a view is safe only if the TU's matches stay the same. Changing struct types does not change

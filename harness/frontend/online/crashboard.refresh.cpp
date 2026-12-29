@@ -8,7 +8,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"
 #include "frontend/fetextrecord.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/modetext.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -21,13 +21,13 @@ static void (*volatile g_rfClob)();
 static volatile int g_rfSink[32];
 static void *volatile g_rfEsc[8];
 
-void *volatile g_rfEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+void *volatile g_rfEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;
@@ -53,9 +53,9 @@ extern CFeTextRecord g_feBoardRecords[9][5];
 extern UTF16 g_feBoardTexts[9][5][35];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_boardCaptionDraw;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boardCaptionDraw
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_rfEscape2[] = { &g_feBoardRecordTemplate, &g_feBoardRecords[6][2], g_feBoardTexts[6][2],&g_localPlayerKey, &g_feFade.m_caption,
-                                 &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_rfEscape2[] = { &g_feBoardRecordTemplate, &g_feBoardRecords[6][2], g_feBoardTexts[6][2],&g_localPlayerKey, &g_frontEndShared.m_caption,
+                                 &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_frontEndShared.m_strings.m_next };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
@@ -109,7 +109,7 @@ static volatile float g_rfSeed = 3.0f;
 
 
 
-void *volatile g_rfEscape3[] = { g_feBoardTracks, g_feBoardCells, g_feBoardRecords, g_feBoardGridBytes, &g_feFade.m_selected };
+void *volatile g_rfEscape3[] = { g_feBoardTracks, g_feBoardCells, g_feBoardRecords, g_feBoardGridBytes, &g_frontEndShared.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 SBoardStyle g_feBoardStyles[5];
 SFeStyle g_feBoardStyleTemplate;

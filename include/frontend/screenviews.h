@@ -15,18 +15,18 @@
 // (g_screenMgr+0x37E0) for a mode 0..2; the mode picks the title text.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode);
 
-// ---- screens/choicescreen (0x89950-0x89FE0) ----------------------------------------------------------
-// 0x89950 is ChoiceViewShow (flowscreens.h).
+// ---- screens/recordsselect (0x89950-0x89FE0) ----------------------------------------------------------
+// 0x89950 is ShowRecordsSelect (flowscreens.h).
 // 0x89C70 (this=EAX): lays the choice screen out.
-void LayoutChoicePage(CChoiceView *self);
+void LayoutChoicePage(CB3RecordsSelectPage *self);
 
 // 0x89DC0 is CB3ReplayPage::Prepare (screenmgr.h): this on the stack, flag=AL, ret 4, returns true.
 // afterrace.h has ScreenRefresh(bool, CB3ReplayPage *) for it.
 
 // ---- CB3MyBurnoutRewardsPage (0x813B0-0x817AF) --------------------------------------------------------------
-// The extras list screen (g_screenMgr+0x1030); PrepareExtrasPage (flowscreens.h) opens it.
+// The extras list screen (g_screenMgr+0x1030); PrepareRewardsPage (flowscreens.h) opens it.
 // 0x816D0 (page=ESI): rebuilds the icon row of the extras screen for a list entry 0..4.
-void ShowExtrasPicture(int page);
+void ShowRewardsPicture(int page);
 
 
 // ---- CB3OnlineOptimatchOptionsPage (0xAB320-0xAB848): the game-filter options screen (g_screenMgr+0xAEA0) ----

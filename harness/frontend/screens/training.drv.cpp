@@ -21,7 +21,7 @@
 float g_fe_56C238; 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_drvEscape[] = { &g_singleHelp, &g_fe_56C238, &g_feFade.m_screen, &g_feFade.m_loading, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank };
+void *volatile g_drvEscape[] = { &g_singleHelp, &g_fe_56C238, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_textBank };
 volatile int g_drvSink;
 
 extern "C" __declspec(dllexport) void HarnessEntry()

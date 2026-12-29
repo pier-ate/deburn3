@@ -11,9 +11,9 @@ CB3BackgroundComponent g_widget;
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "frontend/fesprite.h"
-// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_movieState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape4F0b[] = { &g_frontEnd, &g_movieState, &g_feFade.m_loading };
+void *volatile g_escape4F0b[] = { &g_frontEnd, &g_movieState, &g_frontEndShared.m_loading };
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_feSink[8] = (int)spr; }
 void DrawFeBackgroundQuad(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad; }
 // esc406: 0xBA1C0 stores DrawFeGridQuad (0xF96A0); a distinct body so ICF keeps it apart from 0x90
@@ -37,7 +37,7 @@ void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CV
     out->colour = *colour;
     out->draw = DrawMovieSprite;
 }
-void *volatile g_escape4F0[] = { &g_gridTexture, &g_feFade.m_colourF0, &g_feFade.m_texDict.m_rootNode, &g_backdropTexture, &g_feFade.m_white };
+void *volatile g_escape4F0[] = { &g_gridTexture, &g_frontEndShared.m_colourF0, &g_frontEndShared.m_spritePool.m_rootNode, &g_backdropTexture, &g_frontEndShared.m_white };
 
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }

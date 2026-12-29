@@ -24,8 +24,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
-struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
-SGlowViewBlock *g_glowViewBlock;
+struct SRwCameraNear { char pad[0x80]; float nearPlane; };
+SRwCameraNear *g_rwCurrentCamera;
 CGraphicsManager g_graphicsManager;
 C2DTexture *g_2dBoundTexture;
 CGlowPool g_glowPoolObj;
@@ -47,5 +47,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
     DrawGlowPool(&g_glowPoolObj, g_glowTex);
 }
 // esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock, &g_graphicsManager.m_currentView,
+void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_rwCurrentCamera, &g_graphicsManager.m_currentView,
                                           &g_2dBoundTexture };   // esc421: the game re-reads pool->max after the store

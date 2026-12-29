@@ -23,8 +23,8 @@ extern "C" char g_raceStateStorage[0x1400];
 char g_raceStateStorage[0x1400];
 #pragma comment(linker, "/alternatename:?g_raceState@@3UCRaceState@@A=_g_raceStateStorage")
 
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_actEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_actEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_strings.m_next };
 
 // 0x18E050 Retire: this=EAX, reason on the stack, ret 4.
 void CRacer::Retire(int reason)
@@ -35,12 +35,12 @@ void CRacer::Retire(int reason)
     g_actSink[1] = reason;
 }
 #include "fx/fxtypes.h"
-#include "gamemodes/modec.h"
-void *volatile g_actEscape2[] = { &g_breakerState, &g_localFinishedScore };
+#include "gamemodes/onlinemodeglobals.h"
+void *volatile g_actEscape2[] = { &g_crashScore, &g_localFinishedScore };
 #define g_roadRageCanEnd IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74
 extern bool g_showRacePosition, g_showLtMessages, g_showLtCrash;
 // w26c: the SetCurrentScreen globals, address-taken in the game (its stores stay ahead of the item stores).
-void *volatile g_actEscape3[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase,
+void *volatile g_actEscape3[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase,
                                   &g_roadRageCanEnd, &g_raceState };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.

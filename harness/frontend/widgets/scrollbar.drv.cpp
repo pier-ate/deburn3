@@ -9,12 +9,12 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 // 0x1C68C0 stand-in: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body
 // (include/frontend/feheap.h) on this object's layer table at +0x2C.
-void CFeTexDict::Free(int layer, void *mem)
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -38,8 +38,8 @@ CFeUVRect  g_iconRects[20];
 static volatile int g_sink5D8[4];
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink5D8[0] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;
@@ -66,7 +66,7 @@ static __declspec(noinline) void InitCaller()
 {
     CVec2 aligned(1.0f, 2.0f);
     g_sink5D8[1] = (int)&aligned;
-    g_sink5D8[2] = (int)&g_feFade.m_texDict.m_rootNode;
+    g_sink5D8[2] = (int)&g_frontEndShared.m_spritePool.m_rootNode;
     g_scrollBar.Init(&g_v2, &g_v1, &g_scrollList, 300.0f);
 }
 

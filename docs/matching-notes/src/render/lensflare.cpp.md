@@ -12,7 +12,7 @@ itself (SpawnFlare was a trap in the final link). The includes, the history type
 harness-visible (p565).
 
 `#include "render/trailcamhist.h"`
-g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
+g_trailCamHist (k1t: shared with effectsmanager.cpp's 0x17EE00)
 
 ## 0x00032930 MatrixInverse
 

@@ -475,7 +475,7 @@ Report build/reports/esc547.txt; scratch build/agent_esc547/.
 
 ## esc546: a local that reuses a dying param's register costs the register param (2026-11-06)
 
-FxCarEffects 0x185360 (physics/corona): game `car` in EBX direct (callers 0x183A95/0x183AA6 load car into EBX and
+FxCarEffects 0x185360 (fx/effectsmanager): game `car` in EBX direct (callers 0x183A95/0x183AA6 load car into EBX and
 push fx, flag), ours `push ebx; mov ebx,eax` (car in EAX). No aligned ancestor was involved (FxCar186030 under the
 same caller keeps its EBX fx). Bisecting the body with `#ifdef` blocks (14 s per build with the TU's harness
 command) put the cause in the rumble tail: `racer = car->racer` was read after the two dot products, car died at
@@ -1259,7 +1259,7 @@ off, while the multiply keeps its own temporary, gives MATCH:
     pos = *anchor - off;
     size = sz;
 The named local lives across off's lifetime, so it no longer shares off's slot. render2d/sprites 29 -> 30 MATCH and
-render/radialblur (which #includes sprites.cpp) 20 -> 20. Rule: when the game has one more live stack slot than
+render/carmeshdraw (which #includes sprites.cpp) 20 -> 20. Rule: when the game has one more live stack slot than
 ours and the same expression is built twice, name it for the later use and declare it before the local it must not
 share with.
 
@@ -2065,7 +2065,7 @@ second driver site for Func_ED140 0xED140, game 33 sites all `mov ecx,0x554900`)
   the zeros of the icon handler (tex0/tex2/tex1/stage[0..2]/state) first and the three computed values
   (layerB +0x48, state, dict +0x40, layerA +0x44) last. Nine open-coded store orders, an icon pointer (67) and a
   local-class helper (86, esc223) did not give it. The form that does: `m_icon.Init(dict, m_poolId + 1, m_poolId)`,
-  an inline member of CB3HUDPrimaryMessageHandler (include/hud/strikeout.h) whose body stores the constants first and
+  an inline member of CB3HUDPrimaryMessageHandler (include/hud/awardmessage.h) whose body stores the constants first and
   the three parameters after them. The call evaluates its arguments (the m_owner chain) where the call sits, after
   the caller's earlier stores, and the parameter stores follow the constant ones. A grid of parameter order (dict,
   layerA, layerB vs layerB, layerA, dict) x body order (arguments first vs last): only args-last MATCHes (13/13/14
@@ -2095,7 +2095,7 @@ gamemodes/onlinecrash 0x284E0 128 -> 125.
 
 - **LTCG never passes a parameter in EBP. A stand-in whose body homes `this` in EBP gets `this` on the stack.**
   CNetSession::Func_FE4D0 (game this=EAX, full on the stack, ret 4) had a "game-shaped" stand-in in
-  harness/gamemodes/modec.v02.standins.h: the player loop took EBX for the walk and EDI for the counter, so `this`
+  harness/gamemodes/onlinemodeglobals.v02.standins.h: the player loop took EBX for the walk and EDI for the counter, so `this`
   landed in EBP and came out `regs[-] stack[+4,+8] ret 8` (esc359/esc603 tried tails as helpers and extra call
   sites, no change). The minimal opaque form, `this` read before the first call plus CONV_STACK(full), gives the
   game's convention (conv SAME): 0x2B690 39 -> 36, and 0x27DE0 / 0x284E0 (the other two callers, through the same
@@ -2148,7 +2148,7 @@ Report: docs/research/batches/esc607.md. Three stand-in convention fixes, no MAT
   clobbered EBX and CB3EffectsManager::Construct 0x17E8A0 (EBX `this` read only after that call) was reported
   regs[-] (now regs[ebx] = ours, `is_pad`). convverdict now anchors call pairs before the order/alignment pairing:
   an our-side callee that is another target of the same harness (harness.py passes every target's address pair)
-  or whose name is unique in symbols.csv pairs with that game address. Artefacts this removed: screens/driverdetails
+  or whose name is unique in symbols.csv pairs with that game address. Artefacts this removed: screens/stats
   FormatGoalText 0x81BB0 (game FindCarIndex vs our FormatDistanceText), flow/twoplayer OnMessage 0x6B920 (game 0x6B7A0
   vs our FlowStepB 0x6B830, a name repeated in symbols.csv).
 - No movement: InitSpriteView 0x1C6660 (an address-taken cursor helper `SpriteCarve(&mem, &totalSize, bytes)`:
@@ -2993,7 +2993,7 @@ rows were opened in the game (build/agent_esc637/win.py VA OFF prints the game w
 - **Same multiset, other order**: 0xEAC60 (frames = rec[0x13], carIdx = rec[0x12] read in another order), 0x176290
   (four corner words +0/+2/+4/+6 summed in the same order), 0x1935F0 (position-change test, same fields).
 warnscan `--extra useful --inscope` (89 rows) gave nothing new against esc635's run (only fewer rows: in-scope filter).
-The two C4806 rows in physics/corona.cpp SpawnSparksAlongLine 0x181A80 (`b &= ~0xff` on a bool) are benign in behaviour
+The two C4806 rows in fx/effectsmanager.cpp SpawnSparksAlongLine 0x181A80 (`b &= ~0xff` on a bool) are benign in behaviour
 (b becomes false either way, the next pass returns at `(char)b == 0`), but the type is odd: report to the corona owner,
 not changed (esc636's file). trafficmodels 0x1A5E30 `unset` is a deliberate reproduction of the game's unset default.
 
@@ -3805,7 +3805,7 @@ Full report: docs/research/batches/esc670.md (0 MATCH; 21 leads all insensitive;
    long random search.
 4. (tooling) A cut of a TU (the other FUNCTION bodies dropped) links only with /FORCE:UNRESOLVED, because the
    TU's driver still names the dropped functions. Unannotated helpers that call a dropped function do not
-   compile at all (corona.cpp FxSpawnGlassCall). The tool falls back to the full TU when the cut does not
+   compile at all (effectsmanager.cpp FxSpawnGlassCall). The tool falls back to the full TU when the cut does not
    build or scores differently.
 5. Untested: about 40 more callers of reference/pointer asm helpers (build/agent_esc670/asmcallers.tsv), for
    `namesearch.py <tu> <va> --solve-only` in a cheap batch; 0x367C0 needs a re-run (it ran before a tool fix).

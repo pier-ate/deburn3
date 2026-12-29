@@ -7,7 +7,7 @@
 
 // ---- small helpers in src/vehicle/crashdirector.cpp (0x17 bytes each, x=EAX, caller-pop) ----
 // 0x0010C550: kind byte 0, 1 or 2. Callers 0x111CD0 (twice, x = a slot byte at +0x242A / an EBX record).
-bool CrashKindIsLow(const unsigned char *kind);
+bool IsRacerSlot(const unsigned char *kind);
 struct SCrashRecord;                    // vehicle/crashdirector.h
 // 0x0010C570: hard && side. Caller 0x10DD20 (record=EDI).
 bool HitSideOfHeavy(const SCrashRecord *record);
@@ -31,7 +31,7 @@ bool BothHitAtCorners(const SCrashRecord *record);
 //   arguments, ret 0xC. Called 12 times by 0x10DD20, 0x115130, 0x119D60, 0x11BE50.
 // 0x00125490 (traffic/carview.h): this=EAX, q=ECX, two stack arguments, ret 8.
 
-// ---- src/fx: 0x0017DD20 (crashcount.cpp): this=EAX (&g_breakerState 0x739C60), ECX = the car, three stack
+// ---- src/fx: 0x0017DD20 (crashcount.cpp): this=EAX (&g_crashScore 0x739C60), ECX = the car, three stack
 //   dwords, ret 0xC. Caller 0x11214B (in 0x111CD0).
 
 // ---- src/physics/partdamage.cpp (this = SCarPartFx unless noted) ----
@@ -44,12 +44,12 @@ bool BothHitAtCorners(const SCrashRecord *record);
 // 0x001318F0: EAX, two stack dwords, ret 8 (calls Reset 0x12FEE0).
 // 0x0012FA40 (vehicledamage.cpp comment): damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 
-// ---- src/physics/corona.cpp (EBX = CB3EffectsManager effects manager in most) ----
+// ---- src/fx/effectsmanager.cpp (EBX = CB3EffectsManager effects manager in most) ----
 // 0x00183BD0, 0x00185360: EBX, two stack dwords, ret 8.   0x00186030, 0x001868A0: EBX, one stack dword, ret 4.
 // 0x001839E0: EBX (forwarded to 0x183BD0), one stack dword, ret 4.   0x00186E70: ECX, one stack dword, ret 4.
 // 0x00182920 FxSpawnImpact: EAX, seven stack dwords, ret 0x1C.        0x0017F7E0: two stack dwords, ret 8.
 // 0x00182AB0: many registers + stack, ret 0x1C (aligned frame).
-// 0x00183140 SpawnBits (corona.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
+// 0x00183140 SpawnBits (effectsmanager.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
 // 0x00187E40 CCollidingBody::SpawnBodyScrapeSparks (vehicle/looseobjects.h): this=EAX, two stack dwords, ret 8.
 
 #endif

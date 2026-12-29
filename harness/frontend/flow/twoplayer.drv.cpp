@@ -6,7 +6,7 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -32,11 +32,11 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 CB3Game g_game;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CFrontEndRequest g_frontEndRequest;
 extern unsigned short *g_postEventScratch[];
-void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
+void *volatile g_escape[] = { &g_game, &g_frontEndShared, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow/training's: the original has a 16-byte-aligned EBP frame.
@@ -62,7 +62,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     return true;
 }
 // 0x63670: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0x2D510: this=ECX.
 void CB3ChampionshipChallenge::OnEndOfChallenge() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
@@ -139,7 +139,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     return true;
 }
 // 0x87AD0 / 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
+bool CPostEventView::OpenResults(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[0] = 1;
@@ -150,7 +150,7 @@ bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
     g_sink[2] = a;
     return g_sink[3] != 0;
 }
-bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
+bool CPostEventView::OpenStats(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[1] = 1;
@@ -162,7 +162,7 @@ bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
     return g_sink[6] != 0;
 }
 // 0x87BA0: this=EAX, a and list on the stack (ret 8).
-bool CMaskScreenView::OpenTotals(bool a, const unsigned short *list)
+bool CPostEventView::OpenTotals(bool a, const unsigned short *list)
 {
     CONV_STACK(a);
     CONV_STACK(list);
@@ -283,8 +283,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, boo
     s->OnMessage(msg, 0, b, c);
     s = &g_state4B8;
     s->OnMessage(msg, 0, b, c);         // 0x6BC40 (p560)
-    FlowStepA(&g_sel1, code);
-    FlowStepB(&g_sel1, a, (signed char)code);
-    FlowStepC(&g_sel2);
-    FlowStepD(&g_sel2);
+    AskToConfirm(&g_sel1, code);
+    OpenPostEventPage(&g_sel1, a, (signed char)code);
+    OpenEventMenu(&g_sel2);
+    OpenKindMenu(&g_sel2);
 }

@@ -46,7 +46,7 @@ python tools/progress.py --no-map speedo   # every function of the files whose p
 | `src/net`, `src/online` | online races: the session between the consoles; statistics and rankings on EA's servers |
 | `src/core`, `src/cg1` | maths and containers; Criterion's shared engine code ("CG1": 2D drawing, sound, files, movies) |
 | `src/renderware`, `src/eaonline` | RenderWare 3.6 and EA's online library, plain C |
-| `include/` | the types, mostly in a folder of the same name. Not always: `src/frontend/widgets/x.cpp` often has `include/frontend/x.h`, `src/profile` uses `include/game/savegame.h`, and `include/net/netsession_min.h` has the whole class in spite of its name. Search for `class <name>` |
+| `include/` | the types, mostly in a folder of the same name. Not always: `src/frontend/widgets/x.cpp` often has `include/frontend/x.h`, `src/profile` uses `include/game/savegame.h`, and `include/net/netsession.h` has the whole class in spite of its name. Search for `class <name>` |
 | `harness/` | test drivers for matching. Not part of the game |
 | `port/` | the PC version. Nothing for the PC goes into `src/` |
 

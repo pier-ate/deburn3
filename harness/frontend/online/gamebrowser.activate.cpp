@@ -20,7 +20,7 @@ static CVec4 *volatile g_acV16;
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_acEscape[] = { &g_feFade.m_strings.m_next, &g_singleHelp };
+void *volatile g_acEscape[] = { &g_frontEndShared.m_strings.m_next, &g_singleHelp };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -102,6 +102,6 @@ int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int 
     g_acClob();
     return g_acSink[25];
 }
-// 0x63670 CFeFade::Reset: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_acClob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out.
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_acClob(); }
 // 0x216460 LobbyApiGetInfo (EA lobby library, cdecl, outside LTCG): lobby.nogl.cpp.

@@ -22,9 +22,9 @@ CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 static volatile float s_krBarTitleOutY[1]; extern const float krBarTitleOutY = s_krBarTitleOutY[0]; static volatile float s_krBarTitleSlidePixels[1]; extern const float krBarTitleSlidePixels = s_krBarTitleSlidePixels[0];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): krBarTitleSlidePixels, krBarTitleOutY
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_s004Esc[] = { /* esc284: g_promptButtons unescaped (game W0 A0) */ &g_feFade.m_startFlag,
-                               &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_texDict.m_rootNode, &g_feFade.m_screen };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_s004Esc[] = { /* esc284: g_promptButtons unescaped (game W0 A0) */ &g_frontEndShared.m_startFlag,
+                               &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_screen };
 static CVec4 *volatile g_s004V16;
 
 static CVec4 *volatile g_s004Align16;
@@ -73,7 +73,7 @@ void CB3MessageBoxComponent::DoRelease() { ALIGN_NEED(); ((CSsPinned *)this)->To
 // 0xCAD90 CB3HelpBarComponent::Release (this=ECX, calls out).
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_ssSink[22] = (int)fade;
     g_ssSink[23] = result;

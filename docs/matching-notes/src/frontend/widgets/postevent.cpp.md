@@ -20,7 +20,7 @@ Six of its functions have a realigned frame (0xE5570, 0xE6CB0, 0xE6F60, 0xE7640,
 direct call from one of them, or from a function they call, to a CSfxPlayer cue took FindSound 0x1C9E50's id
 out of EBX for the whole program (hubscan depth 2). esc568's rule.
 
-`#include "game/teamcrashtally.h"`
+`#include "game/twoplayerwins.h"`
 the two numbers shown by the crash-breaker screen (0x004D4960; f42h: was `extern int g_fe_4D4960[2]`)
 
 ## 0x000E3B70 DrawFeRowText

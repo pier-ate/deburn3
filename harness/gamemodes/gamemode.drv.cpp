@@ -8,8 +8,8 @@
 // objects are constructed here so the vtables exist. Stand-ins for the base status table.
 #include "common/conv.h"
 #include "gamemodes/savestate.h"
-#include "game/statustable.h"
-#include "game/locks.h"
+#include "game/memorymanager.h"
+#include "game/memoryblock.h"
 #include "core/maths.h"
 #include "../game/statustable_vstubs.h"
 
@@ -26,15 +26,15 @@ volatile int g_sink;
 extern "C" void __stdcall XPhysicalFree(void *address) { g_lib(address); }
 void *volatile harness_pin_free = (void *)&XPhysicalFree;
 
-// game/locks.cpp: CLock::TryAcquire (this=ECX, id=EDX) and the base virtuals.
-int CLock::TryAcquire(int id)
+// game/memorymanager.cpp: CMemoryBlock::TryAcquire (this=ECX, id=EDX) and the base virtuals.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 void CB3MemoryManager::Update() { if (m_modeHold > 0 && --m_modeHold == 0) mode = -1; }   // keeps ECX
 int  CB3MemoryManager::AcquireBlock(int type, int index) { g_fp(); return m_globalText.size + type + index; }
@@ -55,8 +55,8 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
     virtual int  AcquireBlock(int type, int index);
     virtual void ReleaseBlock(int type, int index);
     virtual int  GetBlockSize(int type);
-    int GetOwnerValue(int type, int index);
-    CLock m_locks[6];
+    int PeekBlock(int type, int index);
+    CMemoryBlock m_locks[6];
     void *m_buffers[3];
 };
 
@@ -64,7 +64,7 @@ CB3MemCardMasterFSM g_saveFlowObj;
 CB3MemoryManagerXBox g_status;                 // 0x003F9CC0
 
 typedef int (CB3MemoryManagerXBox::*PFN_Owner)(int, int);
-PFN_Owner volatile harness_pin_owner = &CB3MemoryManagerXBox::GetOwnerValue;
+PFN_Owner volatile harness_pin_owner = &CB3MemoryManagerXBox::PeekBlock;
 
 #pragma inline_depth(0)
 float ClampTop(float x, float y) { return MinF(y, x); }
@@ -80,7 +80,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3MemoryManager *t, int type,
     g_status.CB3MemoryManagerXBox::Construct();
     t->Update();
     t->ReleaseBlock(type, index);
-    return t->AcquireBlock(type, index) + t->GetBlockSize(type) + g_status.GetOwnerValue(type, index);
+    return t->AcquireBlock(type, index) + t->GetBlockSize(type) + g_status.PeekBlock(type, index);
 }
 
 // ---- the driver of gamemodes_003.cpp before the merge (tools/filemerge.py) ----

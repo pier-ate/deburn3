@@ -64,8 +64,8 @@ void FillTwoPlayerRoadRageResults(CFrontEndRequest *block);                     
 extern const int g_goalGroupTable[20];                                // 0x0039FB00 (.rdata; key per goal)
 // 0x627B0 (allTargets=AL, key=EDI, req and cur on the stack, ret 8).
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool allTargets);
-struct CFeFade;
-void FeStartScreenForward(CFeFade *fade, int result, bool flag);       // 0x63A80 (fade=EAX, result=ECX, flag=DL)
+struct CFrontEndShared;
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag);       // 0x63A80 (fade=EAX, result=ECX, flag=DL)
                                     // 0x61570
 
 class CCarSlots;

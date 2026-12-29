@@ -16,11 +16,11 @@ struct CAnimTexture
 enum
 {
     TEXANIM_PINGPONG = 1,               // run back and forth instead of wrapping
-    TEXANIM_TIMED    = 2                // only with one frame: the texture scrolls instead (STATIC_MATERIAL_SCROLLS, world/staticworld.h)
+    TEXANIM_SCROLLS    = 2                // only with one frame: the texture scrolls instead (STATIC_MATERIAL_SCROLLS, world/staticworld.h)
 };
 
 // One animated texture and where it is in its run. A material of the static world (CStaticInstance, world/staticworld.h) is the same
-// record. If its texture scrolls (TEXANIM_TIMED), `period` is the speed, `lastTime` how far it has scrolled and `delay` the step (0: smoothly).
+// record. If its texture scrolls (TEXANIM_SCROLLS), `period` is the speed, `lastTime` how far it has scrolled and `delay` the step (0: smoothly).
 struct CTexAnim                         // 0x28 bytes
 {
     char           m_pad00[0x0C];

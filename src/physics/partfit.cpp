@@ -18,7 +18,7 @@
 #include "core/assign.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "gamemodes/carparts.h"
 #include "core/maths.h"
 #include "world/entitymgr.h"

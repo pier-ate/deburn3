@@ -34,7 +34,7 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "frontend/menudesc.h"
 #include "frontend/felist.h"
 #include "frontend/voptionsselect.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
 
@@ -88,7 +88,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void CB3MyBurnoutSettingsGameplayPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN) {
         return;
     }
     CB3MyBurnoutSettingsGameplayPage *v = this;
@@ -111,19 +111,19 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
         if (!pad->menu.rep[MENU_RIGHT].pressed) {
             if (pad->menu.rep[MENU_ACCEPT].pressed) {
                 // m_result must be set before m_pad.
-                g_feFade.m_result = CFeFade::RESULT_DONE;
-                g_feFade.m_pad = g_game.input.acceptPad;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_BACK;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
                 PlayFeBackSound();
                 return;
             } else if (pad->menu.rep[MENU_BACK].pressed) {
-                g_menuFlow.Notify(CFeFade::RESULT_OPTIONS_UNDONE, 0);
-                g_feFade.m_result = CFeFade::RESULT_BACK;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_BACK;
+                g_menuFlow.Notify(CFrontEndShared::RESULT_OPTIONS_UNDONE, 0);
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
                 if (g_sfx.m_backStarted) {
                     return;
                 }
@@ -155,7 +155,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
     g_sfx.PlayVertical();
     CState *cur = g_menuFlow.m_current;
     if (cur) {
-        cur->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
+        cur->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFrontEndShared::RESULT_OPTIONS_CHANGED, 0);
     }
 }
 

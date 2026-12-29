@@ -9,13 +9,13 @@
 #define HAVE_MODEC_V33
 #define HAVE_RESETFORRACE_C
 #include "game/b3game.h"
-#include "gamemodes/modec.standins.h"
-#include "gamemodes/modec.v02.standins.h"
+#include "gamemodes/onlinemodeglobals.standins.h"
+#include "gamemodes/onlinemodeglobals.v02.standins.h"
 
 static int g_sink11;
 
 bool CNetSession::IsGameOwner() { g_fp(); g_sink11 = m_numPlayers; return m_onlineStage; }
-void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
+void CNetSession::ResetResults()          // this=EDI (the loop takes ESI)
 {
     char *p = (char *)this;
     g_fp();

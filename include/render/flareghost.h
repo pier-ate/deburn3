@@ -1,4 +1,4 @@
-// The lens flare's ghosts: the row of spots across the screen. FlushFlareC in lensflare.cpp reads the table, which stands in
+// The lens flare's ghosts: the row of spots across the screen. DrawSunFlare in lensflare.cpp reads the table, which stands in
 // src/render/flareghosts.cpp.
 #ifndef RENDER_FLAREGHOST_H
 #define RENDER_FLAREGHOST_H

@@ -77,9 +77,9 @@ void SetupBoostFx(const CViewCamera *boostView, CRacer *racers, SBlurView *fx)
     view[0] = 0;
 }
 
-// 0x1AE2A0 CB3World::BeginFrame: this=ESI.
+// 0x1AE2A0 CB3World::RenderOneView: this=ESI.
 static volatile int g_entSink;
-void CB3World::BeginFrame()
+void CB3World::RenderOneView()
 {
     ALIGN_NEED();
     g_op();

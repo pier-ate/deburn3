@@ -59,7 +59,7 @@ struct CBoostSprite : CHudSprite
 };
 void DrawBoostFlames(CHudSprite *spr, void *ctx);   // 0x4AE40
 void DrawBoostMessage(CHudSprite *spr, void *ctx);     // 0x4B4D0
-void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);   // 0x49E40 (spr=ESI, shade=AL, alpha on the stack)
+void DrawBoostHalo(const CHudSprite *spr, unsigned char shade, float alpha);   // 0x49E40 (spr=ESI, shade=AL, alpha on the stack)
 
 // One of the widget's pop-up messages (0x28 bytes, 7 at CB3HUDBoostBar+0x570; 0x4D130). The sprite's draw context is the message itself.
 struct SBoostMsg

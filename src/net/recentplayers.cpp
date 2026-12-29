@@ -16,13 +16,13 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
 #include <string.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 // The player's racer (CRacer, vehicle/racer.h), reached through CNetPlayer::m_race. Only the one field that is read here.
 struct CNetRaceState
 {
     char pad[0x16d8];
-    int  finished;              // +0x16D8 progress.finalScore.finishReason: 0 = still under way
+    int  finishReason;              // +0x16D8 progress.finalScore.finishReason: 0 = still under way
 };
 
 // True once every other player who is still connected has finished. Called from the race and results code
@@ -32,7 +32,7 @@ bool NetAllPlayersFinished()
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && !p->m_dropped && !p->m_race->finished)
+        if (p && !p->m_dropped && !p->m_race->finishReason)
             return false;
     }
     return true;

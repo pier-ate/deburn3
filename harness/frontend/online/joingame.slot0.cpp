@@ -6,7 +6,7 @@
 #include "frontend/onscreenkeyboard.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "common/conv.h"
 #include "common/pin.h"

@@ -30,9 +30,9 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 CVec2 g_signInWaitPanelPivot;
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_e7Escape[] = { g_fe_559F8C, &g_feFade.m_texDict.m_rootNode, &g_graphicsManager.m_font, &g_feTextBoxParams,
-                                &g_singleHelp, g_menuFlowStorage, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_e7Escape[] = { g_fe_559F8C, &g_frontEndShared.m_spritePool.m_rootNode, &g_graphicsManager.m_font, &g_feTextBoxParams,
+                                &g_singleHelp, g_menuFlowStorage, &g_frontEndShared.m_strings.m_next };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -102,8 +102,8 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     g_e7Sink[17] = x + y + (int)help;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -126,7 +126,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return spr;
 }
 // 0x1C2790 SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C (`and esp,-16` frame).
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_e7F[1] = height;

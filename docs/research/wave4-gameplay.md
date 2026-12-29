@@ -21,7 +21,7 @@ Deferred (>= 0x600): 0x2C640, 0x29140 (1403), 0x2B690 (1172), 0x2A720 (1105), 0x
 ## New matching rules
 
 1. **Stores to a global the game takes the address of must not commute with `this->` stores.** `g_race2E1F0` (0x4D5390), `g_752D30/31/80` are inside `g_game`, so the compiler cannot move them across stores through `this`. In the harness take their addresses (`void *volatile harness_escape[] = {&g_x,...}`). This fixed 0x27D50, 0x28450 and 0x28950 schedules.
-2. **A virtual call on a global polymorphic object is devirtualised** unless made through a base reference: `CStateMachine &flow = g_playerFlows[0]; flow.Notify(..)` matches. A lobby client with no base class needs a view class with the same vtable slots (`CLobbyIface` in include/gamemodes/modec.h, cast with `LobbyIface()`).
+2. **A virtual call on a global polymorphic object is devirtualised** unless made through a base reference: `CStateMachine &flow = g_playerFlows[0]; flow.Notify(..)` matches. A lobby client with no base class needs a view class with the same vtable slots (`CLobbyIface` in include/gamemodes/onlinemodeglobals.h, cast with `LobbyIface()`).
 3. **To home `this` in EBX in a stand-in, clobber ESI and EDI with two inline `__asm xor` lines** (CPartEffects::PlayEffect). Locals/extra uses did not work.
 4. **`this` in ECX for a non-virtual member (ResetState 0x29B40)**: pin its address in the driver (`&CModeCOnline::ResetState`); the allocator otherwise picks EAX.
 5. A stand-in whose `this` must stay in ECX: use it only as `1 << (int)this` before the opaque call.
@@ -41,10 +41,10 @@ Deferred (>= 0x600): 0x2C640, 0x29140 (1403), 0x2B690 (1172), 0x2A720 (1105), 0x
 
 ## Merge items (headers I do not own)
 
-- `include/net/netsession_min.h`: added `CNetPlayer::Func_1002F0`, `CNetSession::Func_FD660/Func_FE520/Func_FCE80(int)/GetHostId`.
+- `include/net/netsession.h`: added `CNetPlayer::Func_1002F0`, `CNetSession::Func_FD660/Func_FE520/Func_FCE80(int)/GetHostId`.
 - `include/race/playerflow.h` (another agent) added `CPlayerFlow::Shutdown`; I added a stand-in in `harness/score/score_002.drv.cpp` after it stopped linking (score_002 0x17A5B0 matches again).
 - Base `CB3GameMode` slot signatures changed (mine): V01 bool, V08 bool, V09 bool, V10 int, V19(CCarEntity*), V30(CRacer*), V32(int,int), V33(bool,int), V49(int,int), V50(int,uchar), V51, V52 bool, V62 int; `m_04` is now two bools. `moderules.standins.h` updated; drivers of gamemodes_010/012/014 now define `NEED_MODEC` / `NEED_MODE98`.
-- `harness/gamemodes/modec.standins.h`: raw-storage `g_netSession` and `g_playerFlows` (polymorphic members), shared by the group C drivers.
+- `harness/gamemodes/onlinemodeglobals.standins.h`: raw-storage `g_netSession` and `g_playerFlows` (polymorphic members), shared by the group C drivers.
 - A PlayEffect/FlashPart stand-in pair (0x12AD60, 0x12B280) lives in `harness/gamemodes/gamemodes_003.drv.cpp`; physics owner should replace with the real functions.
 
 ## Proposed config/symbols.csv rows

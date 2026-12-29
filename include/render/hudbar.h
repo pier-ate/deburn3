@@ -5,19 +5,6 @@
 
 #include "cg1/twod.h"
 
-struct CHudElement;
-typedef void (*HudDrawFn)(CHudElement *e, const float *params);
-
-// A sprite of the HUD (CHudSprite, hud/hudwidget.h) as the bar's draw function sees it.
-struct CHudElement
-{
-    CVec2     m_pos;                    // +0x00
-    CVec2     m_size;                   // +0x08
-    C2DColour m_colour;                 // +0x10 (copied with movaps)
-    char      m_pad[0x3C - 0x20];
-    HudDrawFn m_draw;                   // +0x3C
-};
-
 extern C2DTexture *g_hudBarTexture;     // 0x0046093C
 
 struct CHudSprite;                      // hud/hudwidget.h

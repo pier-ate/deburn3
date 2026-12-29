@@ -10,7 +10,7 @@
 #include "cg1/fenode.h"                 // FeGetIconSize (0x1C4A00)
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
-#include "net/netsession_min.h"                // (the list also reads 0x004D617E, g_graphicsManager.m_pal50)
+#include "net/netsession.h"                    // (the list also reads 0x004D617E, g_graphicsManager.m_pal50)
 
 extern const int g_joinGameCarClassTexts[];   // 0x003938C4 text ids of the column of the cars allowed, by m_carClass
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)

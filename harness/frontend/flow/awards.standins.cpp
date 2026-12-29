@@ -1,4 +1,4 @@
-// Stand-ins for the callees of FlowStepA (0x64BD0) that this unit's link has no definition for: FindGoalSlot
+// Stand-ins for the callees of ShowNextAwardTakedowns (0x64BD0) that this unit's link has no definition for: FindGoalSlot
 // (0x627B0), NextNewTargetGroup (0x62830), NextNewSignature (0x62880), NextNewSeries (0x62A10) and CB3AwardPresentationPage::Show
 // (esc251: ported from decompdecomp's live harness).
 #include "frontend/loadscreen.h"

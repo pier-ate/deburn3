@@ -38,7 +38,7 @@ inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 #include "cg1/unicode.h"
 #include "track/series.h"
 #include "fx/fxtypes.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "audio/sfxplayer.h"
 #include "frontend/fecommon.h"
 
@@ -69,15 +69,15 @@ static __forceinline void FeFaderOpen7()
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_0B = false;
     fader.m_68 = false;
     fader.m_active = true;
     fader.m_style = 7;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
 }
 
 // Fill in one menu entry each. Activate must use these helpers, and the order of the stores must stay.
@@ -142,8 +142,8 @@ bool CB3InGameCheatPage::Activate()
     m_numShown = 0;
     BuildList();
     for (int i = 0; i < m_numShown; i++) {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 32;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 32;
         m_texts[i] = text;
         text[0] = 0;
     }
@@ -164,16 +164,16 @@ bool CB3InGameCheatPage::Activate()
 // highlighted entry (activate/decrease/increase) and refresh the texts.
 void CB3InGameCheatPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (g_game.input.MenuBack(0)) {
         Apply();
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
         PlayFeStartSound();
     } else if (pad->menu.rep[MENU_UP].pressed && m_list.pos != 0) {
         m_list.pos--;
@@ -194,7 +194,7 @@ void CB3InGameCheatPage::Update()
 }
 
 // FUNCTION: 0x00076e10
-void CB3InGameCheatPage::AddItem(CScreenItemI15 *item)
+void CB3InGameCheatPage::AddItem(CCheatItem *item)
 {
     if (m_numShown < 9)
         m_shown[m_numShown++] = item;
@@ -217,7 +217,7 @@ void CB3InGameCheatPage::RefreshTexts()
 void CB3InGameCheatPage::BuildList()
 {
     if (g_game.current) {
-        if (g_game.current->owner == (CTask *)&g_game.series) {
+        if (g_game.current->owner == (CChallenge *)&g_game.series) {
             // AddItem must be written out here and at the four places below, and called at the others.
             if (!g_localFinishReason && m_numShown < 9)
                 m_shown[m_numShown++] = &m_forceCompletion;
@@ -324,15 +324,15 @@ void ForceCompletion(int screen)
         break;
     }
     case OFFLINETYPE_CRASH:
-        g_breakerState.m_override = menu->m_finCash.m_value;
+        g_crashScore.m_override = menu->m_finCash.m_value;
         g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         break;
     }
     // Leave the menu.
-    g_feFade.m_result = CFeFade::RESULT_BACK;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     if (!g_sfx.m_selectStarted) {
         g_sfx.m_selectStarted = true;
         if (g_sfx.m_inGame)

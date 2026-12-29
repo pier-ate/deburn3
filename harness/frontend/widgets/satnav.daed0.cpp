@@ -14,7 +14,7 @@ static volatile int g_daSink[8];
 
 extern "C" float g_trackValuesStorage[NUM_TRACKS];
 float g_trackValuesStorage[NUM_TRACKS] = { 1.0f, 2.0f };
-#pragma comment(linker, "/alternatename:?g_trackValues@@3QBMB=_g_trackValuesStorage")
+#pragma comment(linker, "/alternatename:?g_startFlagAngle@@3QBMB=_g_trackValuesStorage")
 
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_movieState IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244

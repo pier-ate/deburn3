@@ -26,7 +26,7 @@ public:
 };
 
 // The same two functions, for a few screens that are not derived from CScreen here.
-class CScreenI12
+class CScreenPlain
 {
 public:
     virtual void Update() = 0;
@@ -37,7 +37,7 @@ struct SOnlineBoardRow;                 // frontend/online/crashboard.h
 
 // The base of the online result boards. AddRow puts a player's result into the table, ReplaceRow the new result of a player who is in
 // it already; the row is copied.
-class CScreenItemI14
+class CResultBoardBase
 {
 public:
     virtual void Update() = 0;
@@ -48,7 +48,7 @@ public:
 
 // What the four online result boards share (screens/boardbase.cpp and boardinput.cpp, where the functions are members of
 // CB3OnlineCrashResultsPage): the place of the table, the button prompts and the state.
-class CResultBoardPage : public CScreenItemI14
+class CResultBoardPage : public CResultBoardBase
 {
 public:
     // The values of m_state.
@@ -79,7 +79,7 @@ typedef char CheckLayout_CResultBoardPage[sizeof(CResultBoardPage) == 0x40 && of
                                           offsetof(CResultBoardPage, m_state) == 0x24 && offsetof(CResultBoardPage, m_buttons) == 0x38 ? 1 : -1];
 
 // The base of the entries of the debug menu.
-class CScreenItemI15
+class CCheatItem
 {
 public:
     virtual void Decrease() = 0;
@@ -93,7 +93,7 @@ public:
 // Activate = activate, FormatText = format the line into a UTF16 buffer (passed as an int).
 
 // An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
-class CB3CheatFunctionItem : public CScreenItemI15
+class CB3CheatFunctionItem : public CCheatItem
 {
 public:
     void Decrease();
@@ -108,7 +108,7 @@ public:
 
 // size <= 0x18
 // A time entry (seconds, FLT_MAX = none), shown as mm:ss:hh.
-class CB3CheatTimeItem : public CScreenItemI15
+class CB3CheatTimeItem : public CCheatItem
 {
 public:
     void Decrease();                       // 0x77300
@@ -125,7 +125,7 @@ public:
 
 // size <= 0xc
 // A YES/NO entry.
-class CB3CheatBoolItem : public CScreenItemI15
+class CB3CheatBoolItem : public CCheatItem
 {
 public:
     void Decrease();                       // 0x772A0
@@ -139,7 +139,7 @@ public:
 
 // size <= 0x18
 // An integer entry.
-class CB3CheatIntItem : public CScreenItemI15
+class CB3CheatIntItem : public CCheatItem
 {
 public:
     void Decrease();                       // 0x77220
@@ -162,7 +162,7 @@ public:
     void Release();
 
     bool Activate();                    // 0x769F0 (this in EAX)
-    void AddItem(CScreenItemI15 *item); // 0x76E10 (this EAX, item EDX)
+    void AddItem(CCheatItem *item); // 0x76E10 (this EAX, item EDX)
     void RefreshTexts();                // 0x76E30 (this EBX)
     void BuildList();                   // 0x76E80 (this EAX)
     void Apply();                       // 0x771D0 (this EAX)
@@ -179,14 +179,14 @@ public:
     CB3CheatBoolItem   m_ltCrash;   // +0xb0
     CFeListPos      m_list;     // +0xbc
     CMenuItem       m_menu[9];  // +0xc0
-    CScreenItemI15 *m_shown[9]; // +0x108
+    CCheatItem *m_shown[9]; // +0x108
     int             m_numShown; // +0x12c
     unsigned short *m_texts[9]; // +0x130
 };
 
 // size <= 0x8
 // An error or another message with a title and button prompts, mostly for the online states of the menu flow.
-class CB3ErrorPage : public CScreenI12
+class CB3ErrorPage : public CScreenPlain
 {
 public:
     void Update();
@@ -270,7 +270,7 @@ public:
 };
 
 // What the screen after an event consists of; CB3PostEventPage adds the two virtual functions.
-struct CMaskScreenView : public CScreen
+struct CPostEventView : public CScreen
 {
     // The values of m_promptKind.
     enum EPromptKind
@@ -284,7 +284,7 @@ struct CMaskScreenView : public CScreen
     CFeListPos            m_list;           // +0x04 the menu's cursor and count
     CMenuItem             m_items[4];       // +0x08
     const unsigned short *m_caption;        // +0x28 the title's text; 0 = none
-    signed char           m_results[4];     // +0x2C the result (CFeFade::m_result) of each menu item
+    signed char           m_results[4];     // +0x2C the result (CFrontEndShared::m_result) of each menu item
     unsigned __int64      m_mask;           // +0x30 the prompts shown (CB3PromptsComponent::Prepare)
     int                   m_promptKind;     // +0x38 EPromptKind
     float                 m_finishedTime;   // +0x3C how long all players have been finished
@@ -314,12 +314,12 @@ struct CMaskScreenView : public CScreen
     void UpdateResults(struct CPad *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
     bool PromptCountdownStart();                  // 0x87D30 (this=EAX)
 };
-typedef char CheckLayout_CMaskScreenView[sizeof(CMaskScreenView) == 0x50 && offsetof(CMaskScreenView, m_caption) == 0x28 &&
-                                         offsetof(CMaskScreenView, m_mask) == 0x30 ? 1 : -1];
+typedef char CheckLayout_CMaskScreenView[sizeof(CPostEventView) == 0x50 && offsetof(CPostEventView, m_caption) == 0x28 &&
+                                         offsetof(CPostEventView, m_mask) == 0x30 ? 1 : -1];
 
 // size <= 0x50
 // The screen after an event: results and statistics.
-class CB3PostEventPage : public CMaskScreenView
+class CB3PostEventPage : public CPostEventView
 {
 public:
     void Update();
@@ -419,7 +419,7 @@ typedef char CheckSize_CB3EventFinishedPage[sizeof(CB3EventFinishedPage) == 0xC 
 
 // size <= 0x4
 // A screen that only waits for the first player's accept button. No code is known that opens it.
-class CWaitForButtonPage : public CScreenI12
+class CWaitForButtonPage : public CScreenPlain
 {
 public:
     void Update();
@@ -572,7 +572,7 @@ public:
 
 // size <= 0x9d0
 // The soundtrack screen: which songs play where, or a custom soundtrack.
-class CB3MyBurnoutSettingsEATraxPage : public CScreenI12
+class CB3MyBurnoutSettingsEATraxPage : public CScreenPlain
 {
 public:
     void Update();
@@ -928,8 +928,6 @@ class CB3EventPointsPage : public CScreen
 public:
     void Update();
     void Release();
-    enum { PAGE_POINTS, PAGE_TAKEDOWNS, PAGE_CRASH_TOTAL };     // PrepareEventPointsPage's `mode`
-private:
 };
 
 // size <= 0x28
@@ -1068,7 +1066,7 @@ public:
     int             m_10;               // +0x10 (-1 on activation), no reader found
     CFeListPos      m_list;             // +0x14
     CMenuItem       m_menu[9];          // +0x18
-    unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feFade.m_strings.m_next)
+    unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_frontEndShared.m_strings.m_next)
 };
 typedef char CheckSize_CB3MyBurnoutDevelopmentPage[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84 ? 1 : -1];
 
@@ -1363,13 +1361,13 @@ private:
 };
 
 // size <= 0x8
-// After an event: "EASY TAKEDOWN ACHIEVED" and the three trophies above it (screens/titledpage.cpp).
-class CB3AwardPresentationPage : public CScreenI12
+// After an event: "EASY TAKEDOWN ACHIEVED" and the three trophies above it (screens/newtrophy.cpp).
+class CB3AwardPresentationPage : public CScreenPlain
 {
 public:
     void Update();
     void Release();
-    // 0x70B40 (screens/titledpage; this=EAX, index=ESI): becomes the current screen showing the text
+    // 0x70B40 (screens/newtrophy; this=EAX, index=ESI): becomes the current screen showing the text
     // g_feStepTextIds[index] under the 0x555A88 widget (flow state 0x64BD0).
     bool Show(int index);
 
@@ -1586,7 +1584,7 @@ public:
     enum { ROW_PARTY_TYPE, ROW_PLAYERS, ROW_ROUNDS, ROW_LOCK_CAR_TYPE, ROW_RANDOM_JUNCTIONS, NUM_ROWS };
     enum { STATE_MENU, STATE_SCROLL };  // m_state
 
-    // The result, read by the flow state (flow/crashtour.cpp) when the screen is left.
+    // The result, read by the flow state (flow/partycrash.cpp) when the screen is left.
     int            m_coop;              // +0x04 1: in pairs, 0: everyone alone
     int            m_changeCars;        // +0x08 0: the car type picked first is kept
     unsigned char  m_numPlayers;      // +0x0C
@@ -1623,7 +1621,7 @@ public:
     void Notify(int id);                // 0x70E60 (this=ECX, id on the stack, ret 4)
     void Start();                       // 0x70ED0 (this on the stack, ret 4)
 
-    enum                                // m_result
+    enum                                // m_message
     {
         MESSAGE_SEARCH       = 0,
         MESSAGE_SEARCH_1     = 1,       // the same; no code sets it
@@ -1632,8 +1630,8 @@ public:
         MESSAGE_ASK_DASHBOARD = 4       // that loses the game's progress: are you sure?
     };
 
-    int  m_page;                        // +0x04 the message box's last answer (PROFILEANSWER_LOAD, PROFILEANSWER_NEW)
-    int  m_result;                      // +0x08 the message shown: 0 / 1 searching, 2 the result, 3 too little space, 4 start the dashboard?
+    int  m_answer;                        // +0x04 the message box's last answer (PROFILEANSWER_LOAD, PROFILEANSWER_NEW)
+    int  m_message;                      // +0x08 the message shown: 0 / 1 searching, 2 the result, 3 too little space, 4 start the dashboard?
     int  m_saveCount;                   // +0x0C saves found on the selected unit (set by Show)
 };
 typedef char CheckSize_CB3BootMemoryCardPage[sizeof(CB3BootMemoryCardPage) == 0x10 ? 1 : -1];
@@ -1655,7 +1653,7 @@ public:
 };
 
 #include "core/vec4.h"
-#include "frontend/fefade.h"            // CFeFade g_feFade (0x557880): the running screen, its fade, the colours
+#include "frontend/fefade.h"            // CFrontEndShared g_frontEndShared (0x557880): the running screen, its fade, the colours
 
 // The place of an online screen in CScreenMgr, SIZE bytes. Who uses the screen includes its header and casts the address:
 // `(CB3OnlineLobbyPage *)&g_screenMgr.m_onlineLobby`. Without this every file with a menu would read all the online headers.
@@ -1780,14 +1778,14 @@ extern CScreenMgr g_screenMgr;         // 0x00559390
 // Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
 inline void SetCurrentScreen(void *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
 }
 
 #endif

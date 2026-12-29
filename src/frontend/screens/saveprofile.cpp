@@ -33,9 +33,9 @@
 #include "frontend/online/boardinput.h"
 #include "frontend/online/lobbypage.h"
 #include <stdio.h>
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/savestate.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/b3game.h"
 #include "game/input.h"
 #include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
@@ -54,7 +54,7 @@ inline float UnplacedConstants219(float r) { return r * krPopupWidth; }
 typedef CB3MyBurnoutProfileSavePage CSavePage;     // its steps and messages, for the functions outside the class
 
 // 0x7F040: opens the screen (keyboard and message box widgets).
-bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s);
 
 // 0x7FFE0: the typed name is confirmed; stores it and starts saving.
 void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);
@@ -64,19 +64,19 @@ void HideHintWidget();
 
 // FUNCTION: 0x0007f040
 // Becomes the current screen: asks first (m_askFirst), or looks for the saved games at once.
-bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s)
 {
     SetCurrentScreen(s);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x100;
     s->m_text = text;
     unsigned short **row = s->m_rows;
     int n = 3;
     do {
-        unsigned short *r = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x12;
+        unsigned short *r = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x12;
         *row++ = r;
     } while (--n);
     if (s->m_askFirst)
@@ -122,7 +122,7 @@ void StartFormat();                   // 0x18AC0
 void CB3MyBurnoutProfileSavePage::Update()
 {
     CB3MyBurnoutProfileSavePage *s = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     // The keyboard is open: the pad moves over the keys and presses them, B closes it.
     if (s->m_step == STEP_TYPE_NAME) {
@@ -260,10 +260,10 @@ void CB3MyBurnoutProfileSavePage::Update()
         case STEP_ASK_AUTOSAVE_OFF:
             g_options.autosave = false;
         back:                           // leave the screen backwards
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_inGame)
@@ -299,7 +299,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             }
         case STEP_ASK_AUTOSAVE_ON:
         leave:
-            FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
+            FeStartScreenBack(&g_frontEndShared, CFrontEndShared::RESULT_BACK, false);
             break;
         case STEP_ASK_AUTOSAVE_OFF:
             s->m_step = STEP_ASK_SAVE;
@@ -310,7 +310,7 @@ void CB3MyBurnoutProfileSavePage::Update()
     case PROFILEANSWER_CONTINUE:
         switch (s->m_step) {
         case STEP_SAVED:
-            FeStartScreenForward(&g_feFade, CFeFade::RESULT_BACK, false);
+            FeStartScreenForward(&g_frontEndShared, CFrontEndShared::RESULT_BACK, false);
             break;
         case STEP_SAVE_FAILED:
             g_saveDevice.SelectUnit(CSaveDevice::HARD_DISK);
@@ -323,7 +323,7 @@ void CB3MyBurnoutProfileSavePage::Update()
         case STEP_FORMAT_FAILED:
             goto searchWithSound;
         case STEP_UNUSABLE:
-            FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
+            FeStartScreenBack(&g_frontEndShared, CFrontEndShared::RESULT_BACK, false);
             break;
         }
         break;
@@ -592,7 +592,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             s->m_step = CSavePage::STEP_SAVING;
             s->m_messageTime = 0.0f;
             ShowSaveMessage(s, CSavePage::MESSAGE_SAVING);
-            SwitchSaveFlow();
+            RestartSave();
             break;
         case SAVEEVENT_FORMAT_FAILED:
             s->m_step = CSavePage::STEP_FORMAT_FAILED;

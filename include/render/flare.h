@@ -27,15 +27,15 @@ struct CFlareCorner
     char  pad8[0x18 - 8];
 };
 
-extern CFlareVertex g_flareVerts[4];    // 0x004D9240 the rectangle FlushFlareA draws to test how much of the sun is seen
+extern CFlareVertex g_flareVerts[4];    // 0x004D9240 the rectangle TestSunSeen draws to test how much of the sun is seen
 // A vertex in the world. The constructor must stay, as above.
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };
-extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198 the sun itself, 8000 m away (FlushFlareB)
+extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198 the sun itself, 8000 m away (DrawSunForReflections)
 #define g_flareCorners IN_OBJECT(g_flareQuad, 0x10, CFlareCorner (*)[4])  // 0x004D91A8
-extern C2DTexture  *g_sunBlobTexture;         // 0x0045D128 (texture drawn by FlushFlareA)
-extern int          g_flareTexture;         // 0x0045D138 a pointer: the texture of the flare and its ghosts (FlushFlareC)
-extern void        *g_flareSkyTexture;        // 0x0045D164 a texture of the sky, the second one of FlushFlareA
-extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun", FlushFlareB)
+extern C2DTexture  *g_sunBlobTexture;         // 0x0045D128 (texture drawn by TestSunSeen)
+extern int          g_flareTexture;         // 0x0045D138 a pointer: the texture of the flare and its ghosts (DrawSunFlare)
+extern void        *g_flareSkyTexture;        // 0x0045D164 a texture of the sky, the second one of TestSunSeen
+extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun", DrawSunForReflections)
 extern int          g_flareQueryIdx;    // 0x0045D174 the visibility test whose result is read next, of ten in a ring
 extern int          g_flareFrame;       // 0x0045D18C the one that is used next
 
@@ -51,6 +51,6 @@ bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky);
 
 // 0x32DC0: sun flare set-up (sunColour=EAX, sunDir=EDI, testSize and flareSize on the stack; caller-pop). Must keep sunDir first,
 // for the four callers in world/environment.cpp.
-void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, float flareSize);
+void SetupSunFlare(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, float flareSize);
 
 #endif

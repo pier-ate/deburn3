@@ -7,7 +7,7 @@
 
 #include "core/inobject.h"
 #include "gamemodes/gamemode.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 
 // 0x00197920. Probably a CRaceProgress member in the game; __fastcall passes the arguments the same way.
 void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
@@ -195,7 +195,7 @@ public:
     bool  m_stageFinished;                                         // +0x51
     bool  m_slowMotionArmed;                                         // +0x52
     bool  m_introStarted;                                         // +0x53
-    bool  m_loadingScreenLeft;                                         // +0x54
+    bool  m_titleClosed;                                         // +0x54
 };
 
 // Crash Party: crash over a list of junctions, with two controllers (g_game+0x2DC04; set up by SetupCrashParty 0x5FB20).

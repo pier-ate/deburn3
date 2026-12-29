@@ -6,7 +6,7 @@
 #include "render/graphicsmgr.h"
 
 struct SBlurView;                       // render/blurview.h
-void FeViewDrawPasses(SBlurView *rec);               // 0x42AD0 (record in EAX)
+void DrawSpeedBlur(SBlurView *rec);               // 0x42AD0 (record in EAX)
 void __stdcall SetViewTransforms(CGraphicsManager *gm);     // 0x405F0 (ret 4)
 void __stdcall InvertRigid(struct CMatrix *m);        // 0x40AE0 (ret 4) inverts a matrix of a rotation and a position
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)
@@ -60,7 +60,7 @@ struct CTexture;
 bool __stdcall LoadWaterTextures(CTexture **out);
 
 // The render states after and for the blur at speed.
-void SetPlainTexturedPassStates();                   // 0x41270 after it: depth and culling on again, no textures
+void EndScreenBlurStates();                   // 0x41270 after it: depth and culling on again, no textures
 void SetSpeedBlurPassStates();                       // 0x40F90 for it (nothing to do with water)
 
 #endif

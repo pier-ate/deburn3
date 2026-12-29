@@ -50,7 +50,7 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[3]
 extern CFeTextBoxParams g_feTextBoxParams;
 // g_graphicsManager.m_font is g_graphicsManager+0x10 (address-taken in the game): escaped, so the a10 arm's m_30 store stays
 // above the g_graphicsManager.m_font load as in 0xEDAF0 (m24).
-void *volatile g_w010Escape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_texDict.m_rootNode, &g_feTextBoxParams, &g_feFade, &g_textBank,
+void *volatile g_w010Escape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_spritePool.m_rootNode, &g_feTextBoxParams, &g_frontEndShared, &g_textBank,
                                   &g_graphicsManager.m_font };
 
 void CB3TextComponent::UpdateFrame(int arg) {}

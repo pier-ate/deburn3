@@ -38,9 +38,9 @@ inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "game/b3game.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/savestate.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "frontend/menuflow.h"
 #include <string.h>
 
@@ -78,10 +78,10 @@ void FeProfileNameCancel(CB3MyBurnoutProfileCreateNewPage *screen)
     if (state != CNewPage::STATE_TYPE_NAME)
         return;
     if (g_frontEnd.m_profileResetPending) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
         PlayFeStartSound();
     } else {
         state = CNewPage::STATE_WARN_LOSS;
@@ -101,18 +101,18 @@ void FeProfileNameCancel(CB3MyBurnoutProfileCreateNewPage *screen)
 // the profiles at once.
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_LOAD_PROFILE]);
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x100;
     screen->m_text = text;
     if (!g_frontEnd.m_profileResetPending) {
         screen->m_state = CLoadPage::STATE_WARN_LOSS;
@@ -156,10 +156,10 @@ static __forceinline void FeLoadProfileBusy(int &state)
 // Leaves the LOAD PROFILE screen forward with the start sound.
 static __forceinline void FeLoadProfileExit(int result)
 {
-    g_feFade.m_result = result;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_result = result;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }
 
@@ -185,7 +185,7 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
 // before, else back to the profile menu.
 void CB3MyBurnoutProfileLoadPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     int &state = m_state;
     int choice = g_widgetMgr.m_profileMessageBox.GetAnswer(0, true);
@@ -196,10 +196,10 @@ void CB3MyBurnoutProfileLoadPage::Update()
         case STATE_NO_DEVICE:
         case STATE_CHOOSE_SLOT:
         case STATE_LOAD_FAILED:
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             break;
         }
@@ -221,21 +221,21 @@ void CB3MyBurnoutProfileLoadPage::Update()
         break;
     case PROFILEANSWER_NO:
         if (state == STATE_WARN_LOSS)
-            FeLoadProfileExit(CFeFade::RESULT_BACK);
+            FeLoadProfileExit(CFrontEndShared::RESULT_BACK);
         break;
     case PROFILEANSWER_CONTINUE:
         switch (state) {
         case STATE_NO_DEVICE:
-            FeLoadProfileExit(CFeFade::RESULT_BACK);
+            FeLoadProfileExit(CFrontEndShared::RESULT_BACK);
             break;
         case STATE_LOADED:
             if (g_frontEnd.m_profileResetPending)
-                FeLoadProfileExit(CFeFade::RESULT_PROFILE_READY);
+                FeLoadProfileExit(CFrontEndShared::RESULT_PROFILE_READY);
             else
-                FeLoadProfileExit(CFeFade::RESULT_BACK);
+                FeLoadProfileExit(CFrontEndShared::RESULT_BACK);
             break;
         case STATE_LOAD_FAILED:
-            FeLoadProfileExit(CFeFade::RESULT_BACK);
+            FeLoadProfileExit(CFrontEndShared::RESULT_BACK);
             break;
         }
         break;

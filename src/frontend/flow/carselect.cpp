@@ -84,7 +84,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (ev.m_slot > 0) {
                 ev.m_slot--;
                 if (ev.m_mode == GAMEMODE_MULTIPLAYER && ev.m_rules[1] != MULTI_PARTY_CRASH)
@@ -106,7 +106,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCrashNav, 3);
                 return;
             }
-        case CFeFade::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_0:
             RequestCars(g_eventRequest)[g_eventRequest.m_slot] = CarShowCar();
             g_eventRequest.m_colours[g_eventRequest.m_slot] = CarShowColour();
             switch (ev.m_mode) {

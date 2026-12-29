@@ -17,13 +17,13 @@ const float krSmallMotorScale = 0.9f;
 inline float UnplacedConstants30(float r) { return r * krSmallMotorScale; }
 
 // CPadDevice with the virtual functions called here (CPadDevice itself is declared without them). It is CXInputPad (cg1/xinputpad.h),
-// where EnableRumble is ResetRumble, Open is Attach and Close is Detach; `input` stands for the ports at its beginning.
+// where Open is Attach and Close is Detach; `input` stands for the ports at its beginning.
 class CPadDeviceVt
 {
 public:
     virtual void ClearFeedback();
     virtual void Update();                          // +0x04
-    virtual void EnableRumble(bool on);             // +0x08
+    virtual void StopMotors(bool on);             // +0x08
     virtual void Open(CInput *input, int port);     // +0x0C
     virtual void Close();                           // +0x10
     int m_type;                                     // +0x04 always 2: fits a port whose state is PADPORT_INSERTED

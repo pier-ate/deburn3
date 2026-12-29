@@ -37,12 +37,12 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
     m_active = true;
     m_0B = false;
     m_count = count;
-    int parent = g_feFade.m_texDict.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     const CVec2 *pos = (const CVec2 *)places, *pivot = (const CVec2 *)pivots, *size = (const CVec2 *)sizes;
     const CVec2 *uv0 = (const CVec2 *)uvFrom, *uv1 = (const CVec2 *)uvTo;
     const CVec4 *colour = (const CVec4 *)colours;
     for (int i = 0; i < m_count; i++) {
-        CFeSprite *sprite = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer);
+        CFeSprite *sprite = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
         m_sprites[i] = sprite;
         sprite->SetImage(&pos[i], &pivot[i], &size[i], &colour[i], (CTexture *)g_feIconTextures[ids[i]],
                          &uv0[i], &uv1[i], 0);
@@ -57,7 +57,7 @@ void CB3ImageRowComponent::Release()
     m_active = false;
     for (int i = 0; i < m_count; i++) {
         if (m_sprites[i]) {
-            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer);
+            g_frontEndShared.m_spritePool.FreeInline(m_sprites[i], m_layer);
             m_sprites[i] = 0;
         }
     }

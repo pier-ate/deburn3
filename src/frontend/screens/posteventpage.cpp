@@ -36,10 +36,10 @@
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
 #include "frontend/online/boardinput.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
 #include "frontend/felist.h"
@@ -92,7 +92,7 @@ static __forceinline void SetMaskItem(CMenuItem *item, const unsigned short *tex
 // Rebuilds the menu from the rows the game asked for (g_frontEndRequest.m_promptRows, one bit each; the result codes go
 // into m_results) and places it; `underFigures` puts it lower and narrower, under the event's figures.
 // Must be an if / else with SetMaskItem in each arm.
-void CMaskScreenView::BuildMenu(bool underFigures)
+void CPostEventView::BuildMenu(bool underFigures)
 {
     if (!m_lastPage)
         return;
@@ -107,28 +107,28 @@ void CMaskScreenView::BuildMenu(bool underFigures)
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_NEXT_RACE]);
             else
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_CONTINUE]);
-            m_results[count] = CFeFade::RESULT_DONE_2;
+            m_results[count] = CFrontEndShared::RESULT_DONE_2;
             break;
         case PROMPTROW_RETRY:
             if (g_frontEndRequest.m_grandPrix)
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_RETRY_RACE]);
             else
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_RETRY]);
-            m_results[count] = CFeFade::RESULT_RESTART_STAGE;
+            m_results[count] = CFrontEndShared::RESULT_RESTART_STAGE;
             break;
         case PROMPTROW_RESTART:
             if (g_frontEndRequest.m_grandPrix)
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_RESTART_GP]);
             else
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_RESTART]);
-            m_results[count] = CFeFade::RESULT_RESTART;
+            m_results[count] = CFrontEndShared::RESULT_RESTART;
             break;
         case PROMPTROW_QUIT:
             if (g_frontEndRequest.m_online)
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_LEAVE_GAME]);
             else
                 SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_QUIT]);
-            m_results[count] = CFeFade::RESULT_QUIT_EVENT;
+            m_results[count] = CFrontEndShared::RESULT_QUIT_EVENT;
             break;
         }
         count++;
@@ -146,11 +146,11 @@ void CMaskScreenView::BuildMenu(bool underFigures)
     RefreshButtons();
 }
 
-// FUNCTION: 0x000877d0 ScreenSetMask
+// FUNCTION: 0x000877d0 SetPageButtons
 // Sets which pad buttons the screen offers, and shows them in the prompt bar.
-void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
+void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask)
 {
-    CMaskScreenView *s = View(screen);
+    CPostEventView *s = View(screen);
     s->m_canGoBack = (mask & 0x419E9003) != 0;
     s->m_canAccept = (mask & 0x000001C00020681Cui64) != 0;
     if (mask != s->m_mask) {
@@ -169,7 +169,7 @@ void RefreshLateResults()
 
 // FUNCTION: 0x00087860
 // Works out the prompt bar's buttons from the screen's state and opens the bar anew.
-void CMaskScreenView::RefreshButtons()
+void CPostEventView::RefreshButtons()
 {
     CONV_ALIGN_NEED();                  // must stay: its callers 0x877D0, 0x87600 and 0x87790 align the stack for it
     unsigned __int64 mask = 0;
@@ -212,15 +212,15 @@ static __forceinline void MaskCaptionText(const int *args, unsigned short *out, 
 // FUNCTION: 0x00087900
 // Opens the screen: `list` is the (position, count) pair of the pages after the event (null: none), `id` the
 // text id of the caption (TEXT_NONE: no text). `slideIn`: the bars are not up yet (from the game or the replay) and slide in.
-void CMaskScreenView::Init(bool slideIn, const unsigned short *list, int id)
+void CPostEventView::Init(bool slideIn, const unsigned short *list, int id)
 {
     { CVec4 align16; (void)align16; }   // ONLY-MATCHING: makes the stack frame 16-byte aligned
     MakeCurrent(slideIn);
     m_loadingShown = false;
     m_finishedTime = 0.0f;
     m_promptKind = PROMPT_NONE;
-    unsigned short *texts = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x80;
+    unsigned short *texts = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x80;
     m_countdownText = texts;
     m_medalPending = false;
     m_mask = 0xFFFFFFFFu;
@@ -264,14 +264,14 @@ void CMaskScreenView::Init(bool slideIn, const unsigned short *list, int id)
     // Two separate reads, here and in this order.
     int lo = g_widgetMgr.m_background.m_layer + 1;
     int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[hi].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -279,8 +279,8 @@ void CMaskScreenView::Init(bool slideIn, const unsigned short *list, int id)
 
     // The title, with "round n of m" filled in.
     if (id < TEXT_NONE) {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x40;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x40;
         m_caption = text;
         int arg1 = g_frontEndRequest.m_numRounds;
         int arg0 = g_frontEndRequest.m_round;
@@ -296,7 +296,7 @@ void CMaskScreenView::Init(bool slideIn, const unsigned short *list, int id)
 
 // FUNCTION: 0x00087ad0
 // Opens the screen as the result page.
-bool CMaskScreenView::OpenResults(const unsigned short *list, bool slideIn)
+bool CPostEventView::OpenResults(const unsigned short *list, bool slideIn)
 {
     Init(slideIn, list, g_frontEndRequest.m_resultTextId);
     if (g_frontEndRequest.m_grandPrix) {
@@ -311,7 +311,7 @@ bool CMaskScreenView::OpenResults(const unsigned short *list, bool slideIn)
 
 // FUNCTION: 0x00087b40
 // Opens the screen as the statistics page, with the menu. `a`: Init's slideIn; then whether there are figures above the menu.
-bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
+bool CPostEventView::OpenStats(const unsigned short *list, bool a)
 {
     Init(a, list, g_frontEndRequest.m_statsTextId);
     ShowRaceResults(&g_widgetMgr.m_postEvent);
@@ -324,7 +324,7 @@ bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
 }
 
 // FUNCTION: 0x00087ba0
-bool CMaskScreenView::OpenTotals(bool a, const unsigned short *list)
+bool CPostEventView::OpenTotals(bool a, const unsigned short *list)
 {
     int id = TEXT_NONE;
     if (!g_frontEndRequest.m_crashParty) {
@@ -346,7 +346,7 @@ bool CMaskScreenView::OpenTotals(bool a, const unsigned short *list)
 }
 
 // FUNCTION: 0x00087c30
-bool CMaskScreenView::PromptConfirm()
+bool CPostEventView::PromptConfirm()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_LEAVE;
@@ -355,7 +355,7 @@ bool CMaskScreenView::PromptConfirm()
 }
 
 // FUNCTION: 0x00087cb0
-bool CMaskScreenView::PromptSelect()
+bool CPostEventView::PromptSelect()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_QUIT;
@@ -365,7 +365,7 @@ bool CMaskScreenView::PromptSelect()
 
 // FUNCTION: 0x00087d30
 // The countdown prompt: the text is the screen's string with a number (21) formatted into it.
-bool CMaskScreenView::PromptCountdownStart()
+bool CPostEventView::PromptCountdownStart()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_COUNTDOWN;
@@ -399,13 +399,13 @@ void CB3PostEventPage::Update()
 {
     const unsigned short **bank;        // ONLY-MATCHING: set but never used
     CONV_ALIGN_NEED();
-    CMaskScreenView *view = this;
+    CPostEventView *view = this;
     bool ready = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
     HidePrompts(ready || view->m_loadingShown);
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
-    if (view->m_loadingShown != g_feFade.m_loading) {
-        view->m_loadingShown = g_feFade.m_loading;
+    if (view->m_loadingShown != g_frontEndShared.m_loading) {
+        view->m_loadingShown = g_frontEndShared.m_loading;
         if (view->m_loadingShown) {
             g_widgetMgr.m_heading.m_newTextId = TEXT_LOADING_TITLE;
             bank = g_textBank->strings;
@@ -449,12 +449,12 @@ void CB3PostEventPage::Update()
     view->UpdateInput(&g_pads[g_padOfPlayer1]);
 }
 
-// FUNCTION: 0x00087f40 ?UpdateInput@CMaskScreenView@@
+// FUNCTION: 0x00087f40 ?UpdateInput@CPostEventView@@
 // Per-frame input of the screen. Online the prompt that is up is polled; otherwise back leaves (when the
 // mask allows it), and with the menu showing the pad moves the selection or confirms it (its result code
 // is in m_results), without it accept starts the fade-out.
 // In the back branch the two reads and the four stores must keep their order.
-void CMaskScreenView::UpdateInput(CPad *player)
+void CPostEventView::UpdateInput(CPad *player)
 {
     if (g_onlineStage) {
         switch (m_promptKind) {
@@ -480,16 +480,16 @@ void CMaskScreenView::UpdateInput(CPad *player)
     if (m_canGoBack && g_game.input.MenuBack(0)) {
         float timer = g_feFadeDuration;
         bool flag = m_backKeepsMenus;
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_timer = timer;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
-        g_feFade.m_startFlag = flag;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_timer = timer;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+        g_frontEndShared.m_startFlag = flag;
         PlayFeBackSound();
         return;
     }
     if (g_widgetMgr.m_vSelect.m_active) {
         if (g_game.input.MenuAccept(0)) {
-            FeStartScreenForward(&g_feFade, m_results[m_list.pos], false);
+            FeStartScreenForward(&g_frontEndShared, m_results[m_list.pos], false);
             return;
         }
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
@@ -499,11 +499,11 @@ void CMaskScreenView::UpdateInput(CPad *player)
         if (g_game.input.MenuDown(0))
             m_list.Next();
     } else if (g_game.input.MenuAccept(0)) {
-        g_feFade.m_result = CFeFade::RESULT_DONE_2;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_2;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
     }
 }
@@ -511,19 +511,19 @@ void LeavePostEventPage();
 
 // FUNCTION: 0x00088170
 // "Are you sure you want to quit?": NO goes back to the results, YES leaves.
-void __stdcall PollSelectPrompt(CMaskScreenView *view)
+void __stdcall PollSelectPrompt(CPostEventView *view)
 {
     if (g_quitRequested)
         LeavePostEventPage();
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_NO) {
-        view->m_promptKind = CMaskScreenView::PROMPT_NONE;
+        view->m_promptKind = CPostEventView::PROMPT_NONE;
         g_widgetMgr.m_messageBox.DoRelease();
     }
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_YES) {
-        g_feFade.m_result = CFeFade::RESULT_QUIT_GAME;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_QUIT_GAME;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -539,16 +539,16 @@ void __stdcall PollConfirmPrompt(SMaskViewArg view)
     if (NetAllPlayersFinished())
         LeavePostEventPage();
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_NO) {
-        g_feFade.m_result = CFeFade::RESULT_STAY;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_STAY;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
     } else if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_YES) {
-        g_feFade.m_result = CFeFade::RESULT_COUNTDOWN;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_COUNTDOWN;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -557,16 +557,16 @@ void LeavePostEventPage();
 // FUNCTION: 0x00088380
 // "Leaving in %1 seconds": CANCEL takes the leaving back; otherwise the screen is left when the time
 // is up or all have finished (LeavePostEventPage says who goes along).
-void CMaskScreenView::PromptCountdown()
+void CPostEventView::PromptCountdown()
 {
     CONV_ALIGN_NEED();                  // must stay: the caller 0x87F40 aligns the stack for it
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_CANCEL) {
         SendLeaveCancelled();
         g_widgetMgr.m_messageBox.DoRelease();
-        g_feFade.m_result = CFeFade::RESULT_STAY;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_STAY;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
@@ -585,9 +585,9 @@ void CMaskScreenView::PromptCountdown()
 }
 void LeavePostEventPage();
 
-// FUNCTION: 0x00088490 ?UpdateResults@CMaskScreenView@@
+// FUNCTION: 0x00088490 ?UpdateResults@CPostEventView@@
 // Back and accept while the results are up online: the button prompts that are shown decide what they do.
-void CMaskScreenView::UpdateResults(CPad *player)
+void CPostEventView::UpdateResults(CPad *player)
 {
     unsigned __int64 mask = m_mask;
     bool quit = false, quitToLobby = false, continueToLobby = false;
@@ -596,26 +596,26 @@ void CMaskScreenView::UpdateResults(CPad *player)
     if ((mask & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY) continueToLobby = true;
     if (m_canGoBack && player->menu.rep[kMenuBack].pressed) {
         if (quit) {
-            g_feFade.m_result = CFeFade::RESULT_ASK_QUIT;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_ASK_QUIT;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         } else if (quitToLobby) {
             if (NetAllPlayersFinished()) {
                 LeavePostEventPage();
             } else {
-                g_feFade.m_result = CFeFade::RESULT_ASK_LEAVE;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_ASK_LEAVE;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
             }
         } else {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
     }
@@ -627,17 +627,17 @@ void CMaskScreenView::UpdateResults(CPad *player)
                 LeavePostEventPage();
                 return;
             }
-            g_feFade.m_result = CFeFade::RESULT_ASK_LEAVE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_ASK_LEAVE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         } else {
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
         }
     }
@@ -651,16 +651,16 @@ void LeavePostEventPage()
     CB3StageLogic *mode = g_game.current->mode;
     if (mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE || g_netSession.IsGameOwner())
         SendLeaveNow();
-    g_feFade.m_result = CFeFade::RESULT_TO_LOBBY;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_TO_LOBBY;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
 // FUNCTION: 0x000887c0
 // Leaves the screen by itself 115 seconds after all players have finished.
-void CMaskScreenView::UpdateAutoLeave()
+void CPostEventView::UpdateAutoLeave()
 {
     if (!NetAllPlayersFinished())
         return;
@@ -671,11 +671,11 @@ void CMaskScreenView::UpdateAutoLeave()
             return;
         }
         if (m_canAccept) {
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         }
     }

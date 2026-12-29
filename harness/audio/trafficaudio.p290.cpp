@@ -1,4 +1,4 @@
-// p290_audi: stand-ins for the callees of CAudioGame1A90::Update (0x145F60).
+// p290_audi: stand-ins for the callees of CAmbientSlotsPlace::Update (0x145F60).
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"

@@ -10,6 +10,6 @@ CWaitForButtonPage g_pressStart;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreenI12 *s = &g_pressStart;
+    CScreenPlain *s = &g_pressStart;
     s->Update();
 }

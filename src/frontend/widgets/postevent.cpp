@@ -41,12 +41,12 @@
 #include "frontend/loadscreen.h"
 #include "hud/timerwidget.h"            // FormatTitleText
 #include "gamemodes/gamemode.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "cg1/fenode.h"
 #include "camera/cartables.h"
 #include <float.h>
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "profile/calculateddata.h"
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                   // g_2dCorners
@@ -192,7 +192,7 @@ static __forceinline void PostEventTakedownRowCue(int step) { g_sfx.PlayTakedown
 #include "core/vec2init.h"
 #include "core/vec4init.h"
 
-#include "game/teamcrashtally.h"        // the two numbers shown by the crash-breaker screen (0x004D4960)
+#include "game/twoplayerwins.h"         // the two numbers shown by the crash-breaker screen (0x004D4960)
 
 #include "profile/records.h"
 
@@ -349,11 +349,11 @@ static __forceinline CGt2dFrame *FeAddChildRow(CGt2dFrame *parent)
     return n;
 }
 
-// Gives a sprite's memory back to its layer in g_feFade.m_texDict.m_layers (0x557A4C).
+// Gives a sprite's memory back to its layer in g_frontEndShared.m_spritePool.m_layers (0x557A4C).
 static __forceinline void FreeSpriteLayer(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_frontEndShared.m_spritePool.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -406,7 +406,7 @@ void CB3PostEventComponent::SetRowType(int index, int type, int barKind)
     rs->colour.w = one;
     m_rowTypes[index] = (signed char)type;
     m_barKinds[index] = (signed char)barKind;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_bar = spr;
     switch (barKind) {
     case BAR_NARROW:
@@ -439,10 +439,10 @@ void CB3PostEventComponent::SetRowType(int index, int type, int barKind)
     CVec2 anchor(centre, 0.0f);
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
-    spr->colour = g_feFade.m_white;
+    spr->colour = g_frontEndShared.m_white;
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     if (type >= ROW_STANDING) {
-        CFeSpriteDef *second = g_feFade.m_texDict.Alloc(item->m_node, m_layer);
+        CFeSpriteDef *second = g_frontEndShared.m_spritePool.Alloc(item->m_node, m_layer);
         item->m_shadow = second;
         FeCopySprite(item->m_bar, second);
         item->m_shadow->colour = kRowShadowColour;
@@ -460,11 +460,11 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
     CFeSpriteDef *ref = item->m_bar;
     float x = ref->pos.x;
     float width = ref->size.x;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = spr;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width * scale + x + offset, 0.0f);
-    spr->SetupFontText(kTwentyTwo, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, text, g_2dTextDraw[2]);
+    spr->SetupFontText(kTwentyTwo, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_selected, text, g_2dTextDraw[2]);
     CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
@@ -477,13 +477,13 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     CFeRowItem *item = &w->m_items[index];
     CFeSpriteDef *ref = item->m_bar;
     float x = ref->pos.x;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = spr;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x + krCaptionGap, 0.0f);
     PFN_FeSpriteDraw draw = g_2dTextDraw[2];
     const unsigned short *text = g_textBank->strings[textId + TEXT_1ST];
-    spr->SetupFontText(krCaptionTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, text, draw);
+    spr->SetupFontText(krCaptionTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_caption, text, draw);
     CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
@@ -500,11 +500,11 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, const unsigne
     CFeSpriteDef *ref = item->m_bar;
     float x = ref->pos.x;
     float width = ref->size.x;
-    CFeSpriteDef *s = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *s = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = s;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width + x + offset, 0.0f);
-    s->SetupFontText(krLabelTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, text, DrawFeRowText);
+    s->SetupFontText(krLabelTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_frontEndShared.m_caption, text, DrawFeRowText);
     CFeTextScale ts = { kRowTextScale.x / s->size.x, kRowTextScale.y / s->size.y };
     s->textScale = ts;
     *(int *)&s->drawParam = 0;
@@ -523,11 +523,11 @@ void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index,
     float x = ref->pos.x;
     float sw = ref->size.x;
     float y = ref->pos.y;
-    CHudSprite *spr = (CHudSprite *)g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CHudSprite *spr = (CHudSprite *)g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[dst] = (CFeSpriteDef *)spr;
     CVec2 pivot(1.0f, 0.7f);
     CVec2 pos(sw + x - krEndSpriteGap, y);
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 1, krEndTextSize, (const wchar_t *)w->m_recordText, 0, FLT_MAX);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_frontEndShared.m_white, 1, 1, 1, krEndTextSize, (const wchar_t *)w->m_recordText, 0, FLT_MAX);
 }
 
 // Must stay wrappers: direct calls change the registers of FeRowSetNames (0xE79A0) and FeRowSetLabel (0xE4340).
@@ -595,16 +595,16 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
 {
     int layer = 2 + m_layer;
     CFeRowItem *item = &m_items[index];
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
     FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[TEXT_TARGET_ACHIEVED], 0x40, false);
     CFeSpriteDef *refSprite = item->m_sprites[refSlot];
     float refX = refSprite->pos.x;
-    CFeSpriteDef *sprite = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *sprite = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = sprite;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(refX - krLabelGap, 0.0f);
-    FeInlinePromptText(sprite, (CPromptTextView *)&sprite->invSize, g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_feFade.m_white, 1, 1, 1, krPromptTextSize, 0, FLT_MAX);
+    FeInlinePromptText(sprite, (CPromptTextView *)&sprite->invSize, g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_frontEndShared.m_white, 1, 1, 1, krPromptTextSize, 0, FLT_MAX);
 }
 
 // A header has other names for three of this file's constants.
@@ -620,17 +620,17 @@ void CB3PostEventComponent::AddPromptText(int index, float scale, int slot, int 
 {
     int layer = 2 + m_layer;
     CFeRowItem *item = m_items + index;
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
     FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[textId], 0x40, false);
     CFeSpriteDef *ref = item->m_bar;
     float width = ref->size.x;
     float refX = ref->pos.x;
-    CHudSprite *spr = (CHudSprite *) g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CHudSprite *spr = (CHudSprite *) g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = (CFeSpriteDef *) spr;
     CVec2 pivot(scale, 0.5f);
     CVec2 pos((width - krPromptInset) * scale + refX + 30.0f, 0.0f);
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krLabelTextSize, (const wchar_t *) text, 0, FLT_MAX);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_frontEndShared.m_white, 1, 1, 0, krLabelTextSize, (const wchar_t *) text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000e47b0
@@ -640,12 +640,12 @@ void CB3PostEventComponent::AddImage(const CFeUVRect *uv, int index, int slot)
     int layer = m_layer + 2;
     CFeRowItem *item = &m_items[index];
     float x = item->m_bar->pos.x;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = (CFeSpriteDef *)spr;
     CVec2 size(krIconWidth, krIconHeight);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_driverIconsTexture, &uv->uv0,
+    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, g_driverIconsTexture, &uv->uv0,
                   &uv->uv1, 0);
 }
 
@@ -655,12 +655,12 @@ void CB3PostEventComponent::AddMainIcon(int index)
 {
     int layer = m_layer;
     CFeRowItem *item = &m_items[index];
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_shadow = (CFeSpriteDef *)spr;
     CVec2 size(k128, k128);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(kThirty, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_pointsGlobeTexture,
+    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, g_pointsGlobeTexture,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     PostEventIntroCue();
 }
@@ -674,12 +674,12 @@ void CB3PostEventComponent::AddTextureIcon(int index, int icon, int slot, float 
 {
     int layer = m_layer + 2;
     CFeRowItem *item = &m_items[index];
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_sprites[slot] = (CFeSpriteDef *)spr;
     CVec2 size(krIconSymbolBreadth, krRowInset);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feIconSlotTextures[icon],
+    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, g_feIconSlotTextures[icon],
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, g_feIconFlags[icon]);
 }
 
@@ -749,8 +749,8 @@ void CB3PostEventComponent::Clear()
 {
     m_active = true;
     m_0B = false;
-    CFeBlockList *blockList = &((CGt2dFrame *)g_feFade.m_texDict.m_rootNode)->kids;
-    CGt2dFrame *feRoot = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CFeBlockList *blockList = &((CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode)->kids;
+    CGt2dFrame *feRoot = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CFeBlock *block = FeBlockTake(blockList);
     CGt2dFrame *node = (CGt2dFrame *)(block + 1);
     node->parent = feRoot;
@@ -775,8 +775,8 @@ void CB3PostEventComponent::Clear()
     m_introDone = 0;
     m_raised = false;
     m_countValues = 0;
-    unsigned short *textBuf = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *textBuf = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_recordText = textBuf;
     FormatTitleText((wchar_t *)textBuf, (const wchar_t *)g_textBank->strings[TEXT_RECORD], 0x20, false);
     int i = 0;
@@ -877,9 +877,9 @@ extern CgsID g_recordsTrackId;                  // 0x0045B9B0 the track of the r
 extern CgsID g_recordsCrashEventId;                  // 0x0044D678 the crash event (FindCrashEventIndex)
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 the second player's crash money, on one console
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
-#define g_netResults IN_OBJECT(g_netSession, 0x30800, SNetSlot (*)[])  // 0x005A3180 the players' results (CNetSession::m_slots)
+#define g_netResults IN_OBJECT(g_netSession, 0x30800, SNetPlayerResult (*)[])  // 0x005A3180 the players' results (CNetSession::m_results)
 
-static __forceinline SNetSlot *NetRecordOf(int id)
+static __forceinline SNetPlayerResult *NetRecordOf(int id)
 {
     for (int i = 0; i < g_numNetResults; i++)
         if (id == g_netResults[i].id)
@@ -905,8 +905,8 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
     unsigned short *result = 0;
     bool net = g_onlineStage;
     CB3FinishedScore *res;
-    SNetSlot *recA;
-    SNetSlot *recB = 0;
+    SNetPlayerResult *recA;
+    SNetPlayerResult *recB = 0;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
         if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent)) {
@@ -934,7 +934,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
         res = &g_raceState.racerPool[mode].progress.finalScore;
         recA = 0;
     }
-    CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
+    CFeFrontEnd *fe = (CFeFrontEnd *)&g_frontEndShared;
     if (flag & 0xF) {
         STrackRecords *track = (STrackRecords *)&g_progress + FindTrackIndex(g_recordsTrackId);
         int kind;
@@ -954,8 +954,8 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
             kind = 0;
             break;
         case RECORDROW_TAKEDOWNS: {
-            UTF16 *p = g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x10;
+            UTF16 *p = g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x10;
             result = p;
             int v;
             if (res)
@@ -977,8 +977,8 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
         }
         case RECORDROW_DRIFT:
             if (res) {
-                UTF16 *buf = g_feFade.m_strings.m_next;
-                g_feFade.m_strings.m_next += 0x10;
+                UTF16 *buf = g_frontEndShared.m_strings.m_next;
+                g_frontEndShared.m_strings.m_next += 0x10;
                 result = buf;
                 FormatDistance(buf, res->driftBest);
             }
@@ -986,8 +986,8 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
             break;
         case RECORDROW_ONCOMING:
             if (res) {
-                UTF16 *buf = g_feFade.m_strings.m_next;
-                g_feFade.m_strings.m_next += 0x10;
+                UTF16 *buf = g_frontEndShared.m_strings.m_next;
+                g_frontEndShared.m_strings.m_next += 0x10;
                 result = buf;
                 FormatDistance(buf, res->oncomingBest);
             }
@@ -1153,17 +1153,17 @@ __declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_graphicsMana
 bool ShowRaceResults(CB3PostEventComponent *w);      // 0xE6780
 bool ShowResultStandings(CB3PostEventComponent *w);      // 0xE59A0
 
-// SetupResultRow calls CNetSession::FindSlot (0xFE590) and ShowResultStandings has a copy of it. inline_depth(0) must stay: it keeps the call.
+// SetupResultRow calls CNetSession::FindResult (0xFE590) and ShowResultStandings has a copy of it. inline_depth(0) must stay: it keeps the call.
 #pragma inline_depth(0)
-static __forceinline SNetSlot *LobbyFindSlot(int id) { return g_netSession.FindSlot(id); }
+static __forceinline SNetPlayerResult *LobbyFindSlot(int id) { return g_netSession.FindResult(id); }
 #pragma inline_depth()
 
 // The copy, for ShowResultStandings.
-static __forceinline SNetSlot *LobbyFindSlotInline(int id)
+static __forceinline SNetPlayerResult *LobbyFindSlotInline(int id)
 {
-    for (int j = 0; j < g_netSession.m_numSlots; j++) {
-        if (id == g_netSession.m_slots[j].id)
-            return &g_netSession.m_slots[j];
+    for (int j = 0; j < g_netSession.m_numResults; j++) {
+        if (id == g_netSession.m_results[j].id)
+            return &g_netSession.m_results[j];
     }
     return 0;
 }
@@ -1185,7 +1185,7 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
     FeResetRectRow((CFeSpriteDef *)item->m_node);
     w->m_rowTypes[index] = (signed char)type;
     w->m_barKinds[index] = (signed char)barKind;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_bar = spr;
     CVec2 sz(krRowFullWidth, krRowBarHeight);
     float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
@@ -1197,10 +1197,10 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
     invSize->y = ky * inv * sz.y;
     spr->pos = CVec2(krBarEndX, 0.0f) - CVec2(scale, 0.5f) * sz;
     spr->size = sz;
-    spr->colour = g_feFade.m_white;
+    spr->colour = g_frontEndShared.m_white;
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     if (type >= CB3PostEventComponent::ROW_STANDING) {
-        CFeSpriteDef *second = g_feFade.m_texDict.Alloc(item->m_node, w->m_layer);
+        CFeSpriteDef *second = g_frontEndShared.m_spritePool.Alloc(item->m_node, w->m_layer);
         item->m_shadow = second;
         FeCopySprite(item->m_bar, second);
         item->m_shadow->colour = kRowShadowColour;
@@ -1228,7 +1228,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
     // The money before and after this event, and the new place.
     bool isLocal = true;
     bool online = g_onlineStage;
-    SNetSlot *lobbySlot;            // not set for the local player (`isLocal`)
+    SNetPlayerResult *lobbySlot;            // not set for the local player (`isLocal`)
     if (online) {
         CB3StageLogic *mode = g_game.current->mode;
         CNetPlayer *player = g_netSession.m_players[racer];
@@ -1277,8 +1277,8 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
         if (isLocal) {
             text = g_raceState.racerPool[0].progress.name;
         } else if (lobbySlot) {
-            UTF16 *buf = g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x10;
+            UTF16 *buf = g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x10;
             text = buf;
             Utf8ToUnicode(lobbySlot->name, buf, 0x10);
         } else {
@@ -1332,7 +1332,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
             int sortKey;
             if (player) {
                 playerId = player->id;
-                SNetSlot *slot = LobbyFindSlotInline(playerId);
+                SNetPlayerResult *slot = LobbyFindSlotInline(playerId);
                 if (slot) {
                     sortKey = slot->totalScore;
                     if (sortKey < 0)
@@ -1368,14 +1368,14 @@ static inline const unsigned short *RowText(int id) { return g_textBank->strings
 // Must stay a wrapper: a direct call changes the registers of MultiplierKind.
 static __forceinline int RowMultiplierKind(unsigned char a, unsigned char b)
 {
-    return MultiplierKind(&g_breakerState, a, b);
+    return MultiplierKind(&g_crashScore, a, b);
 }
 
 // A signed count into a 0x10-character slice of the screen text heap.
 static UTF16 *RowCount(int v, UTF16 sep)
 {
-    UTF16 *buf = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x10;
+    UTF16 *buf = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x10;
     UTF16 *p = buf;
     if (v < 0) {
         *p++ = g_minusSign;
@@ -1396,7 +1396,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
     CONV_STACK(bit);
     CONV_STACK(mode);
     const unsigned short *result = 0;
-    SNetSlot *recB = 0;
+    SNetPlayerResult *recB = 0;
     bool net = g_onlineStage;
     int t = index * 2 + 0xEC;
     unsigned short *tag = (unsigned short *)w + (t + mode);
@@ -1404,7 +1404,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
     // Where the figures are: `res` in the race on this console, `recA` in the session for the other player online (recB is the
     // partner of player 0). Both stay 0 until the players' results are in.
     CB3FinishedScore *res;
-    SNetSlot *recA;
+    SNetPlayerResult *recA;
     UTF16 *buf;
     int v;
     if (net) {
@@ -1435,12 +1435,12 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         recA = 0;
         recB = 0;                       // ONLY-MATCHING: it is 0 already
     }
-    CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
+    CFeFrontEnd *fe = (CFeFrontEnd *)&g_frontEndShared;
     switch (bit) {
     case STATROW_POINTS: {
         v = 0;
-        buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         result = buf;
         if (g_frontEndRequest.m_grandPrix)
             v = g_game.series.totalPoints;
@@ -1471,8 +1471,8 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         break;
     case STATROW_TAKEDOWNS:
         v = 0;
-        buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         result = buf;
         if (g_frontEndRequest.m_grandPrix)
             v = g_game.series.totalTakedowns;
@@ -1583,8 +1583,8 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         break;
     }
     case STATROW_CARS_CRASHED: {
-        buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         result = buf;
         if (res)
             v = res->carsCrashed;
@@ -1713,23 +1713,23 @@ void CB3PostEventComponent::AddUnlockRow(int index, int textA, int textB, int co
     FeResetRectRow((CFeSpriteDef *)item->m_node);
     m_rowTypes[index] = ROW_UNLOCK;
     m_barKinds[index] = BAR_FULL;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_bar = spr;
-    SetSplitBar(spr, CVec2(krBarEndX, 0.0f), CVec2(1.0f, 0.5f), CVec2(krRowFullWidth, krRowBarHeight), g_feFade.m_white);
+    SetSplitBar(spr, CVec2(krBarEndX, 0.0f), CVec2(1.0f, 0.5f), CVec2(krRowFullWidth, krRowBarHeight), g_frontEndShared.m_white);
     const UTF16 *text;
     if (count == 1) {
         text = g_textBank->strings[textA];
     } else {
-        UTF16 *buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x40;
+        UTF16 *buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x40;
         TallyCountText(&count, buf, g_textBank->strings[textB]);
         text = buf;
     }
-    CFeSpriteDef *label = g_feFade.m_texDict.Alloc(item->m_node, m_layer + 2);
+    CFeSpriteDef *label = g_frontEndShared.m_spritePool.Alloc(item->m_node, m_layer + 2);
     item->m_sprites[0] = label;
     CVec2 labelPivot(0.5f, 0.5f);
     CVec2 labelPos(320.0f, 0.0f);
-    ((CHudSprite *)label)->SetPromptText(g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.m_white, 1, 1, 0, krEndTextSize, text, 0, FLT_MAX);
+    ((CHudSprite *)label)->SetPromptText(g_graphicsManager.m_font, &labelPos, &labelPivot, &g_frontEndShared.m_white, 1, 1, 0, krEndTextSize, text, 0, FLT_MAX);
     // The bar grows to the label's width plus 30 on each side; row y and height stay.
     // Must go through the item, without locals for the bar and the label.
     CVec2 pos = item->m_bar->pos;
@@ -1813,7 +1813,7 @@ static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, f
 
 // FUNCTION: 0x000e68f0 ?AddTotalWinsRow@CB3PostEventComponent@@QAEXHMM@Z
 // Adds the row "TOTAL WINS" at `n`, with a figure for each side: SetRowType written out (the row's node and a
-// full-width bar), then the two signed figures g_teamCrashWins[1] on the right and [0] left of it, at these offsets from the
+// full-width bar), then the two signed figures g_twoPlayerWins[1] on the right and [0] left of it, at these offsets from the
 // bar's right end.
 void CB3PostEventComponent::AddTotalWinsRow(int n, float rightOffset, float leftOffset)
 {
@@ -1825,7 +1825,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float rightOffset, float left
     FeResetRectRow((CFeSpriteDef *)item->m_node);
     m_rowTypes[n] = ROW_TOTAL_WINS;
     m_barKinds[n] = BAR_FULL;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(item->m_node, layer);
     item->m_bar = spr;
     CVec2 sz(krRowFullWidth, krPromptIndent);      // as in SetRowType (0xE3F20)
     float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
@@ -1837,13 +1837,13 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float rightOffset, float left
     invSize->y = ky * inv * sz.y;
     spr->pos = CVec2(krBarEndX, 0.0f) - CVec2(scale, 0.5f) * sz;     // must be one expression
     spr->size = sz;
-    spr->colour = g_feFade.m_white;
+    spr->colour = g_frontEndShared.m_white;
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     FeRowPromptText(this, n, 0.0f, 0, TEXT_TOTAL_WINS);
     {
-        UTF16 *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
-        int v = g_teamCrashWins[1];
+        UTF16 *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
+        int v = g_twoPlayerWins[1];
         UTF16 *dst = text;              // must be set after the count is read
         if (v < 0) {
             v = -v;
@@ -1853,9 +1853,9 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float rightOffset, float left
         FeRowLabel(text, this, n, 1, 0.5f, rightOffset);
     }
     {
-        UTF16 *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
-        int v = g_teamCrashWins[0];
+        UTF16 *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
+        int v = g_twoPlayerWins[0];
         UTF16 *dst = text;
         if (v < 0) {
             v = -v;
@@ -2291,8 +2291,8 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
     }
     value -= toCome;
     if (!m_valueTexts[index]) {
-        UTF16 *heap = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        UTF16 *heap = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_valueTexts[index] = heap;
     }
     UTF16 *text = m_valueTexts[index];
@@ -2306,8 +2306,8 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
             m_gainTexts[index] = 0;
         } else {
             if (!m_gainTexts[index]) {
-                UTF16 *heap = g_feFade.m_strings.m_next;
-                g_feFade.m_strings.m_next += 0x20;
+                UTF16 *heap = g_frontEndShared.m_strings.m_next;
+                g_frontEndShared.m_strings.m_next += 0x20;
                 m_gainTexts[index] = heap;
             }
             UTF16 *plus = m_gainTexts[index];
@@ -2358,7 +2358,7 @@ void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *angle
 // Sets the alpha and the angle (sprite +0x2C) of the words "RECORD" of every ROW_RECORD, in white.
 void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float angle)
 {
-    CVec4 c = g_feFade.m_white;
+    CVec4 c = g_frontEndShared.m_white;
     c.w = alpha;
     for (int i = 0; i < m_numItems; i++) {
         if (m_rowTypes[i] == ROW_RECORD) {
@@ -2380,8 +2380,8 @@ void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float angle)
 // Fades the whole table with the front end: white, with the fade's progress as alpha.
 void CB3PostEventComponent::FadeTable()
 {
-    CVec4 c = g_feFade.m_white;
-    c.w = g_feFade.m_progress;
+    CVec4 c = g_frontEndShared.m_white;
+    c.w = g_frontEndShared.m_progress;
     m_root->colour = c;
 }
 
@@ -2392,9 +2392,9 @@ void CB3PostEventComponent::FadeTable()
 void CB3PostEventComponent::SlideRowsIn(float dt)
 {
     float prevTime;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN :
-    case CFeFade::PHASE_SHOWN :
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN :
+    case CFrontEndShared::PHASE_SHOWN :
         if (!m_finished) {
             float slideScale = krInvRowSpan;
             prevTime = m_clock;
@@ -2434,8 +2434,8 @@ void CB3PostEventComponent::SlideRowsIn(float dt)
             m_finished = m_clock > rowStart ? 1 : 0;
         }
         break;
-    case CFeFade::PHASE_FORWARD :
-    case CFeFade::PHASE_BACK :
+    case CFrontEndShared::PHASE_FORWARD :
+    case CFrontEndShared::PHASE_BACK :
         FadeTable();
         break;
     }
@@ -2452,7 +2452,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     if (!spr)
         return;
     if (!text) {
-        g_feFade.m_texDict.Free(w->m_layer + 2, spr);
+        g_frontEndShared.m_spritePool.Free(w->m_layer + 2, spr);
         item->m_sprites[slot] = 0;
         return;
     }
@@ -2534,18 +2534,18 @@ inline __declspec(noinline) void CB3PostEventComponent::MoveItemLayers(int index
     }
     CFeSpriteDef **slot = &item->m_bar;
     if (*slot) {
-        CFeSpriteDef *newSprite = g_feFade.m_texDict.Alloc((int)(*slot)->node, toFirstLayer);
+        CFeSpriteDef *newSprite = g_frontEndShared.m_spritePool.Alloc((int)(*slot)->node, toFirstLayer);
         FeCopySprite(*slot, newSprite);
-        g_feFade.m_texDict.Free(fromFirstLayer, *slot);
+        g_frontEndShared.m_spritePool.Free(fromFirstLayer, *slot);
         *slot = newSprite;
     }
     slot = item->m_sprites;
     for (int remaining = 5; remaining != 0; remaining--, slot++) {
         if (*slot) {
             int parent = (int)(*slot)->node;
-            CFeSpriteDef *newSprite = g_feFade.m_texDict.Alloc(parent, toRestLayer);
+            CFeSpriteDef *newSprite = g_frontEndShared.m_spritePool.Alloc(parent, toRestLayer);
             FeCopySpriteInline(*slot, newSprite);
-            g_feFade.m_texDict.FreeInline(*slot, fromRestLayer);
+            g_frontEndShared.m_spritePool.FreeInline(*slot, fromRestLayer);
             *slot = newSprite;
         }
     }
@@ -2611,10 +2611,10 @@ void CB3PostEventComponent::UpdateStandings(float dt)
     static const float kIntroHalf = 0.5f;
     static const float kFadeTime = 1.0f;
     static const float kSwapTime = 0.25f;
-    if (g_feFade.m_phase < CFeFade::PHASE_FADE_IN)
+    if (g_frontEndShared.m_phase < CFrontEndShared::PHASE_FADE_IN)
         return;
-    if (g_feFade.m_phase > CFeFade::PHASE_BACK) {
-        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase > CFrontEndShared::PHASE_BACK) {
+        if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
             return;
     } else {
         FadeTable();
@@ -2785,10 +2785,10 @@ void CFeRowItem::HighlightItem(float value, int slot)
     if (m_shadow && m_bar) {
         float shift = value * krFlashShadowShift;      // up to 6 to the right and down
         m_shadow->pos = CVec2(m_bar->pos.x + shift, m_bar->pos.y + shift);
-        m_bar->colour = LerpCall(kRowColour, g_feFade.m_white, value);
+        m_bar->colour = LerpCall(kRowColour, g_frontEndShared.m_white, value);
     }
     if (slot >= 0)
-        m_sprites[slot]->colour = LerpSpillA(g_feFade.m_caption, kSelectedRowColour, value);
+        m_sprites[slot]->colour = LerpSpillA(g_frontEndShared.m_caption, kSelectedRowColour, value);
 }
 
 // FUNCTION: 0x000e8b70 ?SetItemsOfType@CB3PostEventComponent@@QAEXHMH@Z
@@ -2832,10 +2832,10 @@ void CB3PostEventComponent::UpdateSummary(int arg)
     Pair p;
     float dt = *(float *)&arg;
     float &clock = m_clock;
-    if (g_feFade.m_phase < CFeFade::PHASE_FADE_IN)
+    if (g_frontEndShared.m_phase < CFrontEndShared::PHASE_FADE_IN)
         return;
-    if (g_feFade.m_phase > CFeFade::PHASE_BACK) {
-        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase > CFrontEndShared::PHASE_BACK) {
+        if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
             return;
     } else {
         FadeTable();
@@ -2989,7 +2989,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
 
     // A car is won: "TARGET ACHIEVED" turns in, a copy of the target's number grows and fades, then the number pulses twice.
     if (m_nextCarRow > 0) {
-        CVec4 colour = g_feFade.m_white;
+        CVec4 colour = g_frontEndShared.m_white;
         float textAngle, textAlpha;
         float *fade = 0;
         cursor -= kFifth;
@@ -3036,7 +3036,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             scale = MaxF(kTwentieth, size);
             item->m_sprites[0]->colour = g_zeroRowColour;
             item->m_sprites[3]->colour = g_zeroRowColour;
-            item->m_sprites[4]->colour = g_feFade.m_white;
+            item->m_sprites[4]->colour = g_frontEndShared.m_white;
         }
         cursor += kSummarySwapTime;
         CGt2dFrame *node = (CGt2dFrame *)item->m_centre;
@@ -3074,9 +3074,9 @@ void CB3PostEventComponent::UpdateFrame(int arg)
         UpdateSummary(arg);
         return;
     }
-    if (g_feFade.m_phase >= CFeFade::PHASE_FADE_IN) {
-        if (g_feFade.m_phase > CFeFade::PHASE_BACK) {
-            if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase >= CFrontEndShared::PHASE_FADE_IN) {
+        if (g_frontEndShared.m_phase > CFrontEndShared::PHASE_BACK) {
+            if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
                 m_finished = true;
         } else
             FadeTable();

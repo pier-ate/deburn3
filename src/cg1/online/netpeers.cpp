@@ -7,7 +7,7 @@ const float krTimeRange = 4294967300.0f;                                // 2^32;
 #include "core/consts/mathconsts.h"
 #include <string.h>
 #include <stdio.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/netpeers.h"
 #include "cg1/netclock.h"
 #include "core/conv.h"

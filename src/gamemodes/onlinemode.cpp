@@ -30,7 +30,7 @@ const float krPursuerStartDelay = 7.0f;
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/b3game.h"
 #include "core/rdataconst.h"
 #include <string.h>
@@ -39,7 +39,7 @@ const float krPursuerStartDelay = 7.0f;
 #include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "score/scoreprogress.h"
 #include "core/conv.h"
 #include "score/combo.h"
@@ -56,7 +56,7 @@ const float krPursuerStartDelay = 7.0f;
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
 #include "hud/hudplayer_min.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order.
 const float krEventStartDelay  = 5.0f;
@@ -114,7 +114,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 }
 
 // --- UpdateSendResults (0x2A720): the online results step (views of objects whose types are not recovered) ---
-#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_crashScore
 #include "game/savegame.h"              // g_profile, ApplyProfile
 #include "world/eventmarkers.h"         // EPickupKind
 
@@ -178,7 +178,7 @@ void CB3OnlineStageLogic::OnIntroFinished()
     if (netClock == 0xFFFF)
         netClock = 0;
     g_netClockBase = netClock;
-    g_netSession.ResetNumFramesDropped();
+    g_netSession.StartCountingDroppedFrames();
     g_ambientMuted = false;
 }
 
@@ -409,7 +409,7 @@ waiting :
         if (!player) {
             continue;
         }
-        SStartCountdown *peers = &player->m_peers;
+        SStartCountdown *peers = &player->m_startData;
         start.id = self;
         start.time = mode->m_raceStartTime;
         peers->id = start.id;
@@ -521,10 +521,10 @@ bool UpdateRacing()
     }
     if (Abs(startValue) > 0.15f)
         input->lastActive = const_cast<float &>(g_timeNow);
-    if (startValue > 0.0f && !g_feFade.m_screen) {
+    if (startValue > 0.0f && !g_frontEndShared.m_screen) {
         g_soundMgr.m_quiet = 1;
         g_raceState.racerPool[0].progress.controlsOn = 0;
-        g_game.input.SetRumbleEnabled(true);
+        g_game.input.SetRumblePaused(true);
         g_game.input.rumbleOff = true;
         ((CB3PausePage *)g_pausePageStorage)->Activate(true, true);
     }
@@ -551,33 +551,33 @@ struct SLocalPeerRef { char pad[8]; int id; };
 static __forceinline CB3StageLogic *SessionMode() { return g_session->mode; }
 
 // The lobby slot of a peer (0 if none).
-static __forceinline SNetSlot *FindPeerSlot(int id)
+static __forceinline SNetPlayerResult *FindPeerResult(int id)
 {
-    for (int i = 0; i < g_netSession.m_numSlots; i++) {
-        if (id == g_netSession.m_slots[i].id)
-            return &g_netSession.m_slots[i];
+    for (int i = 0; i < g_netSession.m_numResults; i++) {
+        if (id == g_netSession.m_results[i].id)
+            return &g_netSession.m_results[i];
     }
     return 0;
 }
 
-static __forceinline SNetSlot *FindLocalSlot()
+static __forceinline SNetPlayerResult *FindLocalResult()
 {
-    int id = g_localPeerRef->id;        // must stay a loop of its own, not a call of FindPeerSlot
-    for (int i = 0; i < g_netSession.m_numSlots; i++) {
-        if (id == g_netSession.m_slots[i].id)
-            return &g_netSession.m_slots[i];
+    int id = g_localPeerRef->id;        // must stay a loop of its own, not a call of FindPeerResult
+    for (int i = 0; i < g_netSession.m_numResults; i++) {
+        if (id == g_netSession.m_results[i].id)
+            return &g_netSession.m_results[i];
     }
     return 0;
 }
 
-// MultiplierKind and BreakerScale, inlined here.
+// MultiplierKind and CrashScoreScale, inlined here.
 // The multiplier pickup that counts, from the bits of what each of the two has driven through (1 the heartbreaker, 2 and 4 the two
 // multipliers). In a team one heartbreaker is enough, but a multiplier needs both players. 9: none.
 static __forceinline int GmMultiplierKind(unsigned char ours, unsigned char theirs)
 {
     if (ours & 1)
         return PICKUP_HEARTBREAKER;
-    if (g_breakerState.m_cooperative) {
+    if (g_crashScore.m_cooperative) {
         if (theirs & 1)
             return PICKUP_HEARTBREAKER;
         if ((ours & 4) && (theirs & 4))
@@ -606,8 +606,8 @@ static __forceinline int GmBreakerScale(int damage, int multiplier, int bonus)
         score = (int)((float)score * 0.5f);
         break;
     }
-    if (g_breakerState.m_override != -1)
-        score = g_breakerState.m_override;
+    if (g_crashScore.m_override != -1)
+        score = g_crashScore.m_override;
     return score;
 }
 
@@ -625,8 +625,8 @@ bool UpdateSendResults()
     PackResult((SResultMsg *)&msg, (const SResultRec *)&g_localFinishedScore);
     int score;
     mode->GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &score);
-    msg.d[11] = score;                  // +0x2C: of this event (SNetSlot::crashTotal at the receiver)
-    msg.d[12] = mode->GetTotalScore();  // +0x30: over all rounds (SNetSlot::totalScore, which is no change but this total)
+    msg.d[11] = score;                  // +0x2C: of this event (SNetPlayerResult::crashTotal at the receiver)
+    msg.d[12] = mode->GetTotalScore();  // +0x30: over all rounds (SNetPlayerResult::totalScore, which is no change but this total)
     for (int i = 0; i < n; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
@@ -654,7 +654,7 @@ bool UpdateSendResults()
         int other = g_raceState.racerPool[0].progress.slot == 0;
         // ONLY-MATCHING: `other ? other : other`
         CRacerEndBlock *prog = &g_raceState.racers[other ? other : other]->progress.finalScore;
-        SNetSlot *slot = FindPeerSlot(id);
+        SNetPlayerResult *slot = FindPeerResult(id);
         int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
         slot->totalScore += score[1] - score[0];
         int old = g_localCrashScore;
@@ -663,7 +663,7 @@ bool UpdateSendResults()
         PackResult((SResultMsg *)&slot->m_tag, (const SResultRec *)prog);
     }
     if (SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE) {
-        SNetSlot *slot = FindLocalSlot();
+        SNetPlayerResult *slot = FindLocalResult();
         if (slot) {
             int kind = GmMultiplierKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
             int m;
@@ -694,7 +694,7 @@ bool UpdateSendResults()
         }
     }
     if (SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE) {
-        SNetSlot *slot = FindLocalSlot();
+        SNetPlayerResult *slot = FindLocalResult();
         if (slot) {
             const int *track = (const int *)&g_session->setup.track;
             int a = track[0];
@@ -712,12 +712,12 @@ bool UpdateSendResults()
     return true;
 }
 
-// CNetSession::FindSlot (0x0FE590) as it is inlined in 0x2AB80, 0x2AC30 and 0x2B4C0. The copy must stay.
-static __forceinline SNetSlot *FindSlotInline(int id)
+// CNetSession::FindResult (0x0FE590) as it is inlined in 0x2AB80, 0x2AC30 and 0x2B4C0. The copy must stay.
+static __forceinline SNetPlayerResult *FindResultInline(int id)
 {
-    for (int j = 0; j < g_netSession.m_numSlots; j++) {
-        if (id == g_netSession.m_slots[j].id)
-            return &g_netSession.m_slots[j];
+    for (int j = 0; j < g_netSession.m_numResults; j++) {
+        if (id == g_netSession.m_results[j].id)
+            return &g_netSession.m_results[j];
     }
     return 0;
 }
@@ -732,7 +732,7 @@ bool UpdateSyncResults()
         CNetPlayer *p = g_netSession.m_players[i];
         if (p && !(const_cast<float &>(g_timeNow) - p->m_lastReceiveTime > krPlayerLostTime)) {
             int id = p->id;
-            if (!FindSlotInline(id))
+            if (!FindResultInline(id))
                 ok = false;
         }
     }
@@ -758,7 +758,7 @@ void CB3OnlineStageLogic::PrepareToSyncReplay()
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
             int id = p->id;
-            SNetSlot *slot = FindSlotInline(id);
+            SNetPlayerResult *slot = FindResultInline(id);
             if (slot->hasResult) {
                 if (slot->crashTotal > best) {
                     m_replayPlayers[0] = id;
@@ -859,7 +859,7 @@ void ReceiveSnapshot()
     unsigned size = g_snapshot.hdr.size;
     unsigned base = g_snapshot.base;
     unsigned end = base + size;
-    g_snapshot.end = end;
+    g_snapshot.cur = end;
     if (end > g_snapshot.highWater)
         g_snapshot.highWater = end;
 }
@@ -992,8 +992,8 @@ bool CB3OnlineStageLogic::QuitIfRequested()
             g_raceState.racerPool[0].Retire(FINISH_OUT);
             OnRaceFinished(&g_frontEndRequest);
         }
-        if (g_feFade.m_screen)
-            g_feFade.Reset();
+        if (g_frontEndShared.m_screen)
+            g_frontEndShared.Reset();
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
@@ -1045,7 +1045,7 @@ int __stdcall PlaceByScore(int score, int playerId)
         CNetPlayer *player = g_netSession.m_players[i];
         if (player) {
             int pid = player->id;
-            SNetSlot *slot = FindSlotInline(pid);
+            SNetPlayerResult *slot = FindResultInline(pid);
             if (!slot) {
                 entries[count].m_key = g_playerScore[i];
             } else {
@@ -1083,7 +1083,7 @@ int __stdcall PlaceByFinishTime(float finishTime, int playerId)
         CNetPlayer *player = g_netSession.m_players[i];
         if (player) {
             int id = player->id;
-            SNetSlot *slot = FindSlotInline(id);
+            SNetPlayerResult *slot = FindResultInline(id);
             if (slot) {
                 entries[count].m_key = slot->time;
                 entries[count].m_tie = player->id;

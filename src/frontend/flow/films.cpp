@@ -36,7 +36,7 @@
 
 struct SFilmMenu;
 bool PrepareVideosPage(SFilmMenu *screen);            // 0x7B970 (filmmenu.cpp)
-extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/moviescreen.cpp)
+extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/mainmenuupdate.cpp)
 
 #define MOVIESCREEN     (&g_screenMgr.m_movie)
 #define FILMMENU       (reinterpret_cast<SFilmMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
@@ -49,15 +49,15 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_loadingShown = g_feFade.m_loading;
+    w->m_loadingShown = g_frontEndShared.m_loading;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     return layer;
 }
 
@@ -91,12 +91,12 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int film, int ca
     MOVIESCREEN->m_phase = 0;
     MOVIESCREEN->m_streamReady = false;
     MOVIESCREEN->m_movieReady = false;
-    s->m_done = 1;
+    s->m_filmRunning = 1;
 }
 
 // FUNCTION: 0x00067eb0 ?OnMessage@CB3MyBurnoutExtrasState@@
 // Entering opens the menu on its first entry. Accept starts the chosen film, back leads to the driver details. A result that
-// arrives while a film is running reopens the menu. m_done means that a film is running, not that it is over.
+// arrives while a film is running reopens the menu. m_filmRunning means that a film is running, not that it is over.
 void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutExtrasState *s = this;
@@ -104,14 +104,14 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
-            if (s->m_done != 0)
+        case CFrontEndShared::RESULT_BACK:
+            if (s->m_filmRunning != 0)
                 goto Menu;
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
-        case CFeFade::RESULT_DONE_0:
-        case CFeFade::RESULT_DONE_2:
-            if (s->m_done != 0)
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
+            if (s->m_filmRunning != 0)
                 goto Menu;
             switch (g_screenMgr.m_myBurnoutExtras.m_result) {
             case CB3MyBurnoutExtrasPage::ENTRY_COMPACT:
@@ -131,15 +131,15 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
                 break;
             case CB3MyBurnoutExtrasPage::ENTRY_CREDITS:
                 movie->Play(2, CB3MoviePage::KIND_UNLOCKED_FILM, true);
-                s->m_done = 1;
+                s->m_filmRunning = 1;
                 break;
             case CB3MyBurnoutExtrasPage::ENTRY_RACE_EVENTS:
                 movie->Play(0, CB3MoviePage::KIND_UNLOCKED_FILM, true);
-                s->m_done = 1;
+                s->m_filmRunning = 1;
                 break;
             case CB3MyBurnoutExtrasPage::ENTRY_CRASH_EVENTS:
                 movie->Play(1, CB3MoviePage::KIND_UNLOCKED_FILM, true);
-                s->m_done = 1;
+                s->m_filmRunning = 1;
                 break;
             default:
                 g_menuFlow.SetState(kMenuStateMyBurnout, 0);
@@ -153,7 +153,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
         g_screenMgr.m_myBurnoutExtras.m_result = CB3MyBurnoutExtrasPage::ENTRY_COMPACT;
 Menu:
         PrepareVideosPage(FILMMENU);
-        s->m_done = 0;
+        s->m_filmRunning = 0;
         break;
     }
 }

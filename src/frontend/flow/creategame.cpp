@@ -39,7 +39,7 @@
 #include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
-#include "gamemodes/modec.h"                // g_feFade
+#include "gamemodes/onlinemodeglobals.h"    // g_frontEndShared
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "core/textbank.h"
@@ -71,9 +71,9 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (a) {
-        case CFeFade::RESULT_DONE_0:
-        case CFeFade::RESULT_DONE:
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE_2:
             switch (m_mode) {
             case MODE_WAITING:
                 // The lobby has made the game: into its own lobby.
@@ -100,7 +100,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 break;
             }
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             switch (m_mode) {
             case MODE_SETTINGS:
             case MODE_WAITING:
@@ -112,15 +112,15 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 break;
             }
             break;
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             if (m_mode == MODE_SETTINGS)
                 settings->OnKeyboardDone();
             break;
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             if (m_mode == MODE_SETTINGS)
                 settings->CloseKeyboard();
             break;
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
         }
         break;

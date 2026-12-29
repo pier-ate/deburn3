@@ -44,7 +44,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
     drawParam = shadow + 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFeTextSprite;
 }
 
@@ -86,8 +86,8 @@ struct SFeBoxTail
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
 {
     const SFeBoxTail *t = (const SFeBoxTail *)ctx;
-    const CVec4 &panelA = g_feFade.m_panelA;    // must be a reference
-    CVec4 hi = g_feFade.m_panelB * spr->colour;
+    const CVec4 &panelA = g_frontEndShared.m_panelA;    // must be a reference
+    CVec4 hi = g_frontEndShared.m_panelB * spr->colour;
     CVec4 lo = panelA * spr->colour;
     CVec4 mid1 = Lerp(hi, lo, 0.2f);
     CVec4 mid;
@@ -108,13 +108,13 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     // the area: black, or the colour of boxes with a shade per corner
     if (t->flags & FEBOX_FILL) {
         if ((t->flags & (FEBOX_FILL | FEBOX_BLACK)) == (FEBOX_FILL | FEBOX_BLACK)) {
-            CVec4 k = g_feFade.m_black * spr->colour;
+            CVec4 k = g_frontEndShared.m_black * spr->colour;
             g_feBoxColours[0] = k;
             g_feBoxColours[1] = k;
             g_feBoxColours[2] = k;
             g_feBoxColours[3] = k;
         } else {
-            CVec4 k = g_feFade.m_boxColour * spr->colour;
+            CVec4 k = g_frontEndShared.m_boxColour * spr->colour;
             g_feBoxColours[0] = k * g_feBoxShades[0];
             g_feBoxColours[1] = k * g_feBoxShades[1];
             g_feBoxColours[2] = k * g_feBoxShades[2];
@@ -136,7 +136,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     }
     if (t->flags & FEBOX_FLAT_EDGES) {
         // ONLY-MATCHING: four equal products, through references, hi first.
-        const CVec4 &flat = g_feFade.m_panelA;
+        const CVec4 &flat = g_frontEndShared.m_panelA;
         const CVec4 &col = spr->colour;
         hi = flat * col;
         lo = flat * col;

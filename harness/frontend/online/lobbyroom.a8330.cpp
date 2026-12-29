@@ -10,15 +10,15 @@
 
 float g_feScrollAnchor; 
 
-void *volatile g_onl8330Escape[] = { &g_feFade.m_black, &g_feScrollAnchor, &g_feFade.m_texDict.m_rootNode };
+void *volatile g_onl8330Escape[] = { &g_frontEndShared.m_black, &g_feScrollAnchor, &g_frontEndShared.m_spritePool.m_rootNode };
 static void (*volatile g_onl8330Clob)();
 static volatile int g_onl8330Sink[8];
 static CVec4 *volatile g_onl8330Aligned;
 static volatile float g_onl8330F;
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

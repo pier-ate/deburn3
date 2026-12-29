@@ -37,7 +37,7 @@ const float krSteepSlopeY     = -0.7f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/vehiclesim.h"
 #include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
@@ -121,7 +121,7 @@ template <class T> static inline T &CarAt(void *base, int offset) { return *(T *
 #include "core/vec4init.h"
 extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -20, 0, 0), .data
 // 0x00107950 (src/traffic/carbody.cpp): the contact of a box. BodyContactStep takes it for the bodies whose hull is a box
-// (m_hullKind 1: loose parts and props), while the debug flag g_app.debug.b12 (0x4A52B2) is set; ResetDebugDisplay 0x116080 sets
+// (m_hullKind 1: loose parts and props), while the debug flag g_app.debug.looseHitWorldAsBoxes (0x4A52B2) is set; ResetDebugDisplay 0x116080 sets
 // it at boot.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
@@ -162,7 +162,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         CVec4                      push;
         __declspec(align(16)) char pair[0x140];     // the used part of the 0x210-byte CCollisionPair
     } contact;
-    if (c->m_hullKind == 1 && g_app.debug.b12) {
+    if (c->m_hullKind == 1 && g_app.debug.looseHitWorldAsBoxes) {
         c->m_touching = BoxContactTriangles(&c->m_boxMax, c->m_matrix, &c->m_invMatrix, c->m_contacts,
                                             &c->m_contactPoint, &c->m_contactNormal, &c->m_contactSurface,
                                             &c->m_contactEnds[0], &c->m_contactEnds[1], &contact.push);
@@ -613,7 +613,7 @@ extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 // large motor of the controller. No jolt while rumble is off or in the menus.
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -621,7 +621,7 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 // Must stay: the time stored before the amount, and the fade global read in here.
 static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -642,7 +642,7 @@ void CVehicle::StartCrashing(int crasher, int crashInfo)
         return;
     m_racerIndex = (char)crasher;
     if (g_game.IsCrashMode()) {
-        BreakerAddCar(&g_breakerState, (char *)this);
+        CrashScoreAddCar(&g_crashScore, (char *)this);
         char name[13];
         CgsIDToTrimmedString(m_racer->progress.CarId(), name);
         if (!strncmp(name, "HEVY", 4))
@@ -1478,7 +1478,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
             return;
         hd->Normalise();
         if (D->model->canDeform) {
-            D->NearestParts(&D->hitPos, &D->nearestPartA, &D->nearestPartB, &D->nearestDist);
+            D->NearestParts(&D->hitPos, &D->nearestPartA, &D->nearestPartB, &D->nearestShare);
             D->ClearOpposedHit(D->nearestPartA);
             D->ClearOpposedHit(D->nearestPartB);
         }

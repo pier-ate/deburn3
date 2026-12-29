@@ -52,14 +52,14 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(filter);
     CB3OnlineOptimatchOptionsPage *view = this;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     view->m_filter = filter;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
@@ -117,13 +117,13 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 void CB3OnlineOptimatchOptionsPage::Update()
 {
     CB3OnlineOptimatchOptionsPage *view = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (!g_sfx.m_inGame)
@@ -134,10 +134,10 @@ void CB3OnlineOptimatchOptionsPage::Update()
         return;
     }
     if (g_game.input.MenuPressedY(0)) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
@@ -146,11 +146,11 @@ void CB3OnlineOptimatchOptionsPage::Update()
         filter->language = kRowValues2[view->m_languageRow];
         ((SLobbyFilter *)view->m_filter)->rankLimit = (short)view->m_rankLimit;
         ((SLobbyFilter *)view->m_filter)->gameMode = (short)view->m_gameMode;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }

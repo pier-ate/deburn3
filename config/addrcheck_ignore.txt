@@ -10,10 +10,10 @@ NAME 0x3b1108[0] 0x3b1120[0] 0x3b1138[0] 0x3b1160[0] 0x3b1188[0] 0x3b11a0[0] 0x3
 NAME game:0x11b10               # GetQuatOf = CMatrix::GetQuat
 NAME 0x12fec9                   # RunHitStep = SCarPartFx::WorkInHit
 NAME 0x18d2b6                   # CallFixupLoadedModel = 0x310F0
-NAME game:0xfd710 game:0xfd720  # NetSessionLobbyCallbackA / B = PlayerListChangedCallback / NotifyLobbyEvent
+NAME game:0xfd710 game:0xfd720  # NetSessionLobbyCallbackA / B = PlayerListChangedCallback / LeftGameCallback
 NAME 0x3abf64[2] 0x3ac01c[2] 0x3ac074[2] 0x3ac064[1] 0x3ac0c0[1] 0x3ab5a0[1] 0x3ab588[1] 0x3ab4a8[1]    # folded / renamed slots
 ARRAY-END 0xd02b2 0xd0328 0x4dbe2       # s_textWindow, s_signStyle: statics the map does not list
-UNLISTED 0x3a3e7c-0x3a3e80      # corona.cpp: string table of PrepareEffectsManager
+UNLISTED 0x3a3e7c-0x3a3e80      # effectsmanager.cpp: string table of PrepareEffectsManager
 UNLISTED 0x35d6a8-0x360a00      # the D3D library's own globals (device, dirty flags, constant shadow)
 NAME game:0xed140               # CB3TableComponent::Release = DoRelease (slot 1)
 WRONG-SLOT 0x3aae48[2] 0x3aae48[4]      # table built from the harness driver's short CB3MemoryManagerXBox (environment.drv.cpp stand-in)

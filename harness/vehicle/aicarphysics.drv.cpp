@@ -36,7 +36,7 @@ PIN_METHOD(CAICarSlots, Update, PFN_104A90);
 typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, InitRacerSlotBase, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
-extern float g_slotValue[];             // 0x00478934
+extern float g_revPause[];             // 0x00478934
 extern CSlotRecord g_startRevs[];               // 0x00478950
 extern int g_revsUntilNewPattern[];             // 0x004789F8
 extern CRandom g_slotRand;                 // 0x00478A10

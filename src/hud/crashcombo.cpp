@@ -22,7 +22,7 @@ const float krPopupTime = 0.6f;
 
 #include "core/consts/screen.h"
 #include "hud/crashcombo.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "core/conv.h"
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"
@@ -70,7 +70,7 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
                 const CVec2 *uvs);   // 0x001C7710
 
 // Must stay a wrapper: a direct call from HudDrawCrashComboLine changes how WStrFormat takes its arguments.
-static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CScoreMessage *msg)
+static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CCrashMessage *msg)
 {
     FormatScoreLine(buf, size, index, msg);
 }
@@ -129,7 +129,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     int idx = ctx->owner->m_count - 1;
     UTF16 buf[0x40];
     while (msg) {
-        FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
+        FormatScoreLineW(idx, buf, 0x40, (const CCrashMessage *)msg);
         // ONLY-MATCHING: the volatile read and BLOCK_BORDER, for the place where the call above cleans up its stack
         const CFont *font = *(const CFont *MATCH_VOLATILE *)&g_graphicsManager.m_font;
         BLOCK_BORDER(measure)
@@ -233,7 +233,7 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
 
 // FUNCTION: 0x0004ed40
 // The text of one message with a space behind it, and with "+ " in front unless it is the first (index 0).
-void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
+void FormatScoreLine(UTF16 *buf, int size, int index, const CCrashMessage *msg)
 {
     CONV_STACK(size);
     if (index)

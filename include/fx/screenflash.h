@@ -1,5 +1,5 @@
 // A short flash of colour over the whole screen, for example when the crash is over and the aftermath screen opens. There is one,
-// at the head of the effects manager (CB3EffectsManager::m_flash, physics/corona.h).
+// at the head of the effects manager (CB3EffectsManager::m_flash, fx/effectsmanager.h).
 #ifndef FX_SCREENFLASH_H
 #define FX_SCREENFLASH_H
 

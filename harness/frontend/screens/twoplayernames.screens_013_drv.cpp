@@ -16,7 +16,7 @@
 #include "common/align.h"
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
-void *volatile g_n13Escape[] = { &g_feFade.m_strings.m_next, g_playerNames };
+void *volatile g_n13Escape[] = { &g_frontEndShared.m_strings.m_next, g_playerNames };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 static volatile float g_n13F[4];
 bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)

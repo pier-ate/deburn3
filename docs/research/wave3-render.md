@@ -84,16 +84,16 @@ the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
 0x0049FAD0,g_2dCorners,data,"CVec2[508] 2D scratch",likely,disasm,"167 refs"
 0x004A0AB0,g_2dUVs,data,"CVec2[508] 2D scratch",likely,disasm,
 0x001C67D0,CSpriteView::Render,func,"this=ecx first=eax count=stack ret 4",likely,disasm,
-0x00044BF0,CScrapeMgr::CScrapeMgr,func,"this=eax",matched,src/render/sparks.cpp,
-0x00044CF0,CScrapeMgr::Init,func,"this=edx ret al",matched,src/render/sparks.cpp,
-0x00044D70,CScrapeMgr::Update,func,"this=ebx",matched,src/render/sparks.cpp,
-0x00044E10,CScrapeMgr::Alloc,func,"this=esi type=ebx",matched,src/render/sparks.cpp,
-0x00044E70,CScrapeMgr::Render,func,"this=ebx",matched,src/render/sparks.cpp,
-0x00044EF0,CScrapeEmitter::AddPoint,func,"this=edi mgr=edx 4 stack ret 0x10",matched,src/render/sparks.cpp,
-0x00044FE0,CScrape::Reset,func,"this=eax type=ecx",guess,src/render/sparks.cpp,NONMATCHING
-0x00045050,CScrape::Update,func,"this=eax",matched,src/render/sparks.cpp,
-0x000450E0,CScrape::AddPoint,func,"this=esi pos=eax mat=ecx normal=stack ret 4",guess,src/render/sparks.cpp,NONMATCHING
-0x00045310,EndScrapes,func,,matched,src/render/sparks.cpp,
+0x00044BF0,CScrapeMgr::CScrapeMgr,func,"this=eax",matched,src/render/scrapes.cpp,
+0x00044CF0,CScrapeMgr::Init,func,"this=edx ret al",matched,src/render/scrapes.cpp,
+0x00044D70,CScrapeMgr::Update,func,"this=ebx",matched,src/render/scrapes.cpp,
+0x00044E10,CScrapeMgr::Alloc,func,"this=esi type=ebx",matched,src/render/scrapes.cpp,
+0x00044E70,CScrapeMgr::Render,func,"this=ebx",matched,src/render/scrapes.cpp,
+0x00044EF0,CScrapeEmitter::AddPoint,func,"this=edi mgr=edx 4 stack ret 0x10",matched,src/render/scrapes.cpp,
+0x00044FE0,CScrape::Reset,func,"this=eax type=ecx",guess,src/render/scrapes.cpp,NONMATCHING
+0x00045050,CScrape::Update,func,"this=eax",matched,src/render/scrapes.cpp,
+0x000450E0,CScrape::AddPoint,func,"this=esi pos=eax mat=ecx normal=stack ret 4",guess,src/render/scrapes.cpp,NONMATCHING
+0x00045310,EndScrapes,func,,matched,src/render/scrapes.cpp,
 0x000453F0,DrawScrapes,func,"count=edx list,type=stack",likely,disasm,
 0x0054F1A0,g_scrapeTypes,data,"CScrapeType[1] (0x40)",likely,disasm,
 0x00460768,g_scrapeRandom,data,CRandom,likely,disasm,

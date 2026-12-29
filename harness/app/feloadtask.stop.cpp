@@ -5,12 +5,12 @@
 #include "common/pin.h"
 #include "app/racetask.h"
 #include "app/feloadtask.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "world/environment.h"
 #include "world/statictrack.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/loadscreen.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_stFp)();
 static volatile int g_st1, g_st2, g_st3, g_st4, g_st5;
@@ -38,7 +38,7 @@ PIN_FUNC(PrepareStaticTrack);
 bool CStageBase::Prepare() { g_stFp(); g_st5 = (int)mode; g_stFp(); return g_st5 != 0; }
 // 0xFD710 / 0xFD720: cdecl lobby callbacks (only their addresses are taken by Prepare).
 bool PlayerListChangedCallback(void *unused, CNetSession *session) { g_st3 = (int)unused + (int)session; g_stFp(); return true; }
-bool NotifyLobbyEvent(int value, CNetSession *session) { g_st4 = value + (int)session; g_stFp(); return g_st4 != 0; }
+bool LeftGameCallback(int value, CNetSession *session) { g_st4 = value + (int)session; g_stFp(); return g_st4 != 0; }
 
 // 0x19B110 ReleaseStaticTrack: bloom pushed, ret 4.
 void __stdcall ReleaseStaticTrack(CB3StaticTrack *bloom) { CONV_STACK(bloom); g_st1 = (int)bloom; g_stFp(); }

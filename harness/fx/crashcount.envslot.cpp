@@ -4,7 +4,7 @@
 #include "../../src/core/vec4.cpp"
 #pragma inline_depth()
 #include "fx/fxtypes.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"

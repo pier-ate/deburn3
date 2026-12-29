@@ -17,7 +17,7 @@
 #include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
 #include "cg1/statemachine.h"
@@ -41,11 +41,11 @@
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/feloadtask.h"
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // Placement new without the null check (the original constructs straight into the caller's result slot).
 inline void *operator new(size_t, void *p, int) throw() { return p; }
@@ -64,18 +64,18 @@ struct CProgressCopy { int d[0x32]; };  // a CB3FinishedScore: the running score
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
 #include "ai/airoad.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/viewcamera.h"
 #include "render/graphicsmgr.h"
 #include "core/matrix.h"
 
 #include "assets/idlist.h"
 #include "world/eventmarkers.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/cardamage.h"          // SCarDefinition, SCarDamage: how the car looks
 #include "fx/fxtypes.h"                 // SFxObj: the recorder of a crash
 #include "cg1/packedtexture.h"
-#include "render/radialblur.h"          // SModelDrawState
+#include "render/carmeshdraw.h"         // SModelDrawState
 
 extern void ResetCrashCombo(SFxObj *fx);  // 0x17A8B0 (crashrecorder.cpp)
 
@@ -181,7 +181,7 @@ bool CB3PlayerCar::PrepareSound()
     CRacer *r = RacerOf(this);
     if (r->progress.voice == 0) {
         CVehicleSound *found;
-        if (g_session != &g_tracker && g_session != &g_frontEnd) {
+        if (g_session != &g_carViewer && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 2; i++) {
                 if (!set->m_player[i].m_inUse) {
@@ -229,9 +229,9 @@ void CB3PlayerCar::StartCrashing(int a)
 // player's camera and HUD.
 void CB3PlayerCar::StopCrashing()
 {
-    CLocalSlot *MATCH_VOLATILE slot;   // MATCH_VOLATILE: not used afterwards, but must stay
-    if (m_playerIndex < g_localCountA)
-        slot = &g_localSlotA + m_playerIndex;
+    CPlayerCarView *MATCH_VOLATILE slot;   // MATCH_VOLATILE: not used afterwards, but must stay
+    if (m_playerIndex < g_numPlayers)
+        slot = &g_firstPlayerCar + m_playerIndex;
     else
         slot = 0;
     // The byte at 0x73A19A is g_raceState.roadDirection, not pointToPoint.
@@ -334,7 +334,7 @@ int RacerSection(CRacer *r)
             return WorldSectionAt(&g_worldStreams[r->progress.playerIndex], (const CVec4 *)(g_playerFlows[r->progress.playerIndex].m_context + 0x30));
         return r->progress.retiredSection;
     }
-    CLocalSlot *slot = (r->progress.playerIndex < g_localCountA) ? &g_localSlotA + r->progress.playerIndex : 0;
+    CPlayerCarView *slot = (r->progress.playerIndex < g_numPlayers) ? &g_firstPlayerCar + r->progress.playerIndex : 0;
     return slot->m_streamSection;
 }
 
@@ -431,16 +431,16 @@ bool CopyWorldStreamIndex(SCrashPropTable *self)
     if (self->lock == 0) {
         unsigned held;
         if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-            held = g_memoryManager.m_splitSharedCarData.TryAcquire(g_memoryManager.mode);
+            held = g_memoryManager.m_splitPropTable.TryAcquire(g_memoryManager.mode);
         else
-            held = g_memoryManager.m_raceSharedCarData.TryAcquire(g_memoryManager.mode);
+            held = g_memoryManager.m_racePropTable.TryAcquire(g_memoryManager.mode);
         self->lock = held;
         if (self->lock == 0) {
             a.Release();
             return false;
         }
     }
-    unsigned lockSize = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_splitSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
+    unsigned lockSize = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_splitPropTable.size : g_memoryManager.m_racePropTable.size;
     a.Init(self->lock, lockSize);
     SStreamIndex *idx = g_streamIndex;
     unsigned short count = idx->m_numPropMatrices;
@@ -598,7 +598,7 @@ bool CB3RaceCar::Prepare()
     // fall through
     case MODELSTEP_READ: {
         int owner = g_memoryManager.mode;
-        CLock *lock;
+        CMemoryBlock *lock;
         if (owner == MEMMODE_FRONT_END)
             lock = &g_memoryManager.m_menuCarModels[r->progress.slot];
         else if (owner == MEMMODE_SPLIT_SCREEN)

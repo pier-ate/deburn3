@@ -12,7 +12,7 @@ extern const int g_signatureTextIds[20] = { 0x697, 0x699, 0x69B };        // cam
 
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }   // esc491: the real (CFeSprite *) name
 
-// ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+// ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudcomponent.cpp.
 void CB3HUDComponent::SetVisible(bool show)
 {
     // esc431: crashcombo.standins.cpp's copy (conv SAME there: this=EDI; this for-loop copy came out ESI).

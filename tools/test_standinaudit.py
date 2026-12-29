@@ -112,7 +112,7 @@ class Attribution(unittest.TestCase):
         self.assertEqual(d.get('CFeSpriteDef::SetupStyledTextB'), {0x1C4EE0})
 
     def test_hex_suffix_name_beats_prose_caller(self):
-        # esc358: modec.v02.standins.h, the prose line above cites the callers
+        # esc358: onlinemodeglobals.v02.standins.h, the prose line above cites the callers
         v = attribute(MODEC)
         self.assertEqual(v['CModeCOnline::Func_2A140'], 0x2A140)   # not 0x27DE0
         self.assertEqual(v['CModeCOnline::Func_2A160'], 0x2A160)

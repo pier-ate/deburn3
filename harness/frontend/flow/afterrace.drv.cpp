@@ -5,7 +5,7 @@ extern const float g_k3A1A00 = 120.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/femode.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -30,7 +30,7 @@ void *volatile g_flowEscape[] = { &g_game, &g_onlineStage, &g_onlineMenus, &g_ti
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
-void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
+void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask)
 {
     CONV_STACK(mask);
     g_onlSink[0] = (int)screen;
@@ -104,7 +104,7 @@ bool CB3EventFinishedPage::Activate()
     return true;
 }
 // 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
+bool CPostEventView::OpenStats(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[1] = 1;
@@ -201,20 +201,20 @@ void CB3Game::LeaveFor(CStageBase *t)
     }
 }
 // 0x87C30 / 0x87CB0: this=EAX, return al.
-bool CMaskScreenView::PromptConfirm()
+bool CPostEventView::PromptConfirm()
 {
     g_onlSink[28] = (int)this;
     g_onlClob();
     return g_onlSink[29] != 0;
 }
-bool CMaskScreenView::PromptSelect()
+bool CPostEventView::PromptSelect()
 {
     g_onlSink[30] = (int)this;
     g_onlClob();
     return g_onlSink[31] != 0;
 }
 // 0x87AD0: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
+bool CPostEventView::OpenResults(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[0] = 1;
@@ -226,7 +226,7 @@ bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
     return g_onlSink[14] != 0;
 }
 // 0x87D30: this=EAX, changes EBP.
-bool CMaskScreenView::PromptCountdownStart()
+bool CPostEventView::PromptCountdownStart()
 {
     g_onlSink[26] = (int)this;
     W4A_NEEDS_ALIGNED();
@@ -254,14 +254,14 @@ void OtherCaller1(CB3OnlineEndOfRaceState *s, int n)
     W4A_NEEDS_ALIGNED();
     if (n)
         s->AdvanceMode();
-    ScreenSetMask(&g_screenMgr.m_postEvent, FlowLobbyMask());
+    SetPageButtons(&g_screenMgr.m_postEvent, FlowLobbyMask());
 }
 void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     CB3StageLogic *mode = g_game.current->mode;
-    ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskA(mode));
-    ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskB(mode));
+    SetPageButtons(&g_screenMgr.m_postEvent, s->StatusMaskA(mode));
+    SetPageButtons(&g_screenMgr.m_postEvent, s->StatusMaskB(mode));
     if (n)
         s->AdvanceMode();
 }

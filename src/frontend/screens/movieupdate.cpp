@@ -31,7 +31,7 @@ static __forceinline void MovieFaderFrame()
 // Per-frame update: load the movie, show it, play, leave at its end (RESULT_DONE_2) or when skipped (RESULT_DONE_0).
 void CB3MoviePage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
@@ -51,27 +51,27 @@ void CB3MoviePage::Update()
     case PHASE_SHOW: {
         fader.m_active = false;
         fader.Close();
-        int texture = g_feFade.m_texDict.m_rootNode;
+        int texture = g_frontEndShared.m_spritePool.m_rootNode;
         int layer = g_widgetMgr.m_background.m_layer;
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_feFade.m_loading;
+        fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_fadeTime = -1.0f;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 10;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-        g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
         fader.m_movieStarted = true;
         fader.m_movieLoaded = true;
         fader.m_fade = 0.0f;
-        fader.m_picture = g_feFade.m_texDict.Alloc(texture, layer);
+        fader.m_picture = g_frontEndShared.m_spritePool.Alloc(texture, layer);
         MovieFaderFrame();
         CVec2 size(g_feBackgroundWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        SetupMovieSprite(fader.m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+        SetupMovieSprite(fader.m_picture, &anchor, &g_frontEndShared.m_white, &pivot, &size, &g_frontEnd.m_movie);
         fader.FadeTo(-1.0f);
         fader.LayPattern();
         fader.m_fadeTime = m_fadeTime;
@@ -105,32 +105,32 @@ void CB3MoviePage::Update()
         g_musicPlayer.SetMode(MUSICMODE_MENU);
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_feFade.m_loading;
+        fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 4;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-        g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
         fader.Start(0);
         fader.LayPattern();
         // Each arm must do all of its own stores, in this order.
         if (m_phase == PHASE_ENDED) {
-            g_feFade.m_startFlag = false;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_timer = 0.0f;
-            g_feFade.m_progress = 0.0f;
-            g_feFade.m_result = CFeFade::RESULT_DONE_2;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_timer = 0.0f;
+            g_frontEndShared.m_progress = 0.0f;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_2;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
         } else {
-            g_feFade.m_startFlag = false;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_timer = 0.0f;
-            g_feFade.m_progress = 0.0f;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_timer = 0.0f;
+            g_frontEndShared.m_progress = 0.0f;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
         }
         break;
     }

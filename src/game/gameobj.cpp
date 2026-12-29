@@ -34,9 +34,9 @@
 #include "cg1/statemachine.h"
 #include "cg1/wstring.h"
 #include <new>
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "input/options.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "rw/rwcore.h"
 #include "app/appstate.h"
 #include "audio/musicstream.h"
@@ -72,8 +72,8 @@
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/eventdata.h"
-#include "game/statustable.h"
-#include "gamemodes/memorytable.h"          // CB3MemoryManagerXBox::Construct / Update, called directly
+#include "game/memorymanager.h"
+#include "gamemodes/memorymanagerxbox.h"    // CB3MemoryManagerXBox::Construct / Update, called directly
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -81,12 +81,12 @@
 #include "cg1/frametimer.h"
 #include "frontend/loadscreen.h"
 #include "frontend/screenmgr.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "frontend/screenload.h"
 #include "app/feloadtask.h"
 #include "assets/progressiondata.h"
 #include "render/water.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "cg1/viewcamera.h"
 #include "ai/aituning.h"
 
@@ -544,7 +544,7 @@ void CB3Game::Init()
     g_app.Init();
     g_netSession.Construct();
     g_world.Construct();
-    g_feFade.Init();
+    g_frontEndShared.Init();
     InitSpriteView(1, 0xF0, &g_eaTraxDisplay, 1, 0, g_eaTraxMem);
     g_eaTraxDisplay.m_title = 0;
     g_eaTraxDisplay.m_artist = 0;
@@ -625,7 +625,7 @@ extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // g_world, not a second extern name.
 #define g_raceClock (*(CRaceClock *)&g_world)
 
-bool  WaitDiscReady(CB3Game *race);                // 0x00021790
+bool  InitPadsFilesAndSound(CB3Game *race);                // 0x00021790
 void  ReleaseWorld(CB3World *mgr);           // 0x001AA990
 bool  __stdcall PrepareWorld(CB3World *mgr); // 0x001AA100 (CB3World::Prepare)
 void  RwObjectRelease(int obj);                     // 0x001D9280
@@ -674,7 +674,7 @@ static __forceinline void StartClockInline(CRaceClock *c)
 static __forceinline void StopRumbleInline(CInput *in)
 {
     if (in->rumbleOff) {
-        in->SetRumbleEnabled(false);
+        in->SetRumblePaused(false);
         in->rumbleOff = false;
     }
     for (char p = 0; p < kNumPlayers; p++)
@@ -702,7 +702,7 @@ bool CB3Game::LoadStep()
     switch (BY_ADDRESS(int, loadStep)) {
     case GAMELOAD_DISC:
     case LOADSTEP_RELEASED:
-        if (!WaitDiscReady(this))
+        if (!InitPadsFilesAndSound(this))
             return false;
         reinterpret_cast<CSaveDevice *>(saveDevice)->Reset();
         BY_ADDRESS(bool, pollWhileLoading) = true;
@@ -821,17 +821,17 @@ bool CB3Game::LoadStep()
     g_app.showLatched = false;
     g_reqPauseOn = false;
     g_reqPause = false;
-    g_reqPauseHold = false;
-    g_reqPauseState = false;
+    g_reqStepFrame = false;
+    g_heldFrameRuns = false;
     g_reqPauseOff = false;
     g_reqShow = false;
     g_app.running = true;
-    g_app.showA = true;
-    g_feFade.Restart();
+    g_app.camerasRun = true;
+    g_frontEndShared.Restart();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTraxDisplay);
     view->Reset();
     // The "EA Trax" panel lives in a view of its own, so that it is also drawn in a race, where the front end's is skipped.
-    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(((CFeTexDict *)&g_eaTraxDisplay)->Alloc((int)g_eaTraxDisplay.root, 0));
+    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(((CFeSpritePool *)&g_eaTraxDisplay)->Alloc((int)g_eaTraxDisplay.root, 0));
     g_eaTraxDisplay.m_sprite = sprite;
     InitEATraxSprite(sprite);
     g_eaTraxDisplay.m_lastTime = g_audioTime;
@@ -841,10 +841,10 @@ bool CB3Game::LoadStep()
     g_eaTraxDisplay.m_album = 0;
     // The two players are "P1" and "P2" until a profile gives them a name.
     slot0Entry = &g_game.input.pads[(int)g_game.input.padOfPlayer[(int)(char)slot0Player]];
-    slot0Time = g_audioTime;
+    slot0LastInputTime = g_audioTime;
     CopyName(slot0Name, (const short *)g_textBank->strings[TEXT_P1]);
     slot1Entry = &g_game.input.pads[(int)g_game.input.padOfPlayer[(int)(char)slot1Player]];
-    slot1Time = g_audioTime;
+    slot1LastInputTime = g_audioTime;
     CopyName(slot1Name, (const short *)g_textBank->strings[TEXT_P2]);
     pauseRequest = -1;
     resumeRequest = -1;
@@ -903,11 +903,11 @@ void CB3Game::Update()
         g_netClock++;
         clock.Update();
         g_raceClock.Update();
-        g_feFade.m_loading = true;
+        g_frontEndShared.m_loading = true;
         current = nextTask;
         nextTask = 0;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
-        g_feFade.Update();
+        g_frontEndShared.Update();
         state = GAMESTATE_START_STAGE;
         break;
     case GAMESTATE_LEAVE_STAGE:
@@ -915,7 +915,7 @@ void CB3Game::Update()
         g_netClock++;
         clock.Update();
         g_raceClock.Update();
-        g_feFade.m_loading = true;
+        g_frontEndShared.m_loading = true;
         pausedBy = -1;
         pauseRequest = -1;
         resumeRequest = -1;
@@ -931,7 +931,7 @@ void CB3Game::Update()
         halfRateOn = false;
         halfRateRequest = false;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
-        g_feFade.Update();
+        g_frontEndShared.Update();
         state = GAMESTATE_START_STAGE;
         break;
     case GAMESTATE_NEXT_REPLAY:
@@ -956,7 +956,7 @@ void CB3Game::Update()
         g_netClock++;
         clock.Update();
         g_raceClock.Update();
-        g_feFade.m_loading = true;
+        g_frontEndShared.m_loading = true;
         pausedBy = -1;
         pauseRequest = -1;
         resumeRequest = -1;
@@ -986,9 +986,9 @@ void CB3Game::Update()
             g_netClock++;
             clock.Update();
             g_raceClock.Update();
-            g_feFade.m_loading = true;
+            g_frontEndShared.m_loading = true;
             reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
-            g_feFade.Update();
+            g_frontEndShared.Update();
             if (!g_netConnecting) {
                 input.StopRumble();
                 input.Poll();
@@ -1042,9 +1042,9 @@ void CB3Game::Update()
                         input.Poll();
                     // remember when each player last pressed something
                     if (slot0Entry->AnyButton())
-                        slot0Time = g_audioTime;
+                        slot0LastInputTime = g_audioTime;
                     if (slot1Entry->AnyButton())
-                        slot1Time = g_audioTime;
+                        slot1LastInputTime = g_audioTime;
                     UpdateDebugMaxima();
                     if (!g_app.m_trafficEnabled)
                         g_trafficActive = 0;
@@ -1055,7 +1055,7 @@ void CB3Game::Update()
                         UpdateCurrent();
                     if (g_app.running && g_menuFlow.m_current)
                         g_menuFlow.m_current->OnMessage(STATEMSG_UPDATE, g_menuFlow.m_context, 0, 0);
-                    g_feFade.Update();
+                    g_frontEndShared.Update();
                     if (state != GAMESTATE_RUN)
                         break;
                 }
@@ -1071,8 +1071,8 @@ void CB3Game::Update()
     }
     // Over the finished picture: the menus or the pad prompt, and the "EA Trax" panel.
     g_graphicsManager.StartView(0);
-    if (g_feFade.m_screen || g_padPromptActive)
-        reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, g_feFade.m_numPools);
+    if (g_frontEndShared.m_screen || g_padPromptActive)
+        reinterpret_cast<CSpriteView *>(&g_frontEndShared.m_spritePool)->Render(0, g_frontEndShared.m_numPools);
     g_eaTraxDisplay.Render();
     RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
@@ -1181,7 +1181,7 @@ void CB3Game::UpdatePreSimulation()
             if (!(g_musicStreamFlags & 0x10))
                 IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
             CInput *pads = &input;
-            pads->SetRumbleEnabled(true);       // true stops the motors, in spite of the name
+            pads->SetRumblePaused(true);       // true stops the motors, in spite of the name
             pads->rumbleOff = true;
             pauseRequest = -1;
             resumeRequest = -1;
@@ -1192,7 +1192,7 @@ void CB3Game::UpdatePreSimulation()
                     pausedBy = -1;
                     g_soundMgr.UnpauseAll();
                     CInput *pads = &input;
-                    pads->SetRumbleEnabled(false);
+                    pads->SetRumblePaused(false);
                     pads->rumbleOff = false;
                     if (!g_raceClock.m_running) {
                         g_raceClock.Update();
@@ -1233,7 +1233,7 @@ void CB3Game::FrameService()
     g_soundMgr.Service();
     float dt = (float)frameSteps * g_frameTime;
     frameDt = dt;
-    if (pausedBy == -1 && g_app.showA) {
+    if (pausedBy == -1 && g_app.camerasRun) {
         reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->Tick(dt);
         reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->Tick(frameDt);
     }
@@ -1264,10 +1264,10 @@ bool CB3Game::BeginTask()
     if (StartTask())
         ok = true;
     else
-        g_feFade.m_loading = true;
+        g_frontEndShared.m_loading = true;
     if (g_menuFlow.m_current)
         g_menuFlow.m_current->OnMessage(STATEMSG_UPDATE, g_menuFlow.m_context, 0, 0);
-    g_feFade.Update();
+    g_frontEndShared.Update();
     return ok;
 }
 
@@ -1308,16 +1308,16 @@ bool CB3Game::IsCrashMode()
 // FUNCTION: 0x00017370
 bool CB3Game::IsInSeries()
 {
-    if (current && current->owner == reinterpret_cast<CTask *>(&series))
+    if (current && current->owner == reinterpret_cast<CChallenge *>(&series))
         return true;
     return false;
 }
 
-// Whether the stage is the split screen's (g_special): so for any event of two players at one console.
+// Whether the stage is the split screen's (g_splitScreenStage): so for any event of two players at one console.
 // FUNCTION: 0x00017390
 bool CB3Game::IsSplitScreen()
 {
-    if (current && current == &g_special)
+    if (current && current == &g_splitScreenStage)
         return true;
     return false;
 }
@@ -1411,7 +1411,7 @@ bool CStageBase::Prepare()
         }
         CgsID event = data->event;
         if (event != 0) {
-            *(CgsID *)g_gameData.m_crashEvent = event;
+            *(CgsID *)g_gameData.m_eventId = event;
             g_gameData.m_eventSet = true;
         }
         SetWorldTrackID(&g_world, data->track);

@@ -72,9 +72,9 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     __asm xorps xmm3, xmm3
 }
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (batch2d.cpp). i9s: with the sink stand-in (SS_ALLOC) the caller's
+// 0x1C6850 CFeSpritePool::Alloc: the real body (batch2d.cpp). i9s: with the sink stand-in (SS_ALLOC) the caller's
 // store of the texture id into its stack slot came after `push ecx` (8 left; the whole-program link had 0).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

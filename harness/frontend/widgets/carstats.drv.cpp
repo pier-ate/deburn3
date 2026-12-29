@@ -33,7 +33,7 @@ CValueEntry *CValueRegistry::Find(void *var)
     return 0;
 }
 
-void *volatile g_escape4E8[] = { g_feShowCars, &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+void *volatile g_escape4E8[] = { g_feShowCars, &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 void *volatile g_escapeSfx = &g_sfx;
 #include "render/graphicsmgr.h"
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (b7x: holds g_viewCamera and g_invViewWidth)
@@ -47,18 +47,18 @@ void CViewCamera::Update()
     }
     m_viewWindow.x = m_invWindow.x;
 }
-void *volatile g_escapeCam = &g_feFade.m_white;
-// 0x142160 CSfxPlayer::StopVoice (this=EDI): the real body (src/audio/pointsounds.cpp).
-void CSfxPlayer::StopVoice()
+void *volatile g_escapeCam = &g_frontEndShared.m_white;
+// 0x142160 CSfxPlayer::StopStaticNoise (this=EDI): the real body (src/audio/pointsounds.cpp).
+void CSfxPlayer::StopStaticNoise()
 {
-    CSfxVoice *voice = m_voice;
+    CSfxVoice *voice = m_noiseVoice;
     if (voice) {
         RwSoundPlay(voice->sound, 0);
         RwSoundSetWave(voice->sound, 0);
         voice->active = false;
         voice->startDelay = 0.0f;
         voice->flags &= 1;
-        m_voice = 0;
+        m_noiseVoice = 0;
     }
 }
 extern "C" void RwSoundPlay(RwSound *sound, int flags) { g_feSink[0] = flags; g_feClob(); }
@@ -68,9 +68,9 @@ PIN_FUNC(RwSoundSetWave);
 
 extern "C" int __cdecl _purecall() { return 0; }
 // Callees of UpdateLoadState (0xC0230, now real source): SetCar 0x18E670 (this=ESI, id on the stack, ret 8),
-// PlayStart 0x142020 (this on the stack, ret 4), CB3CarouselComponent::SlotColour 0xBEB10 (this=ECX, slot=EAX).
+// PlayStaticNoise 0x142020 (this on the stack, ret 4), CB3CarouselComponent::SlotColour 0xBEB10 (this=ECX, slot=EAX).
 #include "vehicle/vehiclemodel.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "frontend/carpictures.h"
 void *volatile g_escapeLobby = &g_carousel;
 int FindCarIndex(CgsID id);
@@ -85,7 +85,7 @@ void CB3PlayerCar::SetCar(CgsID id)       // the real body (src/vehicle/vehiclem
     else
         m_carCategory = g_vehicleCategory[index];
 }
-void CSfxVoiceOwner::PlayStart() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
+void CSfxPlayer::PlayStaticNoise() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
 // Game: a leaf (MMX select + idiv), this=ECX, slot=EAX, caller-pop; `this` as a shift count keeps ECX.
 int CB3CarouselComponent::SlotColour(int slot)
 {
@@ -159,7 +159,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
 // ---- 0xBFCB0 (Prepare) callees ----
 static volatile int g_bfSink[8];
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-void *volatile g_escapeBF[] = { &g_feTextures, &g_frontEnd, &g_feFade.m_texDict.m_rootNode };
+void *volatile g_escapeBF[] = { &g_feTextures, &g_frontEnd, &g_frontEndShared.m_spritePool.m_rootNode };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
 CTexture *CTexDict::Find(const char *name)
 {

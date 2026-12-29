@@ -403,5 +403,5 @@ void CPlayerCar::StartPhysics()
 // The network car's virtual functions, written out (vehicle/cartables.h).
 extern const SRaceCarTable g_vtNetworkCar = {                                       // 0x003B1138
     CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CNetworkCarSlots::SetInput),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CNetworkCarSlots::SetInput),
     CAR_SLOT(CNetworkCarSlots::SetUpCollisionBools), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CNetworkCarSlots::Controls) };

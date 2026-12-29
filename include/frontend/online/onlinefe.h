@@ -6,7 +6,7 @@
 #include <string.h>
 #include "frontend/fecommon.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"         // g_netSession (its lobby client at +0x937C, 0x57BCFC)
+#include "net/netsession.h"             // g_netSession (its lobby client at +0x937C, 0x57BCFC)
 
 // CB3MessageBoxComponent::SetPrompt (0xCBDE0, widgets/messagebox.cpp) as the game inlines it into the online
 // screens (0x99130, 0xA6490, ...): shows a message box. `prompt` = its kind, MSGBOX_; `answer` = the answer under the cursor, ANSWER_;
@@ -77,7 +77,7 @@ __forceinline void FeBuddySendPresence(CBuddyClient *buddy)
 extern const char *const g_onlineLocales[];     // 0x003A69E8
 extern int g_language;                          // 0x0045B9BC
 
-// Session fields without names in net/netsession_min.h.
+// Session fields without names in net/netsession.h.
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 #define g_numRecentPlayers IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 CRecentPlayers::count: the players met last
 
@@ -100,7 +100,7 @@ struct SLobbyRequest                    // 0x28 bytes
 };
 #define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 the id of the player's car, low half
 #define g_onlineCarIdHi IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
-// The session's callbacks for that request: second names of PlayerListChangedCallback and NotifyLobbyEvent (0xFD710, 0xFD720; netsession.cpp, which
+// The session's callbacks for that request: second names of PlayerListChangedCallback and LeftGameCallback (0xFD710, 0xFD720; netsession.cpp, which
 // ties them together with a linker alias). These second names must stay: with the real ones the compiler sees a circle of calls and passes the
 // parameters of many session functions differently.
 void NetSessionLobbyCallbackA(void *session);

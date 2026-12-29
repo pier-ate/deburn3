@@ -4,7 +4,7 @@
 #include "common/pin.h"
 #include "camera/tracktables.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/worldstream.h"
 
 extern volatile int g_sinkCredit;

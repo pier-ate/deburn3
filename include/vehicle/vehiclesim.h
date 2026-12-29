@@ -11,8 +11,8 @@
 #include "world/worldstream.h"
 #include "vehicle/carentity.h"
 
-struct CB3EffectsManager;               // physics/corona.h
-struct SFxPoints;                       // physics/corona.h
+struct CB3EffectsManager;               // fx/effectsmanager.h
+struct SFxPoints;                       // fx/effectsmanager.h
 
 // A car as the driving simulation sees it. The members up to +0x1580 are CCarEntity's.
 struct CVehicle : public CCarEntity
@@ -113,7 +113,7 @@ struct CVehicle : public CCarEntity
     void UpdateWheelStates();                     // 0x0011FFA0 (this=ESI)
     bool BindModel(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; carbody.cpp)
 
-    // The effects of a car (src/physics/corona.cpp).
+    // The effects of a car (src/fx/effectsmanager.cpp).
     void UpdateEffects(CB3EffectsManager *fx);                     // 0x001803C0 (this=ESI, ret 4)
     void DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting);   // 0x00181610 (this=ECX, ret 0xC)
     void DoVehicleFire(CB3EffectsManager *fx, float intensity);    // 0x00181780 (this=ECX, ret 8)

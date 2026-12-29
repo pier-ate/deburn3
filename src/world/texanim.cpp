@@ -86,7 +86,7 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
                         anim->hold = hold;
                     }
                 }
-            } else if (anim->flags & TEXANIM_TIMED) {
+            } else if (anim->flags & TEXANIM_SCROLLS) {
                 float t = anim->period * now;
                 float end = DueTime(anim);
                 if (t >= end) {

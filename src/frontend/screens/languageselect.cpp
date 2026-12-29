@@ -35,7 +35,7 @@ inline float UnplacedConstants203(float r) { return r * krPopupWidth; }
 #include "frontend/screenload.h"
 #include "cg1/wstring.h"
 #include "input/options.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/flow.h"              // LANGUAGE_
 #include "core/textbank.h"              // CTextBank; in the loaded file `strings` and what it points to are offsets, until relocated here
 
@@ -126,7 +126,7 @@ void CB3LanguageSelectPage::Update()
     const char *globalName;
     const char *headName;
 
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     if (!m_chosen) {
@@ -171,12 +171,12 @@ void CB3LanguageSelectPage::Update()
             g_game.SetTextBank(m_globalBuf);
             g_game.SetHeadBank(m_headBuf);
             m_state = STATE_DONE;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             g_eventRequest.m_languagePicked = true;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         }
         break;

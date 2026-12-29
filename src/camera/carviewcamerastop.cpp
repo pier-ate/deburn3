@@ -32,7 +32,7 @@ extern const float g_k3A1248;
 #include "camera/followcamera.h"
 #include "camera/roadsidecamera.h"
 #include "race/flowrecord.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
 #include "render/water.h"
 #include "core/maths.h"

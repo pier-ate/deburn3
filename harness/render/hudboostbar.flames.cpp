@@ -76,21 +76,21 @@ static volatile int g_fl_dcv;
 static int volatile g_bwSink;
 
 // 0x53DE0 CB3HUDComponent::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
-void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nNodes)
 {
-    CONV_STACK(nPools); CONV_STACK(nSprites); CONV_STACK(nTexts);
+    CONV_STACK(nPools); CONV_STACK(nSprites); CONV_STACK(nNodes);
     g_bwSink = player;
     g_fl_esc = owner;
     g_bwSink <<= (int)this;
     g_fl_fp();
-    g_bwSink += nPools + nSprites + nTexts;
+    g_bwSink += nPools + nSprites + nNodes;
 }
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     g_bwSink <<= nPools;
@@ -98,7 +98,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    Register(player, m_owner, nPools, nSprites, nNodes + 1);
     ALIGN_NEED();
     return true;
 }

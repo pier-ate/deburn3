@@ -800,7 +800,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)
     CChallengeInfo *challenge;
     for (i = 0; i < kNumEvents; i++)
         g_calculatedData.m_eventUnlocked[i] = 0;
-    for (i = 0; i < kNumUnlockables; i++)
+    for (i = 0; i < kNumCrashEventIds; i++)
         g_calculatedData.m_crashUnlocked[i] = 0;
     g_calculatedData.m_numEventsUnlocked = 0;
     g_calculatedData.m_numCrashesUnlocked = 0;

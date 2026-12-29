@@ -6,7 +6,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 The front end's shared object g_feFade (0x557880, 0x1A00 bytes): the menu colours, the 2D library's sprite pool, the widget list, the
 running screen with its fade, and the per-frame text pool. p8x: one object; its 31 parts were globals of their own
-(g_feScreen* / g_feColour* / g_feFlag_* and the sprite dictionary). gamemodes/modec.h had a second view of the class.
+(g_feScreen* / g_feColour* / g_feFlag_* and the sprite dictionary). gamemodes/onlinemodeglobals.h had a second view of the class.
 
 0x1C6850: takes a free sprite node from a layer's heap and returns its payload (node+8);
 `parent` (in practice m_textureId) is stored at +0x38 of the node (this=ECX, layer=EAX,

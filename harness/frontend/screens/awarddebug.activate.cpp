@@ -22,11 +22,11 @@ static volatile int g_adSink[32];
 static CVec4 *volatile g_adAligned;
 
 
-void *volatile g_adEscape[] = { &g_feFade.m_screen, &g_feFade.m_loading, &g_feFade.m_startFlag, &g_feFade.m_timer,
-                                &g_feFade.m_phase, &g_textBank, &g_feFade.m_strings.m_next };
+void *volatile g_adEscape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_loading, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer,
+                                &g_frontEndShared.m_phase, &g_textBank, &g_frontEndShared.m_strings.m_next };
 
 // 0x63670: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_adClob(); }
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_adClob(); }
 
 // 0xB9620: this and mode on the stack, ret 8.
 bool CB3BackgroundComponent::Open(int mode)

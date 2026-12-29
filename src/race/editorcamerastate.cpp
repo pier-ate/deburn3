@@ -15,7 +15,7 @@
 #include "core/conv.h"
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (StartAftermathCamera)
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 #include "camera/cameratuning.h"        // g_cameraEditorMode
 
@@ -40,7 +40,7 @@ void CB3PlayerCameraStateEditor::OnMessage(int msg, int context, int a, int b)
         return;
     }
 }
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "camera/cameratuning.h"
 #include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"

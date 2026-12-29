@@ -39,7 +39,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     int layer = m_layer;
     m_list = list;
     m_active = true;
@@ -48,9 +48,9 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
     Origin() = *anchor - *pivot * Size();
     m_pos = -1;
     m_count = list->count;
-    m_up = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
-    m_down = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
-    m_thumb = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    m_up = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
+    m_down = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
+    m_thumb = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
     SetupArrow(0);
     SetupArrow(1);
 
@@ -62,7 +62,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
         m_step -= perEntry * thumb;
     }
     m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + krTilePixels), CVec2(0.0f, 0.0f),
-                   CVec2(krThumbWidth, thumb), g_feFade.m_dimmed, Draw2DSprite);
+                   CVec2(krThumbWidth, thumb), g_frontEndShared.m_dimmed, Draw2DSprite);
     return true;
 }
 
@@ -72,16 +72,16 @@ void CB3ScrollBarComponent::SetupArrow(int which)
 {
     int icon = 15;
     CVec4 colour;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     float y;
     if (which == 1) {
         icon = 16;
         if (m_list->pos == m_list->count - 1)
-            colour = g_feFade.m_dimmed;
+            colour = g_frontEndShared.m_dimmed;
         y = m_height + m_top - 8.0f;
     } else {
         if (m_list->pos == 0)
-            colour = g_feFade.m_dimmed;
+            colour = g_frontEndShared.m_dimmed;
         y = m_top + 8.0f;
     }
     CVec2 size(krArrowSize, krArrowSize);
@@ -97,7 +97,7 @@ void CB3ScrollBarComponent::SetupArrow(int which)
 // arrow colours when the position has.
 void CB3ScrollBarComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         if (m_list->count != m_count) {
             m_count = m_list->count;
             float step = (m_height - 32.0f) / m_count;
@@ -109,21 +109,21 @@ void CB3ScrollBarComponent::UpdateFrame(int arg)
             PlaceThumb();
             m_thumb->size = CVec2(m_thumb->size.x, step);
             if (m_pos == m_count - 1)
-                m_down->colour = g_feFade.m_dimmed;
+                m_down->colour = g_frontEndShared.m_dimmed;
             else
-                m_down->colour = g_feFade.colour;
+                m_down->colour = g_frontEndShared.colour;
         }
         int pos = m_list->pos;
         if (pos != m_pos) {
             m_pos = pos;
             if (pos == 0)
-                m_up->colour = g_feFade.m_dimmed;
+                m_up->colour = g_frontEndShared.m_dimmed;
             else
-                m_up->colour = g_feFade.colour;
+                m_up->colour = g_frontEndShared.colour;
             if (m_pos == m_count - 1)
-                m_down->colour = g_feFade.m_dimmed;
+                m_down->colour = g_frontEndShared.m_dimmed;
             else
-                m_down->colour = g_feFade.colour;
+                m_down->colour = g_frontEndShared.colour;
             PlaceThumb();
         }
     }
@@ -135,10 +135,10 @@ void CB3ScrollBarComponent::Release()
 {
     int layer = m_layer;
     m_active = false;
-    g_feFade.m_texDict.Free(layer, m_up);
+    g_frontEndShared.m_spritePool.Free(layer, m_up);
     m_up = 0;
-    g_feFade.m_texDict.Free(layer, m_down);
+    g_frontEndShared.m_spritePool.Free(layer, m_down);
     m_down = 0;
-    g_feFade.m_texDict.Free(layer, m_thumb);
+    g_frontEndShared.m_spritePool.Free(layer, m_thumb);
     m_thumb = 0;
 }

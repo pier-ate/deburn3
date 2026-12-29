@@ -4,8 +4,8 @@
 #include "world/staticworld.h"
 #include "cg1/intersection.h"
 #include "world/worldstream.h"
-#include "game/locks.h"
-#include "game/statustable.h"
+#include "game/memoryblock.h"
+#include "game/memorymanager.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "game/b3game.h"
@@ -38,7 +38,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     if (!stream->m_ringsLoaded)
         return -1;
-    int first = stream->m_lightSection - 4;
+    int first = stream->m_lightSlot - 4;
     if (first < 0)
         first += stream->m_numB;
     int last = first + 9;
@@ -70,15 +70,15 @@ int RacerSection(CRacer *racer)
 SLight        g_light;
 SPackedLight  g_packed;
 
-// The status-table lock (0x18BB0, this=ECX, id=EDX): the matched game/locks.cpp body.
-int CLock::TryAcquire(int id)
+// The status-table lock (0x18BB0, this=ECX, id=EDX): the matched game/memorymanager.cpp body.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // 0x19B440 (geometry=ECX) and 0x1B02B0 (geometry=ECX), leaves of world/cg1. A shift count homes

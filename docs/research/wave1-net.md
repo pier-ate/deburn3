@@ -1,14 +1,14 @@
 # Wave 1: net/online leaf TUs
 
 Twelve small TUs from the "online game session / networking" range (`0x0FA4E0`–`0x1049A0`):
-`net/netmsgblocks`–`net/resetmessages`, `net/sortplayerids`, `net/recentplayers`–`net/voicemode`.
+`net/netmsgpeers`–`net/resetmessages`, `net/sortplayerids`, `net/recentplayers`–`net/voicemode`.
 
 **Result: 19 of 23 functions match** (`python tools/progress.py net`). Every TU builds and runs in
 the harness with the fixed flags.
 
 | TU | Functions | Match | What it is |
 |---|---|---|---|
-| `net/netmsgblocks` | `0xFBCE0` | 1/1 | message receive (two 8-word blocks) |
+| `net/netmsgpeers` | `0xFBCE0` | 1/1 | message receive (two 8-word blocks) |
 | `net/netmsggamemodestatus` | `0xFBD50` | 1/1 | post a car event message (type `0x14`) |
 | `net/netmsgvoicestate` | `0xFBD90` | 1/1 | post a voice-state message (type `0x11`) |
 | `net/ipaddress` | `0xFBDD0` `0xFBE20` `0xFBE60` `0xFBE80` | 2/4 | dotted-quad IP helpers and 16-bit sequence difference |
@@ -17,7 +17,7 @@ the harness with the fixed flags.
 | `net/recentplayers` | `0xFEEE0` `0xFEF30` | 2/2 | "all players finished" and the recently-met names list |
 | `net/acosdeg` | `0xFEFD0` | 1/1 | `ACosDeg`: a maths header inline, **not net code** |
 | `net/normalisefast` | `0xFF030` | 1/1 | `CVec4` fast normalise: a maths header inline, **not net code** |
-| `net/netmsgdata` | `0x104410` `0x104440` | 2/2 | variable-length message receive; voice start-up |
+| `net/netmsgsnapshot` | `0x104410` `0x104440` | 2/2 | variable-length message receive; voice start-up |
 | `net/voicepeers` | `0x1044C0` `0x1044E0` `0x104530` `0x1045F0` | 4/4 | voice: headset query, icon state, peer remove/connect |
 | `net/voicemode` | `0x104670` `0x104720` | 2/2 | voice output mode (headset/speakers/off) |
 
@@ -29,7 +29,7 @@ the harness with the fixed flags.
 - New headers:
   - `include/net/netmsg.h`: the 16-byte message header `CNetMsgHeader`, with an inline `Reset()`, and `g_netClock`.
   - `include/net/netvoice.h`: `CNetComms`, the voice fields, and the inline `HasHeadset`.
-  - `include/net/netsession_min.h`: a minimal `CNetSession`, `CNetPlayer`, `CLobbyClient` (vtable `0x3AC6F8`) and `CNetTransport`.
+  - `include/net/netsession.h`: a minimal `CNetSession`, `CNetPlayer`, `CLobbyClient` (vtable `0x3AC6F8`) and `CNetTransport`.
   - `include/net/dirtysock_min.h`: EA SDK entry points (cdecl).
 
 ## Structure findings
@@ -69,7 +69,7 @@ the harness with the fixed flags.
 ## Proposed `config/symbols.csv` rows
 
 ```
-0x000FBCE0,CNetMsgBlocks::Receive,func,"this=eax outA=edx outB=ecx ret=al",matched,net/netmsgblocks,
+0x000FBCE0,CNetMsgBlocks::Receive,func,"this=eax outA=edx outB=ecx ret=al",matched,net/netmsgpeers,
 0x000FBD50,CNetMsgCarEvent::Post,func,"this=eax ev=dl",matched,net/netmsggamemodestatus,"car+0x1640; type 0x14"
 0x000FBD90,CNetMsgVoiceState::Post,func,"this=eax st=dl",matched,net/netmsgvoicestate,"type 0x11"
 0x000FBDD0,IpFromString,func,"text on stack (caller pops)",matched,net/ipaddress,"sscanf %d.%d.%d.%d"
@@ -84,8 +84,8 @@ the harness with the fixed flags.
 0x000FEF30,CRecentPlayers::Add,func,"this=esi name=edi",matched,net/recentplayers,"session+0x9970"
 0x000FEFD0,ACosDeg,func,"x on stack, ret=xmm0",matched,net/acosdeg,"maths header inline copy"
 0x000FF030,CVec4::NormaliseFast,func,"this=eax ret=xmm0",matched,net/normalisefast,"rsqrtss; header inline copy"
-0x00104410,CNetMsgData::Receive,func,"this=eax out=edx ret=al",matched,net/netmsgdata,
-0x00104440,CNetComms::VoiceInit,func,"this=esi ret=al",matched,net/netmsgdata,
+0x00104410,CNetMsgData::Receive,func,"this=eax out=edx ret=al",matched,net/netmsgsnapshot,
+0x00104440,CNetComms::VoiceInit,func,"this=esi ret=al",matched,net/netmsgsnapshot,
 0x001044C0,CNetComms::HasHeadset,func,"this=eax ret=al",matched,net/voicepeers,"header inline copy"
 0x001044E0,CNetComms::GetVoiceIcon,func,"this=esi",matched,net/voicepeers,
 0x00104530,CNetComms::RemoveVoicePeer,func,"this=stack id=ecx ret 4",matched,net/voicepeers,
@@ -94,10 +94,10 @@ the harness with the fixed flags.
 0x00104720,CNetComms::CycleVoiceMode,func,"this=eax",matched,net/voicemode,
 0x001BBB70,CLobbyClient::GetHostPlayerId,func,thiscall,guess,net/sortplayerids,"vtable 0x3AC6F8 slot 30"
 0x00572980,g_netSession,data,,likely,net/sortplayerids,
-0x0057392C,g_netComms,data,,likely,net/netmsgdata,"= g_netSession+0xFAC"
+0x0057392C,g_netComms,data,,likely,net/netmsgsnapshot,"= g_netSession+0xFAC"
 0x004A1D84,g_netClock,data,,likely,net/netmsggamemodestatus,"16-bit, 0xFFFF = stopped"
 0x003EBDB0,s_sortPivot,data,,matched,net/sortplayerids,"initialised -1"
-0x004AED45,g_activePad,data,,guess,net/netmsgdata,"pad index; +2 = valid flag"
+0x004AED45,g_activePad,data,,guess,net/netmsgsnapshot,"pad index; +2 = valid flag"
 0x00214C90,SocketInTextGetAddr,func,cdecl,likely,disasm,"DirtySock; parses a.b.c.d via 0x214A30"
 0x00242400,VoipStartup,func,cdecl,likely,disasm,"(iMaxPeers=8)"
 0x00242640,VoipConnect,func,cdecl,likely,disasm,"(ref,-1=alloc,0,addr,6000,6000) -> conn id"
@@ -170,7 +170,7 @@ Name evidence for the voice module:
   inlines, like the `0x114E0` block. The `C_vt_003AC6E8` range that follows starts with more of them
   (`0xFF090` vector abs, `0xFF0E0`, `0xFF160` double rsqrt), so all of them belong at the head of that
   module. Their XCU segments (343/344) are probably mis-assigned.
-- **`net/netmsgdata` mixes two TUs.**
+- **`net/netmsgsnapshot` mixes two TUs.**
   - `0x104410` is a message receive.
   - `0x104440` is a `CNetComms` voice method, while `0x1044C0` (start of `net/voicepeers`) is the inline copy
     that should open the module.
@@ -178,7 +178,7 @@ Name evidence for the voice module:
   So `VoiceInit` and `net/voicepeers`/`net/voicemode` are probably one voice TU (`netvoice.cpp`?), and the boundary
   at `0x1044C0` is likely wrong: the module would start at `0x104440`, or `HasHeadset` belongs to
   another header order.
-- **`net/netmsggamemodestatus`/`net/netmsgvoicestate`/`net/netmsgblocks` are one-function "message" files.** That's plausible for per-message
+- **`net/netmsggamemodestatus`/`net/netmsgvoicestate`/`net/netmsgpeers` are one-function "message" files.** That's plausible for per-message
   sources, but the `hdr H1 H2` evidence is weak.
 
 ## Merge items
@@ -187,9 +187,9 @@ Name evidence for the voice module:
    `include/core/vec4.h` as `CVec4::NormaliseFast()`, with `this` in EAX. Then turn
    `src/net/acosdeg.cpp`/`normalisefast.cpp` into `HEADER_INLINE` markers, or move them to the owning
    module.
-2. `SActivePad` (in `netmsgdata.cpp`) is really part of the game object at `0x4A71A0` (`+0x7BA5`). Fold
+2. `SActivePad` (in `netmsgsnapshot.cpp`) is really part of the game object at `0x4A71A0` (`+0x7BA5`). Fold
    it into the game header once one exists.
-3. `include/net/netsession_min.h` should merge into the real `CNetSession`/`CNetPlayer` headers when
+3. `include/net/netsession.h` should merge into the real `CNetSession`/`CNetPlayer` headers when
    `netsession.cpp` (owner of the vtables) is decompiled.
 4. Add the rule 8 note to `harness/common/pin.h` and `DECOMP_WORKFLOW.md`, and add rules 1–7 to
    `ltcg-matching.md`.

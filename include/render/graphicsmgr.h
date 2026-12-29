@@ -100,7 +100,7 @@ public:
     unsigned char m_carsDrawOn;                 // +0x05E DrawModel (vehicle/vehiclemodel.cpp)
     unsigned char m_blobShadowsOn;              // +0x05F the shadows under the cars (DrawBlobShadows)
     unsigned char m_60, m_61;                   // +0x060 no reader found
-    bool        m_feViewPasses;                 // +0x062 the blur at speed
+    bool        m_screenBlurOn;                 // +0x062 the blur at speed
     unsigned char m_hudOn;                      // +0x063 the display in a race
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[3];
@@ -138,8 +138,8 @@ public:
     DWORD       m_trackKind7PS;                 // +0x40C
     DWORD       m_trackKind10PS;                // +0x410
     DWORD       m_trackCameraTintPS;            // +0x414 kind 2
-    DWORD       m_trackAdditiveVS;              // +0x418 kind 4: thin dark lines, nothing is added
-    DWORD       m_trackAdditivePS;              // +0x41C
+    DWORD       m_trackLineVS;              // +0x418 kind 4: thin dark lines, nothing is added
+    DWORD       m_trackLinePS;              // +0x41C
     DWORD       m_trackKind9VS;                 // +0x420
     DWORD       m_trackKind8VS;                 // +0x424
     DWORD       m_trackKind8PS;                 // +0x428
@@ -152,12 +152,12 @@ public:
     DWORD       m_skyDomeVS;                    // +0x444
     DWORD       m_skyDomeMode4VS;               // +0x448 (DrawSkyDome 0x32580)
     DWORD       m_skyDomePS;                    // +0x44C
-    DWORD       m_sunVS;                        // +0x450 the sun itself (FlushFlareB)
+    DWORD       m_sunVS;                        // +0x450 the sun itself (DrawSunForReflections)
     DWORD       m_sunPS;                        // +0x454
-    DWORD       m_sunTestVS;                    // +0x458 the test how much of the sun is seen (FlushFlareA)
+    DWORD       m_sunTestVS;                    // +0x458 the test how much of the sun is seen (TestSunSeen)
     DWORD       m_sunTestPS;                    // +0x45C
-    DWORD       m_blurVS;                       // +0x460 (0x004D65D0) the water's first pass, the mirrored sky (0x39D60)
-    DWORD       m_blurPS;                       // +0x464 (0x004D65D4)
+    DWORD       m_mirroredSkyVS;                       // +0x460 (0x004D65D0) the water's first pass, the mirrored sky (0x39D60)
+    DWORD       m_mirroredSkyPS;                       // +0x464 (0x004D65D4)
     DWORD       m_waterVS;                      // +0x468 (SetWaterPassStates 0x39F60: the pass with the water's bump maps)
     DWORD       m_waterPS;                      // +0x46C
     DWORD       m_shapeParticleVS;             // +0x470 (0x004D65E0)
@@ -220,7 +220,7 @@ public:
 typedef char CheckSize_CGraphicsManager[sizeof(CGraphicsManager) == 0x9C8 ? 1 : -1];     // ReflectView 0x40500 reaches +0x9C7
 typedef char CheckOff_gm_view[(int)&((CGraphicsManager *)0)->m_currentView == 0x3B0 ? 1 : -1];
 typedef char CheckOff_gm_carVS[(int)&((CGraphicsManager *)0)->m_carVS == 0x3D0 ? 1 : -1];
-typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_blurVS == 0x460 ? 1 : -1];
+typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_mirroredSkyVS == 0x460 ? 1 : -1];
 typedef char CheckOff_gm_eye[(int)&((CGraphicsManager *)0)->m_eye == 0x660 ? 1 : -1];
 typedef char CheckOff_gm_viewWidth[(int)&((CGraphicsManager *)0)->m_viewWidth == 0x998 ? 1 : -1];
 typedef char CheckOff_gm_shadow[(int)&((CGraphicsManager *)0)->m_viewProjMatrix == 0x580 ? 1 : -1];

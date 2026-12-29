@@ -4,5 +4,5 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## 0x00067B40 Func_67B40
 
-esc62: the two tally numbers cleared, 0x4D4960 first (f42h: through game/teamcrashtally.h's view,
+esc62: the two tally numbers cleared, 0x4D4960 first (f42h: through game/twoplayerwins.h's view,
 was `*(int *)((char *)&g_game + 0x2D7C4) = *(int *)((char *)&g_game + 0x2D7C0) = 0`)

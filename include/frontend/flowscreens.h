@@ -14,20 +14,16 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int carClass, CgsID onlyCar
 
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
-// 0x89950 (choicescreen.cpp; self=ESI, mode on the stack, ret 4; returns true): shows the screen g_screenMgr.m_recordsSelect
-// with page `mode`. `self` is the CB3RecordsSelectPage; CChoiceView is only the type in the function's symbol and has no
-// definition.
-struct CChoiceView;
-bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
+// 0x89950 (recordsselect.cpp; self=ESI, mode on the stack, ret 4; returns true): shows the screen g_screenMgr.m_recordsSelect
+// with page `mode`.
+bool __stdcall ShowRecordsSelect(CB3RecordsSelectPage *self, int mode);
 
 // The screen at g_screenMgr+0xFF8 (CB3MyBurnoutRecordsPage). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).
 bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b);   // 0x00080730 (returns true)
 
-// 0x813B0 (`list` on the stack, ret 4; returns true): shows the list of extras g_screenMgr.m_myBurnoutRewards. `list` is the
-// CB3MyBurnoutRewardsPage; CExtrasList is only the type in the function's symbol and has no definition.
-struct CExtrasList;
-bool __stdcall PrepareExtrasPage(CExtrasList *list);
-inline void OpenExtrasList() { PrepareExtrasPage((CExtrasList *)&g_screenMgr.m_myBurnoutRewards); }
+// 0x813B0 (`list` on the stack, ret 4; returns true): shows the list of extras g_screenMgr.m_myBurnoutRewards.
+bool __stdcall PrepareRewardsPage(CB3MyBurnoutRewardsPage *list);
+inline void OpenRewardsList() { PrepareRewardsPage(&g_screenMgr.m_myBurnoutRewards); }
 
 #endif

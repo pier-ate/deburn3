@@ -29,9 +29,9 @@
 #include "frontend/posteventpage.h"
 #include "frontend/feheap.h"
 #include "frontend/online/lobbypage.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/racers.h"
 #include "vehicle/snapshotbuffer.h"
 #include "app/racetask.h"
@@ -51,14 +51,14 @@ const float krShowDelaySeconds     = 1.0f;
 bool CB3EventFinishedPage::Activate()
 {
     CB3EventFinishedPage *view = this;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_START;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_START;
 
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -124,15 +124,15 @@ void CB3EventFinishedPage::ShowResult()
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -160,15 +160,15 @@ void CB3EventFinishedPage::Update()
         return;
     }
     if (view->m_leaveTime > 0.0f) {
-        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+        if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
             return;
         if (g_audioTime > view->m_leaveTime)
             BeginScreenExit(false);
         return;
     }
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN:
-    case CFeFade::PHASE_SHOWN:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_SHOWN:
         if (g_widgetMgr.m_postEvent.m_finished) {
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);

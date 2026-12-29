@@ -13,7 +13,7 @@ static volatile int g_lySink[16];
 
 CFeUVRect g_iconRects[24];                              // 0x5576B0
 void *volatile g_lyEsc[] = { &g_graphicsManager.m_fontSmall, &g_graphicsManager.m_font, g_feSharedIconTextures, g_iconRects,
-                             &g_feFade.m_selected, &g_feFade.m_white };
+                             &g_frontEndShared.m_selected, &g_frontEndShared.m_white };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
 bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)

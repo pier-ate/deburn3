@@ -7,7 +7,7 @@
 #include "race/playerflow.h"
 #include "world/worldstream.h"
 #include "vehicle/vehiclesim.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "render/graphicsmgr.h"
 #include "cg1/intersection.h"
 #include "core/vec4.h"
@@ -31,9 +31,9 @@ char g_appStorage[0x100];                         // 0x004A4B90
 char g_trackerStorage[0x1000];                    // 0x004D4290
 #pragma comment(linker, "/alternatename:?g_reflectionTune@@3USBlurTune@@A=_g_blurTuneStorage")
 #pragma comment(linker, "/alternatename:?g_app@@3UCAppState@@A=_g_appStorage")
-#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+#pragma comment(linker, "/alternatename:?g_carViewer@@3VCRaceSetup@@A=_g_trackerStorage")
 void *volatile harness_escape_cars[] = { g_worldStreams, g_modelDrawState, g_playerFlowsStorage, &g_graphicsManager.m_currentView,
-    &g_graphicsManager.m_currentBlurView, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_feViewPasses, g_blurTuneStorage, g_appStorage, g_trackerStorage };
+    &g_graphicsManager.m_currentBlurView, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_screenBlurOn, g_blurTuneStorage, g_appStorage, g_trackerStorage };
 
 // 0x167BF0 (this=ESI): reads the flow, returns a bool.
 bool CB3PlayerCameraManager::IsPlayerVisible()
@@ -48,7 +48,7 @@ bool CB3PlayerCameraManager::IsPlayerVisible()
 }
 
 // 0x314F0: view=EDI, flags pushed (ret 4); has an aligned frame.
-// A copy of the matched body in src/render/radialblur.cpp (with the SphereInFrustum stand-in below).
+// A copy of the matched body in src/render/carmeshdraw.cpp (with the SphereInFrustum stand-in below).
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
 {
     ALIGN_NEED();

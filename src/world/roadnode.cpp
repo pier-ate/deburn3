@@ -20,14 +20,14 @@
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "core/conv.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
 #include <string.h>
 #include <mmintrin.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order.
 const float krSpawnJitter      = 0.3f;
@@ -46,7 +46,7 @@ inline float UnplacedConstants516(float r) { return r * krSpawnJitter + r * krJu
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
-// The body of TestEdgeBit 0x1A4150, inlined in StepLink. It must return the comparison, not two constants.
+// The body of TestEdgeBit 0x1A4150, inlined in StartDueCars. It must return the comparison, not two constants.
 static inline bool EdgeBitSet(int side, unsigned short index)
 {
     if (g_trafficSystem.m_hasEdgeBits == 0)
@@ -73,7 +73,7 @@ static inline void RingPush(CLinkRing *ring, unsigned char value)
         ring->tail = 0;
 }
 
-// CRoadNode::CanUse 0x1A6610, inlined in StepLink. The path index must stay read twice.
+// CRoadNode::CanUse 0x1A6610, inlined in StartDueCars. The path index must stay read twice.
 static __forceinline bool NodeCanUse(const CRoadNode *node, int link, int side, int point)
 {
     CTrafficPath *path = (node->m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[node->m_links->path[link]];
@@ -85,7 +85,7 @@ static __forceinline bool NodeCanUse(const CRoadNode *node, int link, int side, 
         return false;
     return true;
 }
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include "game/racers.h"
 #include "audio/sound3d.h"
@@ -139,7 +139,7 @@ static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficC
 #include "assets/idlist.h"
 #include "frontend/screenload.h"
 #include "app/racetask.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/vehiclestats.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
@@ -152,7 +152,7 @@ static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficC
 #define tw this
 #undef tw
 #include "world/trafficaxle.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/vehiclestats.h"
 #include "world/worldstream.h"
 #include "cg1/intersection.h"
@@ -163,7 +163,7 @@ static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficC
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern unsigned char g_edgeBits[4000];
-void __stdcall AdvanceLink(CRoadNode *node, int link, float t);
+void __stdcall StartScheduled(CRoadNode *node, int link, float t);
 CSpawnEntry *PickSpawnEntry(int kind);
 
 // FUNCTION: 0x001a5680
@@ -215,23 +215,23 @@ void CRoadNode::RefreshTimes(float t, bool onlyDue)
     }
 }
 
-// Each frame: starts the traffic that is due at the node. With `scripted` the planned traffic (AdvanceLink; while a crash scene runs
-// as if 45 seconds had passed), else the free traffic (StepLink; with timed sections only at nodes with m_scripted).
+// Each frame: starts the traffic that is due at the node. With `scripted` the planned traffic (StartScheduled; while a crash scene runs
+// as if 45 seconds had passed), else the free traffic (StartDueCars; with timed sections only at nodes with m_scripted).
 // FUNCTION: 0x001a5880
-// The two AdvanceLink calls must stay, not one call with a ?: argument.
+// The two StartScheduled calls must stay, not one call with a ?: argument.
 void CRoadNode::UpdateLinks(bool scripted, int side, unsigned short offset, float now, bool timedSections)
 {
     if (scripted) {
         for (int i = 0; i < m_links->numLinks; i++) {
             if (g_crashSceneActive) {
-                AdvanceLink(this, i, 45.0f);            // must stay a number (0x003B1770)
+                StartScheduled(this, i, 45.0f);            // must stay a number (0x003B1770)
             } else {
-                AdvanceLink(this, i, now);
+                StartScheduled(this, i, now);
             }
         }
     } else if (m_scripted || !timedSections) {
         for (int i = 0; i < m_links->numLinks; i++) {
-            StepLink(i, side, offset, now);
+            StartDueCars(i, side, offset, now);
         }
     }
 }
@@ -239,7 +239,7 @@ void CRoadNode::UpdateLinks(bool scripted, int side, unsigned short offset, floa
 // Free traffic on one link: the kinds whose time has come are put into the link's ring; if a car may start there (CanUse), the
 // oldest of them becomes a vehicle (SpawnOnLink) and gets its set of gaps to other cars.
 // FUNCTION: 0x001a5910
-__declspec(noinline) void CRoadNode::StepLink(int link, int side, unsigned short offset, float now)
+__declspec(noinline) void CRoadNode::StartDueCars(int link, int side, unsigned short offset, float now)
 {
     struct { int a, b; } key;           // must stay one 8-byte local
     unsigned char paint;
@@ -277,7 +277,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int side, unsigned short
     ring->head = (ring->head + 1 >= ring->capacity) ? 0 : ring->head + 1;
     int type = *slot;
     if (m_links->m_specialFlags & 2) {
-        *(unsigned __int64 *)&key = GetTypeInfo();
+        *(unsigned __int64 *)&key = SpecialVehicleId();
         unsigned char f = m_links->m_flags;
         if (f & 1) {
             type = 6;
@@ -314,7 +314,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int side, unsigned short
                                                    speedMph, *(float *)&m_flows[link][type], paint, trailerPaint, 0);
     // It gets the next set of gaps of the link's table.
     if (d && !(d->m_flags & TRAFFICFLAG_SPECIAL)) {
-        CTrafficCar *route = (CTrafficCar *)d->m_route;
+        CTrafficCar *route = d->m_route;
         unsigned char *out = &route->gapTableSlot;
         CLaneLimits *t;
         if (m_tables[link]->count <= 0) {
@@ -328,13 +328,13 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int side, unsigned short
                 *out = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->gapTable = t;
+        d->m_route->gapTable = t;
     }
 }
 
 // FUNCTION: 0x001a5c70
 // Planned traffic on one link: spawns the next event of its schedule once its time has come.
-void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
+void __stdcall StartScheduled(CRoadNode *node, int link, float t)
 {
     CLinkSchedule *sch = (CLinkSchedule *)node->m_schedules[link];
     if (sch && node->m_nextEvent[link] < sch->numReady) {
@@ -423,7 +423,7 @@ CSpawnEntry *PickSpawnEntry(int kind)
 
 // The id of the one vehicle (CTrafficData::fixedKeys) that a node for special traffic starts, 0 = none.
 // FUNCTION: 0x001a5f40
-unsigned __int64 CRoadNode::GetTypeInfo()
+unsigned __int64 CRoadNode::SpecialVehicleId()
 {
     const unsigned __int64 *t = (const unsigned __int64 *)g_trafficSystem.m_data;
     unsigned char f = m_links->m_flags;
@@ -455,9 +455,9 @@ unsigned char CSpawnEntry::PickColour()
     return i;
 }
 
-// Fills each lane with cars from this node to the next one on it, or to its end (RunLink). `markers`: places to keep free.
+// Fills each lane with cars from this node to the next one on it, or to its end (FillLink). `markers`: places to keep free.
 // FUNCTION: 0x001a5fe0
-void CRoadNode::StepLinks(int markers, int numMarkers)
+void CRoadNode::FillLinks(int markers, int numMarkers)
 {
     CONV_STACK_THIS();
     for (int k = 0; k < m_links->numLinks; k++) {
@@ -465,20 +465,20 @@ void CRoadNode::StepLinks(int markers, int numMarkers)
         CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
         int pos = m_links->point[k];
         int outPoint, outPos;
-        if (!g_roadNet.FindLinkAfter((const CJunction *)path, pos, &outPoint, &outPos))
+        if (!g_roadNet.FindLinkAfter(path, pos, &outPoint, &outPos))
             outPos = path->curve.m_table->count - 1;
-        RunLink(k, pos, outPos, 0, markers, numMarkers, 0);
+        FillLink(k, pos, outPos, 0, markers, numMarkers, 0);
     }
 }
-// FUNCTION: 0x001a6070 ?RunLink@CRoadNode@@QAEXHHHHHH_N@Z
+// FUNCTION: 0x001a6070 ?FillLink@CRoadNode@@QAEXHHHHHH_N@Z
 // Spawns the traffic of one node link over the point span [min(pos, point), max(pos, point)]: the number of cars is
 // span / (speed mph * 0.44704) / 60 * the sum of the link's first six rates (kinds 0 to 5). Each one is placed evenly or at random
 // spaces, then moved by up to 30 % of its whole parameter (not of the space, so the farther along the path, the more) and kept
-// within the span; checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
+// within the span; checked with CanUse, typed with PickKind / PickSpawnEntry and spawned
 // with SpawnOnLink; a car within 160 m of one of the `count` start markers at `racers` is removed again. With `mode` set and no car
 // already inside, the length that the number comes from reaches on to the nearer of the two cars around the span.
 // This form is fragile: the locals, their order and the products written in steps must stay.
-void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int count, bool mode)
+void CRoadNode::FillLink(int link, int pos, int point, int side, int racers, int count, bool mode)
 {
     struct { int a, b; } trailerId;
     trailerId.a = 0;
@@ -554,11 +554,11 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         if (param > spanEnd) param = spanEnd;
         if (!CanUse(link, side, (int)param))
             continue;
-        int slot = PickSlot(link, sum);
+        int slot = PickKind(link, sum);
         struct { int a, b; } key;       // must stay one 8-byte local
         unsigned char paint;
         if (m_links->m_specialFlags & 2) {
-            *(unsigned __int64 *)&key = GetTypeInfo();
+            *(unsigned __int64 *)&key = SpecialVehicleId();
             paint = 0;
         } else {
             CSpawnEntry *entry = PickSpawnEntry(slot);
@@ -581,7 +581,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
                                                        paint, trailerPaint, 0);
         if (!d)
             return;
-        unsigned char *cursor = &((CTrafficCar *)d->m_route)->gapTableSlot;
+        unsigned char *cursor = &d->m_route->gapTableSlot;
         CLaneLimits *t;
         if (m_tables[link]->count <= 0) {
             *cursor = 0xFF;
@@ -594,9 +594,9 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
                 *cursor = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->gapTable = t;
-        ((CTrafficCar *)d->m_route)->laneSpeed = *(float *)m_speeds[link];
-        CTrafficCar *car = (CTrafficCar *)d->m_route;
+        d->m_route->gapTable = t;
+        d->m_route->laneSpeed = *(float *)m_speeds[link];
+        CTrafficCar *car = d->m_route;
         if (!car->gapTable && !g_trafficTimedSections && !g_trafficScripted) {
             float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
             float jitter = signedRand * car->laneSpeed * 0.15f;
@@ -616,7 +616,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
 
 // FUNCTION: 0x001a6590
 // A random vehicle kind, weighted by the rates of the link; `scale` is their sum.
-int CRoadNode::PickSlot(int group, float scale)
+int CRoadNode::PickKind(int group, float scale)
 {
     unsigned r = g_trafficRandom.Int();
     float limit = (float)r * g_breakerRandScale * scale;        // must stay this global (0x54F46C)
@@ -727,7 +727,7 @@ void CRoadNode::AssignLinkCars(int linkIndex)
     m_cursor[linkIndex] = 0;
     int startPos = m_links->point[linkIndex];
     int outPoint, outPos;
-    if (!g_roadNet.FindLinkAfter((const CJunction *)path, startPos, &outPoint, &outPos))
+    if (!g_roadNet.FindLinkAfter(path, startPos, &outPoint, &outPos))
         outPos = path->curve.m_table->count - 1;
     int endPos = outPos;
     unsigned char carId = laneCars[path->laneBase + startPos];
@@ -755,7 +755,7 @@ void CRoadNode::AssignLinkCars(int linkIndex)
 
 // FUNCTION: 0x001a6a30
 // Spawns all events of a link's schedule at once, each at its own place on the path.
-void __stdcall CRoadNode::FlushLink(int link)
+void __stdcall CRoadNode::StartWholeSchedule(int link)
 {
     CRoadNode *node = this;
     CLinkSchedule *sch = (CLinkSchedule *) node->m_schedules[link];

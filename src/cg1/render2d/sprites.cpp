@@ -15,7 +15,7 @@
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "cg1/wstring.h"
 struct CHudSprite;
-void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);   // include/hud/takedownswidget.h (clashes with CFont there)
 
 #include "frontend/fetextpos.h"
 
@@ -730,7 +730,7 @@ struct SFeTextBoxData
 // FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@
 // Lays `text` out in the box, `width` wide: counts the wrapped lines to get the box height, then fills in the sprite. The data
 // from +0x20 to +0x37 must be written through one pointer and in this order.
-void CFeSpriteDef::SetupTextBox(float width, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float width, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int flags, int drawKind)
 {
     const CFeTextBoxParams *p = (const CFeTextBoxParams *)params;
@@ -1296,7 +1296,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     CVec2 at = *pos + off;
     float boxWidth = (cell->width == -1.0f) ? cell->right - pos->x : cell->width;
     CFeSpriteDef spr;
-    spr.SetupTextBox(boxWidth, &at, &cell->pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
+    spr.SetupTextBox(boxWidth, &at, &cell->pivot, (const CFrontEndShared *)cell, text, cell->params, cell->flags, cell->drawKind);
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
@@ -1453,7 +1453,7 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
     }
     float boxWidth = (cell->width == -1.0f) ? cell->right : cell->width;
     CFeSpriteDef spr;
-    spr.SetupTextBox(boxWidth, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
+    spr.SetupTextBox(boxWidth, &pos, &pivot, (const CFrontEndShared *)cell, text, cell->params, cell->flags, cell->drawKind);
     *out = spr.size;
 }
 

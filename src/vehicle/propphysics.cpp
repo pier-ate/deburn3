@@ -22,7 +22,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/vehiclesim.h"
 #include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
@@ -263,7 +263,7 @@ void CVehicle::CollidePropWithWorld()
     } else {
         const CMatrix *m = m_matrix;    // must be the matrix, not its last row
         m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m->row[3]);
-        if (g_session == &g_special && m_streamSection == -1) {
+        if (g_session == &g_splitScreenStage && m_streamSection == -1) {
             m_streamIndex = 1 - m_streamIndex;
             m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m->row[3]);
         }

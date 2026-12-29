@@ -9,7 +9,7 @@
 #include "game/racers.h"
 #include "traffic/carview.h"
 #include "fx/fxtypes.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
@@ -100,7 +100,7 @@ int __cdecl CompareFloatsAscending(const float *a, const float *b);
 PIN_FUNC(CompareFloatsAscending);
 
 // 0x17DAB0: player=EBX, car=EDI, state=ESI (callee-saved, used after an opaque call).
-void BreakerHit(char *player, char *car, CBreakerState *state)
+void CrashScoreHit(char *player, char *car, CB3CrashScore *state)
 {
     g_clob(0);
     g_s += *player + *car + *(char *)state;
@@ -148,7 +148,7 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicleBank *bank)
 }
 void __stdcall ClearCrashingBodies(CEntityTable *mgr, int index);
 #pragma inline_depth(0)
-extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CCrashCar *car, CCarView *cv, SCarDamage *dmg, char *player, bool hit)
+extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CB3TrafficVehicle *car, CCarView *cv, SCarDamage *dmg, char *player, bool hit)
 {
     cv->ReleasePayloads(hit, dmg, player);
     if (s->IsPlainCar())
@@ -319,9 +319,9 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 }
 
 // ---- callees of 0x114910 ----
-void *volatile harness_escape_114910[] = { &g_trafficTimedSections, &g_trafficSystem, &g_crashActionDirector, &g_breakerState, &g_session };
+void *volatile harness_escape_114910[] = { &g_trafficTimedSections, &g_trafficSystem, &g_crashActionDirector, &g_crashScore, &g_session };
 struct CPoolCar;
-// 0x120BA0 InitCrashRecord is the real body now (src/vehicle/entitytable.cpp, p552); its callees:
+// 0x120BA0 InitTrafficWreck is the real body now (src/vehicle/entitytable.cpp, p552); its callees:
 // 0x120EC0 CopyCarDefinition (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).
 void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst)
 {
@@ -390,9 +390,9 @@ void StartTrafficCrashing(CB3CrashActionDirector *table, CPoolCar *owner, int in
     ((int *)table)[1] = 2;
 }
 // 0x17DA40 (state=EAX, car=EDI, obj and hit on the stack, ret 8).
-// The real body (src/fx/crashcount.cpp) with its inlined BreakerFindCar.
+// The real body (src/fx/crashcount.cpp) with its inlined CrashScoreFindCar.
 void *volatile harness_escape_breaker[] = { g_trafficCrashValues };
-void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
+void __stdcall CrashScoreAddTracked(CB3CrashScore *state, char *car, char *obj, bool hit)
 {
     for (int i = 0; i < state->m_numCars; i++) {
         if (state->m_cars[i] == (int)car)
@@ -405,11 +405,11 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
 }
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
 // esc416: the real bodies (harness/world/trafficroute_real.h, plus a second call site) scored 131 -> 132 for
-// 0x114910: our Clear came out 0xC0 bytes with this=ESI (the game's is 0xEE, this=EAX), so the stand-ins stay.
-// esc508: call-free memory-writing bodies with the game's clobber sets (Unlink eax/ecx/edx, Clear xmm0/eax/ecx/edx;
+// 0x114910: our LeaveLane came out 0xC0 bytes with this=ESI (the game's is 0xEE, this=EAX), so the stand-ins stay.
+// esc508: call-free memory-writing bodies with the game's clobber sets (LeaveLightQueues eax/ecx/edx, LeaveLane xmm0/eax/ecx/edx;
 // xmmclobber MORE!): the game keeps -1.0f in XMM2 across both calls (0x114910 +0x272).
-void CTrafficCar::Unlink() { CONV_STACK_THIS(); *(int *)((char *)this + 0x38) = 0; CLOB_ECX(); CLOB_EDX(); }
-bool CTrafficRoute::Clear() { *(int *)((char *)this + 0x10) = 0; CLOB_XMM0(); CLOB_ECX(); CLOB_EDX(); return true; }
+void CTrafficCar::LeaveLightQueues() { CONV_STACK_THIS(); *(int *)((char *)this + 0x38) = 0; CLOB_ECX(); CLOB_EDX(); }
+bool CTrafficCar::LeaveLane() { *(int *)((char *)this + 0x10) = 0; CLOB_XMM0(); CLOB_ECX(); CLOB_EDX(); return true; }
 void CB3TrafficVehicle::Remove() { g_s <<= (int)this; g_clob(4); }   // esc356: shift count pins this=ECX
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
@@ -437,7 +437,7 @@ struct SPropRecord;
 #define g_propLists IN_OBJECT(g_world, 0x128c8c, SPropRecord ****)  // 0x0073768C
 #define g_propMatrices IN_OBJECT(g_world, 0x128c78, char **)  // 0x00737678
 #define g_netPlayers IN_OBJECT(g_netSession, 0x8, int *(*)[8])  // 0x00572988
-void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_streamIndex, &g_numPropTypes, &g_propCounts,&g_propLists, &g_propMatrices };
+void *volatile harness_escape_110420[] = { &g_raceState, &g_firstPlayerCar, g_worldStreams, g_netPlayers, &g_streamIndex, &g_numPropTypes, &g_propCounts,&g_propLists, &g_propMatrices };
 struct CVehicleBank;
 bool ResetEntityTable(CVehicleBank *bank);
 extern "C" __declspec(dllexport) void HarnessEntry20(CVehicleBank *bank)
@@ -454,7 +454,7 @@ extern "C" __declspec(dllexport) void HarnessEntry30(CSlotContact *c)
 
 // ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): entry and stand-ins in
 // entitytable.p406.cpp (re-enabled esc44).
-// 0x1A9xxx second CopyCarDefinition caller (InitCrashRecord's site shape: src in ECX, dst in EAX).
+// 0x1A9xxx second CopyCarDefinition caller (InitTrafficWreck's site shape: src in ECX, dst in EAX).
 extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const SCarDefinition *src, SCarDefinition *dst)
 {
     CopyCarDefinition(src, dst);

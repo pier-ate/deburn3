@@ -25,7 +25,7 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "frontend/online/rankings.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
 #include "assets/progressiondata.h"    // FindCrashEventIndex
@@ -34,8 +34,8 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "frontend/fecommon.h"          // FormatDistanceText
-#include "frontend/fesprite.h"          // g_feFade.m_text
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/fesprite.h"          // g_frontEndShared.m_text
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"                 // Max
@@ -279,17 +279,17 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
                     if (strcmp(field, "-") == 0) {
-                        screen->m_labels[row][0].colour = g_feFade.m_dimmed;
-                        screen->m_labels[row][1].colour = g_feFade.m_dimmed;
-                        screen->m_labels[row][2].colour = g_feFade.m_dimmed;
-                        screen->m_labels[row][3].colour = g_feFade.m_dimmed;
-                        screen->m_labels[row][4].colour = g_feFade.m_dimmed;
+                        screen->m_labels[row][0].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][1].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][2].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][3].colour = g_frontEndShared.m_dimmed;
+                        screen->m_labels[row][4].colour = g_frontEndShared.m_dimmed;
                     } else {
-                        screen->m_labels[row][0].colour = g_feFade.colour;
-                        screen->m_labels[row][1].colour = g_feFade.colour;
-                        screen->m_labels[row][2].colour = g_feFade.colour;
-                        screen->m_labels[row][3].colour = g_feFade.colour;
-                        screen->m_labels[row][4].colour = g_feFade.colour;
+                        screen->m_labels[row][0].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][1].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][2].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][3].colour = g_frontEndShared.colour;
+                        screen->m_labels[row][4].colour = g_frontEndShared.colour;
                     }
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
@@ -345,7 +345,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         void *block = g_widgetMgr.m_tableSelect.m_bar;
         g_widgetMgr.m_tableSelect.m_active = false;
         if (block) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, block);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, block);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -388,24 +388,24 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int board, CgsID place)
     CONV_STACK(board);
     CONV_STACK(place);
     CB3OnlineRecordsDisplayMenuPage *page = (CB3OnlineRecordsDisplayMenuPage *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     unsigned short **textSlots = page->m_texts[0];
     for (char row = 0; row < CB3OnlineRecordsDisplayMenuPage::ROWS; row++) {
         for (char col = 0; col < CB3OnlineRecordsDisplayMenuPage::COLS; col++) {
-            unsigned short *text = g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x20;
+            unsigned short *text = g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x20;
             textSlots[row * 5 + col] = text;
         }
     }
-    unsigned short *workText = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *workText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     page->m_workText = workText;
     Utf8ToUnicode(g_netSession.m_lobby.m_userName,
                   page->m_texts[CB3OnlineRecordsDisplayMenuPage::ROW_OWN][CB3OnlineRecordsDisplayMenuPage::COL_NAME], 0x20);
@@ -473,7 +473,7 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -531,7 +531,7 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -740,7 +740,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
     } else {
         if (g_game.input.MenuUp(0) && *selectedIndex != 0) {
             (*selectedIndex)--;
@@ -752,11 +752,11 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
         }
         if (!g_game.input.MenuPressedY(0))
             return;
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
     }
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_inGame)
@@ -791,10 +791,10 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateBrowsing()
         int entry = m_view.pos + m_first;
         if (entry >= 0 && entry < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
             RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, m_name, 0x10);
-        g_feFade.m_result = CFeFade::RESULT_PLAYER_STATS;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_PLAYER_STATS;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -809,10 +809,10 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateBrowsing()
         return;
     }
     if (g_game.input.MenuPressedY(0)) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -950,10 +950,10 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
         m_carIcons[i].pivot = CVec2(0.5f, 0.5f);
         for (int j = 0; j < COLS; j++) {
             if (i == ROW_CAPTIONS) {
-                Label(i * 5 + j).colour = g_feFade.m_text;
+                Label(i * 5 + j).colour = g_frontEndShared.m_text;
                 Label(i * 5 + j).text = g_textBank->strings[g_rankingsCaptionIds[j]];
             } else {
-                Label(i * 5 + j).colour = g_feFade.colour;
+                Label(i * 5 + j).colour = g_frontEndShared.colour;
                 Label(i * 5 + j).text = m_texts[0][i * 5 + j];
             }
             Label(i * 5 + j).height = krCellTextHeight;
@@ -998,7 +998,7 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
 // The screen's update: one step per phase.
 void CB3OnlineRecordsDisplayMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (m_phase) {
     case PHASE_MENU:
@@ -1029,10 +1029,10 @@ void CB3OnlineRecordsDisplayMenuPage::PollBack()
     CB3MessageBoxComponent *w = &g_widgetMgr.m_messageBox;
     if (w->Poll(0, true) == ANSWER_OK) {
         if (m_phase == PHASE_MENU) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         } else {
             OpenMenu();

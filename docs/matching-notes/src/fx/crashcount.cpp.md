@@ -16,7 +16,7 @@ FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z (w2c MATCH 25 -
 FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z
 The scores are the named .rdata const objects 0x3A3408/0x3A340C/0x3A35E4 (outside the LTCG float pool), not
 literals: with literals the hoisted loads took XMM1/XMM3 the other way round (sv63_03).
-Whole-program link (w51p, score 3): LTCG folds g_k3A3408 into the pool literal 5000.0f that trafficmodels.obj also
+Whole-program link (w51p, score 3): LTCG folds g_k3A3408 into the pool literal 5000.0f that trafficsystem.obj also
 holds while g_k3A340C / g_k3A35E4 stay objects, so the hoisted loads come out xmm1=10000 xmm2=20000 xmm3=5000 and
 the case blocks lay out [2,1,3] (game [3,2,1]). Literals in the source give 2 in the link and the harness; opaque
 non-/GL consts 21; case order 3,2,1 gives 2 in the harness.

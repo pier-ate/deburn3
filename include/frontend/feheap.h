@@ -1,9 +1,9 @@
-// CFeWidget, the base of the front end's widgets. The sprite pool (CFeTexDict) is in frontend/fefade.h.
+// CFeWidget, the base of the front end's widgets. The sprite pool (CFeSpritePool) is in frontend/fefade.h.
 //
 // Widgets allocate from per-layer heaps. Each widget owns two layer numbers (m_layer and
-// m_layer + 1), handed out 5 at a time from g_feFade.m_nextLayer as widgets register. Blocks carry an
+// m_layer + 1), handed out 5 at a time from g_frontEndShared.m_nextLayer as widgets register. Blocks carry an
 // 8-byte header {next, prev} in front of the memory; the layer keeps the list of blocks in use,
-// its heap keeps the free list. Freeing is CFeTexDict::Free (FeFree).
+// its heap keeps the free list. Freeing is CFeSpritePool::Free (FeFree).
 #ifndef FRONTEND_FEHEAP_H
 #define FRONTEND_FEHEAP_H
 
@@ -21,10 +21,10 @@ public:
     {
         m_active = false;
         m_0B = false;
-        m_layer = g_feFade.m_nextLayer;
-        g_feFade.m_nextLayer += layers;
-        m_next = g_feFade.m_widgets;
-        g_feFade.m_widgets = this;
+        m_layer = g_frontEndShared.m_nextLayer;
+        g_frontEndShared.m_nextLayer += layers;
+        m_next = g_frontEndShared.m_widgets;
+        g_frontEndShared.m_widgets = this;
     }
 
     // A field of a derived widget by byte offset, for the screens that use widget fields without a name yet.

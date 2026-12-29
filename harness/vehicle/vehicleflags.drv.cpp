@@ -4,12 +4,12 @@
 #include "world/entitymgr.h"
 #include "common/pin.h"
 
-typedef bool (SVehicleFlags::*PFN_Flags2)();
-PIN_METHOD(SVehicleFlags, IsOutsideStream, PFN_Flags2);
-typedef int (SVehicleFlags::*PFN_Flags)();
-PIN_METHOD(SVehicleFlags, IsCarOutsideStream, PFN_Flags);
+typedef bool (SStreamedBody::*PFN_Flags2)();
+PIN_METHOD(SStreamedBody, IsOutsideStream, PFN_Flags2);
+typedef int (SStreamedBody::*PFN_Flags)();
+PIN_METHOD(SStreamedBody, IsCarOutsideStream, PFN_Flags);
 
-extern "C" __declspec(dllexport) int HarnessEntry(SVehicleFlags *v)
+extern "C" __declspec(dllexport) int HarnessEntry(SStreamedBody *v)
 {
     return v->IsCarOutsideStream() + v->IsOutsideStream();
 }

@@ -5,7 +5,7 @@
 
 #include "frontend/screenmgr.h"
 
-bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);              // 0x7F040 (this=ESI)
+bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s);              // 0x7F040 (this=ESI)
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);  // 0x7F9D0 (s=ESI, kind=EDI)
 void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event);      // 0x7FC60 (event=EAX, s=ECX; the EAX operand is declared last, M36)
 void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);           // 0x7FFE0 (this=ESI)

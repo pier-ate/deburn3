@@ -62,7 +62,7 @@ inline float UnplacedConstants120(float r) { return r * krPromptShearShare + r *
 #include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
 // The other two draw callbacks.
 void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/strikeout.h)
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/awardmessage.h)
 
 // FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@
 // Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
@@ -766,7 +766,7 @@ static __forceinline float PromptEase(const float &t)
     return r;
 }
 
-// The cosine of each component (radialblur.h's CosV, 0x45910, inlined).
+// The cosine of each component (carmeshdraw.h's CosV, 0x45910, inlined).
 static __forceinline CVec4 PromptCos4(const CVec4 &a)
 {
     CVec4 r;

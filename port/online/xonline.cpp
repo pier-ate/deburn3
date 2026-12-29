@@ -921,7 +921,7 @@ static void NetWatch()
             memcpy(last[i], now, sizeof now);
         }
     }
-    // CNetSession::ResetNetworkTime's marks (src/net/sessionslots.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
+    // CNetSession::ResetForNewEvent's marks (src/net/sessionresults.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
     // menu flow's state, to tell its resets of the players' messages from others
     static unsigned lastFe[5];
     unsigned fe[5] = {*(const unsigned *)(ns + 0x30DE4), *(const unsigned *)(ns + 0x30DE8),
@@ -996,7 +996,7 @@ static void NetLog(int dir, const char *buf, int len)
         return;
     // the game session's players (g_netSession 0x572980: m_players +8, m_numPlayers +0x28, local id +0x78, host id
     // +0x80; a CNetPlayer's id +8, link state +0x4F0, and the (id, state) table its last type 9 message reported
-    // at +0x580 / +0x5A0: include/net/netsession_min.h)
+    // at +0x580 / +0x5A0: include/net/netsession.h)
     const char *ns = (const char *)(uintptr_t)0x572980;
     int np = *(const int *)(ns + 0x28);
     n = snprintf(line, sizeof line, "deburn3: online: session local %d host %d players %d:", *(const int *)(ns + 0x78),

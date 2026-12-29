@@ -52,10 +52,10 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A
 extern int g_hudIconTextures[17];                                      // 0x004608F0 the HUD's icon textures
 #define g_skullTexture ((void *)g_hudIconTextures[1])                     // 0x004608F4 "hud_sign_skull"
 
-// A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
+// A copy of CFeSpritePool::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
 {
-    CFeTexDict *dict = (CFeTexDict *)view;
+    CFeSpritePool *dict = (CFeSpritePool *)view;
     CFeBlockList *list = &dict->m_layers[pool].blocks;
     CFeBlock *block = list->heap->freeList;
     if (block) {
@@ -262,7 +262,7 @@ static __forceinline float DistanceToGo(CRaceProgress *p)
 
 // A new sprite in the widget's text and icon pool, for a row of the list.
 // Must stay as it is: the parent is a parameter, the pool is read in here.
-static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeTexDict *dict, CHudSprite *parent)
+static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeSpritePool *dict, CHudSprite *parent)
 {
     return (CHudSprite *)dict->Alloc((int)parent, w->m_poolNext);
 }
@@ -273,7 +273,7 @@ static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeTexDict *
 // w->m_distances[slot] written out at each use, not through a local.
 void __stdcall RefreshScoreList(CB3HUDScoreList *w)
 {
-    CFeTexDict *dict = (CFeTexDict *)&w->m_owner->players[w->m_player].view;
+    CFeSpritePool *dict = (CFeSpritePool *)&w->m_owner->players[w->m_player].view;
     int slot = 0;
     for (int pos = 0; pos < g_raceState.numRacers; pos++) {
         // The racer holding this race position (the last racer if none does).

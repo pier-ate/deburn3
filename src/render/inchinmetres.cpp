@@ -10,7 +10,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 
-// An inch in metres. So far above the road lie the scrapes (sparks.cpp) and the collision triangles that the debug display draws
+// An inch in metres. So far above the road lie the scrapes (scrapes.cpp) and the collision triangles that the debug display draws
 // (vehicle/debugdisplay.cpp); both have it as a number, which reads this one in the game.
 extern const float g_k387EF8 = 0.0254f;                  // 0x00387EF8
 

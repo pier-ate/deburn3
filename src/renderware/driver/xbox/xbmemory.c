@@ -34,6 +34,7 @@ struct RwXbVertexBufferEntry {
     RwXbVertexBufferEntry *prev;        /* +0x0C */
 };                                      /* 0x10 */
 
+/* the address under which the program sees physical memory; what is allocated here is write combined, not cached, whatever the name says */
 #define CACHEDADDRESS(physical) ((RwUInt32)(physical) | 0x80000000)
 #define PHYSICALADDRESS(address) ((RwUInt32)(address) & 0x7FFFFFFF)
 
@@ -288,7 +289,8 @@ void _rwXbVertexBuffersClose(void)
     currentVertexBuffer = NULL;
 }
 
-/* Destroys vertex buffers of the list until `size` bytes are free: the idle ones, and with `force` any. */
+/* Destroys vertex buffers of the list until `size` bytes are free: the idle ones, and with `force` then any, waiting for the processor.
+   Returns the bytes that became free. */
 // FUNCTION: 0x001E3F70
 RwUInt32 _rwXbVertexBuffersFree(RwUInt32 size, RwBool force)
 {
@@ -394,7 +396,8 @@ void _rwXbMemoryClose(void)
     RwFreeListDestroy(&vertexBufferFreeList);
 }
 
-/* takes the first free block with room, else a new chunk; without memory for that, caches are emptied and smaller chunks tried.
+/* Takes the first free block with room, else a new chunk; without memory for that, all vertex buffers for one use and the empty blocks of
+   the free lists go, and smaller chunks are tried. Every call first destroys idle vertex buffers for one use, up to `size` bytes.
    The result is a physical address, or NULL; `alignment` is a power of two */
 // FUNCTION: 0x001E41B0
 void *_rwXbMemoryAlloc(RwUInt32 size, RwUInt32 alignment)
@@ -512,7 +515,8 @@ D3DVertexBuffer *RwXbVertexBufferCreate(RwUInt32 size)
 
 /*
  * Memory for the vertices of one drawing call, which RwXbVertexBufferSetStreamSource then sets: the idle vertex buffer that fits
- * best, or a new one. Idle ones that do not fit are destroyed.
+ * best, or a new one. One fits if it is less than twice as large as asked for. The other idle ones met on the way are destroyed; the
+ * search ends at one with at most 32 bytes to spare.
  */
 // FUNCTION: 0x001E44E0
 BYTE *RwXbVertexBufferLockDynamic(RwUInt32 size)

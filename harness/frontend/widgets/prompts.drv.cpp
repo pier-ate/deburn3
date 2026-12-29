@@ -1,7 +1,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/prompts.cpp.
 #define FE_WIDGETMGR
-// esc676: no FE_ALLOC: CFeTexDict::Alloc is the real batch2d.cpp body (prompts.r2d6.cpp)
+// esc676: no FE_ALLOC: CFeSpritePool::Alloc is the real batch2d.cpp body (prompts.r2d6.cpp)
 #include "widget_standins.h"
 #include "../../../src/frontend/render/buttonsprite.cpp"    // the real CFeSpriteDef::SetupButton
 
@@ -51,7 +51,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "../../common/xmmparam.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/buddyclient.h"
-void *volatile g_feEscapeB[] = { &g_feFade.m_phase, &g_feFade.m_progress, &g_buddyClient };
+void *volatile g_feEscapeB[] = { &g_frontEndShared.m_phase, &g_frontEndShared.m_progress, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
 // 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with buttonsprite.cpp (match_m1), and so does its draw
 // callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
@@ -107,7 +107,7 @@ CB3PromptsComponent g_widget;
 // 0xD4C80 keeps the plain thiscall (this=ECX) at both of its call sites in the game. w48j: NOT pinned any more: the
 // game never takes its address, and a pinned (address-taken) function is not entry-aligned for LTCG, so it lost the
 // game's `push ebp; mov ebp,esp` frame (alignscan.py 0xD4C80: EBP frame without `and esp`); conv still SAME.
-void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_rootNode, &g_textBank, &g_feFade, &g_feFade.m_promptColour };
+void *volatile g_feEscape5D0[] = { &g_frontEndShared.m_spritePool, &g_frontEndShared.m_spritePool.m_rootNode, &g_textBank, &g_frontEndShared, &g_frontEndShared.m_promptColour };
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {

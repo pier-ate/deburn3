@@ -20,9 +20,9 @@ void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
 unsigned __int64 FlowLobbyMask();
 
 // 0x877D0 (screens/posteventpage): sets the button prompts of a screen (screen=EAX, mask on the stack, ret 8).
-// 0x89DC0 (screens/choicescreen): flag=AL, screen on the stack (ret 4).
-void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask);
-// 0x89DC0 is CB3ReplayPage::Prepare (screenmgr.h, screens/choicescreen).
+// 0x89DC0 (screens/recordsselect): flag=AL, screen on the stack (ret 4).
+void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask);
+// 0x89DC0 is CB3ReplayPage::Prepare (screenmgr.h, screens/recordsselect).
 inline void ScreenRefresh(bool flag, CB3ReplayPage *screen) { screen->Prepare(flag); }
 
 // 0x6B130 (no arguments, goes over the players); 0x88890 / 0x8B210 (mask=EAX, screen on the

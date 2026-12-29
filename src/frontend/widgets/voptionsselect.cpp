@@ -30,7 +30,7 @@ const float krArrowHeight = 21.0f;
 #include "core/inobject.h"
 #include "core/rdataconst.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/screenmgr.h"         // g_feFade
+#include "frontend/screenmgr.h"         // g_frontEndShared
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
 #include "frontend/barsprites.h"
@@ -201,7 +201,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     int layer = m_layer;
     m_flashTime = -1.0f;
     m_list = (CFeListPos *)header;
@@ -213,21 +213,21 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     FeResetRect(m_valueClip);
     FeSetPos(m_valueClip, krItemTextCentreX[0], m_top - 48.0f);
     FeSetSize(m_valueClip, kItemBoxSize.x - krBoxInset, h + 64.0f);
-    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = (CGt2dFrame *)m_valueClip;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 3].m_clipNode = (CGt2dFrame *)m_valueClip;
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_root);
     if (m_list->count > 0) {
         const COption *item = body;
         int i = 0;
         do {
-            m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, layer + 1);
+            m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer + 1);
             m_boxes[i] = 0;
             m_values[i] = 0;
             m_levels[i] = 0;
             if (item->kind != OPTION_ACTION) {
                 if (item->kind == OPTION_RANGE && m_numbers[i] == 0) {
-                    unsigned short *text = g_feFade.m_strings.m_next;
-                    g_feFade.m_strings.m_next += 6;
+                    unsigned short *text = g_frontEndShared.m_strings.m_next;
+                    g_frontEndShared.m_strings.m_next += 6;
                     m_numbers[i] = text;
                     *text = 0;
                 }
@@ -238,7 +238,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
             item++;
         } while (i < m_list->count);
     }
-    m_bar = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_bar = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
     MoveBar(0.0f);
     return true;
 }
@@ -291,7 +291,7 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int xBits, bool selected)
     CFeSpriteDef *spr = m_labels[item];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(*(float *)&xBits, y);
-    spr->SetupFontText(height, font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
+    spr->SetupFontText(height, font, &anchor, &pivot, &(&g_frontEndShared.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->drawParam = -1.0f;
@@ -300,12 +300,12 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int xBits, bool selected)
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
 extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
-static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
+static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_frontEndShared)[style]; }
 // Colours a sprite: grey when disabled, else `colour`. For 0xEFF90 it must be written as a default that is overridden, and
 // the colours must be named members.
 static __forceinline void SetShade(CFeSpriteDef *s, bool disabled, const CVec4 &colour)
 {
-    __m128 c = g_feFade.m_dimmed.v;
+    __m128 c = g_frontEndShared.m_dimmed.v;
     if (!disabled)
         c = colour.v;
     s->colour.v = c;
@@ -356,7 +356,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     CVec2 uv0;
     float xr = x + kValueTextInset;
     if (m_boxes[item] == 0)
-        m_boxes[item] = g_feFade.m_texDict.Alloc((int)m_root, layerBox);
+        m_boxes[item] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layerBox);
     // the box behind the value; must stay two calls
     if (Items()[item].kind == OPTION_YES_NO) {
         pos.x = 0.0f;                   // the pivot
@@ -394,7 +394,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         xr = kSwitchBoxSize.x * 0.5f + x;
     } else if (kind == OPTION_VOLUME) {
         if (m_values[item] == 0)
-            m_values[item] = g_feFade.m_texDict.Alloc((int)m_root, layerText);
+            m_values[item] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layerText);
         {
             uv1.x = kVolumeFrameU;
             uv1.y = 1.0f;
@@ -408,7 +408,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
                                                       g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         }
         if (m_levels[item] == 0)
-            m_levels[item] = g_feFade.m_texDict.Alloc((int)m_root, layerLevel);
+            m_levels[item] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layerLevel);
         {
             float u = (float)value * kVolumeStepU;
             if (style == 1)
@@ -428,7 +428,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         return;
     } else if (kind == OPTION_BALANCE) {
         if (m_values[item] == 0)
-            m_values[item] = g_feFade.m_texDict.Alloc((int)m_root, layerText);
+            m_values[item] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layerText);
         {
             uv1.x = kBalanceFrameU;
             uv1.y = 1.0f;
@@ -442,7 +442,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
                                                       g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         }
         if (m_levels[item] == 0)
-            m_levels[item] = g_feFade.m_texDict.Alloc((int)m_root, layerLevel);
+            m_levels[item] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layerLevel);
         if (style == 1)
             style = 0x11;
         {
@@ -461,7 +461,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     // a text too long for the box loses letters until it fits with the ellipsis
     if (text != 0 && *text != 0) {
         if (m_values[item] == 0)
-            m_values[item] = g_feFade.m_texDict.Alloc((int)m_root, layerText);
+            m_values[item] = g_frontEndShared.m_spritePool.Alloc((int)m_root, layerText);
         float avail = m_boxes[item]->size.x - kValueTextMargin;
         const unsigned short *own = Items()[item].shortened;
         float width;                    // one variable for the test and the loop
@@ -485,7 +485,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         return;
     }
     if (m_values[item] != 0) {
-        g_feFade.m_texDict.Free(layerText, m_values[item]);
+        g_frontEndShared.m_spritePool.Free(layerText, m_values[item]);
         m_values[item] = 0;
     }
 }
@@ -504,21 +504,21 @@ void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
          kind == OPTION_YES_NO || kind == OPTION_VOLUME || kind == OPTION_BALANCE) &&
         !it->disabled) {
         if (m_leftArrow == 0)
-            m_leftArrow = g_feFade.m_texDict.Alloc((int)m_root, layer);
+            m_leftArrow = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
         if (m_rightArrow == 0)
-            m_rightArrow = g_feFade.m_texDict.Alloc((int)m_root, layer);
+            m_rightArrow = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
         {
             CVec2 size(krArrowWidth, krArrowHeight);
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(x - krArrowGap, y);
-            ((CFeSprite *)m_leftArrow)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
+            ((CFeSprite *)m_leftArrow)->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_selected, g_feSelectArrowTexture,
                                           &g_iconRects[19].uv0, &g_iconRects[19].uv1, 0);
         }
         {
             CVec2 size(krArrowWidth, krArrowHeight);
             CVec2 pivot(0.0f, 0.5f);
             CVec2 pos(((CFeSprite *)m_boxes[item])->size.x + x + krArrowGap, y);
-            ((CFeSprite *)m_rightArrow)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
+            ((CFeSprite *)m_rightArrow)->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_selected, g_feSelectArrowTexture,
                                           &g_iconRects[20].uv0, &g_iconRects[20].uv1, 0);
         }
         if (g_widgetMgr.m_prompts.m_active) {
@@ -533,11 +533,11 @@ void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
         m_arrowDirection = 1.0f;
     } else {
         if (m_leftArrow != 0) {
-            g_feFade.m_texDict.Free(layer, m_leftArrow);
+            g_frontEndShared.m_spritePool.Free(layer, m_leftArrow);
             m_leftArrow = 0;
         }
         if (m_rightArrow != 0) {
-            g_feFade.m_texDict.Free(layer, m_rightArrow);
+            g_frontEndShared.m_spritePool.Free(layer, m_rightArrow);
             m_rightArrow = 0;
         }
         if (g_widgetMgr.m_prompts.m_active) {
@@ -562,7 +562,7 @@ void CB3VOptionsSelectComponent::MoveBar(float t)
     float diff = t - endGap;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * 32.0f + m_top);
-    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, diff + krBarWidth, 68.0f, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, diff + krBarWidth, 68.0f, t, &g_frontEndShared.m_white);
 }
 
 // Sets a sprite's x through a copy of the whole pair. The sprite must be passed by reference, and the helpers below must
@@ -701,11 +701,11 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
     int &sel = m_shown;
     int i;
     CVec2 tmp;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN: {
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN: {
         int n = ListOf(this)->count;
         float step = 0.9f / (float)n;
-        float t = g_feFade.m_progress;
+        float t = g_frontEndShared.m_progress;
         for (int i = 0; i < ListOf(this)->count; i++) {
             float x0 = (1.0f - t) * 320.0f;
             float off = (float)i * step;
@@ -719,7 +719,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         MoveBar(t);
         return;
     }
-    case CFeFade::PHASE_SHOWN: {
+    case CFrontEndShared::PHASE_SHOWN: {
         // another row was selected: the old one gets its usual colours and the new one the bright ones, the bar and the arrows
         if ((int)ListOf(this)->pos != sel) {
             OptionsMoveCue();
@@ -737,18 +737,18 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
                 // the game runs this for sel == -1 too, and reads the entry before the list (0xF0372)
                 CFeSpriteDef *value = m_values[sel];
                 if (value && Items()[sel].kind != OPTION_VOLUME && Items()[sel].kind != OPTION_BALANCE)
-                    SetShade(value, Items()[sel].disabled, g_feFade.colour);
+                    SetShade(value, Items()[sel].disabled, g_frontEndShared.colour);
                 CFeSpriteDef *level = m_levels[sel];
                 if (level)
-                    SetShade(level, Items()[sel].disabled, g_feFade.colour);
+                    SetShade(level, Items()[sel].disabled, g_frontEndShared.colour);
             }
             sel = ListOf(this)->pos;
             CFeSpriteDef *value = m_values[sel];
             if (value && Items()[sel].kind != OPTION_VOLUME && Items()[sel].kind != OPTION_BALANCE)
-                SetShade(value, Items()[sel].disabled, g_feFade.m_selected);
+                SetShade(value, Items()[sel].disabled, g_frontEndShared.m_selected);
             CFeSpriteDef *level = m_levels[sel];
             if (level)
-                SetShade(level, Items()[sel].disabled, g_feFade.m_white);
+                SetShade(level, Items()[sel].disabled, g_frontEndShared.m_white);
             LayoutLabel(sel, labelBits, true);
             UpdateArrows(sel, krItemTextCentreX[Items()[sel].kind]);
             MoveBar(1.0f);
@@ -781,10 +781,10 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         right->pos = right->pos + CVec2(step, 0.0f);
         return;
     }
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK: {
-        float t = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)ListOf(this)->pos : -1;
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK: {
+        float t = g_frontEndShared.m_progress;
+        int keep = g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD ? (int)ListOf(this)->pos : -1;
         // once: only the chosen label stays bright
         if (sel >= 0) {
             sel = -1;
@@ -850,39 +850,39 @@ void CB3VOptionsSelectComponent::Release()
     int layer2 = layer + 2;
     int layer3 = layer + 3;
     int layer4 = layer + 4;
-    if (g_feFade.m_phase == CFeFade::PHASE_NONE || g_feFade.m_phase == CFeFade::PHASE_FORWARD || g_feFade.m_phase == CFeFade::PHASE_BACK) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_NONE || g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD || g_frontEndShared.m_phase == CFrontEndShared::PHASE_BACK) {
         for (int i = 0; i < 9; i++)
             m_numbers[i] = 0;
     }
     for (int i = 0; i < 9; i++) {
         if (m_labels[i]) {
-            g_feFade.m_texDict.FreeInline(m_labels[i], layer1);
+            g_frontEndShared.m_spritePool.FreeInline(m_labels[i], layer1);
             m_labels[i] = 0;
         }
         if (m_boxes[i]) {
-            g_feFade.m_texDict.FreeInline(m_boxes[i], layer2);
+            g_frontEndShared.m_spritePool.FreeInline(m_boxes[i], layer2);
             m_boxes[i] = 0;
         }
         if (m_values[i]) {
-            g_feFade.m_texDict.FreeInline(m_values[i], layer3);
+            g_frontEndShared.m_spritePool.FreeInline(m_values[i], layer3);
             m_values[i] = 0;
         }
         if (m_levels[i]) {
-            g_feFade.m_texDict.FreeInline(m_levels[i], layer4);
+            g_frontEndShared.m_spritePool.FreeInline(m_levels[i], layer4);
             m_levels[i] = 0;
         }
     }
     if (m_leftArrow) {
-        g_feFade.m_texDict.FreeInline(m_leftArrow, layer2);
+        g_frontEndShared.m_spritePool.FreeInline(m_leftArrow, layer2);
         m_leftArrow = 0;
     }
     if (m_rightArrow) {
-        g_feFade.m_texDict.FreeInline(m_rightArrow, layer2);
+        g_frontEndShared.m_spritePool.FreeInline(m_rightArrow, layer2);
         m_rightArrow = 0;
     }
-    g_feFade.m_texDict.FreeInline(m_bar, layer);
+    g_frontEndShared.m_spritePool.FreeInline(m_bar, layer);
     m_bar = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 3].m_clipNode = 0;
     FeFreeNodeInline((CGt2dFrame *)m_valueClip);
     m_valueClip = 0;
     FeFreeNodeInline((CGt2dFrame *)m_root);
@@ -921,13 +921,13 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     if (value) {
         if ((&Items()[item])->kind != OPTION_VOLUME) {
             if ((&Items()[item])->kind != OPTION_BALANCE) {
-                value->colour =((CVec4 *)& g_feFade)[(&Items()[item])->disabled ? 2 : m_shown == item];
+                value->colour =((CVec4 *)& g_frontEndShared)[(&Items()[item])->disabled ? 2 : m_shown == item];
             }
         }
     }
     CFeSpriteDef *level = m_levels[item];
     if (level) {
-        int shade;                      // index of a colour of g_feFade; 0x11 = m_white
+        int shade;                      // index of a colour of g_frontEndShared; 0x11 = m_white
         if (Items()[item].disabled)
             shade = 2;
         else
@@ -936,7 +936,7 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
             } else {
                 shade = 0;
             }
-        level->colour = ((CVec4 *)& g_feFade)[shade];
+        level->colour = ((CVec4 *)& g_frontEndShared)[shade];
     }
 }
 

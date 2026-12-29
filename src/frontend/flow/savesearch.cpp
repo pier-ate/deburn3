@@ -30,7 +30,7 @@
 
 // FUNCTION: 0x00066310
 // Shows the screen at g_screenMgr+0x3184 while the save system runs and hands it the save system's events (0x2E on).
-// Leaves for loading a profile or making a new one, as the player answered (m_page is a PROFILEANSWER_).
+// Leaves for loading a profile or making a new one, as the player answered (m_answer is a PROFILEANSWER_).
 void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -44,8 +44,8 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
-            switch (g_screenMgr.m_bootMemoryCard.m_page) {
+        case CFrontEndShared::RESULT_DONE_0:
+            switch (g_screenMgr.m_bootMemoryCard.m_answer) {
             case PROFILEANSWER_LOAD:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
                 return;
@@ -58,8 +58,8 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
             g_screenMgr.m_bootMemoryCard.Notify(SAVEEVENT_ROOM);
             return;
         case SAVEEVENT_NO_ROOM:
-            if (g_screenMgr.m_bootMemoryCard.m_result == CB3BootMemoryCardPage::MESSAGE_SEARCH) {
-                g_screenMgr.m_bootMemoryCard.m_result = CB3BootMemoryCardPage::MESSAGE_NO_SPACE;
+            if (g_screenMgr.m_bootMemoryCard.m_message == CB3BootMemoryCardPage::MESSAGE_SEARCH) {
+                g_screenMgr.m_bootMemoryCard.m_message = CB3BootMemoryCardPage::MESSAGE_NO_SPACE;
                 g_screenMgr.m_bootMemoryCard.Start();
                 ResetSaveFlows();
                 return;
@@ -72,8 +72,8 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
             return;
         case 0x37:
         case 0x3A:
-            if (g_screenMgr.m_bootMemoryCard.m_result == CB3BootMemoryCardPage::MESSAGE_SEARCH) {
-                g_screenMgr.m_bootMemoryCard.m_result = CB3BootMemoryCardPage::MESSAGE_LOAD_OR_NEW;
+            if (g_screenMgr.m_bootMemoryCard.m_message == CB3BootMemoryCardPage::MESSAGE_SEARCH) {
+                g_screenMgr.m_bootMemoryCard.m_message = CB3BootMemoryCardPage::MESSAGE_LOAD_OR_NEW;
                 g_screenMgr.m_bootMemoryCard.Start();
                 ResetSaveFlows();
                 return;

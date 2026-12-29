@@ -133,7 +133,7 @@ before the batch ran).
   CLightLanes, aibehaviour and CVehicleTuning.
 - **Declarations**: an address comment counts as a declaration only on the declaration line, or on a comment line
   that starts with the address directly above a declaration that has no address of its own. Prose ranges and
-  call-site lists don't count (scoremessage.h:39 and hudbar.h:2 for 0x57040/0x585B0 were prose). Names now come from
+  call-site lists don't count (crashmessage.h:39 and hudbar.h:2 for 0x57040/0x585B0 were prose). Names now come from
   the declaration, e.g. 0x1CE140 `CAudioStreamPool::Allocate` and 0x1CE6A0 `CAudioStream::Play`.
 - **New content**:
   - per TU, a trimmed matching sibling src and driver (when the TU has no matching function yet);

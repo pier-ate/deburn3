@@ -8,6 +8,6 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
 
 // 0x7BDD0: cdecl, variadic in the original callers (out, value, 0xAD): formats text id 0x3B5 of
 // the bank; `rest` of FormatTextArgs points at the second variadic argument.
-void FormatBankText(unsigned short *out, ...);
+void FormatCountOf(unsigned short *out, ...);
 
 #endif

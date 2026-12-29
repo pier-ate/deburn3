@@ -93,10 +93,12 @@ struct CEventHeader
 {
     char  profiles[6 * 0x98];           // +0x000 per AI driver (CAIProfileRec, src/ai/b3aidriver.cpp)
     char  pad390[0x3A0 - 0x390];
-    float m_medalLimits[3];                    // +0x3A0 the limits of the three medals: in a crash event money, in a lap race percent of a time
-    char  pad3AC[0x3B4 - 0x3AC];
+    enum { LIMIT_GOLD, LIMIT_SILVER, LIMIT_BRONZE };
+    float m_medalLimits[3];             // +0x3A0 by LIMIT_: takedowns, in a crash event money, in a lap race percent of a time
+    int   m_crashBreakerCars;           // +0x3AC cars that have to crash before the player gets the Crash Breaker
+    char  pad3B0[0x3B4 - 0x3B0];
     int   numProfiles;                  // +0x3B4
-    int   m_3B8;                        // +0x3B8 never used
+    int   m_numLaps;                    // +0x3B8 (CRaceStage::GetNumLaps)
     int   dataSize, dataOffset;         // +0x3BC, +0x3C0 the CEventPlaces
     int   trafficSize, trafficOffset;   // +0x3C4, +0x3C8 the CTrackScene
     int   splinesSize, splinesOffset;   // +0x3CC, +0x3D0 the CTrackSplines
@@ -131,7 +133,7 @@ struct CB3CrashPickup                   // 0x10 bytes
     CB3CrashModePickupStruct *m_rec;    // +0x00
     float     m_takenTime;              // +0x04
     char      m_taken;                  // +0x08
-    char      m_justTaken;              // +0x09 the effects have still to show it (SFxBurstReq, physics/corona.h)
+    char      m_justTaken;              // +0x09 the effects have still to show it (SFxBurstReq, fx/effectsmanager.h)
     char      m_takenBy;                // +0x0A the racer, -1 = none
     char      m_pad0B;
     CTexture *m_texture;                // +0x0C
@@ -204,7 +206,7 @@ struct CEventMarkers
     CTexture       *m_pickupTextures[9];    // +0x430 by EPickupKind
     CTexture       *m_rampTexture;      // +0x454
     char            m_filePath[0x100];  // +0x458 "tracks/US/C1_V1/Gamedata.bgd"
-    int             m_crashEvent[2];    // +0x558 the event's CgsID, of any kind of event
+    int             m_eventId[2];    // +0x558 the event's CgsID, of any kind of event
     CEventIndex    *m_index;            // +0x560 the memory for all of the file, 0 = none; its index is read to the start
     CEventHeader   *m_header;           // +0x564
     CEventShared   *m_shared;           // +0x568
@@ -212,7 +214,7 @@ struct CEventMarkers
     CTrackSplines  *m_splines;          // +0x570
     CTrackData     *m_trackData;        // +0x574
     CEventDataReader *m_file;           // +0x578
-    int             m_kind;             // +0x57C 0..5 (see CB3GameData::Configure)
+    int             m_rivalSet;             // +0x57C 0..5 (see CB3GameData::Configure)
     int             m_value;            // +0x580
     int             m_loadStep;         // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
     bool            m_588;              // +0x588 written, never read

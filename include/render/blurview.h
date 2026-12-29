@@ -19,7 +19,7 @@ struct SBlurParams
 
 // The screen effects of one player's view, with the defaults InitBlurView gives them (0xA0 bytes at graphics manager +0x1D0 and
 // +0x270; g_graphicsManager.m_currentBlurView is the one of the current view). The part up to the mask is the speed blur: in the race
-// SetupBoostFx (score/boostfx.cpp) works it out each frame, in the menus FeEndView sets it; FeViewDrawPasses (render/water.cpp) draws it.
+// SetupBoostFx (score/boostfx.cpp) works it out each frame, in the menus FeEndView sets it; DrawSpeedBlur (render/water.cpp) draws it.
 struct SBlurView
 {
     float          centreX, centreY;    // +0x00 centre of the mask, 0.5 = middle of the screen; steering shifts the first

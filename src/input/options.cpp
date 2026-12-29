@@ -57,8 +57,8 @@ void CGameOptions::Reset()
 // The cameras, the place of the picture on the screen, and what ApplySound sets.
 void CGameOptions::Apply()
 {
-    g_viewModeA = chaseView1 ? 2 : 5;           // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
-    g_viewModeB = chaseView2 ? 2 : 5;
+    g_viewModePlayer1 = chaseView1 ? 2 : 5;           // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
+    g_viewModePlayer2 = chaseView2 ? 2 : 5;
     float y = screenY * -0.0075f;
     float x = screenX * 0.0075f;
     g_graphicsManager.m_screenOffset.x = x;

@@ -65,14 +65,14 @@ static __forceinline int TrackIdRegion13(CgsID id)
 // chosen region, then shows the menu.
 bool COnlineScreenSelection::Prepare()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
 
     // The crash events.
     m_numCrashEvents = 0;
@@ -145,7 +145,7 @@ bool COnlineScreenSelection::Prepare()
 // FUNCTION: 0x000b2820 ?Update@CB3OnlineSelectTrackPage@@
 void CB3OnlineSelectTrackPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -174,11 +174,11 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             ((int *)&m_crashEvent)[0] = 0;
             int *eventIdHigh = &((int *)&m_crashEvent)[1];
             *eventIdHigh = 0;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = timer;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = timer;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -189,11 +189,11 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             CgsID track = GetEventTrack(m_crashEvent);
             float timer = g_feFadeDuration;
             m_track = track;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = timer;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = timer;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
@@ -202,10 +202,10 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         // PlayFeBackSound with the channel test inverted: must stay, it keeps this copy apart from the one below.
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -217,7 +217,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuPressedY(0)) {
-        OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
+        OnlineScreenBack(CFrontEndShared::RESULT_FRIENDS_LIST);
         return;
     }
     // Up and down share the code behind `moved`.

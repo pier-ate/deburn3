@@ -248,7 +248,7 @@ struct CInput
     CPadPort    ports[kNumPads];        // +0x000
     CPadDevice *active[kNumPads];       // +0x080 opened devices, by port
     int         numActive;              // +0x090
-    bool        rumbleEnabled;          // +0x094 the other way round: true while the game is paused and the motors must stand still
+    bool        rumblePaused;          // +0x094 the other way round: true while the game is paused and the motors must stand still
     char        pad095[3];
     CPadDevice devices[kNumPads];       // +0x098 (0x004AE2A4, also reached as g_padDevices)
     CPad  pads[kNumPads];               // +0x518, stride 0x188
@@ -286,8 +286,8 @@ struct CInput
     bool StartButtonPressed(bool edge, char player);        // 0x000179D0 (value 12), sets acceptPad
     bool MenuPressedLeftTrigger(char player);                    // 0x00017A70
     bool MenuPressedRightTrigger(char player);                    // 0x00017AB0
-    bool MenuLeftTrigger(char player);                    // 0x00017AF0 the left trigger again (slot 16; no callers)
-    bool MenuRightTrigger(char player);                    // 0x00017B30 the right trigger again (slot 17; no callers)
+    bool MenuLeftTrigger(char player);                    // 0x00017AF0 the left trigger again (slot 16; for the pages of the rankings)
+    bool MenuRightTrigger(char player);                    // 0x00017B30 the right trigger again (slot 17; for the pages of the rankings)
     bool AnyComboHeld();                                // 0x00017B70 (any pad)
     void GetPads(CPad *out[kNumPads], char player);     // 0x00017BB0 (this=EDX, out=EDI, player=AL)
 
@@ -315,7 +315,7 @@ struct CInput
             }
         }
     }
-    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/; true stops the motors of all pads
+    void  SetRumblePaused(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/; true stops the motors of all pads
 
     bool CanRumble(char player, unsigned mask)
     {

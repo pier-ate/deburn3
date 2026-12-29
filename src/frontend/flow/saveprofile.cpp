@@ -31,7 +31,7 @@
 #include "core/conv.h"
 
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
-void FlowPickNext();                    // 0x64500 (awards.cpp)
+void FlowPickNext();                    // 0x64500 (takedowns.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
 // Entering opens the screen (with c set it asks first); every frame the save system runs, and its events go to the screen. Back
@@ -44,7 +44,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (g_saveFromStart) {
                 g_saveFromStart = false;
                 FlowPickNext();
@@ -52,7 +52,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             }
             g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             return;
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             CONV_ALIGN_NEED();      // ONLY-MATCHING
             return;
         case SAVEEVENT_NO_DEVICE:
@@ -95,10 +95,10 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
         case SAVEEVENT_FORMAT_FAILED: ProcessSavePageCardEvent(flow, SAVEEVENT_FORMAT_FAILED); return;
         case SAVEEVENT_NO_ROOM:       ProcessSavePageCardEvent(flow, SAVEEVENT_NO_ROOM); return;
         case 0x3A:                    ProcessSavePageCardEvent(flow, 0x3A); return;
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             ConfirmNameEntry(flow);
             return;
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             CancelNameEntry(flow);
             return;
         case SAVEEVENT_DEVICE_ERROR:  ProcessSavePageCardEvent(flow, SAVEEVENT_DEVICE_ERROR); return;
@@ -109,7 +109,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_ENTER:
         flow->m_askFirst = c != 0;
-        OpenNameEntry(flow);
+        PrepareProfileSavePage(flow);
         return;
     }
 }

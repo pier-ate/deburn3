@@ -34,12 +34,13 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 #include "core/defs.h"
 #include "core/maths.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
 #include "app/feloader.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/soundmgr.h"
 #include "cg1/netclock.h"
 #include "frontend/online/onlinefe.h"
@@ -50,8 +51,8 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 #include "frontend/feicons.h"
 #include "world/entitymgr.h"
 #include "frontend/menuflow.h"
-#include "gamemodes/modec.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -90,7 +91,7 @@ void CB3OnePlayerStage::Construct()
 // FUNCTION: 0x0001a000 ?Prepare@CB3OnePlayerStage@@
 // Sets the race up: the set-up of the cars, the player's pad, one view, the HUD for one player. False for the first two frames, until
 // the memory manager has taken back the memory of the stage before (m_modeHold). The flag `raceStarted` must stay.
-// g_raceStartTime is the time at which the player last pressed something (CViewSlot::m_lastInputTime), in spite of its name.
+// g_player1LastInputTime is the same field as CViewSlot::m_lastInputTime.
 bool CB3OnePlayerStage::Prepare()
 {
     g_onlineStage = false;
@@ -106,7 +107,7 @@ bool CB3OnePlayerStage::Prepare()
         return false;
     g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     g_player1Active = true;
-    g_raceStartTime = g_timeNow;
+    g_player1LastInputTime = g_timeNow;
     g_player2Active = false;
     g_graphicsManager.SetView(0);
     int layout = mode->GetHUDType();
@@ -128,7 +129,7 @@ bool CB3OnePlayerStage::Prepare()
 
 // FUNCTION: 0x0001a130
 // One step of the race. While the player crashes the game asks for 30 pictures a second instead of 60 (g_halfRateRequest; the timer
-// mode is TIMERMODE_FIXED then, TIMERMODE_CATCH_UP after the crash). The cameras (g_app.showA: the picture is not held) come last.
+// mode is TIMERMODE_FIXED then, TIMERMODE_CATCH_UP after the crash). The cameras (g_app.camerasRun: the picture is not held) come last.
 void CB3OnePlayerStage::Update()
 {
     if (g_app.running) {
@@ -149,7 +150,7 @@ void CB3OnePlayerStage::Update()
         }
     }
     g_hudManager.Update(g_timeStep);
-    if (g_app.showA)
+    if (g_app.camerasRun)
         mode->UpdateCameras();
 }
 
@@ -297,7 +298,7 @@ void DrawWorldTime()
 }
 
 // FUNCTION: 0x0001a6a0
-// Draws one frame of the race: the world (BeginFrame draws the whole of it), then the HUD and the start messages, unless a screen of the
+// Draws one frame of the race: the world (RenderOneView draws the whole of it), then the HUD and the start messages, unless a screen of the
 // menus is open. No start message while the player crashes or a takedown is shown, no HUD in a replay. The locals `camera` and
 // `currentMode` must stay.
 void CB3OnePlayerStage::Render()
@@ -307,7 +308,7 @@ void CB3OnePlayerStage::Render()
     camera->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
-    g_world.BeginFrame();
+    g_world.RenderOneView();
     CB3StageLogic *currentMode = mode;
     bool takedownShown;
     if (currentMode && currentMode->IsUsingTakedownCamera(0))
@@ -316,7 +317,7 @@ void CB3OnePlayerStage::Render()
         takedownShown = false;
     g_graphicsManager.StartView(0);
     if (g_player1Crashing || takedownShown) {
-        if (!g_feFade.m_screen && !g_replayPlaying) {
+        if (!g_frontEndShared.m_screen && !g_replayPlaying) {
             HudBeginBatch();
             HudFlush(0);
             if (g_app.pauseLatched)
@@ -326,7 +327,7 @@ void CB3OnePlayerStage::Render()
             HudEndBatch();
             g_hudManager.Render();
         }
-    } else if (!g_feFade.m_screen) {
+    } else if (!g_frontEndShared.m_screen) {
         if (g_replayPlaying) {
             HudBeginBatch();
             HudFlush(0);
@@ -365,8 +366,8 @@ void CB3OnePlayerStage::Release()
     g_player2Active = true;
     g_frameTimerMode = 1;
     g_replayRunning = false;
-    g_raceStartTime = now;
-    g_raceStartTime2 = now;
+    g_player1LastInputTime = now;
+    g_player2LastInputTime = now;
     g_halfRateRequest = false;
     g_memoryManager.m_modeHold = 2;
 }
@@ -386,6 +387,6 @@ int CRaceStage::GetNumLaps()
 {
     int laps = 0;
     if (g_gameDataLoaded)
-        laps = g_currentEvent->laps;
+        laps = g_currentEvent->m_numLaps;
     return laps;
 }

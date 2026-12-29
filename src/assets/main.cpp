@@ -26,9 +26,9 @@
 #include "audio/soundmgr.h"
 #include "core/vec2.h"
 #include "core/conv.h"
-#include "net/netsession_min.h"         // g_netSession, CNetSession::Release (session shutdown)
+#include "net/netsession.h"             // g_netSession, CNetSession::Release (session shutdown)
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // main() sets the game object up (CB3Game::Init 0x15A60), loads what is always in memory while the screen shows a loading
 // frame (LoadStep 0x15F10), and then runs Update (0x165F0) once per frame until something sets `quit`. All of these are in

@@ -27,7 +27,7 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/b3game.h"
 #include "core/rdataconst.h"
 #include <string.h>
@@ -36,7 +36,7 @@
 #include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "score/scoreprogress.h"
 #include "core/conv.h"
 #include "score/combo.h"
@@ -52,7 +52,7 @@
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
 #include "hud/hudplayer_min.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
@@ -100,7 +100,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 // ONLY-MATCHING: `total` by reference, for the additions in OnTakedown and OnRaceCarFinished.
 static __forceinline void AddPoints(int &total, int points) { total += points; }
 
-#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_crashScore
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
 static inline CB3StageLogic *SessionMode()
@@ -252,7 +252,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
 // (race/incamerastate.cpp).
 void COnlineStateMode::UpdateCameras()
 {
-    if (!g_feFade.m_inGameMenu && m_state == MODE_STATE_RACING) {
+    if (!g_frontEndShared.m_inGameMenu && m_state == MODE_STATE_RACING) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (PadClamped18(pad) != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];

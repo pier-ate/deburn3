@@ -22,7 +22,7 @@ machine-readable source of truth. This page explains the bigger picture.
 **Stage, mode, task.** `g_game.current` points at the running *stage* (CStageBase, include/app/stagebase.h): the front end (CB3FrontEnd), the race for one
 player (src/app/oneplayerstage.cpp), split screen (splitscreenstage.cpp), online (onlinestage.cpp) or the developers' car viewer (app/carviewer.cpp). A race stage has a
 *mode*, the rules (CB3StageLogic, include/gamemodes/gamemode.h; 16 classes in src/gamemodes), and may have an *owner*, a task that runs a series of races
-(CTask; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
+(CChallenge; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
 
 **The world** (cars, traffic, road, streaming, replay, effects) is one object, `CB3World g_world` at 0x60EA00 (src/world/b3world.cpp loads and updates it,
 entitymgr.cpp draws it). **The menus** are a state machine, `CB3MenuFlowFSM g_menuFlow` (src/frontend/flow, a state per step), over pages (`g_screenMgr`,
@@ -195,7 +195,7 @@ Many systems are single global objects whose methods get `this` as a constant in
 
 | Address | Object | Notes |
 |---|---|---|
-| `0x3F9CC0` | `g_memoryManager` (CB3MemoryManagerXBox) | the big memory blocks and who owns them: 16-byte lock records from `0x3FA604` (`CLock::TryAcquire` `0x18BB0`) |
+| `0x3F9CC0` | `g_memoryManager` (CB3MemoryManagerXBox) | the big memory blocks and who owns them: 16-byte records from `0x3FA604` (`CMemoryBlock::TryAcquire` `0x18BB0`) |
 | `0x40B310` | `g_soundMgr` (CSoundMgr) | all sound: voices, music, the cars' sounds |
 | `0x463AF0` | `g_eventRequest` (CEventRequest) | which event with which cars is to be started |
 | `0x464018` | `g_carSlots` (CCarSlots) | textures of the menus and car pictures |

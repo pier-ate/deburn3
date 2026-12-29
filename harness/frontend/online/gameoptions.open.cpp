@@ -1,5 +1,5 @@
 // Callee stand-ins of OpenOnlineGameOptions (0x995F0, src/frontend/online/gameoptions.cpp): the caption widget's
-// SetText (0xC9240), the header widget's Open (0xB9620), the cursor widget's Refresh (0xD3AF0), CFeFade::Reset
+// SetText (0xC9240), the header widget's Open (0xB9620), the cursor widget's Refresh (0xD3AF0), CFrontEndShared::Reset
 // (0x63670) and the track table lookups (0x158640, 0x1586A0). Shapes of messagereply.state1.cpp.
 #include "frontend/online/gameoptions.h"
 #include "frontend/widgetmgr.h"
@@ -44,8 +44,8 @@ bool CB3PromptBarComponent::Refresh()
     p[1] = (int)m_upperPanelCopy;
     return true;
 }
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_openSink[5] = (int)this; g_openClob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_openSink[5] = (int)this; g_openClob(); }
 // 0x158640 FindTrackIndex: cdecl, id on the stack. 0x1586A0 GetTrackRegion: index=EAX.
 int FindTrackIndex(CgsID id) { g_openSink[6] = (int)id + (int)(id >> 32); g_openClob(); return g_openSink[7]; }
 int GetTrackRegion(int index) { g_openSink[8] = index; g_openClob(); return g_openSink[9]; }

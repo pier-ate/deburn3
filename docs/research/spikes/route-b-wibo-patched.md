@@ -65,7 +65,7 @@ wibo's own fixture tests (`ctest`) need `i686-w64-mingw32-gcc`, which isn't inst
 | ai/aituning | 3 | the spike's Test 3 | equal | 2 bytes | timestamp only |
 | app/paddriving | 3 | small | equal | 2 bytes | timestamp only |
 | render/createshape | 5 | HARNESS-LINK d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20" | equal (.XBLD, D3D equal too) | 2 bytes | timestamp only |
-| net/sessionslots | 3 | 24 KB source | equal | 2 bytes | timestamp only |
+| net/sessionresults | 3 | 24 KB source | equal | 2 bytes | timestamp only |
 | render/graphicsmgr | 7 | HARNESS-LINK d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED | equal (.XBLD, D3D equal too) | 2 bytes | timestamp only |
 | ai/b3aicar | 5 | HARNESS-LINK /d2:"-inlT56 -inlfcsw20" | equal | 2 bytes | timestamp only |
 | cg1/online/netpeers | 4 | 66 KB | equal | 2 bytes | timestamp only |

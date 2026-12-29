@@ -6,7 +6,7 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 extern const float g_k395D54 = 140.0f;  // 0x00395D54 (rdataconst.h)
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "common/pin.h"
 #include "world/entitymgr.h"
 #include "game/racers.h"
@@ -111,7 +111,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_score_003(CCarEntity **car)
 }
 
 // 0x4ED79: `mov esi, [esp+0x10]; push edi; call` (dst = the end of a prefix).
-extern "C" __declspec(dllexport) void HarnessText(const CScoreMessage *msg, UTF16 *dst)
+extern "C" __declspec(dllexport) void HarnessText(const CCrashMessage *msg, UTF16 *dst)
 {
     GetScoreMessageText(msg, dst);
     g_sink = *dst;

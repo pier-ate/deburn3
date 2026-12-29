@@ -1,6 +1,6 @@
 // Stand-ins for src/frontend/online/nameentry.cpp's Activate (p513_fe; 0x90FC0): the text box and panel
 // callees (as in reportplayer.activate.cpp), the roster list widget's callees (as in
-// friendslist.roster.cpp), CFeFade::Reset, Prepare and the globals Activate touches.
+// friendslist.roster.cpp), CFrontEndShared::Reset, Prepare and the globals Activate touches.
 #include "frontend/online/nameentry.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"
@@ -24,12 +24,12 @@ static volatile int g_actSink[16];
 static volatile float g_actF, g_actF2;
 static void *volatile g_actEsc[4];
 
-// 0x63670 CFeFade::Reset: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_actLib(0); }
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out.
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_actLib(0); }
 
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
 // (inline: the game expands it at every site of Activate)
-inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+inline CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CFeHeap *heap = m_layers[layer].blocks.heap;
     CFeBlockList *list = &m_layers[layer].blocks;
@@ -51,8 +51,8 @@ inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return spr;
 }
 
-typedef CFeSpriteDef *(CFeTexDict::*PFN_ActAlloc)(int, int);
-PIN_METHOD(CFeTexDict, Alloc, PFN_ActAlloc);
+typedef CFeSpriteDef *(CFeSpritePool::*PFN_ActAlloc)(int, int);
+PIN_METHOD(CFeSpritePool, Alloc, PFN_ActAlloc);
 
 // i6o: FeWrapLine 0x1C1060 and CFeSpriteDef::SetupTextBox 0x1C2790 (this=ESI, height=XMM6, seven stack arguments,
 // ret 0x1C) with the bodies of src/cg1/render2d/sprites.cpp. They write only XMM0-5: Activate keeps 1.0 in XMM7
@@ -141,7 +141,7 @@ atBreak:
     *next = brk;
     return best * font->texSize.x;
 }
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
@@ -173,14 +173,14 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 }
 
 CFeTextBoxParams g_feTextBoxParams;
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_actEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34),
-                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
+                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_frontEndShared.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 extern CVec2 g_nameEntryPanelPivot;
-void *volatile g_actEscape2[] = { &g_feFade.m_texDict };
+void *volatile g_actEscape2[] = { &g_frontEndShared.m_spritePool };
 
 #include "common/leafclob.h"
 // 0xE3140 (this=EAX, row on the stack, ret 4). i6o: as in harness/frontend/screens/crashselect.drv.cpp (w61b), the

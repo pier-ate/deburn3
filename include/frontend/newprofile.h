@@ -20,7 +20,7 @@ void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7E0D0 (screen=ESI; called with g_screenMgr.m_myBurnoutProfileLoad from 0x68980): opens the LOAD PROFILE screen.
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen);
-// 0x7E660 (src/frontend/screens/choicebox.cpp): hands an event of the save system to the LOAD PROFILE screen.
+// 0x7E660 (src/frontend/screens/profilemenu.cpp): hands an event of the save system to the LOAD PROFILE screen.
 void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event);
 
 #endif

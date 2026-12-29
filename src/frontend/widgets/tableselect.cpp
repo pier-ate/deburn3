@@ -45,10 +45,10 @@ inline float UnplacedConstants321(float r) { return r * krWidgetPair; }
 // FeGridLineSize (0x1C34A0) give the place and the size of a line; the frame is 2 pixels wider at each side.
 void CB3TableSelectComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         unsigned index = m_list->pos;
         if (m_shown != (int)index) {
-            int root = g_feFade.m_texDict.m_rootNode;
+            int root = g_frontEndShared.m_spritePool.m_rootNode;
             m_shown = index;
             // The second sum must read the members through a pointer: otherwise its order is another.
             CB3TableSelectComponent *v = this;
@@ -58,7 +58,7 @@ void CB3TableSelectComponent::UpdateFrame(int arg)
             CVec2 size = *FeGridLineSize(m_table, &tmp2, m_firstLine + v->m_shown);
             size.x += 4.0f;
             if (!m_bar)
-                m_bar = g_feFade.m_texDict.Alloc(root, m_layer);
+                m_bar = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
             pivot.x = 0.0f;
             pivot.y = 0.0f;
             m_bar->SetupText(&pos, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
@@ -72,7 +72,7 @@ void CB3TableSelectComponent::Release()
     CFeSpriteDef *bar = m_bar;
     m_active = false;
     if (bar) {
-        g_feFade.m_texDict.Free(m_layer, bar);
+        g_frontEndShared.m_spritePool.Free(m_layer, bar);
         m_bar = 0;
     }
 }

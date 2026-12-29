@@ -1,9 +1,9 @@
 // Real bodies of RandPointInRange (0x17E600) and RandVec4InRange (0x17E6E0), copied from
-// src/physics/corona.cpp, as callees of SFxFireSys::Spawn (0x189D50).
+// src/fx/effectsmanager.cpp, as callees of SFxFireSys::Spawn (0x189D50).
 #include "core/consts/randomconsts.h"
 #include "core/vec4.h"
 #include "core/random.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 
 extern inline CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)
 {

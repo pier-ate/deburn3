@@ -147,7 +147,7 @@ struct CFeSpriteDef
     // frontend/online/terms.h), `drawKind` 0 plain, 1 with a shadow,
     // 2 with an outline. flags & 3: the alignment (0, 1 left, 2 right, 3 centred); with all of 0x64 long words are broken too.
     void SetupTextBox(float width, const struct CVec2 *pos, const struct CVec2 *pivot,
-                      const struct CFeFade *fade, const unsigned short *text, const void *params, int flags, int drawKind);
+                      const struct CFrontEndShared *fade, const unsigned short *text, const void *params, int flags, int drawKind);
     // 0xF9240 (render/iconsprite): this/anchor/colour/flag on the stack (ret 0x10), id=EAX, kind=ECX,
     // size=ESI, pivot=EDI.
     void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool secondPalette);

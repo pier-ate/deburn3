@@ -2,18 +2,18 @@
 #include "audio/sfxplayer.h"
 
 // FUNCTION: 0x00142160
-// Not about points: stops m_voice, the static noise that 0x142020 (sfxplayer.cpp) starts when the car selection changes the
+// Not about points: stops m_noiseVoice, the static noise that 0x142020 (sfxplayer.cpp) starts when the car selection changes the
 // car. The car selection calls this when its picture of noise is gone (frontend/widgets/carstats.cpp).
-void CSfxPlayer::StopVoice()
+void CSfxPlayer::StopStaticNoise()
 {
-    CSfxVoice *voice = m_voice;
+    CSfxVoice *voice = m_noiseVoice;
     if (voice) {
         RwSoundPlay(voice->sound, 0);
         RwSoundSetWave(voice->sound, 0);
         voice->active = false;
         voice->startDelay = 0.0f;
         voice->flags &= 1;
-        m_voice = 0;
+        m_noiseVoice = 0;
     }
 }
 

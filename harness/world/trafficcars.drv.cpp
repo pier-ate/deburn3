@@ -2,12 +2,12 @@
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 #include "core/inobject.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/trafficnode.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "core/matrix.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/vehiclestats.h"
 
 CTrafficLights g_trafficLights;
@@ -25,7 +25,7 @@ struct CWorldStub
 };
 CWorldStub g_worldStub;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CRoadNetwork *net, const CJunction *j, int pos, float now,
+extern "C" __declspec(dllexport) void HarnessEntry(CRoadNetwork *net, const CTrafficPath *j, int pos, float now,
                                                    CTraffic *traffic, CTrafficPath *path, CTrafficCar *car, int k)
 {
     // 0x1A0BB0: path and car pushed, result tested.
@@ -49,7 +49,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CRoadNetwork *net, const CJun
         light->Update(now);
 }
 
-// ---- the driver of from trafficmodels.cpp (tools/filemerge.py --move) ----
+// ---- the driver of from trafficsystem.cpp (tools/filemerge.py --move) ----
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
@@ -131,21 +131,21 @@ extern "C" __declspec(dllexport) void HarnessEntry_trafficmodels_19EBA0(CTraffic
     c->Reset();
     g_sink += g_trafficSystem.RandomTrailerLoad();
     g_sink += (int)g_trafficSystem.TakeFreeDriver();
-    g_sink += (int)g_trafficSystem.AdvanceRouteCursor();
+    g_sink += (int)g_trafficSystem.TakeFreeRoute();
     g_sink += g_trafficSystem.TestEdgeBit(side, idx);
     g_trafficSystem.QueueFreeDriver(d);
     g_trafficSystem.QueueRemoved(d);
-    c->Unlink();
+    c->LeaveLightQueues();
     // 0x1A255D: mov ecx,ebp; call 0x19F3B0
     g_sink += c->SettleOnLane();
     // 0x1A1728: push esi; call 0x1A4260
     g_sink += g_trafficSystem.UpdateModelLoad();
     g_sink += g_trafficSystem.UpdateLoad();   // 0x1AA355: lea eax,[ebp+0x4DE0]; call; test al,al
-    d->m_route->Clear();   // 0x1A.. mov eax,[edi+0x114]; call
+    d->m_route->LeaveLane();   // 0x1A.. mov eax,[edi+0x114]; call
     {
         // 0x1A8EB8 (TryLink): this=EAX, the out values live in the driver (g_findLink...).
-        CTrafficRoute *rt = (CTrafficRoute *)c;
-        g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->m_exitSide, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
+        CTrafficCar *rt = (CTrafficCar *)c;
+        g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->exitSide, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
     }
     UpdateTrafficSections((CTrafficWorldView *)&g_trafficSystem, side, idx);
     UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficSystem, (float)side, side);   // 0x1A26EC
@@ -154,19 +154,19 @@ extern "C" __declspec(dllexport) void HarnessEntry_trafficmodels_19EBA0(CTraffic
     struct SVehicleKey key = { side, idx };
     g_trafficSystem.SetModelCrashValue(key, side + 1);
     CRoadNode *node = (CRoadNode *)d;
-    unsigned __int64 ti = node->GetTypeInfo();
+    unsigned __int64 ti = node->SpecialVehicleId();
     g_sink += (int)ti + (int)(ti >> 32);
     CSpawnEntry *sw = (CSpawnEntry *)c;
     g_sink += sw->PickColour();
     node->Clear();
-    node->m_speeds[0] = node->GetTypeInfo() != 0;
-    g_sink += node->PickSlot(side, (float)idx);
+    node->m_speeds[0] = node->SpecialVehicleId() != 0;
+    g_sink += node->PickKind(side, (float)idx);
     g_sink += (int)node->RandomTime(side, idx, (float)side);
     g_sink += node->CanUse(side, idx, side + 3);
     unsigned char cur;
     g_sink += (int)node->NextTable(side != 0, side, (unsigned char)idx, &cur);
     g_sink += cur;
-    node->StepLinks(side, idx);
+    node->FillLinks(side, idx);
     {
     }
     node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
@@ -178,20 +178,20 @@ extern "C" __declspec(dllexport) void HarnessEntry_trafficmodels_19EBA0(CTraffic
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
     g_fsink = CalcFormationSpeedChange(c);   // 0x19FE03: mov esi,edi
     g_sink += g_trafficSystem.StepRacerSection(side, idx);
-    ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx != 0);
+    ((CTrafficCar *)c)->PassRoadNode((CTrafficPath *)d, side != 0, idx != 0);
     g_trafficSystem.SetModelCrashValues();
     g_sink += node->Init((const CNodeLinks *)d);
     node->AssignLinkCars(side);
     BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_trafficVehicleIds, (const CVec4 *)g_vehicleCrashValues);
     AxisHelper(c, d, idx);
     node->RefreshTimes((float)idx, side != 0);
-    AdvanceLink(node, side, (float)idx);
-    node->FlushLink(side);
+    StartScheduled(node, side, (float)idx);
+    node->StartWholeSchedule(side);
     g_sink += (int)PickSpawnEntry(side);
     g_cmp = CompareByFloat4;
     g_cmp = CompareByKeyByte9;
     {
-        // 0x1A0A75 (Attach): this=EDI, four stack arguments; last, so node is dead after the call
+        // 0x1A0A75 (PassRoadNode): this=EDI, four stack arguments; last, so node is dead after the call
         unsigned char dirOut;
         g_sink += node->PickOffset(&dirOut, side, idx, (float *)g_vehicleCrashValues);
     }

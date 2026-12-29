@@ -36,7 +36,7 @@ class CXInputPad
 public:
     virtual void ClearFeedback();               // 0x001B5780 slot 0
     virtual void Update();                      // 0x001B5180 slot 1
-    virtual void ResetRumble(bool reset);       // 0x001B5650 slot 2: true stops both motors, false does nothing
+    virtual void StopMotors(bool stop);       // 0x001B5650 slot 2: true stops both motors, false does nothing
     virtual bool Attach(SPadPort *ports, int port);    // 0x001B56A0 slot 3
     virtual void Detach();                      // 0x001B56E0 slot 4
 

@@ -39,7 +39,7 @@
 #include "physics/cardamage.h"
 #include "cg1/packedtexture.h"
 #include "traffic/carview.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order.
 const float krBootStartDistance = 5.0f;
@@ -592,7 +592,7 @@ struct SBtVertex
 // ONLY-MATCHING: this call must stand in a function of its own; CInstancedMesh::Setup 0x3A740, which it reaches, depends on it.
 static __forceinline void BtBeginFrame()
 {
-    g_world.BeginFrame();
+    g_world.RenderOneView();
 }
 
 // FUNCTION: 0x000134d0 ?Render@CCarViewer@@UAEXXZ
@@ -664,7 +664,7 @@ void CCarViewer::Render()
                     }
                 }
             }
-            BeginDebugDraw();
+            BeginSimpleDraw();
             SetDebugUntextured();
             D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
             RwXbDrawWithState(2, 0x78, (int)arrows, 0x20);

@@ -26,8 +26,8 @@
 #include "frontend/onlineflowscreens.h"
 #include "render/graphicsmgr.h"
 
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_onlEscapeFr[] = { &g_numRecentPlayers, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_onlEscapeFr[] = { &g_numRecentPlayers, &g_frontEndShared.m_strings.m_next };
 // 0xACB90 (LayoutTable) is the real body in src/frontend/online/playerlist.cpp; the globals and
 // callbacks it uses:
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)

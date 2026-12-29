@@ -2,8 +2,8 @@
 // Harness driver for src/frontend/render/boxsprite.cpp.
 #include "frontend/feicons.h"
 #include "frontend/fefade.h"
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 // DrawFeTextSprite 0xF9CE0: the real draft body is in the source (p566); the stand-in is gone.
 

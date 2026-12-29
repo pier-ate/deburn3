@@ -39,7 +39,7 @@ back as one __int64 result (47: phase 0 gains a sign extension and the dead half
 f38w (12, unchanged; two separate differences left):
 1. `mov ecx,0x102B50` before `mov edi,&g_xnetLink` in the game, the reverse here. Register arguments are loaded
    right to left, so the real parameter order of 0x1B7A40 has link LEFT of a: (link, a, b, time) fits the pushes
-   (time, then b) too. The declaration is in include/net/netsession_min.h with the body in
+   (time, then b) too. The declaration is in include/net/netsession.h with the body in
    src/cg1/online/netpeers.cpp, both outside this batch: merge item.
 2. The dead `mov ecx,[g_xnetLink.m_14]` of phase 1. Discarding forms that all leave nothing: an empty switch on
    the result (`case 1: break;`, `default: break;`, three empty cases), an empty `if (.. == 1) {}`, a comma

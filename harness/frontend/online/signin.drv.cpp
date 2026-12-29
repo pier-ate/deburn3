@@ -26,7 +26,7 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 int g_language;
 // g_textBank escapes too: 0xB34F0 reloads it after each store into the screen (the game's code takes its address).
-void *volatile g_b34Esc[] = { &g_netSession, &g_feFade, &g_textBank };
+void *volatile g_b34Esc[] = { &g_netSession, &g_frontEndShared, &g_textBank };
 // 0xB3340 is decompiled now (src).
 // 0x1B9480 CLobbyClient::Prepare: this=ECX, six stack arguments, ret 0x18; calls out.
 bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
@@ -67,7 +67,7 @@ PIN_FUNC(XOnlineTitleUpdate);
 void SessionHelper_210CC0(int seq, int arg) { g_onlSink[3] = seq + arg; g_onlClob(); }
 PIN_FUNC(SessionHelper_210CC0);
 // 0x63B00: fade=EAX, result=ECX, flag=DL.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     // shaped like the real body (0x63B00 writes result and the flag byte into the fade, tests result < 3)
     char *self = (char *)fade;

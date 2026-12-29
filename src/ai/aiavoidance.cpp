@@ -1024,9 +1024,9 @@ void CB3AIAvoidanceMap::CheckTraffic()
             // m_leader is the lead car. Must be read at every use, without a local.
             if (!d->m_leader || !d->m_leader->m_route)
                 continue;
-            vel = g_trafficFrames[d->m_leader->m_route->m_index].m.row[2] * d->m_leader->m_route->m_speed;
+            vel = g_trafficFrames[d->m_leader->m_route->index].m.row[2] * d->m_leader->m_route->speedMps;
         } else
-            vel = g_trafficFrames[d->m_route->m_index].m.row[2] * d->m_route->m_speed;
+            vel = g_trafficFrames[d->m_route->index].m.row[2] * d->m_route->speedMps;
         if (d->m_flags & 2)
             continue;
         AddBox(&d->m_matrix, vel, false, 0, OBSTACLE_TRAFFIC, &d->m_body->boxMax);

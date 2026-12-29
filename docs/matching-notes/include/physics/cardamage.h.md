@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 Canonical layouts of the car's physics/damage records (esc42). Every other header in physics/, vehicle/,
-gamemodes/carparts.h, traffic/carview.h and the SFx* views in physics/corona.h sees parts of these same
+gamemodes/carparts.h, traffic/carview.h and the SFx* views in fx/effectsmanager.h sees parts of these same
 objects through per-function "view" structs; this header lays them out once with every offset seen so far.
 New code should use these; the views stay until their TUs are converted (MERGE ITEMS in
 docs/research/physics-structs.md). Field names are placeholders unless a comment says otherwise.

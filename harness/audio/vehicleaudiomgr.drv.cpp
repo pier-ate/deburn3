@@ -11,11 +11,11 @@
 #include "cg1/audioengine.h"
 #include "core/loadqueue.h"
 #include "core/valuedb.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "physics/vehiclestats.h"
 #include "vehicle/poolcar.h"
 
@@ -81,15 +81,15 @@ void *volatile harness_escape_sm[] = {&g_memoryManager.m_soundVoices, &g_memoryM
     &g_fileDevice, &g_musicPreset, &g_djVolumeScale, &g_identVolumeScale, g_soundEngineTable,
     g_soundEngineTable2, &g_listenerCtl};
 
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // RW audio side (cdecl, outside LTCG).

@@ -44,7 +44,7 @@ inline float UnplacedConstants62(float r)
 #include "core/assign.h"                // AssignRef
 #include "core/matrix.h"
 #include "core/vec2.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "cg1/twod.h"                     // g_2dBoundTexture
 #include "world/environment.h"            // g_environment
 #include "track/texdict.h"
@@ -70,7 +70,7 @@ inline float UnplacedConstants62(float r)
 #include "vehicle/carentity.h"              // CCarEntity
 void SetPartMode(SCarMesh *s, int mode);
 
-// 0x45BB20..0x45BB8C: one object, SBlurTuneTab (render/radialblur.h): the levels of the reflection on a car's paint.
+// 0x45BB20..0x45BB8C: one object, SBlurTuneTab (render/carmeshdraw.h): the levels of the reflection on a car's paint.
 extern int   g_blurTabA;                                // 0x0045BB20
 extern int   g_blurTabB;                                // 0x0045BB24
 extern float g_blurLevelLo[8];                          // 0x0045BB28

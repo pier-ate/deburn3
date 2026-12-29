@@ -133,10 +133,10 @@ extern "C" {
 int BuddyRosterIsNoReply(BuddyRosterT *e) { g_s1Esc = e; g_s1Clob(); return g_s1Sink[35]; }
 }
 PIN_FUNC(BuddyRosterIsNoReply);
-// 0x63670 CFeFade::Reset: this=EAX, calls out (the game's g_feFade is escaped by the driver).
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out (the game's g_frontEndShared is escaped by the driver).
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); }
 bool CPad::IsComboHeld() { g_s1Clob(); return g_s1Sink[36] != 0; }
-void *volatile g_s1FadeEsc = &g_feFade;
+void *volatile g_s1FadeEsc = &g_frontEndShared;
 
 // 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called by State0; calls out.
 void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }

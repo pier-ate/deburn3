@@ -37,9 +37,9 @@ inline float UnplacedConstants218(float r) { return r * krPopupWidth; }
 #include "frontend/online/boardinput.h"
 #include "frontend/online/lobbypage.h"
 #include <stdio.h>
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/savestate.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/b3game.h"
 #include "game/input.h"
 #include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
@@ -72,7 +72,7 @@ bool CB3MyBurnoutProfileRenamePage::Show()
 // pages and back leaves the screen. Must stay one if / else if chain without `return` in its arms.
 void CB3MyBurnoutProfileRenamePage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuLeft(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
@@ -142,10 +142,10 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
     WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.m_text, 9);
     PlayFeStartSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    g_feFade.m_result = CFeFade::RESULT_BACK;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }
 
@@ -155,9 +155,9 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardCancel()
 {
     PlayFeBackSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    g_feFade.m_result = CFeFade::RESULT_BACK;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }

@@ -358,7 +358,7 @@ void CListenerSet::Release()
             m_listeners[i] = 0;
         }
     }
-    CSoundListener *&mixer = m_mixer;
+    CSoundListener *&mixer = m_physListener;
     RwAudioFree(mixer, 0, 0);
     mixer = 0;
 }
@@ -406,13 +406,13 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     CONV_STACK(config);
     CListenerSet *ls = &m_listeners;
     void *fx = m_effects;
-    ls->m_mixer = (CSoundListener *)AudioCreateListenerObj(4, 0, 0);
+    ls->m_physListener = (CSoundListener *)AudioCreateListenerObj(4, 0, 0);
     CAudioListener **head = m_listeners.m_listeners;
     head[0] = 0;
     head[1] = 0;
-    AudioAttachEffects(fx, (SListenerObj *)ls->m_mixer);
-    ((SListenerObj *)ls->m_mixer)->m_gain = 0.01f;
-    ((SListenerObj *)ls->m_mixer)->m_flags |= 0x10;
+    AudioAttachEffects(fx, (SListenerObj *)ls->m_physListener);
+    ((SListenerObj *)ls->m_physListener)->m_rolloffFactor = 0.01f;
+    ((SListenerObj *)ls->m_physListener)->m_flags |= 0x10;
     AudioSetListenerMode(3);
     ls->m_effects = fx;
     SSoundConfig *cfg = (SSoundConfig *)config;     // the words of the player's set-up must be written as fields of the config
@@ -472,8 +472,8 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 }
 
 // Despite its name: undoes OpenEngine (stops everything, empties the bank and voice slots) and is always true.
-// FUNCTION: 0x001ca5a0 ?IsIdle@CSoundMgr@@QAE_NXZ
-bool CSoundMgr::IsIdle()
+// FUNCTION: 0x001ca5a0 ?ReleaseSlots@CSoundMgr@@QAE_NXZ
+bool CSoundMgr::ReleaseSlots()
 {
     m_player.StopAll();
     CBankSlots *banks = (CBankSlots *)&m_banks;
@@ -690,7 +690,7 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         RwSoundSetFrequency(ch->handleB, frequency);
         if (p->m_vx != FLT_MIN || p->m_vy != FLT_MIN || p->m_vz != FLT_MIN)
             RwSoundSetVelocity(ch->handleB, &p->m_vx);
-        if (p->m_startSample != 0xFFFFFFFF && p->m_startSample < ((CSoundFormatHolder *)p->m_sound)->FormatTime())
+        if (p->m_startSample != 0xFFFFFFFF && p->m_startSample < ((CSoundFormatHolder *)p->m_sound)->NumSamples())
             RwSoundSetPosition((void *)ch->handleB, p->m_startSample);
         if (p->m_pan != FLT_MIN)
             RwSoundSetPan(ch->handleB, p->m_pan);
@@ -1457,7 +1457,7 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
     v->m_soleVoice = 0;
 }
 
-struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 slot in the pool's table
+struct SVoiceRaw { char pad00[0x134]; int memoryAddress; int memorySize; };      // +0x134 slot in the pool's table
 
 // FUNCTION: 0x001cc010
 // Gives a stream voice back: its slot in the table is free again and its node, which stands in front of it, goes to the free list.
@@ -1470,7 +1470,7 @@ void CVoicePool::Release(CStreamVoice *voice)
             p->m_slots[i].m_used = false;
         p->m_soleVoice = 0;
     } else {
-        int id = v->slotId;
+        int id = v->memoryAddress;
         for (int i = 0; i < p->m_count; i++) {
             if (p->m_slots[i].m_offset == id) {
                 p->m_slots[i].m_used = false;
@@ -1478,7 +1478,7 @@ void CVoicePool::Release(CStreamVoice *voice)
             }
         }
     }
-    v->slotId = 0;
+    v->memoryAddress = 0;
     v->memorySize = 0;
     SPoolNode *node = (SPoolNode *)((char *)voice - 8);
     if (node->m_next)
@@ -1805,7 +1805,7 @@ void CVoice::SetParams(const CSoundParams *params)
             if (v->sound->handle)
                 RwSoundSetVec(v->sound->handle, 0, 1, &params->m_x);
         }
-        if (params->m_startSample != 0xFFFFFFFF && params->m_startSample < ((CSoundFormatHolder *)params->m_sound)->FormatTime()) {
+        if (params->m_startSample != 0xFFFFFFFF && params->m_startSample < ((CSoundFormatHolder *)params->m_sound)->NumSamples()) {
             v->sound->position = params->m_startSample;
             if (v->sound->handle)
                 RwSoundSetParam(v->sound->handle, RWSOUND_POSITION, 1, *(const float *)&params->m_startSample);

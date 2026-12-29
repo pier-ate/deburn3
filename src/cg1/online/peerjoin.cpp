@@ -5,7 +5,7 @@
 #include "core/consts/unitscale.h"
 #include <string.h>
 #include "cg1/peerjoin.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *headset);
 

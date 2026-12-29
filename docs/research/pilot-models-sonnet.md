@@ -83,7 +83,7 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 
 ## Header changes wanted but not made
 
-- `include/game/statustable.h`: slot 5 should be `virtual int V05(int type, int index)` (ret 8);
+- `include/game/memorymanager.h`: slot 5 should be `virtual int V05(int type, int index)` (ret 8);
   C_vt_003AAE48's GetOwnerValue then becomes the override.
 - `include/gamemodes/gamemode.h` (CB3GameMode): slot 17 `V17` is `int GetTitle()` (returns a text pointer).
 - `include/game/racers.h`: CRaceState `f0c`/`f10` are one `unsigned __int64` (0x73A190); the world

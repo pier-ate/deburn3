@@ -15,7 +15,7 @@
 #include "core/consts/heightrange.h"
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x000fbf50

@@ -3,7 +3,7 @@
 #ifndef CG1_NETCLOCK_H
 #define CG1_NETCLOCK_H
 
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 // A timed message: the 16-byte header plus two times (0x20 bytes).
 struct SNetTimeMsg
@@ -73,7 +73,7 @@ public:
     unsigned char m_offsetIndex;        // +0x79
 };
 
-// The message slots of a CNetPlayer (net/netsession_min.h); in the game probably members of that class.
+// The message slots of a CNetPlayer (net/netsession.h); in the game probably members of that class.
 void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *send, CNetMsgHeader *receive,
                                 int size, int handler, int ackHandler, int arg);    // 0x1B7160 (player=EAX, send=ECX, receive=EDX; ret 0x14)
 void UnRegisterMessageType(CNetPlayer *player, int type);            // 0x1B7240 (player=EAX, type=ECX)

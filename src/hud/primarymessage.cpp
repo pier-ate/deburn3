@@ -1,5 +1,5 @@
 // CB3HUDPrimaryMessage (vtable 0x3AB38C): the big message for an award (takedown, near miss, ...). It takes the award the
-// score has posted, finds its text and kind in a table and starts the icon that strikeout.cpp animates and draws.
+// score has posted, finds its text and kind in a table and starts the icon that awardmessage.cpp animates and draws.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include <xmmintrin.h>
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "game/b3game.h"
 #include "game/racers.h"
 #include "core/conv.h"
@@ -30,14 +30,14 @@
 #include "cg1/twod.h"
 #include "cg1/twodtext.h"   // DrawRectsRef / Vec2
 #include "core/maths.h"
-#include "hud/barwidget.h"
+#include "hud/hudscore.h"
 #include "cg1/fenode.h"
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
 #include "hud/timerwidget.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
@@ -121,7 +121,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *
     m_award = 0;
     m_30 = -1;
     m_timer = 0.0f;
-    m_icon.Init((CFeTexDict *)&m_owner->players[CB3HUDComponent::m_player].view, m_poolId + 1, m_poolId);
+    m_icon.Init((CFeSpritePool *)&m_owner->players[CB3HUDComponent::m_player].view, m_poolId + 1, m_poolId);
     return true;
 }
 
@@ -242,7 +242,7 @@ void CB3HUDPrimaryMessage::Refresh()
     CHudSprite *root = m_root;
     pos.x = pos.x / root->size.x;
     pos.y = pos.y / root->size.y;
-    StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[textId], points, extra, centred, 0, atLeftEdge);
+    AwardMessageStart(mode, &m_icon, &pos, root, g_textBank->strings[textId], points, extra, centred, 0, atLeftEdge);
     AwardCue(row->kind, row->award, extra);
     CScoreCombo *combo = &m_progress->combo;
     combo->m_award = 0;

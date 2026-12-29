@@ -1,6 +1,6 @@
 // Stand-ins for the callees of CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks (0xB0E50), p355_fron.
 #include "frontend/online/rankings.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "common/conv.h"
 #include "common/align.h"

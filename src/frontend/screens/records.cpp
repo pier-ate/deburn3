@@ -40,7 +40,7 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "frontend/trackselector.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/textbank.h"
 
 // Fills the list of records (`list`: CB3TabbedDisplayComponent::LIST_) for the entry the selector is on (a track, a crash
@@ -129,14 +129,14 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int kind, int region)
 // REWARDS menu.
 void CB3MyBurnoutRecordsPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CgsID id;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -221,30 +221,30 @@ bool CB3MyBurnoutRewardsCarPage::Show()
 {
     CB3MyBurnoutRewardsCarPage *s = this;
     // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
+    g_frontEndShared.m_screen = this;
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = layer + 1;
     int upperLayer = lowerLayer ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
-    g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
+    g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
     g_widgetMgr.m_background.m_active = true;
     g_widgetMgr.m_background.m_0B = false;
     g_widgetMgr.m_background.m_style = 0xB;
     g_widgetMgr.m_background.m_fade = -1.0f;
     g_widgetMgr.m_background.m_fadeTime = -1.0f;
     g_widgetMgr.m_background.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
     g_widgetMgr.m_background.m_picture = 0;
-    CarViewerCopyTint(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
+    CarViewerCopyTint(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     // The prompts, the title, the row of cars, the car itself.

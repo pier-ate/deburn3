@@ -33,7 +33,7 @@ evidence only; nothing here is claimed byte-identical.
 | 0x000FD760 | 206 | MATCH | 1 | ParseLobbyAddress (open-coded copy loop, sscanf) |
 | 0x000FDB40 | 88 | NONMATCHING | 5 | HandleHello; session in EAX vs ESI |
 | 0x000FE230 | 131 | MATCH | 4 | HandleStamp (in-loop `return`, `!(i < n)`) |
-| 0x000FE2C0 | 87 | MATCH | 1 | HandleBlocks (tail-calls the real net/netmsgblocks Receive) |
+| 0x000FE2C0 | 87 | MATCH | 1 | HandleBlocks (tail-calls the real net/netmsgpeers Receive) |
 | 0x000FE520 | 99 | NONMATCHING | 1 | ResetSlots; identical instructions, loop pointer anchored at +0x16 vs +0x14 |
 | 0x000FE590 | 47 | MATCH | 1 | CNetSession::FindSlot |
 | 0x000FE6F0 | 102 | NONMATCHING | 4 | IsClockStable; float register roles |
@@ -83,13 +83,13 @@ Totals: 20 MATCH of 35 attempted. Everything else in the assigned TUs was not st
 1. `include/world/trafficlight.h` (owned): `CTrafficCar` now holds every field of the 0x50-byte record. It is the
    same record as `traffic/trafficcar.h`'s `CTrafficRoute`; merge there.
 2. `traffic/trafficcar.h`'s `CTrafficNet` is a method-only view of `CB3TrafficSystem` in the new
-   `include/world/trafficnet.h`; one should replace the other.
-3. `include/net/netsession_min.h` (owned) gained fields (`m_state0`, `m_clockStart`, `m_slots`, tick/grid messages
+   `include/world/trafficsystem.h`; one should replace the other.
+3. `include/net/netsession.h` (owned) gained fields (`m_state0`, `m_clockStart`, `m_slots`, tick/grid messages
    in CNetPlayer, `SNetSlot`, `CNetEventSink`, `m_phase` etc.) and pad splits. Another agent (W4C) edits the same
    file; writes can fail transiently with PermissionError, retry.
 4. New headers: `include/camera/emitterspec.h` (duplicates `audio/engineaudio.h`'s CEngineAudioSource: merge),
-   `include/world/trafficnet.h`, `include/world/environment.h`.
-5. `harness/net/snapshothandlers.recv.cpp` includes the real `src/net/netmsgblocks.cpp` as the Receive target.
+   `include/world/trafficsystem.h`, `include/world/environment.h`.
+5. `harness/net/snapshothandlers.recv.cpp` includes the real `src/net/netmsgpeers.cpp` as the Receive target.
 6. CLobbyClient slot 19 (`Vfn19`; 0xFD6B0 calls it with four ints and a callback) needs a signature before
    0xFD6B0 can be written.
 
@@ -104,18 +104,18 @@ world/vehiclefire: 0x18A170, 0x18AB50; world/trafficjunction: 0x19B890; trafficm
 
 audio/engineemitter remainder, render/medalpilesprite, world/firesparks, world/markerboard, world_010, trackbloom, C_vt_003A9384, C_vt_003ABE64,
 statkeys, hud/stylisedtext2d (all), online_002/003, C_vt_003AA0C4, players, C_vt_003A93BC/93D0, cameratuning,
-C_vt_003AC6E8, most of trafficmodels, world/trafficjunction, most of environment, net/snapshothandlers 0xFDBA0/0xFDE90, the rest of net/sessionslots.
+C_vt_003AC6E8, most of trafficmodels, world/trafficjunction, most of environment, net/snapshothandlers 0xFDBA0/0xFDE90, the rest of net/sessionresults.
 
 ## Proposed symbols.csv rows
 
 ```
-0x0019FF80,CTrafficCar::UpdateFrame,func,"this=ecx",matched,src/world/trafficmodels.cpp,
-0x001A06F0,CTrafficCar::Unlink,func,"this=stack ret 4",matched,src/world/trafficmodels.cpp,
-0x001A30B0,CB3TrafficSystem::RandomLane,func,"this=ecx",matched,src/world/trafficmodels.cpp,
-0x001A41A0,CB3TrafficSystem::QueuePending,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
-0x001A41F0,CB3TrafficSystem::QueueRemoved,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
-0x001A46B0,CompareByFloat4,func,cdecl,matched,src/world/trafficmodels.cpp,
-0x001A46D0,CompareByKeyByte9,func,cdecl,matched,src/world/trafficmodels.cpp,
+0x0019FF80,CTrafficCar::UpdateFrame,func,"this=ecx",matched,src/world/trafficsystem.cpp,
+0x001A06F0,CTrafficCar::Unlink,func,"this=stack ret 4",matched,src/world/trafficsystem.cpp,
+0x001A30B0,CB3TrafficSystem::RandomLane,func,"this=ecx",matched,src/world/trafficsystem.cpp,
+0x001A41A0,CB3TrafficSystem::QueuePending,func,"this=eax d=ecx",matched,src/world/trafficsystem.cpp,
+0x001A41F0,CB3TrafficSystem::QueueRemoved,func,"this=eax d=ecx",matched,src/world/trafficsystem.cpp,
+0x001A46B0,CompareByFloat4,func,cdecl,matched,src/world/trafficsystem.cpp,
+0x001A46D0,CompareByKeyByte9,func,cdecl,matched,src/world/trafficsystem.cpp,
 0x000FC300,CNetPlayer::PostTick,func,"this=eax",matched,src/net/netsession.cpp,
 0x000FC360,CNetPlayer::TakeGrid,func,"this=eax grid=ecx first=esi",matched,src/net/netsession.cpp,
 0x000FC990,CNetSession::Func_FC990,func,"this=esi",matched,src/net/netsession.cpp,
@@ -126,9 +126,9 @@ C_vt_003AC6E8, most of trafficmodels, world/trafficjunction, most of environment
 0x000FD760,CNetSession::ParseLobbyAddress,func,"this=stack ret 4",matched,src/net/netsession.cpp,
 0x000FE230,HandleStamp,func,cdecl,matched,src/net/snapshothandlers.cpp,
 0x000FE2C0,HandleBlocks,func,cdecl,matched,src/net/snapshothandlers.cpp,
-0x000FE590,CNetSession::FindSlot,func,"this=esi id=edi",matched,src/net/sessionslots.cpp,
-0x000FE760,LobbyEventTextId,func,"kind=eax",matched,src/net/sessionslots.cpp,
-0x000FECE0,LobbyErrorTextId,func,"code=eax",matched,src/net/sessionslots.cpp,
-0x000FED70,IsReliableMsgType,func,cdecl,matched,src/net/sessionslots.cpp,
+0x000FE590,CNetSession::FindSlot,func,"this=esi id=edi",matched,src/net/sessionresults.cpp,
+0x000FE760,LobbyEventTextId,func,"kind=eax",matched,src/net/sessionresults.cpp,
+0x000FECE0,LobbyErrorTextId,func,"code=eax",matched,src/net/sessionresults.cpp,
+0x000FED70,IsReliableMsgType,func,cdecl,matched,src/net/sessionresults.cpp,
 0x00188880,CEnvironment::FixupPointers,func,"this=esi",matched,src/world/environment.cpp,
 ```

@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h (f42h: was `extern int g_fe_4D4960[2]`).
+The two team-crash tally numbers (0x004D4960): game/twoplayerwins.h (f42h: was `extern int g_fe_4D4960[2]`).
 
 ## 0x0007A030 C_vt_003ABE2C::Activate
 

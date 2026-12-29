@@ -19,7 +19,7 @@ void *volatile g_escHud689[] = { &g_textBank };
 //      opaque call so that it lives in ESI.
 static void (*volatile g_leftClobber)();
 static volatile int g_leftSink;
-int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state)
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state)
 {
     CONV_STACK(state);
     g_leftClobber();

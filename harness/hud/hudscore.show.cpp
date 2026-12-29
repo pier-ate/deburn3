@@ -36,7 +36,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 // (CHudSprite::SetText 0xF68E0 is already a stand-in in hudscore.standins.cpp.)
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_showF[0] = height;

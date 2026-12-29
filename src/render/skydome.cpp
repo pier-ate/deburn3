@@ -46,7 +46,7 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;          // 0x004A1D0C
 extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 the dome's vertices
 extern int          g_skyDomeUpperIndexData;            // 0x004A1CFC the dome's indices
-extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (world/environment.cpp)
+extern int          g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (world/environment.cpp)
 extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; world/entitymgr.cpp)
 
 
@@ -218,7 +218,7 @@ void DrawSkyDome(int mode)
     if (mode == 2)
         return;
     float scale = g_graphicsManager.m_farDistance - 1000.0f;
-    g_rwXbStageTexture[0] = g_sunTexA ? g_effectTarget : 0;
+    g_rwXbStageTexture[0] = g_skyBackdropTex ? g_effectTarget : 0;
     CVec4 pos = *(const CVec4 *)g_graphicsManager.m_eye;
     __declspec(align(16)) float m[16];
     m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
@@ -232,16 +232,16 @@ void DrawSkyDome(int mode)
     if (mode == SKYPASS_VIEW) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
-        g_rwXbStageTexture[1] = (void *)g_sunTexB;
+        g_rwXbStageTexture[1] = (void *)g_skyViewTex;
         RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     } else if (mode == SKYPASS_CUBE) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeMode4VS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
-        g_rwXbStageTexture[1] = (void *)g_sunTexC;
+        g_rwXbStageTexture[1] = (void *)g_skyCubeTex;
     } else if (mode == SKYPASS_MIRRORED) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
-        g_rwXbStageTexture[1] = (void *)g_sunTexB;
+        g_rwXbStageTexture[1] = (void *)g_skyViewTex;
     } else {
         return;
     }

@@ -45,11 +45,11 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
 {
     const SFePanelCtx *ctx = (const SFePanelCtx *)ctxp;
     CVec4 fill = spr->colour;
-    CVec4 lo = g_feFade.m_panelB * spr->colour;
-    CVec4 hi = g_feFade.m_panelA * spr->colour;
+    CVec4 lo = g_frontEndShared.m_panelB * spr->colour;
+    CVec4 hi = g_frontEndShared.m_panelA * spr->colour;
     // matching: the game computes this product twice; equal arms on the address keep VC from sharing it
-    CVec4 wideLo = *(ctxp ? &g_feFade.m_panelWide : &g_feFade.m_panelWide) * spr->colour;
-    CVec4 wideHi = g_feFade.m_panelWide * spr->colour;
+    CVec4 wideLo = *(ctxp ? &g_frontEndShared.m_panelWide : &g_frontEndShared.m_panelWide) * spr->colour;
+    CVec4 wideHi = g_frontEndShared.m_panelWide * spr->colour;
     if (ctx->style) {
         lo = wideLo;
         hi = wideHi;
@@ -84,7 +84,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         }
         Set2DTexture(tex);
         if (ctx->flags & FEPANEL_PLAIN) {
-            lo = g_feFade.m_black;
+            lo = g_frontEndShared.m_black;
             fill = lo;
         } else if (ctx->flags & FEPANEL_OTHER_TEX) {
             fill = lo;

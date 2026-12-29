@@ -37,7 +37,7 @@ void *volatile g_onlEscape6[] = { &g_graphicsManager.m_fontSmall };   // the gam
 #include "frontend/online/boardinput.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/chatdisplay.h"
-void *volatile g_onlEscape5[] = { &g_feFade.m_strings.m_next };
+void *volatile g_onlEscape5[] = { &g_frontEndShared.m_strings.m_next };
 // 0xA86D0 is the real body in src/frontend/online/lobbyroom.cpp (p465_mix); its callbacks and font:
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct CFeIconXform *, CFeStyledCell *) { g_onlClob(); }

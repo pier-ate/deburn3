@@ -127,7 +127,7 @@ void VoipShutdown(void *) {}
 #pragma comment(linker, "/alternatename:_LobbyApiSetPlayInfo=_LobbyApiGameDecode")      // 0x216810
 // 0xFD710 / 0xFD720: the session's lobby callbacks (include/frontend/online/onlinefe.h) = netsession.cpp's bodies
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
-#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?LeftGameCallback@@YA_NHPAUCNetSession@@@Z")
 // 0x1BA500: the 'SPAM' request's callback is the login callback
 #pragma comment(linker, "/alternatename:?LobbyStateCallback@@YAXHHHPAVCLobbyClient@@@Z=?LobbyLoginCallback@@YAXHHHPAVCLobbyClient@@@Z")
 // the kernel imports above

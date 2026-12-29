@@ -83,24 +83,24 @@ enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };       // kM
 // Idle input of the pick list: accept stores the highlighted entry, back leaves, up/down move.
 void CB3MyBurnoutTrainingPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed) {
         m_selection = m_list.pos;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
     if (pad->menu.rep[MENU_BACK].pressed) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }

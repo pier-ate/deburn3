@@ -9,4 +9,4 @@ render/inchinmetres: the game's source file of row 91 of config/xcu/header_profi
 evidence medium).
 
 `extern const float g_k387EF8 = 0.0254f;`
-0x00387EF8 (q37x: an inch in metres; the copy all code reads, sparks.cpp too)
+0x00387EF8 (q37x: an inch in metres; the copy all code reads, scrapes.cpp too)

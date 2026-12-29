@@ -4,7 +4,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/screenmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
 #include "common/conv.h"
@@ -22,10 +22,10 @@ extern "C" char g_acNetSessionStorage[0x30E00];
 char g_acNetSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_acNetSessionStorage")
 void *volatile g_acNetEsc = &g_acNetSessionStorage;
-void *volatile g_acEscape[] = { &g_feFade.m_strings.m_next };
+void *volatile g_acEscape[] = { &g_frontEndShared.m_strings.m_next };
 
-// 0x63670 CFeFade::Reset: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_acClob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX, calls out.
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_acClob(); }
 
 // 0x1BA780 CLobbyClient::GetBuddyServer: this=EAX, host/size/port on the stack, ret 0xC; calls out.
 void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
@@ -54,8 +54,8 @@ int CBuddyClient::Connect(const char *account, const char *persona, int addr, in
     return 0;
 }
 
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

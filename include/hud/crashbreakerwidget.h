@@ -11,9 +11,9 @@
 
 // The object at 0x739C60 whose 0x17E030 method says how many cars a racer slot still needs for the
 // crashbreaker (src/fx/crashcount.cpp). `slot` is in ESI, the object is pushed (ret 4).
-struct CBreakerState;
-#define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
-int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state);  // 0x0017E030 (must have slot first)
+class CB3CrashScore;
+#define g_crashScore IN_OBJECT(g_world, 0x12b260, CB3CrashScore *)  // 0x00739C60
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state);  // 0x0017E030 (must have slot first)
 
 class CB3HUDCrashStyle : public CB3HUDComponent
 {

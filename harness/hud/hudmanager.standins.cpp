@@ -9,14 +9,14 @@
 #include "hud/buttonwidget.h"
 #include "hud/crashbreakerwidget.h"
 #include "hud/crashcombo.h"
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "hud/countdownwidget.h"
-#include "hud/barwidget.h"
+#include "hud/hudscore.h"
 #include "hud/speedwidget.h"
 #include "hud/positionwidget.h"
 #include "hud/lapwidget.h"
 #include "hud/timewidget.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "render/boostwidget.h"
 #include "core/conv.h"
 #include "common/pin.h"
@@ -97,17 +97,17 @@ void CMessageWidget::Update(float dt) { g_sink[6] = (int)dt + 3; }
 // A leaf that only touches XMM0, like the real one (its callees are inlined stand-in calls there).
 static volatile float g_initF;
 static volatile int g_initI, g_initP;
-extern int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
+extern int g_hudMaxPools, g_hudMaxSprites, g_hudMaxNodes;
 // esc44: owner in EDX only when the call is written in a wrapper without an aligned object (hud_standins.h).
-static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites, int nTexts)
+static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites, int nNodes)
 {
-    w->Register(player, w->m_owner, nPools, nSprites, nTexts);
+    w->Register(player, w->m_owner, nPools, nSprites, nNodes);
 }
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     g_initI <<= nPools;
@@ -115,7 +115,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    RegisterWidget(this, player, nPools, nSprites, nTexts + 1);
+    RegisterWidget(this, player, nPools, nSprites, nNodes + 1);
     CVec2 pos = m_owner->players[m_player].GetAlignPos(m_anchor);       // (q5x) as in the game; the real body is in hudmanager.cpp now
     g_initF = pos.x;
     ALIGNED_FRAME();
@@ -330,7 +330,7 @@ bool CBlankWidget::Init(int anchor, int flags, int player)
 // 0x17370 CB3Game::IsInSeries (this=ECX, leaf).
 bool CB3Game::IsInSeries()
 {
-    if (current && current->owner == reinterpret_cast<CTask *>(&series))
+    if (current && current->owner == reinterpret_cast<CChallenge *>(&series))
         return true;
     return false;
 }

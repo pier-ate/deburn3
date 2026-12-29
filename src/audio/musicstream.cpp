@@ -11,7 +11,7 @@
 #include "audio/musicstream.h"
 #include "audio/musicplayer.h"          // CMusicPlayer::LoadSoundtrack
 #include "core/rdataconst.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krMusicValueA = 1.5f;                                       // A to C and the products below: no reader found, the meaning is not known
@@ -69,12 +69,12 @@ void CMusicStream::Init()
     m_stream->SetHeadroom(0);
 
     BYTE *musicBuffer;
-    if (g_memoryManager.m_musicBuffer.owner >= 0 && g_memoryManager.m_musicBuffer.owner != g_memoryManager.mode) {
+    if (g_memoryManager.m_musicBuffer.mode >= 0 && g_memoryManager.m_musicBuffer.mode != g_memoryManager.mode) {
         musicBuffer = 0;
     } else if (g_memoryManager.m_musicBuffer.busy) {
         musicBuffer = 0;
     } else {
-        musicBuffer = ((BYTE *)g_memoryManager.m_musicBuffer.value);
+        musicBuffer = ((BYTE *)g_memoryManager.m_musicBuffer.address);
         g_memoryManager.m_musicBuffer.busy = -1;
     }
     m_buffer = musicBuffer;

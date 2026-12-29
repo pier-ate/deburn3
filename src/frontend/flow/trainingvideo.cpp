@@ -31,7 +31,7 @@
 void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
-    case FLOW_MSG_2:
+    case FLOW_MSG_LEAVE:
         g_musicPlayer.SetMode(MUSICMODE_MENU);
         break;
 
@@ -43,8 +43,8 @@ void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
             g_menuFlow.SetState(m_returnId, 0);
             break;
         }

@@ -11,7 +11,7 @@
 #include "app/appstate.h"
 #include "vehicle/debugdisplay.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "render/graphicsmgr.h"
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
@@ -63,7 +63,7 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = true;
         app->showLatched = true;
         app->running = false;
-        app->showA = false;
+        app->camerasRun = false;
     }
     if (g_reqPause) {
         app->pauseLatched = true;
@@ -73,27 +73,27 @@ void ApplyPauseRequests(CAppState *app)
         app->pauseLatched = false;
         app->showLatched = false;
         app->running = true;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (g_reqShow) {
         app->showLatched = false;
-        app->showA = true;
+        app->camerasRun = true;
     }
     if (app->pauseLatched) {
-        if (g_reqPauseHold) {
+        if (g_reqStepFrame) {
             app->running = true;
-            g_reqPauseState = true;
+            g_heldFrameRuns = true;
         } else {
             app->running = false;
-            g_reqPauseState = false;
+            g_heldFrameRuns = false;
         }
     }
     if (app->showLatched)
-        app->showA = g_reqPauseState != false;
+        app->camerasRun = g_heldFrameRuns != false;
     g_reqPauseOn = false;
     g_reqPause = false;
-    g_reqPauseHold = false;
-    g_reqPauseState = false;
+    g_reqStepFrame = false;
+    g_heldFrameRuns = false;
     g_reqPauseOff = false;
     g_reqShow = false;
 }
@@ -123,7 +123,7 @@ void CAppState::DrawDebug()
     if (g_debugVertexCount % 2 > 0)
         g_debugVertexCount--;
     if (g_debugVertexCount > 0) {
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(2, g_debugVertexCount, (int)g_debugVertices, 0x20);
@@ -143,7 +143,7 @@ void CLine3D::Draw(const CColourF *colour)
     if (g_debugVertexCount > g_debugVertexMax - 1) {
         if (g_debugVertexCount % 2 > 0)
             g_debugVertexCount--;
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(2, g_debugVertexCount, (int)g_debugVertices, 0x20);
@@ -379,8 +379,8 @@ void DebugReadout(const char *text, float a, float b, float c, bool flag)
 // `= false` must stay written out: it decides where they lie in memory (0x4A1C70 on).
 bool g_reqPauseOn = false;                               // 0x004A1C74
 bool g_reqPause = false;                                 // 0x004A1C75
-bool g_reqPauseHold = false;                             // 0x004A1C76
-bool g_reqPauseState = false;                            // 0x004A1C77
+bool g_reqStepFrame = false;                             // 0x004A1C76
+bool g_heldFrameRuns = false;                            // 0x004A1C77
 bool g_reqPauseOff = false;                              // 0x004A1C78
 bool g_reqShow = false;                                  // 0x004A1C79
 // ==== end of data ====

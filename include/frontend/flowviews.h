@@ -14,12 +14,12 @@ extern unsigned short *g_postEventScratch[2]; // 0x00467730 (slot 1 = the popup'
 // 0x8D790 (screen on the stack, ret 4).
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
 
-// flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),
-// 0x6C8B0 (self=ECX).
-void FlowStepA(CB3PostEventState *self, int code);
-void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code);
-void FlowStepC(CB3TwoPlayerModeSelectState *self);
-void FlowStepD(CB3TwoPlayerModeSelectState *self);      // 0x6C720 (self=EAX)
+// flow/postevent.cpp
+void AskToConfirm(CB3PostEventState *self, int code);               // 0x6B7A0 (self=EAX, code=ECX)
+void __stdcall OpenPostEventPage(CB3PostEventState *self, bool fromReplay, signed char page);   // 0x6B830 (self=EAX, fromReplay=ECX, page on the stack)
+// flow/twoplayer.cpp
+void OpenEventMenu(CB3TwoPlayerModeSelectState *self);              // 0x6C8B0 (self=ECX)
+void OpenKindMenu(CB3TwoPlayerModeSelectState *self);               // 0x6C720 (self=EAX)
 
 // 0x7B6C0 (awarddebug.cpp): a counter the debug menu steps by a signed amount, this=EDI, one stack argument.
 struct CAwardCounter
@@ -29,6 +29,6 @@ struct CAwardCounter
 };
 
 // 0x67330 (no arguments).
-void FlowCheckSessionEnd();
+void FlowGoToResults();
 
 #endif

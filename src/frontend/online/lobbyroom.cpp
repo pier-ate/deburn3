@@ -27,18 +27,18 @@
 #include <string.h>
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
-#include "frontend/screenmgr.h"          // g_feFade
+#include "frontend/screenmgr.h"          // g_frontEndShared
 #include "frontend/feicons.h"            // CFeSpriteDef::SetupAnchoredRect
 #include "frontend/barsprites.h"         // CFeSpriteSetup::SetupPanelEx
 #include "frontend/scrollbar.h"
 #include "frontend/online/messagereply.h"            // SentMailCallback
-#include "frontend/online/boardinput.h"              // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"              // g_frontEndShared.m_strings.m_next
 #include "frontend/online/lobbypage.h"               // ChatMessageCallback
 #include "frontend/online/onlinefe.h"                // g_buddyClient, g_onlineLocales
 #include "frontend/chatdisplay.h"
 #include "cg1/wstring.h"
 #include "cg1/buddyclient.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/textbank.h"
 #include "game/b3game.h"
 #include "core/conv.h"
@@ -72,28 +72,28 @@ static __forceinline void SetChatCallback(void *screen)
 // "In room <name>" and "Playing Burnout 3: Takedown".
 bool CB3OnlineOpenLobbyPage::Open()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     unsigned short **row = m_rows;
     int n = 9;
     do {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         *row = text;
         row++;
         n--;
     } while (n != 0);
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_rowText = text;
-    text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_titleText = text;
     Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_titleText, 0x20);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, m_titleText);
@@ -135,7 +135,7 @@ bool CB3OnlineOpenLobbyPage::Open()
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
 void CB3OnlineOpenLobbyPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch ((unsigned char)m_state) {
     case STATE_MENU:
@@ -185,19 +185,19 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
     if (g_game.input.MenuAccept(0)) {
         switch (m_list.pos) {
         case ENTRY_CREATE_GAME:
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
             PlayFeStartSound();
             return;
         case ENTRY_JOIN_GAME:
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
             PlayFeStartSound();
             return;
         case ENTRY_CHAT:
@@ -219,10 +219,10 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
         m_list.pos--;
     } else if (g_game.input.MenuDown(0) && m_list.Next()) {
     } else if (g_game.input.MenuPressedY(0)) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -305,10 +305,10 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
     if (g_game.input.MenuPressedY(0)) {
         bool started = g_sfx.m_selectStarted;
         float timer = g_feFadeDuration;
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = timer;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = timer;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!started) {                     // PlayFeStartSound
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -379,7 +379,7 @@ void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
     unsigned __int64 flags = cur > (unsigned short)shown
         ? (cur ? pr->m_prompts | HINT_SELECT : pr->m_prompts | HINT_SELECT)
         : (cur ? pr->m_prompts | HINT_SELECT : pr->m_prompts | HINT_SELECT);
-    m_labels[m_playerPos.pos].colour = g_feFade.colour;
+    m_labels[m_playerPos.pos].colour = g_frontEndShared.colour;
     if (pr->m_active) {
         CFeWidget *w = pr;
         w->Release();
@@ -428,10 +428,10 @@ void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
     } else if (g_game.input.MenuPressedY(0)) {
         bool started = g_sfx.m_selectStarted;
         float timer = g_feFadeDuration;
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = timer;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = timer;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!started) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -442,7 +442,7 @@ void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
         return;
     }
 done:
-    m_labels[m_playerPos.pos].colour = g_feFade.m_selected;
+    m_labels[m_playerPos.pos].colour = g_frontEndShared.m_selected;
 }
 
 // FUNCTION: 0x000a7a00 ?UpdatePlayerSelected@CB3OnlineOpenLobbyPage@@QAEXXZ
@@ -462,10 +462,10 @@ void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
         switch (m_list.pos) {
         case ENTRY_ADD_FRIEND:
             if (m_ownRow == m_playerPos.pos) {      // the own player's only entry: view profile
-                g_feFade.m_result = CFeFade::RESULT_PLAYER_STATS;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_PLAYER_STATS;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             }
@@ -487,10 +487,10 @@ void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
             g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
             return;
         case ENTRY_VIEW_PROFILE:
-            g_feFade.m_result = CFeFade::RESULT_PLAYER_STATS;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_PLAYER_STATS;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case ENTRY_BLOCK_MAIL:
@@ -500,10 +500,10 @@ void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
             g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_CHANGE, PADARROW_LEFT_RIGHT);
             return;
         case ENTRY_FEEDBACK:
-            g_feFade.m_result = CFeFade::RESULT_REPORT_PLAYER;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_REPORT_PLAYER;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -516,10 +516,10 @@ void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
     } else if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
         m_list.pos++;
     } else if (g_game.input.MenuPressedY(0)) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -662,7 +662,7 @@ void CB3OnlineOpenLobbyPage::OpenChatKeyboard()
     w.m_columns[0].gap = 16.0f;
     {
         CVec2 anchor(w.m_position.x, w.m_position.y - 1.0f);
-        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_feFade.m_black, &w.m_pivot, &w.m_textSize);
+        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_frontEndShared.m_black, &w.m_pivot, &w.m_textSize);
     }
     CVec2 off = w.m_position - w.m_boxSize * w.m_pivot;
     off.y += 2.0f;
@@ -681,16 +681,16 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     m_state = STATE_PLAYERLIST;
     m_scroll = 0;
     CB3TableComponent &box = g_widgetMgr.m_table;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     box.m_active = true;
     box.m_0B = false;
     box.m_flags = 1;
     box.m_headingPanel = 0;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, box.m_layer + 1);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, box.m_layer + 1);
     box.m_text = text;
-    text->SetupAnchoredRect(&m_table, &kListAnchor, &g_feFade.m_black, &zero, &kListSize);
+    text->SetupAnchoredRect(&m_table, &kListAnchor, &g_frontEndShared.m_black, &zero, &kListSize);
     if (box.m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, box.m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, box.m_layer);
         box.m_panel = back;
         if (box.m_flags & 2)
             back->SetupPanelEx(&kListAnchor, &zero, &((CFeSpriteDef *)box.m_text)->size, 0x1F, 0);
@@ -716,7 +716,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     CVec4 *colour = &m_labels[0].colour;
     int n = ROWS;
     do {
-        *colour = g_feFade.colour;
+        *colour = g_frontEndShared.colour;
         colour = (CVec4 *)((char *)colour + sizeof(CFeStyledCell));
     } while (--n);
 }
@@ -803,7 +803,7 @@ void CB3OnlineOpenLobbyPage::LayoutPlayerTable()
         m_rowTracks[i].flexible = false;
     }
     for (i = 0; i < ROWS; i++) {
-        m_labels[i].colour = g_feFade.colour;
+        m_labels[i].colour = g_frontEndShared.colour;
         m_labels[i].height = 26.0f;
         m_labels[i].font = g_graphicsManager.m_fontSmall;
         m_labels[i].style = 0;
@@ -841,7 +841,7 @@ void CloseChatKeyboard()
     w.m_columns[0].gap = 9.0f;
     {
         CVec2 anchor(w.m_position.x, w.m_position.y - 1.0f);
-        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_feFade.m_black, &w.m_pivot, &w.m_textSize);
+        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_frontEndShared.m_black, &w.m_pivot, &w.m_textSize);
     }
     CVec2 spritePos = w.m_position - w.m_boxSize * w.m_pivot;
     spritePos.y += 2.0f;
@@ -861,7 +861,7 @@ void ClosePlayerList()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -876,7 +876,7 @@ bool OnlineMenuRowCallback(const char *name, int id, bool self, int unused1, int
     Utf8ToUnicode(name, menu->m_rows[menu->m_numListed], 0x20);
     if (self)
         menu->m_ownRow = menu->m_numListed;
-    menu->m_labels[menu->m_numListed].colour = g_feFade.colour;
+    menu->m_labels[menu->m_numListed].colour = g_frontEndShared.colour;
     menu->m_numListed++;
     return true;
 }
@@ -909,10 +909,10 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetLobbyStatus()) {
     case LOBBYREQ_DONE:
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (g_sfx.m_backStarted)
             return;
         g_sfx.m_backStarted = true;
@@ -925,10 +925,10 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
         lobby->m_failed = false;
         lobby->m_busy = false;
         lobby->m_requestDone = true;
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (g_sfx.m_backStarted)
             return;
         g_sfx.m_backStarted = true;

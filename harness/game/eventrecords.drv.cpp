@@ -16,7 +16,7 @@
 
 static void (*volatile g_fp)();
 // n16x, o4x: names that nothing reads, for the numbers above only. How many depends on the globals the headers declare: since p8x joined
-// g_feFade and others, 9 to 21 names gave 11 of 11. q27x: 45 to 63 since the event ids are tables of the TU, not literals (swept 0 to 63 in
+// g_frontEndShared and others, 9 to 21 names gave 11 of 11. q27x: 45 to 63 since the event ids are tables of the TU, not literals (swept 0 to 63 in
 // steps of 2), so 54. If the three functions turn again, sweep again.
 #define NINE_NAMES(k) g_state##k##1, g_state##k##2, g_state##k##3, g_state##k##4, g_state##k##5, g_state##k##6, g_state##k##7, g_state##k##8, g_state##k##9
 int NINE_NAMES(a), NINE_NAMES(b), NINE_NAMES(c), NINE_NAMES(d), NINE_NAMES(e), NINE_NAMES(f);
@@ -72,12 +72,12 @@ void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=
     m_value = value;
     m_sharedTraffic = flag;
     switch (kind) {                     // copy of src/world/eventdata.cpp
-    case 0: m_kind = 1; return;
-    case 1: m_kind = 4; return;
-    case 2: m_kind = 3; return;
-    case 3: m_kind = 2; return;
-    case 4: m_kind = 5; return;
-    default: m_kind = 0; return;
+    case 0: m_rivalSet = 1; return;
+    case 1: m_rivalSet = 4; return;
+    case 2: m_rivalSet = 3; return;
+    case 3: m_rivalSet = 2; return;
+    case 4: m_rivalSet = 5; return;
+    default: m_rivalSet = 0; return;
     }
 }
 

@@ -45,14 +45,14 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 
 static volatile int g_s7[24];
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 static volatile float s_movieSeconds;
-extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/moviescreen.cpp)
-void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_loading, g_feLoaderStorage, &g_movieState, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
+extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/mainmenuupdate.cpp)
+void *volatile g_escape7[] = { &g_textBank, &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading, g_feLoaderStorage, &g_movieState, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
 
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_s7[0] = (int)this; g_clob(); }
 // 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI.
 void CB3FrontEnd::CloseMovie()

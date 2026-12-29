@@ -22,7 +22,7 @@
 #include "core/consts/screen.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "game/b3game.h"
 #include "game/racers.h"
@@ -158,7 +158,7 @@ void CRampMarker::Update(int texture)
     SModelFxVert v[6];
     for (int i = 0; i < 6; i++)
         v[i].colour.Set(g_fxModel2Colour);
-    BeginDebugDraw();
+    BeginSimpleDraw();
     g_debugQuadAlpha = krHalfFrame;
     RwXbSetRenderState(D3DRS_ALPHAREF, 0x7F);
     BindDrawTexture((void *)texture);

@@ -13,6 +13,7 @@
 #include "core/consts/speeds.h"
 #include "core/consts/screen.h"
 #include "render/hudbar.h"
+#include "hud/hudwidget.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.
@@ -48,7 +49,6 @@ inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }
 // (top-left, bottom-right).
 void DrawSplitBar(CHudSprite *spr, void *ctx)
 {
-    CHudElement *e = (CHudElement *)spr;
     const float *ends = (const float *)ctx;
     CVec2 uvs[6];
     CVec2 corners[6];
@@ -58,10 +58,10 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     corners[0].y = 0.0f;
 
     if (ends[0] > 0.0f) {
-        float x = e->m_size.x * ends[0];
+        float x = spr->size.x * ends[0];
         CVec2 &end = corners[n - 1];
         end.x = x;
-        end.y = e->m_size.y;
+        end.y = spr->size.y;
         corners[n].x = x;
         corners[n].y = 0.0f;
         uvs[n - 2] = CVec2(0.0f, kBarTop);
@@ -73,10 +73,10 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     uvs[n - 1] = CVec2(krMiddleEnd, kBarBottom);
 
     if (ends[1] > 0.0f) {
-        float x = (1.0f - ends[1]) * e->m_size.x;
+        float x = (1.0f - ends[1]) * spr->size.x;
         CVec2 &end = corners[n - 1];
         end.x = x;
-        end.y = e->m_size.y;
+        end.y = spr->size.y;
         corners[n].x = x;
         corners[n].y = 0.0f;
         uvs[n] = CVec2(krRightEdgeU, kBarTop);
@@ -84,11 +84,11 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
         n += 2;
     }
 
-    corners[n - 1].x = e->m_size.x;
-    corners[n - 1].y = e->m_size.y;
+    corners[n - 1].x = spr->size.x;
+    corners[n - 1].y = spr->size.y;
 
     Set2DTexture(g_hudBarTexture);
-    Draw2DRects(&e->m_colour, &e->m_pos, corners, n / 2, uvs);
+    Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, corners, n / 2, uvs);
 }
 
 // ONLY-MATCHING: the difference with its result assigned to a local first, in place of the header's operator-.

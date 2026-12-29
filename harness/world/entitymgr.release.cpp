@@ -12,7 +12,7 @@
 #include "vehicle/entitycontacts.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_rfp)();
 static volatile int g_rs;

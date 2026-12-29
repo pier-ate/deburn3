@@ -27,7 +27,7 @@ const float krLargeMotorShare = 0.9f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/rdataconst.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/vehiclesim.h"
 #include "cg1/intersection.h"
 #include "vehicle/collisionhull.h"
@@ -88,11 +88,11 @@ inline float UnplacedConstants373(float r)
 #include "vehicle/carentity.h"
 #include "app/appstate.h"
 
-// The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
+// The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession.h stops at +0x4D8C).
 struct SPlayerTail
 {
     char pad000[0x4D99];
-    bool m_eventUsedCrashBreaker;       // +0x4D99 the event to send: our player set off his crashbreaker (as in netsession_min.h)
+    bool m_eventUsedCrashBreaker;       // +0x4D99 the event to send: our player set off his crashbreaker (as in netsession.h)
     char pad4D9A[0x4DA0 - 0x4D9A];
     int  m_eventSendsLeft;              // +0x4DA0 messages that still carry the event
 };
@@ -154,7 +154,7 @@ static __forceinline void AddXYZ(CVec4 &d, const CVec4 &v)
 // (JoltLarge is 0x17F60; the only calls to the two are at 0x17EDE and 0x17EEF.)
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -195,7 +195,7 @@ struct CB3WrongWayWall { void GatherWalls(int player); };              // 0x001A
 // as the game expands them (header inlines).
 static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, unsigned mask)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -203,7 +203,7 @@ static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, u
 static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                           unsigned mask = 1)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -217,7 +217,7 @@ static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount,
 static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float amount, float time, float fade,
                                                 unsigned mask = 1)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -242,7 +242,7 @@ static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
 }
 static __forceinline void RumbleHold(CInput *in, char player, float level)
 {
-    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (in->CanRumble(player, 1) && level != in->largeHold[player])
         in->largeHold[player] = level * krLargeMotorShare;
@@ -639,7 +639,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     up.z = 0.0f;
     bool crashMode = g_game.IsCrashMode();
     char slowMotion = false;            // must be a char
-    bool twoPlayerCrash = g_session && g_session == &g_special;
+    bool twoPlayerCrash = g_session && g_session == &g_splitScreenStage;
     // In the crash modes the game runs slowly while A is held in the first two seconds (or without it, by a setting), and for
     // 0.9 s after an explosion. m_buttons still has the buttons of the frame before.
     bool crashSlowMo;
@@ -754,7 +754,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     if (car->m_crashbreakerReady && crashMode && (car->m_buttons & CARBUTTON_SHIFT_UP)) {
         ((CMvpCarSlots *)car)->DoCrashBreaker(0);
         car->m_lastExplosionTime = g_worldTime;
-        g_breakerState.AddAward(car->m_playerRacer->progress.slot, 1);      // the smallest cash bonus (PICKUP_CASH_1)
+        g_crashScore.AddAward(car->m_playerRacer->progress.slot, 1);      // the smallest cash bonus (PICKUP_CASH_1)
         car->m_crashbreakerReady = 0;
     }
     // Aftertouch works in slow motion, and without it where the mode says so.
@@ -999,7 +999,7 @@ void CVehicle::ActivateCrashBreaker()
 // The local player's car: its virtual functions, written out (vehicle/cartables.h).
 extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
     CAR_FREE(PlayerCarUpdate), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlot),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlot),
     CAR_SLOT(CVehicle::NoHitsWhenRetired), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
 
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
@@ -1010,7 +1010,7 @@ extern const SLocalCarTable g_vtLocalCar = {                                    
 // racer's score combo, when no message is up.
 void CVehicle::DoCrashBreaker(int arg)
 {
-    float amount = g_session && g_session == &g_special ? 1.0f : krSoftAmount;
+    float amount = g_session && g_session == &g_splitScreenStage ? 1.0f : krSoftAmount;
     CRacer *racer = m_playerRacer;
     __m128 dv;
     int player = racer->progress.playerIndex;
@@ -1061,5 +1061,5 @@ void CVehicle::DoCrashBreaker(int arg)
         }
     }
     if ((char) arg == 0)
-        g_breakerState.m_breakerUsed[slot] = 1;
+        g_crashScore.m_breakerUsed[slot] = 1;
 }

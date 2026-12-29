@@ -31,7 +31,7 @@ const float krStartCountdown = 4.5f;
 #include "gamemodes/racestats.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
@@ -48,6 +48,7 @@ const float krStartCountdown = 4.5f;
 #include "frontend/flow.h"
 #include "frontend/carview.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
@@ -332,7 +333,7 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 // FUNCTION: 0x00025930
 int CB3OfflineRoadRageLogic::GetTitleType()
 {
-    CTask *owner = g_session->owner;
+    CChallenge *owner = g_session->owner;
     if (owner) {
         switch (owner->type) {
         case CHALLENGETYPE_SINGLE:
@@ -429,9 +430,9 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
     }
     int *targets = 0;
     if (g_raceState.numLocal == 1) {
-        g_roadRageMedalTakedowns[MEDAL_BRONZE] = (int) g_currentEvent->bronzeTarget;
-        g_roadRageMedalTakedowns[MEDAL_SILVER] = (int) g_currentEvent->silverTarget;
-        g_roadRageMedalTakedowns[MEDAL_GOLD] = (int) g_currentEvent->goldTarget;
+        g_roadRageMedalTakedowns[MEDAL_BRONZE] = (int) g_currentEvent->m_medalLimits[CEventHeader::LIMIT_BRONZE];
+        g_roadRageMedalTakedowns[MEDAL_SILVER] = (int) g_currentEvent->m_medalLimits[CEventHeader::LIMIT_SILVER];
+        g_roadRageMedalTakedowns[MEDAL_GOLD] = (int) g_currentEvent->m_medalLimits[CEventHeader::LIMIT_GOLD];
         targets = g_roadRageMedalTakedowns;
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
@@ -439,7 +440,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
         localRacer->progress.combo.m_unusedAward = AWARD_RAGEBREAKER_AVAILABLE;
         m_lockedBoostTakedown[playerIdx] = 0;
         if (g_session) {
-            if (g_session->owner == (CTask *)& g_game.series) {
+            if (g_session->owner == (CChallenge *)& g_game.series) {
                 localRacer->progress.takedownTargets = targets;
                 localRacer->progress.timeLimit = krEventTime;
             }

@@ -202,12 +202,12 @@ void CXInputPad::Update()
 }
 
 // FUNCTION: 0x001b5650
-// Stops both motors if `reset`. Only for a pause, through CInput::SetRumbleEnabled.
-void CXInputPad::ResetRumble(bool reset)
+// Stops both motors if `stop`. Only for a pause, through CInput::SetRumblePaused.
+void CXInputPad::StopMotors(bool stop)
 {
     if (m_connected) {
         HANDLE handle = m_ports[m_port].m_handle;
-        if (reset) {
+        if (stop) {
             memset(&m_feedback, 0, sizeof(m_feedback));
             XInputSetState(handle, &m_feedback);
         }
@@ -275,14 +275,14 @@ void CXInputPad::ClearFeedback()
 
 // FUNCTION: 0x001b57a0
 // The other way round than its name says: true, at the beginning of a pause, stops the motors of all pads; false, at its end, does
-// nothing but take the note back (CB3Game::UpdatePreSimulation). `rumbleEnabled` is that note.
-void CInput::SetRumbleEnabled(bool on)
+// nothing but take the note back (CB3Game::UpdatePreSimulation). `rumblePaused` is that note.
+void CInput::SetRumblePaused(bool on)
 {
-    if (on != rumbleEnabled) {
-        rumbleEnabled = on;
+    if (on != rumblePaused) {
+        rumblePaused = on;
         for (int i = 0; i < kNumPads; i++) {
             if (active[i])
-                reinterpret_cast<CXInputPad *>(active[i])->ResetRumble(rumbleEnabled);
+                reinterpret_cast<CXInputPad *>(active[i])->StopMotors(rumblePaused);
         }
     }
 }

@@ -57,8 +57,8 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
     list->count = NUM_ROWS;
     int item = 0;
     do {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 64;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 64;
         m_texts[item] = text;
         item++;
     } while (item < NUM_ROWS);
@@ -87,12 +87,12 @@ void RaiseGoalCounter(int goal);
 static __forceinline void StartForward(int result, bool flag)
 {
     float restart = g_feFadeDuration;
-    g_feFade.m_result = result;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = restart;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    if (result < CFeFade::RESULT_BACK)
-        g_feFade.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_result = result;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = restart;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    if (result < CFrontEndShared::RESULT_BACK)
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_selectStarted) {
         g_sfx.m_selectStarted = true;
         if (g_sfx.m_inGame)
@@ -105,10 +105,10 @@ static __forceinline void StartForward(int result, bool flag)
 static __forceinline void StartBack(int result, bool flag)
 {
     float restart = g_feFadeDuration;
-    g_feFade.m_result = result;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = restart;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_result = result;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = restart;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_inGame)
@@ -124,7 +124,7 @@ static __forceinline void StartBack(int result, bool flag)
 // takedown it turns it on or off.
 void CB3MyBurnoutDevelopmentPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN) {
         return;
     }
     CPad *input = (g_pads + g_padOfPlayer1);
@@ -134,19 +134,19 @@ void CB3MyBurnoutDevelopmentPage::Update()
         switch (m_list.pos) {
         case ROW_UNLOCK_ALL :
             UnlockEverything(g_profile);
-            StartForward(CFeFade::RESULT_DONE_2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
         case ROW_LOCK_ALL :
             LockEverything(g_profile);
-            StartForward(CFeFade::RESULT_DONE_2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
         case ROW_RACE_AWARDS :
             g_showAllAwards = true;
-            StartForward(CFeFade::RESULT_DONE_2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
         case ROW_CRASH_AWARDS :
             g_showAllAwards = true;
-            StartForward(CFeFade::RESULT_DONE_2, false);
+            StartForward(CFrontEndShared::RESULT_DONE_2, false);
             break;
         case ROW_TAKEDOWN_TARGET :
             RaiseGoalCounter(m_target);
@@ -163,7 +163,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
         return;
     }
     if (input->menu.rep[kMenuBack].pressed) {
-        StartBack(CFeFade::RESULT_BACK, false);
+        StartBack(CFrontEndShared::RESULT_BACK, false);
         return;
     }
     // Up and down move the cursor.

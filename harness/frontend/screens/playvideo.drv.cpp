@@ -17,7 +17,7 @@
 static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
 float g_feBackgroundWidth;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBackgroundWidth
-void *volatile g_ac06cEscape[] = { &g_movieNumber, (void *)&krBackgroundMenuExtentY,&g_feFade.m_black, &g_frontEnd };
+void *volatile g_ac06cEscape[] = { &g_movieNumber, (void *)&krBackgroundMenuExtentY,&g_frontEndShared.m_black, &g_frontEnd };
 
 // 0x1C57C0 CFeCamera::Setup: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,
 // anchor/colour on the stack, ret 8). Unresolved, the call took the default all-stack convention (esc209).

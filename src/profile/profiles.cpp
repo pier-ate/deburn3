@@ -24,7 +24,7 @@
 #include "core/consts/distances.h"
 #include "game/input.h"
 #include "game/savegame.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "gamemodes/savestate.h"
 #include "cg1/statemachine.h"
 #include <xtl.h>

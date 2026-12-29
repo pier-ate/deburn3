@@ -142,7 +142,7 @@ WEB_SUBST = {
 # Itanium tail-padding reuse (tools/weblayout.py): (file, member declaration text, base alignment) -> the member gets
 # alignas(base alignment), which places it at sizeof(base) as MSVC does
 WEB_LAYOUT = [
-    ("include/hud/awardswidget.h", "    char  pad20[0x50 - 0x20];", 4),                      # CBlankWidget
+    ("include/hud/takedownswidget.h", "    char  pad20[0x50 - 0x20];", 4),                      # CBlankWidget
     ("include/app/carviewer.h", "    char     pad1c4[0x1D0 - 0x1C4];", 4),                 # CBootTask
     ("include/audio/vehicleaudiomgr.h", "    char m_data[0xC8 - 0x60];", 4),               # CVehicleSoundBank
     ("include/audio/vehicleaudiomgr.h", "    char m_pad60[0xC8 - 0x60];", 4),              # CVehicleSoundSlot
@@ -324,7 +324,7 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
           # Func_FC5D0) returns whatever is in EAX on x86; clang would compile the path to a trap
           "-fno-strict-return",
           # (wb4) a bool byte is true when it is not zero, as MSVC tests it (`test al,al`): the decompiled structs
-          # declare flag bytes as bool that hold other values (UBSan: corona.cpp 16, audio/trackaudio 2..7); clang would
+          # declare flag bytes as bool that hold other values (UBSan: effectsmanager.cpp 16, audio/trackaudio 2..7); clang would
           # test bit 0 only or assume 0 / 1
           "-fno-strict-bool=nonzero",
           # (wb4) float -> int out of range or NaN: x86's cvttss2si gives 0x80000000; the saturating trunc_sat

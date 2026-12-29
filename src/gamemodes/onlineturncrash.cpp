@@ -26,7 +26,7 @@ const float krStartCountdown = 30.0f;
 #include "core/consts/distances.h"
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/b3game.h"
 #include "core/rdataconst.h"
 #include <string.h>
@@ -35,7 +35,7 @@ const float krStartCountdown = 30.0f;
 #include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "score/scoreprogress.h"
 #include "core/conv.h"
 #include "score/combo.h"
@@ -51,7 +51,7 @@ const float krStartCountdown = 30.0f;
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
 #include "hud/hudplayer_min.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
@@ -69,19 +69,19 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
-// Takes one of three blocks of memory (each a CLock, game/locks.h), by what the memory is laid out for now: the menus, split screen or
+// Takes one of three blocks of memory (each a CMemoryBlock, game/memoryblock.h), by what the memory is laid out for now: the menus, split screen or
 // a race. Returns its address, 0 while it is taken. The mode takes the blocks of the car models 1 and 2 this way (in the menus the
 // globe's instead of 2); nothing found uses them.
 inline int AcquireForOwner(int *inMenus, int *inSplitScreen, int *inRace)
 {
     int memoryMode = g_memoryManager.mode;
     if (memoryMode == MEMMODE_FRONT_END)
-        return reinterpret_cast<CLock *>(inMenus)->TryAcquire(memoryMode);
+        return reinterpret_cast<CMemoryBlock *>(inMenus)->TryAcquire(memoryMode);
     if (memoryMode == MEMMODE_SPLIT_SCREEN)
-        return reinterpret_cast<CLock *>(inSplitScreen)->TryAcquire(memoryMode);
-    return reinterpret_cast<CLock *>(inRace)->TryAcquire(memoryMode);
+        return reinterpret_cast<CMemoryBlock *>(inSplitScreen)->TryAcquire(memoryMode);
+    return reinterpret_cast<CMemoryBlock *>(inRace)->TryAcquire(memoryMode);
 }
-#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_crashScore
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
 #include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
@@ -297,14 +297,14 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     // Start the event again, or go back to the menus; this mode has nothing more to do until then.
     case STATE_START_ROUND :
         g_netSession.PrepareSyncTime();
-        g_feFade.CloseScreen();
-        g_netSession.ResetNetworkTime();
+        g_frontEndShared.CloseScreen();
+        g_netSession.ResetForNewEvent();
         g_netSession.ClearPendingMessages(false);
         g_eventRequest.Start();
         m_state = STATE_OVER;
         break;
     case STATE_LEAVE :
-        g_feFade.CloseScreen();
+        g_frontEndShared.CloseScreen();
         g_game.LeaveFor(&g_frontEnd);
         g_frontEndFlow.SetState(kMenuStateLoading, 0);
         m_state = STATE_OVER;
@@ -315,7 +315,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
 // FUNCTION: 0x0002bb30
 void CB3OnlineTurnBasedCrashLogic::UpdateCameras()
 {
-    if (!g_feFade.m_inGameMenu && m_state == MODE_STATE_RACING && !g_replayPlaying) {
+    if (!g_frontEndShared.m_inGameMenu && m_state == MODE_STATE_RACING && !g_replayPlaying) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (pad.ButtonX() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
@@ -333,14 +333,14 @@ void CB3OnlineTurnBasedCrashLogic::UpdateCameras()
 void CB3OnlineTurnBasedCrashLogic::Release()
 {
     if (g_memoryManager.mode == MEMMODE_FRONT_END) {
-        g_memoryManager.m_menuCarModels[1].busy = kStatusDone;
-        g_memoryManager.m_globeData.busy = kStatusDone;
+        g_memoryManager.m_menuCarModels[1].busy = kBlockGivenBack;
+        g_memoryManager.m_globeData.busy = kBlockGivenBack;
     } else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
-        g_memoryManager.m_splitCarModels[1].busy = kStatusDone;
-        g_memoryManager.m_splitCarModels[2].busy = kStatusDone;
+        g_memoryManager.m_splitCarModels[1].busy = kBlockGivenBack;
+        g_memoryManager.m_splitCarModels[2].busy = kBlockGivenBack;
     } else {
-        g_memoryManager.m_raceCarModels[1].busy = kStatusDone;
-        g_memoryManager.m_raceCarModels[2].busy = kStatusDone;
+        g_memoryManager.m_raceCarModels[1].busy = kBlockGivenBack;
+        g_memoryManager.m_raceCarModels[2].busy = kBlockGivenBack;
     }
     COnlineStateMode::m_state = 0;
     m_modelBuffer2 = 0;
@@ -368,7 +368,7 @@ void CB3OnlineTurnBasedCrashLogic::OnIntroFinished()
         if (g_netSession.m_players[i])
             g_netSession.m_players[i]->ClearPendingMessages();
     }
-    g_netSession.ResetSlots();
+    g_netSession.ResetResults();
     m_state = MODE_STATE_RACING;
 }
 

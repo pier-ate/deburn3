@@ -55,8 +55,8 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
     }
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
             if (m_makersLogoNext) {
                 m_makersLogoNext = false;
                 g_screenMgr.m_playVideo.Show(TEXT_NONE, FEMOVIE_LOGO_MAKERS, true, 1000.0f);

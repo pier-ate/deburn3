@@ -9,9 +9,9 @@
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"
 #include "camera/flowblend.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "audio/audiogame.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "common/conv.h"
 
 static void (*volatile g_u98Clob)();
@@ -60,7 +60,7 @@ void CAudioGame::StartTakeLoop()
     g_u98Sink[9] = v;
     g_u98Sink[12] = (int)this;
 }
-// 0x188720: t=EAX, a leaf (the real body, src/physics/corona.cpp).
+// 0x188720: t=EAX, a leaf (the real body, src/fx/effectsmanager.cpp).
 void StartScreenFlash(CScreenFlash *t)
 {
     if (t->m_mode == 0) {

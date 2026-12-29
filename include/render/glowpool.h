@@ -1,4 +1,4 @@
-// Glow sprites: the glow of the cars' lamps and boost flames, as quads that face the camera. src/physics/corona.cpp queues them
+// Glow sprites: the glow of the cars' lamps and boost flames, as quads that face the camera. src/fx/effectsmanager.cpp queues them
 // for every view into three pools, one per texture; CoronaFxDraw draws them.
 #ifndef RENDER_GLOWPOOL_H
 #define RENDER_GLOWPOOL_H

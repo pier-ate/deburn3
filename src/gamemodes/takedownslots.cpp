@@ -27,7 +27,7 @@
 #include "gamemodes/racestats.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
@@ -145,7 +145,7 @@ void CModeSlots::Update()
 {
     for (int i = 0; i < 2; i++)
         m_takedownCameras[i].Update();
-    if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_replayPlaying && !g_feFade.m_screen)
+    if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_replayPlaying && !g_frontEndShared.m_screen)
         g_game.pauseRequest = 0;     // 0x4D5380: the player who asks for the pause
 }
 

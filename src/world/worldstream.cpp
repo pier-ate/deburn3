@@ -29,13 +29,13 @@ extern const float g_k3A5600;
 #include <string.h>
 #include "core/maths.h"
 #include "world/worldstream.h"
-#include "game/locks.h"
-#include "game/statustable.h"
+#include "game/memoryblock.h"
+#include "game/memorymanager.h"
 #include "game/b3game.h"
 #include "game/racers.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krUnitRange = krUnitScale / krFarDistance;                  // 0x0060E82C 0.001
@@ -79,7 +79,7 @@ void CWorldStream::Reset()
     m_doneA = false;
     m_doneB = false;
     m_locked = false;
-    m_busy = false;
+    m_moved = false;
     m_phase = 0;
     m_stepA = 0;
     m_stepB = 0;
@@ -93,7 +93,7 @@ void CWorldStream::Reset()
     m_curA = -1;
     m_loadedB = -1;
     m_loadedA = -1;
-    m_lightSection = -1;
+    m_lightSlot = -1;
     m_geometrySlot = -1;
     m_numB = -1;
     m_numA = -1;
@@ -129,11 +129,11 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         m_loadedA = -1;
         m_wantB = -1;
         m_wantA = -1;
-        m_lightSection = -1;
+        m_lightSlot = -1;
         m_geometrySlot = -1;
         m_numA = 10;
         m_numB = 18;
-        m_busy = true;
+        m_moved = true;
         m_state = STREAMSTEP_CLAIM;
     case STREAMSTEP_CLAIM :
         memset(m_visible, 0, sizeof (m_visible));
@@ -142,8 +142,8 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         memset(m_near[2], 0, sizeof (m_near[2]));
         m_curGeometry = 0;
         m_wantedGeometry = 0;
-        if (!m_busy) {
-            if (!g_streamPool.m_open) {
+        if (!m_moved) {
+            if (!g_streamPool.m_moved) {
                 goto stream;
             }
         }
@@ -192,13 +192,13 @@ bool CWorldStream::Start(bool splitScreen, int owner)
                 m_stepB = BLOCKSTEP_NONE;
                 m_loadedA = 0;
                 m_loadedB = 0;
-                m_lightSection = 0;
+                m_lightSlot = 0;
                 m_geometrySlot = 0;
                 m_nextB = (g_streamPool.m_section + count - 8) % count;
                 m_nextA = (g_streamPool.m_section + count - 4) % count;
                 m_wantB = 17;
                 m_wantA = 9;
-                m_busy = false;
+                m_moved = false;
             }
         }
     stream :
@@ -210,7 +210,7 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         }
         m_curB = 8;
         m_curA = 4;
-        m_lightSection = 8;
+        m_lightSlot = 8;
         m_geometrySlot = 4;
         m_state = STREAMSTEP_CLAIM;
         return true;
@@ -234,9 +234,9 @@ void CWorldStream::Stop()
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
                     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                        g_memoryManager.m_splitStreamBlocksB[j].busy = kStatusDone;
+                        g_memoryManager.m_splitStreamBlocksB[j].busy = kBlockGivenBack;
                     else
-                        g_memoryManager.m_raceStreamBlocksB[j].busy = kStatusDone;
+                        g_memoryManager.m_raceStreamBlocksB[j].busy = kBlockGivenBack;
                     g_streamPool.m_blocksB[j] = 0;
                     break;
                 }
@@ -259,7 +259,7 @@ void CWorldStream::Stop()
     m_numA = -1;
     m_wantB = -1;
     m_wantA = -1;
-    m_lightSection = -1;
+    m_lightSlot = -1;
     m_geometrySlot = -1;
     m_state = LOADSTEP_RELEASED;
     g_streamOwner = -1;
@@ -279,8 +279,8 @@ bool CWorldStream::QueueNext()
         if (m_blocksA[slotA] && blockB) {
             m_wantB++;
             m_wantA++;
-            m_busy = true;
-            g_streamPool.m_open = true;
+            m_moved = true;
+            g_streamPool.m_moved = true;
             return true;
         }
     }
@@ -462,7 +462,7 @@ static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, 
 // FUNCTION: 0x0019cf20
 // Keeps the streamer's ring following its racer: queues the next blocks while the racer is one to eight
 // sections ahead of the ring's middle, moves the middle on by one once they are loaded, and picks
-// the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section. The ring never moves back.
+// the lighting block (m_lightSlot) and the geometry slot (m_geometrySlot) for the racer's section. The ring never moves back.
 // `section` is the racer's slot in m_blocksB, and so is m_curB; the ends of the ring meet, hence the sums with m_numB.
 // Returns false, so that the game waits, when the racer is more than four sections ahead of the middle and the next block still loads.
 bool CWorldStream::Follow()
@@ -528,14 +528,14 @@ released :
     }
     if (section >= m_curB) {
         if (!(section > m_curB + 4)) {
-            m_lightSection = section;
+            m_lightSlot = section;
         }
     } else {
         if (m_numB + section <= 4 + m_curB) {
-            m_lightSection = section;
+            m_lightSlot = section;
         }
     }
-    FindGeometrySlot(this, m_lightSection, m_geometrySlot);
+    FindGeometrySlot(this, m_lightSlot, m_geometrySlot);
     return true;
 }
 
@@ -721,7 +721,7 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 // middle, and the racer's slot is at most four away from that (Follow).
 void CWorldStream::ForEachB(BlockFn fn, void *context)
 {
-    int i = m_lightSection - 4;
+    int i = m_lightSlot - 4;
     if (i < 0)
         i += m_numB;
     int end = i + 9;
@@ -778,7 +778,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 // Opens "<track>streamed.dat" the first time, then reports success. Split screen has two streams and so nearly twice the blocks.
 bool CStreamPool::Open(CgsID track)
 {
-    if (g_game.current == &g_special) {
+    if (g_game.current == &g_splitScreenStage) {
         m_numA = 0x13;
         m_numB = 0x23;
     } else {
@@ -795,7 +795,7 @@ bool CStreamPool::Open(CgsID track)
     default:
         return true;
     }
-    if (m_open && m_file == 0) {
+    if (m_moved && m_file == 0) {
         char path[0x100];
         int index = g_game.trackList.Find(m_track);
         g_game.trackList.GetTrackPath(path, g_game.trackList.ids[index]);
@@ -815,24 +815,24 @@ void CStreamPool::Close()
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                g_memoryManager.m_splitStreamBlocksA[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksA[i].busy = kBlockGivenBack;
             else
-                g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
+                g_memoryManager.m_raceStreamBlocksA[i].busy = kBlockGivenBack;
             m_blocksA[i] = 0;
         }
     }
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                g_memoryManager.m_splitStreamBlocksB[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksB[i].busy = kBlockGivenBack;
             else
-                g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
+                g_memoryManager.m_raceStreamBlocksB[i].busy = kBlockGivenBack;
             m_blocksB[i] = 0;
         }
     }
     memset(m_blocksA, 0, sizeof(m_blocksA));
     memset(m_blocksB, 0, sizeof(m_blocksB));
-    m_open = true;
+    m_moved = true;
     if (m_file) {
         while (m_file->Poll() != FILESTATE_OPEN)
             ;
@@ -847,7 +847,7 @@ SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksA[i]
+            CMemoryBlock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksA[i]
                                                   : &g_memoryManager.m_raceStreamBlocksA[i];
             m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksA[i])
@@ -865,11 +865,11 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
-                g_memoryManager.m_splitStreamBlocksA[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksA[i].busy = kBlockGivenBack;
                 m_blocksA[i] = 0;
                 return;
             }
-            g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
+            g_memoryManager.m_raceStreamBlocksA[i].busy = kBlockGivenBack;
             m_blocksA[i] = 0;
             return;
         }
@@ -881,7 +881,7 @@ SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksB[i]
+            CMemoryBlock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksB[i]
                                                   : &g_memoryManager.m_raceStreamBlocksB[i];
             m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksB[i])
@@ -899,11 +899,11 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
-                g_memoryManager.m_splitStreamBlocksB[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksB[i].busy = kBlockGivenBack;
                 m_blocksB[i] = 0;
                 return;
             }
-            g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
+            g_memoryManager.m_raceStreamBlocksB[i].busy = kBlockGivenBack;
             m_blocksB[i] = 0;
             return;
         }

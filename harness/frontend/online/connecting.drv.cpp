@@ -26,8 +26,8 @@ void CB3OnlineConnectingPage::Release() {}
 // EDI); the old this=EBX stand-in is gone.
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 static float *volatile g_xblEscAudio = &g_audioTime;
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

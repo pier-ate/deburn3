@@ -41,7 +41,7 @@ bool CInput::ActivePadsConnected()
 }
 
 // FUNCTION: 0x00017790
-// Remembers in acceptPad which pad it was; the screens pass that on (CFeFade::m_pad).
+// Remembers in acceptPad which pad it was; the screens pass that on (CFrontEndShared::m_pad).
 bool CInput::MenuAccept(char player)
 {
     CPad *list[kNumPads];
@@ -375,7 +375,7 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
 // Seconds; the small motor has no levels. Lengthens a jolt that runs, never shortens it.
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
@@ -385,7 +385,7 @@ void CInput::JoltSmall(char player, float time, unsigned mask)
 // Takes the place of a jolt that runs only if it is stronger.
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;
@@ -400,7 +400,7 @@ void CInput::JoltLarge(char player, float amount, float time, float fade, unsign
 // The steady level of the large motor (0 to 1, of which 0.9 is taken), which stays until it is set again.
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;
@@ -495,11 +495,11 @@ void CInput::MarkActive(char player)
 
 // FUNCTION: 0x00018250
 // Stops the motors of the pads that the players use (OutputRumble) and ends the pause's hold on them (`rumbleOff`;
-// SetRumbleEnabled(false) lets them run again, in spite of its name).
+// SetRumblePaused(false) lets them run again).
 void CInput::StopRumble()
 {
     if (rumbleOff) {
-        SetRumbleEnabled(false);
+        SetRumblePaused(false);
         rumbleOff = false;
     }
     for (char p = 0; p < kNumPlayers; p++)

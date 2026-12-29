@@ -38,7 +38,7 @@ void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_0:
             switch (g_screenMgr.m_myBurnoutProfile.m_selection) {
             case PROFILEANSWER_LOAD:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
@@ -57,7 +57,7 @@ void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

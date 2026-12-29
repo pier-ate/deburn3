@@ -28,7 +28,7 @@
 #include "game/b3game.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "track/series.h"
 #include "vehicle/snapshotbuffer.h"
 #include "render/graphicsmgr.h"
@@ -45,18 +45,18 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_RESUME:
+        case CFrontEndShared::RESULT_RESUME:
             g_menuFlow.SetState(kMenuStateGame, 0);
             break;
-        case CFeFade::RESULT_RESTART_STAGE:
+        case CFrontEndShared::RESULT_RESTART_STAGE:
             if ((void *)g_game.current->owner == (void *)&g_game.series
                 && ((CB3ChampionshipChallenge *)&g_game.series)->m_info->kind == CHALLENGEKIND_SERIES) {
                 ((CB3ChampionshipChallenge *)&g_game.series)->LoadStage(g_game.series.stage);
                 break;
             }
             // fall through
-        case CFeFade::RESULT_RESTART: {
-            CTask *task = g_game.current ? g_game.current->owner : 0;
+        case CFrontEndShared::RESULT_RESTART: {
+            CChallenge *task = g_game.current ? g_game.current->owner : 0;
             if (task) {
                 task->OnChallengeRestart();
                 break;
@@ -66,7 +66,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         }
-        case CFeFade::RESULT_QUIT_EVENT:
+        case CFrontEndShared::RESULT_QUIT_EVENT:
             g_frontEndRequest.CacheSessionFlags();
             g_menuFlow.SetState(kMenuStateLoading, 0);
             g_initialMenuState = kMenuStateAutoSave;
@@ -74,10 +74,10 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             if (g_game.IsCrashMode())
                 g_graphicsManager.m_hudOn = 1;
             break;
-        case CFeFade::RESULT_SOUND_OPTIONS:
+        case CFrontEndShared::RESULT_SOUND_OPTIONS:
             g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, CB3MyBurnoutSettingsDetailState::SCREEN_AUDIO);
             return;
-        case CFeFade::RESULT_PAD_OPTIONS:
+        case CFrontEndShared::RESULT_PAD_OPTIONS:
             g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, CB3MyBurnoutSettingsDetailState::SCREEN_CONTROLLERS);
             return;
         }

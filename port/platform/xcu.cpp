@@ -24,7 +24,7 @@
 #include "frontend/widgetmgr.h"
 #include "game/gameobj.h"
 #include "hud/hudwidget.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 
 static float XbeFloat(unsigned va)
@@ -83,7 +83,7 @@ static bool Construct(unsigned initialiser)
                 for (unsigned i = 0; i < v.count; i++)
                     *(void **)PortXbeAddress(0x60EA00 + v.off + i * v.stride) = PortXbeAddress(v.vtbl);
         }
-        // the layout's +0x12B260 member is the Crash Breaker state (g_breakerState 0x739C60, vtable 0x3B122C):
+        // the layout's +0x12B260 member is the Crash Breaker state (g_crashScore 0x739C60, vtable 0x3B122C):
         // entitymgr.h's placeholder CEntTypeA has one virtual, the game calls slot 1 (Init 0x17D790) through it
         // (PrepareWorld): give it the real class's port vtable (default-init: only the vptr is written)
         new (PortXbeAddress(0x739C60)) CB3CrashScore;

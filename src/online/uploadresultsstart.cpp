@@ -30,7 +30,7 @@
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "frontend/barsprites.h"
 #include "core/textbank.h"
 #include "render/graphicsmgr.h"
@@ -65,10 +65,10 @@ static __forceinline void BuildCaption(CB3TextComponent *w, const CVec2 *textPos
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
-    w->m_text = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
+    w->m_text = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer + 1);
     SetupStyledTextInline(w->m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
-                          &g_feFade.colour, g_graphicsManager.m_font);
+                          &g_frontEndShared.colour, g_graphicsManager.m_font);
     w->m_panel = 0;
 }
 
@@ -76,9 +76,9 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                            const unsigned short *text, float height)
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     BuildCaption(w, textPos, textPivot, text, height);
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, w->m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, w->m_layer);
     w->m_panel = (CFeSpriteDef *)panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
 }
@@ -88,14 +88,14 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
 // request that is under way.
 bool __stdcall FeUploadResultsStart(void *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_UPDATE_RANKINGS]);

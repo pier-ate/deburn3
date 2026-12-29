@@ -1,6 +1,6 @@
 // The screen after an event: the results and statistics with a small menu (g_screenMgr.m_postEvent, CB3PostEventPage,
 // 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x89950). Its members are those of its base
-// CMaskScreenView (screenmgr.h).
+// CPostEventView (screenmgr.h).
 #ifndef FRONTEND_POSTEVENTPAGE_H
 #define FRONTEND_POSTEVENTPAGE_H
 
@@ -8,7 +8,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 
-inline CMaskScreenView *View(CB3PostEventPage *s) { return s; }
+inline CPostEventView *View(CB3PostEventPage *s) { return s; }
 
 // 0x87830 (no arguments): fills in results that came after the screen was opened.
 void RefreshLateResults();
@@ -34,15 +34,15 @@ struct SSortRecord
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 
 // 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
-void __stdcall PollSelectPrompt(CMaskScreenView *view);
+void __stdcall PollSelectPrompt(CPostEventView *view);
 
 // 0x88230 (the view on the stack, ret 4; the argument is unused). Must stay a one-member struct
 // by value: a plain unused parameter would be dropped.
 struct SMaskViewArg
 {
-    CMaskScreenView *view;
+    CPostEventView *view;
 };
-static __forceinline SMaskViewArg MaskViewArg(CMaskScreenView *view)
+static __forceinline SMaskViewArg MaskViewArg(CPostEventView *view)
 {
     SMaskViewArg arg;
     arg.view = view;

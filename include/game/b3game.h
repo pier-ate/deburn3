@@ -13,7 +13,7 @@
 #include "app/feloader.h"
 #include "cg1/raceclock.h"              // CRaceClock (clock)
 #include "game/input.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "track/crashtournament.h"
 
 // The event being played in a series; only its id is known.
@@ -78,13 +78,13 @@ struct CB3Game
     CPad       *slot0Entry;             // 0x28930 the controller of the player, in input.pads
     short       slot0Name[10];          // 0x28934
     int         slot0Player;            // 0x28948 the player's number, an index into input.padOfPlayer
-    float       slot0Time;              // 0x2894C g_audioTime
+    float       slot0LastInputTime;              // 0x2894C g_audioTime
     bool        slot0Active;            // 0x28950
     char        pad28951[3];
     CPad       *slot1Entry;             // 0x28954
     short       slot1Name[10];          // 0x28958
     int         slot1Player;             // 0x2896C
-    float       slot1Time;              // 0x28970
+    float       slot1LastInputTime;              // 0x28970
     bool        slot1Active;            // 0x28974
     char        pad28975[0x28980 - 0x28975];
     char        playerFlows[2][0xC50];  // 0x28980 CB3PlayerCameraManager (race/playerflow.h) and its states, g_playerFlows
@@ -102,19 +102,19 @@ struct CB3Game
     bool        icoLoaded;              // 0x2AE4F Data/EALogin.ico
     char        pad2AE50[0x10];
     CIdList     vehicleList;            // 0x2AE60 (0x004D2000) pveh/vlist.bin, g_vehicleList; 0x1000 bytes are read
-    char        pad2BA68[0x1000 - sizeof(CIdList)];
+    char        pad2B668[0x1000 - sizeof(CIdList)];
     // The list of tracks. It must be a member here (0x5FB20).
     CIdList     trackList;              // 0x2BE60 (0x004D3000) Tracks/tlist.bin
-    char        pad2CA68[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
+    char        pad2C668[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
     bool        vehicleListLoaded;      // 0x2CE60
     bool        trackListLoaded;        // 0x2CE61
     bool        pollWhileLoading;                 // 0x2CE62
     char        pad2CE63[5];
     // The program's stages, then the rules of the game modes, then the challenges. Only their place is declared: other files
-    // reach them by IN_OBJECT macros. For the stages these are g_frontEnd (app/feloader.h), g_tracker, g_crashSetup1P, g_special
+    // reach them by IN_OBJECT macros. For the stages these are g_frontEnd (app/feloader.h), g_carViewer, g_onePlayerStage, g_splitScreenStage
     // (crashSetup2P) and g_onlineSetup (game/eventrequest.h).
     char        frontEnd[0x2D0F0 - 0x2CE68];            // 0x2CE68 CB3FrontEnd
-    char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_tracker)
+    char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_carViewer)
     char        crashSetup1P[0x2D5F8 - 0x2D430];        // 0x2D430 CB3OnePlayerStage: any race of one player
     char        crashSetup2P[0x2D7C8 - 0x2D5F8];        // 0x2D5F8 (0x004D4798) CB3TwoPlayerSplitScreenStage: any race of two players
     char        onlineSetup[0x2D9A0 - 0x2D7C8];         // 0x2D7C8 CB3OnlineStage

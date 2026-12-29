@@ -81,14 +81,14 @@ void FlowRequestState(CB3AwardPresentationState *state)
 
 // Flags the state polls (not yet in a header).
 extern bool g_showAllAwards;                // 0x004A1D44
-#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
+#define g_firstSeriesStage IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 typedef CB3AwardPresentationState STATE;    // for the names of its steps
 
 // The three orders.
-void __stdcall FlowStepA(CB3AwardPresentationState *state);     // 0x64BD0 (switch on m_stepA)
-void __stdcall FlowStepB(CB3AwardPresentationState *state);     // 0x655A0 (switch on m_stepB)
-void __stdcall FlowStepC(CB3AwardPresentationState *state);     // 0x65BF0 (switch on m_stepC)
+void __stdcall ShowNextAwardTakedowns(CB3AwardPresentationState *state);     // 0x64BD0 (switch on m_stepA)
+void __stdcall ShowNextAwardRace(CB3AwardPresentationState *state);     // 0x655A0 (switch on m_stepB)
+void __stdcall ShowNextAwardCrash(CB3AwardPresentationState *state);     // 0x65BF0 (switch on m_stepC)
 
 // FUNCTION: 0x000649e0 ?OnMessage@CB3AwardPresentationState@@UAEXHHHH@Z
 // Entering the state picks the order for the kind of event. Whenever a screen is left the order goes on; at its end the profile
@@ -126,13 +126,13 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
             s->m_done = 0;
             switch (s->m_mode) {
             case ORDER_CRASH:
-                FlowStepC(this);
+                ShowNextAwardCrash(this);
                 break;
             case ORDER_RACE:
-                FlowStepB(this);
+                ShowNextAwardRace(this);
                 break;
             default:
-                FlowStepA(this);
+                ShowNextAwardTakedowns(this);
                 break;
             }
         }
@@ -140,12 +140,12 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
             // The screen was left: show the next one.
             switch (s->m_mode) {
             case ORDER_CRASH:
-                FlowStepC(this);
+                ShowNextAwardCrash(this);
                 if (!s->m_done)
                     return;
                 if (g_frontEndRequest.m_onlineRaceDone) {
@@ -153,14 +153,14 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
                     s->m_groupShown = 0;
                     s->m_done = 0;
                     s->m_mode = ORDER_TAKEDOWNS;
-                    FlowStepA(this);
+                    ShowNextAwardTakedowns(this);
                 }
                 break;
             case ORDER_RACE:
-                FlowStepB(this);
+                ShowNextAwardRace(this);
                 break;
             default:
-                FlowStepA(this);
+                ShowNextAwardTakedowns(this);
                 break;
             }
             if (s->m_done) {
@@ -175,7 +175,7 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
                     return;
                 }
                 ApplyProfile(g_profile);
-                if (g_raceSetupPlayer > 0)
+                if (g_firstSeriesStage > 0)
                     g_eventRequest.Start();
                 else
                     FlowRequestState(this);
@@ -188,8 +188,8 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 
 bool OtherRegionHasNewEvent(SProfileRecord *record, int skip);     // 0x1E5C0 (profile.cpp)
 
-// The unlock movies FlowStepA/FlowStepB start themselves (case 0); .rdata tables indexed by the list entry.
-// They and the movies' lengths belong to the movie screen, screens/moviescreen.cpp.
+// The unlock movies ShowNextAwardTakedowns/ShowNextAwardRace start themselves (case 0); .rdata tables indexed by the list entry.
+// They and the movies' lengths belong to the movie screen, screens/mainmenuupdate.cpp.
 extern const int kPlayMovieA[3];        // 0x0038FF98
 extern const int kPlayTextA[3];         // 0x0038FFA4 (0x547 / 0xF90: no title text)
 extern const int kPlayHelpA[3];         // 0x0038FFB0
@@ -224,15 +224,15 @@ static __forceinline void FlowBFaderSetup()
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lo = g_widgetMgr.m_background.m_layer + 1;
     int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 4;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[hi].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
 }
 
 static __forceinline void FlowBFader(int movie)
@@ -294,12 +294,12 @@ static __forceinline void FlowBMovie(int movie, int kind)
     FlowBTitle(text);
 }
 
-// The movie screen's tables and lengths, defined in screens/moviescreen.cpp.
+// The movie screen's tables and lengths, defined in screens/mainmenuupdate.cpp.
 extern const int kPlayMovieB[5];        // 0x0038FE70
 extern const int kPlayTextB[5];         // 0x0038FE84
 extern const float krIntroMovieSeconds; // 0x0056B0F4 (510 frames)
 
-// FlowBBegin with the longer of the two movie lengths (FlowStepA case 1).
+// FlowBBegin with the longer of the two movie lengths (ShowNextAwardTakedowns case 1).
 static __forceinline void FlowABeginB()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
@@ -336,15 +336,15 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lo = g_widgetMgr.m_background.m_layer + 1;
     int hi = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 4;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[hi].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
     fader.Start(0);
     fader.LayPattern();
     g_frontEnd.m_movieNumber = movie;
@@ -364,11 +364,11 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVCB3AwardPresentationState@@@Z
+// FUNCTION: 0x00064bd0 ?ShowNextAwardTakedowns@@YGXPAVCB3AwardPresentationState@@@Z
 // The awards after an event whose results count takedowns: each call shows the next screen and returns; a step whose list is
 // empty falls through to the next. The new cars come after the screen that shows what they were earned with. After the last
 // step m_done is set.
-void __stdcall FlowStepA(CB3AwardPresentationState *state)
+void __stdcall ShowNextAwardTakedowns(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
@@ -429,14 +429,14 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = STATE::STEPA_POINTS;
     case STATE::STEPA_POINTS:
         s->m_stepA = STATE::STEPA_CARS_POINTS;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3EventPointsPage::PAGE_POINTS);
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_POINTS);
         return;
     case STATE::STEPA_CARS_POINTS:
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_POINTS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 8); return; }
         s->m_stepA = STATE::STEPA_TAKEDOWNS;
     case STATE::STEPA_TAKEDOWNS:
         s->m_stepA = STATE::STEPA_CARS_TAKEDOWNS;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3EventPointsPage::PAGE_TAKEDOWNS);
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_TAKEDOWNS);
         return;
     case STATE::STEPA_CARS_TAKEDOWNS:
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_TAKEDOWNS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
@@ -507,10 +507,10 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
     return FindCarOfClass(req, plain, cls, cur);
 }
 
-// FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVCB3AwardPresentationState@@@Z
-// The awards after a race without takedowns in its results: as FlowStepA, without the race series and its cars (RACE_OPEN), and
+// FUNCTION: 0x000655a0 ?ShowNextAwardRace@@YGXPAVCB3AwardPresentationState@@@Z
+// The awards after a race without takedowns in its results: as ShowNextAwardTakedowns, without the race series and its cars (RACE_OPEN), and
 // without all that belongs to takedowns: the breakdown, the signature takedowns, the targets and the cars for each.
-void __stdcall FlowStepB(CB3AwardPresentationState *state)
+void __stdcall ShowNextAwardRace(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
@@ -555,7 +555,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         s->m_stepB = STATE::STEPB_POINTS;
     case STATE::STEPB_POINTS:
         s->m_stepB = STATE::STEPB_CARS_POINTS;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3EventPointsPage::PAGE_POINTS);
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_POINTS);
         return;
     case STATE::STEPB_CARS_POINTS:
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_POINTS, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 8); return; }
@@ -587,7 +587,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
 
 // HighestCrashEventGroup 0x1E180 (profile.cpp): declared in game/savegame.h (SProfileArg by value).
 
-// Ends the set-up of the movie screen when the new region is the USA (last step of FlowStepC), under a title of its own.
+// Ends the set-up of the movie screen when the new region is the USA (last step of ShowNextAwardCrash), under a title of its own.
 static __forceinline void FlowCTitle()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
@@ -600,10 +600,10 @@ static __forceinline void FlowCTitle()
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
+// FUNCTION: 0x00065bf0 ?ShowNextAwardCrash@@YGXPAVCB3AwardPresentationState@@@Z
 // The awards after a crash event, in the order of the steps: films, the cars for all gold medals and for all crash events with
 // gold, the CRASH $ screen and the cars for the damage, the crash headlines and the cars for all of them, and the region's film.
-void __stdcall FlowStepC(CB3AwardPresentationState *state)
+void __stdcall ShowNextAwardCrash(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
@@ -629,7 +629,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         s->m_stepC = STATE::STEPC_CRASH_TOTAL;
     case STATE::STEPC_CRASH_TOTAL:
         s->m_stepC = STATE::STEPC_CARS_CRASH_DAMAGE;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3EventPointsPage::PAGE_CRASH_TOTAL);
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, CB3PostEventComponent::SUMMARY_CRASH);
         return;
     case STATE::STEPC_CARS_CRASH_DAMAGE:
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, CARUNLOCK_CRASH_DAMAGE, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }

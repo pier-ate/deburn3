@@ -40,7 +40,7 @@ struct CLooseBodyPart : public CB3CollidingBody
     CMatrix       m_partMatrix;         // +0x220 the matrix of a piece of load; the others keep theirs in the car's SCarDamage
     CVec4         m_centreOffset;       // +0x260 from the part's own origin to the middle of its box
     char          m_scrapeEmitter[0x20];    // +0x270 only cleared, no reader found
-    char          m_trailScrape[0x20];  // +0x290 the sparks it scrapes off the road (CScrapeEmitter, render/sparks.h)
+    char          m_trailScrape[0x20];  // +0x290 the sparks it scrapes off the road (CScrapeEmitter, render/scrapes.h)
     CCarEntity   *m_ownerCar;           // +0x2B0 the car it came off
     float         m_age;                // +0x2B4 seconds since it came off
     short         m_partIndex;          // +0x2B8 which one of its kind
@@ -95,16 +95,16 @@ typedef char CheckOff_CCrashObj[offsetof(CCrashObj, m_prop) == 0x220 && offsetof
 // 0x00119F40 (prop=ESI): the state of a free object of the bank.
 void ConstructProp(CCrashObj *prop);
 
-// Any CB3CollidingBody as the contact sounds and effects see it (audio/trackaudio.cpp, physics/corona.cpp). It adds no data;
+// Any CB3CollidingBody as the contact sounds and effects see it (audio/trackaudio.cpp, fx/effectsmanager.cpp). It adds no data;
 // the name is part of FxSlidingCar's symbol. Which of the two it is says the type of its entity slot (6 a prop, 7 a part). A car
 // that touches the world goes under this name too.
-struct CB3EffectsManager;               // physics/corona.h
+struct CB3EffectsManager;               // fx/effectsmanager.h
 struct CCollidingBody : public CB3CollidingBody
 {
     const CCrashObj      *Prop() const { return (const CCrashObj *)(const CB3CollidingBody *)this; }
     const CLooseBodyPart *Part() const { return (const CLooseBodyPart *)(const CB3CollidingBody *)this; }
 
-    // src/physics/corona.cpp
+    // src/fx/effectsmanager.cpp
     void HitSound(CB3EffectsManager *fx, int type);         // 0x186BB0 (this=EDI, type=ESI, fx on the stack, ret 4)
     void SpawnBodyScrapeSparks(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8)
 };

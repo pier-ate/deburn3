@@ -92,7 +92,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 // CrashBreakerVehiclesRemaining 0x17E030) takes its arguments.
 static __forceinline int HudBreakersLeft(int slot)
 {
-    return CrashBreakerVehiclesRemaining(slot, &g_breakerState);
+    return CrashBreakerVehiclesRemaining(slot, &g_crashScore);
 }
 
 // FUNCTION: 0x0004f220

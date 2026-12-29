@@ -5,7 +5,7 @@
 #include "core/matrix.h"
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/eventdata.h"
 #include "ai/airoad.h"
 #include "rw/rwcore.h"
@@ -27,7 +27,7 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 }
 
 // Render-module callees (src/render/shadow.cpp), stand-ins with the original conventions.
-void BeginDebugDraw() { g_opaque(); }
+void BeginSimpleDraw() { g_opaque(); }
 void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 // h11c: 0x43EC0 DrawRibbonTriangles is an inline copy in the source (called for the picked link, expanded in the loop); what it

@@ -45,7 +45,7 @@ enum
 };
 enum { SAVESTATE_FORMATTING = 9 };      // probably: the formatting state waits while Poll() says so. The Xbox's save device never does
 
-// What the save flow tells the menus (NotifyMenuFlow in game/locks.cpp); the menu states get it as a screen's result.
+// What the save flow tells the menus (NotifyMenuFlow in game/memorymanager.cpp); the menu states get it as a screen's result.
 // 0x32, 0x37, 0x39 and 0x3A have no name, because on the Xbox nothing causes them. 0x32 is probably "not formatted": the pages for a new
 // profile and for saving then ask whether to format.
 enum ESaveEvent
@@ -63,7 +63,7 @@ enum ESaveEvent
     SAVEEVENT_FORMATTED     = 0x3C
 };
 
-// Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/savewait.cpp): formatting the save device, which on the Xbox always
+// Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/saveformatstate.cpp): formatting the save device, which on the Xbox always
 // ends in STEP_FAILED. No code sets STEP_WORKING.
 class CB3MCSlaveFormattingState : public CState
 {
@@ -140,5 +140,9 @@ public:
     };
     int m_step;                         // +0x1C
 };
+
+// src/game/memorymanager.cpp
+void RestartSave();                     // 0x00018B30: saves again, after formatting
+void NotifyMenuFlow(int a, int b);      // 0x00018B90 (a=EDX, b on the stack): a SAVEEVENT_ value for the menus
 
 #endif

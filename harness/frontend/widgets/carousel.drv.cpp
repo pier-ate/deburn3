@@ -25,11 +25,11 @@ bool CIdList::Contains(CgsID id)
     }
     return false;
 }
-bool CIdList::IsEnabled(CgsID id)
+bool CIdList::IsFlagged(CgsID id)
 {
     for (int i = 0; i < count; i++) {
         if (ids[i] == id)
-            return enabled[i] != 0;
+            return flags[i] != 0;
     }
     return true;
 }
@@ -70,7 +70,7 @@ CTexture *CTexDict::Find(const char *name)
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FFCC, g_fe_570064, g_fe_56FFD8
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_feFade.m_white, &g_feTextures, &g_carouselSideArrowSize, &g_carouselLeftArrowUv0, &g_carouselRightArrowUv0, &g_carouselRightArrowUv1, &g_carouselLeftArrowUv1, &g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_frontEndShared.m_white, &g_feTextures, &g_carouselSideArrowSize, &g_carouselLeftArrowUv0, &g_carouselRightArrowUv0, &g_carouselRightArrowUv1, &g_carouselLeftArrowUv1, &g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     ALIGN_NEED();

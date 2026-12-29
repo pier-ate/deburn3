@@ -1,5 +1,5 @@
-// The particles of the effects: CStreak, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera,
-// and the storage of the flying sparks (CTrail, CTrailPool; lensflare.cpp draws them). render/trails.h says what the misleading
+// The particles of the effects: CParticleType, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera,
+// and the storage of the flying sparks (CTrailSparkType, CTrailSparkPool; lensflare.cpp draws them). render/trails.h says what the misleading
 // names mean; the settings of the types are in lensflare.cpp (g_streakDefs, g_trailDefs).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
@@ -31,7 +31,7 @@ HEADER_INLINE(CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float t))
 bool g_trailsCrashing;                     // 0x0045D190
 bool g_trailsLookingBack;                     // 0x0045D191
 
-static inline CVec4 ToVec4(float x, float y, float z, float w);     // defined above CTrail::Init
+static inline CVec4 ToVec4(float x, float y, float z, float w);     // defined above CTrailSparkType::Init
 
 // A vector built by value with w left unset (the game's DrawList builds its shear constant this way).
 static inline CVec4 ToVec3(float x, float y, float z)
@@ -67,24 +67,24 @@ static __forceinline void StreakByteColour(CVec4 &dst, const unsigned char *src)
     dst.w = (float)src[3];
 }
 
-// ---- CStreak::DrawList (0x34130) ----------------------------------------------------------------
+// ---- CParticleType::DrawList (0x34130) ----------------------------------------------------------------
 // One camera-facing quad per live particle of a ring, drawn as a quad list through RenderWare.
 // Xbox specific: vertex shader constants 0x61/0x62 (D3DDevice_SetVertexShaderConstant1) and the
 // pre-transformed vertex format (x, y, z, 1/w, diffuse, u, v) that RwXbDrawWithState draws.
 
 // One vertex of the streak quads (0x20 bytes, drawn by RwXbDrawWithState).
-struct CStreakVertex
+struct CParticleVertex
 {
     float        x, y, z, w;            // +0x00 (w = 1)
     unsigned int colour;                // +0x10
     float        u, v;                  // +0x14
     float        _pad1C;
-    CStreakVertex() {}                  // must stay: it decides where g_streakVerts lies in memory
+    CParticleVertex() {}                  // must stay: it decides where g_streakVerts lies in memory
 };
-struct CStreakUV { float u, v; };       // the vertex's texture coordinates as a pair (CVec2 is 8-aligned, +0x14 is not)
+struct CParticleUV { float u, v; };       // the vertex's texture coordinates as a pair (CVec2 is 8-aligned, +0x14 is not)
 // DrawList puts four vertices per segment here without checking for a limit; a list of g_streakDefs holds up to 540 segments.
 // The array ends at 0x549230, where this file's constants begin: room for exactly 3,580 segments.
-CStreakVertex g_streakVerts[3580 * 4];  // 0x004D9430
+CParticleVertex g_streakVerts[3580 * 4];  // 0x004D9430
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
 
 static __forceinline unsigned int StreakPackColour(float r, float a, float g, float b)
@@ -120,16 +120,16 @@ static __forceinline float StreakMin3(float a, float b, float c)
 }
 
 // Fills one corner of a streak quad. ONLY-MATCHING: the uv pair is a pointer argument of its own, not written through `vtx`.
-static __forceinline void StreakQuadVertex(CStreakVertex *vtx, CStreakUV *uv, const CVec4 &off, const CVec4 &pos, float z, float u, float v)
+static __forceinline void StreakQuadVertex(CParticleVertex *vtx, CParticleUV *uv, const CVec4 &off, const CVec4 &pos, float z, float u, float v)
 {
     vtx->x = off.x + pos.x;
     vtx->y = off.y + pos.y;
     vtx->z = z;
     vtx->w = 1.0f;
-    CStreakUV t;                        // float stores, then a dword copy into the vertex (0x3F4..0x3F8)
+    CParticleUV t;                        // float stores, then a dword copy into the vertex (0x3F4..0x3F8)
     t.u = u;
     t.v = v;
-    CStreakUV *dst = uv;
+    CParticleUV *dst = uv;
     *dst = t;
 }
 
@@ -142,9 +142,9 @@ static __forceinline float StreakLerp(float a, float b, float t)
 // FUNCTION: 0x00034130
 // Draws one ring of a type of particle: every live one moves on with its velocity and the type's acceleration, is projected to
 // the screen, sized and coloured by its age, faded near the clip planes and turned into one quad, shaped and lit by the mode.
-void CStreak::DrawList(CStreakList *list)
+void CParticleType::DrawList(CParticleRing *list)
 {
-    const CStreak *s = this;
+    const CParticleType *s = this;
     CVec4 sq2;
     CVec4 c62;
     CVec4 c61;
@@ -173,7 +173,7 @@ void CStreak::DrawList(CStreakList *list)
     }
     D3DDevice_SetVertexShaderConstant1(0x61, &c61);
     D3DDevice_SetVertexShaderConstant1(0x62, &c62);
-    SetTrailBlend((const CStreak *)this);
+    SetTrailBlend((const CParticleType *)this);
     RwXbFlushRenderStates();
 
     CMatrix proj;
@@ -214,7 +214,7 @@ void CStreak::DrawList(CStreakList *list)
     {
         do
         {
-            const CStreakSegment *seg = list->segs + i;
+            const CParticle *seg = list->segs + i;
             // Position now, in the view; off the screen: skipped.
             float age = s->time - seg->time;
             if (age >= s->life || age <= 0.0f)
@@ -282,16 +282,16 @@ void CStreak::DrawList(CStreakList *list)
             off[3].y = 0.0f - sz.y;
             world = *(CMatrix *)((char *)&g_graphicsManager + 0x500);   // m_viewMatrix; ONLY-MATCHING: as proj above
 
-            __m128 rot[4];                      // corner directions (STREAKMODE_LIT_PER_CORNER) or lobes (STREAKMODE_FLICKER)
+            __m128 rot[4];                      // corner directions (PARTICLEMODE_LIT_PER_CORNER) or lobes (PARTICLEMODE_FLICKER)
             CVec4 *r = (CVec4 *)rot;
             CVec4 v;
             switch (s->mode)
             {
-            case STREAKMODE_PLAIN:
+            case PARTICLEMODE_PLAIN:
                 StreakScale(colour, seg->midLight);
                 colour.w = seg->opacity * colour.w;
                 break;
-            case STREAKMODE_SPIN:
+            case PARTICLEMODE_SPIN:
             {
                 a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
@@ -307,7 +307,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->opacity * colour.w;
                 break;
             }
-            case STREAKMODE_FLICKER:
+            case PARTICLEMODE_FLICKER:
             {
                 a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
@@ -332,7 +332,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->opacity * colour.w;
                 break;
             }
-            case STREAKMODE_LIT:
+            case PARTICLEMODE_LIT:
             {
                 float qy = pos.y / H;           // must stay one statement per operation: the compiler reorders `a / b * c`
                 float qx = pos.x / W;
@@ -350,7 +350,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->opacity * colour.w;
                 break;
             }
-            case STREAKMODE_LIT_SPIN:
+            case PARTICLEMODE_LIT_SPIN:
             {
                 a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
@@ -379,7 +379,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->opacity * colour.w;
                 break;
             }
-            case STREAKMODE_LIT_PER_CORNER:
+            case PARTICLEMODE_LIT_PER_CORNER:
             {
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->dirY * v.y;
@@ -431,33 +431,33 @@ void CStreak::DrawList(CStreakList *list)
             default:
                 break;
             }
-            if (s->mode != STREAKMODE_LIT_PER_CORNER)
+            if (s->mode != PARTICLEMODE_LIT_PER_CORNER)
             {
                 unsigned int c = StreakPackColour(colour.x, colour.w * fade, colour.y, colour.z);
                 g_streakVerts[n + 3].colour = g_streakVerts[n + 2].colour = g_streakVerts[n + 1].colour = g_streakVerts[n].colour = c;
             }
-            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[0], pos, zb, 0.0f, 0.0f);
+            StreakQuadVertex(&g_streakVerts[n], (CParticleUV *)&g_streakVerts[n].u, off[0], pos, zb, 0.0f, 0.0f);
             n++;
-            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[1], pos, zb, 1.0f, 0.0f);
+            StreakQuadVertex(&g_streakVerts[n], (CParticleUV *)&g_streakVerts[n].u, off[1], pos, zb, 1.0f, 0.0f);
             n++;
-            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[2], pos, zb, 1.0f, 1.0f);
+            StreakQuadVertex(&g_streakVerts[n], (CParticleUV *)&g_streakVerts[n].u, off[2], pos, zb, 1.0f, 1.0f);
             n++;
-            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[3], pos, zb, 0.0f, 1.0f);
+            StreakQuadVertex(&g_streakVerts[n], (CParticleUV *)&g_streakVerts[n].u, off[3], pos, zb, 0.0f, 1.0f);
             n++;
         } while (++i < (unsigned int)list->count);
         if (n > 0)
             RwXbDrawWithState(D3DPT_QUADLIST, n, (int)g_streakVerts, 0x20);
     }
-    ResetTrailBlend((const CStreak *)this);
+    ResetTrailBlend((const CParticleType *)this);
 }
 
 // FUNCTION: 0x00035740
 // Sets up a type of particle from entry `defIndex` of g_streakDefs: allocates its two rings, copies the colours (times 0.5 if
 // the entry is `brighter`, else 0.25) and the shape parameters, and picks the mode of DrawList from the entry's mode and
 // `spins`. The owner sets the texture.
-void CStreak::Init(int defIndex)
+void CParticleType::Init(int defIndex)
 {
-    CStreak *streak = this;
+    CParticleType *streak = this;
     streak->def = &g_streakDefs[defIndex];
     streak->texture = 0;
     int count0 = streak->def->count0;
@@ -467,7 +467,7 @@ void CStreak::Init(int defIndex)
     if (count0 == 0)
         streak->lists[0].segs = 0;
     else
-        streak->lists[0].segs = (CStreakSegment *)g_onlineAlloc(count0 * (int)sizeof(CStreakSegment), 0);
+        streak->lists[0].segs = (CParticle *)g_onlineAlloc(count0 * (int)sizeof(CParticle), 0);
     int count1 = streak->def->count1;
     streak->lists[1].count = count1;
     streak->lists[1].next = 0;
@@ -475,7 +475,7 @@ void CStreak::Init(int defIndex)
     if (count1 == 0)
         streak->lists[1].segs = 0;
     else
-        streak->lists[1].segs = (CStreakSegment *)g_onlineAlloc(count1 * (int)sizeof(CStreakSegment), 0);
+        streak->lists[1].segs = (CParticle *)g_onlineAlloc(count1 * (int)sizeof(CParticle), 0);
     SetVec4(streak->colour[0], streak->def->colour[0][0], streak->def->colour[0][1], streak->def->colour[0][2], streak->def->colour[0][3]);
     SetVec4(streak->colour[1], streak->def->colour[1][0], streak->def->colour[1][1], streak->def->colour[1][2], streak->def->colour[1][3]);
     SetVec4(streak->colour[2], streak->def->colour[2][0], streak->def->colour[2][1], streak->def->colour[2][2], streak->def->colour[2][3]);
@@ -512,17 +512,17 @@ void CStreak::Init(int defIndex)
     streak->fF0 = streak->def->f78 * streak->life;
     streak->blend = streak->def->blend;
     switch (streak->def->mode) {
-    case STREAKLIGHT_NONE:
-        streak->mode = streak->def->spins != 0;             // STREAKMODE_PLAIN or STREAKMODE_SPIN
+    case PARTICLELIGHT_NONE:
+        streak->mode = streak->def->spins != 0;             // PARTICLEMODE_PLAIN or PARTICLEMODE_SPIN
         break;
-    case STREAKLIGHT_SUN:
-        streak->mode = (streak->def->spins != 0) + 2;       // STREAKMODE_LIT or STREAKMODE_LIT_SPIN
+    case PARTICLELIGHT_SUN:
+        streak->mode = (streak->def->spins != 0) + 2;       // PARTICLEMODE_LIT or PARTICLEMODE_LIT_SPIN
         break;
-    case STREAKLIGHT_PER_CORNER:
-        streak->mode = STREAKMODE_LIT_PER_CORNER;
+    case PARTICLELIGHT_PER_CORNER:
+        streak->mode = PARTICLEMODE_LIT_PER_CORNER;
         break;
-    case STREAKLIGHT_FLICKER:
-        streak->mode = STREAKMODE_FLICKER;
+    case PARTICLELIGHT_FLICKER:
+        streak->mode = PARTICLEMODE_FLICKER;
         break;
     }
 }
@@ -530,7 +530,7 @@ void CStreak::Init(int defIndex)
 // FUNCTION: 0x00035a80
 // Per frame: the light on the dark and on the light side of the particles, from the light of the place (`colour`), and the
 // direction of the sun's light (`dir`, from the sun: CoronaFxDraw turns m_sunDir round), which is made flatter or steeper first.
-void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
+void CParticleType::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
     CVec4 limit;
@@ -568,12 +568,12 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 // FUNCTION: 0x00035c00
 // Adds a particle to the first or the second ring. When the ring is full, that is when even the oldest particle is still
 // alive, it adds nothing and returns false, unless `force`. `darkLight` is the brightness of the
-// dark side, `lightRange` how much brighter the light side is; the others are as in CStreakSegment (render/trails.h).
-bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
+// dark side, `lightRange` how much brighter the light side is; the others are as in CParticle (render/trails.h).
+bool CParticleType::AddSegment(const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
                          float lightRange, float size, float opacity, float spin, bool force, bool second)
 {
-    CStreakList *list = second ? &lists[1] : &lists[0];
-    CStreakSegment *seg = &list->segs[list->next];
+    CParticleRing *list = second ? &lists[1] : &lists[0];
+    CParticle *seg = &list->segs[list->next];
     float *c0 = seg->vel;
     if (!force) {
         if (time - seg->time < list->life) {
@@ -604,7 +604,7 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &velocity, float segTime,
 
 // FUNCTION: 0x00035d00
 // Sets the texture and the blend states for a type of particle (alpha, subtract or additive).
-void SetTrailBlend(const CStreak *trailStyle)
+void SetTrailBlend(const CParticleType *trailStyle)
 {
     g_rwXbStageTexture[0] = trailStyle->texture;
     switch (trailStyle->blend) {
@@ -628,7 +628,7 @@ void SetTrailBlend(const CStreak *trailStyle)
 
 // FUNCTION: 0x00035ea0
 // Back to normal alpha blending after a type that uses another; unbinds the texture.
-void ResetTrailBlend(const CStreak *style)
+void ResetTrailBlend(const CParticleType *style)
 {
     if (style->blend != TRAILBLEND_ALPHA) {
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -680,12 +680,12 @@ bool CB3PlayerCameraManager::TestFlag(int bit) const
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
 
-// The trail memory's bump allocator (16-byte aligned start), inlined four times into CTrailPool::Init.
+// The trail memory's bump allocator (16-byte aligned start), inlined four times into CTrailSparkPool::Init.
 // It must work on the global itself, not on a local cursor.
-static __forceinline CTrailGroup *AllocTrailGroups(int bytes)
+static __forceinline CTrailSparkGroup *AllocTrailGroups(int bytes)
 {
     g_trailMemoryUsed = (g_trailMemoryUsed + 15) & ~15;
-    CTrailGroup *groups = (CTrailGroup *)(g_trailMemory + g_trailMemoryUsed);
+    CTrailSparkGroup *groups = (CTrailSparkGroup *)(g_trailMemory + g_trailMemoryUsed);
     g_trailMemoryUsed += bytes;
     return groups;
 }
@@ -694,7 +694,7 @@ static __forceinline CTrailGroup *AllocTrailGroups(int bytes)
 // Splits the type's budget of sparks over the four rings, in proportion to how long each ring's sparks live (rounded up to
 // whole groups), and carves each ring's groups out of the shared trail memory, 16-byte aligned. The four rings must stay written out: a loop is
 // not unrolled.
-void CTrailPool::Init(bool big, const CTrailDef *def)
+void CTrailSparkPool::Init(bool big, const CTrailSparkDef *def)
 {
     float points = big ? (0.6666667f * def->pointsBig) : def->points;
     if (1.0f > points) {
@@ -711,10 +711,10 @@ void CTrailPool::Init(bool big, const CTrailDef *def)
     ring[1].count = ((int)(def->life[1] * scale) + 3) & ~3;
     ring[2].count = ((int)(scale * def->life[2]) + 3) & ~3;
     ring[3].count = ((int)(def->life[3] * scale) + 3) & ~3;
-    ring[0].groups = AllocTrailGroups(ring[0].count / 4 * sizeof (CTrailGroup));
-    ring[1].groups = AllocTrailGroups(ring[1].count / 4 * sizeof (CTrailGroup));
-    ring[2].groups = AllocTrailGroups(ring[2].count / 4 * sizeof (CTrailGroup));
-    ring[3].groups = AllocTrailGroups(ring[3].count / 4 * sizeof (CTrailGroup));
+    ring[0].groups = AllocTrailGroups(ring[0].count / 4 * sizeof (CTrailSparkGroup));
+    ring[1].groups = AllocTrailGroups(ring[1].count / 4 * sizeof (CTrailSparkGroup));
+    ring[2].groups = AllocTrailGroups(ring[2].count / 4 * sizeof (CTrailSparkGroup));
+    ring[3].groups = AllocTrailGroups(ring[3].count / 4 * sizeof (CTrailSparkGroup));
     ring[0].life = def->life[0];
     ring[1].life = def->life[1];
     ring[2].life = def->life[2];
@@ -723,7 +723,7 @@ void CTrailPool::Init(bool big, const CTrailDef *def)
 
 // FUNCTION: 0x000363c0
 // Marks every point unused and rewinds the rings.
-void CTrailPool::Clear()
+void CTrailSparkPool::Clear()
 {
     for (int r = 0; r < 4; r++) {
         for (int g = 0; g < ring[r].count / 4; g++) {
@@ -749,7 +749,7 @@ static inline CVec4 ToVec4(float x, float y, float z, float w)
 
 // FUNCTION: 0x00036450
 // Sets up a type of spark from entry `trailType` of g_trailDefs: its two pools and its colours, scaled from 1 to 128.
-void CTrail::Init(int trailType)
+void CTrailSparkType::Init(int trailType)
 {
     def = &g_trailDefs[trailType];
     pools[0].Init(false, def);
@@ -774,22 +774,22 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // bounce worked out now, as a second path that begins together with the first and meets it at the ground: w of the
 // position is that path's height at the start and w of the velocity its vertical speed at the start (def->restitution is the share
 // of the speed that is left after the bounce). TrailPointAt takes the higher path. Otherwise both w hold the plain y values.
-void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
+void CTrailSparkType::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
     // These pins must stay for a caller, FxSpawnImpact 0x182920, not for this function.
     CONV_STACK_THIS();
     CONV_STACK_ASM(pos);
     CONV_STACK_ASM(vel);
-    CTrailPool *pool;
+    CTrailSparkPool *pool;
     if (big)
         pool = &pools[1];
     else
         pool = &pools[0];
-    CTrailRing *ring = &pool->ring[pool->current];
+    CTrailSparkRing *ring = &pool->ring[pool->current];
     int index = ring->next;
-    CTrailGroup *group = &ring->groups[index / 4];
+    CTrailSparkGroup *group = &ring->groups[index / 4];
     int slot = index & 3;
-    CTrailPoint *point = &group->points[slot];
+    CTrailSpark *point = &group->points[slot];
     ring->next = ++index;
     if (index == ring->count)
         ring->next = 0;
@@ -833,14 +833,14 @@ static inline int RingPoints(float life, float scale)
 }
 
 // FUNCTION: 0x000380d0
-// Allocates 0x6C0 bytes for every spark that the types of g_trailDefs can have (counted as CTrailPool::Init does). What the
-// 0x6C0 bytes are for is not known; 0x24 bytes is a quarter of a CTrailGroup.
+// Allocates 0x6C0 bytes for every spark that the types of g_trailDefs can have (counted as CTrailSparkPool::Init does). What the
+// 0x6C0 bytes are for is not known; 0x24 bytes is a quarter of a CTrailSparkGroup.
 void AllocTrailMemory()
 {
     int totalPoints = 0;
     float bigPoolScale = kTwoThirds;    // 2/3 (0x386EF4). Must stay a named constant, not a literal
     for (int defIndex = 0; defIndex < kNumTrailDefs; defIndex++) {
-        const CTrailDef *def = &g_trailDefs[defIndex];
+        const CTrailSparkDef *def = &g_trailDefs[defIndex];
         float invLifeSum = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);
         if (def->points) {
             float pointsPerLife = def->points * invLifeSum;

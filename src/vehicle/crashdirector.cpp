@@ -27,7 +27,7 @@
 #include "core/rdataconst.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/entitycontacts.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
 #include "game/b3game.h"
@@ -43,7 +43,7 @@
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krCrashModeTime          = 15.0f;
-const float krTeamCrashTime      = 17.0f;
+const float krSplitScreenCrashTime      = 17.0f;
 const float krRaceCrashTime     = 3.0f;
 const float krBombShare         = 0.25f;
 const float krCornerShare       = 0.3f;
@@ -140,7 +140,7 @@ CVec4 CCrashProp::GetDirection() const
 
 // FUNCTION: 0x0010c550
 // Whether a slot (by its first byte, CEntitySlot::type) is that of a racer's car. Must be `extern inline`.
-extern inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
+extern inline __declspec(noinline) bool IsRacerSlot(const unsigned char *kind)
 {
     return *kind == SLOTTYPE_PLAYER_CAR || *kind == SLOTTYPE_AI_CAR || *kind == SLOTTYPE_NETWORK_CAR;
 }
@@ -877,7 +877,7 @@ tail:
     } else {
         float tm;
         if (crashMode)
-            tm = g_game.IsSplitScreen() ? krTeamCrashTime : krCrashModeTime;
+            tm = g_game.IsSplitScreen() ? krSplitScreenCrashTime : krCrashModeTime;
         else
             tm = krRaceCrashTime;
         rec->time = tm;
@@ -1022,8 +1022,8 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact 
     CPoolCar *traffic, *other;
     float hardness, wornness;
     // Smoke or fire, for a racer's car and an ordinary traffic car.
-    if (hit->depth > krSmallHitEnergyMin) {
-        float chance = (hit->depth - krSmallHitEnergyMin) * 4e-05f;
+    if (hit->strength > krSmallHitEnergyMin) {
+        float chance = (hit->strength - krSmallHitEnergyMin) * 4e-05f;
         if (aIsRacer || ((1 << carA->m_type) & TRAFFICMASK_CAR)) {
             if (CrashRand(rng, carA->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, chance))
                 carA->m_damage->pointMask |= 0xF0;
@@ -1050,7 +1050,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact 
         } else {
             other = carB;
         }
-        hardness = (hit->depth - krTrafficHitEnergyMin) * 2.5e-05f;
+        hardness = (hit->strength - krTrafficHitEnergyMin) * 2.5e-05f;
         wornness = (other->m_damage->fx.totalWear - 0.5f) * 2.0f;
         goto tail;                              // past the test of the vehicle that blows up, which is for racers only
     } else {
@@ -1061,8 +1061,8 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact 
         return;
     if (g_trafficCarIds[traffic->m_modelIndex] == 0x77042838671E0800ULL) {
         float speed = other->m_speed;
-        if (speed > krFastHitSpeed && hit->depth > krFastHitEnergyMin) {
-            float hitShare = (hit->depth - krFastHitEnergyMin) * 5.6818182e-05f;
+        if (speed > krFastHitSpeed && hit->strength > krFastHitEnergyMin) {
+            float hitShare = (hit->strength - krFastHitEnergyMin) * 5.6818182e-05f;
             float along = Abs(Vec4Div(other->Velocity(), speed).Dot(traffic->m_matrix->row[2]));    // 0 = from the side
             SHitBox box;
             box.hi.v = traffic->m_boxMax.v;
@@ -1088,7 +1088,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact 
             }
         }
     }
-    hardness = (hit->depth - krHitEnergyMin) * 2e-05f;
+    hardness = (hit->strength - krHitEnergyMin) * 2e-05f;
     wornness = (other->m_damage->fx.totalWear - krIgniteMinWear) * 1.6666666f;
 tail:
     if ((other->m_damage->pending & DAMAGEFX_BURNT) == 0 && CrashRandMix(rng, wornness, hardness))

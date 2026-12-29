@@ -8,8 +8,8 @@ address,name,evidence
 0x0054F46C,g_breakerRandScale,g4: not address-taken (128 fmul and one store). Alone neutral (relink g4_1 on ltcgfull_i18: 0 gained 0 lost); with audio/trafficaudio's g_linkEscapeBreakerRand and traffic/trafficwreck's ReadValue(const T &) gone (relink g4_4): +0x183140 +0x184BE0 -0x1A6070
 0x004A1C74,g_reqPauseOn,esc14: escaping it loses 0x13F10 in ltcgfull (0x4A1Bxx-0x4A1Fxx: likely function-local or explicitly zero-initialised statics)
 0x004A1C75,g_reqPause,esc14: 0x13F10
-0x004A1C76,g_reqPauseHold,esc14: 0x13F10
-0x004A1C77,g_reqPauseState,esc14: 0x13F10
+0x004A1C76,g_reqStepFrame,esc14: 0x13F10
+0x004A1C77,g_heldFrameRuns,esc14: 0x13F10
 0x004A1C78,g_reqPauseOff,esc14: 0x13F10
 0x004A1C79,g_reqShow,esc14: 0x13F10
 0x003EC424,g_sfxGainCScale,esc14: 0x135740
@@ -64,7 +64,7 @@ address,name,evidence
 0x00460940,g_signStars,esc639 batch: 0x4dd00
 0x00494EF8,g_streamOwner,esc639 batch: 0x19c740
 0x0049FA30,g_lobbyMsgCount,esc639 batch: 0x1b9480
-0x004A1D38,g_hudMaxTexts,esc639 batch: 0x53de0
+0x004A1D38,g_hudMaxNodes,esc639 batch: 0x53de0
 0x004A1D3C,g_hudMaxSprites,esc639 batch: 0x53de0
 0x004A1D40,g_hudMaxPools,esc639 batch: 0x53de0
 0x004A1D8C,g_aiPhysicsRegistered,esc639 batch: 0x110280
@@ -110,7 +110,7 @@ address,name,evidence
 0x003EC068,g_aiCarSoundMonitorId,g23: 0x137f50 (relink H; same once-only mark as 0x3EC07C)
 0x003EC0DC,g_vehicleSoundMonitorId,g23: 0x137f50 (relink H; the game hoists `cmp [0x3EC0DC],-1` above the surface-row byte stores)
 0x003F7108,g_camScanSpeedMid,h6a: not address-taken in the game; escaping it in the harness gives the same two differing rows 0x159750 has in the ltcgfull_h4 link (6)
-0x003F7318,g_trailMemoryUsed,f42c: not address-taken (four references in the image: load 0x362EE and store 0x36396 in CTrailPool::Init; stores 0x17E8A5 and 0x17EDEB); the game keeps it in ESI across the four inlined AllocTrailGroups of 0x36250 (escaped: reloaded and stored per allocation); escblame relink deny1 on a build/ltcgfull_f42 snapshot gains 0x36250 (+1 -0 on top of f42b's two)
+0x003F7318,g_trailMemoryUsed,f42c: not address-taken (four references in the image: load 0x362EE and store 0x36396 in CTrailSparkPool::Init; stores 0x17E8A5 and 0x17EDEB); the game keeps it in ESI across the four inlined AllocTrailGroups of 0x36250 (escaped: reloaded and stored per allocation); escblame relink deny1 on a build/ltcgfull_f42 snapshot gains 0x36250 (+1 -0 on top of f42b's two)
 0x004A1D80,g_globeMesh,h14b: not address-taken (34 references in the image: loads / stores / compares only); exported it is re-read after every vertex store; not exported 0xF31E0 2430 -> 1364 / 0xF5D50 444 -> 132 / 0xF59B0 170 -> 54 in the link and 0 lost
 0x0056FBE8,g_fe_56FBE8,h14w: not address-taken (one load in 0xB7E60; one store by the initialiser at the end of .text); escaping it gives 0xB7E60 the link's 29 in its harness; deny relink gains 0xB7E60
 0x0056F228,g_fe_56F228,i5o: exported it is reloaded in 0xAF090's row loop (the game keeps it in XMM2); relink on build/ltcgfull_i4 without this export and the next gains 0xAF090 (33 -> 0) and 0 lost

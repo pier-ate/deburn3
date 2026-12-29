@@ -679,7 +679,7 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
    of the saturating trunc_sat), and port/web/f2u_fixes.json: the 79 float -> unsigned sites of the tree get the
    native intermediate cast in the build copy (`(unsigned char)(x)` -> `(unsigned char)(int)(x)`, unsigned int via
    `(long long)`); webbuild applies them by line / column with a text check and lists sites whose text moved.
-4. **bool bytes holding other values** (UBSan: corona.cpp 16, audio/trackaudio 2..7): MSVC tests the byte (`test al,al`),
+4. **bool bytes holding other values** (UBSan: effectsmanager.cpp 16, audio/trackaudio 2..7): MSVC tests the byte (`test al,al`),
    clang assumes 0 / 1. `-fno-strict-bool=nonzero`.
 5. **RSQRTSS / RCPSS are estimates on x86**, exact in Emscripten's xmmintrin.h. CVec4::NormaliseFast (0xFF030) and
    four other sites use `_mm_rsqrt_ss`. port/web/include/xmmintrin.h wraps Emscripten's and maps the four

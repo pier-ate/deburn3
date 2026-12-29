@@ -20,7 +20,7 @@ extern float g_markerHalfWidth;          // 0x0041A79C
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_graphicsManager };
 
 // Render-module callees (conventions per the original; appstate.drv.cpp uses the same shapes).
-void BeginDebugDraw() { g_opaque(); }
+void BeginSimpleDraw() { g_opaque(); }
 void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }

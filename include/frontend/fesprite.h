@@ -1,4 +1,4 @@
-// Further 2D-library functions the widgets use (the allocator is CFeTexDict::Alloc in frontend/fefade.h).
+// Further 2D-library functions the widgets use (the allocator is CFeSpritePool::Alloc in frontend/fefade.h).
 #ifndef FRONTEND_FESPRITE_H
 #define FRONTEND_FESPRITE_H
 
@@ -13,7 +13,7 @@ void FeFreeRootSprite(CFeSpriteDef *node);
 struct CTexDict;
 #define g_feTextures IN_OBJECT(g_game, 0x2d030, CTexDict **)  // 0x004D41D0
 
-// Text colours of g_feFade (0x557880): +0x40 the text, +0x50 its shadow/outline.
+// Text colours of g_frontEndShared (0x557880): +0x40 the text, +0x50 its shadow/outline.
 
 
 // What the draw callbacks get, and the functions they call, of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).

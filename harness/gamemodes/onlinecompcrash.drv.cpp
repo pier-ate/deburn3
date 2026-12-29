@@ -19,15 +19,15 @@
 #define HAVE_MODEC_ResetState
 #define HAVE_MODEC_Func_29BF0
 #include "game/b3game.h"
-#include "gamemodes/modec.standins.h"
+#include "gamemodes/onlinemodeglobals.standins.h"
 extern "C" char g_frontEndFlowStorage[0x100];
 char g_frontEndFlowStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
-#include "gamemodes/modec.v02.standins.h"
+#include "gamemodes/onlinemodeglobals.v02.standins.h"
 
 static int g_sink9;
 
-void CFeFade::Reset() { g_fp(); g_sink9 = 1; }
+void CFrontEndShared::Reset() { g_fp(); g_sink9 = 1; }
 
 CB3Game g_game;
 CB3StageLogic *g_modeSlots;
@@ -39,7 +39,7 @@ bool CNetSession::IsGameOwner()          // this=ESI
     g_sink9 = m_numPlayers;
     return m_onlineStage;
 }
-void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
+void CNetSession::ResetResults()          // this=EDI (the loop takes ESI)
 {
     char *p = (char *)this;
     g_fp();
@@ -83,7 +83,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     mode->SetGameModeStatusMessageArrived(a, (unsigned char)b);
     mode->LeaveLobby();
     r += mode->AllowRestartButton();
-    r += g_feFade.CloseScreen();
+    r += g_frontEndShared.CloseScreen();
     return r;
 }
 void *volatile harness_escape[] = { &g_frameTimerMode, &g_raceClockHeld, &g_waitsForTrack, &g_crashSceneActive };

@@ -53,21 +53,21 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
 // the fader, and asks the question `textId` with YES and NO. `code` is the result of a yes.
 bool CB3ConfirmPage::Show(int code, int textId)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_code = code;
     m_textId = textId;
     m_loadingShown = false;
 
     // The bar of the heading, without a text.
     CB3HeadingComponent &heading = g_widgetMgr.m_heading;
-    int texId = g_feFade.m_texDict.m_rootNode;    // must be read before the layer
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;    // must be read before the layer
     int layer = heading.m_layer;
     heading.m_active = true;
     heading.m_0B = false;
@@ -78,9 +78,9 @@ bool CB3ConfirmPage::Show(int code, int textId)
     heading.m_medalToPlace = false;
     heading.m_medalRolling = false;
     heading.m_text = 0;
-    heading.m_backdrop = g_feFade.m_texDict.Alloc(texId, layer);
+    heading.m_backdrop = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     float extra = 0.0f;
-    if (g_feFade.m_phase != CFeFade::PHASE_START)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_START)
         extra = krBarTitleSlidePixels;
     // ONLY-MATCHING: pivot (x, y) and anchor (z, w) in one vector
     CVec4 box;
@@ -97,15 +97,15 @@ bool CB3ConfirmPage::Show(int code, int textId)
     // the two layers, as in Open (0xB9620); must be read from the widget itself, not through `fader`
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -131,23 +131,23 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // parameters in other registers.
 static __forceinline void MsgStartScreenForward(int result)
 {
-    FeStartScreenForward(&g_feFade, result, false);
+    FeStartScreenForward(&g_frontEndShared, result, false);
 }
 
 // FUNCTION: 0x00072810 ?Update@CB3ConfirmPage@@UAEXXZ
 // Per-frame update of the message screen. While something is loading
-// (g_feFade.m_loading) it shows "LOADING" instead of the question; otherwise it polls the question: YES
+// (g_frontEndShared.m_loading) it shows "LOADING" instead of the question; otherwise it polls the question: YES
 // leaves with the stored code, NO or a back press leaves with the back sound.
 // m_loadingShown and the flag must be read again at every use.
 void CB3ConfirmPage::Update()
 {
     CB3ConfirmPage *view = this;
     g_widgetMgr.m_prompts.m_hidden = view->m_loadingShown;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     // Loading has begun or ended: "LOADING", or the question again.
-    if (view->m_loadingShown != g_feFade.m_loading) {
-        view->m_loadingShown = g_feFade.m_loading;
+    if (view->m_loadingShown != g_frontEndShared.m_loading) {
+        view->m_loadingShown = g_frontEndShared.m_loading;
         if (view->m_loadingShown) {
             g_widgetMgr.m_heading.m_newTextId = TEXT_LOADING_TITLE;
             const unsigned short *help = g_textBank->strings[TEXT_LOADING_TITLE];
@@ -178,10 +178,10 @@ void CB3ConfirmPage::Update()
         MsgStartScreenForward(view->m_code);
         return;
     case ANSWER_NO:
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -193,10 +193,10 @@ void CB3ConfirmPage::Update()
     default:
         if (!g_game.input.MenuBack(0))
             return;
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)

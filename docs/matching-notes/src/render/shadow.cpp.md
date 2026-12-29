@@ -20,7 +20,7 @@ out = a * b is XGMatrixMultiply 0x1CF153 (xgmath.h, stdcall; esc230: it was decl
 name with no body, so the final link called a trap). The shader-constant draw is RenderWare (0x1D7D50, cdecl).
 
 `extern DWORD       g_debugVertexShader;`
-0x00460764 (vertex shader handle/FVF of the debug lines; DWORD as radialblur.cpp, which creates it through D3DDevice_CreateVertexShader: esc350)
+0x00460764 (vertex shader handle/FVF of the debug lines; DWORD as carmeshdraw.cpp, which creates it through D3DDevice_CreateVertexShader: esc350)
 
 ## 0x00043B80 ResetAlphaBlend
 

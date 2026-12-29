@@ -57,11 +57,11 @@ bool CB3CrashIntroPage::Activate()
 }
 
 // FUNCTION: 0x00073ba0
-// Waits for player 0 to confirm, or player 1 in split screen (g_special).
+// Waits for player 0 to confirm, or player 1 in split screen (g_splitScreenStage).
 void CB3CrashIntroPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN &&
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN &&
         (g_game.input.MenuAccept(0) ||
-         (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
+         (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_splitScreenStage)))
         BeginScreenExit(true);
 }

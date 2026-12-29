@@ -4,7 +4,7 @@
 #include "game/eventrequest.h"
 #include "gamemodes/gamemode.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 
 static void (*volatile g_stepFp)();

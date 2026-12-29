@@ -47,7 +47,7 @@ file is back at 0/1 (0x1354A0, 2 diff lines).
 ## What changed
 
 ### Net session and lobby client
-- `include/cg1/lobbyclient.h` is the only `CLobbyClient`. `net/netsession_min.h` includes it;
+- `include/cg1/lobbyclient.h` is the only `CLobbyClient`. `net/netsession.h` includes it;
   its minimal 31-slot view is gone. `QueryPlayers` (0x1BB6B0) moved into the cg1 class, and a
   size check pins the class at 0x4D0 bytes (the buddy client follows at session+0x984C).
 - `CNetPlayer::m_inSlots` starts at **+0x2C**, not +0x34. `SNetMsgSlot` is now
@@ -107,7 +107,7 @@ drivers include `cg1/hddfile.h` themselves.
 - `gamemodes/gamemode.h`: slot 46 is `CanRestart`. Slots 7, 13 and 43 were already declared. The
   views `frontend/femode.h`'s `CFeModeView` and `score/boostbar.h`'s `CBoostRules` were removed;
   `FeCurrentMode()` returns `CB3GameMode*`.
-- `game/statustable.h`: the base vtable is now
+- `game/memorymanager.h`: the base vtable is now
   `V00, V01, Update, TryLock, SetDone, V05, GetValue`. That is what the derived vtable 0x3AAE48
   shows: slot 2 0x23800 calls 0x18BD0, and slots 3, 4 and 6 tail-jump to 0x19110, 0x19460 and
   0x196F0. The game_007/008/locks harnesses share `harness/game/statustable_vstubs.h`.

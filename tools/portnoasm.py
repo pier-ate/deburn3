@@ -101,7 +101,7 @@ SUBST = {
     ],
     # the other float-returning asm helpers, __forceinline for the same reason as maths.h's
     "include/audio/dspfilter.h": [("inline float MinSS(float a, float b)\n", "__forceinline float MinSS(float a, float b)\n")],
-    "include/render/radialblur.h": [("inline float CosF(float a)\n", "__forceinline float CosF(float a)\n")],
+    "include/render/carmeshdraw.h": [("inline float CosF(float a)\n", "__forceinline float CosF(float a)\n")],
     "include/renderware/rwmath.h": [("    __asm cvttss2si eax, x\n", "    return (RwInt32)x;\n")],
     # The matrix product and the point by a matrix, both written with SSE by hand: the same sums in the same order, the words behind
     # the vectors (+0x1C, +0x2C, +0x3C) as the asm leaves them.

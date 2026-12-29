@@ -38,9 +38,9 @@ inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "game/b3game.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/modetext.h"
 #include "app/racetask.h"
 #include <stdlib.h>
@@ -70,18 +70,18 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 // A prompt with one or two answers: the first goes on (OK, CONTINUE, YES), the second goes back.
 void CB3ErrorPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case ANSWER_OK:
         case ANSWER_CONTINUE:
         case ANSWER_YES:
         case ANSWER_CUSTOM_1:
             g_sfx.PlaySelect();
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             break;
 
@@ -90,10 +90,10 @@ void CB3ErrorPage::Update()
         case ANSWER_NO:
         case ANSWER_CUSTOM_2:
             g_sfx.PlayBack();
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             break;
         }

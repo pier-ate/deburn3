@@ -14,7 +14,7 @@
 #include "frontend/online/signin.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/textbank.h"
 #include "app/racetask.h"
 #include "game/eventrequest.h"
@@ -25,7 +25,7 @@
 #include "gamemodes/racestats.h"
 #include "frontend/online/gameoptions.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
@@ -47,7 +47,7 @@ extern float g_feFadeDuration;                      // 0x00557838
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_splitScreenStage@@3VCStageBase@@A=_g_specialStorage")
 int g_recordsKind;                           // 0x0044D670
 const int g_goalGroupTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
@@ -121,7 +121,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_localFinishedScore, &g_localFinishState, &g_pads, &g_feFadeDuration, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_onlineCoOpCrash, &g_onlineStage, &g_feTextures, &g_hudTextures, &g_breakerState };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_localFinishedScore, &g_localFinishState, &g_pads, &g_feFadeDuration, &g_frontEndShared, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_splitScreenStage, &g_carSlots, &g_frontEndShared, &g_fe_557870, &g_fe_5592C8, &g_onlineCoOpCrash, &g_onlineStage, &g_feTextures, &g_hudTextures, &g_crashScore };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -141,11 +141,11 @@ int FindTrackIndex(CgsID id)
 }
 PIN_FUNC(FindTrackIndex);
 
-static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feFade.Restart(); }
-static __declspec(noinline) void Call636D0() { g_feFade.Update(); }
+static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_frontEndShared.Restart(); }
+static __declspec(noinline) void Call636D0() { g_frontEndShared.Update(); }
 void __stdcall OnRaceFinished(const void *request);
 void InitFrontEndWidgets(CWidgetMgr *mgr);
-// CFeFade::Init 0x63050: data owned by other TUs.
+// CFrontEndShared::Init 0x63050: data owned by other TUs.
 #include "core/vec4init.h"
 extern char g_feSpriteViewMemory[];        // 0x00464730
 extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
@@ -153,7 +153,7 @@ extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void *volatile g_ldEsc63050[] = { g_feSpriteViewMemory, (void *)&kColourScale, &g_fe559668, &g_fe55966C };
 // InitFrontEndWidgets: the widget list (owned by the widgets TU; every widget's Init writes them).
-void *volatile g_ldEsc60570[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+void *volatile g_ldEsc60570[] = { &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom
 // (esc268/esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.
 static void __fastcall ISVRegs(int totalSize, int nodeCount) { g_ldSink = (void *)(totalSize * nodeCount); }
@@ -181,8 +181,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     FormatWithText(g_buf, g_text, g_text);
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);
-    g_feFade.Reset();
-    g_feFade.Init();                              // 0x63050 (this=ESI; called from 0x6BD8E.. in the original; p561)
+    g_frontEndShared.Reset();
+    g_frontEndShared.Init();                              // 0x63050 (this=ESI; called from 0x6BD8E.. in the original; p561)
     g_ldSink = FindWinnerName();
     FillCrashResults(&g_lsBlock);
     FillTwoPlayerCrashResults(&g_lsBlock);
@@ -190,8 +190,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     FillFaceOffResults(&g_lsBlock);
     ResetFrontEndRequest(&g_frontEndRequest);
     ResetAwardState(&g_frontEndRequest);
-    FeStartScreenForward(&g_feFade, a, b != 0);
-    FeStartScreenBack(&g_feFade, a, b != 0);
+    FeStartScreenForward(&g_frontEndShared, a, b != 0);
+    FeStartScreenBack(&g_frontEndShared, a, b != 0);
     FillEliminatorResults(&g_lsBlock);
     FillTwoPlayerRaceResults(&g_lsBlock);
     FillTwoPlayerRoadRageResults(&g_lsBlock);

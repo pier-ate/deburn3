@@ -26,11 +26,11 @@
 #include "frontend/online/lobbylist.h"
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "core/textbank.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 #include "frontend/helpbar.h"
 #include "cg1/lobbyclient.h"
 #include "audio/sfxplayer.h"
@@ -70,15 +70,15 @@ bool CB3OnlineLobbySelectPage::Activate(int roomId, bool toFriend)
     CMenuItem *items = (CMenuItem *)m_cells;
     unsigned short **rows = m_rows;
     for (int n = 100; n != 0; n--) {
-        unsigned short *row = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        unsigned short *row = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         *rows++ = row;
         items->text = row;
         items->disabled = false;
         items++;
     }
-    unsigned short *playersText = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *playersText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_text = playersText;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_LOBBY_SELECT]);
     g_widgetMgr.m_background.Open(0);
@@ -187,7 +187,7 @@ static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 void CB3OnlineLobbySelectPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
@@ -220,7 +220,7 @@ void CB3OnlineLobbySelectPage::Update()
         }
         if (g_widgetMgr.m_messageBox.m_active) {
             if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_CANCEL) {
-                g_feFade.m_result = CFeFade::RESULT_BACK;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
                 goto back;
             }
         }
@@ -231,7 +231,7 @@ void CB3OnlineLobbySelectPage::Update()
             g_widgetMgr.m_prompts.Release();
         } else {
             if (g_game.input.MenuBack(0)) {
-                g_feFade.m_result = CFeFade::RESULT_BACK;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
                 goto back;
             }
             if ((g_game.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
@@ -240,10 +240,10 @@ void CB3OnlineLobbySelectPage::Update()
                 return;
             }
             if (g_game.input.MenuPressedY(0)) {
-                g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 if (!g_sfx.m_selectStarted) {
                     g_sfx.m_selectStarted = true;
                     if (g_sfx.m_inGame)
@@ -267,11 +267,11 @@ void CB3OnlineLobbySelectPage::Update()
     case STATE_ENTERING:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_DONE:
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame)
@@ -288,11 +288,11 @@ void CB3OnlineLobbySelectPage::Update()
     case STATE_FAILED:
         if (g_game.input.MenuAccept(0)) {
             if (m_count == 0) {
-                g_feFade.m_result = CFeFade::RESULT_BACK;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
             back:
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_BACK;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
                 if (!g_sfx.m_backStarted) {
                     g_sfx.m_backStarted = true;
                     if (g_sfx.m_inGame)

@@ -8,7 +8,7 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/joingame.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 // The state whose OnMessage (0x6D4C0) switches on the byte at +0x18.
 struct CLobbyFlowState

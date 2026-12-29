@@ -1,5 +1,5 @@
 // Per-vehicle physics stats read from ../Export/ValueDB/VehiclePhysics/<name>.cfg: an array of
-// 0xB0-byte records at 0x00479560 (their number is m_numModels, world/trafficnet.h). Registered by
+// 0xB0-byte records at 0x00479560 (their number is m_numModels, world/trafficsystem.h). Registered by
 // 0x134AC0 and unregistered by 0x134DA0. Names from the ValueDB keys.
 #ifndef PHYSICS_VEHICLESTATS_H
 #define PHYSICS_VEHICLESTATS_H

@@ -53,9 +53,9 @@ void CViewCamera::Update()
     }
     m_invWindow.x = m_viewWindow.x;
 }
-// 0x1AE2A0 CB3World::BeginFrame: this=ESI.
+// 0x1AE2A0 CB3World::RenderOneView: this=ESI.
 static volatile int g_btEntSink;
-void CB3World::BeginFrame()
+void CB3World::RenderOneView()
 {
     ALIGN_NEED();
     g_brOp();
@@ -85,7 +85,7 @@ typedef void (SCarDamage::*PFN_DrawOverlay)(SCarPartFx *, SCarDefinition *);
 PIN_METHOD(SCarDamage, DrawOverlay, PFN_DrawOverlay);
 // esc333: distinct sinks so ICF does not fold these two (0x43920 / 0x43B80) into one address.
 static volatile int g_brFold[2];
-void BeginDebugDraw() { g_brFold[0] = 0; g_brOp(); }
+void BeginSimpleDraw() { g_brFold[0] = 0; g_brOp(); }
 void ResetAlphaBlend() { g_brFold[1] = 0; g_brOp(); }
 // 0x1319C0: this=EDI, colour=ECX (forwarded to 0x11F10), four stack refs, ret 0x10. esc362: the real body
 // (src/physics/partdebugdraw.cpp) with CRGBA::Set kept out of line as in the game (0x11F10, rgba=ESI,

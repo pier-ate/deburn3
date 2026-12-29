@@ -10,7 +10,7 @@
 #include "app/racetask.h"
 #include "fx/fxtypes.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/eventrequest.h"
 #include "game/racers.h"
 #include "vehicle/snapshotbuffer.h"
@@ -29,7 +29,7 @@ void CB3CrashScore::Render()
     }
 }
 
-static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
+static __forceinline int CrashScoreFindCarIdx(const CB3CrashScore *state, int car)
 {
     for (int i = 0; i < state->m_numCars; i++) {
         if (state->m_cars[i] == car)
@@ -39,13 +39,13 @@ static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
 }
 
 // The most the tags of local player p can add up to: the crash damage of the player's final score (0x73B924, 0x73E104).
-#define BreakerPoolCap(p) (g_raceState.racerPool[p].progress.finalScore.crashDamage)
+#define PoolCrashDamage(p) (g_raceState.racerPool[p].progress.finalScore.crashDamage)
 
-// FUNCTION: 0x0017e150 ?BreakerAddWreck@@YAXPAVCB3CrashScore@@PAD@Z
+// FUNCTION: 0x0017e150 ?CrashScoreAddWreck@@YAXPAVCB3CrashScore@@PAD@Z
 // The camera has come to a wreck (FlowScanEntries in race/crashcamera.cpp; nothing is hit any more):
 // puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
 // by their m_shares in the two-player crash game), up to each player's limit. The limits must stay locals.
-void BreakerAddWreck(CB3CrashScore *state, char *car)
+void CrashScoreAddWreck(CB3CrashScore *state, char *car)
 {
     if (!g_crashSceneActive)
         return;
@@ -54,16 +54,16 @@ void BreakerAddWreck(CB3CrashScore *state, char *car)
     state->m_recentHead = state->m_recentHead + 1;
     if (state->m_recentHead >= 8)
         state->m_recentHead = 0;
-    int idx = BreakerFindCarIdx(state, (int)car);
+    int idx = CrashScoreFindCarIdx(state, (int)car);
     int worth = state->m_carValues[idx];
-    if (g_session != 0 && g_session == &g_special) {
+    if (g_session != 0 && g_session == &g_splitScreenStage) {
         float share0, share1;
         if (0.1f > state->m_shares[0][idx])
             share0 = 0.0f;
         else
             share0 = state->m_shares[0][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
         g_breakerTotals[0] += (int)((float)worth * share0);
-        int cap0 = BreakerPoolCap(0);
+        int cap0 = PoolCrashDamage(0);
         if (g_breakerTotals[0] > cap0)
             g_breakerTotals[0] = cap0;
         if (0.1f > state->m_shares[1][idx])
@@ -71,11 +71,11 @@ void BreakerAddWreck(CB3CrashScore *state, char *car)
         else
             share1 = state->m_shares[1][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
         g_breakerTotals[1] += (int)((float)worth * share1);
-        int cap1 = BreakerPoolCap(1);
+        int cap1 = PoolCrashDamage(1);
         if (g_breakerTotals[1] > cap1)
             g_breakerTotals[1] = cap1;
     } else {
-        int cap = BreakerPoolCap(0);
+        int cap = PoolCrashDamage(0);
         g_breakerTotals[0] += worth;
         if (g_breakerTotals[0] > cap)
             g_breakerTotals[0] = cap;
@@ -120,7 +120,7 @@ bool CB3CrashScore::Draw()
             CVec4 carPos = car->m_matrix->row[3];
             CVec4 d;
             d.v = _mm_sub_ps(carPos.v, viewPos.v);
-            int idx = BreakerFindCarIdx(s, (int)car);
+            int idx = CrashScoreFindCarIdx(s, (int)car);
             ents[n].distance = d.Length();
             ents[n].car = car;
             ents[n].value = s->m_carValues[idx];

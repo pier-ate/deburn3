@@ -7,7 +7,7 @@
 #include "core/vec4.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
 
-struct SFxRandRange;                    // physics/corona.h
+struct SFxRandRange;                    // fx/effectsmanager.h
 
 // The state of one generator. Many parts of the game (effects, traffic, cameras) have their own, with a seed of their own.
 struct CRandom
@@ -29,10 +29,10 @@ struct CRandom
     }
 };
 
-// 0x0017E600 (physics/corona.cpp): range->base + range->scale * (three steps scaled as in Float; z from the first).
+// 0x0017E600 (fx/effectsmanager.cpp): range->base + range->scale * (three steps scaled as in Float; z from the first).
 // Must be a free function (not a CRandom member) and __stdcall: the 25 places that call it show both.
 CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range);   // MATCH_VOLATILE: range is read from the stack late (ONLY-MATCHING)
-// 0x0017E6E0 (physics/corona.cpp): as RandPointInRange with four steps (w from the first).
+// 0x0017E6E0 (fx/effectsmanager.cpp): as RandPointInRange with four steps (w from the first).
 CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range);   // MATCH_VOLATILE: as RandPointInRange
 //
 // Call them directly, not through an inline wrapper. `x = RandPointInRange(rng, &r);` and `CVec4 x = RandPointInRange(rng, &r);`

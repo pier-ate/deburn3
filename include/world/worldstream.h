@@ -172,7 +172,7 @@ public:
     CStreamFile  *m_file;               // +0x00
     // Not whether the file is open: true from the first time that a ring moves (QueueNext), and after Close; PrepareWorld (0x1AA100)
     // clears it when the start of the track is loaded. While it is false, starting the race again needs no loading.
-    bool          m_open;               // +0x04 (0x739B64)
+    bool          m_moved;               // +0x04 (0x739B64)
     char          pad05[3];
     CgsID         m_track;              // +0x08
     SStreamBlock *m_blocksA[19];        // +0x10
@@ -231,7 +231,7 @@ public:
     int           m_state;              // +0x010 ELoadStep, EStreamStep
     SStreamSection *m_section;          // +0x014 where in the file the block that is being read lies
     bool          m_splitScreen;        // +0x018 two human players, each with a stream
-    bool          m_busy;               // +0x019 the ring has moved since the start (or was never filled): as CStreamPool::m_open
+    bool          m_moved;               // +0x019 the ring has moved since the start (or was never filled): as CStreamPool::m_moved
     char          pad1A[2];
     int           m_owner;              // +0x01C the local player it follows
     int           m_loadedA;            // +0x020 how many blocks have been read since the start; modulo m_numA the slot that is
@@ -248,7 +248,7 @@ public:
     bool          m_doneB;              // +0x046
     bool          m_locked;             // +0x047 the ring is moving on: the next blocks have been asked for (Follow)
     int           m_geometrySlot;                 // +0x048 where in m_blocksA the block of the racer's section is
-    int           m_lightSection;                 // +0x04C the same in m_blocksB (a slot, not a section)
+    int           m_lightSlot;                 // +0x04C the same in m_blocksB (a slot, not a section)
     int           m_nextA;              // +0x050 the track section to read next
     int           m_nextB;              // +0x054
     unsigned short m_visible[18];       // +0x058 of each of the 17 near blocks, bits 0-1: the frustum test (2 = wholly inside)

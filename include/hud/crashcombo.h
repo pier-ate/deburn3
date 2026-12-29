@@ -6,7 +6,7 @@
 #include "hud/hudwidget.h"
 #include "cg1/unicode.h"
 
-struct CScoreMessage;
+struct CCrashMessage;
 
 // The bar sprite's draw context lives in the sprite at +0x20 (CHudSprite::u, v, pad28).
 struct CPopupBarCtx
@@ -30,7 +30,7 @@ public:
 };
 
 // 0x0004ED40 (index=EAX, buf=ECX, size and msg on the stack, caller-pop): "[+ ]<message> ".
-void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg);
+void FormatScoreLine(UTF16 *buf, int size, int index, const CCrashMessage *msg);
 
 // 0x0004E450: the pop-up bar's draw callback (address taken by SetPopupBar).
 void HudDrawCrashComboLine(CHudSprite *spr, void *ctx);

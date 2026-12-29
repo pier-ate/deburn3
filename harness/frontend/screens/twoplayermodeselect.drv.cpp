@@ -17,10 +17,10 @@
 // g_fe_56B1D4: defined in src/frontend/screens/twoplayermodeselect.cpp (tools/datadefs.py)
 static volatile float s_kBarBox[2]; extern const CVec2 kBarBox(s_kBarBox[0], s_kBarBox[1]);
 static volatile float s_kBarPos[2]; extern const CVec2 kBarPos(s_kBarPos[0], s_kBarPos[1]);
-// f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
+// f42h: the two tally numbers (0x4D4960) are read through game/twoplayerwins.h's view of g_game.crashSetup2P.
 volatile int g_drvSink;
-// The game takes the addresses of the SetCurrentScreen globals elsewhere (screens/titledpage's driver).
-void *volatile g_drvEscape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_loading, &g_textBank };
+// The game takes the addresses of the SetCurrentScreen globals elsewhere (screens/newtrophy's driver).
+void *volatile g_drvEscape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_loading, &g_textBank };
 
 // esc158: a second Activate site (the game has five, 0x6C849-0x6C895).
 __declspec(noinline) void ActivateAgain(int n)

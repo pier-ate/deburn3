@@ -3,7 +3,7 @@
 #include "../../../src/render/matrix2d.cpp"
 #include "cg1/twod.h"
 #include "cg1/wstring.h"
-#include "hud/awardswidget.h"
+#include "hud/takedownswidget.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"

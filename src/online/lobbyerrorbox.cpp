@@ -26,7 +26,7 @@
 inline float UnplacedConstants277(float r) { return r * krPopupTop + r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "frontend/online/onlinefe.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "online/lobbyerrorbox.h"
 #include <string.h>
 #include "cg1/lobbyclient.h"

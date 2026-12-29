@@ -22,9 +22,9 @@ PIN_FUNC(S017SinkFast);
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "frontend/online/boardinput.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/savestate.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "frontend/menuflow.h"
 
 // Globals and calls owned by other TUs.
@@ -35,7 +35,7 @@ SProfileRecord *g_profile;
 struct SRecordHead { char data[0x162]; };
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_s017Escape[] = { &g_recordsShown, &g_feFade.m_strings.m_next, &g_profile };
+void *volatile g_s017Escape[] = { &g_recordsShown, &g_frontEndShared.m_strings.m_next, &g_profile };
 
 // For 0x7DBD0 ProcessNewProfileCardEvent.
 void *volatile g_s017Escape2[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree, &g_saveDevice, &g_options };
@@ -50,7 +50,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 }
 void ShowSaveSlotChoice() { g_ssSink[27]++; g_ssClob(); }
 void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob(); }
-void SwitchSaveFlow() { g_ssSink[28]++; g_ssClob(); }
+void RestartSave() { g_ssSink[28]++; g_ssClob(); }
 void HideHintWidget() { g_ssSink[24]++; g_ssClob(); }
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
@@ -184,7 +184,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 
 // ---- the driver of openprofile.cpp until q2x (tools/filemerge.py) ----
-void *volatile g_s016Escape[] = { &g_profile, &g_feFade.m_strings.m_next };
+void *volatile g_s016Escape[] = { &g_profile, &g_frontEndShared.m_strings.m_next };
 // 0x1B5C0 ResetProfile: record=EBX, calls out.
 static SProfileRecord *volatile g_s016Rec;
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.

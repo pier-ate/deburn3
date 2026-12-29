@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 2D library: the by-reference draw helpers of the text draw callbacks (esc176; names are placeholders).
-Used by render2d/sprites (0x1C2110, 0x1C2210, 0x1C5230, 0x1C5330) and hud/strikeout.cpp (StrikeScoreDraw 0x55400).
+Used by render2d/sprites (0x1C2110, 0x1C2210, 0x1C5230, 0x1C5330) and hud/awardmessage.cpp (StrikeScoreDraw 0x55400).
 
 The callbacks pass their offsets BY REFERENCE to these helpers. An rvalue argument (`size * scale`,
 `CVec2(0, 0)`, `Vec2(nx, ny)`) then lives in a reference temporary, and the draws' temporaries share one

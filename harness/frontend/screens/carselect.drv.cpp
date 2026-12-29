@@ -27,11 +27,11 @@ extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
 // m18w: 0x463B20 is g_eventRequest.m_30, no global of its own (the game takes the request's address)
 CEventRequest g_eventRequest;
-// esc312: re-escaped g_feFade.m_strings.m_next, g_fe_463C63, g_twoPlayerMode, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeHeader[] = { g_playerNames, &g_feFade.m_strings.m_next, &g_fe_463C63, &g_twoPlayerMode, &g_gameMode, &g_eventRequest };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next, g_fe_463C63, g_twoPlayerMode, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeHeader[] = { g_playerNames, &g_frontEndShared.m_strings.m_next, &g_fe_463C63, &g_twoPlayerMode, &g_gameMode, &g_eventRequest };
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
-void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };
+void *volatile g_esc342Fe[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase };
 
 // 0xBCEF0 FeVehicleClassTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/carousel.cpp)
 // + LEAF_CLOBBER (it was an opaque g_ssClob call).
@@ -237,7 +237,7 @@ bool CB3CarStatsComponent::Open(bool b)
     g_ssSink[47] = (int)this + b;
     return true;
 }
-void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
+void CFrontEndShared::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
 extern "C" __declspec(dllexport) void HarnessEntryOpen(CB3CarSelectPage *s, int shade, CgsID owner, bool a, bool b, bool c,
                                                        CgsID car, int colour)
 {

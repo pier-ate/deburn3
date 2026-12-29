@@ -34,16 +34,16 @@ static volatile int g_sink[8];
 CB3Game g_game;
 void *volatile g_escape[] = { &g_game, &g_raceState, &g_options, &g_soundMgrStorage };
 
-// Callees of FlowOptionsResult (0x674A0).
-// 0x1B57A0 CInput::SetRumbleEnabled: on=AL, this=EDI.
+// Callees of FlowPauseMenuResult (0x674A0).
+// 0x1B57A0 CInput::SetRumblePaused: on=AL, this=EDI.
 // esc359: the real body's shape (src/cg1/input/pad.cpp: compare/store at entry, a pad loop with calls)
-void CInput::SetRumbleEnabled(bool on)
+void CInput::SetRumblePaused(bool on)
 {
-    if (on != rumbleEnabled) {
-        rumbleEnabled = on;
+    if (on != rumblePaused) {
+        rumblePaused = on;
         for (int i = 0; i < kNumPads; i++) {
             if (active[i]) {
-                g_sink[1] = (int)active[i] + rumbleEnabled;
+                g_sink[1] = (int)active[i] + rumblePaused;
                 g_clob();
             }
         }
@@ -57,7 +57,7 @@ void CFrontEndRequest::CacheSessionFlags() { g_clob(); g_sink[5] = m_newTargetGr
 // esc504: the game body keeps ESI/EDI for its own pointers (push esi/edi, EBX = this never written); two locals
 // live across the calls take ESI/EDI here too, so this lands in EBX (the one-local form gave this=ESI).
 // esc513: W4A_NEEDS_ALIGNED() (escaping CVec2 + the shared aligned leaf) instead of ALIGN_NEED() gives
-// FlowOptionsResult 0x674A0 its provider `and esp,-8` frame (145 -> 87); ALIGN_NEED() in both stand-ins did not.
+// FlowPauseMenuResult 0x674A0 its provider `and esp,-8` frame (145 -> 87); ALIGN_NEED() in both stand-ins did not.
 bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 {
     W4A_NEEDS_ALIGNED();
@@ -73,7 +73,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 }
 // esc359: 0x82FC0 reads this after the call (the game keeps EAX's this in EDI); the audit's ECX is a `push ecx` reserve.
 // (this read again after the call: 180 -> 174 with the other three; the game's opening current-screen test +
-// CFeFade::Reset(EAX) call was neutral (still ESI, 174), not kept)
+// CFrontEndShared::Reset(EAX) call was neutral (still ESI, 174), not kept)
 // esc513: this=ESI here, EAX in the game (it copies EAX to EDI at once): a call-first body, a CVec4 local
 // (escaping or not), a local across the calls and W4A_NEEDS_ALIGNED() all kept ESI. Last 15 of 0x674A0.
 // esc515: the game's body ends with `mov edi,0x5509AC; call 0xD3AF0` (Refresh, this=EDI), so EDI is written and

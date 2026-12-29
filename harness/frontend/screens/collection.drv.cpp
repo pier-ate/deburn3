@@ -34,16 +34,16 @@ static void (*volatile g_clob2)();
 static volatile int g_sink[32];
 static volatile float g_sinkF;
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3Game g_game;
 float g_feFadeDuration;
-void *volatile g_escape[] = { &g_feFade.m_screen, &g_feFade.m_loading, &g_feFade.m_startFlag, &g_feFade.m_timer,
-                              &g_feFade.m_phase, &g_carousel, &g_textBank,
-                              &g_game, &g_sfx, &g_feFade.m_result, &g_feFadeDuration };
+void *volatile g_escape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_loading, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer,
+                              &g_frontEndShared.m_phase, &g_carousel, &g_textBank,
+                              &g_game, &g_sfx, &g_frontEndShared.m_result, &g_feFadeDuration };
 
 // 0x63670: this=EAX, calls out.
-void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
+void CFrontEndShared::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0xB9620: this and mode on the stack, ret 8.
 bool CB3BackgroundComponent::Open(int mode)
 {
@@ -117,15 +117,15 @@ bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
     return true;
 }
 extern CVec2 g_carouselUpArrowUv0;
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_sink[20] = layer + parent;
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
+void *volatile g_escapeBD180[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_spritePool.m_layers, (void *)&krSecondCaptionY,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
@@ -237,7 +237,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 static void (*volatile g_ac03cFp)();
 static volatile int g_ac03cSink;
 int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
-bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
+bool CIdList::IsFlagged(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 
 // p124_fe: CB3CarouselComponent::Init (compiled in above) links the widget registry.
@@ -267,7 +267,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     g_ac03cFp();
     this->pos = *pos;
 }
-void *volatile g_ac03cEscape2[] = { (void *)&krIconHelpFontHeightPixels, (void *)&krMenuPromptRightEdgeOnScreen, &g_feFade.m_texDict };
+void *volatile g_ac03cEscape2[] = { (void *)&krIconHelpFontHeightPixels, (void *)&krMenuPromptRightEdgeOnScreen, &g_frontEndShared.m_spritePool };
 // Callees of 0xBDA90 CB3CarouselComponent::Release (p382), compiled in via carousel.cpp.
 void CGt2dFrame::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
-void CFeTexDict::Free(int layer, void *mem) { g_sink[21] = (int)mem + layer; g_clob(); }
+void CFeSpritePool::Free(int layer, void *mem) { g_sink[21] = (int)mem + layer; g_clob(); }

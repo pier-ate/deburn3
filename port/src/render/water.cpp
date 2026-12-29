@@ -6,33 +6,33 @@
 //   class, so it is renamed here (the macro renames the class's declaration and the definition) and
 //   port/render/postfx.cpp defines the real member, which calls the original through the forwarder below with view[1]
 //   scaled by the Bloom setting.
-// - FeViewDrawPasses 0x42AD0 runs the race's per-frame speed blur: FeViewPassA 0x41480 smears the picture into the
-//   320x240 target gm+0x8A8 (no blending), FeViewPassB 0x41EC0 lays it over the back buffer with SRCALPHA /
+// - DrawSpeedBlur 0x42AD0 runs the race's per-frame speed blur: SpeedBlurPassA 0x41480 smears the picture into the
+//   320x240 target gm+0x8A8 (no blending), SpeedBlurPassB 0x41EC0 lays it over the back buffer with SRCALPHA /
 //   INVSRCALPHA and the alpha strength * 255 (record +0x1C). The Motion blur setting scales that strength for pass B
 //   only, so the blend weight follows the slider linearly; 0 skips both passes, 100 % calls the original.
 #define CompositeView(view) CompositeView_Xbox(view)
-#define FeViewDrawPasses(rec) FeViewDrawPasses_Xbox(rec)
+#define DrawSpeedBlur(rec) FeViewDrawPasses_Xbox(rec)
 #include PORT_ORIGINAL_TU
 #include "render/graphicsmgr.h"
 #undef CompositeView
-#undef FeViewDrawPasses
+#undef DrawSpeedBlur
 
 float PortMotionBlurScale();   // port/render/postfx.cpp: the Motion blur setting, 0..1
 
 void PortCompositeViewXbox(CGraphicsManager *gm, const float *view) { gm->CompositeView_Xbox(view); }
 
-void (FeViewDrawPasses)(SBlurView *rec)
+void (DrawSpeedBlur)(SBlurView *rec)
 {
     float k = PortMotionBlurScale();
     if (k >= 1.0f) {
         FeViewDrawPasses_Xbox(rec);
         return;
     }
-    if (k <= 0.0f || !g_graphicsManager.m_feViewPasses || (void *)g_session == (void *)&g_game.crashSetup2P)
+    if (k <= 0.0f || !g_graphicsManager.m_screenBlurOn || (void *)g_session == (void *)&g_game.crashSetup2P)
         return;
-    FeViewPassA(rec);
+    SpeedBlurPassA(rec);
     float saved = rec->strength;
     rec->strength = saved * k;
-    FeViewPassB(rec);
+    SpeedBlurPassB(rec);
     rec->strength = saved;
 }

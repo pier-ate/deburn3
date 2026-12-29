@@ -1,10 +1,10 @@
 // What the traffic system uses to choose which vehicle appears where (the weights by kind of vehicle and by lane), and small
-// functions on traffic cars (src/world/trafficmodels.cpp). The road nodes (0x006137E4) are world/roadnet.h's CRoadNode.
+// functions on traffic cars (src/world/trafficsystem.cpp). The road nodes (0x006137E4) are world/roadnet.h's CRoadNode.
 #ifndef WORLD_TRAFFICNODE_H
 #define WORLD_TRAFFICNODE_H
 
 #include "core/inobject.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/roadnet.h"
 #include "world/distancetable.h"
 #include "core/matrix.h"
@@ -28,7 +28,7 @@ struct __declspec(align(16)) CDriverBatch
 
 
 // 0x001A5C70: node on the stack (ret 4), link=EBX, t=XMM0.
-void __stdcall AdvanceLink(CRoadNode *node, int link, float t);
+void __stdcall StartScheduled(CRoadNode *node, int link, float t);
 
 // 0x1A5E30 (kind=ECX): the spawn entry picked by weight for a vehicle kind (1-5, 11), 0 if none.
 CSpawnEntry *PickSpawnEntry(int kind);

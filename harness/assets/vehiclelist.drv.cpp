@@ -44,7 +44,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_assets_006(char **owner, CgsI
 extern "C" __declspec(dllexport) void HarnessEntry_assets_007(CgsID id, int n)
 {
     // 0x79797: push hi; push lo; mov esi,0x4d3000; call; test al,al
-    if (g_game.trackList.IsEnabled(id))
+    if (g_game.trackList.IsFlagged(id))
         g_sink = 1;
     // 0x2d5f2: push hi; push lo; mov ecx,0x4d3000; call
     int i = g_game.trackList.Find(g_game.trackList.ids[n]);

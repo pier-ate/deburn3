@@ -184,15 +184,15 @@ bool CB3CrashNavPage::Prepare(int region, int mode, int location)
 // g_soundMgr.m_musicMode is 0x411BE4, g_soundMgr.m_songChosen 0x411C15.
 
 // Not used: Update has each of its exits written out.
-// Starts the fade-out to the next screen: `code` goes to g_feFade.m_result, the confirming pad is remembered when `pad` is
+// Starts the fade-out to the next screen: `code` goes to g_frontEndShared.m_result, the confirming pad is remembered when `pad` is
 // set.
 static __forceinline void LeaveScreen(int code, bool pad)
 {
     if (pad)
-        g_feFade.m_pad = g_game.input.acceptPad;
-    g_feFade.m_result = code;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_result = code;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
 }
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
@@ -204,15 +204,15 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     CB3BackgroundComponent &fader = *w;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = style;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
 }
 
 // FUNCTION: 0x00074c60 ?Update@CB3CrashNavPage@@UAEXXZ
@@ -225,7 +225,7 @@ void CB3CrashNavPage::Update()
 {
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
@@ -266,19 +266,19 @@ void CB3CrashNavPage::Update()
             ShowTexts(false, true);
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DRIVER_DETAILS;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -349,11 +349,11 @@ void CB3CrashNavPage::Update()
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
                 g_frontEnd.m_movie.m_worldMapMoving = false;       // 0x004D423A
-                g_feFade.m_result = CFeFade::RESULT_DONE_0;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                g_feFade.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
                 return;
             }
@@ -405,10 +405,10 @@ void CB3CrashNavPage::Update()
         }
         if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DRIVER_DETAILS;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -433,11 +433,11 @@ void CB3CrashNavPage::Update()
         if (m_textBlank)
             ShowTexts(false, true);
         if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_satNav.IsSelectedLocked()) {
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -461,10 +461,10 @@ void CB3CrashNavPage::Update()
         }
         if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DRIVER_DETAILS;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -476,7 +476,7 @@ void CB3CrashNavPage::Update()
 #if 0   // an earlier, wrong version of Update (ShowTexts's first argument the other way round); not compiled
 void CB3CrashNavPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
@@ -515,7 +515,7 @@ void CB3CrashNavPage::Update()
             ShowTexts(true, true);
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = 3;
+            g_frontEndShared.m_result = 3;
             goto backTail;
         }
         if (g_game.input.MenuPressedY(0)) {
@@ -565,15 +565,15 @@ void CB3CrashNavPage::Update()
         if (g_mapBackgroundPending) {
             int lo = g_widgetMgr.m_background.m_layer + 1;
             int hi = g_widgetMgr.m_background.m_layer + 2;
-            g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
+            g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
             g_widgetMgr.m_background.m_active = true;
             g_widgetMgr.m_background.m_0B = false;
             g_widgetMgr.m_background.m_style = 4;
             g_widgetMgr.m_background.m_fade = -1.0f;
             g_widgetMgr.m_background.m_fadeTime = -1.0f;
             g_widgetMgr.m_background.m_68 = false;
-            g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-            g_feFade.m_texDict.m_layers[lo].mode = 8;
+            g_frontEndShared.m_spritePool.m_layers[hi].mode = 0x10;
+            g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
             g_widgetMgr.m_background.Start(0);
             g_widgetMgr.m_background.LayPattern();
             g_mapBackgroundPending = false;
@@ -595,23 +595,23 @@ void CB3CrashNavPage::Update()
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
-                g_feFade.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
                 g_frontEnd.m_movie.m_worldMapMoving = false;       // 0x004D423A
-                g_feFade.m_result = 0;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = 0;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 if (g_sfx.m_selectStarted) {
                     g_frontEnd.m_movie.m_worldMapMoving = false;   // 0x004D423A
-                    g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                    g_feFade.m_result = 0;
-                    g_feFade.m_startFlag = false;
+                    g_frontEndShared.m_timer = g_feFadeDuration;
+                    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                    g_frontEndShared.m_result = 0;
+                    g_frontEndShared.m_startFlag = false;
                     return;
                 }
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame) {
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                     return;
                 }
                 goto startTail;
@@ -665,25 +665,25 @@ void CB3CrashNavPage::Update()
             return;
         g_sfx.PlayBack();
     backCode49:
-        g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DRIVER_DETAILS;
     backTail:
-        g_feFade.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_timer = g_feFadeDuration;
         if (g_sfx.m_backStarted) {
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+            g_frontEndShared.m_startFlag = false;
             return;
         }
         {
             bool loop = true;
             if (!g_sfx.m_inGame) {
                 loop = false;
-                g_feFade.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_timer = g_feFadeDuration;
             }
-            g_feFade.m_startFlag = false;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             g_sfx.m_backStarted = true;
-            g_feFadeDuration = g_feFade.m_timer;
+            g_feFadeDuration = g_frontEndShared.m_timer;
             g_sfx.Play(0, SOUND_BACK, 0.2f, 1.0f, loop, 0.0f);
         }
         return;
@@ -702,30 +702,30 @@ void CB3CrashNavPage::Update()
         if (m_textBlank)
             ShowTexts(true, true);
         if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_satNav.IsSelectedLocked()) {
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = 0;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             if (g_sfx.m_selectStarted) {
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                g_feFade.m_result = 0;
-                g_feFade.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                g_frontEndShared.m_result = 0;
+                g_frontEndShared.m_startFlag = false;
                 return;
             }
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame) {
-                g_feFade.m_startFlag = false;
-                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                g_frontEndShared.m_startFlag = false;
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 return;
             }
         startTail:
-            g_feFade.m_startFlag = false;
-            g_feFade.m_result = 0;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_result = 0;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             g_sfx.m_selectStarted = true;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             return;
         }
         if (g_game.input.MenuBack(0)) {

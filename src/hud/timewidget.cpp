@@ -53,7 +53,7 @@ const float krTimePanelBottom = krFirstTimeY + 47.0f;                   // 0x005
 // Where the code below has the same values, it must keep them as numbers.
 inline float UnplacedConstants108(float r) { return r * krTimeBarWidth + r * krHudPanelGap; }
 
-void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
+void HudResetSigns();                   // 0x0004DA90 (hudcomponent.cpp)
 
 #define NO_TIME 3.40282347e+38f
 

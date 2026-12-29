@@ -316,7 +316,7 @@ CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
 }
 
 // The track distance at the start of node `n` (0 for the first one).
-static __forceinline float RoadNodeEnd(CRoadSeg *s, unsigned short n)
+static __forceinline float RoadNodeStart(CRoadSeg *s, unsigned short n)
 {
     int i = n - 1;
     if (i < 0)
@@ -326,10 +326,10 @@ static __forceinline float RoadNodeEnd(CRoadSeg *s, unsigned short n)
 
 // FUNCTION: 0x00174a90
 // The track distance from node b forward to node a, going round the end of the track when a is before b.
-// Only the first read goes through RoadNodeEnd, and one result variable serves both arms: both must stay.
+// Only the first read goes through RoadNodeStart, and one result variable serves both arms: both must stay.
 float CRoadSeg::Span(unsigned short a, unsigned short b)
 {
-    float fa = RoadNodeEnd(this, a);
+    float fa = RoadNodeStart(this, a);
     float fb = 0.0f;
     int ib = b - 1;
     if (ib >= 0)

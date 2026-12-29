@@ -5,7 +5,7 @@
 // Harness driver for src/render/water.cpp (run with water.d3d.cpp).
 // Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
 // (SetViewTransforms: view pushed), 0x42C85 and 40 others (InvertRigid: matrix pushed),
-// 0x1AE6B9 (FeViewDrawPasses: record in EAX).
+// 0x1AE6B9 (DrawSpeedBlur: record in EAX).
 #include <xtl.h>
 #include "core/conv.h"
 #include "common/pin.h"
@@ -26,15 +26,15 @@ CGraphicsManager g_graphicsManager;
 CB3Game g_game;
 #define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentBlurView, 0, SBlurView **)  // 0x004D6524
 void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_game.crashSetup2P, &g_feViewRecord,
-                                &g_graphicsManager.m_feViewPasses };
+                                &g_graphicsManager.m_screenBlurOn };
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
 const void *volatile g_sinkP;
 
 
-// FeViewPassA 0x41480 (record in EBX) and FeViewPassB 0x41EC0 (record in ESI) are the real functions
-// (src/render/water.cpp; esc485 removed the FeViewPassA stand-in: the body is built everywhere now).
+// SpeedBlurPassA 0x41480 (record in EBX) and SpeedBlurPassB 0x41EC0 (record in ESI) are the real functions
+// (src/render/water.cpp; esc485 removed the SpeedBlurPassA stand-in: the body is built everywhere now).
 
 // 0x2F330 BeginView (radialblur TU): this=EAX, view=ECX.
 static int g_beginSink;
@@ -52,7 +52,7 @@ CMatrix g_mats[4];
 static __declspec(noinline) void DrawPassesAligned()
 {
     ALIGN_PROVIDER();
-    FeViewDrawPasses(g_feViewRecord);
+    DrawSpeedBlur(g_feViewRecord);
 }
 
 // 0x3FBCE: the caller (StartView side) is an aligned context.
@@ -104,8 +104,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     EnvCubeAligned(i);
 
     CubeFaceAligned(i);
-    SetSpeedBlurPassStates();               // 0x41D2D (FeViewPassA)
-    SetPlainTexturedPassStates();           // 0x42A8E, 0x42ABF, 0x48085: plain calls
+    SetSpeedBlurPassStates();               // 0x41D2D (SpeedBlurPassA)
+    EndScreenBlurStates();           // 0x42A8E, 0x42ABF, 0x48085: plain calls
     RestoreBackBuffer(&g_graphicsManager);
     InitCubeProbe((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0));
     SetViewTransforms(&g_views[i]);

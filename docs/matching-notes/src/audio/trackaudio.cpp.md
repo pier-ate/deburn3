@@ -8,7 +8,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 0x0039CC00 (q37x: the copy all code reads)
 
 `extern const float g_k39D074    = 0.42f;`
-0x0039D074 (q37x: the copy all code reads; from ambientreset.cpp)
+0x0039D074 (q37x: the copy all code reads; from carscrape.cpp)
 
 The file's own values (q37x: in front of the code, as their texts stand behind those of the functions in the game).
 

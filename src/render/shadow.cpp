@@ -34,7 +34,7 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
 #include "render/carshadow.h"
-#include "physics/physicsdebug.h"       // DrawDebugTriStrip, DrawDebugLines, CDebugVertex
+#include "physics/physicsdebug.h"       // DrawTriStrip, DrawLines, CDebugVertex
 
 unsigned char g_debugDrawOn = 0;                          // 0x004A1D29
 unsigned char g_texturedFlag = 0;                        // 0x004A1D2A
@@ -129,10 +129,10 @@ void SetAlphaBlendStages()
 }
 
 // FUNCTION: 0x00043920
-// Render states for the lines and triangles of DrawDebugLines and DrawDebugTriStrip: alpha blending; BindDrawTexture then says
+// Render states for the lines and triangles of DrawLines and DrawTriStrip: alpha blending; BindDrawTexture then says
 // whether they have a texture. In spite of its name the finished game draws with it too: the markers, the pickups and ramps of
 // the crash events, the globe.
-void BeginDebugDraw()
+void BeginSimpleDraw()
 {
     float one;
     RwXbSetVertexShader(g_debugVertexShader);
@@ -199,7 +199,7 @@ void SetBlendMode(int mode)
 // FUNCTION: 0x00043df0
 // The object matrix (rotation and translation only) * the view-projection, transposed into shader
 // constant 0x70, then n debug vertices as a triangle strip.
-void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
+void DrawTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
 {
     __declspec(align(16)) float m[16];
     *(Mat16 *)m = *(const Mat16 *)matrix;
@@ -215,7 +215,7 @@ void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
 
 // FUNCTION: 0x00043ef0
 // The same for a line list.
-void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
+void DrawLines(const CMatrix *matrix, CDebugVertex *v, int n)
 {
     __declspec(align(16)) float m[16];
     *(Mat16 *)m = *(const Mat16 *)matrix;

@@ -123,10 +123,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ta->SelectTrackIndex();                                      // 0x14bf29: mov ebx,ebp
     ta->UpdateRadiatorSteam();                                      // 0x14cc5e (this=ESI)
     ta->UpdateFireLoop();                                      // 0x14cc63 (this=ESI)
-    ((CAudioGame1150 *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
+    ((CTrackAudioPlace *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
     ta->ReleaseCrashStreams();                                      // 0x13EC56: lea edi,[ebp+0x1150]
-    ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
-    g_sinkI += ((CAudioGame1150 *)ta)->Prepare();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
+    ((CTrackAudioPlace *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
+    g_sinkI += ((CTrackAudioPlace *)ta)->Prepare();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
     ta->GetTrackSoundDir(ta->m_crash3StreamPath);                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.StartHeartbeat();                             // 0x136657: push 0x40F270
     g_sinkI += ta->IsInListenerCone(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx

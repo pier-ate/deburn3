@@ -4,7 +4,7 @@
 // (esc525: the game's inline budget; without it LTCG expands Render's `vector constructor iterator` call 0x135FA.)
 #include "game/input.h"
 #include "core/rdataconst.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A7950 = 20.0f;
 #include "app/carviewer.h"
 #include "frontend/online/lobbypage.h"

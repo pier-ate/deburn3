@@ -33,7 +33,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/fetally.h"           // CHudSprite
 #include "frontend/scrollbar.h"         // CFeSprite::SetText
-#include "frontend/fesprite.h"          // g_feFade.m_text
+#include "frontend/fesprite.h"          // g_frontEndShared.m_text
 #include "core/textbank.h"
 #include <stddef.h>
 #include <float.h>
@@ -151,16 +151,16 @@ void CB3AwardTextComponent::Release()
     m_active = false;
     for (int i = 0; i < 3; i++) {
         if (m_sprites[i]) {
-            g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer);
+            g_frontEndShared.m_spritePool.FreeInline(m_sprites[i], m_layer);
             m_sprites[i] = 0;
         }
     }
     if (m_sprites[3]) {
-        g_feFade.m_texDict.FreeInline(m_sprites[3], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_sprites[3], m_layer + 1);
         m_sprites[3] = 0;
     }
     if (m_sprites[4]) {
-        g_feFade.m_texDict.FreeInline(m_sprites[4], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_sprites[4], m_layer + 1);
         m_sprites[4] = 0;
     }
 }
@@ -216,11 +216,11 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
 static __forceinline void PromptTextRef(CHudSprite *spr, const wchar_t *text, const CVec2 &pos, const CVec2 &pivot,
                                         int type, float height)
 {
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, type, height, text, 0, FLT_MAX);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_frontEndShared.m_white, 1, 1, type, height, text, 0, FLT_MAX);
 }
 static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const unsigned short *text)
 {
-    spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
+    spr->SetText(&pos, &pivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, 26.0f, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
 }
 
 // FUNCTION: 0x000b8bc0 ?BuildTexts@CB3AwardTextComponent@@QAEXXZ
@@ -230,7 +230,7 @@ void CB3AwardTextComponent::BuildTexts()
     int carName = TEXT_NONE;
     int line1 = TEXT_NONE;
     int line2 = TEXT_NONE;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     switch (m_mode) {
     case CB3MoviePage::KIND_TAKEDOWN_TARGET:    // a takedown trophy
         line1 = TEXT_YOU_WON_A_TAKEDOWN_TROPHY;
@@ -275,20 +275,20 @@ void CB3AwardTextComponent::BuildTexts()
         break;
     }
     // "CONGRATULATIONS" and the lines under it; Layout lets the lines grow around the place and size kept here
-    m_sprites[0] = g_feFade.m_texDict.Alloc(root, m_layer);
-    m_sprites[1] = g_feFade.m_texDict.Alloc(root, m_layer);
+    m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
+    m_sprites[1] = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     {
         CFeSpriteDef *spr = m_sprites[0];
         FeInlinePromptText(spr, (CPromptTextView *)&spr->invSize, g_graphicsManager.m_font,
                            (const wchar_t *)g_textBank->strings[TEXT_CONGRATULATIONS], &kTitlePosition, CVec2(0.5f, 0.5f),
-                           &g_feFade.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
+                           &g_frontEndShared.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
     }
     PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[line1], kFirstLinePosition, CVec2(0.5f, 0.5f),
                   0, krLineTextSize);
     m_linePosition[0] = m_sprites[1]->pos;
     m_lineSize[0] = m_sprites[1]->size;
     if (line2 != TEXT_NONE) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_sprites[2] = spr;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
@@ -301,8 +301,8 @@ void CB3AwardTextComponent::BuildTexts()
     }
     // the car's name at the right, "UNLOCKED!" above it
     if (carName != TEXT_NONE) {
-        m_sprites[4] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_sprites[3] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_sprites[4] = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_sprites[3] = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         TitleTextRef((CFeSprite *)m_sprites[4], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[carName]);
         PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[TEXT_UNLOCKED], kUnlockedPosition,
                       CVec2(0.5f, 0.5f), 1, krUnlockedTextSize);
@@ -312,8 +312,8 @@ void CB3AwardTextComponent::BuildTexts()
         unlocked->pos = pos;
     }
     // nothing shows until Layout says so
-    g_feFade.m_texDict.m_layers[m_layer].mode = 1;
-    g_feFade.m_texDict.m_layers[m_layer + 1].mode = 1;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].mode = 1;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].mode = 1;
     CFeSpriteDef **slot = m_sprites;
     int left = 5;
     do {
@@ -360,7 +360,7 @@ void CB3AwardTextComponent::Layout()
             continue;
         if (m_startTime[i] > m_time)
             continue;
-        g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
+        g_frontEndShared.m_spritePool.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
         // it appears
         float shown = ClampF((m_time - m_startTime[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
         float inv = 1.0f - shown;
@@ -411,9 +411,9 @@ void CB3AwardTextComponent::Layout()
                 float gone = ClampF((m_time - end) * 2.0f, 0.0f, 1.0f);
                 float left = 1.0f - gone;
                 if (left == 0.0f) {
-                    g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
+                    g_frontEndShared.m_spritePool.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
                 } else {
-                    CVec4 fading = g_feFade.m_white;
+                    CVec4 fading = g_frontEndShared.m_white;
                     fading.w = left;
                     m_sprites[i]->colour = fading;
                 }

@@ -29,7 +29,7 @@ extern char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern float g_fe_56F208, g_fe_56F1F4;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
-void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feFade.m_white, &g_graphicsManager.m_font };
+void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_frontEndShared.m_white, &g_graphicsManager.m_font };
 
 void CB3OnlinePlayerStatsPage::Release() {}
 CB3OnlinePlayerStatsPage g_screenList;
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k)
 }
 
 // ---- the driver of rankresults.cpp until q2x (tools/filemerge.py) ----
-void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_dimmed };
+void *volatile g_escapeColours[] = { &g_frontEndShared, &g_frontEndShared.m_dimmed };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }

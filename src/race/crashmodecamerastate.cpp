@@ -28,9 +28,9 @@
 #include "race/flowrecord.h"
 #include "core/conv.h"
 #include "app/racetask.h"
-#include "game/eventrequest.h"          // g_special
+#include "game/eventrequest.h"          // g_splitScreenStage
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (StartAftermathCamera)
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // CB3Game +0x2E210 (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
@@ -44,7 +44,7 @@
 // more cars (the second player if both have as many), whose view then is the one shown; the other player's cameras go to rest.
 void StartAftermathCamera()
 {
-    if (g_session && g_session == &g_special) {
+    if (g_session && g_session == &g_splitScreenStage) {
         int lead = g_numCrashed0 <= g_numCrashed1;
         ((CStateMachine *)&g_playerFlows[lead])->Notify(CAMEVENT_AFTERMATH, 0);
         ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(CAMEVENT_INACTIVE, 0);
@@ -54,7 +54,7 @@ void StartAftermathCamera()
     ((CStateMachine *)&g_playerFlows[0])->Notify(CAMEVENT_AFTERMATH, 0);
 }
 extern CB3World g_world;                  // 0x0060EA00
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "camera/cameratuning.h"
 #include "audio/musicstream.h"
 #include "core/vec4.h"

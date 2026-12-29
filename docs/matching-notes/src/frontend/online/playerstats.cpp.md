@@ -44,8 +44,8 @@ game's late `mov [esp+..],0xAD` just before the call).
 (the title row shows the selected car's name and icon) and opens the text box over it.
 
 esc602: FormatDistanceText/FormatCountText (both reach IntToWStr) called through inline candidates. Together with
-screens/driverdetails (their home) this object took IntToWStr 0x1B2EF0's dst out of EAX (keep-ddmin pair C_vt_003AC094 +
-screens/driverdetails); with these wrappers the sublink gives IntToWStr eax ecx (= game). Same rule as StatDigits above.
+screens/stats (their home) this object took IntToWStr 0x1B2EF0's dst out of EAX (keep-ddmin pair C_vt_003AC094 +
+screens/stats); with these wrappers the sublink gives IntToWStr eax ecx (= game). Same rule as StatDigits above.
 
 ## 0x000AEE30 COnlineScreen3AC094::Func_AEE30
 

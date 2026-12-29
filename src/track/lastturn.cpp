@@ -16,11 +16,11 @@
 #include "track/crashtournament.h"
 
 // FUNCTION: 0x0002dd30
-// Two players at once (the stage g_special, 0x4D4798) take half as many turns.
+// Two players at once (the stage g_splitScreenStage, 0x4D4798) take half as many turns.
 bool CCrashTournamentTurn::IsLastTurn()
 {
     unsigned char turns;
-    if (g_game.current && g_game.current == &g_special)
+    if (g_game.current && g_game.current == &g_splitScreenStage)
         turns = count[1] / 2;
     else
         turns = count[1];

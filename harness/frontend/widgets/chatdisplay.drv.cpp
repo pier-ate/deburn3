@@ -107,10 +107,10 @@ atBreak:
     return best * font->texSize.x;
 }
 
-void *volatile g_escapeHeap540[] = { &g_feFade.m_strings.m_next };
+void *volatile g_escapeHeap540[] = { &g_frontEndShared.m_strings.m_next };
 // 0xC1BD0 is the real function now (src); its callees:
 #include "frontend/screenmgr.h"
-void *volatile g_escapeFade540[] = { &g_feFade };
+void *volatile g_escapeFade540[] = { &g_frontEndShared };
 static void (*volatile g_cbClob540)();
 // 0x1C3750 / 0x1C4750: draw callbacks, only their addresses are stored.
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -157,7 +157,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CB3ChatDisplayComponent *w, 
 
 // p389_fron: globals and callees of 0xC1630.
 #include "core/vec2init.h"
-void *volatile g_escape540b[] = { &g_feFade.m_black };
+void *volatile g_escape540b[] = { &g_frontEndShared.m_black };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {

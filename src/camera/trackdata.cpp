@@ -24,8 +24,8 @@ void CTrackData::Relocate()
     roadPoints += (int)this;
     for (int i = 0; i < numEntries; i++) {
         CTrackEntry *e = &entries[i];
-        e->a = (char *)e + (int)e->a;
-        e->b += (int)e;
-        e->c += (int)e;
+        e->points = (char *)e + (int)e->points;
+        e->distances += (int)e;
+        e->nodes += (int)e;
     }
 }

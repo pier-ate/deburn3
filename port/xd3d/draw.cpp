@@ -1352,7 +1352,7 @@ extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
 // The count is in the game's pixels (agent 43): the backend renders every target at the internal resolution
 // (gfx.h RenderScaleX x RenderScaleY, supersampling included), so a test covers scaleX x scaleY times the samples
 // the Xbox counted at 640x480, and the flare divides the count by its rectangle's area in the game's pixels
-// (FlushFlareA 0x33130). Unscaled, 3440x1440 Fill (x 5.375 x 3) gave g_flareFade ~16 for a visible sun: FlushFlareC
+// (TestSunSeen 0x33130). Unscaled, 3440x1440 Fill (x 5.375 x 3) gave g_flareFade ~16 for a visible sun: DrawSunFlare
 // 0x33740 packs fade x colour and fade x 255 into bytes without a clamp, so the colour and alpha wrapped and jumped
 // with every small change of the count (the sun flare flickering, most of all while the boost moves the view).
 // $B3_VISRAW=1 (a test aid) gives the backend's raw count.
@@ -1400,7 +1400,7 @@ static void VisLog(DWORD index, HRESULT hr, UINT samples)
     }
     if (!s_on || g_xd3d.frame < s_a || g_xd3d.frame > s_b)
         return;
-    // the sun's test rectangle in the game's pixels (FlushFlareA 0x33130: half width g_sunHalfWidth 0x45D134, half
+    // the sun's test rectangle in the game's pixels (TestSunSeen 0x33130: half width g_sunHalfWidth 0x45D134, half
     // height g_flareAspect 0x45D178 x that)
     float hw = *(const float *)0x45D134, hh = *(const float *)0x45D178 * hw;
     fprintf(stderr, "deburn3: vislog frame %lu present %u %s index %lu %s %u (rect ~%.0f, scale %.3f x %.3f)\n",

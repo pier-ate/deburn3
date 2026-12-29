@@ -12,10 +12,10 @@ extern "C" { int g_standinInitSink; }
 #include "frontend/feheap.h"
 #define STANDIN_INIT(off) \
     g_standinInitSink = (int)this + off; \
-    *(int *)((char *)this + 4) = (int)g_feFade.m_widgets; \
-    *(short *)((char *)this + 8) = (short)g_feFade.m_nextLayer; \
-    g_feFade.m_nextLayer += 5; \
-    g_feFade.m_widgets = (CFeWidget *)this
+    *(int *)((char *)this + 4) = (int)g_frontEndShared.m_widgets; \
+    *(short *)((char *)this + 8) = (short)g_frontEndShared.m_nextLayer; \
+    g_frontEndShared.m_nextLayer += 5; \
+    g_frontEndShared.m_widgets = (CFeWidget *)this
 void CB3AwardTextComponent::Init() { STANDIN_INIT(0x478); }
 void CB3SatNavComponent::Init() { STANDIN_INIT(0x070); }
 // 0x60c0's Init takes `this` in ESI in the original: it keeps it across its own calls.

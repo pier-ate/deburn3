@@ -76,11 +76,11 @@ void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 static volatile float g_initF008;
 static volatile int g_initI008;
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
-    CONV_STACK(nTexts);
+    CONV_STACK(nNodes);
     CONV_STACK(anchor);
     CONV_STACK(flags);
     g_initI008 <<= nPools;
@@ -88,13 +88,13 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    Register(player, m_owner, nPools, nSprites, nNodes + 1);
     g_initF008 = 1.0f;
     return true;
 }
-int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
+int g_hudMaxPools, g_hudMaxSprites, g_hudMaxNodes;
 static inline int Max008(int a, int b) { return a > b ? a : b; }
-void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nNodes)
 {
     // w49r tried: the real body's form (src/hud/hud_010.cpp, p->nPools ...): convention still eax/ecx + 4 stack args
     // (ret 0x10, game: owner=EDX, 3 stack ints, ret 0xC); the only caller (CTimeWidget::Init 0x51C70) MATCHes anyway.
@@ -102,19 +102,19 @@ void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int
     m_poolId = *(short *)(v + 0x58);
     *(int *)(v + 0x58) += nPools;
     *(int *)(v + 0x5C) += nSprites;
-    *(int *)(v + 0x60) += nTexts;
+    *(int *)(v + 0x60) += nNodes;
     m_next = *(CB3HUDComponent **)(v + 0x68);
     *(CB3HUDComponent **)(v + 0x68) = this;
-    g_hudMaxTexts = Max008(*(int *)(v + 0x60), g_hudMaxTexts);
+    g_hudMaxNodes = Max008(*(int *)(v + 0x60), g_hudMaxNodes);
     g_hudMaxSprites = Max008(*(int *)(v + 0x5C), g_hudMaxSprites);
     g_hudMaxPools = Max008(*(int *)(v + 0x58), g_hudMaxPools);
 }
 
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, pool=EAX, parent on the stack (ret 4).
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, pool=EAX, parent on the stack (ret 4).
 struct CPoolNode008 { CPoolNode008 *next, *prev; CHudSprite spr; };
 struct CPoolHeader008 { char pad[0x10]; CPoolNode008 *freeList; };
 struct CPoolRec008 { int id; CPoolHeader008 *hdr; CPoolNode008 *used; int pad; };
-CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
+CFeSpriteDef *CFeSpritePool::Alloc(int parentId, int pool)
 {
     CHudSprite *parent = (CHudSprite *)parentId;
     CPoolRec008 *rec = &((CPoolRec008 *)((CHudView *)this)->pools)[pool];

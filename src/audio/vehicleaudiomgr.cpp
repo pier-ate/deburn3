@@ -31,12 +31,12 @@
 #include "cg1/audioengine.h"
 #include "core/loadqueue.h"
 #include "core/valuedb.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
 #include "core/conv.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "physics/vehiclestats.h"
 #include "vehicle/poolcar.h"
 
@@ -93,15 +93,15 @@ __declspec(noinline) inline CVehicleAudioSet::CVehicleAudioSet()
 
 extern float g_sfxVolumeStep;           // 0x003EC064 (0.01: a .data float owned elsewhere)
 
-// CLock::TryAcquire (0x18BB0) as the game inlines it in this file.
-static __forceinline int TryAcquireInline(CLock &lock, int id)
+// CMemoryBlock::TryAcquire (0x18BB0) as the game inlines it in this file.
+static __forceinline int TryAcquireInline(CMemoryBlock &block, int id)
 {
-    if (lock.owner >= 0 && lock.owner != id)
+    if (block.mode >= 0 && block.mode != id)
         return 0;
-    if (lock.busy != 0)
+    if (block.busy != 0)
         return 0;
-    lock.busy = -1;
-    return lock.value;
+    block.busy = -1;
+    return block.address;
 }
 
 // CListenerSet::SetCount (0x1CA1E0), inlined here.

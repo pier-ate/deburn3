@@ -108,7 +108,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
 // FUNCTION: 0x000af960 ?Update@CB3OnlineReadMailMenuPage@@
 void CB3OnlineReadMailMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -252,10 +252,10 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
             break;
         }
         case ROW_REPORT:
-            g_feFade.m_result = CFeFade::RESULT_REPORT_SENDER;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_REPORT_SENDER;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
@@ -348,11 +348,11 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
 void CB3OnlineReadMailMenuPage::PollResultPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
-        g_feFade.m_startFlag = false;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -405,11 +405,11 @@ void CB3OnlineReadMailMenuPage::PollLeavePrompt()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case ANSWER_OK:
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
         break;
     case ANSWER_CANCEL:

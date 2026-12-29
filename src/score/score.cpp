@@ -37,11 +37,12 @@ const float krScoreValue04 = 0.4f;
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
 #include "vehicle/snapshotbuffer.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "traffic/trafficcar.h"
 #include "frontend/frontendrequest.h"   // CRASHFACTOR_
 
@@ -362,7 +363,7 @@ bool CSnapshotBuffer::Prepare()
         base = p;
         f70 = limit;
         f74 = 0;
-        end = p;
+        cur = p;
         highWater = p;
     }
     return true;
@@ -1040,9 +1041,9 @@ void CRaceProgress::SetFinished(int reason)
     if (g_game.IsCrashMode()) {
         if (!g_snapshotReplaying) {
             int v = crashTotal;
-            int bronze = (int)g_currentEvent->bronzeTarget;
-            int silver = (int)g_currentEvent->silverTarget;
-            if (v >= (int)g_currentEvent->goldTarget) {
+            int bronze = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_BRONZE];
+            int silver = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_SILVER];
+            if (v >= (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_GOLD]) {
                 crashMedal = MEDAL_GOLD;
             } else if (v >= silver)
                 crashMedal = MEDAL_SILVER;
@@ -1576,14 +1577,14 @@ static __forceinline int SoloMultiplierKind(unsigned char a)
 {
     if (a & CRASHPICKUP_HALF)
         return CRASHFACTOR_HALF;
-    if (((CB3CrashScore *)&g_breakerState)->m_cooperative)
+    if (g_crashScore.m_cooperative)
         return CRASHFACTOR_NONE;
     if (a & CRASHPICKUP_FOUR_TIMES)
         return CRASHFACTOR_FOUR;
     return (a & CRASHPICKUP_DOUBLE) == CRASHPICKUP_DOUBLE ? CRASHFACTOR_DOUBLE : CRASHFACTOR_NONE;
 }
 
-// BreakerScale expanded (single-racer path).
+// CrashScoreScale expanded (single-racer path).
 static __forceinline int ScaleInline(int cash, int multiplier, int damage)
 {
     int r = cash + damage;
@@ -1598,8 +1599,8 @@ static __forceinline int ScaleInline(int cash, int multiplier, int damage)
         r = (int)((float)r * 0.5f);
         break;
     }
-    if (g_breakerState.m_override != -1)
-        r = g_breakerState.m_override;
+    if (g_crashScore.m_override != -1)
+        r = g_crashScore.m_override;
     return r;
 }
 
@@ -1613,10 +1614,10 @@ void FillCrashScore(CRaceProgress *p)
     CRacerEndBlock *e = (CRacerEndBlock *)p;
     CRacer *racer = p->racer;
     int slot = racer->progress.slot;
-    CB3CrashScore *bs = (CB3CrashScore *)&g_breakerState;
+    CB3CrashScore *bs = &g_crashScore;
     if (racer->progress.kind != RACERKIND_NETWORK) {
         e->scoreStolen = bs->m_scoreStealer;
-        CBreakerState *st = &g_breakerState;
+        CB3CrashScore *st = &g_crashScore;
         e->crashDamage = CrashDamageOf(st, slot);
         e->cashBonus = st->AwardTotal(slot);
         unsigned char pickups = 0;
@@ -1634,10 +1635,10 @@ void FillCrashScore(CRaceProgress *p)
         CRacer *partner = g_raceState.racers[slot == 0];
         CRacerEndBlock *o = &partner->progress.finalScore;
         if (o->finishReason != FINISH_NONE) {
-            SetCrashMultiplier(e, MultiplierKind(&g_breakerState, e->crashPickups, o->crashPickups));
-            e->crashTotal = BreakerScale(e->crashDamage, e->cashBonus, e->crashMultiplier);
-            SetCrashMultiplier(o, MultiplierKind(&g_breakerState, o->crashPickups, e->crashPickups));
-            o->crashTotal = BreakerScale(o->crashDamage, o->cashBonus, o->crashMultiplier);
+            SetCrashMultiplier(e, MultiplierKind(&g_crashScore, e->crashPickups, o->crashPickups));
+            e->crashTotal = CrashScoreScale(e->crashDamage, e->cashBonus, e->crashMultiplier);
+            SetCrashMultiplier(o, MultiplierKind(&g_crashScore, o->crashPickups, e->crashPickups));
+            o->crashTotal = CrashScoreScale(o->crashDamage, o->cashBonus, o->crashMultiplier);
             if (g_onlineStage)
                 goto done;
             goto swap;
@@ -1654,7 +1655,7 @@ void FillCrashScore(CRaceProgress *p)
         }
     }
 done:
-    e->carsCrashed = CarsCrashedBy(&g_breakerState, p->racer->progress.slot);
+    e->carsCrashed = CarsCrashedBy(&g_crashScore, p->racer->progress.slot);
 }
 
 extern float g_oncomingMinSpeed;               // 0x003F73A8 (30.0)
@@ -2918,7 +2919,7 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
 // below them get other calling conventions in the whole program.
 static __forceinline int ScoreBreakersLeft(int slot)
 {
-    return CrashBreakerVehiclesRemaining(slot, &g_breakerState);
+    return CrashBreakerVehiclesRemaining(slot, &g_crashScore);
 }
 static __forceinline void ScoreRetire(CRacer *racer, int how)
 {
@@ -3548,7 +3549,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *p, CRaceResult *record)
 // ---- The data of the takedown award (CAwardTracker::Credit 0x1994D0, combo.cpp) ----
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
 #include "traffic/trafficcar.h"         // g_trafficDrivers 0x625FB0
-#include "world/trafficnet.h"           // g_trafficSystem
+#include "world/trafficsystem.h"        // g_trafficSystem
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown

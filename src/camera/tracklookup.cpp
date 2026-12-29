@@ -14,7 +14,7 @@
 extern const signed char g_signatureTracks[20] = {         // 0x0039E960 track of each, as g_headlineTracks; no reader found
     4, 4, 2, 2, 0, 0, 12, 12, 14, 14, 16, 16, 18, 18, 28, 28, 30, 30, 32, 32,
 };
-extern const int g_signatureTextIds[20] = {               // 0x0039E978 text id of its name, "GONE FISHIN'" .. (hud/letterbox.cpp, moviescreen.cpp)
+extern const int g_signatureTextIds[20] = {               // 0x0039E978 text id of its name, "GONE FISHIN'" .. (hud/letterbox.cpp, mainmenuupdate.cpp)
     1687, 1689, 1691, 1693, 1695, 1697, 1699, 1701, 1703, 1705, 1707, 1709, 1711, 1713, 1715, 1717, 1719, 1721, 1723, 1725,
 };
 extern const int g_signatureHelpTextIds[20] = {               // 0x0039E9C8 what to do for it: "TAKEDOWN OVER CLIFF BY .."

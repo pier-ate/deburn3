@@ -1,7 +1,7 @@
 // p245: stand-ins for the callees of CB3Game::Init (0x15A60) and the globals it touches.
 #include "game/b3game.h"
-#include "game/statustable.h"
-#include "gamemodes/memorytable.h"
+#include "game/memorymanager.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -12,7 +12,7 @@
 #include "render/graphicsmgr.h"
 #include "app/appstate.h"
 #include "app/racetask.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/screenmgr.h"
 #include "frontend/loadscreen.h"
 #include "game/eventrequest.h"
@@ -44,7 +44,7 @@ extern SProfileRecord *g_profile;
 extern CValueDB *g_valueDB;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_is60Hz, g_frameStep, g_frameCountNext
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_initEscape[] = { g_threads, g_cpuMonitors, &g_frameInterval, &g_499E48, &g_profileResets, g_profileStorage, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_valueDB, &g_profile };
+void *volatile g_initEscape[] = { g_threads, g_cpuMonitors, &g_frameInterval, &g_499E48, &g_profileResets, g_profileStorage, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_frontEndShared, &g_saveJob, &g_valueDB, &g_profile };
 
 // 0x13B20: block=EAX (real body).
 void ResetCpuMonitors(int *p)
@@ -128,7 +128,7 @@ void CNetSession::Construct() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 2; }
 void CB3World::Construct() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
 
 // 0x63050: this=ESI.
-void CFeFade::Init() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }
+void CFrontEndShared::Init() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }
 
 // 0x1C6660: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom (esc293): the
 // pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.

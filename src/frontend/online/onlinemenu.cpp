@@ -27,7 +27,7 @@
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants261(float r) { return r * krPopupWidth; }
 #include "frontend/online/onlinescreens.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/unicode.h"
 
 // Sets the list's cursor and number of rows. Must take ints.
@@ -90,7 +90,7 @@ bool CB3OnlineMenuPage::Activate()
 // Per-frame update: waits until the old game is left (the menu's input is read meanwhile); the menu; the sign-out question.
 void CB3OnlineMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -117,14 +117,14 @@ void CB3OnlineMenuPage::Update()
     }
 
     if (g_game.input.MenuAccept(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
     } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         m_state = STATE_ASK_LEAVE;
         FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_SIGN_OUT], ANSWER_NO, false);
         return;
     } else if (g_game.input.MenuPressedY(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
     } else {
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
@@ -134,9 +134,9 @@ void CB3OnlineMenuPage::Update()
             m_list.Next();
         return;
     }
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
@@ -150,7 +150,7 @@ bool CB3OnlineMenuPage::PollLeavePrompt()
         g_netSession.Release();
         g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
-        OnlineScreenBack(CFeFade::RESULT_BACK);
+        OnlineScreenBack(CFrontEndShared::RESULT_BACK);
     } else if (result == ANSWER_NO) {
         g_widgetMgr.m_messageBox.DoRelease();
         m_state = STATE_MENU;

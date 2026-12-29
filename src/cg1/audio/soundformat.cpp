@@ -38,7 +38,7 @@ const float krSideLevel = 0.125f;
 inline float UnplacedConstants587(float r) { return r * krHalfPower + r * krSilence + r * krSideLevel; }
 
 // FUNCTION: 0x001ce000
-int CSoundFormatHolder::FormatTime()
+int CSoundFormatHolder::NumSamples()
 {
     CSoundFormat f = m_src->m_format;
     return (int)((float)f.m_size * (8.0f / f.m_bits));

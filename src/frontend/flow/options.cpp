@@ -34,27 +34,27 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             if (m_fromPause)
                 g_menuFlow.SetState(kMenuStatePause, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
-        case CFeFade::RESULT_RESUME:
+        case CFrontEndShared::RESULT_RESUME:
             g_menuFlow.SetState(kMenuStateGame, 0);
             if (g_game.pausedBy >= 0)
                 g_game.resumeRequest = g_game.pausedBy;
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (m_fromPause)
                 g_menuFlow.SetState(kMenuStatePause, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             // fall through
-        case CFeFade::RESULT_OPTIONS_UNDONE:
+        case CFrontEndShared::RESULT_OPTIONS_UNDONE:
             g_options = *(SGameOptions *)m_oldOptions;
             // fall through
-        case CFeFade::RESULT_OPTIONS_CHANGED:
+        case CFrontEndShared::RESULT_OPTIONS_CHANGED:
             if (m_fromPause)
                 ((CGameOptions *)&g_options)->ApplySound();
             else
@@ -67,7 +67,7 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         bool fromPause = (b == (int)&g_menuFlow.m_pause);
         m_fromPause = fromPause;
         if (fromPause)
-            g_feFade.m_inGameMenu = true;
+            g_frontEndShared.m_inGameMenu = true;
         *(SGameOptions *)m_oldOptions = g_options;
         switch (c) {
         case SCREEN_CONTROLLERS:

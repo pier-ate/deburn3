@@ -4,7 +4,7 @@
 // Harness driver for src/frontend/widgets/onscreenkeyboard.cpp.
 #include "frontend/onscreenkeyboard.h"
 #define FE_W3B_SET
-#define FE_R2D6_REAL                    // esc691: CFeTexDict::Free from the real batch2d.cpp (onscreenkeyboard.r2d6.cpp)
+#define FE_R2D6_REAL                    // esc691: CFeSpritePool::Free from the real batch2d.cpp (onscreenkeyboard.r2d6.cpp)
 #include "frontend/widgets/widget_standins.h"
 #include "cg1/unicode.h"
 #include "common/align.h"
@@ -26,12 +26,12 @@ void *volatile g_escapeTextBank[] = { &g_textBank };
 // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8) is decompiled in src (match_m11);
 // its colours (globals of other TUs).
 CVec4 g_feKeyHighlight;                 // 0x407930
-void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feFade.m_selected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
+void *volatile g_escapeCF0D0[] = { &g_frontEndShared, &g_frontEndShared.m_selected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
 
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
@@ -75,7 +75,7 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 #include "frontend/fedraw.h"
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_feSink[27] = a + b; }
-void *volatile g_escapeMore[] = { &g_feFade.m_screen, &g_feFade.m_phase, &g_widgetMgrStorage, &g_screenMgrStorage };
+void *volatile g_escapeMore[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_phase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
@@ -183,8 +183,8 @@ static __declspec(noinline) void ProviderCDDD0(int v)
 }
 int g_language;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeCD7F0[] = { &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeCD7F0[] = { &g_frontEndShared.m_strings.m_next };
 // w40b: the game takes the address of the two texture dictionary pointers (the icon cells' Find calls load them after the stores)
 void *volatile g_escapeTex5A8[] = { &g_feTextures, &g_hudTextures };
 static __declspec(noinline) void ProviderCD7F0()

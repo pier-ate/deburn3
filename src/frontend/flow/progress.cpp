@@ -40,10 +40,10 @@ void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_0:
             g_menuFlow.SetState(kMenuStateMyBurnoutStats, 0);
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

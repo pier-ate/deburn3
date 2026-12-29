@@ -39,7 +39,7 @@ extern const int g_trackTextIds[36] = {                 // 0x0039ED70
 extern const int g_trackNameIds[NUM_TRACKS] = {         // 0x0039EE00 text ids, GetTrackNameId
 #include "tracknameids.inc"
 };
-extern const unsigned char g_trackVariantLanes[NUM_TRACKS][3] = {       // 0x0039EE90 no lanes: the three loads its trailers carry (world/trafficmodels.cpp)
+extern const unsigned char g_trackTrailerLoads[NUM_TRACKS][3] = {       // 0x0039EE90 no lanes: the three loads its trailers carry (world/trafficsystem.cpp)
     { 0, 2, 6 }, { 0, 2, 6 }, { 0, 1, 6 }, { 0, 1, 6 }, { 2, 3, 7 }, { 2, 3, 7 }, { 0, 1, 6 }, { 0, 1, 6 }, { 0, 1, 6 },
     { 0, 1, 6 }, { 0, 1, 6 }, { 0, 1, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 0, 4, 6 }, { 0, 4, 6 }, { 1, 2, 4 }, { 1, 2, 4 },
     { 3, 5, 7 }, { 3, 5, 7 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 }, { 1, 4, 6 },
@@ -48,7 +48,7 @@ extern const unsigned char g_trackVariantLanes[NUM_TRACKS][3] = {       // 0x003
 extern const CTrackInfo g_trackInfo[NUM_TRACKS] = {     // 0x0039EF00 the start flag and up to four takedown icons on the map, GetTrackInfo
 #include "trackinfo.inc"
 };
-extern const float g_trackValues[NUM_TRACKS] = {        // 0x0039F4A0 the direction of the start flag on the map, degrees, GetTrackValue
+extern const float g_startFlagAngle[NUM_TRACKS] = {        // 0x0039F4A0 the direction of the start flag on the map, degrees, GetTrackValue
     0.0f, 0.0f, 75.0f, 75.0f, 65.0f, 65.0f, 15.0f, 15.0f, -20.0f, 85.0f, 15.0f, -15.0f, 10.0f, 10.0f, -30.0f, -30.0f,
     45.0f, 45.0f, 0.0f, 105.0f, -15.0f, 15.0f, 80.0f, 80.0f, 45.0f, 45.0f, -45.0f, -60.0f, -60.0f, -60.0f, 80.0f, 80.0f,
     -50.0f, 35.0f, -55.0f, 45.0f,
@@ -87,7 +87,7 @@ float GetTrackValue(CgsID id)
 {
     float value;
     float *result = &value;
-    *result = g_trackValues[FindTrackIndex(id)];
+    *result = g_startFlagAngle[FindTrackIndex(id)];
     return value;
 }
 

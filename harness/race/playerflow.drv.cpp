@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
 #include "race/playerflow.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "common/pin.h"
 #include "common/conv.h"
@@ -30,7 +30,7 @@ void *volatile harness_escape_tick[] = { &g_lastStepFrames, &g_cameraPausedByKey
 char *g_cameraBufferBytes;                     // 0x0047A134
 
 // PrepareCameraBuffer 0x167220: globals and callees owned by other TUs.
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "camera/cameratuning.h"
 struct CRaceCamData;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
@@ -101,15 +101,15 @@ void CB3BehaviourEffect::Start(int mode, int a)
     *((int *)this + 1) = a;
     g_fp();
 }
-// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp), this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 // 0x160B90 (p=EAX, caller-pop; large).
 void InitCamTuning(char *p) { *(int *)p = 0; *(int *)(p + 4) = 0; g_fp(); }

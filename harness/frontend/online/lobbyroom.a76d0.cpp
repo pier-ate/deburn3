@@ -10,7 +10,7 @@
 static void (*volatile g_l76Clob)();
 static volatile int g_l76Sink[16];
 static const void *volatile g_l76Esc;
-void *volatile g_l76Escape[] = { &g_feFade.m_selected };
+void *volatile g_l76Escape[] = { &g_frontEndShared.m_selected };
 extern "C" {
 int  LobbyListUpdate(void *list) { g_l76Esc = list; g_l76Clob(); return g_l76Sink[0]; }
 int  LobbyListCount(void *list) { g_l76Esc = list; g_l76Clob(); return g_l76Sink[1]; }

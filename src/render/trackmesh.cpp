@@ -215,9 +215,9 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case TRACKMATERIAL_ADDITIVE:
-        RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
-        RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
+    case TRACKMATERIAL_LINES:
+        RwXbSetVertexShader(g_graphicsManager.m_trackLineVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackLinePS);
         RwXbSetRenderStateOOL(D3DRS_EDGEANTIALIAS, TRUE);
         RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
         RwXbSetRenderStateOOL(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
@@ -342,8 +342,8 @@ void SetMirroredSkyPassStates()
     SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);
     SConst4 shaderConstant = blurConstants;
     D3DDevice_SetVertexShaderConstant1(100, &shaderConstant);
-    RwXbSetVertexShader(g_graphicsManager.m_blurVS);
-    RwXbSetPixelShader(g_graphicsManager.m_blurPS);
+    RwXbSetVertexShader(g_graphicsManager.m_mirroredSkyVS);
+    RwXbSetPixelShader(g_graphicsManager.m_mirroredSkyPS);
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
     RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
@@ -420,9 +420,9 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
     type = typeRecord;
     RwXbSetRenderState(D3DRS_COLORWRITEENABLE, COLORWRITE_RGB);
     switch (*typeRecord) {
-    case TRACKMATERIAL_ADDITIVE:
-        RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
-        RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
+    case TRACKMATERIAL_LINES:
+        RwXbSetVertexShader(g_graphicsManager.m_trackLineVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackLinePS);
         RwXbSetRenderStateOOL(D3DRS_EDGEANTIALIAS, TRUE);
         RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
         g_2dBoundTexture = NULL;

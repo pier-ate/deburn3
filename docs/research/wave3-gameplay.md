@@ -21,7 +21,7 @@ session was interrupted once by an API limit. TUs listed as "not started" were n
 | `race/introcamerastate` | 3/4 | `C_vt_003A9C3C::OnMessage` 0x168A40, `C_vt_003A9C3C::Begin` 0x168B80, `C_vt_003A9044::OnMessage` 0x168CF0 match. `C_vt_003AA0DC::OnMessage` 0x168BF0: the same one register as 0x168D60 |
 | `ai/aibehaviourstart` | 0/1 | Unchanged (4 lines). `g_aiEventId` turned out to be a `CRandom`; renamed `g_aiRandom` |
 | `gamemodes/saveflow` | 6/6 | The save-flow owner `C_vt_003AAE00::Init` 0x22660 and the five `g_saveFlow` states 0x226D0, 0x22790, 0x229E0, 0x22B30, 0x22D30 |
-| `gamemodes/gamemode` | 6/6 attempted | `C_vt_003AAE28::Init` 0x22EF0, and status-table slots 1, 2, 3, 4, 6 (0x237D0, 0x23800, 0x23870, 0x239E0, 0x23B00). Not started: slot 0 0x22F60 (0x870 bytes of XPhysicalAlloc/record set-up). Skipped: slot 5 0x23AB0 (its signature conflicts with game/statustable.h, merge item 5) |
+| `gamemodes/gamemode` | 6/6 attempted | `C_vt_003AAE28::Init` 0x22EF0, and status-table slots 1, 2, 3, 4, 6 (0x237D0, 0x23800, 0x23870, 0x239E0, 0x23B00). Not started: slot 0 0x22F60 (0x870 bytes of XPhysicalAlloc/record set-up). Skipped: slot 5 0x23AB0 (its signature conflicts with game/memorymanager.h, merge item 5) |
 | `gamemodes/gamemodes_003` | – | not started (0x23CF0, 0x23DE0) |
 | `physics/vehicledamage` | 1/1 attempted | `CarOwnerId` 0x127080. Not started: 0x1270D0, 0x127180 (debris spawning) |
 | `physics/partdebugdraw` | – | not started |
@@ -130,13 +130,13 @@ is a header-inline copy (see the split corrections).
 0x001A9170,CB3TrafficVehicle::DoTrafficBehaviour,func,"this=eax ret 8",guess,src/traffic/traffic_005.cpp,
 0x001A9360,CB3TrafficVehicle::ApplyNiceSameWayBehaviour,func,"this=ecx ret 0xC",guess,src/traffic/traffic_005.cpp,
 0x001A9600,CB3TrafficVehicle::ApplyNiceOncomingBehaviour,func,"this=esi dist=xmm0 ret 8",guess,src/traffic/traffic_005.cpp,
-0x0019FFA0,CTrafficRoute::GetFrame,func,"this=ecx ret 8",likely,world/trafficmodels,
-0x001A06F0,CTrafficRoute::Unlink,func,"this=stack ret 4",likely,world/trafficmodels,
-0x001A0600,CTrafficRoute::Clear,func,"this=eax",likely,world/trafficmodels,
-0x001A03F0,CTrafficRoute::Place,func,"this=esi mode=eax ret 0xC",likely,world/trafficmodels,
-0x001A09F0,CTrafficRoute::Attach,func,"this=ebx ret 0xC",likely,world/trafficmodels,
-0x001A3970,CTrafficNet::ReleaseCar,func,"this=esi car=eax ret 4",likely,world/trafficmodels,
-0x001A3A80,CTrafficNet::FreeRoute,func,"this=ecx route=eax",likely,world/trafficmodels,
+0x0019FFA0,CTrafficRoute::GetFrame,func,"this=ecx ret 8",likely,world/trafficsystem,
+0x001A06F0,CTrafficRoute::Unlink,func,"this=stack ret 4",likely,world/trafficsystem,
+0x001A0600,CTrafficRoute::Clear,func,"this=eax",likely,world/trafficsystem,
+0x001A03F0,CTrafficRoute::Place,func,"this=esi mode=eax ret 0xC",likely,world/trafficsystem,
+0x001A09F0,CTrafficRoute::Attach,func,"this=ebx ret 0xC",likely,world/trafficsystem,
+0x001A3970,CTrafficNet::ReleaseCar,func,"this=esi car=eax ret 4",likely,world/trafficsystem,
+0x001A3A80,CTrafficNet::FreeRoute,func,"this=ecx route=eax",likely,world/trafficsystem,
 0x006137E0,g_trafficNet,data,,likely,,"+4 = g_roadNodes"
 0x00642C10,g_trafficFrames,data,,likely,,"0x50-byte frames per traffic car"
 0x00647C34,g_trafficRacerDist,data,,likely,,"float[racer][254]"
@@ -155,7 +155,7 @@ is a header-inline copy (see the split corrections).
   0x22660. It probably ends the save-flow TU (C_vt_003AADEC 0x22520 + gamemodes/saveflow); the
   status table (vtable 0x3AAE48) would start at 0x22F60.
 - **traffic/trafficvehicle/004/005 are one class's methods** (`CB3TrafficVehicle`, the traffic vehicle) and call
-  `world/trafficmodels.cpp` (tu 513) for the lane records.
+  `world/trafficsystem.cpp` (tu 513) for the lane records.
 - **race/introcamerastate / C_vt_003A964C** are per-player flow states (race/playerflow.h owners), not AI driving
   code. The same holds for wave 2's C_vt_003A9D4C.
 
@@ -179,10 +179,10 @@ is a header-inline copy (see the split corrections).
 3. `include/cg1/statemachine.h`: `Notify`, `Update` and probably `SetState` are inline in the game
    (rule 7). gamemodes/saveflow has local copies (`NotifyMenuFlowInline`, `UpdateSaveScreens`,
    SetState written out).
-4. `include/game/locks.h`:
+4. `include/game/memoryblock.h`:
    - make `CLock::TryAcquire` inline (C_vt_003AAE48 has `TryAcquireInline`);
    - the `NotifyMenuFlow` comment is backwards: a is on the stack and b in EDX.
-5. `include/game/statustable.h`: slot 5 is `int V05(int type, int index)` (0x23AB0, ret 8). Slot 0
+5. `include/game/memorymanager.h`: slot 5 is `int V05(int type, int index)` (0x23AB0, ret 8). Slot 0
    is the set-up at 0x22F60 and slot 1 frees the buffers.
 6. `include/core/maths.h`: add `ClampF(x, lo, hi)` (one asm block: `maxss` then `minss`, used by
    0x168D60; local copy in replaycamerastate.cpp). MinF's copy is 0x23BB0.
@@ -205,7 +205,7 @@ is a header-inline copy (see the split corrections).
 10. `g_aiEventId` → `g_aiRandom` (`CRandom`) is done in `ai/aituning.h`. No other users.
 11. gamemodes_002 declares `extern CStateMachine g_frontEndFlow` for 0x567170, which is
     `frontend/menuflow.h`'s `g_menuFlow`. gamemodes/saveflow now uses `g_menuFlow`, `g_saveFlowMaster`
-    and `NotifyMenuFlow`, the names game/locks.cpp already had.
+    and `NotifyMenuFlow`, the names game/memorymanager.cpp already had.
 
 ## Friction
 

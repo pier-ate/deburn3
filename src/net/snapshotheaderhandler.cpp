@@ -19,7 +19,7 @@
 #include "core/inobject.h"
 #include <string.h>
 #include <math.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
@@ -39,12 +39,12 @@
 #include "cg1/netclock.h"
 #include "cg1/peerjoin.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/crashdirector.h"
 #include "hud/racestate.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
 #include "score/scoreprogress.h"
 #include "world/entitymgr.h"

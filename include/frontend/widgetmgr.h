@@ -288,7 +288,7 @@ public:
         STYLE_PATTERN       = 4,        // the tiled picture and the fine pattern alone
         STYLE_STILL_PICTURE = 5,
         STYLE_NOTHING       = 7,
-        STYLE_LOADING       = 8,        // as STYLE_PATTERN while the game loads (g_feFade.m_loading), else nothing
+        STYLE_LOADING       = 8,        // as STYLE_PATTERN while the game loads (g_frontEndShared.m_loading), else nothing
         STYLE_DARK_MIDDLE   = 9,        // the bars and a dark middle, full while the game loads
         STYLE_FADING_MOVIE  = 10,       // the open movie, which darkens at m_fadeTime
         STYLE_BARS          = 11        // the bars only; the car is drawn between them

@@ -52,7 +52,7 @@ struct CFeTextWindow
 static CFeTextWindow s_window;
 
 struct CFont;
-struct CFeFade;
+struct CFrontEndShared;
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -109,7 +109,7 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
     CONV_STACK(mode);
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CGt2dFrame *clip = FeAddChildInline(root);
     m_clip = (CFeSpriteDef *)clip;
     FeResetRect(m_clip);
@@ -121,7 +121,7 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
         CVec2 sz(size->x - s_border.x, size->y - (s_border.y + 2.0f));
         m_clip->size = sz;
     }
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_clip;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_clip;
     s_window.scale = 1.0f;
     s_window.height = krTextSize;
     {
@@ -131,11 +131,11 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
     s_window.font = g_graphicsManager.m_fontSmall;
     s_window.firstLine = 0;
     s_window.numLines = (short)(int)(size->y / krWindowRowTotalHeight + 2.0f);
-    m_text = g_feFade.m_texDict.Alloc((int)root, m_layer + 1);
+    m_text = g_frontEndShared.m_spritePool.Alloc((int)root, m_layer + 1);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
-    m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_feFade, text, &s_window, mode, 0);
-    m_frame = (CFeSpriteDef *)g_feFade.m_texDict.Alloc((int)root, m_layer);
+    m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_frontEndShared, text, &s_window, mode, 0);
+    m_frame = (CFeSpriteDef *)g_frontEndShared.m_spritePool.Alloc((int)root, m_layer);
     CVec2 zero(0.0f, 0.0f);
     ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, FEPANEL_BOX, 0);
     m_cursor = 0;
@@ -149,11 +149,11 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
 void CB3PageTextComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_text);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_text);
     if (m_cursor)
-        g_feFade.m_texDict.Free(m_layer + 1, m_cursor);
-    g_feFade.m_texDict.Free(m_layer, m_frame);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_cursor);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_frame);
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = 0;
     m_text = 0;
     m_cursor = 0;
     m_frame = 0;
@@ -226,9 +226,9 @@ bool CB3PageTextComponent::ScrollUp()
 // Puts the bar on the current line; makes it first if there is none.
 void CB3PageTextComponent::PlaceCursor()
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_cursor)
-        m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_cursor = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
     CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // must not be krWindowRowTotalHeight: the game reads the number 27 at 0x3897A8 (0xD0667)
     CVec2 pivot(0.0f, 0.0f);

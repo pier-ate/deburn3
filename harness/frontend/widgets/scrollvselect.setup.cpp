@@ -8,13 +8,13 @@
 extern const float krMenuLeftBarMidY; extern const float krLeftRowX; extern const float krVSelectScrollArrowOffset; extern const float krLeftMenuArrowPositionX; float g_fe_571890;
 CFeUVRect g_iconRects[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): krMenuLeftBarMidY, krVSelectScrollArrowOffset, krLeftRowX, g_fe_571890, krLeftMenuArrowPositionX
-void *volatile g_setupEsc[] = { &g_feFade.m_texDict.m_rootNode };
+void *volatile g_setupEsc[] = { &g_frontEndShared.m_spritePool.m_rootNode };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_fe_571890 = (float)(int)spr; }
 // 0x1C1A60 Draw2DImage: only its address is taken (esc449: Setup's inlined SetImage copy stores it).
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fe_571890 = (float)(int)ctx; }
 #include "frontend/widgets/fe_setimage.h"
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

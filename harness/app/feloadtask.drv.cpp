@@ -17,7 +17,7 @@
 #include "game/eventrequest.h"
 #include "frontend/loadscreen.h"
 #include "frontend/menuflow.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -27,10 +27,10 @@ extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3World g_world;                 // 0x0060EA00
-void *volatile harness_escape[] = { &g_feFade.m_screen, &g_world, &g_screenMgrStorage, &g_frontEnd };
+void *volatile harness_escape[] = { &g_frontEndShared.m_screen, &g_world, &g_screenMgrStorage, &g_frontEnd };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
 void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)

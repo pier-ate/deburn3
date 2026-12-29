@@ -3,8 +3,8 @@
 #include "core/vec4.h"
 #include "xtl.h"
 
-// 0x13C10, the out-of-line CVec4::Length (corona.cpp defines it under B3_MVP only; camera blendcamera.cpp and
-// corona.cpp call it).
+// 0x13C10, the out-of-line CVec4::Length (effectsmanager.cpp defines it under B3_MVP only; camera blendcamera.cpp and
+// effectsmanager.cpp call it).
 float Vec4LengthPlain(const CVec4 &v)
 {
     return v.Length();

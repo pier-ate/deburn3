@@ -31,7 +31,7 @@ SPEC (one per source file; # starts a comment line):
   c60 move kRockIdE kRockIdA  (q13x) existing definitions of const tables, with the comment lines in front of them, move to c60's place in the block
   c57 move kKinds=g_kinds < src/core/gamedata.cpp   (q13x) copies a table from another file, const under the new name, with the old (non-const) name as a linker alias;
                                   take the old definition out with tools/dropdef.py
-  before c57 #include "physics/corona.h"   (q13x) a line in front of c57 (a type it needs, where the constants stand between two headers')
+  before c57 #include "fx/effectsmanager.h"   (q13x) a line in front of c57 (a type it needs, where the constants stand between two headers')
   reads                           (q10x) a file without scalar constants of its own (only `row N`): also keep the optional header constants its row lists
   after <text>                    the block goes behind the last line that starts with this text (default: behind the first group of includes)
   late 30 <text>                  the constants from c30 on go in front of the first line that starts with this text (behind the functions

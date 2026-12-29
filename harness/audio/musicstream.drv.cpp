@@ -3,7 +3,7 @@
 #include "common/pin.h"
 #include "audio/musicstream.h"
 #include "core/rdataconst.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A7950 = 20.0f;
 extern const float g_k3A2928 = 100.0f;
 

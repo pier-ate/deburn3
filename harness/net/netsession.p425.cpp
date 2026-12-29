@@ -1,7 +1,7 @@
 // Stand-ins for the callees of 0xFC3D0, 0xFCB30, 0xFCB90, 0xFCD60, 0xFD490 and 0xFD6B0 (p425_net).
 #include <string.h>
 #include "core/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/netclock.h"
 #include "net/recentplayers.h"
 #include "cg1/netpeers.h"

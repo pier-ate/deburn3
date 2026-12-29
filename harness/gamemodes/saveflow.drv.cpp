@@ -3,7 +3,7 @@
 #include "common/conv.h"
 #include "gamemodes/savestate.h"
 #include "game/savegame.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "frontend/menuflow.h"
 
 // The real state-machine base (0x1B4170-0x1B42E0): Init is called out of line, Notify inlined.

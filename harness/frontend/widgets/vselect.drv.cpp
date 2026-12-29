@@ -18,8 +18,8 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
-void *volatile harness_escape_feHeapLayers = &g_feFade.m_texDict.m_layers;
-void CFeTexDict::Free(int layer, void *mem)
+void *volatile harness_escape_feHeapLayers = &g_frontEndShared.m_spritePool.m_layers;
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);
@@ -30,7 +30,7 @@ void CFeTexDict::Free(int layer, void *mem)
 // h14w: storage of their own: undefined, these all shared one address and VC merged their loads (0xF1410 44 -> 30, as
 // in the link). Not escaped: escaping them gives 285.
 
-void *volatile g_esc558[] = { &g_feFade.m_white };
+void *volatile g_esc558[] = { &g_frontEndShared.m_white };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/vselect.cpp, p552).
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX.
@@ -41,8 +41,8 @@ CGt2dFrame *CGt2dFrame::AddChild()
     g_clob();
     return (CGt2dFrame *)g_sink[14];
 }
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_sink[15] = layer;
@@ -66,7 +66,7 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (i
 // w48k: 0x141400 CSfxPlayer::PlayVertical (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"
 void CSfxPlayer::PlayVertical() { g_sink[10] = (int)this; g_clob(); }
-void *volatile g_esc558b[] = { &g_graphicsManager.m_font, &g_feFade, &g_textBank };
+void *volatile g_esc558b[] = { &g_graphicsManager.m_font, &g_frontEndShared, &g_textBank };
 // 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
@@ -141,15 +141,15 @@ extern const float g_k398B94;
 #define FE_FEFREE
 #define FE_ALLOC
 
-void *volatile g_esc4C8[] = { &g_feFade.m_white, &g_feFade,
-                              &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall };
+void *volatile g_esc4C8[] = { &g_frontEndShared.m_white, &g_frontEndShared,
+                              &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets, &g_graphicsManager.m_font, &g_graphicsManager.m_fontSmall };
 
 // 0x1C1740 CGt2dFrame::FreeChildren: this=ECX, calls out.
 void CGt2dFrame::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
 typedef void (CGt2dFrame::*PFN_FreeKids4C8)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids4C8);
 // esc409: address-taken in the game (LTCG keeps 0xF0910's load after the m_active store), as in eventsummary.drv.cpp.
-void *volatile g_escape4C8[] = { &g_feFade.m_phase };
+void *volatile g_escape4C8[] = { &g_frontEndShared.m_phase };
 
 CB3VOptionsSelectComponent g_w4C8;
 struct CMgrStub { char m_pad[0xB9C]; CB3VOptionsSelectComponent m_w4C8; } g_mgr4C8;
@@ -166,12 +166,12 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     g_sink[11] = a + b + (int)this;
     return true;
 }
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_esc4C8c[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_esc4C8c[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_strings.m_next };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #define FE_SETIMAGE_UV0_FREE            // i7t: SetItem 0xEF600 14 -> 11 (the pin made its uv local escape)
 CFeUVRect g_iconRects[24];
-void *volatile g_esc4C8b[] = { g_feSharedIconTextures, &g_feFade.m_selected, &g_feFade.m_dimmed, g_iconRects };
+void *volatile g_esc4C8b[] = { g_feSharedIconTextures, &g_frontEndShared.m_selected, &g_frontEndShared.m_dimmed, g_iconRects };
 
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {

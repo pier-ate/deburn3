@@ -31,7 +31,7 @@ inline float UnplacedConstants239(float r) { return r * krPopupWidth; }
 #include <stdlib.h>
 #include "core/conv.h"
 #include "frontend/fescreen.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "audio/soundmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/afterrace.h"
@@ -52,8 +52,8 @@ bool CB3OnlineCrashResultsPage::Open(unsigned flags)
 {
     m_shownTime = 0.0f;
     m_state = STATE_BOARD;
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 128;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 128;
     m_countdownText = text;
     m_buttons = 0xFFFFFFFFui64;
     SetMask(flags);
@@ -108,7 +108,7 @@ void InitBoardLayout()
         g_feBoardTracks[i].gap = 0.0f;
     }
 
-    g_feBoardStyleTemplate.colour = g_feFade.m_white;
+    g_feBoardStyleTemplate.colour = g_frontEndShared.m_white;
     g_feBoardStyleTemplate.pivot = CVec2(0.0f, 0.0f);
     g_feBoardStyleTemplate.scale = CVec2(krBoardTextScale, krBoardTextScale);
     g_feBoardStyleTemplate.height = kTwentyFive;
@@ -117,7 +117,7 @@ void InitBoardLayout()
     g_feBoardStyleTemplate.style = 1;
     g_feBoardStyleTemplate.colourStyle = 1;
 
-    g_boardTemplateStyle.colour = g_feFade.m_selected;
+    g_boardTemplateStyle.colour = g_frontEndShared.m_selected;
     g_boardTemplateStyle.pivot = CVec2(0.5f, 0.5f);
     g_boardTemplateStyle.scale = CVec2(krBoardTextScale, krBoardTextScale);
     g_boardTemplateStyle.height = kTwentyFive;

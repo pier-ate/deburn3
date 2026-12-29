@@ -48,14 +48,14 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     SetCollection(mode);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CANCEL | HINT_CHANGE, PADARROW_UP_DOWN);
@@ -70,13 +70,13 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 // Per-frame update: back leaves, up/down step the row by one entry.
 void CB3MyBurnoutRewardsHeadlinesPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)

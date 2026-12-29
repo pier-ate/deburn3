@@ -79,7 +79,7 @@ void CEntityTable::ResetRacerSlot(int index)
 }
 
 // FUNCTION: 0x00116080
-// Turns the debug display off and sets its defaults, once at boot. The two flags set to true (b12, b13) are no display: they
+// Turns the debug display off and sets its defaults, once at boot. The two flags set to true (looseHitWorldAsBoxes, looseHitEachOtherAsBoxes) are no display: they
 // choose how loose parts and props collide (debugdisplay.h).
 void ResetDebugDisplay(CDebugDisplay *d)
 {
@@ -98,8 +98,8 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->b0F = false;
     d->showHulls = false;
     d->b11 = false;
-    d->b12 = true;
-    d->b13 = true;
+    d->looseHitWorldAsBoxes = true;
+    d->looseHitEachOtherAsBoxes = true;
     d->trackColourMode = 0;
     d->numTriCars = 0;
     d->numHulls = 0;
@@ -376,7 +376,7 @@ queue:
         }
         g_debugVertCount += 3;
         if (g_debugVertCount > 0x3D) {
-            BeginDebugDraw();
+            BeginSimpleDraw();
             BindDrawTexture(0);
             D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
             RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
@@ -468,7 +468,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     n += 3;
     g_debugVertCount = n;
     if (n > 0x3D) {
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
@@ -481,7 +481,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
 static __forceinline void DrawQueuedDebugVerts()
 {
     if (g_debugVertCount > 0) {
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);

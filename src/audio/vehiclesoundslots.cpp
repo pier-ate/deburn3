@@ -23,18 +23,18 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 // enginesoundcfg.h's curve record shares its name with trafficaudio.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
 #undef CSoundCurve
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
@@ -122,8 +122,8 @@ void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float turb
     CEngineAudioParams params;
     GetEngineParamsOf(&params, *src, turboLevel);
     LimitParamChange((CEngineAudioParams *)m_prevParams, &params, m_cfg->limits);
-    AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
-    VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
+    ShakeEngineAfterShift((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
+    ShakeEngineOffRoad(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(m_cfg, &params.rpm, out);
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {

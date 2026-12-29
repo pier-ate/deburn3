@@ -104,7 +104,7 @@ void DampPitch(CCarView *trailer, CCarView *truck)
 }
 
 // Copies the definition of a traffic car (which model, colour, lights and where it is) to the record of its wreck, when it
-// crashes (InitCrashRecord 0x120BA0, vehicle/entitytable.cpp). The tilt of the body is copied too, but the caller then sets it to none.
+// crashes (InitTrafficWreck 0x120BA0, vehicle/entitytable.cpp). The tilt of the body is copied too, but the caller then sets it to none.
 // FUNCTION: 0x00120ec0
 void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst)
 {
@@ -124,7 +124,7 @@ void CopyCarDefinition(const SCarDefinition *src, SCarDefinition *dst)
 }
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@
-// The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0), slot 0 of
+// The per-frame update of a crashed traffic car (a pool car set up by InitTrafficWreck 0x120BA0), slot 0 of
 // CB3TrafficPhysics: keeps m_sectionLoaded in step with the section of the track it is in, and does nothing more while that one is
 // not loaded. Otherwise it is kept awake, but rests (m_atRest) with its tow partner while that one's section is not loaded;
 // pulls a trailer and its truck together by their hitch points or lets them go (ReleaseTowed 0x121400), then runs the wreck

@@ -7,4 +7,4 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 `__forceinline bool OnlineIsController()`
 esc679: no out-of-line copy in the game
 
-0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h; esc132).
+0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/onlinemodeglobals.h; esc132).

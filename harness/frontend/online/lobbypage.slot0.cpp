@@ -2,7 +2,7 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
 #include "audio/sfxplayer.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -43,7 +43,7 @@ void CSfxPlayer::PlayGameStart() { g_s0Sink[2] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayGameShut() { g_s0Sink[3] = (int)this + 1; g_s0Clob(); }
 
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out (as saveprofile.kb.cpp).
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_s0Sink[0] = (int)fade;
     g_s0Sink[1] = result;

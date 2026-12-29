@@ -25,7 +25,7 @@ struct CLaneLimits
 enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };    // CARFLAG_USED: set while the record is out of the pool
 
 // A traffic car as a place on a lane: which path, how far along it, how fast, and its neighbours on the lane. 0x50 bytes each at
-// 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose CTrafficRoute is this same record.
+// 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose m_route it is.
 struct CTrafficCar
 {
     float         laneSpeed;                 // +0x00 mph, the speed of its lane
@@ -40,7 +40,8 @@ struct CTrafficCar
     float         flow;                 // +0x24 vehicles of its type per minute on its way (from CRoadNode::m_flows, split at each exit)
     float         m_lateral;            // +0x28 how far it has moved over from its place on the lane (dodging), positive: to the right
     float         speedMps;                 // +0x2C
-    float         pathParam;            // +0x30
+    float         pathParam;            // +0x30 the number of the path's point it has passed, plus the share of the way to the next one. It
+                                        //       counts points, not metres
     float         laneOffset;                 // +0x34 its place across the lane, 0 (left edge) to 1; Place keeps it within 0.2 to 0.8
     CLaneLimits  *gapTable;                 // +0x38 the gaps to other cars that it keeps, or 0
     unsigned short sidePointA;                // +0x3C the point beside it on the lane to its left (0xFFFF = none)
@@ -58,17 +59,24 @@ struct CTrafficCar
     unsigned char index;                 // +0x49 index of this car (g_trafficFrames)
     unsigned char driverIndex;                 // +0x4A
     unsigned char m_flags;              // +0x4B (CARFLAG_*)
-    unsigned char exitSide;                 // +0x4C where it turns: 1 = to the left, 0 = to the right (CTrafficRoute::FindLink; seen in the tracks' data)
+    unsigned char exitSide;                 // +0x4C where it turns: 1 = to the left, 0 = to the right (FindLink; seen in the tracks' data)
     unsigned char type;                 // +0x4D
     char          m_pad4E[2];
 
     void Reset();                       // 0x001A0940 (this=EAX)
     bool SettleOnLane();                // 0x0019F3B0 (this=ECX, recursive): claims this car's g_laneCars slots, evicting or yielding to the car already there
-    void Unlink();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
+    void LeaveLightQueues();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
     void UpdateSpeed(int count, bool timedSections, bool scripted);   // 0x0019F560 (this=EDI, three stack arguments, ret 0xC)
     bool Advance(bool scripted);        // 0x0019F1C0 (this=EAX, scripted on the stack, ret 4); scripted must stay a bool
     void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[index])
-    void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8)
+    void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8): the lane frame at path parameter t
+    // 0x1A0750: this in EAX, five stack arguments, ret 0x14.
+    bool FindLink(struct CTrafficPath **link, float *linkParam, float *ownParam, unsigned char toLeft, bool turning);
+    // 0x1A03F0: this=ESI, mode=EAX, three stack arguments (ret 0xC). `mode` must stay the last parameter, for SettleOnLane 0x19F3B0.
+    bool Place(struct CTrafficPath *path, float param, float offset, int mode);
+    // 0x1A09F0: this=EBX, three stack arguments (ret 0xC).
+    void PassRoadNode(struct CTrafficPath *path, bool special, bool scripted);   // scripted must stay a bool
+    bool LeaveLane();                   // 0x1A0600 (this=EAX): unlinks the car from its lane; returns true
 };
 #define g_trafficCars IN_OBJECT(g_world, 0x2f2b0, CTrafficCar (*)[])  // 0x0063DCB0
 

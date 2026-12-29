@@ -24,7 +24,7 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 float *volatile g_worldTimePin = &g_worldTime;
 extern "C" char g_trackerStorage[0x100];
 char g_trackerStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+#pragma comment(linker, "/alternatename:?g_carViewer@@3VCRaceSetup@@A=_g_trackerStorage")
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")

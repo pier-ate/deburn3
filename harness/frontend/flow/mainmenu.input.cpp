@@ -7,7 +7,7 @@
 static volatile int g_inSink;
 static void (*volatile g_inClob)();
 void CMenuInput::Update(CPad *, float) { ASM_OPAQUE(); g_inSink = 1; }
-void CInput::SetRumbleEnabled(bool) { g_inSink = 2; }
+void CInput::SetRumblePaused(bool) { g_inSink = 2; }
 void CInput::OutputRumble() { g_inSink = 3; }
 bool CPad::IsComboHeld() { return g_inSink == 4; }
 bool CPad::AnyButton() { return g_inSink == 5; }

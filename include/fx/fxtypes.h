@@ -4,49 +4,18 @@
 
 struct CNetSession;
 
-// The multiplier pickups a player took in a crash (CBreakerState::m_multiplierPickups).
+// The multiplier pickups a player took in a crash (CB3CrashScore::m_multiplierPickups).
 enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
 
-// The count of a crash event, at 0x739C60: the same object as CB3CrashScore (fx/breakerstate.h).
-// The arrays go by player (0, 1) or by car (0..0x41).
-struct CBreakerState
-{
-    int            m_pad00, m_04, m_08;     // never used
-    int            m_override;              // +0x0C (-1: none)
-    int            m_randA, m_randB;
-    int            m_cars[0x42];            // +0x018 tracked cars
-    int            m_carValues[0x42];             // +0x120 (filled by 0x17DF50)
-    float          m_shares[2][0x42];        // +0x228
-    int            m_cashBonuses[2][5];     // +0x438 per player, up to 5 (9: none)
-    int            m_pad460[2];                // +0x460
-    int            m_recentCars[8];         // +0x468 ring of the last eight wrecks the camera has come to
-    float          m_recentTimes[8];        // +0x488
-    unsigned char  m_recentHead;            // +0x4A8
-    bool           m_multiplierPickups[2][3];   // +0x4A9 per player, by EMultiplierPickup
-    unsigned char  m_numCars;               // +0x4AF
-    bool           m_hit[0x42];             // +0x4B0
-    unsigned char  m_numCashBonuses[2];     // +0x4F2 per player
-    unsigned char  m_breakerGiven[2];       // +0x4F4 per player: CrashBreakerVehiclesRemaining has nothing left to count (no place that sets it was found)
-    unsigned char  m_breakerUsed[2];        // +0x4F6 per player
-    bool           m_battleScoring;         // +0x4F8 the rules of the game mode (CB3CrashScore::Prepare)
-    bool           m_crashBattle;           // +0x4F9
-    bool           m_cooperative;           // +0x4FA
-    bool           m_scoreStealer;          // +0x4FB
-
-    void AddAward(int slot, int kind);              // 0x0017DCF0 (this=ECX, slot=EAX, ret 4)
-    int  AwardTotal(int slot);                      // 0x0017DBE0 (this=ECX, slot=EAX)
-    // 0x0017DD20 (this=EAX, car=ECX, the two floats and the other car on the stack, ret 0xC; caller 0x11214B).
-    void ShareContact(char *car, float added, float addedOther, char *other);
-};
-
+#include "fx/breakerstate.h"            // CB3CrashScore: the count of a crash event
 #include "core/inobject.h"
-#define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
+#define g_crashScore IN_OBJECT(g_world, 0x12b260, CB3CrashScore *)  // 0x00739C60
 
-int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
-int MultiplierKind(const CBreakerState *state, unsigned char pickups, unsigned char partnerPickups);   // 0x0017DC40 (AL, CL, state=EDX)
-void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
-void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
-int CrashedCarValue(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
+int CrashScoreScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
+int MultiplierKind(const CB3CrashScore *state, unsigned char pickups, unsigned char partnerPickups);   // 0x0017DC40 (AL, CL, state=EDX)
+void CrashScoreHit(char *player, char *car, CB3CrashScore *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
+void CrashScoreRefresh(CB3CrashScore *state);          // 0x0017E0C0 (state=EDI)
+int CrashedCarValue(CB3CrashScore *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
 
 void NetSendCrashbreaker(CNetSession *s);            // 0x0017C0F0 (s=ESI)
 void NetSendScoreStealer(CNetSession *s);            // 0x0017C130 (s=ESI)
@@ -63,7 +32,7 @@ int  ClassifyOrientation(const CMatrix *matrix);                // 0x0017AEC0 (m
 void UpdateCrashCombo(SFxObj *fx);                              // 0x0017AF50 (fx=EDI)
 void CalculateCrashDescription(SFxObj *fx);                     // 0x0017BBC0
 
-// CFxRecord::type and CScoreMessage::type: one thing that happened in a crash; rows of g_scoreMessageTypes, named after its texts.
+// CFxRecord::type and CCrashMessage::type: one thing that happened in a crash; rows of g_scoreMessageTypes, named after its texts.
 enum ECrashRecord
 {
     CRASHREC_INTO_WALL       = 0,
@@ -144,8 +113,8 @@ enum ECrashName
     CRASHNAME_TAKEN_OUT        = 0x1D   // by a rival
 };
 
-// One thing that happened to a car in its crash: it slid, flew, landed on its roof, hit another car. It is a CScoreMessage
-// (score/scoremessage.h). 0x10 bytes handed out by 0x17ADD0.
+// One thing that happened to a car in its crash: it slid, flew, landed on its roof, hit another car. It is a CCrashMessage
+// (score/crashmessage.h). 0x10 bytes handed out by 0x17ADD0.
 struct CFxRecord
 {
     SFxCar *car;                        // +0x00 the car hit, or 0
@@ -300,16 +269,16 @@ struct SVehicleKey { int lo, hi; };
 #define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)
 #define g_trafficCrashValues IN_OBJECT(g_world, 0x39200, int (*)[])  // 0x00647C00 (indexed by byte at car+0x176)
 extern float    g_breakerRandScale;     // 0x0054F46C
-void BreakerAddCar(CBreakerState *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)
-void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit);     // 0x0017DA40 (state=EAX, car=EDI, ret 8)
-int  __stdcall CrashDamageOf(CBreakerState *state, int slot);                            // 0x0017DB20 (state=ESI, slot on the stack, ret 4)
-unsigned char CarsCrashedBy(CBreakerState *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
+void CrashScoreAddCar(CB3CrashScore *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)
+void __stdcall CrashScoreAddTracked(CB3CrashScore *state, char *car, char *obj, bool hit);     // 0x0017DA40 (state=EAX, car=EDI, ret 8)
+int  __stdcall CrashDamageOf(CB3CrashScore *state, int slot);                            // 0x0017DB20 (state=ESI, slot on the stack, ret 4)
+unsigned char CarsCrashedBy(CB3CrashScore *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
 
-int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
 
 #include "fx/breakerstate.h"            // CB3CrashScore: the polymorphic view of the Crash Breaker object (table 0x003B122C)
 
 #define g_breakerTotals IN_OBJECT(g_screenMgr, 0xef8, int (*)[2])  // 0x0055A288, 0x0055A28C (crash 2P running totals, player 0/1)
-void BreakerAddWreck(CB3CrashScore *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
+void CrashScoreAddWreck(CB3CrashScore *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
 
 #endif

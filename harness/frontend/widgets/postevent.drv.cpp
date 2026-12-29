@@ -39,7 +39,7 @@ CVec2 g_feRowEndPad(40.0f, 8.0f);
 CVec4 g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
-// f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
+// f42h: the two tally numbers (0x4D4960) are read through game/twoplayerwins.h's view of g_game.crashSetup2P.
 SProfileRecord *g_profile;
 float g_hudGridBottom, g_hudGridTop;  
 struct CHudSprite;
@@ -64,7 +64,7 @@ CFeUVRect g_iconRects[16];
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
 // 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
-void *volatile g_escape500[] = { &g_feFade.m_texDict.m_rootNode, &g_leftRowsLeftX, &g_labelPlace, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_netCarName, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
+void *volatile g_escape500[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_leftRowsLeftX, &g_labelPlace, &g_frontEndShared.m_widgets, &g_frontEndShared.m_strings.m_next, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_netCarName, &g_frontEndRequest,&g_frontEndShared.m_selected, &g_frontEndShared.m_caption, &g_frontEndShared.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
 
 
 static void CallerA(int type, float f, int flag)
@@ -82,7 +82,7 @@ static __declspec(noinline) void ProviderE47B0(int index, int slot)
     ALIGN_PROVIDER();
     // E6F60's call shape: uv=EAX, index=ECX (m_numItems), this=EDX, slot pushed as 2
     g_w500.AddMainIcon(index);
-    g_w500.SetupRecordRow(4, index, slot, (const unsigned short *)g_feFade.m_widgets, (const unsigned short *)g_feFade.m_texDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
+    g_w500.SetupRecordRow(4, index, slot, (const unsigned short *)g_frontEndShared.m_widgets, (const unsigned short *)g_frontEndShared.m_spritePool.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
 }
 // esc196: E48E0's game callers are E53E0/E5570 only; no direct call from the AlignedHelper chain.
 static __declspec(noinline) void ProviderE48E0(int index, int slot)
@@ -106,7 +106,7 @@ static __declspec(noinline) void ProviderRow(int index, int slot, float f)
     ALIGN_PROVIDER();
     FeRowSetText(&g_w500, index, slot, g_textBank->strings[slot], f, 30.0f);
     FeRowSetCaption(&g_w500, index, slot, slot + 1);
-    FeRowSetLabel(&g_w500, index, (const unsigned short *)g_feFade.m_widgets, slot, f, g_labelPlace);
+    FeRowSetLabel(&g_w500, index, (const unsigned short *)g_frontEndShared.m_widgets, slot, f, g_labelPlace);
 }
 static __declspec(noinline) void CallerSwap(int a, int b)
 {
@@ -151,7 +151,7 @@ static __declspec(noinline) void CallRelease()
 static __declspec(noinline) void ProviderE5B10(int type, int flag)
 {
     ALIGN_PROVIDER();
-    g_w500.SetupFigureRow(type, flag, 7, (const unsigned short *)g_feFade.m_widgets, (const unsigned short *)g_feFade.m_texDict.m_layers);
+    g_w500.SetupFigureRow(type, flag, 7, (const unsigned short *)g_frontEndShared.m_widgets, (const unsigned short *)g_frontEndShared.m_spritePool.m_layers);
 }
 static __declspec(noinline) void ProviderE6200()
 {
@@ -191,7 +191,7 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     FE_ALIGNED_FRAME();
     CallerA(type, f, flag);
     CallerB(type, f, flag);
-    CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
+    CFeFrontEnd *fe = (CFeFrontEnd *)&g_frontEndShared;
     g_feSink[1] = (int)fe->AddTime(f);
     g_feSink[2] = (int)fe->AddMoney(type);
     g_feSink[3] = FeTextIdForType(type);
@@ -238,7 +238,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
 // 0x17DC40 MultiplierKind (a=AL, b=CL, state=EDX): the real body (src/fx/crashcount.cpp), which gives
 // FeResultRowText's call set-up.
 #include "fx/fxtypes.h"
-int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CB3CrashScore *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -257,6 +257,6 @@ int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
 }
 // FeResultRowText's call takes state in EDX as the game only through the source's RowMultiplierKind forceinline
 // wrapper (esc44 form). A direct call pushed state; with no effect: noinline, a second call site (plain and
-// through ALIGN_UNTRUSTED_CALL), an address escape of the state, g_breakerState instead of a char array,
+// through ALIGN_UNTRUSTED_CALL), an address escape of the state, g_crashScore instead of a char array,
 // a read of state->m_cooperative at the stand-in's entry, E6200's provider without ALIGN_PROVIDER, an escape of
-// &g_breakerState.
+// &g_crashScore.

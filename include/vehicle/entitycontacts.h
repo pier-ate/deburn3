@@ -8,16 +8,6 @@
 #include "vehicle/entitytable.h"
 #include "vehicle/looseobjects.h"       // CCrashObj, CLooseBodyPart
 
-// A driving traffic car (CB3TrafficVehicle) as AddTrafficCar sees it; it is not crashed, despite the name.
-struct CCrashCar
-{
-    char          pad00[0x70];
-    CMatrix       m_world;              // +0x70
-    char         *m_body;               // +0xB0
-    char          padB4[0x16C - 0xB4];
-    CEntitySlot  *m_slot;               // +0x16C
-};
-
 // 0x0010FCE0: R in ECX, S in EDX, outA in EDI, outB in ESI, the rest on the stack (caller-pop).
 struct CVec2;
 float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *tB,
@@ -37,7 +27,7 @@ struct CSlotContact
 {
     CVec4         point;                // +0x00 contact point
     CVec4         normal;               // +0x10 contact normal
-    float         depth;                // +0x20 despite the name the strength of the hit (an impulse), not a distance
+    float         strength;                // +0x20 of the hit (an impulse)
     CEntitySlot  *a;                    // +0x24
     CEntitySlot  *b;                    // +0x28
     bool          hit;                  // +0x2C

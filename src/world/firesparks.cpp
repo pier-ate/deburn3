@@ -9,9 +9,9 @@ struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 
 // A flying spark (SSparkParticle) leaves trails with SpawnSmokeAlongLine while it is alive.
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 
-// 0x00181A80 (physics/corona.cpp; what the parameters mean: physics/corona.h). kind = the kind of trail.
+// 0x00181A80 (fx/effectsmanager.cpp; what the parameters mean: fx/effectsmanager.h). kind = the kind of trail.
 void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
                                     const CVec4 *vel, float length, float more, const CVec2 *uv,
                                     float opacity, char *carry, bool force, bool secondRing);
@@ -30,7 +30,7 @@ struct SGravity
 
 // FUNCTION: 0x0018af90
 // Moves the five sparks (SFxFireSys::m_sparks) for one frame (gravity applied after the step). Each one that is alive leaves trails of
-// the three kinds in g_sparkKinds (they index g_fxSteamKinds, physics/corona.h). `life` is in seconds left and starts at 1; the trails
+// the three kinds in g_sparkKinds (they index g_fxSteamKinds, fx/effectsmanager.h). `life` is in seconds left and starts at 1; the trails
 // have fewer and fainter puffs in the last 0.8 s. The road does not stop them. `vel *= dt` must stay a step of its own.
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {

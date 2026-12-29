@@ -22,8 +22,8 @@ CFeTextRecord g_feBoardRecords[9][5];
 SFeBoardCell g_feBoardCells[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
 extern UTF16 g_feBoardTexts[][5][35];
 UTF16 g_minusSign = '-';
-void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_feFade.m_caption, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardCells,
-                                g_feBoardTexts, &g_feFade.m_selected };
+void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_frontEndShared.m_caption, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardCells,
+                                g_feBoardTexts, &g_frontEndShared.m_selected };
 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)

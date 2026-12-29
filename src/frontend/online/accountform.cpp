@@ -37,7 +37,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 #include "frontend/scrollbar.h"
 #include "frontend/menuoption.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -102,36 +102,36 @@ void COption::InitYesNo(int textId, bool disabled, const bool *choiceDisabled)
 bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
 {
     CB3CreateAccount1MenuPage *s = screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = s;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = s;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     s->m_nameFixed = nameFixed;
     {
-        unsigned short *t = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *t = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         s->m_texts[0] = t;
         *t = 0;
     }
     {
-        unsigned short *t = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *t = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         s->m_texts[1] = t;
         *t = 0;
     }
     {
-        unsigned short *t = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *t = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         s->m_texts[2] = t;
         *t = 0;
     }
     {
-        unsigned short *t = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x40;
+        unsigned short *t = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x40;
         s->m_texts[3] = t;
         *t = 0;
     }
@@ -194,7 +194,7 @@ void CB3CreateAccount1MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     CB3CreateAccount1MenuPage *s = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)s->m_state) {
@@ -277,25 +277,25 @@ void CB3CreateAccount1MenuPage::Update()
                 return;
             if (s->m_rows[ROW_CONTINUE].disabled != 0)  // the form is not complete
                 return;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame)
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -372,17 +372,17 @@ void CB3CreateAccount1MenuPage::Update()
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_DONE:
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame)
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             return;
         case LOBBYREQ_FAILED: {

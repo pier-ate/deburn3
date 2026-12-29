@@ -280,7 +280,7 @@ void XAddUiView(XList &l, UiView *v, int poolCount)
 
 // Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
 // 0x54F900: players[i].view at +0x14 + i * 0x70, layoutMode +0x170) and the front end's sprites (the Update tail:
-// g_feFade.m_texDict 0x557A20, g_feFade.m_viewCamera pool records, while g_feFade.m_screen 0x557A70 or g_padPromptActive).
+// g_frontEndShared.m_texDict 0x557A20, g_frontEndShared.m_viewCamera pool records, while g_frontEndShared.m_screen 0x557A70 or g_padPromptActive).
 void CaptureUi(XList &l, bool race)
 {
     static int s_ui = getenv("B3_INTERPUI") ? atoi(getenv("B3_INTERPUI")) : 1;   // 0: no 2D interpolation
@@ -391,7 +391,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
 
 // ---- the widgets' own state (agent 34) ----
 // Much of what the HUD and the menus animate is not in the 2D nodes but in the widget objects, read by their draw
-// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFeFade+0x1E0,
+// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFrontEndShared+0x1E0,
 // list scrolls, the car-show phase), bar values, pop-up clocks. The widgets are static objects in three ranges of
 // .data / .bss; a step's change of a float there is interpolated like the rest (the floats only: a dword is taken as
 // a float when both values are normal floats of magnitude 1e-6..1e6 or zero; pointers, small integers, bytes,
@@ -401,8 +401,8 @@ const struct { size_t lo, hi; } kRanges[] = {
     {0x3FD460, 0x3FFA60},   // the HUD widgets (g_boostBarWidgets 0x3FD550, g_timeWidget, g_crashBreaker0,
                             // g_primaryMessage0, g_crashComboWidget ...: hud/hudmanager's statics)
     {0x54F900, 0x567170},   // g_hudManager (its views' fades), the HUD's statics, g_widgetMgr 0x54FF30 (the
-                            // front end's widgets), g_feFade 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
-                            // +0x1E0, the sprite view g_feFade.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
+                            // front end's widgets), g_frontEndShared 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
+                            // +0x1E0, the sprite view g_frontEndShared.m_texDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
 };
 const int kNumRanges = sizeof(kRanges) / sizeof(kRanges[0]);
 unsigned *s_rangeBuf[kNumRanges][2];
@@ -588,7 +588,7 @@ unsigned HashItems(const XList &l, bool ui)
 }
 
 // $B3_STATELOG=<n> in the front end (agent 34): every n simulation steps (g_frameCount), the current screen
-// (g_feFade.m_screen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
+// (g_frontEndShared.m_screen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
 // placements and the 2D nodes' hash: an interpolated run must print the same lines, at the same frames, as one
 // without (menus react to the same input at the same steps)
 void StateLogFrontEnd(int every)
@@ -773,7 +773,7 @@ bool RaceEligible()
 }
 
 // The front end (agent 34): it is a task too, the loader CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C), run by
-// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeFade::Update 0x636D0 (the
+// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFrontEndShared::Update 0x636D0 (the
 // fade, the screen's Tick, the widgets' Slot0), the task's Update (CB3FrontEnd::Slot2 0x14C80: the movie, the
 // sub-objects) while running; then FrameService, CFrameTimer::Update, RenderCurrent = the task's Render
 // (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass RenderFrontEndWorld
@@ -1454,7 +1454,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
 unsigned *s_snap;
 size_t s_restored;               // dwords put back after the last frame's extra frames
 
-// The sun flare's visibility-test ring (agent 43; FlushFlareA 0x33130, src/render/lensflare.cpp): each render
+// The sun flare's visibility-test ring (agent 43; TestSunSeen 0x33130, src/render/lensflare.cpp): each render
 // opens test g_flareFrame % 10 and reads test g_flareQueryIdx % 10, which moves on only when that result is in, so
 // the read index settles where results are ready (two presents behind on Vulkan). The ring follows the PRESENTED
 // frames: put back to S_n with the rest, the extra frames each period started from the index the hidden game frame

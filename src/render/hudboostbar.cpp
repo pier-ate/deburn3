@@ -636,7 +636,7 @@ extern C2DTexture *g_boostSpriteTex;    // 0x004607C4
 // The flickering halo over the bar: one textured rectangle at the sprite's position. `shade` is a new random byte every frame; it
 // moves the right edge a little and, with its nibbles swapped, the brightness. `alpha` (0..1) fades and widens the halo.
 // The two-statement sums must stay (in one expression the compiler factors out the 0.5), and `corners` must be declared where it is.
-void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
+void DrawBoostHalo(const CHudSprite *spr, unsigned char shade, float alpha)
 {
     CONV_STACK(alpha);
     CVec2 uvs[2];
@@ -1052,7 +1052,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     Set2DMode(1);
     DrawBoostFlameParticles(&kFlameSparks, spr, f->front, 20, f->m_clock, small);
     if (0.0f < f->m_halo) {
-        DrawBoostSprite(spr, flags[1], f->m_halo);
+        DrawBoostHalo(spr, flags[1], f->m_halo);
     }
     if (0.0f < y) {
         if (y < unit) {
@@ -1710,7 +1710,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
         CVec2 grow(0.0f, 0.0f);
         if (m->timeLeft < 0.0f) {
             CHudView *view = &m_owner->players[m_player].view;
-            ((CFeTexDict *)view)->FreeInline(m->spr, m_poolId);
+            ((CFeSpritePool *)view)->FreeInline(m->spr, m_poolId);
             m->spr = 0;
             if (!prev)
                 m_msgList = m->next;

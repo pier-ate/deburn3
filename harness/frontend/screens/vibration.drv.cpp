@@ -104,5 +104,5 @@ void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_vibrationTextIds, &g_
 extern "C" __declspec(dllexport) void HarnessEntry_screens_022()
 {
     ALIGN_PROVIDER();               // the callers (0x674A0, 0x69460) have `and esp,-8` frames
-    g_screen.Prepare(g_inX);     // called from FlowOptionsResult (0x674A0) and 0x69460
+    g_screen.Prepare(g_inX);     // called from FlowPauseMenuResult (0x674A0) and 0x69460
 }

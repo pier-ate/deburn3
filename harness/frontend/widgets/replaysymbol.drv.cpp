@@ -16,11 +16,11 @@ static volatile int g_slideSink;
 #include "core/textbank.h"
 
 CB3Game g_game;
-void *volatile g_escapeCam[] = { &g_feFade.m_white, &g_feFade.m_phase, &g_feFade.m_progress };
+void *volatile g_escapeCam[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_phase, &g_frontEndShared.m_progress };
 void *volatile g_escapeRace = &g_game;          // the game takes its address
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_splitScreenStage@@3VCStageBase@@A=_g_specialStorage")
 
 #include "common/xmmparam.h"
 #include "common/align.h"
@@ -32,7 +32,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE(); g_slideSink
 
 // esc303: g_fe_571474/571450/571408/571464 are not escaped: the game only loads/stores them directly
 // (0xD5xxx and their .CRT$XCU initialisers), never takes their addresses.
-void *volatile g_escape598[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_black,
+void *volatile g_escape598[] = { &g_frontEndShared.m_spritePool.m_rootNode, &g_frontEndShared.m_black,
                                  &g_circleTexture, &g_session, &g_game.crashSetup2P, &g_textBank, &g_graphicsManager.m_font };
 CB3ReplaySymbolComponent g_w598;
 

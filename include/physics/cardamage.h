@@ -35,7 +35,7 @@ enum ECarBone
     BONE_NONE = 8
 };
 
-// The points of the body that a hit pushes: SCarPartFx::nearestPartA / nearestPartB. g_partSlotTable gives the bone of each.
+// The points of the body that a hit pushes: SCarPartFx::nearestPartA / nearestPartB. g_pointBone gives the bone of each.
 enum EBodyPoint
 {
     POINT_FRONT_PLUS_X = 0,
@@ -212,7 +212,7 @@ CARDAMAGE_OFFSET_CHECK(SCarPartModel, pointCounts, 0x16AC);
 struct SCarDefinition
 {
     CMatrix        m;                   // +0x00 (row 3 at +0x30: 0x186D50 SFxFlashDef::pos)
-    SCarPartModel *model;               // +0x40 the drawing code sees it as a SLoadedModel (render/radialblur.h)
+    SCarPartModel *model;               // +0x40 the drawing code sees it as a SLoadedModel (render/carmeshdraw.h)
     float          rollSin, rollCos;    // +0x44 tilt of the body about its z axis; 0, 1 in a crashed traffic car (0x120BA0)
     float          pitchSin, pitchCos;  // +0x4C ... and about its x axis
     float          speed;               // +0x54 m/s, copied from the car (0x11C720)
@@ -235,7 +235,7 @@ struct SCarPartHit
 {
     CVec4         pos;                  // +0x00
     CVec4         dirTime;              // +0x10 xyz direction, w = the strength still to be worked in, no time (<= 0 = free)
-    unsigned char kind;                 // +0x20 set to 3 and counted down with every step; not read in partdamage.cpp
+    unsigned char framesLeft;                 // +0x20 set to 3 and counted down with every step; not read in partdamage.cpp
     char          pad21[0x0F];
 };
 
@@ -279,7 +279,7 @@ struct SCarPartFx
     float           hitDir[3];           // +0x150 (.y +0x154: 0x12AD60, 0x12D640, 0x12E450)
     char            pad15c[4];
     float           wearBefore[6];           // +0x160 partWear before the hit
-    float           nearestDist;              // +0x178 no distance: the share of nearestPartA in the hit, 0..1
+    float           nearestShare;              // +0x178 no distance: the share of nearestPartA in the hit, 0..1
     float           hitStrength;              // +0x17C what is worked in this frame
     float           fullHitStrength;              // +0x180 the whole hit, 0 in its later frames: the loudness of the sounds
     signed char     nearestPartA;              // +0x184 the point nearest to the hit, 0..6 (0x12BEB0, 0x12D640)
@@ -305,7 +305,7 @@ struct SCarPartFx
     void  LatchBrokenPoints();                                  // 0x12C5F0 (this=ESI)
     int   GetClosestBitToPoint(const CVec4 *v);                 // this=EAX, ret 4
     // 0x12BEB0 (this=EAX, both on the stack, ret 8): bends the parts at the two points nearest to the hit.
-    void  UpdateFlyingBitsBones(float strength, float whole);
+    void  BendPartsAtHit(float strength, float whole);
     // 0x12C860 (this=EAX): which parts come loose or off by their wear.
     void  UpdatePartStates();
     // For the game modes. 0x12B280 (this=ESI, car=EAX, ret 0xC): bends part number `part` of the car.
@@ -321,22 +321,22 @@ struct SCarPartFx
     void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4)
     void  MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
     CVec4 PartPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
-    void  SwingType5(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
-    void  SwingType6(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
-    void  SwingType3(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
-    void  SwingType2(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  BendBoot(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  BendRear6(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  BendRear3(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  BendFrontBumper(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
     // 0x12A8B0 (this=ESI, ret 0x14): bends the part of type id, which lies across an end of the car, for a hit at corner part.
-    void  DeformBumperLikeThing(int id, int part, int cornerPlus, int cornerMinus, float strength);
+    void  BendCrossPart(int id, int part, int cornerPlus, int cornerMinus, float strength);
     // 0x129D00 (this=EAX, ret 8, intensity in XMM1): `loudness` is that of the sound, here and below.
     void  DeformDoor(int type, float loudness, float intensity);
     // 0x12A210 (this=EAX, ret 0xC): folds the bonnet.
-    void  SolvePairBend(float intensity, float loudness, int squash);
+    void  FoldBonnet(float intensity, float loudness, int squash);
     // 0x12E3A0 (this=EBX, part=ESI, caller-pop): turns bone `part` towards the one on the other side.
     void  AimAtPartner(int part);
     // 0x128A20 (this=EDI, ret 0x10): the two points nearest pos and the share of the nearest.
     void  NearestParts(CVec4 *pos, signed char *nearA, signed char *nearB, float *t);
     // 0x129FF0 (this on the stack, ret 0x14): how the bonnet must fold: its new length, angle (angleOut) and shift (zOut).
-    float GetPairAngle(float scale, unsigned char squash, float *zOut, float *angleOut);
+    float GetBonnetFold(float scale, unsigned char squash, float *zOut, float *angleOut);
     // 0x1298B0 (this on the stack, t=XMM3, ret 4): presses the roof down by t.
     void  DeformRoof(float t);
 

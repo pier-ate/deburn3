@@ -116,7 +116,7 @@ public:
     int   m_totalScore;                                         // +0x68
     // The names are the competitive mode's; the co-operative one uses m_guestsReady for the owner's order and m_restartOrdered for
     // "my message was delivered" (onlinecrash.cpp).
-    bool  m_crashBegan, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
+    bool  m_crashBegan, m_ownCrashEnded, m_otherCrashEnded, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
 };
 typedef char CheckSize_COnlineJointCrashMode[sizeof(COnlineJointCrashMode) == 0x74 ? 1 : -1];
 

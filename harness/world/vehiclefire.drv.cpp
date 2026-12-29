@@ -4,7 +4,7 @@
 #include "core/conv.h"
 #include "core/vec4.h"
 #include "core/random.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "audio/trackaudio.h"
 
 extern const float g_k39BF24 = 3.1415927f;      // 0x0039BF24 (rdataconst.h)

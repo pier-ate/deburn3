@@ -22,7 +22,7 @@ void *volatile harness_escape_uf[] = {&g_sfxVolumeScale, &g_worldReady };   // e
 // 0x153E50: this=EAX.
 void CMusicPlayer::Update() { g_ufSink = ((int *)this)[0]; g_ufFp(); }
 // 0x145F60: this on the stack, ret 4.
-void CAudioGame1A90::Update() { CONV_STACK_THIS(); g_ufSink = m_pad[0]; g_ufFp(); }
+void CAmbientSlotsPlace::Update() { CONV_STACK_THIS(); g_ufSink = m_pad[0]; g_ufFp(); }
 // 0x13B270: set on the stack, ret 4.
 // esc357: CONV_STACK(set) (ASM_OPAQUE alone left set in EAX).
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set) { CONV_STACK(set); ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_ufSink = (int)set; g_ufFp(); }

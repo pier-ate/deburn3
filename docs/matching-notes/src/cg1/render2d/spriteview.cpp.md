@@ -82,10 +82,10 @@ and reloads EAX from there (0x1C6692/0x1C66B0); totalSize - poolBytes only goes 
 nodeCount live and recomputes after Init; tried: expression order x4, early/late locals, pinned vs free
 __fastcall, per-iteration pools reload
 g11 (read only, no build): the game's entry is exactly a DECLARED __fastcall (ECX = 1st, EDX = 2nd, four on the
-stack, ret 0x10). g11 measured in corona.cpp that a customised function's scratch register parameters start
+stack, ret 0x10). g11 measured in effectsmanager.cpp that a customised function's scratch register parameters start
 at EAX whatever their declaration position, so ECX/EDX with EAX free reads as R1 (declared convention kept: the
 original took the function's address somewhere the linker removed), i.e. `__fastcall (totalSize, nodeCount, ..)`
-plus a link-only pin (corona.cpp LinkOnly_FxMemberPins) rather than a body that "keeps totalSize alive". Against
+plus a link-only pin (effectsmanager.cpp LinkOnly_FxMemberPins) rather than a body that "keeps totalSize alive". Against
 it: the callers load ECX before EDX (esc287), which the (nodeCount, totalSize) order explains. Not tested:
 it needs include/cg1/twod.h and the three callers.
 g16: tested in a whole-program relink (scratch copies of this TU and the three callers, `__fastcall

@@ -1,8 +1,8 @@
 // Skid marks: strips of up to 16 points laid behind the wheels, drawn as immediate-mode triangle
 // strips through the D3D push buffer (src/render/skids.cpp).
 //
-// The manager is CB3EffectsManager::skidMgr (physics/corona.h, +0x3A370), whose Construct 0x17E8A0, PrepareEffectsManager 0x17EE00,
-// EndUpdate 0x17F290 and Render 0x17F770 set it up, empty it for a race, update it and draw it. FxWheelEffect 0x1807C0 (corona.cpp)
+// The manager is CB3EffectsManager::skidMgr (fx/effectsmanager.h, +0x3A370), whose Construct 0x17E8A0, PrepareEffectsManager 0x17EE00,
+// EndUpdate 0x17F290 and Render 0x17F770 set it up, empty it for a race, update it and draw it. FxWheelEffect 0x1807C0 (effectsmanager.cpp)
 // lays the points. Each skid owns one 16-point slot in each of two point buffers;
 // after drawing, every skid swaps its two slot pointers and the whole live buffer is copied over
 // the other (the GPU may still read the one just drawn).

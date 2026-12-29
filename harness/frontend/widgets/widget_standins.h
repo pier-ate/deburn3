@@ -1,5 +1,5 @@
 // Shared stand-ins for the front-end widget harnesses: the 2D library's sprite pool (0x1C6850
-// CFeTexDict::Alloc, 0x1C68C0 CFeTexDict::Free, 0x1C1610 FeFreeRootSprite), the sprite text
+// CFeSpritePool::Alloc, 0x1C68C0 CFeSpritePool::Free, 0x1C1610 FeFreeRootSprite), the sprite text
 // set-up and the widget manager. Each is shaped to the original's convention
 // (docs/research/ltcg-conventions.md). Merged from wave 3's w3a_standins.h and w3b_standins.h
 // (docs/research/consolidation-3.md).
@@ -9,7 +9,7 @@
 //                    (W3B's widget set)
 //   FE_INLINE_FEFREE with FE_W3B_SET: leave Free out (the case defines it inline)
 //   FE_WIDGETMGR     g_widgetMgr as raw storage, and _purecall
-//   FE_FEFREE        g_feFade.m_texDict and Free with the real body (this on the stack)
+//   FE_FEFREE        g_frontEndShared.m_spritePool and Free with the real body (this on the stack)
 //   FE_FREEROOT      g_feHeapLayers (address-taken) and FeFreeRootSprite
 //   FE_ALLOC         Alloc
 //   FE_SETUPTEXT     CFeSpriteDef::SetupText with the real body
@@ -36,15 +36,15 @@ static volatile int g_feSink[16];
 #ifndef FE_REAL_FREEROOT
 #define FE_FREEROOT_FUNC
 #endif
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
-void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
+void *volatile g_feEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 
 // esc691: FE_R2D6_REAL = the unit links the real batch2d.cpp (<tu>.r2d6.cpp), which defines Free itself.
 #if !defined(FE_INLINE_FEFREE) && !defined(FE_R2D6_REAL)
-// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
+// 0x1C68C0 CFeSpritePool::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
 // that uses EDX and ESI (saved).
-void CFeTexDict::Free(int layer, void *mem)
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     g_feSink[8] = (int)mem;
@@ -66,7 +66,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 
 #ifdef FE_FEFREE
 // 0x1C68C0 stand-in: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -88,7 +88,7 @@ void CFeTexDict::Free(int layer, void *mem)
 
 #ifdef FE_FREEROOT
 #define FE_FREEROOT_FUNC
-void *volatile g_feEscapeLayers[] = { &g_feFade.m_texDict.m_layers };
+void *volatile g_feEscapeLayers[] = { &g_frontEndShared.m_spritePool.m_layers };
 #endif
 
 #ifdef FE_FREEROOT_FUNC
@@ -161,9 +161,9 @@ void (CFeNodeView::*volatile g_keepFreeKids)() = &CFeNodeView::FreeChildren;
 #endif
 
 #if defined(FE_ALLOC) && !defined(FE_R2D6_REAL)
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf, like the
+// 0x1C6850 CFeSpritePool::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf, like the
 // real one, and the real body.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;
@@ -194,7 +194,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
     drawParam = b + 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFeTextSprite;
 }
 #endif

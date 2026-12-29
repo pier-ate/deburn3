@@ -17,7 +17,7 @@ struct CB3AIDriver
     CVec4   m_wantedDir;                      // +0x7B0 the direction to steer in, a copy of the planner's m_steerDir
     float   m_earliestTimes[8][8];      // +0x7C0 [checkpoint][lap] seconds from the checkpoint before (GenerateProfile)
     float   m_latestTimes[8][8];        // +0x8C0 the same for the slowest wanted
-    float   m_steerAngle, m_desiredSpeed, m_steerDist, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC (m_steerDist in seconds)
+    float   m_steerAngle, m_desiredSpeed, m_steerTime, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC (m_steerTime in seconds)
     // +0x9E0..0x9F4. Every slam by a player adds m_aggressionGain times its strength to m_aggression, up to m_maxAggression
     // (0x1989A0, score.cpp). m_catchupEndShare is the share of the race, 0..1, after which the catching up ends.
     // m_difficultyShare is never read.

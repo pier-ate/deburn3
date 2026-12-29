@@ -33,8 +33,8 @@ void CB3LoadingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_LEAVE:
-        if (g_feFade.m_screen)
-            g_feFade.Reset();
+        if (g_frontEndShared.m_screen)
+            g_frontEndShared.Reset();
         g_eventState = EVENTSTATE_MENUS;
         break;
 

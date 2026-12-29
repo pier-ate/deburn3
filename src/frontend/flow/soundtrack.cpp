@@ -42,10 +42,10 @@ void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
-        case CFeFade::RESULT_BACK:     // must stay an arm of its own
+        case CFrontEndShared::RESULT_BACK:     // must stay an arm of its own
             g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             break;
         }

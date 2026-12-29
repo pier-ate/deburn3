@@ -8,7 +8,7 @@
 #include "game/b3game.h"
 #include "audio/soundmgr.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_entryFp)();
 volatile int g_entrySink;
@@ -19,7 +19,7 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define g_rwCamera IN_OBJECT(g_graphicsManager.m_fullView.camera, 0, void **)  // 0x004D64D8
 
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
 void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_memoryManager.m_globalText.busy, &g_graphicsManager.m_feClearedFlag, &g_rwCamera};

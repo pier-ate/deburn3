@@ -1,5 +1,6 @@
 // Harness driver for src/render/hudbar.cpp.
 #include "render/hudbar.h"
+#include "hud/hudwidget.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 
 // Stand-ins for the 2D library (other TU) and D3D.
@@ -43,14 +44,14 @@ unsigned PackColour(const C2DColour *c)                 // 0x1C6920 (colour in E
 // esc100: the game's declaration order (colour=ECX via PackColour, origin, corners=EAX, count, uvs).
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 
-CHudElement g_bar;
+CHudSprite  g_bar;
 CVec2       g_ends[4];              // 0x4080D0.. pairs passed in ECX/EDX
 CVec2       g_out;
 
 extern "C" __declspec(dllexport) void HarnessEntry(const float *fill, float t)
 {
-    g_bar.m_draw = (HudDrawFn)DrawSplitBar;    // installed as a callback (0x4F206)
-    g_bar.m_draw(&g_bar, fill);
+    g_bar.draw = DrawSplitBar;          // installed as a callback (0x4F206)
+    g_bar.draw(&g_bar, (void *)fill);
 
     // 0xDB7C4/0xDB831/0xDBB81/0xDBC01: ECX/EDX are global points, t is computed in XMM, the
     // result is copied to a local that is used after a join.

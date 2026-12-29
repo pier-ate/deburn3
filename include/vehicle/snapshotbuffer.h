@@ -41,7 +41,7 @@ struct CSnapshotBuffer
     CSnapHeader hdr;                    // +0x00
     int         f60;                    // +0x60 CMemStream::m_error
     unsigned    base;                   // +0x64 m_base: the first packet
-    unsigned    end;                    // +0x68 m_cur: where the next packet is read or written (not the end)
+    unsigned    cur;                    // +0x68 m_cur: where the next packet is read or written
     unsigned    highWater;              // +0x6C m_high: the end of the packets
     int         f70, f74;               // +0x70 m_size, m_align
     void       *data;                   // +0x78

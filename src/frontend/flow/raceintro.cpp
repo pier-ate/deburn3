@@ -52,7 +52,7 @@ void CB3ChallengeInfoState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_2:
             FeCurrentMode()->OnIntroFinished();
             break;
         }

@@ -13,7 +13,7 @@
 #define P23_EF170
 #include "p23_standins.h"
 #include "frontend/flow.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/savegame.h"
 
 extern "C" char g_menuFlowStorage[0x970];
@@ -25,9 +25,9 @@ static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentr
 extern int g_onOffTextIds[];
 extern int g_manualAutomaticTextIds[];
 // esc329: re-escaped g_autoImpactTime (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_04CEscape[] = { &g_options, (void *)krItemTextCentreX, &g_textBank, &g_feFade.m_screen,
-                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_loading,
-                                 &g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad, g_onOffTextIds, g_manualAutomaticTextIds, g_menuFlowStorage, &g_autoImpactTime };
+void *volatile g_04CEscape[] = { &g_options, (void *)krItemTextCentreX, &g_textBank, &g_frontEndShared.m_screen,
+                                 &g_frontEndShared.m_startFlag, &g_frontEndShared.m_phase, &g_frontEndShared.m_timer, &g_frontEndShared.m_loading,
+                                 &g_feFadeDuration, &g_frontEndShared.m_result, &g_frontEndShared.m_pad, g_onOffTextIds, g_manualAutomaticTextIds, g_menuFlowStorage, &g_autoImpactTime };
 
 // 0x141400 (this=EAX).
 void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }

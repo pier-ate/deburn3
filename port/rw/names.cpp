@@ -6,7 +6,7 @@ typedef struct RwCamera RwCamera;
 extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, unsigned flags);   // 0x001D9420
 
 // The engine's block (rwcore.h: rwEngineInstance), for tools/portdata.py: at its Xbox address, where the game reads its
-// current camera and its memory functions under names of its own (g_glowViewBlock, g_onlineAlloc, g_onlineFree).
+// current camera and its memory functions under names of its own (g_rwCurrentCamera, g_onlineAlloc, g_onlineFree).
 extern "C" unsigned char rwEngineInstance[];   // 0x007592A0
 
 #pragma comment(linker, "/alternatename:?RwObjectRelease@@YAXH@Z=_RwCameraEndUpdate")          // 0x001D9280

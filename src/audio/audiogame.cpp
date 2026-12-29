@@ -24,7 +24,7 @@
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
 #include "core/rdataconst.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "core/assign.h"
@@ -50,11 +50,11 @@
 #include "camera/emitterspec.h"
 #include "cg1/audioengine.h"
 #include "vehicle/snapshotbuffer.h"       // g_session
-#include "game/eventrequest.h"           // g_tracker
+#include "game/eventrequest.h"           // g_carViewer
 #include "app/feloader.h"                // g_frontEnd
-#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
+#include "gamemodes/onlinemodeglobals.h" // g_firstPlayerCar, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
-#include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
+#include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krTakeEndPitch   = 0.08f;
@@ -140,7 +140,7 @@ void CAudioGame::Init()
         g_audioGameMonitorId = 0;
 }
 
-// TODO(merge): audio/trafficaudio.h's CAmbientSlots (same object as CAudioGame1A90) can't be included
+// TODO(merge): audio/trafficaudio.h's CAmbientSlots (same object as CAmbientSlotsPlace) can't be included
 // next to vehicleaudiomgr.h (CVehicleSoundSlot is defined by both); this is the one method used here.
 struct CAmbientSlots
 {
@@ -543,12 +543,12 @@ extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 // FUNCTION: 0x0013f610
 // Notes what goes on in the race as the bits of the group mask (the first dword of the game audio object), and chooses the
 // volumes of the groups again when it changed. While the race waits or is quiet AUDIOSCENE_QUIET stands alone, but for the DJ.
-// In the front end only ALWAYS and DJ; nothing in the car viewer (g_tracker).
+// In the front end only ALWAYS and DJ; nothing in the car viewer (g_carViewer).
 void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 {
     CAudioGame *game = audio;
     CStageBase *stage = g_session;
-    if (stage == &g_tracker)
+    if (stage == &g_carViewer)
         return;
     unsigned int oldMask = game->m_groupMask;
     game->m_groupMask = AUDIOSCENE_ALWAYS;
@@ -576,9 +576,9 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
         if (any)
             game->m_groupMask |= AUDIOSCENE_AIR;
         unsigned char local = 0;
-        CLocalSlot *slots = &g_localSlotA;
+        CPlayerCarView *slots = &g_firstPlayerCar;
         for (int i = 0; i < stage->setup.numLocal; i++)
-            local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
+            local |= (i < g_numPlayers ? &slots[i] : 0)->m_crashed;
         if (local)
             game->m_groupMask |= AUDIOSCENE_CRASHED;
         // A rival close to one of them.

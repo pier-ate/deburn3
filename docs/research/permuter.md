@@ -15,14 +15,14 @@ a variant is only proven equivalent where its code is identical to the original'
 python tools/permuter.py <tu> <va> [--time 600] [--iters N] [--jobs N] [--seed S] [--apply]
 python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [--jobs N] [--apply]
 python tools/permuter.py --list-mutations
-python tools/permuter.py world/trafficmodels 0x1A5880 --weights ternary_if=20,commute=0
+python tools/permuter.py world/trafficsystem 0x1A5880 --weights ternary_if=20,commute=0
 python tools/permuter.py track/championshipchallenge 0x2d530 --out build/permuter_dev --no-adapt --no-precheck
 python tools/permuter.py ai/aiavoidance 0x16F000 --gen own          # our mutators only (default --gen mix, see perm2)
 python tools/permuter.py --near 0.06 --turn 60 --max-turns 4    # near misses, closest first, 60 s turns (perm2)
 python tools/test_permuter_dp.py                                # perm2 helper tests
 ```
 
-- `<tu>` can be `src/world/trafficmodels.cpp`, `world/trafficmodels` or just `trafficmodels` if that name is unique.
+- `<tu>` can be `src/world/trafficsystem.cpp`, `world/trafficsystem` or just `trafficmodels` if that name is unique.
 - `--jobs` defaults to `os.cpu_count()`. `--restart N` (default 40) sets how many non-improving steps a worker
   takes before it restarts. `--restart-orig P` (default 0.5) is the chance a restart starts from the original
   body instead of the best pool, and `--sideways P` (default 0.02) the chance a worker accepts a strictly worse
@@ -142,7 +142,7 @@ variant). The 0x160080 own/mix rows were re-run after the `.nogl` fix. Before it
 | 0x16F000 | ai/aiavoidance | 1 | **0** (9 variants, 12 s, `param_to_local`) | **0** (2 variants, 3 s, dp) | **0** (2 variants, dp) | 2 / 0 |
 | 0x18EF10 | vehicle/cartags | 6 | 6 | 6 | 6 | 43 / 8 |
 | 0x160080 | camera/cameratuning | 4 | 4 | 4 | 4 | 48 / 12 |
-| 0x1A6A30 | world/trafficmodels | 7 | 7 | 7 | 7 | 42 / 4 |
+| 0x1A6A30 | world/trafficsystem | 7 | 7 | 7 | 7 | 42 / 4 |
 | 0x10CD10 | vehicle/crashdirector | 8 | 8 | 8 | 8 | 39 / 4 |
 | 0x148520 | audio/trafficaudio | 6 | 6 | 6 | 6 | 37 / 5 |
 
@@ -501,7 +501,7 @@ with `--tidy`. The function body is built inside the current `src/<tu>.cpp`. Bot
 
 | Match | Reference | Result |
 |---|---|---|
-| 0x1A4420 `world/trafficmodels` | current src body | 4 edits, 5 builds: the 3 casts to `(CB3TrafficVehicle *) driver` and `++batch->count` → `batch->count++` revert to the original form |
+| 0x1A4420 `world/trafficsystem` | current src body | 4 edits, 5 builds: the 3 casts to `(CB3TrafficVehicle *) driver` and `++batch->count` → `batch->count++` revert to the original form |
 | 0x1A4420 | none (generic only) | 7 edits, 8 builds: the typer drops each cast, then the parentheses, and `++x;` becomes `x++;` |
 | 0xE2840 `frontend/widgets/widgets_006` | none (generic only) | 3 edits, 4 builds: `-1 == index` → `index == -1`, `0 == (g_eventUnlocked[index])` → `g_eventUnlocked[index] == 0` |
 
@@ -646,7 +646,7 @@ processes (`multiprocessing`, `spawn` start method, `tools/permuter_core/search.
 - Cleanup and `--all-nonmatching` resume from `summary.csv` are unchanged. A worker that dies is reported and
   the rest continue.
 
-Scaling, `world/trafficmodels` 0x1A4150, `--time 90 --cleanup 0 --no-tidy --seed 1`. These ran while the
+Scaling, `world/trafficsystem` 0x1A4150, `--time 90 --cleanup 0 --no-tidy --seed 1`. These ran while the
 background batch permuter was using the machine (about 30% of its 24 threads), so the absolute numbers are well
 below an idle machine's and only the comparison means anything:
 
@@ -668,8 +668,8 @@ Scores are `harness.score` values.
 
 | VA | TU | Annotated problem | Start | Best | Matched | Run |
 |---|---|---|---|---|---|---|
-| 0x1A5880 | `world/trafficmodels` | `push esi` placement around the frozen-flag test | 9 | **0** | **yes**, in 2 s (33 variants) | 60 s budget |
-| 0x1A4420 | `world/trafficmodels` | Row-0 store before the `dst` lea | 9 | **0** | **yes**, in 30 s (578 variants); 19 s on re-run | 180 s budget |
+| 0x1A5880 | `world/trafficsystem` | `push esi` placement around the frozen-flag test | 9 | **0** | **yes**, in 2 s (33 variants) | 60 s budget |
+| 0x1A4420 | `world/trafficsystem` | Row-0 store before the `dst` lea | 9 | **0** | **yes**, in 30 s (578 variants); 19 s on re-run | 180 s budget |
 | 0x14FC30 | `audio/trackaudio` | Block layout of a compare chain | 22 | 11 | no | 180 s, 2991 variants |
 | 0x1BC310 | `cg1/online/lobbyclient` | `ev->m_error` reload vs EBX | 26 | 22 | no | 180 s, 2888 variants |
 | 0x1BC250 | `cg1/online/lobbyclient` | EDX/EAX swap for `g_lobbyRecord` / `m_lobby` | 7 | 7 | no | 300 s, 3735 variants |
@@ -698,7 +698,7 @@ Two things here are load-bearing:
   and so does the chained store alone (`build/permuter/scratch/v1a4420.txt` through `variants.py`).
 
 A more natural source probably exists. The variant is kept in
-`build/permuter/world__trafficmodels__0x1a4420/match.cpp`.
+`build/permuter/world__trafficsystem__0x1a4420/match.cpp`.
 
 **Partial gains.**
 - 0x14FC30 halved its score by reordering the if/else chain: the `type 0/1` case went to the else branch

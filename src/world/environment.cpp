@@ -31,18 +31,18 @@
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
 #include "audio/soundmgr.h"
-#include "game/statustable.h"
+#include "game/memorymanager.h"
 #include "frontend/screenload.h"
 #include "track/texdict.h"
 #include "render/flare.h"
 #include "cg1/cgsid.h"
 #include <string.h>
 
-// The block at m_sunTexA is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
+// The block at m_skyBackdropTex is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
 #include "cg1/packedtexture.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "game/b3game.h"                // g_game.trackList
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krSunFlareSize = 12.0f;
@@ -56,7 +56,7 @@ extern const float krSkyLevelY = 49.0f / 64.0f * krUnitScale;           // 0x006
 extern const float krHorizonNearV = 65.0f / 64.0f * krUnitScale;        // 0x0060E1C4 1.01562 one texel past the end
 
 // Sets up the sun flare (src/render/lensflare.cpp) from CEnvEntry::m_sunDir and CEnvironment::m_sunColour (w = m_flareAlpha).
-void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size);  // 0x00032DC0 (render/flare.h)
+void SetupSunFlare(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size);  // 0x00032DC0 (render/flare.h)
 
 // ---- 0x001891F0: the sky-gradient picture for this view ----
 #include "core/maths.h"                 // Sqrt
@@ -111,17 +111,17 @@ void CScreenFlash::Update()
 // FUNCTION: 0x00188880
 void CEnvironment::FixupPointers()
 {
-    if (m_sunTexA != 0) {
-        m_sunTexA = m_sunTexA + (int)this;
-        ((CPackedTexture *)m_sunTexA)->Fixup();
+    if (m_skyBackdropTex != 0) {
+        m_skyBackdropTex = m_skyBackdropTex + (int)this;
+        ((CPackedTexture *)m_skyBackdropTex)->Fixup();
     }
-    if (m_sunTexB != 0) {
-        m_sunTexB = m_sunTexB + (int)this;
-        ((CPackedTexture *)m_sunTexB)->Fixup();
+    if (m_skyViewTex != 0) {
+        m_skyViewTex = m_skyViewTex + (int)this;
+        ((CPackedTexture *)m_skyViewTex)->Fixup();
     }
-    if (m_sunTexC != 0) {
-        m_sunTexC = m_sunTexC + (int)this;
-        ((CPackedTexture *)m_sunTexC)->Fixup();
+    if (m_skyCubeTex != 0) {
+        m_skyCubeTex = m_skyCubeTex + (int)this;
+        ((CPackedTexture *)m_skyCubeTex)->Fixup();
     }
     if (m_flareTex != 0) {
         m_flareTex = m_flareTex + (int)this;
@@ -146,8 +146,8 @@ extern const float g_envSunKeys[9][3] = {
 // g_memoryManager (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its AcquireBlock 0x23870 / GetBlockSize
 // 0x23B00 directly. Those of the base class (0x19110 / 0x196F0) have no type-4 lock, and enviro.dat would never load.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
-extern int g_sunTexA;                                               // 0x0045BC10 (sun/sky texture)
+extern int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
+extern int g_skyBackdropTex;                                               // 0x0045BC10 (sun/sky texture)
 
 // Streams "<track>enviro.dat" through the status table's type-4 buffer and installs it (state
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
@@ -194,10 +194,10 @@ bool CEnvironment::LoadStep()
     // fall through
     case ENVSTEP_INSTALL:
         {
-            int texB = m_sunTexB;    // must stay read here, before the stores
-            g_sunTexA = m_sunTexA;
-            g_sunTexC = m_sunTexC;
-            g_sunTexB = texB;
+            int texB = m_skyViewTex;    // must stay read here, before the stores
+            g_skyBackdropTex = m_skyBackdropTex;
+            g_skyCubeTex = m_skyCubeTex;
+            g_skyViewTex = texB;
             const CgsID &track = *(CgsID *)&g_raceState.trackIdLo;
             // No lens flare on US_P2_V1, US_P2_V2, EU_M2_V1 and EU_M2_V2.
             if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
@@ -211,9 +211,9 @@ bool CEnvironment::LoadStep()
             }
         }
         m_skyTime = 0.0f;
-        m_sunTexA = 0;
-        m_sunTexB = 0;
-        m_sunTexC = 0;
+        m_skyBackdropTex = 0;
+        m_skyViewTex = 0;
+        m_skyCubeTex = 0;
         m_flareTex = 0;
         m_skySpeed = 0.00208333344f;    // 1/480 (0x3B2034)
         // Must stay: the two vectors indexed on the member array, the eight floats (m_end and what follows it) copied as
@@ -339,7 +339,7 @@ void CEnvironment::DrawEffect()
 
 // Sets the sun flare up for the current view and tests how much of the sun is seen.
 // FUNCTION: 0x00188ee0
-void CEnvironment::SpawnFlareA()
+void CEnvironment::TestSunForView()
 {
     if (m_loaded && m_hasFlare) {
         CVec4 sunColour;
@@ -348,14 +348,14 @@ void CEnvironment::SpawnFlareA()
         sunColour.z = m_sunColour[2];
         sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
         CVec4 sunDir = m_entries[m_entry].m_sunDir;
-        SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
-        FlushFlareA();
+        SetupSunFlare(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
+        TestSunSeen();
     }
 }
 
 // Draws the sun itself into a face of the environment cube map, a little higher than it stands.
 // FUNCTION: 0x00188f80
-void CEnvironment::SpawnFlareB()
+void CEnvironment::DrawReflectedSun()
 {
     if (m_loaded && m_hasFlare) {
         CVec4 sunColour;
@@ -366,8 +366,8 @@ void CEnvironment::SpawnFlareB()
         CVec4 sunDir = m_entries[m_entry].m_sunDir;
         static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
         sunDir.y = g_flareGreenLift + sunDir.y;
-        SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
-        FlushFlareB();
+        SetupSunFlare(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
+        DrawSunForReflections();
     }
 }
 
@@ -402,8 +402,8 @@ void CEnvironment::DrawEffectsAndFlare()
             sunColour.z = m_sunColour[2];
             sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
             CVec4 sunDir = m_entries[m_entry].m_sunDir;
-            SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
-            FlushFlareB();
+            SetupSunFlare(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
+            DrawSunForReflections();
         }
         DrawSkyDomePass(5);
     }
@@ -421,7 +421,7 @@ void CEnvironment::SpawnSunFlare()
         sunColour.z = m_sunColour[2];
         sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
         CVec4 sunDir = m_entries[m_entry].m_sunDir;
-        SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
+        SetupSunFlare(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
     }
 }
 // From the Direct3D library: D3DDevice_SetRenderTarget 0x0034CBF0, D3DResource_Release 0x0034C8A0.
@@ -447,7 +447,7 @@ void CEnvironment::RenderBackdropTexture()
         return;
     CVec4 sunDir = m_entries[m_entry].m_sunDir;
     PushEffectTarget();
-    C2DTexture *tex = (C2DTexture *)g_sunTexA;
+    C2DTexture *tex = (C2DTexture *)g_skyBackdropTex;
     if (tex) {
         g_2dBoundTexture = tex;
         if (((CPackedTexture *)tex)->m_numSurfaces > 0)
@@ -711,7 +711,7 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
 
 // ==== data this file owns ====
 #include "core/startvalue.h"
-int g_sunTexA;                                           // 0x0045BC10
-int g_sunTexC;                                           // 0x0045D118
-int g_sunTexB;                                           // 0x0045D11C
+int g_skyBackdropTex;                                           // 0x0045BC10
+int g_skyCubeTex;                                           // 0x0045D118
+int g_skyViewTex;                                           // 0x0045D11C
 // ==== end of data ====

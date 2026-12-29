@@ -14,15 +14,15 @@ static volatile int g_opSink[16];
 static CVec4 *volatile g_opV16;
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
-void *volatile g_opEscape[] = { &g_feFade.m_strings.m_next, g_fe_559F8C };
+void *volatile g_opEscape[] = { &g_frontEndShared.m_strings.m_next, g_fe_559F8C };
 
 struct COpPinned { __declspec(noinline) void Touch() { g_opSink[0] = (int)this; g_opClob(); } };
 typedef void (COpPinned::*PFN_OpTouch)();
 PIN_METHOD(COpPinned, Touch, PFN_OpTouch);
 
-// 0x63670 CFeFade::Reset (this=EAX); calls out, so it clobbers the scratch registers.
+// 0x63670 CFrontEndShared::Reset (this=EAX); calls out, so it clobbers the scratch registers.
 #include "frontend/screenmgr.h"
-void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_opClob(); }
+void CFrontEndShared::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_opClob(); }
 
 // 0xC9240 SetText: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

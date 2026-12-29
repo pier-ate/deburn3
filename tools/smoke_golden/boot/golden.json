@@ -6,7 +6,7 @@
   "?Prepare@CB3LoadingBarComponent@@QAEXH@Z",
   "?ShowSaveSlot@CB3ProfileMessageBoxComponent@@QAEXH@Z",
   "?ResetNATStatusData@CNetSession@@QAEXXZ",
-  "?Init@CAudioGame1A90@@QAEXXZ",
+  "?Init@CAmbientSlotsPlace@@QAEXXZ",
   "?Init@CVehicleAudioSet@@QAEXXZ",
   "?NetSession_FC710_InGame@@YAXPAUCNetSession@@@Z",
   "?OnMessage@CB3MyBurnoutExtrasState@@UAEXHHHH@Z",

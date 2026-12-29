@@ -25,9 +25,9 @@ bool CB3BootMemoryCardPage::Show()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[1] = m_result;
+    g_sink[1] = m_message;
     g_clob();
-    g_sink[2] = m_page;
+    g_sink[2] = m_answer;
     return true;
 }
 // 0x70E60: this=ECX, id on the stack, ret 4.
@@ -45,7 +45,7 @@ void CB3BootMemoryCardPage::Start()
     CONV_STACK_THIS();
     W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[5] = m_result;
+    g_sink[5] = m_message;
 }
 // 0x189C0: no arguments.
 void ResetSaveFlows() { g_clob(); g_sink[6] = 1; g_clob(); }

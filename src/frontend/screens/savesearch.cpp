@@ -32,7 +32,7 @@ inline float UnplacedConstants188(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "frontend/fescreen.h"
 #include "frontend/online/lobbypage.h"                  // g_pads
 #include <string.h>
@@ -48,55 +48,55 @@ bool CB3BootMemoryCardPage::Show()
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_SELECT_OPTION]);
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x100;
     g_postEventScratch[1] = text;
-    m_page = PROFILEANSWER_LOAD;
+    m_answer = PROFILEANSWER_LOAD;
     m_saveCount = g_saveDevice.CountSaves(0);
-    m_result = MESSAGE_SEARCH;
+    m_message = MESSAGE_SEARCH;
     StartBootCheck();
     Start();
     return true;
 }
 
 // FUNCTION: 0x00070cb0 ?Update@CB3BootMemoryCardPage@@UAEXXZ
-// Per-frame update: acts on the answer to the message m_result. After the search, "load a profile" and "make one" leave the
+// Per-frame update: acts on the answer to the message m_message. After the search, "load a profile" and "make one" leave the
 // screen; the flow state picks the next by the answer. With too little space, YES asks whether to start the
 // dashboard, and YES there starts it with the space that is needed; NO goes one message back.
 void CB3BootMemoryCardPage::Update()
 {
     CB3BootMemoryCardPage *self = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     int answer = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
-    self->m_page = answer;
+    self->m_answer = answer;
     switch (answer) {
     case PROFILEANSWER_LOAD:
-        switch (self->m_result) {
+        switch (self->m_message) {
         case MESSAGE_LOAD_OR_NEW:
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
         break;
     case PROFILEANSWER_NEW:
-        switch (self->m_result) {
+        switch (self->m_message) {
         case MESSAGE_LOAD_OR_NEW:
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
         break;
     case PROFILEANSWER_YES:
-        switch (self->m_result) {
+        switch (self->m_message) {
         case MESSAGE_ASK_DASHBOARD: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
@@ -108,19 +108,19 @@ void CB3BootMemoryCardPage::Update()
             break;
         }
         case MESSAGE_NO_SPACE:
-            self->m_result = MESSAGE_ASK_DASHBOARD;
+            self->m_message = MESSAGE_ASK_DASHBOARD;
             self->Start();
             break;
         }
         break;
     case PROFILEANSWER_NO:
-        switch (self->m_result) {
+        switch (self->m_message) {
         case MESSAGE_ASK_DASHBOARD:
-            self->m_result = MESSAGE_NO_SPACE;
+            self->m_message = MESSAGE_NO_SPACE;
             self->Start();
             break;
         case MESSAGE_NO_SPACE:
-            self->m_result = MESSAGE_LOAD_OR_NEW;
+            self->m_message = MESSAGE_LOAD_OR_NEW;
             self->Start();
             break;
         }
@@ -132,17 +132,17 @@ void CB3BootMemoryCardPage::Update()
 // An event of the save system while the search runs: too little space, or (all the others) the search is over.
 void CB3BootMemoryCardPage::Notify(int id)
 {
-    if (m_result == MESSAGE_SEARCH) {
+    if (m_message == MESSAGE_SEARCH) {
         switch (id) {
         case SAVEEVENT_NO_ROOM:
-            m_result = MESSAGE_NO_SPACE;
+            m_message = MESSAGE_NO_SPACE;
             Start();
             ResetSaveFlows();
             break;
         case SAVEEVENT_ROOM:
         case 0x37:
         case 0x3A:
-            m_result = MESSAGE_LOAD_OR_NEW;
+            m_message = MESSAGE_LOAD_OR_NEW;
             Start();
             ResetSaveFlows();
             break;
@@ -151,12 +151,12 @@ void CB3BootMemoryCardPage::Notify(int id)
 }
 
 // FUNCTION: 0x00070ed0 ?Start@CB3BootMemoryCardPage@@QAEXXZ
-// Shows the message for m_result in the message box; that of too little space says how many blocks are missing.
+// Shows the message for m_message in the message box; that of too little space says how many blocks are missing.
 void CB3BootMemoryCardPage::Start()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    switch (m_result) {
+    switch (m_message) {
     case MESSAGE_SEARCH:
     case MESSAGE_SEARCH_1:
         g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 1, 0);

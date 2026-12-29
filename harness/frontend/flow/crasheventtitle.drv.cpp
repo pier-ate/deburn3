@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/flow/crasheventtitle.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/flow.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "vehicle/snapshotbuffer.h"
 #include "common/conv.h"
 

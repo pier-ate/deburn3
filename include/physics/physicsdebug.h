@@ -37,10 +37,10 @@ struct CDebugBox
 };
 
 // Drawing helpers (render/shadow.cpp).
-void BeginDebugDraw();                                              // 0x00043920
+void BeginSimpleDraw();                                              // 0x00043920
 void BindDrawTexture(void *texture);                              // 0x00043BF0 (texture in EAX; src/render/shadow.cpp)
-void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
-void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
+void DrawTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
+void DrawLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
 void ResetAlphaBlend();                                             // 0x00043B80 (render/shadow.cpp)
 
 extern unsigned char g_texturedFlag;   // 0x004A1D2A (shadow.cpp's flag is 0x4A1D29)

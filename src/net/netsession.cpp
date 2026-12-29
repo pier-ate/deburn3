@@ -8,7 +8,7 @@
 //   Each other player has a CNetPlayer with the messages to and from him (net/networkplayer.cpp). Once a frame Update takes in
 //     what has come and PostUpdate sends what waits. The sending, the receipts and the repeats are in cg1/online/netpeers.cpp.
 //   Before an event the clients set their session clock by the host's (cg1/online/netclock.cpp) and greet him; the host then
-//     names the time at which all begin (gamemodes/onlinemode.cpp, joinhandlers.cpp).
+//     names the time at which all begin (gamemodes/onlinemode.cpp, eventhandlers.cpp).
 //   During the event each console moves its own car and sends its pose twelve times a second (at 60 Hz), except in the Crash
 //     Party, where they take turns. Nobody's game is the true one: takedowns and contacts are told by the console where they
 //     happened.
@@ -37,7 +37,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include <stdio.h>
 #include <string.h>
 #include "core/conv.h"
@@ -133,19 +133,19 @@ static struct SNetSessionInit
 #endif
 
 class __single_inheritance Unk;
-struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
+struct SEmptyRecord { SEmptyRecord *EmptyConstructor(); };          // as in world/entitymgr.h
 // 0x00011000: the compiler's own helper for arrays of objects (??_H); runs the constructor over `count` elements of `stride` bytes.
 void __stdcall ConstructArray(Unk *base, int stride, int count, void (Unk::*constructor)());
 
 // Stands for one of the 24 poses of crashed traffic cars in a player record (CNetPlayer::m_trafficPoses, 0xC0 bytes each); its
 // constructor 0x1A9C40 only returns this.
-struct SNetMsgEntry
+struct STrafficPoseCtor
 {
     char b[0xC0];
-    SNetMsgEntry();
-    ~SNetMsgEntry();
+    STrafficPoseCtor();
+    ~STrafficPoseCtor();
 };
-__declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
+__declspec(noinline) STrafficPoseCtor::STrafficPoseCtor() { }
 
 // FUNCTION: 0x000fc3d0 ??0CNetSession@@QAE@XZ
 // Constructs the Xbox Live link (+0x92A8) and the lobby client (+0x937C) in front of the body, then each of the 8 player
@@ -156,7 +156,7 @@ CNetSession::CNetSession()
     CNetPlayer *rec = m_playerPool;
     for (int n = 8; n != 0; n--) {
         ((CB3NetworkPlayer *)rec)->CB3NetworkPlayer::CB3NetworkPlayer();
-        ConstructArray((Unk *)rec->m_trafficPoses, 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::EmptyConstructor);
+        ConstructArray((Unk *)rec->m_trafficPoses, 0xC0, 0x18, (void (Unk::*)())&SEmptyRecord::EmptyConstructor);
         rec++;
     }
 }
@@ -164,10 +164,10 @@ CNetSession::CNetSession()
 // Constructed by the start-up function 0x2B7CD0.
 CNetSession g_netSession;                                // 0x00572980
 
-extern char g_playerMsgBuffer[0x8000];               // 0x00468928 (the 32 messages of m_out, 0x400 bytes each)
+extern char g_outMsgBuffer[0x8000];               // 0x00468928 (the 32 messages of m_out, 0x400 bytes each)
 extern char g_linkRecvBuffer[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
 extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
-bool IsReliableMsgType(int type);                   // 0x000FED70
+bool IsGameDataMsgType(int type);                   // 0x000FED70
 bool ConnectionDropped(int unused, CNetSession *session);  // 0x000FE5F0
 
 // FUNCTION: 0x000fc420
@@ -182,14 +182,14 @@ void CNetSession::Construct()
     link->m_recvBuf = g_linkRecvBuffer;
     link->m_recvBufSize = 0x8000;
     link->m_recvSize = 0x400;
-    CNetPlayer **playerList = m_freePlayers;
+    CNetPlayer **playerList = m_allPlayers;
     CNetPlayer *playerRec = m_playerPool;
     for (int remaining = 8; remaining != 0; remaining--) {
         playerRec->Construct((int)this, (int)(self + 0xFAC));
         *playerList++ = playerRec;
         playerRec++;
     }
-    ConstructManager((const int *)m_freePlayers, (int)g_playerMsgBuffer, 0x8000, 0x400, 8);
+    ConstructManager((const int *)m_allPlayers, (int)g_outMsgBuffer, 0x8000, 0x400, 8);
     CLobbyClient *lobby = &m_lobby;
     lobby->Construct(8);
     ((SNetMsgPair *)(self + 0x30D10))->Init(this);
@@ -206,7 +206,7 @@ void CNetSession::Construct()
     m_liveWarningShown = false;
     m_30E18 = 0x3C;
     m_lookupPlayerId = -1;
-    g_netTypeHook = (void (*)(int))IsReliableMsgType;
+    g_netTypeHook = (void (*)(int))IsGameDataMsgType;
 }
 
 // FUNCTION: 0x000fc5d0
@@ -257,7 +257,7 @@ bool CNetSession::Prepare(int online)
         // fall through
     default:
         m_sessionClock = 0.0f;
-        ResetNetworkTime();
+        ResetForNewEvent();
         {
             char *recent = self + 0x9970;           // the CRecentPlayers: its count and the first letter of each name
             m_becameOwner = false;
@@ -267,8 +267,8 @@ bool CNetSession::Prepare(int online)
         }
         ResetNATStatusData();
         m_countFramesDropped = false;
-        m_numSlots = 0;
-        m_lobbyHostId = -1;
+        m_numResults = 0;
+        m_launchHostId = -1;
         m_phase = LOADSTEP_READY;
         return true;
     }
@@ -808,7 +808,7 @@ void CNetSession::UpdateHostKeepAlive(bool b)
 
 // FUNCTION: 0x000fd400
 // Counts dropped frames from now on: takes the difference between the network clock and the picture's clock as the zero.
-void CNetSession::ResetNumFramesDropped()
+void CNetSession::StartCountingDroppedFrames()
 {
     m_countFramesDropped = true;
     m_numFramesDropped = 0;
@@ -821,7 +821,7 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
 #ifdef B3_WHOLE_PROGRAM
 // The online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
-#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?LeftGameCallback@@YA_NHPAUCNetSession@@@Z")
 // Two EA library functions with empty bodies, folded onto 0x20CD0 (app/paddriving.cpp).
 #pragma comment(linker, "/alternatename:?OnNetBlockFreed@@YAXPAX@Z=?NullFunction@@YAXXZ")
 #pragma comment(linker, "/alternatename:?LobbyEventTrace@@YAXPAULobbyApiRefT@@PBUSLobbyEvent@@@Z=?NullFunction@@YAXXZ")
@@ -931,13 +931,13 @@ bool PlayerListChangedCallback(void *, CNetSession *session)
 
 // FUNCTION: 0x000fd720
 // Lobby callback: we are out of the game, `value` is the reason (CLobbyClient::m_leaveCb). In the menus the screen is told.
-bool NotifyLobbyEvent(int value, CNetSession *session)
+bool LeftGameCallback(int value, CNetSession *session)
 {
     CONV_STACK(session);
     if (g_session == &g_frontEnd) {
         session->ClearAllPlayers();
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x28, value);   // CFeFade::RESULT_GAME_GONE
+            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x28, value);   // CFrontEndShared::RESULT_GAME_GONE
     }
     return true;
 }
@@ -1091,7 +1091,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
 }
 
 // ==== data this file owns (values and order from the XBE) ====
-char g_playerMsgBuffer[0x8000];                            // 0x00468928
+char g_outMsgBuffer[0x8000];                            // 0x00468928
 char g_linkRecvBuffer[0x8000];                            // 0x00470928
 int g_netClock = 0;                                      // 0x004A1D84 (game/gameobj.cpp counts it)
 extern unsigned g_dnasError;
@@ -1099,7 +1099,7 @@ unsigned g_dnasError = 0;                                // 0x004A1D88 (frontend
 #define g_netResults IN_OBJECT(g_netSession, 0x30800, char (*)[640])  // 0x005A3180
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400
 #define g_sessionClock IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
-#define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740
+#define g_launchHostId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
 #define g_netStartTime IN_OBJECT(g_netSession, 0x30de4, float *)  // 0x005A3764

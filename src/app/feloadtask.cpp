@@ -47,14 +47,14 @@
 #include "audio/soundmgr.h"
 #include "audio/trackaudio.h"
 #include "cg1/audiostream.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "world/environment.h"
 #include "world/statictrack.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
-#include "game/statustable.h"
+#include "game/memorymanager.h"
 #include "core/loadsteps.h"             // LOADSTEP_
 #include "audio/sfxplayer.h"
 #include "core/loadqueue.h"
@@ -165,7 +165,7 @@ void CB3FrontEnd::Construct()
     d->m_stream = 0;
     d->m_stageHeaders = 0;
     d->m_stageHeadersLoaded = false;
-    d->m_raceSetupPlayer = 0;
+    d->m_firstSeriesStage = 0;
     d->m_profileResetPending= true;
     ResetFrontEndRequest(&g_frontEndRequest);
     g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014
@@ -185,7 +185,7 @@ extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
 extern float g_menuMusicFadeScale;                   // 0x003EC930
 extern int g_language;                      // 0x0045B9BC
 bool PlayerListChangedCallback(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
-bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
+bool LeftGameCallback(int value, CNetSession *session); // 0x000FD720
 
 // CMusicPlayer::SetMode (audio/musicplayer.h) once more for Prepare alone. ONLY-MATCHING: it must read m_mode through a
 // plain reference, not the header's volatile one.
@@ -257,7 +257,7 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 bool CB3FrontEnd::Prepare()
 {
     CB3FrontEnd *d = this;
-    if (g_feFade.m_carSlotsWait)
+    if (g_frontEndShared.m_carSlotsWait)
         return false;
     int &state = d->m_loadState;
     switch (state) {
@@ -328,7 +328,7 @@ bool CB3FrontEnd::Prepare()
     // Everything is loaded: back to the lobby if there is a connection, and to the first menu.
     if (g_netSession.m_link.m_connected)
         g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))PlayerListChangedCallback, &g_netSession,
-                                         (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
+                                         (void (*)(void *))LeftGameCallback, &g_netSession, g_language);
     if (g_netSession.m_state0 == LOADSTEP_READY)
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_firstMenuState, 0);
@@ -378,9 +378,9 @@ void CB3FrontEnd::Render()
 {
     D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
-    if (g_feFade.m_screen == &g_screenMgr.m_carSelect || g_feFade.m_screen == &g_screenMgr.m_myBurnoutRewardsCar ||
-        g_feFade.m_screen == &g_screenMgr.m_carAward ||
-        (g_feFade.m_screen == &g_screenMgr.m_awardPresentation && g_screenMgr.m_awardPresentation.m_flag))
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_carSelect || g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutRewardsCar ||
+        g_frontEndShared.m_screen == &g_screenMgr.m_carAward ||
+        (g_frontEndShared.m_screen == &g_screenMgr.m_awardPresentation && g_screenMgr.m_awardPresentation.m_flag))
         RenderFrontEndWorld(&g_world, g_widgetMgr.m_carView.m_visibleSlot);
 }
 
@@ -422,7 +422,7 @@ void CB3FrontEnd::Release()
         g_musicPlayer.m_djMenuMode = 0;
     }
     g_musicPlayer.SetMode(MUSICMODE_NONE);
-    d->m_raceSetupPlayer = 0;
+    d->m_firstSeriesStage = 0;
     d->m_loadState = LOADSTEP_RELEASED;
     g_game.series.totalPoints = 0;
     g_game.series.totalTakedowns = 0;

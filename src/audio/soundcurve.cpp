@@ -1,5 +1,5 @@
 // How loud and how high a sound is by its distance and speed (CSoundCurve), and the tuning values of the traffic,
-// horn, crash and boost sounds (CAudioGame1A90::Init).
+// horn, crash and boost sounds (CAmbientSlotsPlace::Init).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +25,7 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 
@@ -36,11 +36,11 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
 #undef CSoundCurve
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
@@ -125,7 +125,7 @@ float CSoundCurve::EvalPitch(float speed, float distance)
     return ClampF(pitch, kHundredth, 2.0f);
 }
 
-// ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
+// ---- CAmbientSlotsPlace::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
 // ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
 extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
 extern const char *g_trafficGroup;          // 0x003EC278 "Sound/Traffic"
@@ -184,11 +184,11 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
 #define TUNE_OUT(name, group, field) \
     g_valueDB->m_registry.RegisterFloat(name, group, &v->m_##field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 
-// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ
+// FUNCTION: 0x001434e0 ?Init@CAmbientSlotsPlace@@QAEXXZ
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
 // pitches, crash skids, horns), those of the whoosh (Sound/Boost.cfg) and the pitch curve tables with the ValueDB. The
 // order of the default values, the AssignRef stores and the one `tag` buffer for all registrations must stay.
-void CAudioGame1A90::Init()
+void CAmbientSlotsPlace::Init()
 {
     CAmbientSlots *v = (CAmbientSlots *)this;
     char tag[16];

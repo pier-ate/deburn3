@@ -54,7 +54,7 @@ bool g_onlineStage;                           // 0x005A3759
 void *volatile harness_escape_p361[] = { &g_onlineStage, &g_raceState, &g_autoImpactTime };
 
 // 0x17DCF0: this=ECX, slot=EAX, kind on the stack, ret 4.
-void CBreakerState::AddAward(int slot, int kind)
+void CB3CrashScore::AddAward(int slot, int kind)
 {
     CONV_STACK(kind);
     g_s361 = slot;

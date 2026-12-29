@@ -37,10 +37,10 @@
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "frontend/feheap.h"
 #include "core/textbank.h"             // g_textBank
-#include "net/netsession_min.h"          // g_menuFlow.m_current
+#include "net/netsession.h"              // g_menuFlow.m_current
 #include "audio/musicplayerdata.h"       // g_language
 #include "frontend/flow.h"               // LANGUAGE_
-#include "frontend/online/boardinput.h"            // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"            // g_frontEndShared.m_strings.m_next
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
@@ -91,7 +91,7 @@ static __forceinline void KbCursorLeft(CB3OnScreenKeyboardComponent *k)
 // `arg` is really a float, the frame time.
 void CB3OnScreenKeyboardComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         float dt = *(float *)&arg;
         float t = m_blinkTime + dt;
         m_blinkTime = t;
@@ -124,9 +124,9 @@ void CB3OnScreenKeyboardComponent::Release()
 {
     m_active = false;
     if (m_panel)
-        g_feFade.m_texDict.Free(m_layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     if (m_tableSprite)
-        g_feFade.m_texDict.Free(m_layer + 1, m_tableSprite);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_tableSprite);
     m_panel = 0;
     m_tableSprite = 0;
     g_keyboardClosed = true;
@@ -142,7 +142,7 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int pageArg)
         if (m_active)
             Release();
         KbOpenPanel(this, pageArg);
-        if (g_feFade.m_screen == &g_screenMgr.m_onlineLobby) {
+        if (g_frontEndShared.m_screen == &g_screenMgr.m_onlineLobby) {
             // no button icon in front of the symbols key
             m_cells[3 * COLUMNS].draw = 0;
             m_keys[3 * COLUMNS].enabled = false;
@@ -171,7 +171,7 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int pageArg)
         HighlightKey(false, m_selectedKey);
         if (m_active)
             Release();
-        if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+        if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
             if (m_savedPrompts != 0 || m_savedArrows != 0) {
                 unsigned __int64 savedFlags = m_savedPrompts;
                 int savedArrows = m_savedArrows;
@@ -270,18 +270,18 @@ bool CB3OnScreenKeyboardComponent::Prepare()
     for (int i = 0; i < 3; i++)
         GlyphUv(g_feGlyphUv[i], origins[i].x, origins[i].y, g_feGlyphSize[i].x, g_feGlyphSize[i].y, g_feAtlasSize[i].x, g_feAtlasSize[i].y);
     GlyphUv(g_feGlyphUv[3], origins[3].x, origins[3].y, g_feGlyphSize[3].x, g_feGlyphSize[3].y, g_feAtlasSize[3].x, g_feAtlasSize[3].y);
-    UTF16 *p = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
+    UTF16 *p = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
     m_text = p;
-    p = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x40;
+    p = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x40;
     m_shownText = p;
     {
         UTF16 **label = m_labels;
         for (int row = 0; row < 5; row++) {
             for (int col = 0; col < 15; col++) {
-                p = g_feFade.m_strings.m_next;
-                g_feFade.m_strings.m_next += 2;
+                p = g_frontEndShared.m_strings.m_next;
+                g_frontEndShared.m_strings.m_next += 2;
                 *label++ = p;
             }
         }
@@ -566,7 +566,7 @@ void CB3OnScreenKeyboardComponent::AddCharToString(unsigned short key)
         return;
     case '\n':
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(FLOW_MSG_RESULT, g_menuFlow.m_context, CFeFade::RESULT_KEYBOARD_DONE, 0);
+            g_menuFlow.m_current->OnMessage(FLOW_MSG_RESULT, g_menuFlow.m_context, CFrontEndShared::RESULT_KEYBOARD_DONE, 0);
         m_cursor = *m_text = 0;
         m_windowStart = m_text;
         m_windowEnd = m_text;
@@ -690,10 +690,10 @@ void CB3OnScreenKeyboardComponent::PlaceTextCursor()
 bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
 {
     float y = krPanelStartY;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_active = true;
     m_0B = false;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_panel = panel;
     if (arg)
         y = krRaisedPanelY;
@@ -703,7 +703,7 @@ bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
         CVec2 anchor(krKeysAnchorX, y);
         panel->SetupPanelEx(&anchor, &pivot, &size, FEPANEL_SMALL_BOX | FEPANEL_OTHER_TEX, 0);
     }
-    CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *bar = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_tableSprite = bar;
     {
         float y = krInputBarTopY;
@@ -995,33 +995,33 @@ void CB3OnScreenKeyboardComponent::HighlightKey(bool highlight, CFeIdPair key)
     if (highlight) {
         if (key.type == 4 && key.index == 12) {
             m_arrows[0].box.colour = g_feKeyHighlight;
-            m_arrows[0].tint = g_feFade.m_selected;
+            m_arrows[0].tint = g_frontEndShared.m_selected;
         } else if (key.type == 4 && key.index == 14) {
             m_arrows[1].box.colour = g_feKeyHighlight;
-            m_arrows[1].tint = g_feFade.m_selected;
+            m_arrows[1].tint = g_frontEndShared.m_selected;
         } else {
             KeyCell(this, key.type * COLUMNS + key.index).box.colour = g_feKeyHighlight;
-            KeyCell(this, key.type * COLUMNS + key.index).text.m_colour = g_feFade.m_selected;
+            KeyCell(this, key.type * COLUMNS + key.index).text.m_colour = g_frontEndShared.m_selected;
         }
     } else if (key.type == 1 && key.index == 1 && m_shift) {
         KeyCell(this, 1 * COLUMNS + 1).box.colour = g_feKeyHighlight;
         KeyCell(this, 1 * COLUMNS + 1).box.colour.w = 0.25f;
-        KeyCell(this, 1 * COLUMNS + 1).text.m_colour = g_feFade.m_selected;
+        KeyCell(this, 1 * COLUMNS + 1).text.m_colour = g_frontEndShared.m_selected;
         KeyCell(this, 1 * COLUMNS + 1).text.m_colour.w = 0.5f;
     } else if (key.type == 2 && key.index == 1 && m_capsLock) {
         KeyCell(this, 2 * COLUMNS + 1).box.colour = g_feKeyHighlight;
         KeyCell(this, 2 * COLUMNS + 1).box.colour.w = 0.25f;
-        KeyCell(this, 2 * COLUMNS + 1).text.m_colour = g_feFade.m_selected;
+        KeyCell(this, 2 * COLUMNS + 1).text.m_colour = g_frontEndShared.m_selected;
         KeyCell(this, 2 * COLUMNS + 1).text.m_colour.w = 0.5f;
     } else if (key.type == 4 && key.index == 12) {
         m_arrows[0].box.colour = g_keyNotSelectedColour;
-        m_arrows[0].tint = g_feFade.colour;
+        m_arrows[0].tint = g_frontEndShared.colour;
     } else if (key.type == 4 && key.index == 14) {
         m_arrows[1].box.colour = g_keyNotSelectedColour;
-        m_arrows[1].tint = g_feFade.colour;
+        m_arrows[1].tint = g_frontEndShared.colour;
     } else {
         KeyCell(this, key.type * COLUMNS + key.index).box.colour = g_keyNotSelectedColour;
-        KeyCell(this, key.type * COLUMNS + key.index).text.m_colour = g_feFade.colour;
+        KeyCell(this, key.type * COLUMNS + key.index).text.m_colour = g_frontEndShared.colour;
     }
     if (!m_keyEnabled[key.type * COLUMNS + key.index])
         KeyCell(this, key.type * COLUMNS + key.index).text.m_colour.w = 0.25f;
@@ -1055,7 +1055,7 @@ static __forceinline void KbInitArrow(CB3OnScreenKeyboardComponent &k, int n, bo
     k.m_arrows[n].m_38 = 0;
     k.m_arrows[n].visible = true;
     k.m_arrows[n].pointsLeft = left;
-    k.m_arrows[n].tint = g_feFade.colour;
+    k.m_arrows[n].tint = g_frontEndShared.colour;
     k.m_arrows[n].arrowPivot = CVec2(0.5f, 0.5f);
 }
 
@@ -1156,7 +1156,7 @@ void CB3OnScreenKeyboardComponent::SetupTable()
             k.m_keys[KeyIndex(key)].fixedSize = false;
             k.m_keys[KeyIndex(key)].offset = CVec2(0.0f, 0.0f);
             k.m_keys[KeyIndex(key)].box.colour = g_keyNotSelectedColour;
-            k.m_keys[KeyIndex(key)].text.m_colour = g_feFade.colour;
+            k.m_keys[KeyIndex(key)].text.m_colour = g_frontEndShared.colour;
             k.m_keys[KeyIndex(key)].text.m_pivot = CVec2(0.5f, 0.5f);
             k.m_keys[KeyIndex(key)].text.m_height = 25.0f;
             k.m_keys[KeyIndex(key)].text.m_font = g_graphicsManager.m_fontSmall;

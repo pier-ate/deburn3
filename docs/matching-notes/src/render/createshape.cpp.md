@@ -11,6 +11,6 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 
 `int g_fxListNext = 0;`
-0x004A1D14 (q34x: from physics/corona.cpp; it stands behind trackmesh.cpp's in the block of explicit zeros)
+0x004A1D14 (q34x: from fx/effectsmanager.cpp; it stands behind trackmesh.cpp's in the block of explicit zeros)
 
 (q34x) The four pools' 40 + 60 + 40 + 60 particles (g_fxPoolSizes, shapeparticles.cpp). Until now 170 (16 KB): the last pool wrote over what follows.

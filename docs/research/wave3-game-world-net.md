@@ -49,7 +49,7 @@ Totals: **53 functions matched out of 61 attempted.**
    returns `m_current ? m_current->m_id : 0x6D6123044330FCCF`.
    - StartLoad and StartDelete inline it. Only then does the id comparison load into registers
      (`mov ecx,[eax+8]; cmp ecx,imm`).
-   - The same idiom is very likely the fix for locks.cpp's NONMATCHING 0x18B30
+   - The same idiom is very likely the fix for memorymanager.cpp's NONMATCHING 0x18B30
      (`SwitchSaveFlow`).
    - The state-machine `SetState` is also inlined, as a header inline (`ChangeState`, identical
      to series.h's `FlowSetState`), at 0x18810/0x189C0/0x18AC0/0x5E8C0.
@@ -187,7 +187,7 @@ Totals: **53 functions matched out of 61 attempted.**
 1. Move `CurrentStateId` and `ChangeState` from `include/game/flowstate.h` into
    `cg1/statemachine.h`.
    - Drop `track/series.h`'s `FlowSetState`, which is the same function.
-   - Re-try locks.cpp 0x18B30 with `CurrentStateId(&g_saveFlow) == kStateSlaveSaving`.
+   - Re-try memorymanager.cpp 0x18B30 with `CurrentStateId(&g_saveFlow) == kStateSlaveSaving`.
 2. `include/game/savegame.h` duplicates some existing names; each should become one symbol:
 
    | In savegame.h | Is the same as |

@@ -31,7 +31,7 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
@@ -50,16 +50,16 @@ void CB3ReplayState::OnMessage(int msg, int a, int b, int c)
         ScreenRefresh(false, &g_screenMgr.m_replay);
         return;
     case STATEMSG_UPDATE:
-        if (g_feFade.m_loading) {
-            if (g_feFade.m_screen)
-                g_feFade.Reset();
+        if (g_frontEndShared.m_loading) {
+            if (g_frontEndShared.m_screen)
+                g_frontEndShared.Reset();
             g_eventState = EVENTSTATE_ENDED;
             g_menuFlow.SetState(kMenuStateLoading, 0);
         }
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_2:
             g_menuFlow.SetState(kMenuStatePostEvent, 0);
             break;
         }

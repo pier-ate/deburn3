@@ -33,11 +33,11 @@ enum EWorldLoadStep
 };
 
 #include "world/entitymgr.h"
-#include "world/entitytypes.h"          // SEntTypeEBody: the cars
+#include "world/entitytypes.h"          // SVehicleBankLayout: the cars
 #include "cg1/raceclock.h"
 #include "ai/airoad.h"                  // CRoadSeg, CRoadTrack
 #include "world/trafficlight.h"         // CTrafficPath
-#include "world/trafficnet.h"           // CB3TrafficSystem
+#include "world/trafficsystem.h"        // CB3TrafficSystem
 #include "world/eventdata.h"            // CB3GameData
 #include "world/statictrack.h"
 #include "world/worldstream.h"
@@ -51,11 +51,11 @@ enum EWorldLoadStep
 
 struct CTrackData;                      // camera/trackdata.h
 
-struct CEntTypeE
+struct CVehicleBankStorage
 {
-    char data[sizeof(SEntTypeEBody)];
-    CEntTypeE() { EntityMgr_InitBuffers(this); }
-    SEntTypeEBody &Body() { return *(SEntTypeEBody *)this; }
+    char data[sizeof(SVehicleBankLayout)];
+    CVehicleBankStorage() { EntityMgr_InitBuffers(this); }
+    SVehicleBankLayout &Body() { return *(SVehicleBankLayout *)this; }
 };
 
 // A car that another console drives.
@@ -78,7 +78,7 @@ struct SEntityLayout
     CB3CrashActionDirector m_crashDirector;  // +0x3C2E8 (g_crashActionDirector)
     char             pad3C884[4];
     CSnapshotBuffer  m_snapshot;        // +0x3C888 (g_snapshot)
-    CEntTypeE        m_cars;            // +0x3C910 the cars and what has come off them (Cars())
+    CVehicleBankStorage        m_cars;            // +0x3C910 the cars and what has come off them (Cars())
     CB3GameData      m_event;           // +0x1265C0 (g_gameData)
     CB3RacePosition     m_racePosition;         // +0x126B50
     char             pad126B74[0x128C74 - 0x126B74];
@@ -87,7 +87,7 @@ struct SEntityLayout
     CB3StaticTrack      m_track;           // +0x12ADB0 the track's fixed part; the drawing code sees it as a CMeshRenderer (TrackRenderer())
     CWorldStream     m_streams[2];      // +0x12ADC8 one per view (g_worldStreams)
     CStreamPool      m_streamPool;      // +0x12B160 (g_streamPool)
-    CB3CrashScore    m_crashScore;      // +0x12B260 (g_breakerState 0x739C60)
+    CB3CrashScore    m_crashScore;      // +0x12B260 (g_crashScore 0x739C60)
     char             pad12B75C[4];
     int              m_numTrafficPaths; // +0x12B760
     // The tables of the track's data, from here to m_numSplits: g_trackDataTables.
@@ -136,7 +136,7 @@ struct SEntityLayout
     SEntityLayout();                    // 0x1A9930
 
     CRaceState &Race() { return *(CRaceState *)&m_splits; }
-    SEntTypeEBody &Cars() { return m_cars.Body(); }
+    SVehicleBankLayout &Cars() { return m_cars.Body(); }
     struct CMeshRenderer &TrackRenderer() { return *(struct CMeshRenderer *)&m_track; }
 };
 #define ENTITYLAYOUT_CHECK(member, offset) typedef char CheckOff_World_##member[offsetof(SEntityLayout, member) == offset ? 1 : -1]

@@ -1,7 +1,7 @@
 // Stand-ins and data for CB3TrafficVehicle::Update (0x1A6B40, p495_mix): its callees outside the real source.
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "core/conv.h"
 
 static void (*volatile g_ceFp)();

@@ -25,17 +25,17 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "world/trafficlight.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "core/conv.h"
 #include "world/trafficnode.h"
 #include <string.h>
 #include <mmintrin.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "game/gameobj.h"
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
@@ -45,7 +45,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "assets/idlist.h"
 #include "frontend/screenload.h"
 #include "app/racetask.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/vehiclestats.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
@@ -312,9 +312,9 @@ static __forceinline void CallUpdateLaneLink(CPathLanes *path, CTrafficCar *car)
 {
     UpdateLaneLink(path, 3, car);
 }
-static __forceinline void CallAttach(CTrafficRoute *route, CTrafficPath *path, bool special, bool scripted)
+static __forceinline void CallAttach(CTrafficCar *route, CTrafficPath *path, bool special, bool scripted)
 {
-    route->Attach(path, special, scripted);
+    route->PassRoadNode(path, special, scripted);
 }
 float TrafficCarJitter(const CTrafficCar *car);
 float CalcFormationSpeedChange(CTrafficCar *car);
@@ -410,7 +410,7 @@ bool CTrafficCar::Advance(bool scripted)
     if ((m_flags & 1) && !(m_flags & 4)) {
         if (!(driver->m_flags & TRAFFICFLAG_SPECIAL))
             CallUpdateLaneLink((CPathLanes *)p, this);
-        CallAttach((CTrafficRoute *)this, p, (driver->m_flags >> 2) & 1, scripted);
+        CallAttach(this, p, (driver->m_flags >> 2) & 1, scripted);
     }
     return true;
 }
@@ -455,9 +455,9 @@ bool CTrafficCar::SettleOnLane()
     if (listedAhead) {
         if (pathParam > occ->pathParam) {
             float speed = occ->speedMps;
-            ((CTrafficRoute *) occ)->Clear();
+            occ->LeaveLane();
             SettleOnLane();
-            ((CTrafficRoute *) occ)->Place(GetTrafficPath(occ->path), occ->pathParam, occ->laneOffset, occ->mode);
+            occ->Place(GetTrafficPath(occ->path), occ->pathParam, occ->laneOffset, occ->mode);
             occ->speedMps = speed;
             return true;
         }
@@ -469,8 +469,8 @@ bool CTrafficCar::SettleOnLane()
         }
     } else if (pathParam < occ->pathParam) {
         float speed = speedMps;
-        ((CTrafficRoute *) this)->Clear();
-        ((CTrafficRoute *) this)->Place(p, pathParam, laneOffset, mode);
+        LeaveLane();
+        Place(p, pathParam, laneOffset, mode);
         speedMps = speed;
     }
     return true;
@@ -594,7 +594,7 @@ void CTrafficCar::UpdateSpeed(int count, bool timedSections, bool scripted)
     if (m_leavingVehicle != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         lead = &g_trafficDrivers[m_leavingVehicle];
         if (g_trafficTimedSections) {
-            if (!lead->m_route || TrafficCarGap((const CTrafficCar *)lead->m_route, this) > 15.0f)
+            if (!lead->m_route || TrafficCarGap(lead->m_route, this) > 15.0f)
                 m_leavingVehicle = TRAFFICCAR_NONE;
         } else {
             if (((CTrafficAxle *)lead)[1].m_path != path) {
@@ -610,7 +610,7 @@ void CTrafficCar::UpdateSpeed(int count, bool timedSections, bool scripted)
     if (m_leavingVehicle != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         float gap;
         if (g_trafficTimedSections) {
-            gap = TrafficCarGap((const CTrafficCar *)lead->m_route, this);
+            gap = TrafficCarGap(lead->m_route, this);
         } else {
             d.v = _mm_sub_ps(((CTrafficAxle *)lead)[1].m_pos.v, frame->m.row[3].v);
             gap = LengthCall(d) - 2.5f;
@@ -754,16 +754,16 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     }
 }
 
-// FUNCTION: 0x001a03f0 ?Place@CTrafficRoute@@QAE_NPAUCTrafficPath@@MMH@Z
+// FUNCTION: 0x001a03f0 ?Place@CTrafficCar@@QAE_NPAUCTrafficPath@@MMH@Z
 // Puts the car on the lane of `path` at path parameter `param` (lateral offset `offset`) and links it into
 // the lane's car list, ordered by path parameter: `carInFront` is the next car further along the path, `carFollowing` the one before
 // it. A `mode` above 2 becomes TRAFFICCAR_STOPPING. The neighbours must stay reached through GetTrafficCar, and `mode` must stay the
 // last parameter.
-bool CTrafficRoute::Place(CTrafficPath *path, float param, float offset, int mode)
+bool CTrafficCar::Place(CTrafficPath *path, float param, float offset, int mode)
 {
     CONV_STACK(path);
     unsigned char *laneCars = g_laneCars;
-    CTrafficCar *self = (CTrafficCar *)this;
+    CTrafficCar *self = this;
     int idx = (int)param;
     self->mode = (unsigned char)Min(mode, 2);
     self->pathParam = param;
@@ -832,11 +832,11 @@ noCar:
 // FUNCTION: 0x001a0600
 // Removes the car from its lane: the neighbours' links, the path's first car and every
 // g_laneCars entry it occupies.
-bool CTrafficRoute::Clear()
+bool CTrafficCar::LeaveLane()
 {
-    CTrafficCar *self = (CTrafficCar *)this;
+    CTrafficCar *self = this;
     unsigned char *laneCars = g_laneCars;
-    CTrafficPath *path = GetTrafficPath(m_path);
+    CTrafficPath *path = GetTrafficPath(this->path);
     if (self->carFollowing != 0xFF)
         GetTrafficCar(self->carFollowing)->carInFront = self->carInFront;
     if (self->carInFront != 0xFF)
@@ -844,7 +844,7 @@ bool CTrafficRoute::Clear()
     else
         path->firstCar = self->carFollowing;
     int count = path->curve.m_table->count;
-    int start = (int)m_pathParam;
+    int start = (int)pathParam;
     if (start >= count)
         start = count - 1;
     for (int i = start; i >= 0; i--) {
@@ -870,7 +870,7 @@ bool CTrafficRoute::Clear()
 
 // FUNCTION: 0x001a06f0
 // Takes the car out of the queue of any traffic light.
-void CTrafficCar::Unlink()
+void CTrafficCar::LeaveLightQueues()
 {
     CONV_STACK_THIS();
     for (int i = 0; i < g_trafficSystem.m_data->numLights; i++) {
@@ -889,12 +889,12 @@ void CTrafficCar::Unlink()
 // back to the car's position; *link receives that path, *linkParam the point on it and *ownParam the point on this lane. `turning`: a
 // turn instead of a change to the lane beside it (ELaneLink). Must stay: table->count and table->lanePoints read again at each use,
 // and `other` and `there` read in each arm.
-bool CTrafficRoute::FindLink(CTrafficPath **link, float *linkParam, float *ownParam, unsigned char toLeft, bool turning)
+bool CTrafficCar::FindLink(CTrafficPath **link, float *linkParam, float *ownParam, unsigned char toLeft, bool turning)
 {
-    CTrafficPath *path = GetTrafficPath(m_path);
-    unsigned cur = (unsigned) m_pathParam;
+    CTrafficPath *path = GetTrafficPath(this->path);
+    unsigned cur = (unsigned) pathParam;
     // How far ahead it looks: one point for a turn, or when it has more than one lane to cross; else three.
-    unsigned end = turning ? cur + 1 : (m_lanesToExit > 1 ? cur + 1 : cur + 3);
+    unsigned end = turning ? cur + 1 : (lanesToExit > 1 ? cur + 1 : cur + 3);
     CDistanceTable *table = path->curve.m_table;
     int count = table->count;
     unsigned short last = (unsigned short) end;
@@ -971,29 +971,27 @@ void CTrafficCar::Reset()
 // When the car passes a road node: picks the offset and the gaps to other cars for the way ahead and takes over that link's speed
 // (in free traffic without a table with a random change of up to 15%). `special`: a type that keeps to its path (TRAFFICFLAG_SPECIAL);
 // that one and a car of scripted traffic pick no new way.
-// CJunction is the same record as CTrafficPath, seen as the list of the path's road nodes.
 // FUNCTION: 0x001a09f0
-void CTrafficRoute::Attach(CTrafficPath *path, bool special, bool scripted)
+void CTrafficCar::PassRoadNode(CTrafficPath *path, bool special, bool scripted)
 {
     CONV_STACK(path);
-    const CJunction *junction = (const CJunction *) path;
     CTrafficCar *r;
-    r = (CTrafficCar *) this;
+    r = this;
     if (r->m_flags & ROUTEFLAG_PENDING) {
         return;
     }
-    for (int i = 0; i < junction->numLinks; ++i) {
-        CRoadNode *node = &g_roadNodes[junction->links[LINK_NODE][i]];
-        if (node->m_links->point[junction->links[LINK_POINT][i]] != (int) r->pathParam) {
+    for (int i = 0; i < path->numNodes; ++i) {
+        CRoadNode *node = &g_roadNodes[path->nodes[i]];
+        if (node->m_links->point[path->nodeLinks[i]] != (int) r->pathParam) {
             continue;
         }
         if (!special && !scripted) {
-            int offset = node->PickOffset(&r->exitSide, r->type, junction->links[LINK_POINT][i], &r->flow);
+            int offset = node->PickOffset(&r->exitSide, r->type, path->nodeLinks[i], &r->flow);
             r->lanesToExit = offset;
-            r->gapTable = node->NextTable(*(bool *) &r->exitSide, junction->links[LINK_POINT][i], offset, &r->gapTableSlot);
+            r->gapTable = node->NextTable(*(bool *) &r->exitSide, path->nodeLinks[i], offset, &r->gapTableSlot);
         }
         bool minus = r->exitSide != 0;
-        int pt = junction->links[LINK_POINT][i];
+        int pt = path->nodeLinks[i];
         int off = r->lanesToExit;
         const int k = minus ? pt - off : pt + off;
         r->laneSpeed = *(float *) node->m_speeds[k];

@@ -162,10 +162,10 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
     // Both arms must set both colours.
     CVec4 edge, centre;
     if (flags & FELISTBAR_BRIGHT) {
-        edge = g_feFade.m_panelWide * bar->colour;
-        centre = g_feFade.m_panelA * bar->colour;
+        edge = g_frontEndShared.m_panelWide * bar->colour;
+        centre = g_frontEndShared.m_panelA * bar->colour;
     } else {
-        edge = g_feFade.m_panelWide * bar->colour;
+        edge = g_frontEndShared.m_panelWide * bar->colour;
         centre = edge;
     }
     float left, right;

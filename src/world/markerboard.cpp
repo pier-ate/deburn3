@@ -119,7 +119,7 @@ void CMarkerBoard::Draw(int material, const CVec4 *colour)
     verts[2].v = 1.0f;
     verts[3].v = 1.0f;
 
-    BeginDebugDraw();
+    BeginSimpleDraw();
     BindDrawTexture((void *)material);
     g_debugQuadAlpha = 0.25f;
     RwXbSetRenderState(0x3D, 0x3F);         // D3DRS_ALPHAREF, the 0.25 above out of 255

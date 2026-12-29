@@ -42,7 +42,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFePanel;
 }
 
@@ -62,9 +62,9 @@ static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *scale = (const CVec2 *)ctx;
-    CVec4 body = g_feFade.m_black * spr->colour;
-    CVec4 middle = g_feFade.m_panelA * spr->colour;
-    CVec4 ends = g_feFade.m_panelB * spr->colour;
+    CVec4 body = g_frontEndShared.m_black * spr->colour;
+    CVec4 middle = g_frontEndShared.m_panelA * spr->colour;
+    CVec4 ends = g_frontEndShared.m_panelB * spr->colour;
     CVec2 inset, capSize;               // one pixel down; the size of the end cap
     {
     CVec2 pixel = spr->size * *scale;

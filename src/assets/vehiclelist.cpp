@@ -161,13 +161,13 @@ void CIdList::GetTrackPath(char *out, CgsID id)
 }
 
 // FUNCTION: 0x001575a0
-// The flag of an entry: a vehicle that can be offered, but a track that has no laps (CIdList::enabled). True for IDs that are not in
+// The flag of an entry: a vehicle that can be offered, but a track that has no laps (CIdList::flags). True for IDs that are not in
 // the list.
-bool CIdList::IsEnabled(CgsID id)
+bool CIdList::IsFlagged(CgsID id)
 {
     for (int i = 0; i < count; i++) {
         if (ids[i] == id)
-            return enabled[i] != 0;
+            return flags[i] != 0;
     }
     return true;
 }
@@ -447,10 +447,10 @@ int GetCourseStatus(int region, int course, SProfileRecord *profile)
 {
     int status = COURSE_LOCKED;
     int highestRank = HighestCrashEventRank();
-    for (int i = 0; i < kNumUnlockables; i++) {
+    for (int i = 0; i < kNumCrashEventIds; i++) {
         if (IsInRegionB(i, region)) {
             if (IsOnCourse(region, i, course)) {
-                if (!IsLocked(i)) {
+                if (!IsCrashEventLocked(i)) {
                     if (!(CrashEventMedal(profile, i) > 0)) {
                         bool isNew = IsNewCrashEvent(profile, i, highestRank);
                         if (isNew) {

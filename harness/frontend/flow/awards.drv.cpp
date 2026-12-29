@@ -35,7 +35,7 @@ void ApplyProfile(SProfileRecord *record) { g_sink = record; g_clob(); }
 static void *volatile g_sinkStart;     // own sink: identical bodies fold (ICF) with ApplyProfile
 void CEventRequest::Start() { g_sinkStart = this; g_clob(); }
 // 0x64BD0 / 0x655A0 / 0x65BF0: the step machines (stack argument, ret 4; each realigns to 16).
-// 0x64BD0 FlowStepA: the real body is in src/frontend/flow/awards.cpp (p568).
+// 0x64BD0 ShowNextAwardTakedowns: the real body is in src/frontend/flow/awards.cpp (p568).
 CB3AwardPresentationState g_state260;
 CB3AutoSaveState g_state4D8;
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
@@ -91,7 +91,7 @@ void *volatile g_flowEscape[] = { &g_profileCopyB, &g_frontEndRequest };
 void FlowPickNext();
 void FlowRequestState(CB3AwardPresentationState *state);
 
-// (q10x) The movie screen's tables and lengths (screens/moviescreen.cpp); the lengths are filled at start-up, as in the game.
+// (q10x) The movie screen's tables and lengths (screens/mainmenuupdate.cpp); the lengths are filled at start-up, as in the game.
 extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
 extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };
 extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };

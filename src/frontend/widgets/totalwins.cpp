@@ -30,7 +30,7 @@
 #include "core/textbank.h"
 #include <float.h>
 #include "core/conv.h"
-#include "game/teamcrashtally.h"
+#include "game/twoplayerwins.h"
 #include "frontend/feheaploop.h"        // FreeInLoop
 #include "render/graphicsmgr.h"
 
@@ -76,7 +76,7 @@ bool CB3MultiplayerWinsComponent::Setup(const CVec2f *pos, const CVec2f *size)
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     int layer = m_layer;
     m_pos = *pos;
     m_size = *size;
@@ -84,21 +84,21 @@ bool CB3MultiplayerWinsComponent::Setup(const CVec2f *pos, const CVec2f *size)
     CFeSpriteDef **sprites = m_sprites;
     CFeSpriteDef **slot = sprites;
     for (int i = 0; i < 6; i++)
-        *slot++ = g_feFade.m_texDict.Alloc(tex, layer);
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 16;
+        *slot++ = g_frontEndShared.m_spritePool.Alloc(tex, layer);
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 16;
     m_numbers[0] = text;
-    text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 16;
+    text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 16;
     m_numbers[1] = text;
 
     CHudSprite *bar = (CHudSprite *)m_sprites[5];
     SetSplitBar(bar, CVec2(m_pos.x, m_pos.y + krBarDrop), CVec2(0.0f, 0.0f), *(const CVec2 *)&m_size,
-                g_feFade.m_white);
+                g_frontEndShared.m_white);
 
     {   // the title must be a local, the two vectors must be built in the call
     const wchar_t *title = (const wchar_t *)g_textBank->strings[TEXT_TOTAL_WINS];
-    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(m_pos.x + krTitleIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, m_size.y * krTitleHeight, title, 0, FLT_MAX);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(m_pos.x + krTitleIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_frontEndShared.m_white, 1, 1, 0, m_size.y * krTitleHeight, title, 0, FLT_MAX);
     }
     LayoutTexts();
     return true;
@@ -117,7 +117,7 @@ void CB3MultiplayerWinsComponent::Release()
 }
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
-// The numbers of wins (0x004D4960) must be read as a member of g_game.crashSetup2P, through game/teamcrashtally.h.
+// The numbers of wins (0x004D4960) must be read as a member of g_game.crashSetup2P, through game/twoplayerwins.h.
 #include "core/vec2init.h"
 
 // Must stay a wrapper: a direct call from LayoutTexts changes the registers of IntToWStr.
@@ -137,15 +137,15 @@ void CB3MultiplayerWinsComponent::LayoutTexts()
     for (int i = 0; i < 2; i++) {
         float c = krNumberColumns[i];
         float x = c * m_size.x + m_pos.x;
-        IntToWStrFwd(m_numbers[i], g_teamCrashWins[i]);
+        IntToWStrFwd(m_numbers[i], g_twoPlayerWins[i]);
         CVec2 posA(x, m_pos.y - krNameRaise);
         CFeSpriteDef *name = m_sprites[1 + i];
-        name->SetupFontText(m_size.y * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);
+        name->SetupFontText(m_size.y * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_frontEndShared.m_selected, g_playerNames[i], g_2dTextDraw[2]);
         CVec2 tsA = kTextStretch / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
-        num->SetupFontText(m_size.y * krNumberHeight, g_graphicsManager.m_font, &posB, &pivotB, &g_feFade.m_caption, m_numbers[i], g_2dTextDraw[2]);
+        num->SetupFontText(m_size.y * krNumberHeight, g_graphicsManager.m_font, &posB, &pivotB, &g_frontEndShared.m_caption, m_numbers[i], g_2dTextDraw[2]);
         CVec2 tsB = kTextStretch / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }

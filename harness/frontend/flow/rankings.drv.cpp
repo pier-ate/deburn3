@@ -2,7 +2,7 @@
 #include "frontend/onlineflowscreens.h"
 #include "common/conv.h"
 #include "w4a_align.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];

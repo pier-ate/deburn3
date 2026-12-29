@@ -27,7 +27,7 @@ CPromptButtons g_promptButtons[16];
 void *volatile g_f14Esc[] = { &g_audioTime, &g_xnetLink };   // esc284: g_promptButtons unescaped (game W0 A0)
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
-void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };
+void *volatile g_esc342Fe[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase };
 
 // 0x181C0 CInput::IdleTime: this=EDX, player=AL, float in XMM0.
 static void __fastcall IdleSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }

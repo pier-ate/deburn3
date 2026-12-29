@@ -40,7 +40,7 @@ inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "cg1/fenode.h"                 // FeTextCellSize, FeGetIconSize
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "frontend/feicons.h"           // g_graphicsManager.m_font
-#include "frontend/fecommon.h"          // g_feFade.m_white
+#include "frontend/fecommon.h"          // g_frontEndShared.m_white
 #include "core/maths.h"
 #include "core/vec4.h"
 #include "render/graphicsmgr.h"
@@ -60,15 +60,15 @@ static __forceinline void ResetSoundtrackFader()
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 9;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
 }
 #include "frontend/fetextures.h"        // g_feSelectArrowTexture
 
@@ -77,14 +77,14 @@ static __forceinline void ResetSoundtrackFader()
 // and starts the preview of the current soundtrack.
 bool CB3MyBurnoutSettingsEATraxPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_player = &g_musicPlayer;
     m_preset = (CSoundtrackInfo *)&((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrack;
     int mode;
@@ -180,10 +180,10 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
     for (int row = 0; row < 3; row++) {
         CVec4 colour, bar;
         if (row == 1) {
-            colour.v = g_feFade.m_selected.v;
-            bar.v = g_feFade.m_white.v;
+            colour.v = g_frontEndShared.m_selected.v;
+            bar.v = g_frontEndShared.m_white.v;
         } else {
-            colour.v = g_feFade.colour.v;
+            colour.v = g_frontEndShared.colour.v;
             bar = SongZero();
         }
         v->m_numberCells[row].pivot = CVec2(1.0f, 0.5f);
@@ -270,7 +270,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
 {
     CONV_ALIGN_NEED();
     int arrows = PADARROW_ALL;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuAccept(0)) {
         g_options.playAtRandom = (m_playOrder == PLAYMODE_SHUFFLED);
@@ -334,10 +334,10 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
         FillSongRows(this);
         return;
     }
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    g_feFade.m_result = CFeFade::RESULT_BACK;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }
 

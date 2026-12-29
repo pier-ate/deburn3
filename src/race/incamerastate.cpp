@@ -26,9 +26,9 @@ void Flow_PickSubState(CB3PlayerCameraManager *flow)
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
 #include "camera/flowblend.h"      // CB3BehaviourEffect::Start 0x15B690
-#include "physics/corona.h"        // StartScreenFlash 0x188720
+#include "fx/effectsmanager.h"     // StartScreenFlash 0x188720
 #include "audio/audiogame.h"       // CAudioGame::StartTakeLoop 0x13F2C0
-#include "audio/ambientaudio.h"    // PlayFlash 0x1419F0
+#include "audio/carscrape.h"       // PlayFlash 0x1419F0
 #include "game/racers.h"           // g_raceState.racers (0x73A1A8)
 #include "game/savegame.h"         // g_options (0x4AE1A0; +0x3D per-player view flag)
 
@@ -145,7 +145,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             flow->SetState(CAMSTATE_CRASH_MODE, *(int *)(g_racerSlotCars + flow->m_racer * 0x30));
             return;
         case CAMEVENT_CHANGE_VIEW:
-        if (g_feFade.m_inGameMenu)
+        if (g_frontEndShared.m_inGameMenu)
             return;
         if (flow->TestFlag(CAMVIEW_BEHIND)) {
             flow->m_viewState = CAMVIEW_BUMPER;

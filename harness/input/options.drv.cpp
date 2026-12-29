@@ -26,6 +26,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 
 // Address-taken in the game (members of g_game and of the 0x411560 sound block; rule 7).
 void *volatile g_optEscapes[] = {
-    &g_viewModeA, &g_viewModeB, &g_musicPlayerVolume, &g_musicStreamVolume, &g_djLineVolume, &g_identVolume,
+    &g_viewModePlayer1, &g_viewModePlayer2, &g_musicPlayerVolume, &g_musicStreamVolume, &g_djLineVolume, &g_identVolume,
     &g_djOff, &g_musicStreamFlags, &g_musicSongFlags, &g_graphicsManager.m_screenOffset.x, &g_graphicsManager.m_screenOffset.y,
 };

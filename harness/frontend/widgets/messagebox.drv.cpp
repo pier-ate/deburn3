@@ -19,11 +19,11 @@ extern const float g_k3A7964 = 30.0f;
 CB3Game   g_game;
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC
 static volatile float g_fsink[8];
-void *volatile g_esc5A0[] = { &g_feFade, &g_feFade.m_white, &g_game, g_promptIconTex };
+void *volatile g_esc5A0[] = { &g_frontEndShared, &g_frontEndShared.m_white, &g_game, g_promptIconTex };
 
-void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets };
-// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4.
-void CFeTexDict::Free(int layer, void *mem)
+void *volatile g_feEscape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
+// 0x1C68C0 CFeSpritePool::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     g_feSink[8] = (int)mem;
@@ -34,7 +34,7 @@ void CFeTexDict::Free(int layer, void *mem)
     next->prev = (CFeBlock *)m_layers;
 }
 // 0x1C6850 Alloc: this=ECX, layer=EAX, parent on the stack; holds an 8-aligned local.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     ALIGN_NEED();
     CFeBlockList *list = &m_layers[layer].blocks;
@@ -52,7 +52,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     *(int *)((char *)s + 0x38) = parent;
     return s;
 }
-void *volatile g_escPhase[] = { &g_feFade.m_phase, &g_feFade.m_texDict.m_rootNode };
+void *volatile g_escPhase[] = { &g_frontEndShared.m_phase, &g_frontEndShared.m_spritePool.m_rootNode };
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 #include "../../common/xmmparam.h"
 

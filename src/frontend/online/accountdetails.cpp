@@ -30,7 +30,7 @@
 #include "frontend/scrollbar.h"
 #include "frontend/menuoption.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
@@ -108,19 +108,19 @@ static __forceinline void FillRangeBody(COption *row, const unsigned short *labe
 bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
 {
     CB3CreateAccount2MenuPage *s = screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = s;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = s;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     s->m_termsText = 0;
     s->m_termsUtf8 = 0;
     {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x40;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x40;
         s->m_typed = text;
         *text = 0;
     }
@@ -275,7 +275,7 @@ void CB3CreateAccount2MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     CB3CreateAccount2MenuPage *s = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (s->m_termsArrived == 0) {
         int length = g_netSession.m_lobby.ReceiveWebText();     // 0 = not all here yet, below 0 = failed
@@ -358,10 +358,10 @@ void CB3CreateAccount2MenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -441,17 +441,17 @@ void CB3CreateAccount2MenuPage::Update()
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_DONE:
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame)
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             return;
         case LOBBYREQ_FAILED: {
@@ -473,16 +473,16 @@ void CB3CreateAccount2MenuPage::Update()
                 g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
                 return;
             }
-            g_feFade.m_result = CFeFade::RESULT_NAME_TAKEN;  // on to the choice of another (nameentry.cpp)
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_NAME_TAKEN;  // on to the choice of another (nameentry.cpp)
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame)
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             return;
         }

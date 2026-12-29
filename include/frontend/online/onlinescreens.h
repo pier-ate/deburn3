@@ -36,21 +36,21 @@ enum
 // Confirm: remembers the confirming pad and fades out to the next screen.
 __forceinline void OnlineScreenAccept()
 {
-    g_feFade.m_result = CFeFade::RESULT_DONE;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_pad = g_game.input.acceptPad;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
 // Back out with `result` (RESULT_BACK, or RESULT_FRIENDS_LIST for the Y button).
 __forceinline void OnlineScreenBack(int result)
 {
-    g_feFade.m_result = result;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_result = result;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     PlayFeBackSound();
 }
 

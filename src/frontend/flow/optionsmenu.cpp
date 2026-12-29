@@ -44,13 +44,13 @@ void CB3MyBurnoutSettingsState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT: {
         int item = g_screenMgr.m_myBurnoutSettings.m_list.pos;          // must be read before the result is tested
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_0:
             if (item == ENTRY_EA_TRAX)
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettingsEATrax, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, s_itemArg[item]);
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

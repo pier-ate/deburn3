@@ -19,7 +19,7 @@ extern struct SShadowPosVert g_shadowVerts[];  // 0x0054F058
 #define g_shadowQuad IN_OBJECT(g_shadowVerts, 0xc, SShadowVert (*)[8])  // 0x0054F064
 unsigned int  g_debugVertexShader;      // 0x00460764 (RwUInt32 as src/render/shadow.cpp declares it; esc350: unsigned long left it unresolved)
 void SetupBlobShadow();
-void BeginDebugDraw();
+void BeginSimpleDraw();
 void ResetAlphaBlend();
 void SetAlphaBlendStages();
 void SetBlendMode(int mode);
@@ -27,8 +27,8 @@ static CMoveSegment g_seg2, g_seg1;
 static CMatrix g_segM;
 void BindDrawTexture(void *texture);
 struct CDebugVertex;
-void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);
-void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);
+void DrawTriStrip(const CMatrix *m, CDebugVertex *v, int n);
+void DrawLines(const CMatrix *m, CDebugVertex *v, int n);
 static void (*volatile g_fp)();
 static volatile int g_sink;
 void *volatile g_shadowEscape[] = { &g_graphicsManager, g_shadowQuad, g_shadowVerts, &g_debugVertexShader };
@@ -47,7 +47,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_fp();
     SetupBlobShadow();         // 0x19A473
-    BeginDebugDraw();
+    BeginSimpleDraw();
     ResetAlphaBlend();
     g_fp();
     ShadowDrawSegments(&g_seg1, &g_seg2, &g_segM, 1.0f, 1.0f, 0.0f);   // 0x19A565
@@ -55,6 +55,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     SetBlendMode(a);           // 0x1ACD4D: eax = mode
     BindDrawTexture((void *)a);
     BindDrawTexture(0);
-    DrawDebugTriStrip((const CMatrix *)g_graphicsManager.m_viewProjMatrix, (CDebugVertex *)a, b);
-    DrawDebugLines((const CMatrix *)(g_graphicsManager.m_viewProjTransposed ? g_graphicsManager.m_viewProjMatrix : g_graphicsManager.m_viewProjMatrix + 1), (CDebugVertex *)b, a);
+    DrawTriStrip((const CMatrix *)g_graphicsManager.m_viewProjMatrix, (CDebugVertex *)a, b);
+    DrawLines((const CMatrix *)(g_graphicsManager.m_viewProjTransposed ? g_graphicsManager.m_viewProjMatrix : g_graphicsManager.m_viewProjMatrix + 1), (CDebugVertex *)b, a);
 }

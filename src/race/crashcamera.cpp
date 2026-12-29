@@ -189,7 +189,7 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
 // FUNCTION: 0x001653a0
 // For the flight along the wrecks (camera/pathcamera.cpp): counts the live entries whose place along the path is between t0 and
 // t0 + dt (metres, not times). At most every 0.25 s one of them that has not been counted is flagged and added to the crash score
-// (BreakerAddWreck). Which one depends on the order of the entries: each in the near half of that stretch replaces the choice so far,
+// (CrashScoreAddWreck). Which one depends on the order of the entries: each in the near half of that stretch replaces the choice so far,
 // one in the far half only if it is further from the path than those of the far half before it.
 int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 {
@@ -213,7 +213,7 @@ int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
         }
     }
     if (timer > 0.25f && best) {
-        BreakerAddWreck((CB3CrashScore *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
+        CrashScoreAddWreck(&g_crashScore, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
         best->m_awarded = true;
         rec->m_sinceAward = 0.0f;
     }
@@ -520,7 +520,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
             mayStop = false;
             goto noted;
         }
-    } else if (g_session == &g_special) {
+    } else if (g_session == &g_splitScreenStage) {
         mayStop = false;
         goto noted;
     }

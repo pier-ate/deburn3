@@ -41,7 +41,7 @@ TEXT_TABLES = ("g_onlineRowTexts|g_raceTypeTextIds|g_categoryTextIds|g_fe_modeTe
                "g_buttonTextIds|kRankText|kRankGainText|kRowString|g_awardNames|s_genderTexts|kRankLimitTextIds|g_joinGameCarClassTexts|g_onlineColCaptions|g_rankingsCaptionIds|"
                "g_onOffTextIds|g_manualAutomaticTextIds|kBoardHeadingTexts|kModeTextIds|kThirdTextIds|kFourthTextIds|g_soundMenuTexts|g_songChoiceTextIds|g_tourCompletedTexts")
 # what is compared -> the prefix of its names; the class name goes in front of the names of a class
-MEMBERS = [(r"g_feFade\.m_phase", "PHASE_", "CFeFade::"),
+MEMBERS = [(r"g_frontEndShared\.m_phase", "PHASE_", "CFrontEndShared::"),
            (r"[\w>.()\[\]-]*\bm_driverKind", "DRIVERKIND_", ""),
            (r"[\w>.()-]*\bGetOfflineGameModeType\(\)", "OFFLINETYPE_", ""), (r"[\w>.()-]*\bGetOnlineGameModeType\(\)", "ONLINETYPE_", ""),
            (r"g_game\.(?:mode|state)", "GAMESTATE_", ""),
@@ -271,7 +271,7 @@ def tokens(t, names):
     out = []
     for x in TOKEN.findall(srctext.code(t)):
         if x in names:
-            if out[-2:] == ["CFeFade", "::"] and x.startswith("PHASE_"):
+            if out[-2:] == ["CFrontEndShared", "::"] and x.startswith("PHASE_"):
                 del out[-2:]
             x = str(names[x])
         elif re.fullmatch(r"0[xX][0-9A-Fa-f]+(?:ui64|ULL)?|\d+", x):

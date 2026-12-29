@@ -22,7 +22,7 @@
    "src/frontend/screens/C_vt_003ABEC4.cpp",
    "src/frontend/widgets/messagebox.cpp",
    "src/frontend/widgets/voptionsselect.cpp",
-   "src/frontend/flow/driverdetails.cpp",
+   "src/frontend/flow/stats.cpp",
    "src/frontend/flow/enterfromgame.cpp",
    "src/frontend/flow/progress.cpp",
    "src/frontend/flow/renameprofile.cpp",
@@ -107,7 +107,7 @@
   "W3E_render": [
    "src/render/eatrax.cpp",
    "src/render/zoomblur.cpp",
-   "src/render/sparks.cpp",
+   "src/render/scrapes.cpp",
    "src/render/glowsprites.cpp",
    "src/render/meshinstances.cpp",
    "src/render/graphicsmgr.cpp",
@@ -117,8 +117,8 @@
   ],
   "W3F_hud_misc": [
    "src/hud/timer.cpp",
-   "src/hud/awards.cpp",
-   "src/hud/hudsigns.cpp",
+   "src/hud/takedowns.cpp",
+   "src/hud/hudcomponent.cpp",
    "src/hud/scorelist.cpp",
    "src/hud/messagewidget.cpp",
    "src/hud/crashtimer.cpp",

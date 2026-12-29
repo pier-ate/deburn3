@@ -25,7 +25,7 @@
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
 #include "core/rdataconst.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "core/assign.h"
@@ -51,11 +51,11 @@
 #include "camera/emitterspec.h"
 #include "cg1/audioengine.h"
 #include "vehicle/snapshotbuffer.h"       // g_session
-#include "game/eventrequest.h"           // g_tracker
+#include "game/eventrequest.h"           // g_carViewer
 #include "app/feloader.h"                // g_frontEnd
-#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
+#include "gamemodes/onlinemodeglobals.h" // g_firstPlayerCar, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
-#include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
+#include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 #include "audio/soundparams.h"
 
 // The file's own constants, in the game's order.
@@ -109,7 +109,7 @@ void CSfxPlayer::Init()
     m_takenOut = 1.0f;
     m_crashEscape = 1.0f;
     m_crashBonus = 0.8f;
-    m_voice = 0;
+    m_noiseVoice = 0;
     m_testVoiceA = 0;
     m_testVoiceB = 0;
     m_01 = 0;
@@ -147,7 +147,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_timeMark = 2;
     m_01 = 0;
     m_testLevel = 0.0f;
-    m_voice = 0;
+    m_noiseVoice = 0;
     m_testVoiceA = 0;
     m_testVoiceB = 0;
     m_swooshAlt = true;
@@ -932,22 +932,21 @@ void CSfxPlayer::PlayTallyCount()
 }
 
 // FUNCTION: 0x00142020
-// Starts the static noise of the car viewer (while the next car loads) at a random offset into its first 80000 samples. The
-// object is g_sfx: `voice` is its m_voice, which StopVoice stops, and `bank` its m_frontEndBank.
-void CSfxVoiceOwner::PlayStart()
+// Starts the static noise of the car viewer (while the next car loads) at a random offset into its first 80000 samples.
+void CSfxPlayer::PlayStaticNoise()
 {
-    if (voice)
+    if (m_noiseVoice)
         return;
     CSoundParams params;
-    params.m_sound = FindBankSound(bank, &kStaticLoopSound, 0);
+    params.m_sound = FindBankSound(m_frontEndBank, &kStaticLoopSound, 0);
     if (params.m_sound) {
         params.m_volume = 0.25f;        // 0x3B1730
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
         params.m_startSample = g_audioRandom.Int() % 80000;
         params.m_group = 1;
-        voice = g_soundMgr.m_player.Play(&params);
-        if (voice)
-            voice->flags37 |= VOICEF_NO_SLOWDOWN;
+        m_noiseVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        if (m_noiseVoice)
+            ((CVoice *)m_noiseVoice)->flags37 |= VOICEF_NO_SLOWDOWN;
     }
 }
 

@@ -62,7 +62,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = 6;                     // the same as STYLE_BLACK
@@ -70,14 +70,14 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(texId, layer);
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     w->m_picture = spr;
     float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
     float pivot[2] = { 0.0f, 0.0f };
     float anchor[2] = { 0.0f, 0.0f };
-    spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
+    spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_frontEndShared.m_black);
 }
 
 // FUNCTION: 0x000778d0 ?Activate@CB3LoadingScreenPage@@QAE_NXZ
@@ -89,16 +89,16 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
 bool CB3LoadingScreenPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    void *current = g_feFade.m_screen;
+    void *current = g_frontEndShared.m_screen;
     if (current == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
+    g_frontEndShared.m_screen = this;
     int mode = g_eventState;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     FeAlign16Frame();
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (mode) {
@@ -107,13 +107,13 @@ bool CB3LoadingScreenPage::Activate()
         break;
     case EVENTSTATE_MENUS:
     case EVENTSTATE_ENDED:
-        g_feFade.m_loading = true;
+        g_frontEndShared.m_loading = true;
         ShowLoadBackdrop(w, true);
         g_widgetMgr.m_loadingBar.Prepare(0);
         break;
     case EVENTSTATE_STARTED:
-        g_feFade.m_carSlotsWait = true;
-        ShowLoadBackdrop(w, g_feFade.m_loading);
+        g_frontEndShared.m_carSlotsWait = true;
+        ShowLoadBackdrop(w, g_frontEndShared.m_loading);
         g_widgetMgr.m_loadingBar.Prepare(1);
         break;
     }
@@ -126,9 +126,9 @@ bool CB3LoadingScreenPage::Activate()
 void CB3LoadingScreenPage::Update()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    if (g_feFade.m_carSlotsWait) {
+    if (g_frontEndShared.m_carSlotsWait) {
         if (g_carSlots.UpdateLoadPicture()) {
-            g_feFade.m_carSlotsWait = false;
+            g_frontEndShared.m_carSlotsWait = false;
             ShowLoadPicture();
         }
     }
@@ -151,7 +151,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId);     // 0
 
 // The hints by the number in the picture's name (texts of the game's text bank).
 // 0x0038FC00: a track, numbers from 1.
-static const int kTextIdsA[7] =
+static const int kTrackHintTexts[7] =
 {
     0x8CE,                              // KINGS OF THE ROAD?
     0x8CF,                              // MOUNTAIN PARKWAY?
@@ -191,27 +191,27 @@ void ShowLoadPicture()
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     w->m_active = false;
     w->Close();
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    w->m_loadingShown = g_feFade.m_loading;
+    w->m_loadingShown = g_frontEndShared.m_loading;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = CB3BackgroundComponent::STYLE_STILL_PICTURE;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
+    CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
     CVec4 tint;                         // ONLY-MATCHING: unused, 16-aligns the stack
-    tint = g_feFade.m_white;
+    tint = g_frontEndShared.m_white;
     CVec2 size(g_feBackgroundWidth, 384.0f);
     CVec2 pivot(0.0f, 0.0f);
     w->m_picture = (CFeSpriteDef *)spr;
     CVec2 pos(0.0f, 64.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, (CTexture *)g_carSlots.m_image,
+    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, (CTexture *)g_carSlots.m_image,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     w->FadeTo(-1.0f);
     w->FadePatternTo(-1.0f);
@@ -232,7 +232,7 @@ void ShowLoadPicture()
             kind = TIP_TEXT;
         } else {
             textId = TEXT_HAVE_YOU_DRIVEN;
-            hintId = kTextIdsA[atoi(name + 4) - 1];
+            hintId = kTrackHintTexts[atoi(name + 4) - 1];
             kind = TIP_TITLE_ONLY;
         }
     }

@@ -103,13 +103,13 @@ bool CB3ReplaySymbolComponent::Prepare()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     int top = layer + 1;
     if (g_ssSink[21]) {
-        m_topBar = g_feFade.m_texDict.Alloc(root, layer);
-        m_bottomBar = g_feFade.m_texDict.Alloc(root, layer);
+        m_topBar = g_frontEndShared.m_spritePool.Alloc(root, layer);
+        m_bottomBar = g_frontEndShared.m_spritePool.Alloc(root, layer);
     }
-    m_circle = g_feFade.m_texDict.Alloc(root, top);
+    m_circle = g_frontEndShared.m_spritePool.Alloc(root, top);
     CVec2 pos(30.0f, 22.0f);
     g_ssSink[18] = (int)&pos;
     g_ssClob();

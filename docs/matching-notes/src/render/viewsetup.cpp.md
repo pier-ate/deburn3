@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-render/viewsetup. Part of radialblur.cpp until q2x (tools/filesplit.py; the evidence is in
+render/viewsetup. Part of carmeshdraw.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 `#include "core/assign.h"`

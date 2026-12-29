@@ -26,7 +26,7 @@ struct CTexture;
 struct CTexture;
 #define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeC5B20[] = { &g_feFade.m_white, &g_feFade, &g_completionIconsTexture,
+void *volatile g_escapeC5B20[] = { &g_frontEndShared.m_white, &g_frontEndShared, &g_completionIconsTexture,
                                    &g_goldTickTexture, &g_profile };
 
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_feSink[3] = (int)spr; }

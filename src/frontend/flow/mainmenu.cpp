@@ -26,7 +26,7 @@
 #include "frontend/online/onlinefe.h"
 #include "audio/soundmgr.h"
 #include "game/gameobj.h"
-#include "game/teamcrashtally.h"
+#include "game/twoplayerwins.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "net/netvoice.h"
@@ -44,7 +44,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:
-        if (b == CFeFade::RESULT_DONE_0)
+        if (b == CFrontEndShared::RESULT_DONE_0)
             MainMenuNextPage(c);
         break;
 
@@ -111,7 +111,7 @@ void MainMenuNextPage(int pad)
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
             // both players' totals; number 0 (0x4D4960) must be cleared first
-            g_teamCrashWins[1] = g_teamCrashWins[0] = 0;
+            g_twoPlayerWins[1] = g_twoPlayerWins[0] = 0;
             g_gameMode = GAMEMODE_MULTIPLAYER;
             g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;
@@ -126,7 +126,7 @@ void MainMenuNextPage(int pad)
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     case CB3MainMenuPage::ENTRY_DRIVER_DETAILS:
-        g_menuFlow.SetState(kMenuStateMyBurnout, 2);            // anything but FROM_WORLD_TOUR and 0: "back" leads here
+        g_menuFlow.SetState(kMenuStateMyBurnout, CB3MyBurnoutState::FROM_MAIN_MENU);
         break;
     }
 }

@@ -17,8 +17,8 @@ static volatile float g_actF, g_actF2;
 static void *volatile g_actAlignedPtr;
 static void *volatile g_actEsc[4];
 
-// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -42,7 +42,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_actF = height;
@@ -76,7 +76,7 @@ CFeTextBoxParams g_feTextBoxParams;
 // g_fe_56E574 (the box height ShowTextPanel gets by value) is not escaped: the game loads it at its use,
 // after the first Alloc (match_m21).
 void *volatile g_actEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_connectPanelPivot,
-                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
+                                 &g_graphicsManager.m_font, &g_feTextBoxParams, &g_frontEndShared.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
@@ -89,4 +89,4 @@ extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int
     g_actEsc[3] = &v;
     s->SetupPanelEx(&v, &v, &v, n, 0);
 }
-void *volatile g_actEscape2[] = { &g_feFade.m_texDict };
+void *volatile g_actEscape2[] = { &g_frontEndShared.m_spritePool };

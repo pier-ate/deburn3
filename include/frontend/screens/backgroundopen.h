@@ -26,28 +26,28 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     int l2 = w->m_layer + 2;
     w->m_active = true;
     w->m_0B = false;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_style = (char)mode;
-    w->m_loadingShown = g_feFade.m_loading;
+    w->m_loadingShown = g_frontEndShared.m_loading;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[l2].mode = 16;
-    g_feFade.m_texDict.m_layers[l1].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[l2].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[l1].mode = 8;
     switch (mode) {
     case CB3BackgroundComponent::STYLE_BLACK:
     case 6: {                           // the loading screen's style, which it sets without a call of Open
-        w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(g_feBackgroundWidth, krBackgroundMenuExtentY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
-        w->m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+        w->m_picture->SetupRect(&anchor, &pivot, &size, &g_frontEndShared.m_black);
         return true;
     }
     case CB3BackgroundComponent::STYLE_MOVIE: {
-        w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         g_movieNumber = FEMOVIE_MENU_BACKGROUND;
-        tint = g_feFade.m_white;
+        tint = g_frontEndShared.m_white;
         if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
@@ -60,19 +60,19 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            w->m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+            w->m_picture->SetupRect(&anchor, &pivot, &size, &g_frontEndShared.m_black);
         }
         w->FadeTo(-1.0f);
         w->LayPattern();
         return true;
     }
     case CB3BackgroundComponent::STYLE_DARK_MOVIE: {
-        w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         if (g_movieNumber != FEMOVIE_MENU_BACKGROUND) {
             g_frontEnd.CloseMovie();
             g_movieNumber = FEMOVIE_MENU_BACKGROUND;
         }
-        tint = g_feFade.m_white;
+        tint = g_frontEndShared.m_white;
         if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
@@ -85,7 +85,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            w->m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+            w->m_picture->SetupRect(&anchor, &pivot, &size, &g_frontEndShared.m_black);
         }
         w->FadeTo(0.8f);
         w->LayPattern();
@@ -95,25 +95,25 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         w->m_movieStarted = true;
         w->m_movieLoaded = true;
         w->m_fade = 0.0f;
-        w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(g_feBackgroundWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        SetupMovieSprite(w->m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+        SetupMovieSprite(w->m_picture, &anchor, &g_frontEndShared.m_white, &pivot, &size, &g_frontEnd.m_movie);
         w->FadeTo(-1.0f);
         w->LayPattern();
         return true;
     }
     case CB3BackgroundComponent::STYLE_FULL_MOVIE: {
-        w->m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        w->m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         {
             CVec2 size(g_feBackgroundWidth, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            SetupMovieSprite(w->m_picture, &anchor, &g_feFade.m_white, &pivot, &size,
+            SetupMovieSprite(w->m_picture, &anchor, &g_frontEndShared.m_white, &pivot, &size,
                           &g_frontEnd.m_movie);
         }
-        CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
+        CFeSprite *mark = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texId, l2);
         w->m_pattern[0] = (CFeSpriteDef *)mark;
         {
             CVec4 colour;
@@ -130,12 +130,12 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         return true;
     }
     case CB3BackgroundComponent::STYLE_STILL_PICTURE: {
-        CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+        CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texId, layer);
         w->m_picture = (CFeSpriteDef *)spr;
         CVec2 size(g_feBackgroundWidth, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_stillPictureTexture, &g_iconRects[0].uv0,
+        spr->SetImage(&anchor, &pivot, &size, &g_frontEndShared.m_white, g_stillPictureTexture, &g_iconRects[0].uv0,
                       &g_iconRects[0].uv1, 0);
         break;
     }
@@ -161,7 +161,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         return true;
     case CB3BackgroundComponent::STYLE_BARS:
         w->m_picture = 0;
-        tint = g_feFade.m_white;
+        tint = g_frontEndShared.m_white;
         break;
     }
     w->FadeTo(-1.0f);

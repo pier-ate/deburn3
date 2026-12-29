@@ -14,7 +14,7 @@ docs/research/ltcg-matching.md "CRandom step".
 RandPointInRange 0x0017E600 / RandVec4InRange 0x0017E6E0 (below): free functions in the game,
 called directly (no member wrapper: esc179).
 
-0x0017E600 (physics/corona.cpp, p103_phys): range->base + range->scale * (three steps scaled to [0,1)).
+0x0017E600 (fx/effectsmanager.cpp, p103_phys): range->base + range->scale * (three steps scaled to [0,1)).
 rng=ECX, return slot=EAX, range on the stack, ret 4. A free function, not a CRandom member (esc101): all 25
 game call sites set up `mov ecx,rng` BEFORE `lea eax,[slot]`; a member function's hidden return slot comes
 after `this` and was set up first at every site (ours 25/25 reversed). As a free function the return slot

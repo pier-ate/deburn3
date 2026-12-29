@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "frontend/online/reportplayer.h"
 #include "cg1/lobbyclient.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #define FE_STANDIN_PLAY
 #include "../fe_standins.h"
 #include "online_globals.h"

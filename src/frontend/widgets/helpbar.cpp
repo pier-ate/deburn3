@@ -106,7 +106,7 @@ void CFeHelpBox::Setup(const unsigned short *text, bool restart, bool atLeft, fl
     CVec2 anchor(krHelpMidX, cy);
     box->pos = anchor - off;
     box->size = size;
-    box->colour = g_feFade.m_colour30;
+    box->colour = g_frontEndShared.m_colour30;
     box->draw = DrawHelpBox;
 }
 
@@ -481,7 +481,7 @@ bool CB3HelpBarComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_sprites[0] = 0;
     m_mode = MODE_HELP;
     m_root = (CFeSpriteDef *)FeAddChildInlineG(root);
@@ -490,7 +490,7 @@ bool CB3HelpBarComponent::Prepare()
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(x - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     return true;
 }
 
@@ -501,15 +501,15 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float gap, CFeListPos
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_gap = gap;
-    m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(krHelpMidX - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     m_list = list;
     m_texts = &help->text;
     m_shown = -1;
@@ -524,14 +524,14 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_rootNode;
-    m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
+    m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
     FeResetRect(m_root);
     // the constants must be used here directly, without local copies
     m_root->pos = CVec2(krHelpMidX - krHelpBarSizeX * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(krHelpBarSizeX, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     m_list = 0;
     m_texts = 0;
     m_shown = -1;
@@ -539,7 +539,7 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(krHelpMidX, krHelpBarBaseY);
-        ((CHudSprite *)m_sprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krHelpTextSize, (const wchar_t *)text, 0, FLT_MAX);
+        ((CHudSprite *)m_sprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_frontEndShared.m_white, 1, 1, 0, krHelpTextSize, (const wchar_t *)text, 0, FLT_MAX);
     }
     return true;
 }
@@ -549,21 +549,21 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 // on the right with an amount before it. Both amounts begin at 0. Each SetText call must have a block of its own.
 bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const unsigned short *text2)
 {
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_active = true;
     m_0B = false;
-    unsigned short *t0 = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 16;                 // must be `+=`
+    unsigned short *t0 = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 16;                 // must be `+=`
     m_amountTexts[0] = t0;
-    unsigned short *t1 = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 16;
+    unsigned short *t1 = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 16;
     m_amountTexts[1] = t1;
     bool two = text2 != 0;
-    m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
-    m_sprites[1] = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_sprites[0] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
+    m_sprites[1] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     if (two) {
-        m_sprites[3] = g_feFade.m_texDict.Alloc(tex, m_layer);
-        m_sprites[2] = g_feFade.m_texDict.Alloc(tex, m_layer);
+        m_sprites[3] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
+        m_sprites[2] = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
     }
     m_root = (CFeSpriteDef *)FeAddChildInlineI((CGt2dFrame *)tex);
     FeResetRectB(m_root);
@@ -571,7 +571,7 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(px - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     m_list = 0;
     m_texts = 0;
     m_shown = -1;
@@ -681,10 +681,10 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
 {
     CVec2 pos;
     CFeSpriteDef *box = m_sprites[0];
-    if (!box || g_feFade.m_phase < CFeFade::PHASE_FADE_IN)
+    if (!box || g_frontEndShared.m_phase < CFrontEndShared::PHASE_FADE_IN)
         return;
-    if (g_feFade.m_phase > CFeFade::PHASE_BACK) {
-        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase > CFrontEndShared::PHASE_BACK) {
+        if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
             return;
         // the pulse: an amount grows for the first half and shrinks for the second, around its middle
         float half = krHelpSlideDuration;
@@ -738,7 +738,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
         HelpScrollText(this, *(float *)&arg);
     } else {
         // the bar slides with everything on it; this arm must stand last, and the mode must be read again for each test
-        float t = g_feFade.m_progress;
+        float t = g_frontEndShared.m_progress;
         HelpDropY(box, t, pos);
         if (m_mode == MODE_ONE_AMOUNT || m_mode == MODE_TWO_AMOUNTS) {
             CFeSpriteDef *left = m_sprites[1];      // must be a local
@@ -761,17 +761,17 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool restart, bool
     g_singleHelp.list.pos = 0;
     g_singleHelp.list.count = 1;
     g_singleHelp.text = text;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_list = &g_singleHelp.list;
     m_texts = &g_singleHelp.text;
     m_shown = 0;
     m_gap = gap;
     if (m_sprites[0]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
     }
     if (text) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, m_layer);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
         m_sprites[0] = spr;
         ((CFeHelpBox *)spr)->Setup(*m_texts, restart, atLeft, m_gap);
     }
@@ -783,22 +783,22 @@ void CB3HelpBarComponent::Release()
 {
     m_active = false;
     if (m_sprites[0]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
     }
     if (m_sprites[1]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[1]);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprites[1]);
         m_sprites[1] = 0;
     }
     if (m_sprites[3]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[3]);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprites[3]);
         m_sprites[3] = 0;
     }
     if (m_sprites[2]) {
-        g_feFade.m_texDict.Free(m_layer, m_sprites[2]);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprites[2]);
         m_sprites[2] = 0;
     }
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = 0;
     if (m_root) {
         FeFreeRootSprite(m_root);
         m_root = 0;

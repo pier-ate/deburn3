@@ -36,7 +36,7 @@ no CVec2, so it is not "W" and does not change the alignment context of the layo
 ## 0x00052AB0 CB3HUDManager::Setup
 
 The widgets of both players, in the game's order (q34x): LTCG runs their constructors itself, and such objects lie in the order of their definitions.
-(dp1) The two tables in front of the widgets: this file's header vectors (row 109) end at 0x3FD410. They were in hudsigns.cpp, ten files earlier.
+(dp1) The two tables in front of the widgets: this file's header vectors (row 109) end at 0x3FD410. They were in hudcomponent.cpp, ten files earlier.
 
 ## 0x00052D50 CB3HUDManager::PrepareNormalComponents
 

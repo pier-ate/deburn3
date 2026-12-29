@@ -65,7 +65,7 @@ WIDGET(CB3HUDCrashCombo, 48, g_crashComboWidget);
 extern void *g_hudViewMem[2];
 void *volatile g_hudEsc008[2] = { &g_positionWidgetHdr0};
 CB3HUDManager g_hudObj;
-void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop
+void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudcomponent.cpp): no arguments, caller-pop
 
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10). Unpinned
 // LTCG-custom (esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.

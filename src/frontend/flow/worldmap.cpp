@@ -29,7 +29,7 @@
 inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "frontend/flow.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "vehicle/snapshotbuffer.h"
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
@@ -102,13 +102,13 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:        // the map page gives no such result (screens/worldmap.cpp)
+        case CFrontEndShared::RESULT_DONE_2:        // the map page gives no such result (screens/worldmap.cpp)
             g_screenMgr.m_crashNav.Prepare(g_widgetMgr.m_satNav.m_region,
                                            g_widgetMgr.m_satNav.m_isCrashJunction ? CB3CrashNavPage::PAGE_JUNCTION
                                                                                  : CB3CrashNavPage::PAGE_TRACK,
                                            CB3SatNavComponent::START_KEEP_LOCATION);
             return;
-        case CFeFade::RESULT_DONE_0: {
+        case CFrontEndShared::RESULT_DONE_0: {
             // An event was picked: look for it in the event database, by the list's selected id.
             g_eventRequest.m_region = g_screenMgr.m_crashNav.m_region;
             CgsID want = g_widgetMgr.m_satNav.SelectedId();
@@ -174,10 +174,10 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
         }
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             return;
-        case CFeFade::RESULT_DRIVER_DETAILS:
+        case CFrontEndShared::RESULT_DRIVER_DETAILS:
             // Remembers the page for the way back.
             m_page = g_screenMgr.m_crashNav.m_page;
             g_eventRequest.m_region = g_screenMgr.m_crashNav.m_region;

@@ -1,4 +1,4 @@
-// The front-end itself (CFeFade, g_feFade): its colours and memory, the change from one screen to the next with a fade,
+// The front-end itself (CFrontEndShared, g_frontEndShared): its colours and memory, the change from one screen to the next with a fade,
 // and the per-frame update of the current screen and the widgets.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -39,8 +39,8 @@
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"           // FindTrackIndex
@@ -51,7 +51,7 @@
 #include "cg1/packedtexture.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"                // g_fileDevice
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
 #include "frontend/online/gameoptions.h"
@@ -61,7 +61,7 @@
 #include <string.h>
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
 #include "cg1/twod.h"
@@ -105,12 +105,12 @@ static inline void MulColour(CVec4 &c, const CVec4 &scale)
     c.v = _mm_mul_ps(c.v, scale.v);
 }
 
-// FUNCTION: 0x00063050 ?Init@CFeFade@@
-// Front-end start-up (this = g_feFade 0x557880): the sprite view, the front-end colours (0..255 RGB, scaled to 0..1
+// FUNCTION: 0x00063050 ?Init@CFrontEndShared@@
+// Front-end start-up (this = g_frontEndShared 0x557880): the sprite view, the front-end colours (0..255 RGB, scaled to 0..1
 // by kColourScale), the glyph UVs and the widgets.
-void CFeFade::Init()
+void CFrontEndShared::Init()
 {
-    InitSpriteView(0x64, 0x3000, (CSpriteView *)&m_texDict, 0x77, 0xF, g_feSpriteViewMemory);
+    InitSpriteView(0x64, 0x3000, (CSpriteView *)&m_spritePool, 0x77, 0xF, g_feSpriteViewMemory);
     m_phase = PHASE_NONE;
     SetColour(colour, 175.0f, 210.0f, 255.0f, 1.0f);
     m_timer = 0.0f;
@@ -154,14 +154,14 @@ void CFeFade::Init()
     m_setupStage = LOADSTEP_BEGIN;
 }
 
-bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the result is unused here)
+bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudcomponent.cpp; the result is unused here)
 
 // FUNCTION: 0x00063590
 // Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the request block.
-bool CFeFade::Restart()
+bool CFrontEndShared::Restart()
 {
-    ((CHudView *)&m_texDict)->Reset();
-    CGt2dFrame *root = (CGt2dFrame *)m_texDict.m_rootNode;
+    ((CHudView *)&m_spritePool)->Reset();
+    CGt2dFrame *root = (CGt2dFrame *)m_spritePool.m_rootNode;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;
     root->size.x = 1.0f;
@@ -187,9 +187,9 @@ bool CFeFade::Restart()
     return true;
 }
 
-// FUNCTION: 0x00063670 ?Reset@CFeFade@@
+// FUNCTION: 0x00063670 ?Reset@CFrontEndShared@@
 // Releases the current screen and every active widget, then clears the pool of the screens' texts.
-void CFeFade::Reset()
+void CFrontEndShared::Reset()
 {
     CScreen *screen = (CScreen *)m_screen;
     m_phase = PHASE_NONE;
@@ -229,25 +229,25 @@ static __forceinline int IsPadAttached(const CPadDevice *device)
     return 0;
 }
 
-// FUNCTION: 0x000636d0 ?Update@CFeFade@@QAEXXZ
+// FUNCTION: 0x000636d0 ?Update@CFrontEndShared@@QAEXXZ
 // Per-frame front-end update: scales the root node to the safe area, advances the fade (m_phase), and when a screen has
 // faded out hands its result to the menu flow (STATEMSG_NOTIFY), which opens the next one. Then it updates the screen and the
 // open widgets, and shows "controller removed" when a needed pad is missing. Nothing
 // moves while the program is held (g_app.running is false).
 // ONLY-MATCHING: the order of the reads at the top and the two reads of g_feFadeDuration in PHASE_FADE_IN.
-void CFeFade::Update()
+void CFrontEndShared::Update()
 {
     // The menus fill what the television shows of the picture.
     float width = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);
     float height = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
     float dt = g_timeStep;
     CVec2 scale(width * krMenuTotalWidth * 2.44140625e-6f, height * krLayoutSizeY * 4.3402778e-6f);
-    ((CGt2dFrame *)m_texDict.m_rootNode)->size = scale;
+    ((CGt2dFrame *)m_spritePool.m_rootNode)->size = scale;
     // ONLY-MATCHING: reached through a byte pointer, not as members.
     char *self = (char *)this;
-    float &timer = *(float *)(self + offsetof(CFeFade, m_timer));
-    float &progress = *(float *)(self + offsetof(CFeFade, m_progress));
-    int &phase = *(int *)(self + offsetof(CFeFade, m_phase));
+    float &timer = *(float *)(self + offsetof(CFrontEndShared, m_timer));
+    float &progress = *(float *)(self + offsetof(CFrontEndShared, m_progress));
+    int &phase = *(int *)(self + offsetof(CFrontEndShared, m_phase));
     bool done;
     if (g_app.running) {
         // The fade.
@@ -366,16 +366,16 @@ void CFeFade::Update()
 }
 
 // FUNCTION: 0x00063a80
-// Starts the forward fade (PHASE_FORWARD) with `result`, with the sound of accepting, at most once a frame (fade = g_feFade).
+// Starts the forward fade (PHASE_FORWARD) with `result`, with the sound of accepting, at most once a frame (fade = g_frontEndShared).
 // `flag`: the bars at the top and bottom slide out afterwards (PHASE_END).
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
     fade->m_result = result;
     fade->m_startFlag = flag;
     fade->m_timer = restart;
-    fade->m_phase = CFeFade::PHASE_FORWARD;
-    if (result < CFeFade::RESULT_BACK)
+    fade->m_phase = CFrontEndShared::PHASE_FORWARD;
+    if (result < CFrontEndShared::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_selectStarted) {
         g_sfx.m_selectStarted = true;
@@ -388,14 +388,14 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 
 // FUNCTION: 0x00063b00
 // The same backwards (PHASE_BACK), with the sound of going back.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
     fade->m_result = result;
     fade->m_startFlag = flag;
     fade->m_timer = restart;
-    fade->m_phase = CFeFade::PHASE_BACK;
-    if (result < CFeFade::RESULT_BACK)
+    fade->m_phase = CFrontEndShared::PHASE_BACK;
+    if (result < CFrontEndShared::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
@@ -408,5 +408,5 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 
 // ==== data this file owns (from loadscreen.cpp, q10x) ====
 char g_feSpriteViewMemory[12288];                           // 0x00464730
-CFeFade g_feFade;                                        // 0x00557880 (0x1A00 bytes)
+CFrontEndShared g_frontEndShared;                                        // 0x00557880 (0x1A00 bytes)
 // ==== end of data ====

@@ -7,8 +7,8 @@
 #include "render/flare.h"
 #include "common/align.h"
 #include "core/matrix.h"
-void FlushFlareB();
-void FlushFlareC();
+void DrawSunForReflections();
+void DrawSunFlare();
 CFlareVertex g_flareVerts[4];
 extern C2DTexture *g_sunBlobTexture;
 // g_flareTexture: defined in src/render/lensflare.cpp (tools/datadefs.py)
@@ -33,20 +33,20 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&RwXbDrawWithState, &g_graphicsManager, &g_flareQuad, &g_rsCount, &g_2dBoundTexture, g_rsList,
                                  g_rsQueuedTab, g_rsValueTab };
 // RwXbDrawWithState (0x1D7D50, RW, cdecl): native in lensflare.rwshader.nogl.cpp (an IL copy got
-// inlined into FlushFlareB once FlushFlareA was added, match_m13).
+// inlined into DrawSunForReflections once TestSunSeen was added, match_m13).
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flareCorners, g_sunBlobTexture, g_flareSkyTexture, g_flareTexture
 void *volatile harness_escape[] = { &g_flareVerts, &g_flareSunTex, &g_flareQueryIdx, &g_flareFrame };
 
-// ---- 0x33130 (FlushFlareA) stand-ins and data ----
+// ---- 0x33130 (TestSunSeen) stand-ins and data ----
 #include "world/environment.h"
 #include "core/maths.h"
-void FlushFlareA();
+void TestSunSeen();
 CEnvironment g_environment;
 extern "C" void VctorPin();             // lensflare.vctor.nogl.cpp (keeps ??_H stdcall)
 void *volatile harness_escape_a[] = { &g_environment,(void *)&VctorPin };
-// 0x1A9C40: the folded empty constructor FlushFlareA's vector constructor iterator calls run (the real body).
+// 0x1A9C40: the folded empty constructor TestSunSeen's vector constructor iterator calls run (the real body).
 #include "world/entitymgr.h"
-SVehicleFlags *SVehicleFlags::EmptyConstructor() { return this; }
+SEmptyRecord *SEmptyRecord::EmptyConstructor() { return this; }
 // 0x189660 EnvDirToAngle: the real body from world/environment.cpp (dir=EAX, angle=ECX, radial pushed, ret 4).
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
 {
@@ -99,12 +99,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
     TransformVec3Array(g_m, g_buf, g_buf, 4);
     InitFlareQuad();
     SetFlareTextures(tex, arg, tex2);
-    FlushFlareB();
-    FlushFlareA();      // 0x188F76 (no arguments); two call sites so LTCG keeps it out of line
-    FlushFlareC();
-    FlushFlareA();
+    DrawSunForReflections();
+    TestSunSeen();      // 0x188F76 (no arguments); two call sites so LTCG keeps it out of line
+    DrawSunFlare();
+    TestSunSeen();
     // 0x188F6E etc: a=EAX, p=EDI, two floats pushed.
-    SetupFlareA(&g_flareP, &g_flareA, g_flareH, g_flareS);
+    SetupSunFlare(&g_flareP, &g_flareA, g_flareH, g_flareS);
 }
 
 // 0x17F9C9: view=ECX, sparksOn pushed (ret 4); virtual-free single caller 0x17F7E0 is MVP-only. p565 promoted draft.
@@ -119,8 +119,8 @@ extern "C" __declspec(dllexport) void *g_keepD3D[] = { (void *)D3DDevice_SetPixe
 
 // 0x17F7E0: push trail; call 0x367C0 (ret 4), six times; the driver calls it from two sites so it stays out of line.
 #include "render/trails.h"
-void __stdcall DrawLightTrails(CTrail *trail);
-extern "C" __declspec(dllexport) void HarnessEntry3(CTrail *t)
+void __stdcall DrawLightTrails(CTrailSparkType *trail);
+extern "C" __declspec(dllexport) void HarnessEntry3(CTrailSparkType *t)
 {
     DrawLightTrails(t);
     DrawLightTrails(t + 1);
@@ -134,8 +134,8 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int v
     CoronaFxDraw(fx, view);
 }
 
-// ---- 0x33740 (FlushFlareC) stand-ins and data ----
-#include "render/radialblur.h"
+// ---- 0x33740 (DrawSunFlare) stand-ins and data ----
+#include "render/carmeshdraw.h"
 #include "game/gameobj.h"
 extern float g_flareFade; extern int g_flareAlpha; extern bool g_flareNoZ;  extern bool g_flareGhosts;
 CFlareVertex g_flareSunVerts[4];
@@ -154,16 +154,16 @@ __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value) 
     OolSink(0, value);
 }
 // 0x313A0 SetCarStageState: the matched body (slot ECX, id ESI, value EDI).
-int g_blurSlotQueued[256], g_blurSlotValue[256], g_blurSlotCount[4], g_blurSlotList[256];
+int g_stageStateQueued[256], g_stageStateValue[256], g_stageStateCount[4], g_stageStateList[256];
 extern inline void SetCarStageState(int slot, int id, int value)     // h1f: clobber-all in the game: 0x33130 50 -> 33, 0x33740 389 -> 356
 {
-    if (!g_blurSlotQueued[slot + id * 4]) {
-        int n = g_blurSlotCount[slot];
-        g_blurSlotList[slot + n * 4] = id;
-        g_blurSlotQueued[slot + id * 4] = 1;
-        g_blurSlotCount[slot] = n + 1;
+    if (!g_stageStateQueued[slot + id * 4]) {
+        int n = g_stageStateCount[slot];
+        g_stageStateList[slot + n * 4] = id;
+        g_stageStateQueued[slot + id * 4] = 1;
+        g_stageStateCount[slot] = n + 1;
     }
-    g_blurSlotValue[slot + id * 4] = value;
+    g_stageStateValue[slot + id * 4] = value;
 }
 // 0x34C750: res=EDI (kept across the call: the game reads [res], calls out, then 0x34C700 with res again).
 // (f41c) The TU declares it by its library name D3D::DestroyResource; this link's d3d8ltcg.lib defines it (the

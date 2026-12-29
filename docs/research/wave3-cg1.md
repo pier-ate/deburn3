@@ -252,7 +252,7 @@ C_vt_003AC6F8 (44 and 97 functions).
   (+0x118). `SetLargeMotor`/`SetSmallMotor` are declared on both. `CPadPort` should take
   `SPadPort`'s `m_handle` (+4) and `XINPUT_STATE` (+8). pad.cpp casts between the views until
   then. Also `CInput::PollDevices` takes `this` on the stack (`ret 4`), not EDI as the header comment says.
-- **`net/netsession_min.h`:** `CNetTransport` is the interface of `cg1/xnetlink.h`'s
+- **`net/netsession.h`:** `CNetTransport` is the interface of `cg1/xnetlink.h`'s
   `CXNetLink` (14 slots: Disconnect, SendTo, RecvFrom, …). `CNetPlayer` should gain the online/netpeers
   slot members (0x1B7160 `AddMessageSlot`, player=EAX; 0x1B7240 `RemoveMessageSlot`).
   `cg1/netclock.h` declares them as free `NetPlayerAddSlot`/`NetPlayerRemoveSlot` for now.

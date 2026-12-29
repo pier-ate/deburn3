@@ -26,7 +26,7 @@
 #include "gamemodes/racestats.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "race/playerflow.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/soundmgr.h"
@@ -43,6 +43,7 @@
 #include "frontend/flow.h"
 #include "frontend/carview.h"
 #include "app/racetask.h"
+#include "world/eventmarkers.h"         // CEventHeader
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
@@ -89,9 +90,9 @@ static __forceinline void FinishLocalRacer(CRacer *r, int reason)
         if (g_snapshotReplaying)
             return;
         int score = p->crashTotal;
-        int bronze = (int)g_currentEvent->bronzeTarget;
-        int silver = (int)g_currentEvent->silverTarget;
-        int gold = (int)g_currentEvent->goldTarget;
+        int bronze = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_BRONZE];
+        int silver = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_SILVER];
+        int gold = (int)g_currentEvent->m_medalLimits[CEventHeader::LIMIT_GOLD];
         if (score >= gold)
             p->crashMedal = MEDAL_GOLD;
         else if (score >= silver)

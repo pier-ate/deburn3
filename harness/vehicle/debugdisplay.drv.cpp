@@ -82,7 +82,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)         // 0
     g_wsFp();
 }
 PIN_FUNC(RwXbDrawWithState);
-void BeginDebugDraw()            { g_wsSink = 11; g_wsFp(); }
+void BeginSimpleDraw()            { g_wsSink = 11; g_wsFp(); }
 void BindDrawTexture(void *t)  { g_wsSink = (int)t; g_wsFp(); }
 void ResetAlphaBlend()           { g_wsSink = 12; g_wsFp(); }
 void DrawStreamDebug(CDebugDisplay *d);

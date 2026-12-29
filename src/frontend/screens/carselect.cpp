@@ -130,17 +130,17 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, boo
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 0xB;
     fader.m_fade = -1.0f;               // must be stored before m_fadeTime
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     g_widgetMgr.m_background.m_picture = 0;
-    CarShowCopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
+    CarShowCopyVec4(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_promptBar.Refresh();
@@ -205,7 +205,7 @@ void CB3CarSelectPage::Update()
 {
     CONV_ALIGN_NEED();
     int player = 0;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (!g_game.input.ActivePadsConnected())
         return;
@@ -217,10 +217,10 @@ void CB3CarSelectPage::Update()
             m_shownClass = g_widgetMgr.m_carousel.m_page;
             m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_pos);
         }
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             bool enabled = g_sfx.m_inGame;
             g_sfx.m_backStarted = true;
@@ -246,11 +246,11 @@ void CB3CarSelectPage::Update()
                         m_shownClass = g_widgetMgr.m_carousel.m_page;
                         m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_pos);
                     }
-                    g_feFade.m_result = CFeFade::RESULT_DONE_0;
-                    g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                    g_feFade.m_pad = g_game.input.acceptPad;
+                    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+                    g_frontEndShared.m_startFlag = false;
+                    g_frontEndShared.m_timer = g_feFadeDuration;
+                    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                    g_frontEndShared.m_pad = g_game.input.acceptPad;
                     if (!g_sfx.m_selectStarted) {
                         bool enabled = g_sfx.m_inGame;
                         g_sfx.m_selectStarted = true;
@@ -342,15 +342,15 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
             } else {
                 const UTF16 *arg = g_textBank->strings[TEXT_PLAYER1 + g_eventRequest.m_slot];
                 const UTF16 *fmt = g_textBank->strings[TEXT_PLAYER_SELECT_CAR];
-                UTF16 *dst = g_feFade.m_strings.m_next;
-                g_feFade.m_strings.m_next += 0x29;
+                UTF16 *dst = g_frontEndShared.m_strings.m_next;
+                g_frontEndShared.m_strings.m_next += 0x29;
                 FormatOneString(dst, fmt, &arg);
                 g_widgetMgr.m_heading.SetText(HEADING_MENU, dst);
             }
         } else {
             const UTF16 *fmt = g_textBank->strings[TEXT_PLAYER_SELECT_CAR];
-            UTF16 *dst = g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x29;
+            UTF16 *dst = g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x29;
             SWStrArg name;
             name.buf[0] = 0;
             name.text = g_playerNames[g_eventRequest.m_slot % 2];

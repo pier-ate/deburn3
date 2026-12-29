@@ -48,7 +48,7 @@ const float krRowIconHeight = 12.0f;
 #include "cg1/cgsid.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "frontend/fetitle.h"           // g_medalTextures
-#include "frontend/screenmgr.h"         // g_feFade.m_phase
+#include "frontend/screenmgr.h"         // g_frontEndShared.m_phase
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
@@ -87,12 +87,12 @@ bool CB3TableComponent::PrepareSplitBackground(const CVec2 *anchorArg, const CVe
     const CVec2 *size = sizeArg;
     m_active = true;
     m_0B = false;
-    unsigned long root = g_feFade.m_texDict.m_rootNode;
+    unsigned long root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = PANEL | HEADING_STRIP;
     m_headingPanel = 0;
     int layer = m_layer + 1;
-    m_text = g_feFade.m_texDict.Alloc(root, layer);
-    m_text->SetupAnchoredRect(grid, anchor, &g_feFade.m_black, pivotArg, size);
+    m_text = g_frontEndShared.m_spritePool.Alloc(root, layer);
+    m_text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivotArg, size);
     CVec2 lineSize;
     CVec2 back;
     {
@@ -102,7 +102,7 @@ bool CB3TableComponent::PrepareSplitBackground(const CVec2 *anchorArg, const CVe
         head.y = FeGridLinePos(m_text, &pos, 1)->y;
         back = *size;
         back.y = back.y - (head.y - anchor->y);
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_panel = panel;
         pos.x = 0.0f;
         pos.y = 0.0f;
@@ -112,7 +112,7 @@ bool CB3TableComponent::PrepareSplitBackground(const CVec2 *anchorArg, const CVe
         back = *size;
         CVec2 *line = FeGridLineSize(m_text, &lineSize, 0);
         back.y = line->y;
-        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_headingStrip = strip;
         CVec2 zero(0.0f, 0.0f);
         strip->SetupPanelEx(anchor, &zero, &back, FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_START, 0);
@@ -149,16 +149,16 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
     m_active = true;
     m_0B = false;
     int first = 1;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = PANEL | BARS;
     if (fromFirst) {
         first = 0;
         m_flags = PANEL | BARS | BARS_FROM_FIRST;
     }
     m_headingPanel = 0;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(grid, anchor, &g_feFade.m_black, pivot, size);
+    text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivot, size);
     m_bars = bars;
     // a bar behind each line, as high as the line
     int i = first;
@@ -179,7 +179,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
             CVec2 sz = *size;
             CVec2 cs;
             sz.y = FeGridLineSize(m_text, &cs, i)->y;
-            CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
+            CFeSpriteDef *s = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
             m_bars[i] = s;
             s = m_bars[i];
             float inv = 1.0f / sz.x;
@@ -200,13 +200,13 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
         CTexture *arrow = g_feTextures->Find("CarArrow");
         m_arrow0 = 0;
         m_arrow1 = 0;
-        m_arrow0 = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_arrow1 = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_arrow0 = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+        m_arrow1 = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
         {
             CVec2 at;
             at.x = m_bars[0]->size.x + m_bars[0]->pos.x + krArrowGap;
             at.y = m_text->pos.y;
-            ((CFeSprite *)m_arrow0)->SetImage(&at, &kUpArrowPivot, &kArrowSize, &g_feFade.m_white,
+            ((CFeSprite *)m_arrow0)->SetImage(&at, &kUpArrowPivot, &kArrowSize, &g_frontEndShared.m_white,
                                               arrow, &kUpArrowUV0, &kUpArrowUV1, 0);
         }
         {
@@ -214,7 +214,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
             const CFeSpriteDef *label = m_text;
             at.x = m_bars[0]->size.x + m_bars[0]->pos.x + krArrowGap;
             at.y = label->size.y + label->pos.y;
-            ((CFeSprite *)m_arrow1)->SetImage(&at, &kDownArrowPivot, &kArrowSize, &g_feFade.m_white,
+            ((CFeSprite *)m_arrow1)->SetImage(&at, &kDownArrowPivot, &kArrowSize, &g_frontEndShared.m_white,
                                               arrow, &kDownArrowUV0, &kDownArrowUV1, 0);
         }
     }
@@ -228,11 +228,11 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *grid, const CVec2 *anchor
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = PANEL | BARS | BARS_FROM_FIRST;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(grid, anchor, &g_feFade.m_black, pivot, size);
+    text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivot, size);
     m_bars = sprites;
     m_headingPanel = (CFeSpriteDef *)rows;      // the panel of line 0 takes its place below
     m_table = (CFeGrid *)grid;
@@ -245,12 +245,12 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *grid, const CVec2 *anchor
         CVec2 cs;
         sz.y = FeGridLineSize(m_text, &cs, i)->y;
         if (i == 0) {
-            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
             m_headingPanel = panel;
             CVec2 zero(0.0f, 0.0f);
             panel->SetupPanelEx(&head, &zero, &sz, FEPANEL_BOX, 0);    // anchor, pivot, size
         } else {
-            CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
+            CFeSpriteDef *s = g_frontEndShared.m_spritePool.Alloc(root, m_layer);
             m_bars[i - 1] = s;
             s = m_bars[i - 1];
             // the bar's ends, as in PrepareRowBackgrounds
@@ -289,18 +289,18 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     CVec2 pad(1.0f, 2.0f);                 // ONLY-MATCHING: never read
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_flags = 0;
     if (panel)
         m_flags = PANEL;
     if (panelFitsText)
         m_flags |= PANEL_FITS_TEXT;
     m_headingPanel = 0;
-    CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    CFeSpriteDef *text = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(grid, anchor, &g_feFade.m_black, pivot, size);
+    text->SetupAnchoredRect(grid, anchor, &g_frontEndShared.m_black, pivot, size);
     if (m_flags & PANEL) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
         m_panel = back;
         if (m_flags & PANEL_FITS_TEXT)
             back->SetupPanelEx(anchor, pivot, &m_text->size, FEPANEL_SMALL_BOX, 0);
@@ -316,23 +316,23 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
 void CB3TableComponent::DoRelease()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_text);
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_text);
     m_text = 0;
     if (m_panel)
-        g_feFade.m_texDict.Free(m_layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     m_panel = 0;
     if (m_flags & HEADING_STRIP) {
         if (m_headingStrip)
-            g_feFade.m_texDict.Free(m_layer, m_headingStrip);
+            g_frontEndShared.m_spritePool.Free(m_layer, m_headingStrip);
         m_headingStrip = 0;
     }
     unsigned flags = m_flags;
     if (flags & BARS) {
         if (m_headingPanel) {
-            g_feFade.m_texDict.Free(m_layer, m_headingPanel);
+            g_frontEndShared.m_spritePool.Free(m_layer, m_headingPanel);
             for (int i = 0; i < m_table->rows - 1; i++) {
                 if (m_bars[i])
-                    g_feFade.m_texDict.Free(m_layer, m_bars[i]);
+                    g_frontEndShared.m_spritePool.Free(m_layer, m_bars[i]);
                 m_bars[i] = 0;
             }
         } else {
@@ -344,18 +344,18 @@ void CB3TableComponent::DoRelease()
                 first = 1;
             for (int i = first; i < m_table->rows; i++) {
                 if (m_bars[i])
-                    g_feFade.m_texDict.Free(m_layer, m_bars[i]);
+                    g_frontEndShared.m_spritePool.Free(m_layer, m_bars[i]);
                 m_bars[i] = 0;
             }
         }
     }
     if (g_feArrowsEnabled) {
         if (m_arrow0) {
-            g_feFade.m_texDict.Free(m_layer + 1, m_arrow0);
+            g_frontEndShared.m_spritePool.Free(m_layer + 1, m_arrow0);
             m_arrow0 = 0;
         }
         if (m_arrow1) {
-            g_feFade.m_texDict.Free(m_layer + 1, m_arrow1);
+            g_frontEndShared.m_spritePool.Free(m_layer + 1, m_arrow1);
             m_arrow1 = 0;
         }
         g_feArrowsEnabled = 0;
@@ -418,7 +418,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
         {
             CVec2 uv1(1.0f, 1.0f);
             CVec2 uv0(0.0f, 0.0f);
-            spr.SetImage(&at, &box->pivot, &box->size, &g_feFade.m_white, tex, &uv0, &uv1, frame);
+            spr.SetImage(&at, &box->pivot, &box->size, &g_frontEndShared.m_white, tex, &uv0, &uv1, frame);
         }
     }
     SFeIconRect out;

@@ -43,10 +43,10 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // The first half of Show: becomes current and fills in the menu. `items` must be used for entry 0 and in the call.
 static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
 {
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     screen->m_list.pos = (unsigned short)screen->m_selection;
     screen->m_list.count = CB3MyBurnoutProgressPage::NUM_ENTRIES;
     CMenuItem *items = screen->m_items;
@@ -71,9 +71,9 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
 bool CB3MyBurnoutProgressPage::Show()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {   // the loading screen (0x559F8C), not this one (0x55A394)
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {   // the loading screen (0x559F8C), not this one (0x55A394)
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
     ShowBuildMenu(this);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PROGRESS]);
@@ -118,14 +118,14 @@ bool CB3MyBurnoutProgressPage::Show()
 // opens the stats.
 void CB3MyBurnoutProgressPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CPad *pad = &g_pads[g_padOfPlayer1];
     if (pad->menu.rep[kMenuBack].pressed) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -141,11 +141,11 @@ void CB3MyBurnoutProgressPage::Update()
         m_list.pos++;
     } else {
         if (pad->menu.rep[kMenuAccept].pressed && m_list.pos == ENTRY_STATS) {
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame)

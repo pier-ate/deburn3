@@ -19,12 +19,12 @@
 #include "common/align.h"
 #include "rw/rwcore.h"
 #include "world/environment.h"
-#include "net/netsession_min.h"         // g_netSession
+#include "net/netsession.h"             // g_netSession
 #include <new>
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
-CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                     // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
@@ -49,12 +49,12 @@ void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_ga
                                     &g_numLocalRacers, &g_player1Crashing, &g_replayPlaying, &g_onlineStage,
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectSavedTarget, g_entityMgrStorage };
 
-typedef int (SVehicleFlags::*PFN_Flags)();
-PIN_METHOD(SVehicleFlags, IsCarOutsideStream, PFN_Flags);
-typedef bool (SVehicleFlags::*PFN_Flags2)();
-PIN_METHOD(SVehicleFlags, IsOutsideStream, PFN_Flags2);
-typedef SVehicleFlags *(SVehicleFlags::*PFN_Self)();
-PIN_METHOD(SVehicleFlags, EmptyConstructor, PFN_Self);
+typedef int (SStreamedBody::*PFN_Flags)();
+PIN_METHOD(SStreamedBody, IsCarOutsideStream, PFN_Flags);
+typedef bool (SStreamedBody::*PFN_Flags2)();
+PIN_METHOD(SStreamedBody, IsOutsideStream, PFN_Flags2);
+typedef SEmptyRecord *(SEmptyRecord::*PFN_Self)();
+PIN_METHOD(SEmptyRecord, EmptyConstructor, PFN_Self);
 PIN_FUNC(VehicleDistanceQSortCallback);
 PIN_FUNC(WorldSectionAt);
 
@@ -66,23 +66,23 @@ CNetSession g_netSession;
 void *volatile harness_escapeStart[] = { g_racerNameEntries, &g_netSession };
 struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
 
-// m1l: BeginFrame 0x1AE2A0's callers in the game's order: first 0x134D0, whose stack is not 8-aligned at the call (Prepare
+// m1l: RenderOneView 0x1AE2A0's callers in the game's order: first 0x134D0, whose stack is not 8-aligned at the call (Prepare
 // 0x1AE340 therefore realigns itself), then the realigning 0x1A6A0 / 0x1AD00 / 0x20B30 (the last one also calls
-// RenderTwoPlayer), which give BeginFrame its aligned entry. Both orders and both kinds are needed.
+// RenderTwoPlayer), which give RenderOneView its aligned entry. Both orders and both kinds are needed.
 extern "C" __declspec(dllexport) void HarnessEntry1A()
 {
-    ((CB3World *)g_entityMgrStorage)->BeginFrame();
+    ((CB3World *)g_entityMgrStorage)->RenderOneView();
     g_sink = 1;
 }
 extern "C" __declspec(dllexport) void HarnessEntry1B()
 {
     ALIGN_PROVIDER();
-    ((CB3World *)g_entityMgrStorage)->BeginFrame();
+    ((CB3World *)g_entityMgrStorage)->RenderOneView();
     ((CB3World *)g_entityMgrStorage)->RenderTwoPlayer();
     g_sink = 2;
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,
+extern "C" __declspec(dllexport) void HarnessEntry(SStreamedBody *v, CWorldStream *ws, const CVec4 *pos,
                                                    const short *name, void *buf, void *task, CgsID id)
 {
     CB3World *mgr = (CB3World *)g_entityMgrStorage;
@@ -151,10 +151,10 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
 }
 #include "ai/airoad.h"
 #include "world/eventdata.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// i2v: g_localCountA too (the game keeps BuildWalls' count store above its load: 0x1AC430 8 -> 0)
-void *volatile harness_escapeWalls[] = { &g_raceState, &g_localCountA };
+// i2v: g_numPlayers too (the game keeps BuildWalls' count store above its load: 0x1AC430 8 -> 0)
+void *volatile harness_escapeWalls[] = { &g_raceState, &g_numPlayers };
 // 0x1AC430 BuildWalls: called by 0x1AB820 (this=ESI, player pushed).
 struct CB3WrongWayWall { void BuildWalls(int player); void GatherWalls(int player); };
 typedef void (CB3WrongWayWall::*PFN_GatherWalls)(int player);

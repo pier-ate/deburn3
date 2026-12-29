@@ -70,14 +70,14 @@ __forceinline void AutosaveBackToAsk()
 // arm.
 bool CB3AutoSavePage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     // g_options.autosave is a flag (SGameOptions::autosave).
     if (g_options.autosave)
@@ -85,8 +85,8 @@ bool CB3AutoSavePage::Activate()
     else
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SAVE_PROFILE]);
     g_widgetMgr.m_promptBar.Refresh();
-    unsigned short *slice = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
+    unsigned short *slice = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x100;
     m_text = slice;
     Restart();
     return true;
@@ -94,11 +94,11 @@ bool CB3AutoSavePage::Activate()
 // This screen's own exit: the same stores as BeginScreenExit, but the pad index must be written last.
 static __forceinline void LeaveScreen(bool flag)
 {
-    g_feFade.m_result = CFeFade::RESULT_DONE_2;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    g_feFade.m_pad = g_game.input.acceptPad;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_2;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+    g_frontEndShared.m_pad = g_game.input.acceptPad;
     PlayFeStartSound();
 }
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D the player wants to save (YES to the first question)
@@ -327,7 +327,7 @@ void CB3AutoSavePage::Restart()
 
 void CB3AutoSavePage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CB3AutoSavePage *view = this;
     int *step = &view->m_state;

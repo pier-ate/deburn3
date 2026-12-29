@@ -50,7 +50,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(UTF16 *buf)
     g_debugMenu.Activate();
     g_debugMenu.BuildList();
     g_debugMenu.RefreshTexts();
-    CScreenItemI15 *items[4] = { &g_e1, &g_e2, &g_e3, &g_e4 };
+    CCheatItem *items[4] = { &g_e1, &g_e2, &g_e3, &g_e4 };
     for (int i = 0; i < 4; i++) {
         items[i]->Decrease();
         items[i]->Increase();

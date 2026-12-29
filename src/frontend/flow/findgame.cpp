@@ -55,7 +55,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (a) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             switch (self->m_screen) {
             case SFlowState180::SCREEN_FILTER:
                 self->m_screen = SFlowState180::SCREEN_GAMES;
@@ -68,7 +68,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
                 return;
             }
             return;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             switch (self->m_screen) {
             case SFlowState180::SCREEN_FILTER:
                 g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
@@ -83,7 +83,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
                 return;
             }
             return;
-        case CFeFade::RESULT_LEAVE_LIST:
+        case CFrontEndShared::RESULT_LEAVE_LIST:
             if (self->m_searchMode == SFlowState180::SEARCH_QUICK_MATCH) {
                 g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                 return;
@@ -91,10 +91,10 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
             g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
             self->m_screen = SFlowState180::SCREEN_FILTER;
             return;
-        case CFeFade::RESULT_CREATE_GAME:
+        case CFrontEndShared::RESULT_CREATE_GAME:
             g_menuFlow.SetState(kMenuStateOnlineGameCreate, 0);
             return;
-        case CFeFade::RESULT_FRIENDS_LIST:
+        case CFrontEndShared::RESULT_FRIENDS_LIST:
             g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             return;
         }

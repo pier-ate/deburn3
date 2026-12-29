@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include "core/conv.h"
 #include "frontend/fescreen.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "audio/soundmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/afterrace.h"
@@ -55,7 +55,7 @@ extern char    g_feBoardWorkText[];                           // 0x00468678
 
 // ONLY-MATCHING: not used by anything; CB3OnlineCrashResultsPage::Open (0x89FE0) needs the address taken here. It leaves
 // nothing in the image.
-__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feFade.m_strings.m_next };
+__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_frontEndShared.m_strings.m_next };
 extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D850 the board's text record template
 
 
@@ -196,29 +196,29 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 
     // Offline: back, accept or the time.
     if (screen->m_canGoBack && player->menu.rep[kMenuBack].pressed != 0) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
     }
     if (screen->m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
     float shownTime = screen->m_shownTime + g_timeStep;
     screen->m_shownTime = shownTime;
     if (shownTime > 115.0f) {           // krBoardWaitSeconds's value; must be a plain number
         int pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_pad = pad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_pad = pad;
         PlayFeStartSound();
     }
 }
@@ -252,10 +252,10 @@ void CB3OnlineCrashResultsPage::PollQuitPrompt()
     }
     answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == ANSWER_YES) {
-        g_feFade.m_result = CFeFade::RESULT_QUIT_GAME;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_QUIT_GAME;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -362,7 +362,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
                 ShowButtonPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_NOT_ALL_FINISHED], MSGBOX_YES_NO, ANSWER_NO);
             }
         } else {
-            OnlineScreenBack(CFeFade::RESULT_BACK);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         }
     }
     if (g_quitRequested)
@@ -388,11 +388,11 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
             return;
         }
         int pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        g_feFade.m_pad = pad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+        g_frontEndShared.m_pad = pad;
         PlayFeStartSound();
     }
 }
@@ -404,10 +404,10 @@ void BoardLeave()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         SendLeaveNow();
-    g_feFade.m_result = CFeFade::RESULT_TO_LOBBY;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_TO_LOBBY;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
@@ -423,11 +423,11 @@ void CB3OnlineCrashResultsPage::UpdateAutoLeave()
             BoardLeave();
             return;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }

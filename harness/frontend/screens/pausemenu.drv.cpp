@@ -8,7 +8,7 @@
 #define OWN_g_netComms            // (b6x) config/inobject_keep.txt
 #include "screen_standins.h"
 #include "game/eventrequest.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "game/racers.h"
 #include "frontend/online/lobbypage.h"
 #include "net/netvoice.h"
@@ -34,14 +34,14 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 // The pad answer's handlers (not yet decompiled).
 void *volatile g_eecEsc[] = { &g_pads, &g_padOfPlayer1 };
 // 0x863F0 is the real body in src/frontend/screens/pausemenu.cpp; its callees and data:
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/soundmgr.h"
 static void (*volatile g_e63Clob)();
 static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
-// esc329: re-escaped g_feFade.m_inGameMenu (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc5[] = { &g_hostPlayerId, &g_feFade.m_inGameMenu };  // written elsewhere in the game
+// esc329: re-escaped g_frontEndShared.m_inGameMenu (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc5[] = { &g_launchHostId, &g_frontEndShared.m_inGameMenu };  // written elsewhere in the game
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -79,8 +79,8 @@ static __declspec(noinline) void Call86B50(CB3PausePage *s) { s->UpdateEndSessio
 // 0x85F70 Activate: this=EBX, two stack args; called from a plain helper (callers 0x2A5D0, 0x67670, 0x6B5B0).
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
-// esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank, &g_frontEndShared.m_strings.m_next };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {

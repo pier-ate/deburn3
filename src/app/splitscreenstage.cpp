@@ -29,7 +29,7 @@
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
 #include "frontend/menuflow.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order.
 const float krTextBankValue1 = 0.01f;                                   // 0.01; no reader found, the meaning is not known
@@ -75,7 +75,7 @@ void CB3TwoPlayerSplitScreenStage::Construct()
 // FUNCTION: 0x000209a0 ?Prepare@CB3TwoPlayerSplitScreenStage@@
 // Sets the race up: a pad for each player, two views and the HUD for two, 30 pictures a second (g_halfRateRequest). A crash event begins
 // with one view for its intro; the mode splits the screen after it (gamemodes/crashmode.cpp). False for the first two frames, until
-// the memory manager has taken back the memory of the stage before (m_modeHold). slot0Time, slot1Time: when a player last pressed something.
+// the memory manager has taken back the memory of the stage before (m_modeHold). slot0LastInputTime, slot1LastInputTime: when a player last pressed something.
 bool CB3TwoPlayerSplitScreenStage::Prepare()
 {
     g_onlineStage = false;
@@ -91,12 +91,12 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
         return false;
     g_game.slot0Entry = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     float now = g_audioTime;
-    g_game.slot0Time = now;
+    g_game.slot0LastInputTime = now;
     g_game.slot1Entry = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer2]];
     g_game.slot0Active = true;
-    g_game.slot0Time = now;
+    g_game.slot0LastInputTime = now;
     g_game.slot1Active = true;
-    g_game.slot1Time = now;
+    g_game.slot1LastInputTime = now;
     if (g_game.IsCrashMode())
         g_graphicsManager.SetView(0);
     else
@@ -111,7 +111,7 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
 }
 
 // FUNCTION: 0x00020ac0
-// One step of the race; the cameras (g_app.showA: the picture is not held) come last.
+// One step of the race; the cameras (g_app.camerasRun: the picture is not held) come last.
 void CB3TwoPlayerSplitScreenStage::Update()
 {
     if (g_app.running) {
@@ -123,12 +123,12 @@ void CB3TwoPlayerSplitScreenStage::Update()
         if (mode->HasStageFinished())
             g_game.state = GAMESTATE_START_REPLAY;
     }
-    if (g_app.showA)
+    if (g_app.camerasRun)
         mode->UpdateCameras();
 }
 
 // FUNCTION: 0x00020b30
-// Draws both halves of the screen (in the intro and the aftermath of a crash event one picture, BeginFrame), then the HUD over them. Of
+// Draws both halves of the screen (in the intro and the aftermath of a crash event one picture, RenderOneView), then the HUD over them. Of
 // the two cameras only the second goes through a local pointer; that must stay.
 void CB3TwoPlayerSplitScreenStage::Render()
 {
@@ -140,11 +140,11 @@ void CB3TwoPlayerSplitScreenStage::Render()
     UpdateBoostEffects(&g_raceState.racerPool[0], &g_viewCamera, &g_boostEffectView);
     UpdateBoostEffects(&g_raceState.racerPool[1], camera2, &g_boostEffectView2);
     if (g_game.IsCrashMode() && g_game.current->mode->IsCrashIntroPlaying())
-        g_world.BeginFrame();
+        g_world.RenderOneView();
     else
         g_world.RenderTwoPlayer();
     g_graphicsManager.StartView(0);
-    if (!g_feFade.m_screen || CurrentStateId(&g_menuFlow) == kEventFinishedStateId) {
+    if (!g_frontEndShared.m_screen || CurrentStateId(&g_menuFlow) == kEventFinishedStateId) {
         g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);
@@ -159,8 +159,8 @@ void CB3TwoPlayerSplitScreenStage::Render()
 }
 
 // FUNCTION: 0x00020c70
-// The race is left. In the menus both pads count again, and the memory stays reserved for two more frames. g_raceStartTime and
-// g_raceStartTime2 are the slot0Time and slot1Time of Prepare.
+// The race is left. In the menus both pads count again, and the memory stays reserved for two more frames. g_player1LastInputTime and
+// g_player2LastInputTime are the slot0LastInputTime and slot1LastInputTime of Prepare.
 void CB3TwoPlayerSplitScreenStage::Release()
 {
     reset = true;
@@ -170,8 +170,8 @@ void CB3TwoPlayerSplitScreenStage::Release()
         mode->Release();
     float now = g_timeNow;
     g_player1Active = true;
-    g_raceStartTime = now;
+    g_player1LastInputTime = now;
     g_player2Active = true;
-    g_raceStartTime2 = now;
+    g_player2LastInputTime = now;
     g_memoryManager.m_modeHold = 2;
 }

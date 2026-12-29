@@ -5,7 +5,7 @@
 #ifndef SCORE_SCORENET_H
 #define SCORE_SCORENET_H
 
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 void NetFlag10_A(CNetSession *session, int slot);   // 0x00190270 (+0x4D8D |= 0x10)
 void NetFlag10_B(CNetSession *session, int slot);   // 0x001902A0 (+0x4D93 |= 0x10)

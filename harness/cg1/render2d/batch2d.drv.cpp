@@ -9,15 +9,15 @@
 #include "common/align.h"
 #include "common/conv.h"
 #include "render/eatrax.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
 #include "cg1/spheretree.h"
 #include "app/racetask.h"
 #include "frontend/fecommon.h"
 
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
@@ -57,7 +57,7 @@ C2DVertex g_2dVerts[256];
 extern int g_2dFilterTable[];  extern int g_2dAddressVTable[];  extern int g_2dAddressUTable[];
 // esc62: sized past the highest index the src uses ([0x13 * 4]); at [16] the stores ran into the next globals and
 // tools/datacheck.py read them as wrong-global operands
-int g_blurSlotValue[0x100], g_blurSlotQueued[0x100], g_blurSlotCount[4], g_blurSlotList[0x400];
+int g_stageStateValue[0x100], g_stageStateQueued[0x100], g_stageStateCount[4], g_stageStateList[0x400];
 
 // 0x34F9A0 (reg=ECX, data=EDX, count on the stack, ret 4)
 extern "C" void D3DFASTCALL D3DDevice_SetVertexShaderConstantNotInlineFast(INT reg, CONST void *data, DWORD count)
@@ -264,20 +264,20 @@ static __declspec(noinline) void RenderSiteView(CSpriteView *view)
     view->Render(0, view->numPools);
 }
 
-// CFeTexDict::Alloc has ~380 game sites: 0x163A5 (this=0x45BAD0 constant, layer 0, parent a global),
+// CFeSpritePool::Alloc has ~380 game sites: 0x163A5 (this=0x45BAD0 constant, layer 0, parent a global),
 // 0x4C051/0x4D28E/0x4EE0B (this = lea [n*0x70 + base + 0x14], layer = movsx word +1, parent [x+8]).
 static __declspec(noinline) void AllocSiteConst(int parent)
 {
-    g_sink = (int)g_feFade.m_texDict.Alloc(parent, 0);
+    g_sink = (int)g_frontEndShared.m_spritePool.Alloc(parent, 0);
 }
-static __declspec(noinline) void AllocSitePtr(CFeTexDict *dict, const short *lay, int parent)
+static __declspec(noinline) void AllocSitePtr(CFeSpritePool *dict, const short *lay, int parent)
 {
     g_sink = (int)dict->Alloc(parent, *lay + 1);
 }
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 // esc329: re-escaped g_2dTexelBias (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_feFade.m_texDict.m_layers, &g_2dTexture, &g_2dTexelBias };
+void *volatile harness_escape[] = { &g_frontEndShared.m_spritePool.m_layers, &g_2dTexture, &g_2dTexelBias };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
                                                    CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,
@@ -285,10 +285,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
 {
     switch (which) {
     case 0: Set2DTextureOutOfLine(tex); break;
-    case 1: g_feFade.m_texDict.Free(layer, mem); break;
+    case 1: g_frontEndShared.m_spritePool.Free(layer, mem); break;
     case 2: Set2DTexelBias(x, y); break;
     case 3: Flush2D(); break;
-    case 4: AllocSiteConst(count); AllocSitePtr((CFeTexDict *)mem, &layer, count); break;
+    case 4: AllocSiteConst(count); AllocSitePtr((CFeSpritePool *)mem, &layer, count); break;
     case 5: RenderSiteGlobal(); RenderSiteView(view); break;
     case 6: InitSpriteView(count, 0xF0, view, layer, count, mem); break;
     case 7: Set2DTextureAddress(count); break;

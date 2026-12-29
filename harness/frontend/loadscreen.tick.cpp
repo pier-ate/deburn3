@@ -1,4 +1,4 @@
-// Stand-ins for CFeFade::Update (0x636D0): the globals it reads, the widget manager and menu flow as raw
+// Stand-ins for CFrontEndShared::Update (0x636D0): the globals it reads, the widget manager and menu flow as raw
 // storage (classes with virtuals), CInput::ActivePadsConnected (0x17750), CB3ControllerRemovedComponent::UpdateFrame (0xC2DF0)
 // and CStateMachine::SetState (0x146E0).
 #include "core/inobject.h"
@@ -6,7 +6,7 @@
 #include "frontend/menuflow.h"
 #include "game/input.h"
 #include "app/appstate.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "render/graphicsmgr.h"
 

@@ -13,7 +13,7 @@ This agent's TUs: **38 functions matched of 44 attempted** (17 of 32 TUs touched
 
 | TU | Functions | Matched | Notes |
 |---|---|---|---|
-| `flow/driverdetails.cpp` | `0x691D0` OnMessage | **1/1** | |
+| `flow/stats.cpp` | `0x691D0` OnMessage | **1/1** | |
 | `flow/progress.cpp` | `0x69160` OnMessage | **1/1** | `switch (b)` instead of an if-chain |
 | `flow/renameprofile.cpp` | `0x68C50` OnMessage | 0/1 | NONMATCHING: game has a 3..0x1B jump table with an explicit do-nothing `case 0x19` and an 8-aligned frame; the empty case folds away here |
 | `flow/enterfromgame.cpp` | `0x64490` CMenuFlow::EnterFromGame | **1/1** | `this`=ESI; true branch of `g_752D33` first |
@@ -100,7 +100,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
 ### Proposed `config/symbols.csv` rows
 
 ```
-0x000691D0,C_vt_003AC1BC::OnMessage,func,thiscall,matched,src/frontend/flow/driverdetails.cpp,
+0x000691D0,C_vt_003AC1BC::OnMessage,func,thiscall,matched,src/frontend/flow/stats.cpp,
 0x00069160,C_vt_003AC1D0::OnMessage,func,thiscall,matched,src/frontend/flow/progress.cpp,
 0x00068C50,C_vt_003AC1DC::OnMessage,func,thiscall,guess,src/frontend/flow/renameprofile.cpp,"NONMATCHING"
 0x00064490,CMenuFlow::EnterFromGame,func,"this=esi",matched,src/frontend/flow/enterfromgame.cpp,

@@ -23,8 +23,8 @@
 #include "core/consts/distances.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/savestate.h"
-#include "game/statustable.h"
-#include "game/locks.h"
+#include "game/memorymanager.h"
+#include "game/memoryblock.h"
 #include "core/defs.h"
 #include "core/maths.h"
 
@@ -48,12 +48,12 @@ inline float UnplacedConstants35(float r) { return r * krTimerBStart + r * krTim
 // class CB3MemCardMasterFSM: gamemodes/saveflow.h
 #include "gamemodes/saveflow.h"
 
-// The derived status table (0x3F9CC0): gamemodes/memorytable.h.
-#include "gamemodes/memorytable.h"
+// The derived status table (0x3F9CC0): gamemodes/memorymanagerxbox.h.
+#include "gamemodes/memorymanagerxbox.h"
 #include "core/inobject.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "core/rdataconst.h"
 #include "game/racers.h"
 #include "gamemodes/carparts.h"
@@ -320,7 +320,7 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
         return;
     g_raceStats.Record(event, IsRoadRage());
     CB3StageLogic *mode = g_game.current->mode;
-    if (g_game.current != &g_special && mode != &g_teamCrashLogic && mode != &g_crashParty1PLogic &&
+    if (g_game.current != &g_splitScreenStage && mode != &g_teamCrashLogic && mode != &g_crashParty1PLogic &&
         mode != &g_crashBattleLogic && racer->progress.kind == RACERKIND_PLAYER && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {

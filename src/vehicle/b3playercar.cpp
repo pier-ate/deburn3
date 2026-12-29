@@ -29,7 +29,7 @@
 #include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
 #include "cg1/statemachine.h"
@@ -53,11 +53,11 @@
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/feloadtask.h"
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the original's order.
 const float krHalfCategory    = 0.5f;
@@ -85,10 +85,10 @@ void CB3PlayerCar::SetCar(CgsID id)
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
 #include "ai/airoad.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/viewcamera.h"
 #include "render/graphicsmgr.h"
 #include "core/matrix.h"
 #include "assets/idlist.h"
 #include "world/eventmarkers.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"

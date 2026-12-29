@@ -12,7 +12,7 @@ always: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `python tools/progress.py` went fr
 | `game/game_001` | 7/7 | `CInput` menu queries (rep 0-6), `ActivePadsConnected` |
 | `input/menuinput` | 8/10 | more menu queries, `ButtonAPressed`, `AnyComboHeld`, `GetPads` (0x17BB0) |
 | `game/game_006` | 6/6 | `ResetMenus`, `Update` (per frame), `IdleTime`, `MarkActive`, `StopRumble`, `StartPressed` |
-| `game/locks` | 5/6 | save-flow switch, menu-flow notify, `CLock::TryAcquire`, `CStatusTable::Update/SetMode/TryLock` |
+| `game/memorymanager` | 5/6 | save-flow switch, menu-flow notify, `CLock::TryAcquire`, `CStatusTable::Update/SetMode/TryLock` |
 | `profile/profiles` | 1/9 | only 0x21B40 `CInput::OutputRumble` written (matches). The save handlers 0x21BE0-0x22500 were not attempted |
 | `input/padassignment` | 1/3 | `CInput::ReleasePlayers` (match), `ReleasePlayer`, `Poll` (input code, not profile) |
 | `profile/records` | not started | records/best-times tables (19 functions, 4.4 KB) |
@@ -28,9 +28,9 @@ always: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `python tools/progress.py` went fr
 | `assets/assets_010` | 3/4 | region/course lookups for the 100-entry table at 0x39D870 |
 | `assets/events` | 8/13 | the 73-entry career event table |
 
-New headers: `include/assets/idlist.h`, `events.h`, `hulldebug.h`, `include/game/locks.h`,
+New headers: `include/assets/idlist.h`, `events.h`, `hulldebug.h`, `include/game/memoryblock.h`,
 `include/track/series.h`. Additive edits: `include/game/input.h`, `include/game/racers.h`
-(`CRacer::Retire`), `include/game/statustable.h`, `include/core/loadqueue.h`.
+(`CRacer::Retire`), `include/game/memorymanager.h`, `include/core/loadqueue.h`.
 
 ## Matching rules learned
 
@@ -121,7 +121,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
   they're kept as two files.
 - `track/championshipchallenge.cpp` holds three classes: the series task 0x3A962C, the free functions
   `SeriesFinish`/`SeriesAbort` and the single-race task 0x3A987C (0x2D780-0x2D7A0).
-- `game/locks.cpp` is the head of the `CStatusTable` module that `game_007`/`game_008` continue.
+- `game/memorymanager.cpp` is the head of the `CStatusTable` module that `game_007`/`game_008` continue.
 
 ## Merge items
 
@@ -141,7 +141,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
 - **`include/cg1/statemachine.h`**: `CStateMachine::SetState` (0x146E0) must be a header inline. Both
   task modules inline it (0x2D270, 0x2D300, 0x2D5B0, 0x2DB60), while gamemodes and locks call it out of
   line. `include/track/series.h` has a copy (`FlowSetState`) until then.
-- **`include/game/statustable.h`**:
+- **`include/game/memorymanager.h`**:
   - `Update` (0x18BD0) and `TryLock` (0x19110) are virtual in the game, so the base vtable needs them.
   - The records really start one word later. `CLock` (busy, owner, pad, value) = `CStatusRec` + 4.
 - **`include/game/b3game.h`**:

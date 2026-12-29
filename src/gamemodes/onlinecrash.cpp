@@ -26,7 +26,7 @@ const float krCrashTimeLimit = 30.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "net/sessionhost.h"         // IsSessionHost
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/b3game.h"
 #include "audio/musicplayer.h"
 #include "app/racetask.h"
@@ -49,8 +49,8 @@ static __forceinline void ReleaseAcceptButton()
 bool CB3OnlineCoOpCrashLogic::Prepare()
 {
     m_crashBegan = false;
-    m_clearUpRequested = false;
-    m_clearUpRequested2 = false;
+    m_ownCrashEnded = false;
+    m_otherCrashEnded = false;
     m_guestsReady = false;
     m_restartOrdered = false;
     m_state = MODE_STATE_LAUNCH;
@@ -74,7 +74,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 // results; the owner's Continue orders the next start. The loops' player count `n` must stay read once.
 // The flags it shares with the competitive mode mean something else here: m_guestsReady is the owner's order for the next start,
 // which has arrived; m_restartOrdered tells the owner that a status message of his was delivered. m_crashBegan is set when the
-// player's crash begins, m_clearUpRequested when it has ended (both modes).
+// player's crash begins, m_ownCrashEnded when it has ended (both modes).
 void CB3OnlineCoOpCrashLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -114,7 +114,7 @@ void CB3OnlineCoOpCrashLogic::Update()
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_crashBegan) {
-            if (m_clearUpRequested)
+            if (m_ownCrashEnded)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         } else if (g_player1Crashing) {
             m_crashBegan = true;
@@ -172,8 +172,8 @@ void CB3OnlineCoOpCrashLogic::Update()
     // Start the event again; this mode has nothing more to do until then.
     case STATE_START_ROUND:
         g_netSession.PrepareSyncTime();
-        g_feFade.CloseScreen();
-        g_netSession.ResetNetworkTime();
+        g_frontEndShared.CloseScreen();
+        g_netSession.ResetForNewEvent();
         g_netSession.ClearPendingMessages(false);
         g_eventRequest.Start();
         m_state = STATE_OVER;
@@ -189,24 +189,24 @@ void CB3OnlineCoOpCrashLogic::OnIntroFinished()
         if (g_netSession.m_players[i])
             g_netSession.m_players[i]->ClearPendingMessages();
     }
-    g_netSession.ResetSlots();
+    g_netSession.ResetResults();
     m_state = MODE_STATE_RACING;
 }
 
 // FUNCTION: 0x000287f0
 // A racer's crash has ended (ClearCrashingBodies in vehicle/entitytable.cpp): notes whether it was the player of this console
-// (m_clearUpRequested, which ends his run) or the other one (m_clearUpRequested2, no reader found). g_localSlotB is, in spite of its
+// (m_ownCrashEnded, which ends his run) or the other one (m_otherCrashEnded, no reader found). g_firstNetworkCar is, in spite of its
 // name, the first network player's car. The answer false leaves the wrecks lying in the crash.
 // GAME BUG (0x287F0, kept for matching): without such a car the pointer is 0 and is read all the same.
 bool COnlineJointCrashMode::ClearUpCrash(int racerIndex)
 {
     int i = 0;
-    CLocalSlot *ownCar = i < g_localCountA ? &g_localSlotA + i : 0;
-    CLocalSlot *otherCar = i < g_localCountB ? &g_localSlotB + i : 0;
-    if (ownCar->m_id == racerIndex)
-        m_clearUpRequested = true;
-    if (otherCar->m_id == racerIndex)
-        m_clearUpRequested2 = true;
+    CPlayerCarView *ownCar = i < g_numPlayers ? &g_firstPlayerCar + i : 0;
+    CPlayerCarView *otherCar = i < g_numNetworkCars ? &g_firstNetworkCar + i : 0;
+    if (ownCar->m_racerIndex == racerIndex)
+        m_ownCrashEnded = true;
+    if (otherCar->m_racerIndex == racerIndex)
+        m_otherCrashEnded = true;
     return false;
 }
 

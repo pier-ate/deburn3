@@ -43,7 +43,7 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_2:
             switch (g_screenMgr.m_myBurnoutDevelopment.m_startPos) {
             case CB3MyBurnoutDevelopmentPage::ROW_RACE_AWARDS:
                 g_frontEndRequest.m_crashEvent = false;
@@ -63,7 +63,7 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
 
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

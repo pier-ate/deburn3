@@ -121,7 +121,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float x)
         pivot.x = 0.5f;
     CFeSpriteDef *spr = m_labels[index];
     CVec2 anchor(x, y);
-    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_frontEndShared.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->drawParam = -1.0f;
@@ -130,7 +130,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float x)
         FormatTitleText(buf, (const wchar_t *)g_textBank->strings[TEXT_NEW], 0x20, false);
         CVec2 pivot2(0.5f, 1.15f);
         CVec2 pos(x, y);
-        ((CHudSprite *)m_newLabels[index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.m_white, 1, 2, 0, m_itemHeight * 0.75f, buf, 0, FLT_MAX);
+        ((CHudSprite *)m_newLabels[index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_frontEndShared.m_white, 1, 2, 0, m_itemHeight * 0.75f, buf, 0, FLT_MAX);
     }
 }
 
@@ -152,7 +152,7 @@ void CB3VSelectComponent::MoveBar(float t)
         half = item->size.x * 0.5f;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x - half, (m_itemHeight + krItemGap) * (float)idx + m_y);
-    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, width, m_x, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, width, m_x, t, &g_frontEndShared.m_white);
 }
 
 // FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
@@ -187,21 +187,21 @@ void CB3VSelectComponent::Release()
     int i = 0;
     do {
         if (m_newLabels[i]) {
-            g_feFade.m_texDict.FreeInline(m_newLabels[i], l3);
+            g_frontEndShared.m_spritePool.FreeInline(m_newLabels[i], l3);
             m_newLabels[i] = 0;
         }
         if (!m_labels[i])
             break;                      // the list ends at the first item without a sprite (0xF1E31 -> 0xF1E99)
-        g_feFade.m_texDict.FreeInline(m_labels[i], l2);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[i], l2);
         m_labels[i] = 0;
         i++;
     } while (i < 9);
     if (m_panel) {
-        g_feFade.m_texDict.FreeInline(m_panel, layer);
+        g_frontEndShared.m_spritePool.FreeInline(m_panel, layer);
         m_panel = 0;
     }
     // the game does not test the bar for null (0xF1EE8)
-    g_feFade.m_texDict.FreeInline(m_bar, textLayer);
+    g_frontEndShared.m_spritePool.FreeInline(m_bar, textLayer);
     m_bar = 0;
     FreeRootInline((CGt2dFrame *)m_root);
     m_root = 0;
@@ -291,7 +291,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, 
     m_items = items;
     m_shown = -1;
     m_selectedHeight = selectedH;
-    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feFade.m_texDict.m_rootNode);
+    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode);
     m_root = (CFeSpriteDef *)root;
     // must go through the member, not `root`
     CGt2dFrame *r = (CGt2dFrame *)m_root;
@@ -305,17 +305,17 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, 
     r->colour.w = 1.0f;
     m_y = y - ((float)m_list->count - 1.0f) * (m_itemHeight + krItemGap) * 0.5f;
     for (int i = 0; i < m_list->count; i++) {
-        m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, l2);
+        m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, l2);
         CFeSpriteDef *&title = m_newLabels[i];
         CFeSpriteDef *old = title;      // must be read before the test
         if (m_items[i].isNew && !old) {
-            title = g_feFade.m_texDict.Alloc((int)m_root, l3);
+            title = g_frontEndShared.m_spritePool.Alloc((int)m_root, l3);
         } else if (old) {
-            g_feFade.m_texDict.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
+            g_frontEndShared.m_spritePool.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
         }
         RefreshItem(i, false, m_hiddenX);
     }
-    m_bar = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_bar = g_frontEndShared.m_spritePool.Alloc((int)m_root, textLayer);
     MoveBar(0.0f);
     m_centred = centred;
     m_panel = 0;
@@ -466,12 +466,12 @@ void CB3VSelectComponent::UpdateFrame(int arg)
             return;
         }
     }
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN: {
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN: {
         // The items slide in from the side, one after another (t: 0..1 of the whole slide).
         int count = m_list->count;
         float step = 0.9f / (float)count;
-        float t = g_feFade.m_progress;
+        float t = g_frontEndShared.m_progress;
         float half = 0.0f;
         int i = 0;
         if (count > 0) {
@@ -497,9 +497,9 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         return;
     }
     // the order of the cases must stay (0xF1D9C)
-    case CFeFade::PHASE_SHOWN: {
+    case CFrontEndShared::PHASE_SHOWN: {
         // the whole menu fades out or in within 0.4 s
-        CVec4 rootColour = g_feFade.m_white;    // the alpha is set below
+        CVec4 rootColour = g_frontEndShared.m_white;    // the alpha is set below
         float alpha;                        // first the time, then the alpha
         alpha = m_menuFadeTime;
         if (m_menuFadingOut) {
@@ -562,10 +562,10 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         m_labels[sel]->drawParam = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
         return;
     }
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK: {
-        float progress = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list->pos : -1;
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK: {
+        float progress = g_frontEndShared.m_progress;
+        int keep = g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD ? (int)m_list->pos : -1;
         C558SlideOut(this, progress, keep, false, tmp);
         MoveBar(progress);
         return;

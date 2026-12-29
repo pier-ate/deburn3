@@ -60,11 +60,11 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "physics/cardamage.h"          // SCarDefinition, SCarDamage
 #include "rw/rwcore.h"
 #include "app/feloadtask.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/eventrequest.h"
 #include "frontend/feview.h"
-#include "net/netsession_min.h"         // g_netSession
-#include "gamemodes/memorytable.h"
+#include "net/netsession.h"             // g_netSession
+#include "gamemodes/memorymanagerxbox.h"
 
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
@@ -74,14 +74,14 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "core/maths.h"
 #include <stdlib.h>
 #include "race/playerflow.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "vehicle/vehiclesim.h"
-#include "game/locks.h"
-#include "world/trafficnet.h"
+#include "game/memoryblock.h"
+#include "world/trafficsystem.h"
 #include "world/eventdata.h"
 #include "ai/aiavoidance.h"
 #include "vehicle/vehiclemodel.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/flare.h"
 #include "hud/hudwidget.h"
 #include <math.h>
@@ -100,7 +100,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "vehicle/entitycontacts.h"
 #include "camera/cameratuning.h"
 #include "world/texanim.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/water.h"
 #include "fx/crashtags.h"
 #include "world/eventmarkers.h"
@@ -108,7 +108,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "cg1/twod.h"
 #include <math.h>
 #include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
-#include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
+#include "world/trafficsystem.h"                                   // RenderTraffic 0x001A4710 (src/world/trafficsystem.cpp)
 #include "render/carshadow.h"
 #include "core/vec2.h"
 
@@ -128,10 +128,10 @@ void SetRacerName(CRacer *racer, const short *src)
     }
     *end = 0;
 }
-// The header's CEntTypeE (opaque bytes) constructs the body in place through this.
+// The header's CVehicleBankStorage (opaque bytes) constructs the body in place through this.
 inline void EntityMgr_InitBuffers(void *p)
 {
-    ((SEntTypeEBody *)p)->SEntTypeEBody::SEntTypeEBody();
+    ((SVehicleBankLayout *)p)->SVehicleBankLayout::SVehicleBankLayout();
 }
 
 // FUNCTION: 0x001a9930 ??0SEntityLayout@@QAE@XZ
@@ -142,29 +142,29 @@ SEntityLayout::SEntityLayout()
 // The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
     CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::FreePart), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::ResetAndSkipStep),
-    CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
+    CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SStreamedBody::IsOutsideStream) };
 extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
     CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::FreeProp), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
-    CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
+    CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SStreamedBody::IsOutsideStream) };
 extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
-    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream) };
+    CAR_FREE(CarGatherContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream) };
 extern const SPoolCarTable g_vtPoolCar = {                                          // 0x003B11EC
     CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::ReleaseCrashed), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::StopCrashing),
-    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream) };
+    CAR_FREE(CarGatherContacts), CAR_SLOT(SStreamedBody::IsCarOutsideStream) };
 
-// ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xE9CB0 bytes at +0x3C910) ----
+// ---- 0x1A99F0: the constructor of the manager's CVehicleBankStorage block (0xE9CB0 bytes at +0x3C910) ----
 // Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing
 // base class (vtable 0x3B1188 while its arrays are built), then 0x20 + 0x40 plain vtable-only records.
 // 0x1A9C40 (return this) is the element constructor handed to the vector constructor iterator.
-// FUNCTION: 0x001a99f0 ??0SEntTypeEBody@@QAE@XZ
+// FUNCTION: 0x001a99f0 ??0SVehicleBankLayout@@QAE@XZ
 // The member arrays are declared in world/entitytypes.h.
-SEntTypeEBody::SEntTypeEBody()
+SVehicleBankLayout::SVehicleBankLayout()
 {
 }
 
 // FUNCTION: 0x001a9c40
-SVehicleFlags *SVehicleFlags::EmptyConstructor()
+SEmptyRecord *SEmptyRecord::EmptyConstructor()
 {
     return this;
 }
@@ -206,7 +206,7 @@ void CB3World::Construct()
     memset(w->m_streamPool.m_blocksA, 0, sizeof(w->m_streamPool.m_blocksA));
     memset(w->m_streamPool.m_blocksB, 0, sizeof(w->m_streamPool.m_blocksB));
     int *late = &w->m_streamPool.m_section;
-    w->m_streamPool.m_open = true;
+    w->m_streamPool.m_moved = true;
     w->m_streamPool.m_state = 1;
     late[0] = 0;
     late[1] = 0;                            // m_unread
@@ -227,7 +227,7 @@ void CB3World::Construct()
     w->m_snapshot.data = (void *)lock;
     int size = g_memoryManager.m_snapshotBuffer.size;
     w->m_snapshot.base = lock;
-    w->m_snapshot.end = lock;
+    w->m_snapshot.cur = lock;
     w->m_snapshot.highWater = lock;
     snap[0] = 0;
     snap[4] = size;                         // f70
@@ -348,7 +348,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
 {
     CONV_ALIGN_NEED();
     SEntityLayout *w = WorldMembers(mgr);
-    if (g_feFade.m_carSlotsWait)
+    if (g_frontEndShared.m_carSlotsWait)
         return false;
     int &state = w->m_loadStep;
     switch (state) {
@@ -382,7 +382,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
     case WORLDSTEP_RACE_POSITION:
         // The front end has no track: it shows two cars and needs nothing else.
         if (w->m_trackId == 0) {
-            if (g_session != &g_tracker) {
+            if (g_session != &g_carViewer) {
                 CB3AICar *a = &w->m_aiCars[0], *b = &w->m_aiCars[1];
                 w->m_racers[1] = b;
                 w->m_racers[0] = a;
@@ -451,7 +451,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
     case WORLDSTEP_STREAM_2:
         if (g_numLocalRacers == 2 && !w->m_streams[1].Start(true, 1))
             return false;
-        w->m_streamPool.m_open = false;         // from here on it tells whether a stream has moved on
+        w->m_streamPool.m_moved = false;         // from here on it tells whether a stream has moved on
         state = WORLDSTEP_CRASH_PROPS;
     case WORLDSTEP_CRASH_PROPS:
         if (!CopyWorldStreamIndex(&w->m_crashProps))
@@ -470,10 +470,10 @@ finish:
         *packetsRead = 0;
         // ONLY-MATCHING: the last value is stored in each arm
         if (snap->base > *highWater) {
-            snap->end = snap->base;
+            snap->cur = snap->base;
             *highWater = snap->base;
         } else
-            snap->end = snap->base;
+            snap->cur = snap->base;
         if (!replaying) {
             *highWater = snap->base;
             snap->packetsWritten = 0;
@@ -666,9 +666,9 @@ void ReleaseWorld(CB3World *mgr)
         g_cameraBufferPtr = 0;
     }
     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-        g_memoryManager.m_splitSharedCarData.busy = 2;
+        g_memoryManager.m_splitPropTable.busy = 2;
     else
-        g_memoryManager.m_raceSharedCarData.busy = 2;
+        g_memoryManager.m_racePropTable.busy = 2;
     w->m_crashProps.lock = 0;
     w->m_crashProps.mats = 0;
     w->m_crashProps.kinds = 0;
@@ -718,7 +718,7 @@ void DestructWorld(CB3World *mgr)
     SEntityLayout *w = WorldMembers(mgr);
     w->m_event.m_trackSet = false;
     w->m_event.m_eventSet = false;
-    w->m_event.m_kind = 9;
+    w->m_event.m_rivalSet = 9;
     w->m_event.m_value = 3;
     w->m_event.m_sharedTraffic = false;
     g_memoryManager.m_snapshotBuffer.busy = 2;
@@ -795,12 +795,12 @@ void __stdcall SetWorldTrackID(CB3World *mgr, CgsID track)
         char name[16];
         CgsIDToString(track, name);
         w->m_trackNameHasM = name[3] == 'M';
-        w->m_pointToPoint = g_game.trackList.IsEnabled(track);
+        w->m_pointToPoint = g_game.trackList.IsFlagged(track);
         bool roadDirection;
         if (g_game.trackList.Find(track) < 0)
             roadDirection = true;
         else
-            roadDirection = g_game.trackList.enabled[g_game.trackList.Find(track) + 0x80] != 0;
+            roadDirection = g_game.trackList.flags2[g_game.trackList.Find(track)] != 0;
         w->m_roadDirection = roadDirection;
     }
 }

@@ -10,7 +10,7 @@ carries no aligned context). Written directly, under aligned callers (Update 0x1
 link; with this and surfaces' SlotReleaseCar both keep the game's convention (ltcgfull sublink surfaces +
 trafficmodels + traffic/trafficvehicle).
 
-The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.
+The body of CTrafficCar::Reset (src/world/trafficsystem.cpp), expanded inline by Update's removal path.
 esc510: the matched ResetCarFields body verbatim (the flags read into a local first, stored after m_0C), as
 esc508 did in entitytable.cpp.
 

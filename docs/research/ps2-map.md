@@ -174,7 +174,7 @@ Mapped areas (high/medium TUs): AI (`ai/aiarbitrator` = B3AIArbitrator, `ai/aiav
 `C_vt_003B1204` = B3AICar, `ai/aiplanner` = B3AIDriver + B3AILane + B3AITarget), scoring (`score.cpp` =
 B3Score), world (`world/gamedatareset`/`pickups` = B3GameData, `entitymgr` = B3World), traffic
 (`traffic/trafficvehicle..005` = B3TrafficVehicle, `trafficmodels` = B3TrafficSystem), effects
-(`corona.cpp` = B3EffectsManager), HUD (`C_vt_003AB368` = B3HUDBoostBar, `hudsigns` =
+(`effectsmanager.cpp` = B3EffectsManager), HUD (`C_vt_003AB368` = B3HUDBoostBar, `hudsigns` =
 B3HUDComponent, `hud/laptimer` = B3HUDLapTimer, `hud/timewidget/009` = B3HUDManager, `awards` = B3HUDTakedowns,
 `hud/timer` = B3HUDTimer, `strikeout`/`hud/hudscore` = B3HUDScore...), front end (`C_vt_003ABF34` =
 B3OnlineLobbyPage), network (`C_vt_003AC6E8` = B3NetworkPlayer, `C_vt_003AC6F8` = the lobby,

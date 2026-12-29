@@ -2,7 +2,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/online/lobbypage.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "online/lobbyerrorbox.h"
 #include "common/pin.h"
 #define FE_DEFINE_SCREEN_GLOBALS

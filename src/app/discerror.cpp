@@ -159,17 +159,17 @@ void RwFileFunc_1F56B0(int (*cancel)(IFile *));         // 0x001F56B0 (RenderWar
 void VoipSetEffects(int a, int b, int c);             // 0x002423E0 (voice wrapper: stores three words)
 }
 
-// ONLY-MATCHING: a member that stores its own `this`, so that WaitDiscReady's two stores of the device's address stay apart.
+// ONLY-MATCHING: a member that stores its own `this`, so that InitPadsFilesAndSound's two stores of the device's address stay apart.
 struct CDefaultDvdDevice : public CDvdDevice
 {
     void MakeDefault() { g_defaultDevice = this; }
 };
 
 // FUNCTION: 0x00021790
-// Start-up step; in spite of its name it waits for nothing. By the boot state at +0x2E1F8: 1 or 0x18 resets the input
+// Start-up step. By the boot state at +0x2E1F8: 1 or 0x18 resets the input
 // object first; then (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
 // the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
-bool WaitDiscReady(CB3Game *race)
+bool InitPadsFilesAndSound(CB3Game *race)
 {
     int &state = race->bootState;
     switch (state) {
@@ -206,7 +206,7 @@ bool WaitDiscReady(CB3Game *race)
 void CInput::InitDevices()
 {
     numActive = 0;
-    rumbleEnabled = false;
+    rumblePaused = false;
     active[0] = 0;
     active[1] = 0;
     active[2] = 0;

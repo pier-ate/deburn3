@@ -36,14 +36,14 @@
 #define OWN_g_snapshot            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
 #include "game/b3game.h"
-#include "gamemodes/modec.standins.h"
+#include "gamemodes/onlinemodeglobals.standins.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "common/pin.h"
 #include "hud/hudplayer_min.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "vehicle/snapshotbuffer.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
@@ -61,8 +61,8 @@ unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateL
 // r2_game globals owned by other TUs.
 CB3Game g_game;
 int g_netClock;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82 was g_fe_567822, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
@@ -135,14 +135,14 @@ void HandleCrashReset(CRaceProgress *progress)                                 /
     g_sink13 += progress->rank;
 }
 // 0x18BB0: this=ECX, id=EDX, real body
-int CLock::TryAcquire(int id)
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 // 0x1B4260: this in EBX, callee-pop (the real body)
 CState *CStateMachine::FindState(CgsID id)
@@ -154,18 +154,18 @@ CState *CStateMachine::FindState(CgsID id)
     return 0;
 }
 // 0x0FE590: inlined into 0x2AB80 (declared inline in the original)
-inline SNetSlot *CNetSession::FindSlot(int id)
+inline SNetPlayerResult *CNetSession::FindResult(int id)
 {
-    for (int i = 0; i < m_numSlots; i++) {
-        if (id == m_slots[i].id)
-            return &m_slots[i];
+    for (int i = 0; i < m_numResults; i++) {
+        if (id == m_results[i].id)
+            return &m_results[i];
     }
     return 0;
 }
 // 0xFD400: this=EDX (a leaf: the shape of the real body).
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-void CNetSession::ResetNumFramesDropped()
+void CNetSession::StartCountingDroppedFrames()
 {
     unsigned now = (unsigned)g_netClock;
     m_countFramesDropped = true;
@@ -183,7 +183,7 @@ void CNetSession::ResetNumFramesDropped()
             m_frameClockOffset = -(other - now);
     }
 }
-void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI); also keeps FindSlot emitted
+void CNetSession::ResetResults()          // this=EDI (the loop takes ESI); also keeps FindResult emitted
 {
     char *p = (char *)this;
     g_fp();
@@ -192,7 +192,7 @@ void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI); also k
         g_sink13 += p[i];
     }
     g_sink13 = p[5];
-    g_sink13 = (int)FindSlot(3);
+    g_sink13 = (int)FindResult(3);
 }
 void CStateMachine::Notify(int a, int b) { g_sink13 = a + b; }
 void CNetSession::UpdateHostKeepAlive(bool flag)
@@ -237,7 +237,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 void __stdcall OnRaceFinished(const void *request) { g_sink13 = (int)request; CONV_STACK(request); g_fp(); }
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink13 = (int)this; g_fp(); }
 void FeExitScreenWhenIdle() { g_fp(); g_sink13 = 72; }
-void CFeFade::Reset() { g_sink13 = (int)this; g_fp(); }
+void CFrontEndShared::Reset() { g_sink13 = (int)this; g_fp(); }
 void CRaceClock::Update() { g_sink13 = 1 << (int)this; g_fp(); }
 // 0x210E0 / 0x21140: the real bodies (src/app/padbuttons.cpp), so the clobber set is the real one.
 float CPad::ButtonX()
@@ -267,7 +267,7 @@ bool CSnapshotBuffer::Prepare()
         f60 = 0;
         base = p;
         f74 = 0;
-        end = p;
+        cur = p;
         highWater = p;
     }
     return true;
@@ -395,7 +395,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
-void *volatile harness_escape4[] = { g_pads, &g_padOfPlayer1, &g_feFade.m_screen, g_pausePageStorage, &g_soundMgrStorage };
+void *volatile harness_escape4[] = { g_pads, &g_padOfPlayer1, &g_frontEndShared.m_screen, g_pausePageStorage, &g_soundMgrStorage };
 // 0x1935F0: progress=EAX (an aligned frame in the original).
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -424,16 +424,16 @@ bool CB3PausePage::Activate(bool a, bool instant)
 }
 // 0x1B57A0 (real body shape): this=EDI, on=AL.
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
-void CInput::SetRumbleEnabled(bool on)
+void CInput::SetRumblePaused(bool on)
 {
     ALIGN_NEED();   // esc676: not visible in the game's 0x1B57A0 (plain frame), but UpdateRacing needs it (0 -> 51 without)
     CFeedback **fb = (CFeedback **)active;
-    if (on == rumbleEnabled)
+    if (on == rumblePaused)
         return;
-    rumbleEnabled = on;
+    rumblePaused = on;
     for (int i = 0; i < 4; i++) {
         if (fb[i])
-            fb[i]->Enable(rumbleEnabled);
+            fb[i]->Enable(rumblePaused);
     }
 }
 // 0x2C080: name=ECX (a reference to the stack local), dst and fmt on the stack (cdecl).
@@ -562,7 +562,7 @@ CEventRequest g_eventRequest;
 SProfileRecord *g_profile;
 struct SLocalPeerRef { char pad[8]; int id; };
 #define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258
-void *volatile harness_escape5[] = { &g_breakerState, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_localFinishedScore };
+void *volatile harness_escape5[] = { &g_crashScore, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_localFinishedScore };
 // 0x102B80: m=EAX, r=ECX, caller-pop.
 void PackResult(struct SResultMsg *m, const struct SResultRec *r) { g_sink13 = *(const int *)m << (int)r; g_fp(); }
 // 0x198250: this=EDI, force/racer on the stack (ret 8).
@@ -597,7 +597,7 @@ void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 void ApplyProfile(SProfileRecord *record) { g_sink13 = (int)record; g_fp(); }
 // 0x62470: req on the stack (ret 4).
 void __stdcall FindNewAwards(CFrontEndRequest *req) { CONV_STACK(req); g_sink13 = (int)req; g_fp(); }
-#include "gamemodes/modec.v02.standins.h"
+#include "gamemodes/onlinemodeglobals.v02.standins.h"
 #include "gamemodes/moderules.standins.h"
 
 // p45_hot (0x289D0): callees and globals of CB3OnlineRoadRageRaceLogic::Update.

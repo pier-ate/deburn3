@@ -92,7 +92,7 @@ static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
 // `offset` is the layer's byte offset in the layer table; must be so.
 static __forceinline CFeSpriteDef *StartNewSprite(int parent, int offset)
 {
-    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + offset));
+    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_frontEndShared.m_spritePool.m_layers + offset));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->nodeBytes = parent;
     return spr;
@@ -149,7 +149,7 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->m_top);
     float gain = *(MATCH_VOLATILE float *)&w->m_pivotX;     // ONLY-MATCHING: volatile, so it is loaded before m_x
     float left = w->m_x - gain * rowTop;
-    StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, left, slid, &g_feFade.m_white);
+    StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, left, slid, &g_frontEndShared.m_white);
 }
 
 static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int parent)
@@ -182,17 +182,17 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->m_downArrow = StartNewSprite(parent, layer);
     float y = (float)(w->m_rows - 1) * krRowPitch * slide + w->m_top - krVSelectScrollArrowOffset;
     CVec4 colour;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_dimmed;
+        colour = g_frontEndShared.m_dimmed;
     StartSetImage((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour,
                   g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
-    colour2 = g_feFade.colour;
+    colour2 = g_frontEndShared.colour;
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_dimmed;
+        colour2 = g_frontEndShared.m_dimmed;
     StartSetImage((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,
                   g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = StartNewSprite(parent, layer);
@@ -211,14 +211,14 @@ static __forceinline void SetItem(CB3CrashJunctionSelectPage::Item *item, const 
 // (idLow, idHigh) are the halves of the id of the junction that gets the cursor.
 bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow, int idHigh)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_picked = 0;
     m_hasRandomRow = withRandomRow;
     // The rows.
@@ -233,7 +233,7 @@ bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow,
     for (int i = 0; i < 100; i++) {
         UTF16 *text = FormatCrashEventText(0, i);
         m_texts[index] = text;
-        SetItem(&m_items[index], text, IsLocked(i));
+        SetItem(&m_items[index], text, IsCrashEventLocked(i));
         const int *idw = (const int *)&g_crashEventIds[i];
         if (idLow == idw[0] && idHigh == idw[1])
             m_picked = index;
@@ -253,8 +253,8 @@ bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow,
     } else {
         const UTF16 *fmt = g_textBank->strings[TEXT_SELECT_JUNCTION];
         int length = WStrLen(fmt);
-        UTF16 *buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next = buf + length + 4;
+        UTF16 *buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next = buf + length + 4;
         struct { UTF16 digits[0x1E]; const UTF16 *str; } roundText;
         char number[0x20];
         roundText.str = 0;
@@ -265,7 +265,7 @@ bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow,
     }
     // The scrolling menu.
     StartSetList(&m_list, m_picked, index);
-    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_rootNode);
+    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_frontEndShared.m_spritePool.m_rootNode);
 #if defined(_M_IX86) && _MSC_VER < 1400
     // ONLY-MATCHING: never run and leaves no code, but decides the order of a sum above. Must stand behind the set-up.
     if (0) {
@@ -284,26 +284,26 @@ bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow,
 // Back leaves, Up/Down move the cursor; the prompt bar shows the select button only for an unlocked entry.
 void CB3CrashJunctionSelectPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_game.input.MenuAccept(0)) {
         int pos = m_list.pos;
         if (!m_items[pos].locked) {
             m_picked = pos;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE_0;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
@@ -342,8 +342,8 @@ CgsID GetPickedCrashEvent(const SCrashEventPick *picker)
 // Takes `count` characters from the front-end text heap.
 static __forceinline UTF16 *AllocFeText(int count)
 {
-    UTF16 *p = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += count;
+    UTF16 *p = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += count;
     return p;
 }
 

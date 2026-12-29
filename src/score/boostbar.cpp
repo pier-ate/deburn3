@@ -114,7 +114,7 @@ bool CBoostBar::Reset()
     m_endTime = -1.0f;
     m_self = this;
     m_speedBlur = 0.0f;
-    m_blurStrength = 0.0f;
+    m_bloomTrail = 0.0f;
     m_lateRamp = 0.0f;
     m_boostRamp = 0.0f;
     m_flame = 0.0f;

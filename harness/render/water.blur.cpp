@@ -1,4 +1,4 @@
-// Stand-in for FeViewPassA 0x41480 (src/render/water.cpp): the RwXb draw. (h1f: the shader-constant setter is the
+// Stand-in for SpeedBlurPassA 0x41480 (src/render/water.cpp): the RwXb draw. (h1f: the shader-constant setter is the
 // real d3d8ltcg.lib's.)
 static void (*volatile g_blurFp)();
 static volatile int g_blurSink;

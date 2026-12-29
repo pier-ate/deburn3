@@ -14,7 +14,7 @@ extern const float g_k3A7F34 = 10.0f;
 // m22w: aligned apart from g_carCursorArrowPivot: Open's loop compares with the end of this array (0x570098), which must
 // not be the address of another object. (q33x: carstatbars.cpp defines g_carStatPos now, as in the game)
 void *volatile g_escape578[] = { &g_carousel, &g_widgetMgr.m_carView.m_phys, &g_widgetMgr.m_carView.m_loadStep, &g_widgetMgr.m_carView.m_visibleSlot,
-                                 &g_feFade.m_progress, &g_feFade.m_phase };
+                                 &g_frontEndShared.m_progress, &g_frontEndShared.m_phase };
 
 CB3CarStatsComponent g_w578;
 
@@ -28,8 +28,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int slot, float 
 }
 
 // esc251: Open (0xBEC10)'s callees and data, ported from decompdecomp's driver.
-// Stand-in for CFeTexDict::Alloc (0x1C6850): this=ECX, layer=EAX, parent on the stack, ret 4 (the callers' call sites).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// Stand-in for CFeSpritePool::Alloc (0x1C6850): this=ECX, layer=EAX, parent on the stack, ret 4 (the callers' call sites).
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeBlockList *list = &m_layers[layer].blocks;
@@ -69,7 +69,7 @@ void CGt2dFrame::FreeChildren()
         kids.used = 0;
     }
 }
-// g_feFade.colour is not escaped: Open loads it once before the first HudFontTextWidth call and keeps it in
+// g_frontEndShared.colour is not escaped: Open loads it once before the first HudFontTextWidth call and keeps it in
 // XMM4 across both texts' sprite stores, so nothing the game stores through a pointer can reach it.
 void *volatile g_escape578b[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feTextures };
 

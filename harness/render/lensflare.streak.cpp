@@ -1,4 +1,4 @@
-// h18b: the real streak TU for 0x17F7E0 CoronaFxDraw (CStreak::Update 0x35A80, DrawList 0x34130, BeginTrails, EndTrails).
+// h18b: the real streak TU for 0x17F7E0 CoronaFxDraw (CParticleType::Update 0x35A80, DrawList 0x34130, BeginTrails, EndTrails).
 // The opaque Update stand-in kept the pointers it got, which swapped the caller's two vector slots; the whole-program link,
 // which has these bodies, matches.
 #include "../../src/render/streaks.cpp"

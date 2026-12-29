@@ -48,9 +48,9 @@ char *SkipBlockHeader(char *text);                      // 0x00104800 (include/v
 // Starts the back-out: the screen timer restarts, the screen fades out and the "back" cue plays once.
 static __forceinline void StartBackOut()
 {
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_inGame)
@@ -64,9 +64,9 @@ static __forceinline void StartBackOut()
 // cue had been played already: the caller then frees the text. Must stay in this form.
 static __forceinline bool CancelDownload()
 {
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_inGame)
@@ -171,7 +171,7 @@ bool CB3OnlineNewsMenuPage::Activate()
 // after. The ways out share the code behind `friendsList` and `backOut`.
 void CB3OnlineNewsMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (m_state) {
     case STATE_MENU:
@@ -188,7 +188,7 @@ void CB3OnlineNewsMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
             goto backOut;
         }
         if (g_game.input.MenuPressedY(0))
@@ -250,7 +250,7 @@ void CB3OnlineNewsMenuPage::Update()
         return;
     case STATE_LOADING_NEWS:
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
             if (CancelDownload())
                 return;
         } else if (!PollTextDownload(this, false)) {
@@ -260,7 +260,7 @@ void CB3OnlineNewsMenuPage::Update()
         return;
     case STATE_LOADING_TERMS:
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
             if (CancelDownload())
                 return;
         } else if (!PollTextDownload(this, true)) {
@@ -271,7 +271,7 @@ void CB3OnlineNewsMenuPage::Update()
     }
     return;
 friendsList:
-    g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
 backOut:
     StartBackOut();
 }

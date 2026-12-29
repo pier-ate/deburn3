@@ -48,7 +48,7 @@ const float krLockIconHeight = 14.0f;
 #include "assets/idlist.h"
 #include "render/graphicsmgr.h"
 #include "cg1/lobbyclient.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/helpbar.h"
 #include "frontend/fescreen.h"
 #include "frontend/menuflow.h"
@@ -106,22 +106,22 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     SetCurrentScreen(this);
     g_netSession.m_becameOwner = false;
     for (int row = 0; row < 9; row++) {
-        unsigned short *nameText = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *nameText = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_nameTexts[1 + row] = nameText;
-        unsigned short *cellText = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 6;
+        unsigned short *cellText = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 6;
         m_rowText[row] = cellText;
     }
-    unsigned short *workText = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *workText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_workText = workText;
     const unsigned short *joinCaption = g_textBank->strings[TEXT_JOINING_GAME];
     int captionLen = 0;
     while (joinCaption[captionLen] != 0)
         captionLen++;
-    unsigned short *statusText = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += captionLen + 0x20;
+    unsigned short *statusText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += captionLen + 0x20;
     m_statusText = statusText;
     m_mode = mode;
     m_filter = filter;
@@ -182,15 +182,15 @@ void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
         if (g_widgetMgr.m_text.m_panel) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
             g_widgetMgr.m_text.m_panel = 0;
         }
         g_widgetMgr.m_text.m_text = 0;
@@ -374,7 +374,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         if (g_widgetMgr.m_tableSelect.m_active) {
             g_widgetMgr.m_tableSelect.m_active = false;
             if (g_widgetMgr.m_tableSelect.m_bar) {
-                g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+                g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
                 g_widgetMgr.m_tableSelect.m_bar = 0;
             }
         }
@@ -445,12 +445,12 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         int row = old * sizeof(m_labels[0]);
         labels = count ? (char *)&m_labels[1][0].colour : (char *)&m_labels[1][0].colour;
         do {
-            *(CVec4 *)(labels + row + k * sizeof(CFeStyledCell)) = g_feFade.colour;     // Label((old + 1) * 5 + k).colour
-            Label((m_cursor.pos + 1) * 5 + k).colour = g_feFade.m_selected;
+            *(CVec4 *)(labels + row + k * sizeof(CFeStyledCell)) = g_frontEndShared.colour;     // Label((old + 1) * 5 + k).colour
+            Label((m_cursor.pos + 1) * 5 + k).colour = g_frontEndShared.m_selected;
             k++;
         } while (k < COLS);
-        m_lockIcons[old].colour = g_feFade.colour;
-        m_lockIcons[m_cursor.pos].colour = g_feFade.m_selected;
+        m_lockIcons[old].colour = g_frontEndShared.colour;
+        m_lockIcons[m_cursor.pos].colour = g_frontEndShared.m_selected;
     }
     CFeWidget *prompt = &g_widgetMgr.m_prompts;
     if (m_entries[m_cursor.pos].players < m_entries[m_cursor.pos].maxPlayers) {
@@ -509,7 +509,7 @@ bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
     m_request.c = 0;
     m_request.password = "";
     m_request.playersCallback = (void (*)(void *))PlayerListChangedCallback;
-    m_request.eventCallback = (void (*)(void *))NotifyLobbyEvent;
+    m_request.eventCallback = (void (*)(void *))LeftGameCallback;
     return true;
 }
 
@@ -526,7 +526,7 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -559,21 +559,21 @@ static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) 
 // The text box and panel after an error message (Update's STATE_ERROR): ShowTextPanel written out.
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
-    int texture = g_feFade.m_texDict.m_rootNode;
+    int texture = g_frontEndShared.m_spritePool.m_rootNode;
     g_widgetMgr.m_text.m_active = true;
     g_widgetMgr.m_text.m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.firstLine = -1;
     g_feTextBoxParams.lastLine = -1;
-    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
+    g_widgetMgr.m_text.m_text = g_frontEndShared.m_spritePool.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
     g_widgetMgr.m_text.m_text->SetupTextBox(krTextExtentX, &kMessagePosition, &kMessagePivot,
-                                                                 &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+                                                                 &g_frontEndShared, text, &g_feTextBoxParams, 0x67, 0);
     g_widgetMgr.m_text.m_panel = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_frontEndShared.m_spritePool.Alloc(texture, g_widgetMgr.m_text.m_layer);
     g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kPanelAnchor, &g_gameBrowserPanelPivot, &kPanelSize, 0x1b, 0);
 }
@@ -602,7 +602,7 @@ static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 // game was found: NO_GAMES, LISTING_ROOMS, TRYING_ROOMS, and RESULT_CREATE_GAME opens the screen that makes a game.
 void CB3OnlineOptimatchMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;       // the status query is a virtual call
     switch (m_state) {
@@ -632,18 +632,18 @@ void CB3OnlineOptimatchMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             JoinPlayBack();
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
-            g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_inGame) {
@@ -661,11 +661,11 @@ void CB3OnlineOptimatchMenuPage::Update()
         else
             g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
         for (int k = 0; k < COLS; k++) {
-            Label((prev + 1) * 5 + k).colour = g_feFade.colour;
-            Label((m_cursor.pos + 1) * 5 + k).colour = g_feFade.m_selected;
+            Label((prev + 1) * 5 + k).colour = g_frontEndShared.colour;
+            Label((m_cursor.pos + 1) * 5 + k).colour = g_frontEndShared.m_selected;
         }
-        m_lockIcons[prev].colour = g_feFade.colour;
-        m_lockIcons[m_cursor.pos].colour = g_feFade.m_selected;
+        m_lockIcons[prev].colour = g_frontEndShared.colour;
+        m_lockIcons[m_cursor.pos].colour = g_frontEndShared.m_selected;
         JoinSfxMove();
         return;
     }
@@ -680,14 +680,14 @@ void CB3OnlineOptimatchMenuPage::Update()
         }
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_LEAVE_LIST;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_LEAVE_LIST;
             goto startTail;
         }
         if (g_game.input.MenuPressedY(0)) {
-            g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with those of STATE_BROWSING.
@@ -740,11 +740,11 @@ void CB3OnlineOptimatchMenuPage::Update()
                 return;
             if (!(g_netSession.FindFreeSlot() > -1))
                 return;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             JoinSfxJoined();
             return;
@@ -765,11 +765,11 @@ void CB3OnlineOptimatchMenuPage::Update()
             return;
         case LOBBYREQ_DONE:
             if (m_state == STATE_TRYING_ROOMS) {
-                g_feFade.m_result = CFeFade::RESULT_CREATE_GAME;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_CREATE_GAME;
             startTail:
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             }
@@ -848,7 +848,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
             if (col == P::COL_LOCK) {
                 if (row > 0) {
                     screen->m_lockIcons[row - 1].size = CVec2(krLockIconWidth, krLockIconHeight);
-                    screen->m_lockIcons[row - 1].colour = g_feFade.colour;
+                    screen->m_lockIcons[row - 1].colour = g_frontEndShared.colour;
                     screen->m_lockIcons[row - 1].texture = (CTexture *)g_lobbyIconsTexture;
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv0 = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv1 = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
@@ -860,12 +860,12 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
                 continue;
             }
             if (row == 0) {
-                screen->Label(row * 5 + col).colour = g_feFade.m_text;
+                screen->Label(row * 5 + col).colour = g_frontEndShared.m_text;
                 screen->Label(row * 5 + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
                 screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
                 screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
             } else {
-                screen->Label(row * 5 + col).colour = g_feFade.colour;
+                screen->Label(row * 5 + col).colour = g_frontEndShared.colour;
                 if (col == P::COL_NAME) {
                     screen->Label(row * 5 + col).text = screen->m_nameTexts[row];
                     screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;

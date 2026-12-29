@@ -5,17 +5,17 @@
 // Harness driver for src/traffic/trafficvehicle.cpp: call sites shaped like the originals.
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "common/conv.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x1A06F0: this on the stack, ret 4. 0x1A0600: this in EAX.
-// esc414: the real (call-free, MATCHing in src/world/trafficmodels.cpp) bodies: the game keeps the loop's zero
-// in XMM2 across Unlink/Clear into the inlined FreeRoute (xmmclobber: game sets eax,ecx,edx / xmm0,eax,ecx,edx);
+// esc414: the real (call-free, MATCHing in src/world/trafficsystem.cpp) bodies: the game keeps the loop's zero
+// in XMM2 across LeaveLightQueues/LeaveLane into the inlined FreeRoute (xmmclobber: game sets eax,ecx,edx / xmm0,eax,ecx,edx);
 // the g_fp() stand-ins clobbered everything.
-void CTrafficCar::Unlink()
+void CTrafficCar::LeaveLightQueues()
 {
     CONV_STACK_THIS();
     for (int i = 0; i < g_trafficSystem.m_data->numLights; i++) {
@@ -28,11 +28,11 @@ void CTrafficCar::Unlink()
         }
     }
 }
-bool CTrafficRoute::Clear()
+bool CTrafficCar::LeaveLane()
 {
     CTrafficCar *self = (CTrafficCar *)this;
     unsigned char *laneCars = g_laneCars;
-    CTrafficPath *path = GetTrafficPath(m_path);
+    CTrafficPath *path = GetTrafficPath(this->path);
     if (self->carFollowing != 0xFF)
         GetTrafficCar(self->carFollowing)->carInFront = self->carInFront;
     if (self->carInFront != 0xFF)
@@ -40,7 +40,7 @@ bool CTrafficRoute::Clear()
     else
         path->firstCar = self->carFollowing;
     int count = path->curve.m_table->count;
-    int start = (int)m_pathParam;
+    int start = (int)pathParam;
     if (start >= count)
         start = count - 1;
     for (int i = start; i >= 0; i--) {
@@ -73,7 +73,7 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool flags)
     g_sink = (int)this;
 }
 // 0x1A3A80: this in ECX (a shift count asks for it), route in EAX.
-void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute *)route)->m_index << (int)this; g_fp(); }
+void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficCar *)route)->index << (int)this; g_fp(); }
 
 // Data read by Setup (0x1A7210) and InitalisePosition (0x1A7600).
 extern const float g_trafficTypeLean[16];
@@ -117,7 +117,7 @@ extern "C" __declspec(dllexport) void HarnessEntryDrive(CB3TrafficVehicle *d)
 // 0x1a6dc4: mov ecx,edi; call
 extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *d)
 {
-    if (d->m_route->m_state)
+    if (d->m_route->mode)
         d->Remove();
 }
 
@@ -132,8 +132,8 @@ void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     CONV_STACK(t); CONV_STACK(out);
     // esc405: read this before the opaque call so it stays in ECX (the game's entry register)
     g_sink = 1 << (int)this;   // a shift count takes ECX (R3)
-    float m30 = ((CTrafficRoute *)this)->m_pathParam;
-    g_sink = ((CTrafficRoute *)this)->m_index;
+    float m30 = ((CTrafficCar *)this)->pathParam;
+    g_sink = ((CTrafficCar *)this)->index;
     g_fp();
     out->m.row[0].x = t + m30;
 }

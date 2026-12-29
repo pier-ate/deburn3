@@ -1,5 +1,5 @@
 // The opening of the main menu (CB3MainMenuPage). What it does while it is up is in UpdateMenu (0x78160,
-// moviescreen.cpp).
+// mainmenuupdate.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,14 +48,14 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);        // ONLY-MATCHING
     CB3MainMenuPage *page = &mgr->m_mainMenu;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = mgr;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
-    g_feFade.m_timer = 0.0f;
+    g_frontEndShared.m_screen = mgr;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    g_frontEndShared.m_timer = 0.0f;
     // Must stay written out item by item, each with these three locals.
 #define MAIN_MENU_ITEM(i, str) { \
     CMenuItem *it = &page->m_items[i]; \

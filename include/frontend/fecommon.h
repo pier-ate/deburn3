@@ -34,7 +34,7 @@ void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor
 void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie);
 
-// CFeTexDict / g_feFade.m_texDict (0x557A20) are in include/frontend/feheap.h.
+// CFeSpritePool / g_frontEndShared.m_texDict (0x557A20) are in include/frontend/feheap.h.
 
 extern float     g_feBackgroundWidth;           // 0x0056FD58 (shared by many front-end TUs)
 extern float     g_feFadeDuration;           // 0x00557838 (the screen timer's restart value)

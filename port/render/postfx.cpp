@@ -6,7 +6,7 @@
 //   the weight min(view[1] / 2, 1); the member below scales view[1] (a copy of the view record's first floats; the
 //   original reads only [1]). RenderBloom 0x3E520 itself (the bright pass, the blur, the trail over the previous
 //   frame's bloom) is unchanged, so the bloom keeps its shape and only its strength follows the slider.
-// - Motion blur: port/src/render/water.cpp (the race's speed blur, FeViewPassB's strength) and
+// - Motion blur: port/src/render/water.cpp (the race's speed blur, SpeedBlurPassB's strength) and
 //   port/src/render/zoomblur.cpp (the boost zoom blur, DrawScreenBlur2's alpha) read PortMotionBlurScale.
 // - Scenery detail: CInstancedMesh::Setup 0x3A740 (renamed in port/src/render/trackmesh.cpp) gets the instanced
 //   scenery's switch distance between its detailed (mode 1) and far (mode 2) model; High doubles it (4x squared),

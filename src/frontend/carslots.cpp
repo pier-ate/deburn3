@@ -67,8 +67,8 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"           // FindTrackIndex
@@ -79,7 +79,7 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "cg1/packedtexture.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"                // g_fileDevice
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
 #include "frontend/online/gameoptions.h"
@@ -89,7 +89,7 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include <string.h>
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
 #include "cg1/twod.h"

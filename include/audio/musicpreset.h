@@ -21,7 +21,7 @@ struct CMusicPreset                     // the soundtrack, 0x58 bytes
 {
     int          id;
     unsigned     count;                 // +0x04 number of entries (0x2C = 44)
-    char         m_pad08[4];            // +0x08 the length of all songs together (CSoundtrackInfo::m_length, audio/musicstream.h)
+    char         m_length[4];            // +0x08 the length of all songs together (CSoundtrackInfo::m_length, audio/musicstream.h)
     wchar_t      name[0x20];            // +0x0C
     CMusicEntry *entries;               // +0x4C
     int          index;                 // +0x50 0 = EA Trax, else 1 + the number of the soundtrack on the console

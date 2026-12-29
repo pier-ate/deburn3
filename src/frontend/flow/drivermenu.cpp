@@ -42,7 +42,7 @@ void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             switch (g_screenMgr.m_myBurnout.m_selection) {
             case ENTRY_PROGRESS: g_menuFlow.SetState(kMenuStateMyBurnoutProgress, 0); return;
             case ENTRY_REWARDS:  g_menuFlow.SetState(kMenuStateMyBurnoutRewards, 0); return;
@@ -55,7 +55,7 @@ void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
 
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (m_mode == FROM_WORLD_TOUR)
                 g_menuFlow.SetState(kMenuStateCrashNav, 1);
             else

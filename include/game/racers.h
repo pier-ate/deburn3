@@ -433,7 +433,7 @@ struct CRaceState
     int      trackIdHi;                       // 0x10 (0x73A194)
     bool     pointToPoint;              // 0x14 (0x73A198) the course has an end and no laps (LapDistance); from the list of tracks (SetWorldTrackID)
     bool     trackNameHasM;             // 0x15 (0x73A199) the fourth letter of the track's name is an M
-    bool     roadDirection;             // 0x16 (0x73A19A) a car is put back on the road from its right edge (else from the left): probably, traffic drives on the right
+    bool     roadDirection;             // 0x16 (0x73A19A) a car is put back on the road from its right edge (else from the left): the cars drive on the right there (CIdList::flags2)
     char     pad17;
     int      numRacers;                 // 0x18 (0x73A19C)
     int      numPrepared;               // 0x1C (0x73A1A0) while loading: racers whose car is loaded

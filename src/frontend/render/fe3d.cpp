@@ -24,7 +24,7 @@
 #include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
-#include "frontend/feicons.h"           // CFeSpriteDef, g_feFade.m_white
+#include "frontend/feicons.h"           // CFeSpriteDef, g_frontEndShared.m_white
 #include <xtl.h>
 #include <string.h>
 #include <stddef.h>
@@ -37,7 +37,7 @@
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
 #include "assets/idlist.h"              // REGION_
 
@@ -115,7 +115,7 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
     CVec2 s(0.0f, 0.0f);
     spr->pos = p;
     spr->size = s;
-    spr->colour = g_feFade.m_white;
+    spr->colour = g_frontEndShared.m_white;
     spr->draw = DrawGlobe;
     g_globeMesh = (CGlobeMesh *)g_memoryManager.m_globeData.TryAcquire(g_memoryManager.mode);
     if (!g_globeMesh)
@@ -480,7 +480,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     m.row[3].y = ctx->y;
     m.row[3].z = ctx->z;
 
-    BeginDebugDraw();
+    BeginSimpleDraw();
     g_debugQuadAlpha = 0.0f;
     RwXbSetRenderState(D3DRS_ALPHAREF, 0);
     int count = 0;                      // must be set here
@@ -598,7 +598,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             }
         }
 
-        cA = g_feFade.m_selected;
+        cA = g_frontEndShared.m_selected;
         float stripAlpha = (float)ctx->alpha2 * 0.003921569f;
         cA.w = cA.w * stripAlpha;
         colA.Set(cA);

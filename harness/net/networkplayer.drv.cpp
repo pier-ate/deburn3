@@ -1,6 +1,6 @@
 // Harness driver for src/net/networkplayer.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+#define OWN_g_firstPlayerCar            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
@@ -9,7 +9,7 @@
 extern const float g_k39A34C;
 extern const float g_k39BF24 = 3.1415927f;  // (q37x: no longer defined in networkplayer.cpp)
 extern const float g_k3A7ED8 = 0.01f;
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
@@ -23,7 +23,7 @@ extern const float g_k3A7ED8 = 0.01f;
 #include "cg1/netclock.h"
 #include "cg1/peerjoin.h"
 #include "traffic/trafficcar.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "vehicle/entitytable.h"
 #include "hud/racestate.h"
 
@@ -36,7 +36,7 @@ void PostCarMessage(CNetMsgHeader *m);
 void PostHello(CNetMsgHeader *m);
 void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
-void ClearPlayerLive(CNetPlayer *p);
+void OnPlayerAddressChanged(CNetPlayer *p);
 
 int g_netClock;
 volatile int g_sink;
@@ -80,7 +80,7 @@ void CNetPlayer::Reset(int owner)
     m_numMsgSlots = 0;
 }
 
-struct CNetRecQueue
+struct SCarMsgPoses
 {
     char pad[0x2b]; unsigned char m_count; char pad2c[4]; char m_recs[0x18][0x16];
     void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);     // 0x103F50
@@ -96,7 +96,7 @@ CVec4 AbsVec(const CVec4 &a);
 struct SMat4 { CVec4 r[4]; };
 struct SMatHolder { char pad[0x70]; SMat4 m_inverse; char pad_b0[0x204 - 0xb0]; SMat4 *m_matrix; };
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
-struct SMatPair { SMat4 pose; SMat4 stepTurn; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); SMatPair &operator=(const SMatPair &o); };
+struct STrafficPose { SMat4 pose; SMat4 stepTurn; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); STrafficPose &operator=(const STrafficPose &o); };
 struct SReceivedCarMessage { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SReceivedMessages { char pad[0x5dc]; int m_appliedStamp; char pad5e0[0x176c - 0x5e0]; SReceivedCarMessage m_e[16]; int m_count; void Push(const SReceivedCarMessage *e); SReceivedCarMessage *FindAndPrune(unsigned short stamp); };
 void RemoveEntry(SReceivedMessages *r, SReceivedCarMessage *e);
@@ -175,7 +175,7 @@ void *volatile g_escSession[] = { &g_session };
 
 
 // no direct callers: address-taken
-void (*volatile g_clr)(CNetPlayer *) = ClearPlayerLive;
+void (*volatile g_clr)(CNetPlayer *) = OnPlayerAddressChanged;
 
 // p4_net targets
 bool __stdcall AllPeersReady(CNetPlayer *p);
@@ -319,11 +319,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->Construct(s, *(int *)(obj + 0x10));
     ((CPoseMatrixFull *)obj)->PackFull((SCarFullMsg *)m, (CVec4 *)h, (CVec4 *)(obj + 0x100), (SByte3 *)(obj + 0x200), (SPoseTailPack *)p, s);
     SRec16 r1 = r, r2 = r;
-    ((CNetRecQueue *)obj)->Push(&r2, &r1, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
-    ((CNetRecQueue *)obj)->Push(&r2, &r1, 0, *(int *)(obj + 0x208));
+    ((SCarMsgPoses *)obj)->Push(&r2, &r1, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
+    ((SCarMsgPoses *)obj)->Push(&r2, &r1, 0, *(int *)(obj + 0x208));
     AlignedCalls(obj, p);
     SetMasterMatrix((SMatHolder *)p, (SMat4 *)obj);
-    ((SMatPair *)obj)->Init();
+    ((STrafficPose *)obj)->Init();
     SReceivedMessages *ring = (SReceivedMessages *)obj;
     ring->Push((SReceivedCarMessage *)p);
     RemoveEntry(ring, (SReceivedCarMessage *)h);
@@ -333,7 +333,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PackResult(&msg, (SResultRec *)obj);
     UnpackResult(&msg, (SResultRec *)obj);
     ((CNetMsgBlob *)m)->Post(s, obj, *(int *)(obj + 4));
-    *(SMatPair *)obj = *(SMatPair *)(obj + 0x100);
+    *(STrafficPose *)obj = *(STrafficPose *)(obj + 0x100);
     ((SSampleRing *)obj)->Add(s, *(unsigned short *)(obj + 0x95e));
     PickMaskSlot(obj, (unsigned char *)p, (unsigned char *)h, *(int *)(obj + 8));
     ResetBoundsAndMsg(m);

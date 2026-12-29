@@ -43,8 +43,8 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:
-            FlowCheckSessionEnd();
+        case CFrontEndShared::RESULT_DONE_2:
+            FlowGoToResults();
             break;
         }
         return;
@@ -54,9 +54,9 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x00067330
 // What follows the title: the results; or, when there is a replay and its world is still being loaded, the loading screen, from
 // which CB3MenuFlowFSM::EnterFromGame opens the replay. (The name is misleading: no end of a session is looked for.)
-void FlowCheckSessionEnd()
+void FlowGoToResults()
 {
-    if (g_frontEndRequest.m_canReplay && g_feFade.m_loading) {
+    if (g_frontEndRequest.m_canReplay && g_frontEndShared.m_loading) {
         g_eventState = EVENTSTATE_ENDED;
         g_menuFlow.SetState(kMenuStateLoading, 0);
         return;

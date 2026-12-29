@@ -2,7 +2,7 @@
 // screen makes, shaped to the original conventions (convprobe xbe, docs/research/ltcg-conventions.md).
 // Include from ONE file per harness case after selecting the pieces:
 //   SS_GLOBALS    g_screenMgr / g_widgetMgr as raw storage, the front-end globals, g_game, g_textBank
-//   SS_FADE       0x63670 CFeFade::Reset (this=EAX, calls out)
+//   SS_FADE       0x63670 CFrontEndShared::Reset (this=EAX, calls out)
 //   SS_PLAY       0x141010 CSfxPlayer::Play (channel=EAX, the rest on the stack, ret 0x18)
 //   SS_OPEN       0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8)
 //   SS_SETTEXT    0xC9240 CB3HeadingComponent::SetText (this=ECX, style=EAX, text on the stack, ret 4)
@@ -21,7 +21,7 @@
 //   SS_FINDVEHICLE 0x157720 FindCrashEventIndex (cdecl)
 //   SS_CDDD0      0xCDDD0 CB3OnScreenKeyboardComponent::Show (this=ECX, show=AL, arg on the stack, ret 4)
 //   SS_F0CB0      0xF0CB0 CB3VOptionsSelectComponent::SetItemValue (this=EDX, item=ECX, on on the stack, ret 4)
-//   SS_ALLOC      0x1C6850 CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
+//   SS_ALLOC      0x1C6850 CFeSpritePool::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
 //   SS_SETUPRECT  0x1C18A0 CFeSpriteDef::SetupRect (this on the stack, size=ECX, pivot=EDX,
 //                 anchor=ESI, colour on the stack, ret 8)
 #ifndef HARNESS_SCREEN_STANDINS_H
@@ -67,8 +67,8 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CB3Game   g_game;
 #ifdef OWN_g_textBank
 CTextBank *g_textBank;
@@ -76,7 +76,7 @@ CTextBank *g_textBank;
 float      g_feFadeDuration;
 // These globals sit inside objects whose addresses escape in the game, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
-void *volatile g_ssEscape[] = { &g_sfx, &g_feFade.m_pad, &g_feFade.m_result, &g_game, &g_feFade.m_texDict.m_layers };
+void *volatile g_ssEscape[] = { &g_sfx, &g_frontEndShared.m_pad, &g_frontEndShared.m_result, &g_game, &g_frontEndShared.m_spritePool.m_layers };
 #endif
 
 #ifdef SS_ALIGNED_CALLEE
@@ -135,7 +135,7 @@ void CB3VOptionsSelectComponent::SetItemValue(int item, int on)
 
 
 #ifdef SS_FADE
-void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
+void CFrontEndShared::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
 #endif
 
 #ifdef SS_PLAY
@@ -345,7 +345,7 @@ bool CB3EventSummaryComponent::Show(int mode)
 #ifdef SS_CA090_HELPEBX
 // esc142 opt-in: `this` used first and dead, help live across the clobbers. In some drivers the body
 // below gives this=EDI, help=EAX instead (screens/raceintro 0x722C0); this one keeps this=EAX, help=EBX (the
-// body of extrasmenu.drv.cpp's own stand-in).
+// body of rewardsmenu.drv.cpp's own stand-in).
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
@@ -392,7 +392,7 @@ PIN_FUNC(FindCrashEventIndex);
 #endif
 
 #ifdef SS_ALLOC
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_ssSink[18] = layer;

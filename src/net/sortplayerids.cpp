@@ -1,7 +1,7 @@
 // Sorted list of the session's player ids, ordered relative to the host id: the host first, then
 // ids above it, then ids below it (each ascending).
 #include <stdlib.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 static int s_sortPivot = -1;    // 0x003EBDB0
 

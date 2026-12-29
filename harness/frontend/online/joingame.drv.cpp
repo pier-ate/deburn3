@@ -23,7 +23,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #include "online_standins.h"
 
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
-void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_dimmed };
+void *volatile g_escapeColours[] = { &g_frontEndShared, &g_frontEndShared.m_dimmed };
 extern const int g_joinGameCarClassTexts[]; extern const int g_joinGameCarClassTexts[];
 extern const int g_onlineColCaptions[]; extern const int g_onlineColCaptions[];
 static void *volatile g_crtEsc[8];
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     r += g_screenFriends.JoinEntry(index);
     g_screenFriends.JoinWithPassword();
     r += g_screenFriends.UpdateList();          // 0x9D5B6: push this; call
-    r +=g_screenFriends.Prepare((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
+    r +=g_screenFriends.Prepare((const char *)&g_screenFriends, index, (const char *)&g_frontEndShared, index + 4);
     g_screenFriends.LayoutTable();
     Slot0Caller();
     return r;
@@ -183,4 +183,4 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
 
 #include "frontend/feiconuvs.h"
 CFeUVRect g_iconRects[21];
-void *volatile g_escapeBars[] = { g_iconRects,g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };
+void *volatile g_escapeBars[] = { g_iconRects,g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_frontEndShared.m_text };

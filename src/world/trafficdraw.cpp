@@ -22,18 +22,18 @@
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
 #include "core/rdataconst.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "core/conv.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
 #include <string.h>
 #include <mmintrin.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "game/gameobj.h"
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krHalfWidth           = 0.5f;
@@ -54,7 +54,7 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #include "assets/idlist.h"
 #include "frontend/screenload.h"
 #include "app/racetask.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/vehiclestats.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
@@ -65,7 +65,7 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #include "world/trafficaxle.h"
 
 #include "world/trafficaxle.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "physics/vehiclestats.h"
 #include "world/worldstream.h"
 #include "cg1/intersection.h"
@@ -174,7 +174,7 @@ static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b, float &t)
 static __forceinline void RenderTraffic_CarFx(SCarDefinition *car) { DrawCarLightGlow(&g_effectsManager, car, 0); }
 
 // The frustum test of a car, and whether a part or a wheel of it is gone.
-void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *damage);   // 0x314F0 (src/render/radialblur.cpp)
+void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *damage);   // 0x314F0 (src/render/carmeshdraw.cpp)
 
 // The definition of a traffic driver's car lies in the driver itself, at its matrix.
 #define DRIVER_DEF(d) ((SCarDefinition *)&(d)->m_matrix)
@@ -494,7 +494,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         CMatrix spinA, spinB, steer;
         spinA = AxisAlignedRotation(g_axisX, d->m_wheelAngle);
         spinB = AxisAlignedRotation(g_axisX, 0.0f - d->m_wheelAngle);
-        steer = AxisAlignedRotation(g_axisY, 0.0f - d->m_steerAngle);
+        steer = AxisAlignedRotation(g_axisY, 0.0f - d->m_steerSin);
         for (int j = 0; j < model->numWheels; j++) {
             DRAW_POSE->wheelSpinRate[j] = d->m_speed * inv;
             // Must stay stored once after the switch, not in each arm. The front wheels (0 and 1) also steer.

@@ -33,9 +33,9 @@
 #include "cg1/unicode.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/modetext.h"
 #include "app/racetask.h"
 #include "track/racetasks.h"            // g_turnBasedChallenge
@@ -131,7 +131,7 @@ void CB3CrashResultsPage::AddRow(const SOnlineBoardRow *newRow)
         }
         g_feBoardRecordTemplate.m_text = g_feBoardTexts[n][COL_NAME];
         CopyTextRecord(&g_feBoardRecords[n][COL_NAME], &g_feBoardRecordTemplate);
-        g_feBoardRecords[n][COL_NAME].m_colour = g_feFade.m_selected;
+        g_feBoardRecords[n][COL_NAME].m_colour = g_frontEndShared.m_selected;
         CVec2 pivot(0.0f, 0.5f);
         g_feBoardRecords[n][COL_NAME].m_pivot = pivot;
         g_feBoardCells[n][COL_NAME].draw = (PTableCellCb)DrawFeCellFitB;
@@ -159,7 +159,7 @@ void CB3CrashResultsPage::AddRow(const SOnlineBoardRow *newRow)
             }
             g_feBoardRecordTemplate.m_text = g_feBoardTexts[n][COL_SCORE];
             CopyTextRecord(&g_feBoardRecords[n][COL_SCORE], &g_feBoardRecordTemplate);
-            g_feBoardRecords[n][COL_SCORE].m_colour = g_feFade.m_caption;
+            g_feBoardRecords[n][COL_SCORE].m_colour = g_frontEndShared.m_caption;
             CVec2 pivot(1.0f, 0.5f);
             g_feBoardRecords[n][COL_SCORE].m_pivot = pivot;
             g_feBoardCells[n][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitA;
@@ -281,7 +281,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
     {
         g_feBoardRecordTemplate.m_text = g_feBoardTexts[0][COL_SCORE];
         g_feBoardRecords[0][COL_SCORE] = g_feBoardRecordTemplate;
-        g_feBoardRecords[0][COL_SCORE].m_colour = g_feFade.m_selected;
+        g_feBoardRecords[0][COL_SCORE].m_colour = g_frontEndShared.m_selected;
         g_feBoardRecords[0][COL_SCORE].m_pivot = CVec2(1.0f, 0.5f);
         g_feBoardCells[0][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitB;
         g_feBoardCells[0][COL_SCORE].measure = (PTableCellCb)FeGetCellTextSize;

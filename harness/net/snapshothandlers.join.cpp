@@ -3,10 +3,10 @@
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/loadscreen.h"
 #include "fx/fxtypes.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
 #include "vehicle/snapshotbuffer.h"
@@ -24,7 +24,7 @@ static char g_joinSessionStorage[0x1C8];
 // esc329: re-escaped g_localCrashMultiplier (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_joinEscape[] = { &g_session, &g_localFinishState, &g_localCrashPickups, &g_localCrashDamage, &g_localCashBonus,
-                                  &g_breakerState, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_localCrashMultiplier };
+                                  &g_crashScore, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_localCrashMultiplier };
 
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
 CNetPlayer *CNetSession::FindPlayer(int id)
@@ -71,7 +71,7 @@ void UnpackResult(const struct SResultMsg *m, struct SResultRec *r) { g_joinSink
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX).
 // The real bodies (src/fx/crashcount.cpp).
-int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CB3CrashScore *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -88,7 +88,7 @@ int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
         return 6;
     return (a & 2) == 2 ? 5 : 9;
 }
-int BreakerScale(int b, int a, int mode)
+int CrashScoreScale(int b, int a, int mode)
 {
     int r = a + b;
     switch (mode) {
@@ -102,8 +102,8 @@ int BreakerScale(int b, int a, int mode)
         r = (int)((float)r * 0.5f);
         break;
     }
-    if (g_breakerState.m_override != -1)
-        r = g_breakerState.m_override;
+    if (g_crashScore.m_override != -1)
+        r = g_crashScore.m_override;
     return r;
 }
 

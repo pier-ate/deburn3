@@ -10,7 +10,7 @@ callers push bool results unextended (0x66B4C push eax after IsTeamEvent; flag f
 as a dword) and the body reads `one` as a byte (0x717E5 mov cl,[ebp+0x20]). Returns true (0x71ADD mov al,1); both
 callers ignore it.
 
-0x89950 is defined as ChoiceViewShow (choicescreen.cpp, stdcall free function); Show forwards to it
+0x89950 is defined as ChoiceViewShow (recordsselect.cpp, stdcall free function); Show forwards to it
 so callers reach that one definition (esc54: was B3_MVP-only, an alias in the final link).
 
 0x813B0 is ExtrasListOpen (src, stdcall); "Close" is a misnomer kept for the matched callers.

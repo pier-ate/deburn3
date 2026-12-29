@@ -50,11 +50,11 @@
 #include "physics/physicsdebug.h"
 #include "rw/rwcore.h"
 #include "app/feloadtask.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/eventrequest.h"
 #include "frontend/feview.h"
-#include "net/netsession_min.h"         // g_netSession
-#include "gamemodes/memorytable.h"
+#include "net/netsession.h"             // g_netSession
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krDebugWallRaise   = 20.0f;
@@ -81,16 +81,16 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 
 #include <stdlib.h>
 #include "race/playerflow.h"
-#include "render/radialblur.h"
+#include "render/carmeshdraw.h"
 #include "physics/cardamage.h"          // SCarDefinition
 #include "vehicle/vehiclesim.h"
 
-#include "game/locks.h"
-#include "world/trafficnet.h"
+#include "game/memoryblock.h"
+#include "world/trafficsystem.h"
 #include "world/eventdata.h"
 #include "ai/aiavoidance.h"
 #include "vehicle/vehiclemodel.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/flare.h"
 #include "hud/hudwidget.h"
 #include <math.h>
@@ -111,7 +111,7 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 #include "camera/cameratuning.h"
 
 #include "world/texanim.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 
 #include "render/water.h"
 #include "fx/crashtags.h"
@@ -120,7 +120,7 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 #include "cg1/twod.h"
 #include <math.h>
 #include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
-#include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
+#include "world/trafficsystem.h"                                   // RenderTraffic 0x001A4710 (src/world/trafficsystem.cpp)
 
 #include "render/carshadow.h"
 #include "core/vec2.h"
@@ -600,7 +600,7 @@ void CB3WrongWayWall::BuildWalls(int player)
     CONV_STACK(player);
     struct { CVec4 p0, p1, p2, p3; } q;     // one block: the four points sit in ascending slots
     count = 0;
-    CLocalSlot *slot = player < g_localCountA ? &g_localSlotA + player : 0;
+    CPlayerCarView *slot = player < g_numPlayers ? &g_firstPlayerCar + player : 0;
     int stream = *((signed char *)slot + 0x217);
     int lane = *((signed char *)slot + 0x216);
     int section = ReadySection(&g_worldStreams[stream], lane);
@@ -666,7 +666,7 @@ void RenderWrongWayWall(CB3WrongWayWall *walls)
 {
     CB3WrongWayWall *buffer = walls;
     if (buffer->visible && buffer->vertCount > 0) {
-        BeginDebugDraw();
+        BeginSimpleDraw();
         BindDrawTexture(0);
         SetBlendMode(0);
         g_globeTexturedPass = 0;
@@ -903,7 +903,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     if (!stream->m_ringsLoaded)               // set while both rings are loaded
         return -1;
-    int first = stream->m_lightSection - 4;
+    int first = stream->m_lightSlot - 4;
     if (first < 0)
         first += stream->m_numB;
     int last = first + 9;
@@ -1231,10 +1231,10 @@ void RenderBlurredSection(void *task)
     }
 }
 
-// FUNCTION: 0x001ae2a0 ?BeginFrame@CB3World@@QAEXXZ
+// FUNCTION: 0x001ae2a0 ?RenderOneView@CB3World@@QAEXXZ
 // Draws the frame of a game with one view: of player 0, or of player 1 when that one has the whole screen (m_splitMode, SetView).
 // Marks all racers visible for the next frame.
-void CB3World::BeginFrame()
+void CB3World::RenderOneView()
 {
     if (!g_graphicsManager.m_splitMode)
         RenderWorldView(this, 0);
@@ -1257,11 +1257,11 @@ void CB3World::RenderTwoPlayer()
 }
 #define g_carShadowView IN_OBJECT(g_environment, 0x640, CCarShadowView *)    // 0x0060E680
 bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (blursetup.cpp)
-void FlushFlareC();                                                  // 0x33740 (lensflare.cpp)
+void DrawSunFlare();                                                  // 0x33740 (lensflare.cpp)
 void __stdcall DrawTrafficValues(void *arg);                           // 0x18EE10 (cartags.cpp)
 void PushEffectTarget();                                           // 0x00032810 (skydome.cpp)
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
-extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
+extern int g_skyBackdropTex;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/lensflare.cpp)
 void __stdcall DrawRacePositions(CB3RacePosition *results, int view);     // 0x0018EA50 (view=EAX; cartags.cpp)
@@ -1298,7 +1298,7 @@ static __forceinline void PrepareReflect(CWorldStream *stream)
 
 static __forceinline bool IsCrashSetup2P(CStageBase *session)
 {
-    return session && session == &g_special;
+    return session && session == &g_splitScreenStage;
 }
 
 // FUNCTION: 0x001ae340 RenderWorldView
@@ -1374,8 +1374,8 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     CB3StageLogic *mode = g_session->mode;
     if (mode && mode->DisplayDollarValuesAboveTraffic())
         DrawTrafficValues(&w->m_racePosition);
-    if (flag < g_localCountA) {
-        CLocalSlot *slot = &g_localSlotA + flag;
+    if (flag < g_numPlayers) {
+        CPlayerCarView *slot = &g_firstPlayerCar + flag;
         if (slot)
             RenderWrongWayWall((CB3WrongWayWall *)((CVehicle *)slot)->m_wallQuads);
     }
@@ -1385,25 +1385,25 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     if (g_game.pausedBy == -1)
         RenderBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom,
                     *(unsigned char *)&g_playerFlows[flag].m_cutThisFrame);
-    g_environment.SpawnFlareA();
-    // FlushFlareC (0x33740): the sun-flare quads.
+    g_environment.TestSunForView();
+    // DrawSunFlare (0x33740): the sun-flare quads.
     if (g_environment.m_loaded && g_environment.m_hasFlare)
-        FlushFlareC();
+        DrawSunFlare();
     g_environment.m_entry = -1;
     g_graphicsManager.CompositeView(((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom);
     if (BlurSetup(flag, &((SBlurView *)g_graphicsManager.m_currentBlurView)->blur)) {
         // 0x1AE629-0x1AE698: leaves the blur out in a crash mode of two players after its intro, but only when the session is
-        // also g_tracker, which it then cannot be: the test never has an effect.
+        // also g_carViewer, which it then cannot be: the test never has an effect.
         if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->mode->IsCrashIntroPlaying() &&
-              g_session == &g_tracker)) {
+              g_session == &g_carViewer)) {
             const SBlurParams *blur = &((SBlurView *)g_graphicsManager.m_currentBlurView)->blur;
-            if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
+            if (g_graphicsManager.m_screenBlurOn && g_session != &g_splitScreenStage) {
                 DrawScreenBlur(blur);
                 DrawScreenBlur2(blur);
             }
         }
-    } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && g_session != &g_tracker) {
-        FeViewDrawPasses((SBlurView *)g_graphicsManager.m_currentBlurView);
+    } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && g_session != &g_carViewer) {
+        DrawSpeedBlur((SBlurView *)g_graphicsManager.m_currentBlurView);
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
@@ -1529,9 +1529,9 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     if (g_game.pausedBy == -1)
         LobbyBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom,
                    *(unsigned char *)&g_playerFlows[0].m_cutThisFrame);
-    g_environment.SpawnFlareA();
+    g_environment.TestSunForView();
     if (g_environment.m_loaded && g_environment.m_hasFlare)
-        FlushFlareC();
+        DrawSunFlare();
     g_environment.m_entry = -1;
     Mvp_ViewComposite(((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom);
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);

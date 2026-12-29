@@ -2,7 +2,7 @@
 #include "game/b3game.h"
 bool CB3Game::IsInSeries()
 {
-    if (current && current->owner == reinterpret_cast<CTask *>(&series))
+    if (current && current->owner == reinterpret_cast<CChallenge *>(&series))
         return true;
     return false;
 }

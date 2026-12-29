@@ -32,7 +32,7 @@
 #include "frontend/drivermenu.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
@@ -51,7 +51,7 @@
 #include "frontend/carpictures.h"
 #include "frontend/helpbar.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next, RawAt
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next, RawAt
 #include "cg1/unicode.h"
 #include "cg1/lobbyclient.h"
 
@@ -77,37 +77,37 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // asks the server for the player's values; the prompt becomes an error message when that fails at once.
 bool __stdcall OpenPlayerStats(void *screen, const char *name)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     CB3OnlinePlayerStatsPage *page = (CB3OnlinePlayerStatsPage *)screen;
     // Room for the texts: the six values of the summary, seven rows of value and caption, the player's name.
     unsigned short **slots = page->m_summaryTexts;       // (the captions of the summary are texts of the bank)
     int left = 6;
     do {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         *slots = text;
         slots++;
     } while (--left);
     slots = page->m_captionTexts;               // slots[-0x95] below is m_valueTexts
     left = 7;
     do {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x18;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x18;
         slots[-0x95] = text;
-        text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x2C;
+        text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x2C;
         *slots = text;
         slots++;
     } while (--left);
-    unsigned short *nameText = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *nameText = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     page->m_name = nameText;
     Utf8ToUnicode(name, nameText, 0x20);
 
@@ -208,7 +208,7 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 // browses the whole list (back / up / down).
 void CB3OnlinePlayerStatsPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CPad *player = &g_pads[g_padOfPlayer1];
     switch (m_state) {
@@ -269,10 +269,10 @@ void CB3OnlinePlayerStatsPage::Update()
     case STATE_FAILED:
         if (g_widgetMgr.m_messageBox.Poll(0, true))
             return;
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     case STATE_SUMMARY:
@@ -284,19 +284,19 @@ void CB3OnlinePlayerStatsPage::Update()
                 ShowWholeList();
                 return;
             }
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
         if (player->menu.rep[kMenuBack].pressed) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -407,7 +407,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
                 text = m_summaryTexts[i];
                 m_cells[i * 2 + j].pivot = CVec2(1.0f, 0.5f);
             }
-            m_cells[i * 2 + j].colour = g_feFade.colour;
+            m_cells[i * 2 + j].colour = g_frontEndShared.colour;
             m_cells[i * 2 + j].text = text;
             m_cells[i * 2 + j].height = krCellTextHeight;
             m_cells[i * 2 + j].font = g_graphicsManager.m_fontSmall;
@@ -431,7 +431,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_titleMark.height = krTitleTextHeight;
         m_titleMark.firstLine = -1;
         m_titleMark.lastLine = -1;
-        m_title.colour = g_feFade.colour;
+        m_title.colour = g_frontEndShared.colour;
         m_title.pivot = CVec2(0.0f, 0.5f);
         m_title.w = 144.0f;
         m_title.h = 144.0f;
@@ -450,7 +450,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         CgsIDToString(id, name);
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
-        m_icon.colour = g_feFade.m_white;
+        m_icon.colour = g_frontEndShared.m_white;
         m_icon.size = CVec2(krIconSpan, krPictureMiddleYB);
         m_icon.pivot = CVec2(1.0f, 0.5f);
         m_icon.uv0 = CVec2(0.0f, 0.0f);
@@ -479,7 +479,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
 static __forceinline void OptDistance(UTF16 *dst, float metres) { FormatDistanceText(dst, metres); }
 static __forceinline void OptPercent(UTF16 *dst, int percent) { FormatPercentText(dst, percent); }
 static __forceinline void OptMoney(UTF16 *dst, int dollars) { FormatMoney(dst, dollars); }
-static __forceinline void OptBankText(UTF16 *dst, int count, int total) { FormatBankText(dst, count, total); }
+static __forceinline void OptBankText(UTF16 *dst, int count, int total) { FormatCountOf(dst, count, total); }
 
 // A signed number with the thousands separator. FormatValue must use this function, ShowSummary the macro.
 static __forceinline void SignedText(UTF16 *dst, int value)
@@ -637,9 +637,9 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
         if (i == 3) {
-            colour = g_feFade.m_selected;
+            colour = g_frontEndShared.m_selected;
         } else {
-            colour = g_feFade.colour;
+            colour = g_frontEndShared.colour;
             colour.w = 1.0f - AbsInt(i - 3) * krRowFade;
         }
         m_cellA[i].pivot = CVec2(0.0f, 0.5f);

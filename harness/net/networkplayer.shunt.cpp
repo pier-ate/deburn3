@@ -1,11 +1,11 @@
 // Stand-ins for the callees of DealWithShuntsAndSlams (0x102810, p269_net) and globals it reads.
-#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+#define OWN_g_firstPlayerCar            // (b6x) config/inobject_keep.txt
 #include "common/pin.h"
 #include "core/conv.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "gamemodes/offlinemodes.h"
 #include "score/scoreprogress.h"
 #include "world/entitymgr.h"
@@ -14,8 +14,8 @@ static void (*volatile g_fpS)();
 static volatile int g_sS, g_sS2;
 const void *volatile g_escS;
 
-CLocalSlot g_localSlotA;
-void *volatile harness_escape_shunt[] = { &g_localSlotA, &g_sfx, &g_localCountA };
+CPlayerCarView g_firstPlayerCar;
+void *volatile harness_escape_shunt[] = { &g_firstPlayerCar, &g_sfx, &g_numPlayers };
 
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
 void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *pair, const CRaceResult *info)

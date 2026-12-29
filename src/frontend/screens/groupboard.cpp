@@ -82,15 +82,15 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
     // Two separate reads, in this order.
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    fader.m_loadingShown = g_feFade.m_loading;
+    fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -228,7 +228,7 @@ void BoardRowText()
 
     // The ranks, from the first again in the red team.
     CVec4 caption;
-    caption = g_feFade.m_caption;
+    caption = g_frontEndShared.m_caption;
     int i;
     for (i = 1; i < numBlue + 1; i++)
         FillBoardCell(i, COL_RANK, kBoardRankIds[i - 1], caption);
@@ -428,7 +428,7 @@ void __stdcall BoardApply(bool fit)
         }
         CopyBoardRecord(BOARD_CELLS[idx][COL_NAME], g_feBoardRecordTemplate);
         BOARD_CELLS[idx][COL_NAME].m_text = g_feBoardTexts[idx - 1][1];
-        BOARD_CELLS[idx][COL_NAME].m_colour = g_feFade.m_selected;
+        BOARD_CELLS[idx][COL_NAME].m_colour = g_frontEndShared.m_selected;
         BOARD_CELLS[idx][COL_NAME].m_pivot = CVec2(0.0f, 0.5f);
         g_feBoardCells[idx][COL_NAME].draw = (PTableCellCb)DrawFeCellFitA;
         g_feBoardCells[idx][COL_NAME].record = &BOARD_CELLS[idx][COL_NAME];
@@ -443,15 +443,15 @@ void __stdcall BoardApply(bool fit)
                 BOARD_CELLS[idx][COL_STATUS].m_pivot = CVec2(0.5f, 0.0f);
                 if (g_onlineBoard[pos].m_showTime) {
                     BoardApplyTime(text, g_onlineBoard[pos].m_time);
-                    BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_selected;
+                    BOARD_CELLS[idx][COL_STATUS].m_colour = g_frontEndShared.m_selected;
                     g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitB;
                 } else {
                     if (g_onlineBoard[pos].m_eliminated) {
                         CopyCellText(text, g_textBank->strings[TEXT_ELIMINATED], 0x23);   // "ELIMINATED"
-                        BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_caption2;
+                        BOARD_CELLS[idx][COL_STATUS].m_colour = g_frontEndShared.m_caption2;
                     } else {
                         CopyCellText(text, g_textBank->strings[TEXT_SURVIVED], 0x23);   // "SURVIVED"
-                        BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_caption;
+                        BOARD_CELLS[idx][COL_STATUS].m_colour = g_frontEndShared.m_caption;
                     }
                     g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitA;
                 }
@@ -462,7 +462,7 @@ void __stdcall BoardApply(bool fit)
                 g_feBoardIconRows[idx - 1].count = Min_114E0(5, g_onlineBoard[pos].m_takedowns);
                 g_feBoardIconRows[idx - 1].texture = g_skullTexture;
                 g_feBoardIconRows[idx - 1].size = CVec2(28.0f, 28.0f);
-                g_feBoardIconRows[idx - 1].colour = g_feFade.m_selected;
+                g_feBoardIconRows[idx - 1].colour = g_frontEndShared.m_selected;
                 g_feBoardIconRows[idx - 1].uv0 = CVec2(0.0f, 0.0f);
                 g_feBoardIconRows[idx - 1].uv1 = CVec2(1.0f, 1.0f);
                 g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)BoardIconStrip;    // must stand before the pivot
@@ -487,7 +487,7 @@ void __stdcall BoardApply(bool fit)
             BoardApplyDigits(digits, score);
             CopyBoardRecord(BOARD_CELLS[idx][COL_SCORE], g_feBoardRecordTemplate);
             BOARD_CELLS[idx][COL_SCORE].m_text = g_feBoardTexts[idx - 1][3];
-            BOARD_CELLS[idx][COL_SCORE].m_colour = g_feFade.m_caption;
+            BOARD_CELLS[idx][COL_SCORE].m_colour = g_frontEndShared.m_caption;
             g_feBoardCells[idx][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitB;
             g_feBoardCells[idx][COL_SCORE].record = &BOARD_CELLS[idx][COL_SCORE];
             pos++;

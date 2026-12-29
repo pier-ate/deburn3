@@ -36,8 +36,8 @@ const float krCubeProbeFar  = 10000.0f;
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 
 // From include/frontend/feview.h, which can't be included next to <xtl.h> (cg1/twod.h clash).
-void FeViewPassA(SBlurView *rec);                                // 0x41480
-void FeViewPassB(SBlurView *rec);                                // 0x41EC0
+void SpeedBlurPassA(SBlurView *rec);                                // 0x41480
+void SpeedBlurPassB(SBlurView *rec);                                // 0x41EC0
 
 struct SViewMat { float f[16]; };
 struct SViewRec { int d[6]; };          // the viewport (D3DVIEWPORT8)
@@ -116,7 +116,7 @@ void CGraphicsManager::StartView(int pass)
     RefreshViewBlock(this, view);
 }
 
-#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/onlinemodeglobals.h)
 bool g_blurEffectsOn = false;           // 0x004A1D28
 
 // RwXbSetStageState with the count read a second time to raise it, as the game has it in one place of CompositeView.
@@ -139,14 +139,14 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm);
 // FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z
 // Composites the view's off-screen scene (+0x890, stage 0) and its bloom, a quarter as large (+0x8D8, stage 1; RenderBloom),
 // into the back buffer through the manager's shaders (+0x494 / +0x4A4), pixel constant 0 =
-// (0, 0, 0, min(view[1] / 2, 1)), the bloom's strength. The two-player split screen (g_special) draws one half of the screen
+// (0, 0, 0, min(view[1] / 2, 1)), the bloom's strength. The two-player split screen (g_splitScreenStage) draws one half of the screen
 // per call (top half on even g_compositeParity, bottom half on odd); every other case draws one full quad.
 // The stage/render states go through RenderWare's caches (RwXbSet*State). The mix of CvStageState and RwXbSetStageState, the
 // order of ih and texQ and the split arm in front must stay as they are.
 void CGraphicsManager::CompositeView(const float *view)
 {
     RestoreBackBuffer(this);
-    bool split = g_session == &g_special && !g_crashSceneActive;
+    bool split = g_session == &g_splitScreenStage && !g_crashSceneActive;
     g_rwXbStageTexture[0] = m_blurSurfaces[0];
     RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     CvStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
@@ -470,7 +470,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
             CubeDrawSkyDome(5);
             EndEffectPass();
         }
-        g_environment.SpawnFlareB();
+        g_environment.DrawReflectedSun();
     }
     gm->m_cullMode = D3DCULL_CW;
     D3DMATRIX *m = (D3DMATRIX *)gm->m_viewMatrix;
@@ -562,7 +562,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
             CubeDrawSkyDome(5);
             EndEffectPass();
         }
-        g_environment.SpawnFlareB();
+        g_environment.DrawReflectedSun();
     }
     gm->m_cullMode = D3DCULL_CW;
     D3DMATRIX *m = (D3DMATRIX *)gm->m_viewMatrix;      // view, then projection (as SetViewTransforms 0x405F0)
@@ -868,7 +868,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 }
 
 // FUNCTION: 0x00040F90
-// The states of the blur at speed (FeViewPassA and B): opaque, no depth, no culling, dither,
+// The states of the blur at speed (SpeedBlurPassA and B): opaque, no depth, no culling, dither,
 // all four stages clamped, vertices in screen coordinates with four texture coordinates, and the pixel shader that averages
 // the four stages.
 void SetSpeedBlurPassStates()
@@ -897,7 +897,7 @@ void SetSpeedBlurPassStates()
 // FUNCTION: 0x00041270
 // The end of a blur over the screen: depth test and writes and culling on again, no dither, no textures, and all four stages
 // back to wrapping.
-void SetPlainTexturedPassStates()
+void EndScreenBlurStates()
 {
     RwXbSetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
     RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
@@ -917,8 +917,8 @@ void SetPlainTexturedPassStates()
     RwXbSetStageState(3, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 }
 
-// ---- The blur at speed: FeViewPassA (0x41480) and FeViewPassB (0x41EC0) ----
-// FeViewDrawPasses 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (in the race, every frame). The record is
+// ---- The blur at speed: SpeedBlurPassA (0x41480) and SpeedBlurPassB (0x41EC0) ----
+// DrawSpeedBlur 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (in the race, every frame). The record is
 // g_graphicsManager.m_currentBlurView (0x4D6340 in the race), a SBlurView.
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
 
@@ -945,7 +945,7 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int k, float u, float
     v->t[k][1] = w;
 }
 
-// The vertex positions of FeViewPassA's quads over the w x h target. The sizes must be passed as ints and converted at each use.
+// The vertex positions of SpeedBlurPassA's quads over the w x h target. The sizes must be passed as ints and converted at each use.
 static __forceinline void BlurOneQuadPos(SScreenBlurVertex *v, int w, int h, DWORD d)
 {
     BlurVertex(&v[0], 0.0f, 0.0f, d);
@@ -970,14 +970,14 @@ static __forceinline void BlurBottomQuadPos(SScreenBlurVertex *q, int w, int h, 
     BlurVertex(&q[3], 0.0f, (float)h, d);
 }
 
-// FUNCTION: 0x00041480 FeViewPassA
+// FUNCTION: 0x00041480 SpeedBlurPassA
 // First pass of the speed blur: the back buffer is drawn into gm+0x8A8 (320x240) with four taps per pixel, shifted inward
 // (vertically only at the outer edge), so the picture is smeared towards the centre, the more the nearer a pixel is to the edge
 // of the screen. Two quads (top and bottom half), or one when rec->oneQuad is set. Pixel shader gm+0x474 averages the taps.
-void FeViewPassA(SBlurView *recp)
+void SpeedBlurPassA(SBlurView *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
-    CONV_ALIGN_NEED();                  // must stay: FeViewDrawPasses 0x42AD0 aligns the stack for this call
+    CONV_ALIGN_NEED();                  // must stay: DrawSpeedBlur 0x42AD0 aligns the stack for this call
     const SBlurView *rec = recp;
     // Tap k lies o<k> / p[k - 1] texels inside the edge. p0 must be a variable: it gives the copies of y0 and y1 that the game
     // makes for tap 0 (0x41868, 0x41B16).
@@ -1085,7 +1085,7 @@ void FeViewPassA(SBlurView *recp)
     D3DResource_Release(src);
 }
 
-// The three blur taps of one FeViewPassB vertex.
+// The three blur taps of one SpeedBlurPassB vertex.
 static __forceinline void SetBlurTaps(SScreenBlurVertex *v, float u0, float v0, float u1, float v1, float u2, float v2)
 {
     v->t[0][0] = u0; v->t[0][1] = v0;
@@ -1093,13 +1093,13 @@ static __forceinline void SetBlurTaps(SScreenBlurVertex *v, float u0, float v0, 
     v->t[2][0] = u2; v->t[2][1] = v2;
 }
 
-// FUNCTION: 0x00041ec0 FeViewPassB
+// FUNCTION: 0x00041ec0 SpeedBlurPassB
 // Second pass of the speed blur: the 320x240 target gm+0x8A8 drawn back over the screen with
 // SRCALPHA / INVSRCALPHA, PS gm+0x478 (rgb = taps, alpha = t3.a * v0.a): stages 0-2 = gm+0x8A8 with taps
 // 6/12/18 x tapX texels plus the D3D half-texel constant 0.53125, stage 3 = the mask in normalised coordinates.
 // One quad when rec->oneQuad is set, otherwise two (top and bottom halves). The mask's top coordinate is 0.5 - centreY / mv
 // with one quad (0x4209D), but 0.5 with two: the upper half of the screen then gets one row of the mask.
-void FeViewPassB(SBlurView *recp)
+void SpeedBlurPassB(SBlurView *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
     const SBlurView *rec = recp;
@@ -1204,16 +1204,16 @@ void FeViewPassB(SBlurView *recp)
         RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qa, sizeof(SScreenBlurVertex));
         RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qb, sizeof(SScreenBlurVertex));
     }
-    SetPlainTexturedPassStates();
+    EndScreenBlurStates();
 }
 
-// FUNCTION: 0x00042ad0 FeViewDrawPasses
-// Runs the two passes of the speed blur, unless they are switched off or two players share the screen (g_special).
-void FeViewDrawPasses(SBlurView *rec)
+// FUNCTION: 0x00042ad0 DrawSpeedBlur
+// Runs the two passes of the speed blur, unless they are switched off or two players share the screen (g_splitScreenStage).
+void DrawSpeedBlur(SBlurView *rec)
 {
-    if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
-        FeViewPassA(rec);
-        FeViewPassB(rec);
+    if (g_graphicsManager.m_screenBlurOn && g_session != &g_splitScreenStage) {
+        SpeedBlurPassA(rec);
+        SpeedBlurPassB(rec);
     }
 }
 

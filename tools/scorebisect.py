@@ -1,7 +1,7 @@
 """Find the commit that made a NONMATCHING function's score worse (esc336).
 
 usage: python tools/scorebisect.py <good-commit> tu:va [tu:va ...]
-  e.g. python tools/scorebisect.py 6a222936 render/radialblur:0x2ef90 hud/hudsigns:0x4da90
+  e.g. python tools/scorebisect.py 6a222936 render/carmeshdraw:0x2ef90 hud/hudcomponent:0x4da90
 
 Binary-searches the first-parent commits good..HEAD per TU. Each step extracts that commit's src/, include/,
 harness/ and config/ with `git archive` into build/scorebisect/t_<commit>/ (no worktree, no checkout, no

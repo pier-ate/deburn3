@@ -17,8 +17,8 @@
 #include "audio/soundmgr.h"
 #include "audio/musicplayerdata.h"
 
-void *volatile g_mgEscape[] = { &g_audioStreamPool, &g_feFade.m_phase, &g_feFade.m_startFlag, &g_feFade.m_timer,
-                                &g_feFade.m_result, &g_feFade.m_pad };
+void *volatile g_mgEscape[] = { &g_audioStreamPool, &g_frontEndShared.m_phase, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer,
+                                &g_frontEndShared.m_result, &g_frontEndShared.m_pad };
 
 // 0x1CE9F0 CAudioStream::Resume: this=ESI.
 void CAudioStream::Resume() { g_ssSink[20] = m_state; g_ssClob(); g_ssSink[21] = m_flags; }
@@ -120,7 +120,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
 bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
-    // esc328: the esc127 form (awards.stepb.cpp): stores like the game's body, then calls out; the old leaf
+    // esc328: the esc127 form (takedowns.stepb.cpp): stores like the game's body, then calls out; the old leaf
     // `arg << mode` came out arg on the stack, ret 4.
     *(int *)((char *)this + 0x7C) = mode;
     *((char *)this + 0xA) = 1;
@@ -151,7 +151,7 @@ void CB3BackgroundComponent::FadePatternTo(float t)
 }
 
 CB3CarAwardPage g_screen;
-// Called like FlowStepA does: this = the screen object, car id / colour / kind on the stack.
+// Called like ShowNextAwardTakedowns does: this = the screen object, car id / colour / kind on the stack.
 static __declspec(noinline) void CallShow(CCarUnlockScreen *s)
 {
     s->Show(g_ssSink[27], g_ssSink[28], g_ssSink[29]);

@@ -5,7 +5,7 @@
 #include "core/conv.h"
 #include "common/align.h"
 #include "game/input.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/gameobj.h"
 #include "input/options.h"
 #include "app/racetask.h"

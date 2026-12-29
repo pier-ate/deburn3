@@ -43,11 +43,11 @@ void __stdcall OnlineMenuStatisticsResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
         OnlinePlayersActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
@@ -134,13 +134,13 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
 void OnlineMenuResult(int result, CB3OnlineMenuState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         switch (reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->m_list.pos) {
         case CB3OnlineMenuState::ENTRY_QUICK_MATCH:
             g_menuFlow.SetState(kMenuStateOnlineOptimatch, 1);
@@ -173,14 +173,14 @@ void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineMenuState::MODE_MENU;
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         break;
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
     {
         // The chosen lobby is remembered in the flow and also passed on to the next state.
         int lobbyId = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_onlineLobbySelect) + 4);
@@ -197,30 +197,30 @@ void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
 void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineMenuState::MODE_MENU;
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         break;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case CFeFade::RESULT_REPORT_PLAYER:
+    case CFrontEndShared::RESULT_REPORT_PLAYER:
         state->m_mode = CB3OnlineMenuState::MODE_REPORT;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
             ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
         break;
-    case CFeFade::RESULT_PLAYER_STATS:
+    case CFrontEndShared::RESULT_PLAYER_STATS:
         state->m_mode = CB3OnlineMenuState::MODE_STATISTICS;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
         break;
-    case CFeFade::RESULT_KEYBOARD_DONE:
+    case CFrontEndShared::RESULT_KEYBOARD_DONE:
         FriendsScreen()->OnKeyboardDone();
         break;
-    case CFeFade::RESULT_KEYBOARD_LEFT:
+    case CFrontEndShared::RESULT_KEYBOARD_LEFT:
         FriendsScreen()->OnKeyboardCancel();
         break;
-    case CFeFade::RESULT_OPEN_KEYBOARD:
+    case CFrontEndShared::RESULT_OPEN_KEYBOARD:
         return;
     }
 }
@@ -231,11 +231,11 @@ void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
         OnlinePlayersActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;

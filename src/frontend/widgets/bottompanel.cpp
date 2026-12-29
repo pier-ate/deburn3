@@ -101,14 +101,14 @@ bool CB3PromptBarComponent::Refresh()
     int panelLayer = m_layer;
     m_active = true;
     m_0B = false;
-    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *rootFrame = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     int frontLayer = panelLayer + 1;
     m_root = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_root);
-    if (g_feFade.m_phase == CFeFade::PHASE_START)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_START)
         FeSetPos(m_root, 0.0f, krPromptBarSlideOverhang);
-    m_upperPanel = g_feFade.m_texDict.Alloc((int)m_root, panelLayer);
-    m_lowerPanel = g_feFade.m_texDict.Alloc((int)m_root, frontLayer);
+    m_upperPanel = g_frontEndShared.m_spritePool.Alloc((int)m_root, panelLayer);
+    m_lowerPanel = g_frontEndShared.m_spritePool.Alloc((int)m_root, frontLayer);
     {
         CVec2 upperSize(krMenuTotalWidth, krPromptsHomeX);
         CVec2 upperPivot(0.0f, 1.0f);
@@ -122,7 +122,7 @@ bool CB3PromptBarComponent::Refresh()
         ((CFeSpriteSetup *)m_lowerPanel)->SetupPanel(&lowerAnchor, &lowerPivot, &lowerSize);
     }
     if (g_session != &g_frontEnd) {
-        m_upperPanelCopy = g_feFade.m_texDict.Alloc((int)m_root, frontLayer);
+        m_upperPanelCopy = g_frontEndShared.m_spritePool.Alloc((int)m_root, frontLayer);
         FeCopySprite(m_upperPanel, m_upperPanelCopy);
     }
     return true;
@@ -149,26 +149,26 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
 // goes), else keeps both in one place. In PHASE_START and PHASE_END it slides everything in from below and out again.
 void CB3PromptBarComponent::UpdateFrame(int arg)
 {
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN:
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK:
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK:
         if (g_widgetMgr.m_helpBar.m_active) {
-            float off = g_feFade.m_progress * krPromptRaise;
+            float off = g_frontEndShared.m_progress * krPromptRaise;
             CVec2 p = m_lowerPanel->pos;
             p -= CVec2(0.0f, off);      // must be -= with a vector
             m_upperPanel->pos = p;
         }
         break;
-    case CFeFade::PHASE_SHOWN:
+    case CFrontEndShared::PHASE_SHOWN:
         if (g_widgetMgr.m_helpBar.m_active)
             FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y - krPromptRaise);
         else if (m_upperPanel->pos.y != m_lowerPanel->pos.y)
             FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y);
         // fall through
-    case CFeFade::PHASE_START:
-    case CFeFade::PHASE_END: {
-        float off = g_feFade.m_progress * krSlideUp;
+    case CFrontEndShared::PHASE_START:
+    case CFrontEndShared::PHASE_END: {
+        float off = g_frontEndShared.m_progress * krSlideUp;
         FeSetPos(m_root, 0.0f, off + krPromptBarSlideOverhang);
         break;
     }
@@ -183,12 +183,12 @@ void CB3PromptBarComponent::Release()
     int layer = m_layer;
     int frontLayer = layer + 1;
     m_active = false;
-    g_feFade.m_texDict.Free(layer, m_upperPanel);
+    g_frontEndShared.m_spritePool.Free(layer, m_upperPanel);
     m_upperPanel = 0;
-    g_feFade.m_texDict.Free(frontLayer, m_lowerPanel);
+    g_frontEndShared.m_spritePool.Free(frontLayer, m_lowerPanel);
     m_lowerPanel = 0;
     if (m_upperPanelCopy) {
-        g_feFade.m_texDict.Free(frontLayer, m_upperPanelCopy);
+        g_frontEndShared.m_spritePool.Free(frontLayer, m_upperPanelCopy);
         m_upperPanelCopy = 0;
     }
     FeFreeRootSprite(m_root);

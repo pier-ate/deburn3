@@ -30,7 +30,7 @@
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 #include "frontend/onlineflowscreens.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/online/rankings.h"
 
 typedef CB3OnlineRecordsDisplayMenuPage TablePage;      // for the numbers of its boards
@@ -100,10 +100,10 @@ bool RankingsMenuResult(int result, CB3OnlineRankingsState *state)
             return true;
         }
         break;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
     }
@@ -115,10 +115,10 @@ bool RankingsMenuResult(int result, CB3OnlineRankingsState *state)
 bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
 {
     switch (result) {
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineRankingsState::MODE_MENU;
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         return true;
@@ -138,10 +138,10 @@ bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
 bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         SelectionScreen()->Prepare();
         state->m_mode = CB3OnlineRankingsState::MODE_CHOICE;
         return true;
@@ -161,11 +161,11 @@ bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
 bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         SelectionScreen()->Prepare();
         state->m_mode = CB3OnlineRankingsState::MODE_CHOICE;
         return true;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     }
@@ -184,15 +184,15 @@ bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
 bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_PLAYER_STATS:
+    case CFrontEndShared::RESULT_PLAYER_STATS:
         state->m_pick = CB3OnlineRankingsState::MODE_TRACK_TABLE;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineRankingsState::MODE_TRACK_MENU;
         reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(SelectionScreen()->m_track);
         break;
@@ -205,15 +205,15 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_PLAYER_STATS:
+    case CFrontEndShared::RESULT_PLAYER_STATS:
         state->m_pick = CB3OnlineRankingsState::MODE_CRASH_TABLE;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineRankingsState::MODE_CRASH_MENU;
         reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
         break;
@@ -226,15 +226,15 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_PLAYER_STATS:
+    case CFrontEndShared::RESULT_PLAYER_STATS:
         state->m_pick = CB3OnlineRankingsState::MODE_TABLE;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineRankingsState::MODE_MENU;
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         break;
@@ -245,7 +245,7 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 // FUNCTION: 0x0006f760
 bool RankingsErrorResult(int result)
 {
-    if (result != CFeFade::RESULT_FRIENDS_LIST) {
+    if (result != CFrontEndShared::RESULT_FRIENDS_LIST) {
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         return true;
     }
@@ -257,7 +257,7 @@ bool RankingsErrorResult(int result)
 // The statistics were closed: reopens the table they were called from.
 bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 {
-    if (result != CFeFade::RESULT_FRIENDS_LIST) {
+    if (result != CFrontEndShared::RESULT_FRIENDS_LIST) {
         state->m_mode = state->m_pick;
         switch (state->m_pick) {
         case CB3OnlineRankingsState::MODE_CRASH_TABLE: {
@@ -395,7 +395,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
     activate:
         MenuScreen()->Activate();
         return;
-    case FLOW_MSG_2:
+    case FLOW_MSG_LEAVE:
         g_netSession.m_lobby.CloseRankQuery();
         return;
     case FLOW_MSG_RESULT:

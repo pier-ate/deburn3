@@ -56,14 +56,14 @@ bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     m_mode = mode;
     m_region = region;
     m_count = BuildList();
     m_index = index;
-    m_left = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_right = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_name = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    m_left = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+    m_right = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
+    m_name = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
     Refresh();
     return true;
 }
@@ -76,7 +76,7 @@ void CB3HSelectComponent::Release()
     CFeSprite **p = &m_left;
     for (int i = 0; i < 3; i++) {
         if (p[i]) {
-            g_feFade.m_texDict.FreeInline(p[i], m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(p[i], m_layer + 1);
             p[i] = 0;
         }
     }
@@ -99,7 +99,7 @@ CgsID CB3HSelectComponent::Refresh()
     {
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(krArrowsLastX, krRightArrowMiddleY);
-        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowRightUV0,
+        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_frontEndShared.m_white, tex, &g_carArrowRightUV0,
                           &g_carArrowRightUV1, 0);
     }
 
@@ -117,13 +117,13 @@ CgsID CB3HSelectComponent::Refresh()
     {
         CVec2 namePivot(1.0f, 0.5f);
         CVec2 namePos(krArrowsLastX - (g_carArrowSize.x + krNameGap), krRightArrowMiddleY);
-        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, krNameTextSize, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
+        m_name->SetText(&namePos, &namePivot, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, krNameTextSize, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
     }
 
     {
         CVec2 leftPivot(1.0f, 0.5f);
         CVec2 leftPos(m_name->pos.x - krNameGap, krRightArrowMiddleY);
-        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feFade.m_white, tex, &g_carArrowLeftUV0,
+        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_frontEndShared.m_white, tex, &g_carArrowLeftUV0,
                          &g_carArrowLeftUV1, 0);
     }
     return id;

@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // (q28x: the lobby's other slots are never called here)
 #include "common/pin.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 CNetSession g_netSession;               // 0x00572980
 void *volatile harness_escape = &g_netSession;

@@ -28,7 +28,7 @@
 #include "core/conv.h"
 #include "game/b3game.h"
 #include "race/playerflow.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/worldstream.h"
 #include "traffic/trafficcar.h"
 #include "vehicle/carentity.h"

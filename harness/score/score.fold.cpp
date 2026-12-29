@@ -24,7 +24,7 @@ void CAIPlanner::Reset() { g_sfSink[3] = (int)this; g_sfOp(); }                 
 // registers (argorder.py ROLE-SWAP, conv line SAME); racer - this pins racer to EAX as the game's body does
 // (it reads racer->progress.time first).
 void CBoostBar::Update(CRacer *racer) { g_sfSink[4] = (int)racer - (int)this; g_sfOp(); }
-int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state)                             // 0x17E030
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CB3CrashScore *state)                             // 0x17E030
 {
     // esc356: game slot=ESI (used after a call), state on the stack (ret 4)
     CONV_STACK(state);

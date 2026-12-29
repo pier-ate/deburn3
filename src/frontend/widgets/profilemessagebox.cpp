@@ -42,7 +42,7 @@ const float krBarGapShare = 0.6f;
 #include "game/b3game.h"                 // g_game.input
 #include "core/conv.h"
 #include "gamemodes/savestate.h"      // g_saveDevice
-#include "score/scoremessage.h"          // FormatInt
+#include "score/crashmessage.h"          // FormatInt
 #include "cg1/fenode.h"                  // HudFontTextWidth
 #include "render/graphicsmgr.h"
 
@@ -118,7 +118,7 @@ static __forceinline int MsgBoxFillItems(CB3ProfileMessageBoxComponent *box, uns
 static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, bool flag, int index, float x);
 static __forceinline void MsgBoxSelBar(CB3ProfileMessageBoxComponent *self, float t);
 
-// Inline copies of CFeTexDict::Alloc (0x1C6850) and CFeSpriteDef::SetupFontText (0x1C1B20). Open must use them for
+// Inline copies of CFeSpritePool::Alloc (0x1C6850) and CFeSpriteDef::SetupFontText (0x1C1B20). Open must use them for
 // its items and the bar, and call the real Alloc for the first two sprites.
 static __forceinline CFeBlock *MsgBoxMoveBlock(CFeBlockList *list)
 {
@@ -142,7 +142,7 @@ static __forceinline CFeBlock *MsgBoxMoveBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *MsgBoxAlloc(int parent, int layer)
 {
-    CFeBlock *block = MsgBoxMoveBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
+    CFeBlock *block = MsgBoxMoveBlock(&g_frontEndShared.m_spritePool.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     spr->node = (CGt2dFrame *)parent;
     return spr;
@@ -188,7 +188,7 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
     CFeSpriteDef *spr = self->m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    MsgBoxFontText(spr, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style],
+    MsgBoxFontText(spr, g_graphicsManager.m_font, &anchor, &pivot, &(&g_frontEndShared.colour)[style],
                    self->m_items[index].text, DrawFeMenuText, height);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
@@ -203,7 +203,7 @@ static __forceinline void MsgBoxSelBar(CB3ProfileMessageBoxComponent *self, floa
     float y = self->m_panel->pos.y + self->m_itemsTop + 15.0f;
     y += (float)self->m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_feFade.m_white);
+    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_frontEndShared.m_white);
 }
 
 // FUNCTION: 0x000d0890 ?Open@CB3ProfileMessageBoxComponent@@
@@ -217,17 +217,17 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     CONV_STACK(otherTexture);
     m_active = true;
     m_0B = false;
-    int parent = g_feFade.m_texDict.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     int panelFlags = FEPANEL_BOX;
     m_mode = (char)mode;
     m_showGreyed = flag;
     m_itemsTop = 0.0f;
-    m_panel = g_feFade.m_texDict.Alloc(parent, m_layer);
+    m_panel = g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
     if (m_mode != PROFILEBOX_PROFILE_MENU)
-        m_text = g_feFade.m_texDict.Alloc(parent, m_layer + 1);
+        m_text = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 1);
     if (m_mode == PROFILEBOX_SAVE_SLOTS) {
-        unsigned short *buffer = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *buffer = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_textBuffer = buffer;
     }
     m_textParams.offset = CVec2(0.0f, 0.0f);
@@ -261,7 +261,7 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
             tpivot.x = 0.5f;
             tpos.x = 320.0f;
             tpos.y = m_panel->pos.y + krBoxStatGap;
-            m_text->SetupTextBox(krMessageTotalWidth, &tpos, &tpivot, &g_feFade, text, &m_textParams, 3, 0);
+            m_text->SetupTextBox(krMessageTotalWidth, &tpos, &tpivot, &g_frontEndShared, text, &m_textParams, 3, 0);
         }
     }
     if (m_mode == PROFILEBOX_SAVE_SLOTS)
@@ -304,10 +304,10 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         return;
     int i;
     CVec2 p;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN: {
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN: {
         float step = 0.6f / (float)n;
-        float t = g_feFade.m_progress;
+        float t = g_frontEndShared.m_progress;
         for (int i = 0; i < n; i++) {
             float slide = krOpenWindow;
             float rate = krSlideRateInPixels;
@@ -321,7 +321,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         MoveBar(t);
         return;
     }
-    case CFeFade::PHASE_SHOWN: {
+    case CFrontEndShared::PHASE_SHOWN: {
         int cur = m_list.pos;
         if (cur != m_shownItem) {
             if (m_shownItem < 0) {
@@ -342,10 +342,10 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         m_labels[m_shownItem]->drawParam = pulse;
         return;
     }
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK: {
-        float t = g_feFade.m_progress;
-        int sel = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list.pos : -1;
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK: {
+        float t = g_frontEndShared.m_progress;
+        int sel = g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD ? (int)m_list.pos : -1;
         if (m_shownItem >= 0) {
             m_shownItem = -1;
             for (i = 0; i < n; i++) {
@@ -376,7 +376,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
             } else {
                 CVec4 colour = m_labels[i]->colour;
                 if (m_showGreyed && m_items[i].disabled)
-                    colour = g_feFade.m_dimmed;
+                    colour = g_frontEndShared.m_dimmed;
                 colour.w = alpha;
                 m_labels[i]->colour = colour;
             }
@@ -395,31 +395,31 @@ void CB3ProfileMessageBoxComponent::Release()
 {
     CONV_ALIGN_NEED();
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer, m_panel);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     if (m_mode != PROFILEBOX_PROFILE_MENU)
-        g_feFade.m_texDict.Free(m_layer + 1, m_text);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_text);
     if (m_bar) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_bar);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_bar);
         m_bar = 0;
     }
     if (m_labels[0]) {
-        g_feFade.m_texDict.FreeInline(m_labels[0], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[0], m_layer + 1);
         m_labels[0] = 0;
     }
     if (m_labels[1]) {
-        g_feFade.m_texDict.FreeInline(m_labels[1], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[1], m_layer + 1);
         m_labels[1] = 0;
     }
     if (m_labels[2]) {
-        g_feFade.m_texDict.FreeInline(m_labels[2], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[2], m_layer + 1);
         m_labels[2] = 0;
     }
     if (m_labels[3]) {
-        g_feFade.m_texDict.FreeInline(m_labels[3], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[3], m_layer + 1);
         m_labels[3] = 0;
     }
     if (m_labels[4]) {
-        g_feFade.m_texDict.FreeInline(m_labels[4], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[4], m_layer + 1);
         m_labels[4] = 0;
     }
     if (g_widgetMgr.m_table.m_active)
@@ -521,7 +521,7 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
     CFeSpriteDef *spr = m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], m_items[index].text, DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_frontEndShared.colour)[style], m_items[index].text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->drawParam = -1.0f;
@@ -539,7 +539,7 @@ void CB3ProfileMessageBoxComponent::MoveBar(float t)
     float y = m_panel->pos.y + m_itemsTop + 15.0f;
     y += (float)m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_frontEndShared.m_white);
 }
 
 static __forceinline void SetListPos(CFeListPos &list, int cur, int count)
@@ -597,7 +597,7 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         cur = 1;
         if (sel <= 1)
             cur = sel;
-        if (g_feFade.m_screen == &g_screenMgr.m_bootMemoryCard) {
+        if (g_frontEndShared.m_screen == &g_screenMgr.m_bootMemoryCard) {
             int saves = g_saveDevice.CountSaves(0);
             m_items[0].text = g_textBank->strings[TEXT_LOAD_PROFILE];
             m_items[0].disabled = !saves;
@@ -638,7 +638,7 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         count = 3;
         cur = m_saveSlot = NewestSaveSlot();
         const SProfileRecord *profiles[kNumSaveSlots];
-        if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileLoad) {
+        if (g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutProfileLoad) {
             for (i = 0; i < kNumSaveSlots; i++) {
                 CMenuItem &item = m_items[i];
                 UTF16 *label = m_slotNames[i];
@@ -661,7 +661,7 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                 item.disabled = greyed;
                 item.isNew = false;
             }
-        } else if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileSave || g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileCreateNew) {
+        } else if (g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutProfileSave || g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutProfileCreateNew) {
             for (i = 0; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 profiles[i] = &slot.profile;
@@ -714,7 +714,7 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
         boxOff = 0x8C;
-        m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &m_textParams, 3, 0);
+        m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFrontEndShared *)&colour, text, &m_textParams, 3, 0);
         y = (krBoxStatGap * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;
         m_itemsTop = y;
         break;
@@ -746,7 +746,7 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &m_textParams, 3, 0);
+        m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFrontEndShared *)&colour, text, &m_textParams, 3, 0);
         float itemsTop = (krBoxStatGap * 2.0f) + m_text->size.y;
         y = krBoxStatGap + 40.0f;
         y += (n - 1) * kThirty;
@@ -786,7 +786,7 @@ static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 1, sep);
 }
 
-// Inline copies of CFeTexDict::Alloc (0x1C6850), CFeSpriteSetup::SetupPanelEx (0xFAD30) and CB3TableComponent::Prepare
+// Inline copies of CFeSpritePool::Alloc (0x1C6850), CFeSpriteSetup::SetupPanelEx (0xFAD30) and CB3TableComponent::Prepare
 // (0xED090) for ShowSaveSlot. The layer must be passed as a pointer.
 static __forceinline CFeSpriteDef *AllocInline(int parent, CFeHeapLayer *layer)
 {
@@ -805,7 +805,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
     ((int *)inv)[3] = wideFrame;        // drawParam
     p->pos = *anchor - *pivot * *size;
     p->size = *size;
-    p->colour = g_feFade.m_white;
+    p->colour = g_frontEndShared.m_white;
     p->draw = DrawFePanelEx;
 }
 
@@ -818,12 +818,12 @@ static __forceinline void PrepareTableInline(CB3TableComponent &t, bool panel, c
     if (panelFitsText)
         t.m_flags |= CB3TableComponent::PANEL_FITS_TEXT;
     t.m_headingPanel = 0;
-    int root = g_feFade.m_texDict.m_rootNode;
-    CFeSpriteDef *text = AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer + 1);
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
+    CFeSpriteDef *text = AllocInline(root, g_frontEndShared.m_spritePool.m_layers + t.m_layer + 1);
     t.m_text = text;
-    text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_frontEndShared.m_black, pivot, size);
     if (t.m_flags & CB3TableComponent::PANEL) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_frontEndShared.m_spritePool.m_layers + t.m_layer);
         t.m_panel = back;
         if (t.m_flags & CB3TableComponent::PANEL_FITS_TEXT)
             SetupPanelExInline(back, anchor, pivot, &t.m_text->size, FEPANEL_SMALL_BOX, 0);
@@ -843,7 +843,7 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         g_widgetMgr.m_table.DoRelease();
     // `rec` must be set after the call above (0xD206A)
     CVec4 selected;
-    selected.v = g_feFade.m_selected.v;
+    selected.v = g_frontEndShared.m_selected.v;
     SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
 #define D2020_CENTRE_Y (m_itemsTop * 0.5f + m_panel->pos.y)
 
@@ -855,31 +855,31 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         m_text->SetupTextBox(krMessageTotalWidth, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
                                                 g_textBank->strings[id], &m_textParams, 3, 0);                \
     } while (0)
-    if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileLoad) {
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutProfileLoad) {
         if (rec->empty) {
-            D2020_MESSAGE(&g_feFade, TEXT_EMPTY_SLOT);
+            D2020_MESSAGE(&g_frontEndShared, TEXT_EMPTY_SLOT);
             return;
         }
         if (g_saveGame.Validate(pos) == SLOTCHECK_DAMAGED) {
-            D2020_MESSAGE(&g_feFade, TEXT_UNUSABLE_PROFILE);
+            D2020_MESSAGE(&g_frontEndShared, TEXT_UNUSABLE_PROFILE);
             return;
         }
-    } else if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileSave || g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileCreateNew) {
+    } else if (g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutProfileSave || g_frontEndShared.m_screen == &g_screenMgr.m_myBurnoutProfileCreateNew) {
         if (rec->empty) {
             if (g_saveDevice.m_freeClusters < g_saveJob.m_clustersNeeded)
-                D2020_MESSAGE(&g_feFade, TEXT_NO_ROOM_FOR_PROFILE);
+                D2020_MESSAGE(&g_frontEndShared, TEXT_NO_ROOM_FOR_PROFILE);
             else
-                D2020_MESSAGE(&g_feFade, TEXT_EMPTY_SLOT);
+                D2020_MESSAGE(&g_frontEndShared, TEXT_EMPTY_SLOT);
             return;
         }
         if (g_saveGame.Validate(pos) == SLOTCHECK_DAMAGED) {
-            D2020_MESSAGE(&g_feFade, TEXT_UNUSABLE_PROFILE);
+            D2020_MESSAGE(&g_frontEndShared, TEXT_UNUSABLE_PROFILE);
             return;
         }
     }
 
     // Statistics: the message line is made invisible (all its colours are 0), then comes the table.
-    D2020_MESSAGE((const CFeFade *)&hidden, TEXT_EMPTY_SLOT);
+    D2020_MESSAGE((const CFrontEndShared *)&hidden, TEXT_EMPTY_SLOT);
     m_grid.rowMetrics = m_rowMetrics;
     m_grid.colMetrics = m_colMetrics;
     m_grid.cells = m_gridCells[0];

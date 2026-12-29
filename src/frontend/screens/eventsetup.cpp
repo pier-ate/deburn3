@@ -119,15 +119,15 @@ static __forceinline int TrackIdRegion8(CgsID id)
 bool CB3SingleEventGameOptionsPage::Start(int mode)
 {
     m_mode = mode;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
     // ONLY-MATCHING: SetCurrentScreen's four stores must all be volatile, so that they stay together and in order.
-    *(void *MATCH_VOLATILE *)&g_feFade.m_screen = this;
-    *(MATCH_VOLATILE bool *)&g_feFade.m_startFlag = false;
-    *(MATCH_VOLATILE float *)&g_feFade.m_timer = 0.0f;
-    *(MATCH_VOLATILE int *)&g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    *(void *MATCH_VOLATILE *)&g_frontEndShared.m_screen = this;
+    *(MATCH_VOLATILE bool *)&g_frontEndShared.m_startFlag = false;
+    *(MATCH_VOLATILE float *)&g_frontEndShared.m_timer = 0.0f;
+    *(MATCH_VOLATILE int *)&g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_minOpponents = 0;
     m_maxOpponents = 5;
 
@@ -137,7 +137,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
     int &numCrashEvents = m_numCrashEvents;
     int i = 0;
     do {
-        if (IsLocked(i))
+        if (IsCrashEventLocked(i))
             continue;
         m_crashEvents[numCrashEvents] = g_crashEventIds[i];
         m_crashEventTexts[numCrashEvents] = i >= 0 ? i + TEXT_CRASH_EVENT_NAME : TEXT_LOBBY_INVALID_GAME_ID;
@@ -244,7 +244,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
 void CB3SingleEventGameOptionsPage::Update()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -281,11 +281,11 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
             m_crashEventId = 0;
             m_numOpponents = m_opponents;
         }
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE_0;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -296,10 +296,10 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -537,10 +537,10 @@ CgsID PickRandomCrashEvent()
     int count = 0;
     int i = 0;
     do {
-        if (!IsLocked(i))
+        if (!IsCrashEventLocked(i))
             count++;
         i++;
-    } while (i < kNumUnlockables);
+    } while (i < kNumCrashEventIds);
 
     if (count > 0) {
         int pick = g_feRandom.Int() % count;
@@ -550,13 +550,13 @@ CgsID PickRandomCrashEvent()
         i = 0;
         do {
             id = g_crashEventIds[i];
-            if (!IsLocked(i)) {
+            if (!IsCrashEventLocked(i)) {
                 if (pick == n)
                     return id;
                 n++;
             }
             i++;
-        } while (i < kNumUnlockables);
+        } while (i < kNumCrashEventIds);
         return id;
     }
     return 0;

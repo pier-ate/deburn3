@@ -29,14 +29,14 @@ inline float UnplacedConstants511(float r) { return r * krFadeShare; }
 // FUNCTION: 0x0019e5b0
 // The last road node at or before the path point `pos`, with its link (outPoint) and place (outPos); 0 if there is none.
 // Caller 0x1A353E.
-CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CJunction *junction, int pos, int *outPoint, int *outPos)
+CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CTrafficPath *path, int pos, int *outPoint, int *outPos)
 {
     *outPoint = -1;
     int best = -1;
     int bestPos = -1;
-    for (int i = 0; i < junction->numLinks; i++) {
-        int point = junction->links[LINK_POINT][i];
-        int node = junction->links[LINK_NODE][i];
+    for (int i = 0; i < path->numNodes; i++) {
+        int point = path->nodeLinks[i];
+        int node = path->nodes[i];
         int place = g_roadNodes[node].m_links->point[point];
         if (place <= pos && place > bestPos) {
             best = node;
@@ -53,14 +53,14 @@ CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CJunction *junction, int pos, 
 // FUNCTION: 0x0019e640
 // The first road node after the path point `pos`, as above.
 // Callers 0x1A3551, 0x1A35EE, 0x1A6023, 0x1A6920.
-CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *outPoint, int *outPos)
+CRoadNode *CRoadNetwork::FindLinkAfter(const CTrafficPath *path, int pos, int *outPoint, int *outPos)
 {
     *outPoint = -1;
     int best = -1;
     int bestPos = 16000;
-    for (int i = 0; i < junction->numLinks; i++) {
-        int point = junction->links[LINK_POINT][i];
-        int node = junction->links[LINK_NODE][i];
+    for (int i = 0; i < path->numNodes; i++) {
+        int point = path->nodeLinks[i];
+        int node = path->nodes[i];
         int place = g_roadNodes[node].m_links->point[point];
         if (place > pos && place < bestPos) {
             best = node;

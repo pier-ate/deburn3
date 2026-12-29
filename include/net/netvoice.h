@@ -34,10 +34,10 @@ enum
 // The voice state that the consoles send each other for the lobby's table (CNetMsgVoiceState).
 enum
 {
-    VOICESTATE_NONE     = 0,
-    VOICESTATE_HEADSET  = 1,
-    VOICESTATE_SPEAKERS = 2,
-    VOICESTATE_OFF      = 4
+    NETVOICE_NONE     = 0,
+    NETVOICE_HEADSET  = 1,
+    NETVOICE_SPEAKERS = 2,
+    NETVOICE_OFF      = 4
 };
 
 // One remote talker, 0x1C bytes.

@@ -41,8 +41,8 @@ struct SGameOptions
     bool  playAtRandom;             // +0x3A (0x4AE1DA) play the songs at random, else in order (CB3MyBurnoutSettingsEATraxPage)
     bool  takedownCamera;               // +0x3B (0x4AE1DB) show the car that the player has taken down
     char  pad3C;
-    bool  chaseView1;                   // +0x3D (0x4AE1DD) player 1's camera: behind the car, else on the bumper (g_viewModeA, CAMVIEW_BEHIND 2 or CAMVIEW_BUMPER 5)
-    bool  chaseView2;                   // +0x3E (0x4AE1DE) player 2's (g_viewModeB)
+    bool  chaseView1;                   // +0x3D (0x4AE1DD) player 1's camera: behind the car, else on the bumper (g_viewModePlayer1, CAMVIEW_BEHIND 2 or CAMVIEW_BUMPER 5)
+    bool  chaseView2;                   // +0x3E (0x4AE1DE) player 2's (g_viewModePlayer2)
     bool  autosave;                     // +0x3F (0x4AE1DF) autosave on (the NEW PROFILE screen 0x7CF30 clears it)
 };
 typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];

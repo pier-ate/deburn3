@@ -62,7 +62,7 @@ public:
     void Abort() { ((CRaceTaskBase *)this)->CRaceTaskBase::OnChallengeRestart(); }   // the base's slot 6, this=ECX
     void Score();                       // 0x0002D6C0 (this on the stack, ret 4)
 
-    int          m_type;                  // +0x04 CHALLENGETYPE_SERIES (gamemodes/task.h)
+    int          m_type;                  // +0x04 CHALLENGETYPE_SERIES (gamemodes/challenge.h)
     CSeriesInfo *m_info;                // +0x08 the event picked on the map
     CSeriesStage *m_firstStage;         // +0x0C the stage at the start, one of g_seriesTable
     int          m_stage;               // +0x10 the stage being played, from 0; -1 = none

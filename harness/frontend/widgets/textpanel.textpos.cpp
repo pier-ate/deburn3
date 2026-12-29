@@ -43,7 +43,7 @@ CVec2 * __stdcall FeGridLineSize(CFeSpriteDef *text, CVec2 *out, int index)
 static volatile float g_tbF, g_tbF2, g_pF;
 // esc25: stand-ins for the callees of the real 0xEDAF0 body.
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI (direct), height=XMM6, 7 on the stack, ret 0x1C.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_tbF = height;

@@ -9,7 +9,7 @@
 #include "frontend/widgetmgr.h"
 #include "audio/soundmgr.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "fx/fxtypes.h"
 #include "game/b3game.h"
 #include "gamemodes/gamemode.h"
@@ -36,7 +36,7 @@ static volatile int g_sink[16];
 // Racer flags (g_raceState+0x17B0, stride 0x27E0: racer 1's at 0x73E114) and racer 1's money (0x73E118), which
 // the unit reads by absolute address.
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 (g_secondCrashScore in the b3_frontend_widgets_C_vt_003AB500 unit)
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_localCrashScore, &g_secondCrashScore, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_localCrashScore, &g_secondCrashScore, &g_widgetMgrStorage, &g_crashScore, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
 void CB3AftermathComponent::ResetTally()
@@ -87,7 +87,7 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;
-extern CFeFade g_feFade;
+extern CFrontEndShared g_frontEndShared;
 extern void *volatile harness_escape_g_feFade[];
 extern float g_feFadeDuration;
 static void (*volatile g_clobS)();
@@ -116,7 +116,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_clobS();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
-void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_onlineStage, g_pads, &g_padOfPlayer1, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_feFadeDuration, &g_feFade.m_startFlag, g_playerFlowsStorage };
+void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_onlineStage, g_pads, &g_padOfPlayer1, &g_frontEndShared.m_phase, &g_frontEndShared.m_result, &g_frontEndShared.m_timer, &g_feFadeDuration, &g_frontEndShared.m_startFlag, g_playerFlowsStorage };
 extern CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/resulttally.cpp).
 void CB3CrashAftermathPage::Release() {}
@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
 // ---- the driver of screens_005.cpp until q2x (tools/filemerge.py) ----
 bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen);
 
-void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_loading };   // the flag is written by other screens too
+void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_frontEndShared.m_loading };   // the flag is written by other screens too
 
 static CVec4 *volatile g_s005Align16;
 // 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.

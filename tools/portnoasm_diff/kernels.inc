@@ -38,7 +38,7 @@ K(k_Sqrt) { out[0] = Sqrt(in[0]); }
 K(k_IsNearZero) { PI_(out, IsNearZero(in[0]) ? 1 : 0); }
 K(k_FloatToInt) { PI_(out, FloatToInt(in[0])); }
 
-// ---- audio/dspfilter.h, render/radialblur.h, vehicle/collisionhull.h (their asm helpers only) ----
+// ---- audio/dspfilter.h, render/carmeshdraw.h, vehicle/collisionhull.h (their asm helpers only) ----
 namespace dsp1 {
 @FUNC include/audio/dspfilter.h ^inline float MinSS@
 @GUARD include/audio/dspfilter.h ^// cvttss2si in inline asm@
@@ -46,7 +46,7 @@ namespace dsp1 {
 K(k_MinSS) { out[0] = dsp1::MinSS(in[0], in[1]); }
 K(k_TruncSS) { PI_(out, dsp1::TruncSS(in[0])); }
 namespace rb1 {
-@FUNC include/render/radialblur.h ^inline float CosF@
+@FUNC include/render/carmeshdraw.h ^inline float CosF@
 }
 K(k_CosF) { out[0] = rb1::CosF(in[0]); }
 namespace ch1 {
@@ -190,17 +190,17 @@ namespace ws {
 }
 K(k_AbsIntCopy) { PI_(out, ws::AbsIntCopy(I(in))); }
 namespace tm1 {
-@FUNC src/world/trafficmodels.cpp ^static __forceinline int MinForced@
-@FUNC src/world/trafficmodels.cpp ^static __forceinline int MaxForced@
-@FUNC src/world/trafficmodels.cpp ^static __forceinline CVec4 LerpVecAsm@
+@FUNC src/world/trafficsystem.cpp ^static __forceinline int MinForced@
+@FUNC src/world/trafficsystem.cpp ^static __forceinline int MaxForced@
+@FUNC src/world/trafficsystem.cpp ^static __forceinline CVec4 LerpVecAsm@
 }
 K(k_MinForced) { PI_(out, tm1::MinForced(I(in), I(in + 1))); }
 K(k_MaxForced) { PI_(out, tm1::MaxForced(I(in), I(in + 1))); }
 K(k_LerpVecAsm) { CVec4 a = V(in), b = V(in + 4); PV(out, tm1::LerpVecAsm(&a, &b, in[8])); }
 namespace cor {
-@FUNC src/physics/corona.cpp ^static __forceinline CVec4 FxTransformPointExpand@
-@FUNC src/physics/corona.cpp ^static __forceinline CVec4 FxTransformDirectionExpand@
-@FUNC src/physics/corona.cpp ^static __forceinline float FxMaxF3@
+@FUNC src/fx/effectsmanager.cpp ^static __forceinline CVec4 FxTransformPointExpand@
+@FUNC src/fx/effectsmanager.cpp ^static __forceinline CVec4 FxTransformDirectionExpand@
+@FUNC src/fx/effectsmanager.cpp ^static __forceinline float FxMaxF3@
 }
 K(k_FxTransformPointExpand) { PV(out, cor::FxTransformPointExpand(M(in), V(in + 16))); }
 K(k_FxTransformDirectionExpand) { PV(out, cor::FxTransformDirectionExpand(M(in), V(in + 16))); }

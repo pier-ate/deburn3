@@ -1,5 +1,5 @@
 // Crash Party (CB3TurnBasedCrashChallenge, vtable 0x003AA0F8): the players at one console hand on the pad and take turns on a list of
-// crash events. A round is one event, which every player (in split screen, g_special, every pair) drives once; the totals of all
+// crash events. A round is one event, which every player (in split screen, g_splitScreenStage, every pair) drives once; the totals of all
 // rounds give the running order. SetupCrashParty (game/eventrecords.cpp) fills in the events, the rounds and the players.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -109,7 +109,7 @@ void CB3TurnBasedCrashChallenge::Update()
 // Scores the turn (both players' results in split screen) and, after the last turn of a round, re-sorts the running order.
 void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 {
-    bool split = g_game.current && g_game.current == &g_special;
+    bool split = g_game.current && g_game.current == &g_splitScreenStage;
     m_score[m_player] = g_raceState.racerPool[0].progress.finalScore.crashTotal;
     m_carsCrashed[m_player] += g_raceState.racerPool[0].progress.finalScore.carsCrashed;
     if (split) {
@@ -142,7 +142,7 @@ void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 {
     unsigned char turns;
-    if (g_game.current && g_game.current == &g_special)
+    if (g_game.current && g_game.current == &g_splitScreenStage)
         turns = m_numPlayers >> 1;
     else
         turns = m_numPlayers;

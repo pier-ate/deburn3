@@ -331,7 +331,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 12: g_lset.Release(); return 0;
     case 13: return (int)g_pool.Alloc();
     case 14: g_pool.SetPaused(c != 0); return 0;
-    case 15: return g_fmt.FormatTime();
+    case 15: return g_fmt.NumSamples();
     case 35: return (int)g_pool.AllocStream();   // 0x1495A6 (this=EBX)
     case 16: PlayStream(&g_sv, 0, c != 0); return 0;
     case 17: g_vpool.StopAll(); return 0;
@@ -355,7 +355,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((SVoice *)out, (const SEmitterPlace *)&sp); return 0; }
     case 72: ((SBalance *)out)->PlaceEmitter((SVoice *)id, (const CEngineEmitterPlayer *)out, f, f + 1.0f); return 0;
     case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp, 0); return 0; }   // 0x1CAE30
-    case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
+    case 36: return ((CSoundMgr *)g_mgr)->ReleaseSlots();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Close();
     case 30: return g_mstream.Write(out, a);
     case 31: return g_mstream.Read(out, a);

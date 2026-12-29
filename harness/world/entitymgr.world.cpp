@@ -2,14 +2,14 @@
 #include <xtl.h>
 #include "world/entitymgr.h"
 #include "app/racetask.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "world/worldstream.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "world/eventdata.h"
 #include "race/flowrecord.h"
 #include "ai/aiavoidance.h"
 #include "vehicle/vehiclemodel.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "render/flare.h"
 #include "hud/hudwidget.h"
 #include "core/conv.h"
@@ -42,15 +42,15 @@ void CWorldStream::Reset() { m_curA = 0; g_wdFp(); }
 // were each folded to one address: tools/foldaudit.py FOLD/CALL/icf, 0x1A9C50). Not `+ k`: `g_wdB = (int)this + 1`
 // in ResetAll changed 0x1A9C50's own code (221 -> 299/325, frame 0x24 -> 0x14); a sink address changes nothing else.
 void CB3TrafficSystem::ResetAll() { g_wdFp(); g_wdA = (int)this; g_wdFp(); g_wdD = (int)this; }
-// 0x18BB0 (game/locks.cpp): this=ECX id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 (game/memorymanager.cpp): this=ECX id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 // 0x110280 (ret 4).
 void __stdcall ResetVehicleBank(CVehicleBank *bank) { CONV_STACK(bank); g_wdF = (int)bank; g_wdFp(); }   // esc358: game bank on the stack, ret 4

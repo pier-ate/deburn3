@@ -4,7 +4,7 @@
 #define NET_SESSIONHOST_H
 
 #include "core/inobject.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 #define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A in the online menus; false during an online event and offline
 

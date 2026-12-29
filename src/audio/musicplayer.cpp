@@ -1506,7 +1506,7 @@ bool CMusicPlayer::PrepareStep(int mode)
     case MUSICPREP_3:
         state = MUSICPREP_FLAGS;
     case MUSICPREP_FLAGS:               // stop the old song, and see which songs are switched on (split screen has no music)
-        if (stage != &g_special && !((CMusicPlayerImpl *)mp)->ResetSongFlags())
+        if (stage != &g_splitScreenStage && !((CMusicPlayerImpl *)mp)->ResetSongFlags())
             return false;
         state = MUSICPREP_5;
     case MUSICPREP_5:

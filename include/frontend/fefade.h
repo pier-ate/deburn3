@@ -1,4 +1,4 @@
-// The front end's shared object g_feFade (0x557880, 0x1A00 bytes): the menu colours, the 2D library's sprite pool, the widget list, the
+// The front end's shared object g_frontEndShared (0x557880, 0x1A00 bytes): the menu colours, the 2D library's sprite pool, the widget list, the
 // running screen with its fade, and the per-frame text pool.
 #ifndef FRONTEND_FEFADE_H
 #define FRONTEND_FEFADE_H
@@ -37,7 +37,7 @@ struct CFeHeapLayer                     // 0x10 bytes
 
 // The 2D library's sprite-pool object at 0x557A20 (render2d/batch2d). Its +0x2C is the heap layer
 // table. Free is 0x1C68C0 (mem=EAX, layer=ECX, this on the stack, ret 4).
-struct CFeTexDict
+struct CFeSpritePool
 {
     // 0x1C6850: takes a free sprite node from a layer's heap and returns its payload (node+8);
     // `parent` (in practice m_rootNode) is stored at +0x38 of the node (this=ECX, layer=EAX,
@@ -75,7 +75,7 @@ struct CFeTexDict
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
 };
 
-// Transient strings handed to widgets; CFeFade::Reset clears them. The methods are in frontend/flow/formattext.cpp (frontend/fetext.h).
+// Transient strings handed to widgets; CFrontEndShared::Reset clears them. The methods are in frontend/flow/formattext.cpp (frontend/fetext.h).
 class CFeStringPool
 {
 public:
@@ -88,7 +88,7 @@ public:
 class CFeWidget;
 
 // The front end's shared state (see the top of the file).
-struct CFeFade
+struct CFrontEndShared
 {
     enum { NUM_COLOURS = 26 };          // colour .. m_caption2
 
@@ -187,7 +187,7 @@ struct CFeFade
     CVec4 m_colour160[2];               // +0x160
     CVec4 m_caption;                    // +0x180
     CVec4 m_caption2;                   // +0x190
-    CFeTexDict     m_texDict;           // +0x1A0 the sprite view
+    CFeSpritePool     m_spritePool;           // +0x1A0 the sprite view
     int            m_numPools;          // +0x1D0 of the sprite view (CSpriteView::numPools)
     int            m_nextLayer;         // +0x1D4 next free layer number (bumped by 5)
     CFeWidget     *m_widgets;           // +0x1D8 list of registered widgets
@@ -210,8 +210,8 @@ struct CFeFade
     bool Restart();                  // 0x63590 (this=ESI): resets the sprite view, HUD slot textures and the request block
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
 };
-typedef char CFeFade_size_check[sizeof(CFeFade) == 0x1A00 ? 1 : -1];
+typedef char CFeFade_size_check[sizeof(CFrontEndShared) == 0x1A00 ? 1 : -1];
 
-extern CFeFade g_feFade;                // 0x00557880
+extern CFrontEndShared g_frontEndShared;                // 0x00557880
 
 #endif

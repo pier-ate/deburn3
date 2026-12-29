@@ -46,7 +46,7 @@ const float krLineWidth      = 1.9f;
 #include "cg1/cgsid.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "frontend/fetitle.h"           // g_medalTextures
-#include "frontend/screenmgr.h"         // g_feFade.m_phase
+#include "frontend/screenmgr.h"         // g_frontEndShared.m_phase
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
@@ -174,7 +174,7 @@ void CB3TabbedDisplayComponent::Init()
 }
 
 extern bool  g_showAllAwards;               // 0x004A1D44
-extern const int kPlayText1[];          // 0x0039FB50 text ids "EASY TAKEDOWNS", ADVANCED, EXPERT, CHAMPION
+extern const int g_goalGroupTextIds[];          // 0x0039FB50 text ids "EASY TAKEDOWNS", ADVANCED, EXPERT, CHAMPION
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -240,11 +240,11 @@ static __forceinline CGt2dFrame *FeAddRootInline(CFeBlockList *list, CGt2dFrame 
 
 
 #define FLU_BAR(line, anchor, pivot, size) \
-    ((CFeBarSprite *)w->line)->Setup(&anchor, &pivot, &size, &g_feFade.m_panelWide, 0.0f, &g_feFade.m_panelWide)
+    ((CFeBarSprite *)w->line)->Setup(&anchor, &pivot, &size, &g_frontEndShared.m_panelWide, 0.0f, &g_frontEndShared.m_panelWide)
 #define FLU_ALLOC(n)                                                    \
     w->m_numSideLines = (n);                                            \
     for (int k = 0; k < w->m_numSideLines; k++)                         \
-        w->m_sideLines[k] = g_feFade.m_texDict.Alloc(root, w->m_layer);
+        w->m_sideLines[k] = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer);
 
 // FUNCTION: 0x000e9da0 ?Setup@CB3TabbedDisplayComponent@@QAE_NHHHHHH@Z
 // Opens the list for `mode` (LIST_): the records of a track and the trophies have four rows, the records of a crash
@@ -257,17 +257,17 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
     CONV_EXPOSE(useHeap);
     m_active = true;
     m_0B = false;
-    CVec4 colour = g_feFade.m_white;
+    CVec4 colour = g_frontEndShared.m_white;
     m_pulseTime = -1.0f;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
-    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_feFade.m_texDict.m_rootNode)->kids, parent);
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
+    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode)->kids, parent);
     m_root = root;
     colour.w = 0.0f;            // it starts invisible
     root->colour = colour;
     CGt2dFrame *second = m_root;
     if (useHeap) {
-        unsigned short *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x60;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x60;
         m_cellTexts = (unsigned short (*)[16])text;
     }
     m_id[0] = idLow;
@@ -295,17 +295,17 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
         m_numRows = 4;
         for (int i = 0; i < m_numRows; i++) {
             CGt2dFrame *owner = m_selected == i ? second : m_root;
-            m_bars[i] = g_feFade.m_texDict.Alloc((int)owner, m_layer);
-            m_labels[i] = g_feFade.m_texDict.Alloc((int)owner, m_layer + 1);   // the labels lie one layer up
-            labels[i] = g_textBank->strings[kPlayText1[i]];
+            m_bars[i] = g_frontEndShared.m_spritePool.Alloc((int)owner, m_layer);
+            m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)owner, m_layer + 1);   // the labels lie one layer up
+            labels[i] = g_textBank->strings[g_goalGroupTextIds[i]];
         }
         m_root->pos = CVec2(0.0f, pitch * 0.5f);
         break;
     case LIST_TRACK_RECORDS:
         m_numRows = 4;
         for (int i = 0; i < m_numRows; i++) {
-            m_bars[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-            m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
+            m_bars[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+            m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
         }
         labels[0] = g_textBank->strings[TEXT_TOP_LAP_TIMES];
         labels[1] = g_textBank->strings[TEXT_TOP_TAKEDOWNS];
@@ -315,26 +315,26 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
     case LIST_CRASH_RECORDS:    // must stay a second copy of the next case
         m_numRows = 1;
         for (int i = 0; i < m_numRows; i++) {
-            m_bars[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-            m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
+            m_bars[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+            m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
         }
         labels[0] = g_textBank->strings[TEXT_CRASH_DOLLARS];
         break;
     case LIST_TEAM_RECORDS:
         m_numRows = 1;
         for (int i = 0; i < m_numRows; i++) {
-            m_bars[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-            m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
+            m_bars[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
+            m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 1);
         }
         labels[0] = g_textBank->strings[TEXT_CRASH_DOLLARS];
         break;
     }
     // the panel at the right, the names of the rows, and the page of the selected one
-    m_panel = g_feFade.m_texDict.Alloc((int)second, m_layer);
+    m_panel = g_frontEndShared.m_spritePool.Alloc((int)second, m_layer);
     for (int i = 0; i < m_numRows; i++) {
         CVec2 pivot(0.5f, 0.5f);
         float y = (float)i * pitch + 136.0f;
-        const CVec4 *colour = i == m_selected ? &g_feFade.m_selected : &g_feFade.m_colour30;
+        const CVec4 *colour = i == m_selected ? &g_frontEndShared.m_selected : &g_frontEndShared.m_colour30;
         CVec2 anchor(krRowX, y);
         CFeSpriteDef *spr = m_labels[i];
         spr->SetupFontText(25.0f, g_graphicsManager.m_font, &anchor, &pivot, colour, labels[i], g_2dTextDraw[1]);
@@ -357,18 +357,18 @@ static __forceinline void GoalPickCue()
 // The timer m_pulseTime must be read from memory at every use, and the angles must stay two statements.
 void CB3TabbedDisplayComponent::UpdateFrame(int arg)
 {
-    CVec4 fade = g_feFade.m_white;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_START:
-    case CFeFade::PHASE_END:
+    CVec4 fade = g_frontEndShared.m_white;
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_START:
+    case CFrontEndShared::PHASE_END:
         fade.w = 0.0f;
         break;
-    case CFeFade::PHASE_FADE_IN:
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK:
-        fade.w = g_feFade.m_progress;
+    case CFrontEndShared::PHASE_FADE_IN:
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK:
+        fade.w = g_frontEndShared.m_progress;
         break;
-    case CFeFade::PHASE_SHOWN: {
+    case CFrontEndShared::PHASE_SHOWN: {
         if (0.0f > m_pulseTime)
             break;
         float dt = *(float *)&arg;
@@ -387,7 +387,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                     float angle = (m_pulseTime - pulseStart) * krInvWaitLength * 720.0f;
                     angle *= kDegToRad;
                     pulse = (1.0f - Cos(angle)) * 0.5f;
-                    m_page[band].bar->colour.v = g_feFade.m_white.v;
+                    m_page[band].bar->colour.v = g_frontEndShared.m_white.v;
                 } else {
                     if (pulseEnd >= oldTime)
                         GoalPickCue();
@@ -395,7 +395,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                     CFeImageCtx *img = (CFeImageCtx *)&bands[band].icon->invSize;
                     img->texture = g_medalTextures[3];      // "Tick", after the three medals
                     img->palette = 0;
-                    m_page[band].bar->colour.v = g_feFade.m_colour30.v;
+                    m_page[band].bar->colour.v = g_frontEndShared.m_colour30.v;
                     char cur = m_newTarget;
                     m_pulseTime = 0.0f;
                     if (cur >= m_selected * 5 + 5 || cur < 0) {
@@ -409,7 +409,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                             m_pulseTime = -1.0f;
                         } else {
                             for (int k = 0; k < 5; k++)
-                                bands[k].bar->colour.v = g_feFade.m_white.v;
+                                bands[k].bar->colour.v = g_frontEndShared.m_white.v;
                         }
                     }
                 }
@@ -496,17 +496,17 @@ void CB3TabbedDisplayComponent::Release()
     m_active = false;
     for (int i = 0; i < m_numRows; i++) {
         CFeSpriteDef **rows = m_bars;
-        g_feFade.m_texDict.FreeInline(rows[i], m_layer);
+        g_frontEndShared.m_spritePool.FreeInline(rows[i], m_layer);
         rows[i] = 0;
         if (i < m_numSideLines && m_sideLines[i]) {
-            g_feFade.m_texDict.Free(m_layer, m_sideLines[i]);
+            g_frontEndShared.m_spritePool.Free(m_layer, m_sideLines[i]);
             m_sideLines[i] = 0;
         }
         if (i == 0 && m_acrossLine) {
-            g_feFade.m_texDict.Free(m_layer, m_acrossLine);
+            g_frontEndShared.m_spritePool.Free(m_layer, m_acrossLine);
             m_acrossLine = 0;
         }
-        g_feFade.m_texDict.FreeInline(m_labels[i], m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_labels[i], m_layer + 1);
         m_labels[i] = 0;
     }
     void **row = (void **)m_page;
@@ -514,17 +514,17 @@ void CB3TabbedDisplayComponent::Release()
         void **p = row;
         for (int c = 3; c != 0; c--) {
             if (*p) {
-                g_feFade.m_texDict.FreeInline(*p, m_layer + 1);
+                g_frontEndShared.m_spritePool.FreeInline(*p, m_layer + 1);
                 *p = 0;
             }
             p++;
         }
         row = p;
     }
-    g_feFade.m_texDict.FreeInline(m_panel, m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(m_panel, m_layer);
     m_panel = 0;
     if (m_titleStrip) {
-        g_feFade.m_texDict.FreeInline(m_titleStrip, m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_titleStrip, m_layer + 1);
         m_titleStrip = 0;
     }
     FreeRootNodeInline(m_root);
@@ -598,15 +598,15 @@ void CB3TabbedDisplayComponent::Select(int index)
         index = 0;
     else if (index >= m_numRows)
         index = m_numRows - 1;
-    m_labels[m_selected]->colour = g_feFade.m_colour30;
+    m_labels[m_selected]->colour = g_frontEndShared.m_colour30;
     float x = krTableBoxPosX;
     for (int i = 0; i < m_numRows; i++) {
         if (i == index)
             SetListBar(m_bars[i], CVec2(krRowMarginX, (float)i * krTrackLabelDistance + 120.0f),
-                       CVec2(0.0f, 0.0f), CVec2(x - krRowMarginX, 32.0f), g_feFade.m_white, 0);
+                       CVec2(0.0f, 0.0f), CVec2(x - krRowMarginX, 32.0f), g_frontEndShared.m_white, 0);
         else
             SetListBar(m_bars[i], CVec2(krRowMarginX, (float)i * krTrackLabelDistance + 120.0f),
-                       CVec2(0.0f, 0.0f), CVec2(kRowBarSize.x, 32.0f), g_feFade.m_white, FELISTBAR_END);
+                       CVec2(0.0f, 0.0f), CVec2(kRowBarSize.x, 32.0f), g_frontEndShared.m_white, FELISTBAR_END);
     }
     // the panel: from the right end of the selected bar, at the top of the first row
     CVec2 size;
@@ -620,7 +620,7 @@ void CB3TabbedDisplayComponent::Select(int index)
     CVec2 anchor(x, 120.95f);
     ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&anchor, &zero, &size, FEPANEL_OPEN_END | FEPANEL_SMALL | FEPANEL_LINE_RIGHT | FEPANEL_GRADIENT_A, 1);
     m_selected = index;
-    m_labels[index]->colour = g_feFade.m_selected;
+    m_labels[index]->colour = g_frontEndShared.m_selected;
     CallFeListScroll(this, m_selected);
     DrawListConnectorLines(this, index);
 }
@@ -690,14 +690,14 @@ static __forceinline UTF16 *ListCell(CB3TabbedDisplayComponent *w, int k)
 // The grey strip under the column titles of the list page (shared by the four pages).
 static __forceinline void ListPanel(CB3TabbedDisplayComponent *w, CGt2dFrame *owner)
 {
-    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)owner, w->m_layer + 1);
+    CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc((int)owner, w->m_layer + 1);
     CVec2 size(krUnderlineExtent, 2.0f);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor;                       // x and y must be set before and after the sprite is stored
     anchor.x = krFirstX - 5.0f;
     w->m_titleStrip = spr;
     anchor.y = 160.0f;
-    SetupGradientRect(&g_feFade.m_panelB, spr, &anchor, &pivot, &size, &g_feFade.m_panelA, 0);
+    SetupGradientRect(&g_frontEndShared.m_panelB, spr, &anchor, &pivot, &size, &g_frontEndShared.m_panelA, 0);
 }
 
 // FUNCTION: 0x000eac60 ?BuildPage@CB3TabbedDisplayComponent@@QAEXH@Z
@@ -713,7 +713,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         void **p = row;
         for (int c = 3; c != 0; c--) {
             if (*p) {
-                g_feFade.m_texDict.FreeInline(*p, m_layer + 1);
+                g_frontEndShared.m_spritePool.FreeInline(*p, m_layer + 1);
                 *p = 0;
             }
             p++;
@@ -721,7 +721,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         row = p;
     }
     if (m_titleStrip) {
-        g_feFade.m_texDict.FreeInline(m_titleStrip, m_layer + 1);
+        g_frontEndShared.m_spritePool.FreeInline(m_titleStrip, m_layer + 1);
         m_titleStrip = 0;
     }
     const UTF16 *cellA[6];
@@ -870,10 +870,10 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
 
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
-// CFeTexDict::Alloc (0x1C6850), inline. ONLY-MATCHING: the result is kept apart from the block taken.
+// CFeSpritePool::Alloc (0x1C6850), inline. ONLY-MATCHING: the result is kept apart from the block taken.
 static __forceinline CFeSpriteDef *FeListAllocZ(int parent, int layer)
 {
-    CFeBlockList *list = &g_feFade.m_texDict.m_layers[layer].blocks;
+    CFeBlockList *list = &g_frontEndShared.m_spritePool.m_layers[layer].blocks;
     CFeBlock *block = list->heap->freeList;
     CFeBlock *res = 0;
     if (block) {
@@ -998,11 +998,11 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
     CGt2dFrame *owner = w->m_trophyRoot ? w->m_trophyRoot : w->m_root;
     // the titles, then the table column by column
     for (int i = 0; i < count; i++) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)owner, w->m_layer + 1);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc((int)owner, w->m_layer + 1);
         (&w->m_page[0].icon)[i] = spr;
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(colX[i], titleY);
-        spr->SetupFontText(25.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_feFade.m_colour30, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
+        spr->SetupFontText(25.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_frontEndShared.m_colour30, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float firstRowY = krRowTableHeight + k120;
     float pitch = krLapGoalSizeY;
@@ -1011,7 +1011,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
         w->m_page[j].icon = spr;
         CVec2 row(0.0f, (float)(j - 1) * pitch + firstRowY);
         CVec2 pivot(0.0f, 0.0f);
-        FeListTextAt<krFirstX>(spr, g_graphicsManager.m_fontSmall, &row, &pivot, &g_feFade.m_selected, cellA[j - 1],
+        FeListTextAt<krFirstX>(spr, g_graphicsManager.m_fontSmall, &row, &pivot, &g_frontEndShared.m_selected, cellA[j - 1],
                      (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
     for (j = 1; j <= rows; j++) {
@@ -1019,13 +1019,13 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
         w->m_page[j].bar = spr;
         CVec2 row(0.0f, (float)(j - 1) * pitch + firstRowY);
         CVec2 pivot(0.0f, 0.0f);
-        FeListTextAt<krSecondX>(spr, g_graphicsManager.m_fontSmall, &row, &pivot, &g_feFade.m_selected, cellB[j - 1],
+        FeListTextAt<krSecondX>(spr, g_graphicsManager.m_fontSmall, &row, &pivot, &g_frontEndShared.m_selected, cellB[j - 1],
                      (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
     if (!texts)
         firstRowY += kTableIconSize.y * 0.5f;
     for (j = 1; j <= rows; j++) {
-        CFeBlock *block = FeListTakeBlock(&g_feFade.m_texDict.m_layers[w->m_layer + 1].blocks);
+        CFeBlock *block = FeListTakeBlock(&g_frontEndShared.m_spritePool.m_layers[w->m_layer + 1].blocks);
         CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
         spr->node = owner;
         w->m_page[j].label = spr;
@@ -1033,7 +1033,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
             // ONLY-MATCHING: the pitch is read from memory here (0xEBABB)
             CVec2 at(colX[2], (float)(j - 1) * *(MATCH_VOLATILE float *)&pitch + firstRowY);
             CVec2 pivot(0.0f, 0.0f);
-            FeListText(w->m_page[j].label, g_graphicsManager.m_fontSmall, &at, &pivot, &g_feFade.m_selected,
+            FeListText(w->m_page[j].label, g_graphicsManager.m_fontSmall, &at, &pivot, &g_frontEndShared.m_selected,
                        texts[j - 1], (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
             continue;
         }
@@ -1054,7 +1054,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
             frame = 0;
         } else {
             unsigned char nframes = tex->numSurfaces;
-            colour = g_feFade.m_white;
+            colour = g_frontEndShared.m_white;
             frame = nframes > 1 ? frames[j - 1] % nframes : 0;
         }
         CVec2 uv0(0.0f, 0.0f);
@@ -1106,15 +1106,15 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
                 iconIndex = 10;
         }
         int parent = (int)owner;
-        CFeSpriteDef *box = g_feFade.m_texDict.Alloc(parent, w->m_layer + 1);
+        CFeSpriteDef *box = g_frontEndShared.m_spritePool.Alloc(parent, w->m_layer + 1);
         w->m_page[i].icon = box;
         float y = (float)i * krLapGoalSizeY + firstRowY;
-        SetGoalImage(box, CVec2(left, y + 3.0f), pivot, kGoalIconSize, g_feFade.m_white,
+        SetGoalImage(box, CVec2(left, y + 3.0f), pivot, kGoalIconSize, g_frontEndShared.m_white,
                      g_feSharedIconTextures[iconIndex], uv0, uv1);
-        CFeSpriteDef *label = g_feFade.m_texDict.Alloc(parent, w->m_layer + 1);
+        CFeSpriteDef *label = g_frontEndShared.m_spritePool.Alloc(parent, w->m_layer + 1);
         w->m_page[i].bar = label;
         anchor.y = y;
-        label->SetupFontText(20.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_feFade.m_colour30, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
+        label->SetupFontText(20.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_frontEndShared.m_colour30, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
         // ONLY-MATCHING: equal arms, so that `label` is still used here
         CB3TabbedDisplayComponent *list = *(CB3TabbedDisplayComponent *MATCH_VOLATILE *)&w;
         CGt2dFrame *second = (int)label > (int)list ? list->m_trophyRoot : list->m_trophyRoot;
@@ -1169,12 +1169,12 @@ void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index)
     for (int i = 0; i < w->m_numSideLines; i++) {
         CFeSpriteDef **slot = &w->m_sideLines[i];
         if (*slot) {
-            g_feFade.m_texDict.FreeInline(*slot, w->m_layer);
+            g_frontEndShared.m_spritePool.FreeInline(*slot, w->m_layer);
             *slot = 0;
         }
     }
     if (w->m_acrossLine) {
-        g_feFade.m_texDict.FreeInline(w->m_acrossLine, w->m_layer);
+        g_frontEndShared.m_spritePool.FreeInline(w->m_acrossLine, w->m_layer);
         w->m_acrossLine = 0;
     }
     switch (w->m_lineMode) {
@@ -1184,7 +1184,7 @@ void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index)
         if (index == 0) {
             FLU_ALLOC(1);
             FLU_SIDE(m_sideLines[0], 0);
-            w->m_acrossLine = g_feFade.m_texDict.Alloc(root, w->m_layer);
+            w->m_acrossLine = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer);
             FLU_RIGHT(0);
         } else if (index == 1 || index == 2) {
             FLU_ALLOC(2);
@@ -1198,7 +1198,7 @@ void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index)
             } else {
                 FLU_ALLOC(1);
                 FLU_LEFT(3, s_->pos.y - b_->pos.y + 1.9f);
-                w->m_acrossLine = g_feFade.m_texDict.Alloc(root, w->m_layer);
+                w->m_acrossLine = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer);
                 CFeSpriteDef *a_ = w->m_panel;
                 CFeSpriteDef *s_ = w->m_bars[3];
                 FLU_BAR(m_acrossLine, CVec2(s_->pos.x + 38.0f, s_->size.y + s_->pos.y), CVec2(0.0f, 1.0f),
@@ -1209,9 +1209,9 @@ void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index)
     case CB3TabbedDisplayComponent::LIST_CRASH_RECORDS:
     case CB3TabbedDisplayComponent::LIST_TEAM_RECORDS:
         w->m_numSideLines = 1;
-        w->m_sideLines[0] = g_feFade.m_texDict.Alloc(root, w->m_layer);
+        w->m_sideLines[0] = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer);
         FLU_SIDE(m_sideLines[0], index);
-        w->m_acrossLine = g_feFade.m_texDict.Alloc(root, w->m_layer);
+        w->m_acrossLine = g_frontEndShared.m_spritePool.Alloc(root, w->m_layer);
         FLU_RIGHT(index);
         break;
     }

@@ -1,5 +1,5 @@
 // Sparks: points that fly in an arc and bounce once on the road. The effects manager has four pools of them at +0x1890
-// (CB3EffectsManager::sparks, physics/corona.h), filled by src/physics/corona.cpp.
+// (CB3EffectsManager::sparks, fx/effectsmanager.h), filled by src/fx/effectsmanager.cpp.
 #ifndef RENDER_SPARKPOOL_H
 #define RENDER_SPARKPOOL_H
 

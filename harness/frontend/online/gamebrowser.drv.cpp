@@ -76,7 +76,7 @@ int CLobbyClient::ListGames(void *callback, void *user)
 
 void *volatile g_idEscape = &g_lobbyServiceId;     // address-taken in the game (recipe 7)
 bool PlayerListChangedCallback(void *, CNetSession *) { g_onlSink[3] = 1; return true; }          // 0x FD710 (address only)
-bool NotifyLobbyEvent(int, CNetSession *) { g_onlSink[4] = 2; return true; }       // 0xFD720 (address only)
+bool LeftGameCallback(int, CNetSession *) { g_onlSink[4] = 2; return true; }       // 0xFD720 (address only)
 extern "C" char *__cdecl strncpy(char *dst, const char *src, size_t n)
 {
     g_crtEsc[1] = dst;

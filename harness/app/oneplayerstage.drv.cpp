@@ -9,7 +9,7 @@ extern const float g_k396EB0 = 320.0f;
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
 #include "hud/racestate.h"              // g_carMgr
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // Globals owned by other TUs.
 extern "C" char g_saveGameStorage[4];                     // 0x00420C88 (q31x: g_slotData in oneplayerstage.cpp points to it)
@@ -32,12 +32,12 @@ void *volatile harness_escape_net[] = { g_netSessionStorage, g_buddyClientStorag
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
-struct CNetRaceCar { char pad[0x1A98]; void *ai; char pad1a9c[0x1AB0 - 0x1A9C]; };
+struct CNetRaceCar { char pad[0x1A98]; void *m_player; char pad1a9c[0x1AB0 - 0x1A9C]; };
 #define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[8])  // 0x0074A7C0
 void *volatile harness_escape_start[] = { g_menuFlowStorage, g_netRaceCars };
 float g_hudSafeBottom, g_hudSafeRight;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 unsigned int g_2dBatchCount;
 
 CB3OnePlayerStage    g_raceTask;                // g_game+0x2D430

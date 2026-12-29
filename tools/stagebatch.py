@@ -167,7 +167,7 @@ def main():
     dry = "--dry-run" in sys.argv
     changed = changed_paths()
     # --only: just the extra paths (plus the batch doc and symbols.csv). Escalation reports name files they only
-    # read or mention (esc602 staged the user's crashstyle.drv.cpp, esc629 staged esc628's in-flight corona.cpp)
+    # read or mention (esc602 staged the user's crashstyle.drv.cpp, esc629 staged esc628's in-flight effectsmanager.cpp)
     mine = set() if "--only" in sys.argv else own_paths(name, changed)
     for p in (f"docs/research/batches/{name}.md", "config/symbols.csv"):
         if p in changed:

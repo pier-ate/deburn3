@@ -43,7 +43,7 @@ layer*16 with +4 at none of its 100+ inlined sites (build/agent_f38n/scan2.py), 
 Slot 1: free the six sprites (FeFree inlined).
 
 The two numbers shown (0x004D4960) are a member of g_game.crashSetup2P, past the CRaceSetup part
-(game/teamcrashtally.h, f42h: the view moved there). f42d: they must be read as a member of the g_game object
+(game/twoplayerwins.h, f42h: the view moved there). f42d: they must be read as a member of the g_game object
 (symbol + offset + 4i), not as a stand-alone `int g[2]`: only then does the strength reducer hang the read off
 the `this`-relative walker (`mov eax,0x4D4928; sub eax,this` .. `[eax+edi]`).
 The member offset must also split as the game's does: the game's constant is 0x4D4928 (= the numbers - 0x38),

@@ -44,7 +44,7 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 #include "frontend/menuoption.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
@@ -92,20 +92,20 @@ static inline void SetMenuBody(COption *body, const unsigned short *label, const
 bool __stdcall NameEntryActivate(void *screen)
 {
     CB3MultiplayerNamesPage *view = (CB3MultiplayerNamesPage *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
-    UTF16 *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 9;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    UTF16 *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 9;
     view->m_names[0] = text;
     *text = 0;
-    text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 9;
+    text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 9;
     view->m_names[1] = text;
     *text = 0;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ENTER_NAMES]);
@@ -138,7 +138,7 @@ enum { NAME_CAPACITY = 9 };
 void CB3MultiplayerNamesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_keyboard) {
@@ -238,11 +238,11 @@ void CB3MultiplayerNamesPage::Update()
                     if (m_names[1])
                         WStrNCpy(profile->playerNames[1], m_names[1], NAME_CAPACITY);
                 }
-                g_feFade.m_result = CFeFade::RESULT_DONE_0;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                g_feFade.m_pad = g_game.input.acceptPad;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+                g_frontEndShared.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
                 break;
             }
@@ -267,10 +267,10 @@ void CB3MultiplayerNamesPage::Update()
             }
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
         return;

@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-render/carmodel. Part of radialblur.cpp until q2x (tools/filesplit.py; the evidence is in
+render/carmodel. Part of carmeshdraw.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 The axes a set of blurred parts is tilted about (q37x: constant vectors of the file behind the headers', not data of the function).

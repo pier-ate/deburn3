@@ -54,7 +54,7 @@ bool CListenerSet::SetCount(unsigned count)
     return true;
 }
 // 0x14B600: this on the stack, ret 4.
-bool CAudioGame1150::Prepare() { CONV_STACK_THIS(); g_p3Sink = m_pad[0]; g_p3Fp(); return g_p3Sink != 0; }
+bool CTrackAudioPlace::Prepare() { CONV_STACK_THIS(); g_p3Sink = m_pad[0]; g_p3Fp(); return g_p3Sink != 0; }
 // 0x1AECC0: id on the stack, buf=EDI.
 // esc357 tried, neutral for 0x13EA20 (211 each): buf after the call (ESI), a counted-loop local (buf to the
 // stack), the real valuedb/cgsid body (buf=EDI). esc551: the real body now lives in sfxplayer.cgsid.cpp.

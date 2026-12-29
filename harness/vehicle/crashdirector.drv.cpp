@@ -6,7 +6,7 @@
 #include "core/rdataconst.h"
 extern const float g_k3A7964 = 30.0f;
 #include "vehicle/entitytable.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
 #include "game/b3game.h"
@@ -164,7 +164,7 @@ extern "C" __declspec(dllexport) void HarnessEntry8()
 static unsigned char *volatile g_crashBytes;
 extern "C" __declspec(dllexport) void HarnessEntry9()
 {
-    if (CrashKindIsLow(g_crashBytes))
+    if (IsRacerSlot(g_crashBytes))
         g_sink = 1;
     if (HitSideOfHeavy((const SCrashRecord *)g_crashBytes))
         g_sink = 2;

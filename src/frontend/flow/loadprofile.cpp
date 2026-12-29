@@ -43,13 +43,13 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (!g_frontEnd.m_profileResetPending)
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             else
                 g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
             break;
-        case CFeFade::RESULT_PROFILE_READY:
+        case CFrontEndShared::RESULT_PROFILE_READY:
             g_frontEnd.m_profileResetPending = false;
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
         case SAVEEVENT_NO_DEVICE:

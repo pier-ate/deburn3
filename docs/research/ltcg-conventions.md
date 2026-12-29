@@ -114,7 +114,7 @@ in EAX (RV3, RB); `bool` → AL or EAX depending on how callers use it (ltcg-mat
 
 e01 gives EAX, ECX, EDX and then the stack. e26 gives EBX, EDI, ESI at the same time, and e31 `H_zab`
 gives EAX+EBX+EDI. In the game, 46 caller-pop and 48 callee-pop functions read all of EAX+ECX+EDX at entry
-(`scan_game.py`; this is a heuristic count, and clean examples include 0xFBE60 and 0x1AF250), and net/netmsgblocks's `0xFBCE0` (EAX/ECX/EDX) matches in the harness. When the game passes
+(`scan_game.py`; this is a heuristic count, and clean examples include 0xFBE60 and 0x1AF250), and net/netmsgpeers's `0xFBCE0` (EAX/ECX/EDX) matches in the harness. When the game passes
 the third int on the stack, the cause is in the body (R2), not a limit.
 
 Game-wide tally, from `scan_game.py` over the 4345 function starts in 0x11000-0x1CF05E:

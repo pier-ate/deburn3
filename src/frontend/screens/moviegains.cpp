@@ -107,7 +107,7 @@ static __forceinline void SetMusicMode(int mode)
 }
 
 // The car-unlock screen (this = CB3CarAwardPage at g_screenMgr+0x37D0 = 0x55CB60): Show is not a vtable slot.
-// FlowStepA (flow/awards.cpp) declares the same one-method view.
+// ShowNextAwardTakedowns (flow/awards.cpp) declares the same one-method view.
 struct CCarUnlockScreen
 {
     bool Show(CgsID car, int colour, int kind);
@@ -167,14 +167,14 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
         g_soundMgr.Service();
     } while (!v->m_introStream->Play(s_movieGainData.bank, 0x21, 0));
 
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
 
     int carIndex = FindCarIndex(car);
     int reasonId = carIndex > -1 ? g_carEarnedTextIds[carIndex] : TEXT_UNKNOWN_TRACK_CAPITALS;
@@ -193,17 +193,17 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
 
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
+    g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
     g_widgetMgr.m_background.m_active = true;
     g_widgetMgr.m_background.m_0B = false;
     g_widgetMgr.m_background.m_style = 0xB;
     g_widgetMgr.m_background.m_fade = -1.0f;
     g_widgetMgr.m_background.m_fadeTime = -1.0f;
     g_widgetMgr.m_background.m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     g_widgetMgr.m_background.m_picture = 0;
-    CopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);   // 0x54FF40
+    CopyVec4(g_widgetMgr.m_background.m_movieColour, g_frontEndShared.m_white);   // 0x54FF40
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
 
@@ -236,7 +236,7 @@ void CB3CarAwardPage::Update()
             v->m_stream->m_volume = s_movieGainData.movieGain;
         }
     }
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN && g_widgetMgr.m_awardText.m_time > g_widgetMgr.m_awardText.m_length) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN && g_widgetMgr.m_awardText.m_time > g_widgetMgr.m_awardText.m_length) {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
         unsigned __int64 bits = HINT_CONTINUE;
         if ((w.m_prompts & bits) != bits) {
@@ -246,11 +246,11 @@ void CB3CarAwardPage::Update()
             w.Prepare(mask | bits, PADARROW_UP_DOWN);
         }
         if (g_game.input.MenuAccept(0)) {
-            g_feFade.m_result = CFeFade::RESULT_DONE_2;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_2;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
         }
     }

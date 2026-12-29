@@ -109,7 +109,7 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     void ResetRacerSlot(int index);     // EAX = index, table on the stack (ret 4)
     int  Count() const { return slotCount; }
     // 0x00111620 (this=ESI, car=ECX): gives a driving traffic car a slot (type 3).
-    void AddTrafficCar(struct CCrashCar *car);
+    void AddTrafficCar(struct CB3TrafficVehicle *car);
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
     // 0x00114910 (this=ECX, six stack arguments, ret 0x18): turns the traffic car of slot 'other' into a crashed one.

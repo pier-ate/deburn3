@@ -53,7 +53,7 @@ inline float UnplacedConstants214(float r) { return r * krStatTextHeight + r * k
 
 // FUNCTION: 0x0007bdd0
 // Writes "a of b" (text 0x3B5) for the two integers that follow `out`.
-void FormatBankText(unsigned short *out, ...)
+void FormatCountOf(unsigned short *out, ...)
 {
     const int *args = reinterpret_cast<const int *>(&out + 1);
     FormatTextArgs(args, out, g_textBank->strings[TEXT_N_OF_M], args + 1);
@@ -135,22 +135,22 @@ bool CB3MyBurnoutPage::Activate()
 // selection and rebuild the panel beside the menu.
 void CB3MyBurnoutPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CPad *player = &g_pads[g_padOfPlayer1];
     if (player->menu.rep[kMenuAccept].pressed) {
         m_selection = EntryList(this)->pos;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (player->menu.rep[kMenuBack].pressed) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
     } else {
         // Up and down must share this one body, with `list` set inside each test.
@@ -186,7 +186,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 bool AllGoalsDoneFor(int key);          // 0x1D010 (key=ECX)
 
-// FormatBankText (0x7BDD0) written out. It must pass the addresses of its own parameters; `args` is not used.
+// FormatCountOf (0x7BDD0) written out. It must pass the addresses of its own parameters; `args` is not used.
 static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
 {
     FormatTextArgs(&a, out, g_textBank->strings[TEXT_N_OF_M], &b);
@@ -280,7 +280,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                 if (col == 0) {
                     const UTF16 *name = m_statNames[row];
                     m_statCells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
-                    m_statCells[row * 3 + col].colour = g_feFade.colour;
+                    m_statCells[row * 3 + col].colour = g_frontEndShared.colour;
                     m_statCells[row * 3 + col].text = name;
                     m_statCells[row * 3 + col].height = 20.0f;
                     m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
@@ -289,7 +289,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     m_statGridCells[row * 3 + col].measure = (void *)FeGetCellTextSize;
                     m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
                 } else if (col == 1) {
-                    m_statIcons[row].colour = g_feFade.m_white;
+                    m_statIcons[row].colour = g_frontEndShared.m_white;
                     m_statIcons[row].size = g_driverStatsIconSize;
                     m_statIcons[row].pivot = g_driverPicturePivot;
                     m_statIcons[row].uv0 = g_driverStatsIconUV0[row];
@@ -300,7 +300,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     m_statGridCells[row * 3 + col].data = &m_statIcons[row];
                 } else {
                     m_statCells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
-                    m_statCells[row * 3 + col].colour = g_feFade.colour;
+                    m_statCells[row * 3 + col].colour = g_frontEndShared.colour;
                     m_statCells[row * 3 + col].text = m_statTexts[row];
                     m_statCells[row * 3 + col].height = 20.0f;
                     m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
@@ -337,7 +337,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     text = m_statTexts[row];
                     m_statCells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
                 }
-                m_statCells[row * 3 + col].colour = g_feFade.colour;
+                m_statCells[row * 3 + col].colour = g_frontEndShared.colour;
                 m_statCells[row * 3 + col].text = text;
                 m_statCells[row * 3 + col].height = 20.0f;
                 m_statCells[row * 3 + col].font = g_graphicsManager.m_font;

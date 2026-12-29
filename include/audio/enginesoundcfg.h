@@ -1,4 +1,4 @@
-// The configuration of a car's engine sound, as loaded into memory. A car's model has two (render/radialblur.h's cfg): the first
+// The configuration of a car's engine sound, as loaded into memory. A car's model has two (render/carmeshdraw.h's cfg): the first
 // for the set with more recordings (CVehicleSoundSet::m_isHighDetail), the second for the other sets. The set in use keeps a
 // pointer to its one at +0x34 (vehiclesoundset.cpp).
 //

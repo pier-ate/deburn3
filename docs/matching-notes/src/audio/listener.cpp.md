@@ -23,7 +23,7 @@ FUNCTION: 0x0013fb30 (i3a 16 -> 0 without a source change: the harness bodies of
 like the game's instead of keeping its address, so the local matrix does not escape. h2h 46 -> 16: `pos += row[1] * 2.0f` written in each arm (VC merges the tails), not a shared
 `fwd` added once after the if. Left: the first arm's matrix copy, [eax+0x30] loaded early and [esp+0x60] stored after the subps;
 600 generated forms no lower, build/agent_h2h/ls.py. This body scores 0 in the whole-program relink of the h1 snapshot, so the rest is
-the harness context: a sublink with audioengine + vehicle/* gives 15, plus render/radialblur or net/networkplayer only the g_game
+the harness context: a sublink with audioengine + vehicle/* gives 15, plus render/carmeshdraw or net/networkplayer only the g_game
 register is left. `HARNESS-ORDER: drv-first` and a second user of the CVec4 operators in the harness: 16; h1h (no gain, 20 forms): the game skips ECX in the scratch rotation after ToMatrix. AssignRef for the m_0c store 50, m_0c before pos 52, flow as FLOW_POS(m_flow) 51, `m = &local` first 61 / last 70, the matrix by const ref 65, time first 74, an at-vector copy 114; Vec4Sub, a ref, m->row, AssignV and a quat ref are neutral. Only register choices: the game keeps `flow` in EDX and reloads m_flow into EAX after the m_0c store, pushes the operator-=/+= operands through EDX/ECX where we use ECX/EAX, g_session via ECX; needs HARNESS-LINK /d2:"-inlT56 -inlfcsw20" in the driver so the CVec4 operators stay out of line; tried: inline_depth(0) (inlines CMatrix= and *float out of line, worse), forceinline matrix copy, statement order of m_0c/pos, typed session local)
 Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
 behind the player's car.

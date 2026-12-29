@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-C_vt_003AB38C: the game's source file of row 111 of config/xcu/header_profiles.csv. Part of strikeout.cpp until q2x (tools/filesplit.py; the evidence is in
+C_vt_003AB38C: the game's source file of row 111 of config/xcu/header_profiles.csv. Part of awardmessage.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 `#include "cg1/twodtext.h"`
@@ -16,7 +16,7 @@ esc683: the award cue through an inline candidate. Refresh is an aligned frame; 
 ## 0x00054630 CB3HUDPrimaryMessage::Init
 
 FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHH@Z
-esc605: the icon set-up is the handler's inline Init(dict, layerA, layerB) (strikeout.h): its arguments are
+esc605: the icon set-up is the handler's inline Init(dict, layerA, layerB) (awardmessage.h): its arguments are
 evaluated first and its body stores the zeros before the three arguments (49 -> MATCH).
 
 ## 0x00054700 CB3HUDPrimaryMessage::Refresh

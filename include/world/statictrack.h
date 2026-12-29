@@ -27,7 +27,7 @@ struct CB3StaticTrack
     float m_bloomIntensity;         // +0x14 registered in the value database
 };
 
-#include "game/locks.h"
+#include "game/memoryblock.h"
 
 // The three locks of the static data, one per mode, are g_memoryManager.m_menuStaticTrack (0x3FA5F4), m_splitStaticTrack and
 // m_raceStaticTrack.

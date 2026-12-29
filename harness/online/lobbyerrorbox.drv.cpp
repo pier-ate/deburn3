@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/widgetmgr.h"
 #include "frontend/online/onlinefe.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "online/lobbyerrorbox.h"
 #include "common/pin.h"
 #include "cg1/lobbyclient.h"

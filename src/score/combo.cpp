@@ -40,11 +40,11 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
 #include "vehicle/snapshotbuffer.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/racetask.h"
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "core/conv.h"
 #include "core/valuedb.h"
 #include "ai/aibehaviour.h"
@@ -63,7 +63,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
-#include "world/trafficnet.h"           // g_trafficSystem
+#include "world/trafficsystem.h"        // g_trafficSystem
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 #include "vehicle/carentity.h"
 #include "vehicle/entitytable.h"
@@ -374,7 +374,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
                 if (single) {
                     CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
                     if (driver->m_type == TRAFFICTYPE_BIG_RIG) {        // its trailer decides, if it still has one
-                        CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_slot)->obj;
+                        CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_entitySlot)->obj;
                         CPoolCar *towed = car->m_towPartner;
                         if (towed)
                             driver = &g_trafficDrivers[towed->m_driver];

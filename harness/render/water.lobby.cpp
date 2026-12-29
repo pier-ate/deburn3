@@ -46,8 +46,8 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 }
 PIN_FUNC(RenderStreamCube);
 
-// 0x188F80 SpawnFlareB (this in EAX).
-void CEnvironment::SpawnFlareB() { g_lbSink = (int)this; g_lbFp(); }
+// 0x188F80 DrawReflectedSun (this in EAX).
+void CEnvironment::DrawReflectedSun() { g_lbSink = (int)this; g_lbFp(); }
 
 // 0x1AD350 (stdcall, ret 8).
 struct CMeshRenderer { char pad[0x100]; };

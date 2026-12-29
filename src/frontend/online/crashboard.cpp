@@ -35,8 +35,8 @@
 #include "frontend/feicons.h"
 #include "frontend/fetextrecord.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
-#include "gamemodes/modec.h"                            // g_localPlayerKey
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
+#include "gamemodes/onlinemodeglobals.h"                // g_localPlayerKey
 #include "gamemodes/modetext.h"                         // FormatWithText
 #include "cg1/wstring.h"                                // IntToWStr, g_minusSign, g_thousandSep
 #include "core/textbank.h"
@@ -105,7 +105,7 @@ static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, CPad *p
 void CB3OnlineCrashResultsPage::Update()
 {
     CONV_ALIGN_OBJ();
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         CPad *player = &g_pads[g_padOfPlayer1];
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
@@ -200,14 +200,14 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         BOARD_COLUMN(COL_PLAYER_2).size = krUnitWidth;
         BOARD_COLUMN(COL_PLAYER_2).gap = krColumnGap;
         flag = false;
-        colour = g_feFade.m_selected;
+        colour = g_frontEndShared.m_selected;
     } else {
         BOARD_COLUMN(COL_CAPTION).size = krStatNameWidth;
         BOARD_COLUMN(COL_CAPTION).gap = krFirstColumnIndent;
         BOARD_COLUMN(COL_PLAYER).size = krStatValueWidth;
         BOARD_COLUMN(COL_PLAYER).gap = krColumnGap;
         flag = true;
-        colour = g_feFade.m_selected;
+        colour = g_frontEndShared.m_selected;
     }
     // The captions, one per row; the first row has none (the players' names stand there).
     for (int i = 0; i < BOARD_ROWS; i++) {
@@ -427,7 +427,7 @@ void __stdcall FillCrashBoardColumn(int row, int column)
             } else if (show) {
                 g_feBoardRecords[j][column] = g_feBoardRecordTemplate;
                 g_feBoardRecords[j][column].m_text = g_feBoardTexts[j][column];
-                g_feBoardRecords[j][column].m_colour = g_feFade.m_caption;
+                g_feBoardRecords[j][column].m_colour = g_frontEndShared.m_caption;
                 CVec2 rightPivot(1.0f, 0.5f);
                 g_feBoardRecords[j][column].m_pivot = rightPivot;
                 g_feBoardCells[j][column].draw = (PTableCellCb)DrawFeCellFitA;
@@ -513,14 +513,14 @@ void CB3OnlineCrashResultsPage::Refresh()
         rec.m_style = tmpl.m_style;
         rec.m_text = g_boardTotalText;
         rec.m_pivot = leftPivot;
-        rec.m_colour = g_feFade.m_caption;
+        rec.m_colour = g_frontEndShared.m_caption;
         g_boardTotalCell.draw = (PTableCellCb)DrawFeCellTextXformA;
         g_boardTotalCell.record = &rec;
         g_boardTotalCell.measure = (PTableCellCb)FeGetCellTextSizeA;
     } else if (g_onlineBoard[0].m_used && g_onlineBoard[1].m_used) {
-        unsigned short *text = g_feFade.m_strings.m_next;
+        unsigned short *text = g_frontEndShared.m_strings.m_next;
         const CPlayerKey *key = g_onlineBoard[0].m_player;
-        g_feFade.m_strings.m_next += 0x40;
+        g_frontEndShared.m_strings.m_next += 0x40;
         {
             CUtf8Text name = { (const char *)key };
             BoardNameText(name, text, g_textBank->strings[TEXT_WINS]);

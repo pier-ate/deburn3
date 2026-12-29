@@ -24,8 +24,8 @@
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in carselect.drv.cpp (esc527).
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_loading,
-                                  &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_white };
+void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_frontEndShared.m_screen, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_loading,
+                                  &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_frontEndShared.m_white };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
 unsigned __int64 CB3CarouselComponent::SlotCar(int slot)

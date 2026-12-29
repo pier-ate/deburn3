@@ -25,9 +25,9 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 | hud/crashtimer | **2/2** of 3 | countdown widget `Init`, `Update`. `Refresh` 0x4FA10 not attempted (stand-in in the driver) |
 | hud/scorelist | **1/1** of 4 | `CPlayerCar::GetSpeed` (0x59840). The widget 0x58AD0/0x58F70/0x58F80 (3.4 KB) not attempted |
 | hud/hud_010 | 2/7 | `CB3HUD::GetAlignPos`, `PivotPos` match; `SetState` 52, `Register` 59 (convention only), position widget drafts |
-| hud/hudsigns | 2/5 of 7 | `CB3HUDComponent::Slot2`, `SetPoolLayers` match; `Init` 41, `SetFade` 44, `SetVisible` 19 (register names only). The sign-texture reset/load 0x4DA90/0x4DD00 not attempted |
+| hud/hudcomponent | 2/5 of 7 | `CB3HUDComponent::Slot2`, `SetPoolLayers` match; `Init` 41, `SetFade` 44, `SetVisible` 19 (register names only). The sign-texture reset/load 0x4DA90/0x4DD00 not attempted |
 | hud/timer | 1/4 | `FormatTitleText` (0x5A920) matches; timer `Init` 22, `Refresh` 2 (one store), `Update` 2 (only via its tail jump) |
-| hud/awards | 1/4 | `CBlankWidget::Init` (0x5A390) matches; awards `Init` 40, `Update`/`Refresh` 193 (Refresh is a draft) |
+| hud/takedowns | 1/4 | `CBlankWidget::Init` (0x5A390) matches; awards `Init` 40, `Update`/`Refresh` 193 (Refresh is a draft) |
 | hud/messagewidget, C_vt_003AB374, hud/crashstyle, C_vt_003AB32C, hud/timewidget | — | not attempted (time) |
 | app/discerror | — | not attempted: 0x218A0 is a `CInput` member and 0x1B5000 a `CPadDevice` member, and `include/game/input.h` is not mine (merge item) |
 
@@ -113,11 +113,11 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 0x0017E100,CRacerTags::Render,func,"this=stack ret 4",matched,src/fx/crashtags.cpp,"world+0x12B260"
 0x0017E2C0,CompareTagDistance,func,cdecl,matched,src/fx/crashtags.cpp,"qsort callback of 0x17E2F0"
 0x0017E2F0,CRacerTags::Draw,func,"this=eax ret=al",guess,harness/fx/crashtags.drv.cpp,
-0x0004E100,CB3HUDComponent::Init,func,"this+4 stack nPools=cx player=al ret 0x14",guess,src/hud/hudsigns.cpp,NONMATCHING
-0x0004E1B0,CB3HUDComponent::UpdateTransition,func,"virtual slot 1",guess,src/hud/hudsigns.cpp,NONMATCHING
-0x0004E2F0,CB3HUDComponent::Slot2,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudsigns.cpp,
-0x0004E300,CB3HUDComponent::SetVisible,func,"this=edi ret 4",guess,src/hud/hudsigns.cpp,NONMATCHING
-0x0004E360,CB3HUDComponent::AdjustScalingForSplitScreen,func,this=eax,matched,src/hud/hudsigns.cpp,
+0x0004E100,CB3HUDComponent::Init,func,"this+4 stack nPools=cx player=al ret 0x14",guess,src/hud/hudcomponent.cpp,NONMATCHING
+0x0004E1B0,CB3HUDComponent::UpdateTransition,func,"virtual slot 1",guess,src/hud/hudcomponent.cpp,NONMATCHING
+0x0004E2F0,CB3HUDComponent::Slot2,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudcomponent.cpp,
+0x0004E300,CB3HUDComponent::SetVisible,func,"this=edi ret 4",guess,src/hud/hudcomponent.cpp,NONMATCHING
+0x0004E360,CB3HUDComponent::AdjustScalingForSplitScreen,func,this=eax,matched,src/hud/hudcomponent.cpp,
 0x0004F990,CB3HUDCrashTimer::Init,func,"this=esi player=edi ret 4",matched,src/hud/crashtimer.cpp,
 0x0004F9E0,CB3HUDCrashTimer::Update,func,"slot 0",matched,src/hud/crashtimer.cpp,
 0x0004FA10,CB3HUDCrashTimer::Refresh,func,this=ebx,guess,harness/hud/crashtimer.drv.cpp,
@@ -129,10 +129,10 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 0x00054240,CB3HUDPos::Update,func,"slot 0",guess,src/hud/hud_010.cpp,NONMATCHING
 0x000542D0,CB3HUDPos::Refresh,func,"this=stack ret 4",guess,src/hud/hud_010.cpp,NONMATCHING
 0x00059840,CPlayerCar::GetSpeed,func,"this=eax ret=xmm0",matched,src/hud/scorelist.cpp,
-0x00059D20,CB3HUDTakedowns::Init,func,"this=esi ret 4",guess,src/hud/awards.cpp,NONMATCHING
-0x00059F80,CB3HUDTakedowns::Update,func,"slot 0",guess,src/hud/awards.cpp,NONMATCHING
-0x0005A010,CB3HUDTakedowns::Refresh,func,"this=stack ret 4",guess,src/hud/awards.cpp,NONMATCHING
-0x0005A390,CBlankWidget::Init,func,"this=esi ret 4",matched,src/hud/awards.cpp,"widget 0x3FE460"
+0x00059D20,CB3HUDTakedowns::Init,func,"this=esi ret 4",guess,src/hud/takedowns.cpp,NONMATCHING
+0x00059F80,CB3HUDTakedowns::Update,func,"slot 0",guess,src/hud/takedowns.cpp,NONMATCHING
+0x0005A010,CB3HUDTakedowns::Refresh,func,"this=stack ret 4",guess,src/hud/takedowns.cpp,NONMATCHING
+0x0005A390,CBlankWidget::Init,func,"this=esi ret 4",matched,src/hud/takedowns.cpp,"widget 0x3FE460"
 0x0005A3F0,CB3HUDTimer::Init,func,"this=esi ret 4",guess,src/hud/timer.cpp,NONMATCHING
 0x0005A5D0,CB3HUDTimer::Update,func,"slot 0",guess,src/hud/timer.cpp,NONMATCHING
 0x0005A640,CB3HUDTimer::Refresh,func,"this=stack ret 4",guess,src/hud/timer.cpp,NONMATCHING
@@ -142,11 +142,11 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 0x000340E0,Lerp,func,"ret=eax cdecl",likely,disasm,"out-of-line copy of core Lerp (0x5440x)"
 0x0054F900,g_hudManager,data,,likely,harness/hud/hud_010.drv.cpp,CB3HUDManager
 0x00388F78,g_hudStateMasks,data,,likely,src/hud/hud_010.cpp,
-0x003FD458,g_hudSlideDirs,data,,likely,src/hud/hudsigns.cpp,
+0x003FD458,g_hudSlideDirs,data,,likely,src/hud/hudcomponent.cpp,
 0x004A1D38,g_hudMaxTexts,data,,likely,src/hud/hud_010.cpp,
 0x004A1D3C,g_hudMaxSprites,data,,likely,src/hud/hud_010.cpp,
 0x004A1D40,g_hudMaxPools,data,,likely,src/hud/hud_010.cpp,
-0x0054F4E4,kSlideDistance,data,,likely,src/hud/hudsigns.cpp,"TU-local 80.0"
+0x0054F4E4,kSlideDistance,data,,likely,src/hud/hudcomponent.cpp,"TU-local 80.0"
 ```
 
 ## Split corrections
@@ -168,13 +168,13 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 - `include/game/input.h`: declare `CInput` member 0x218A0 (device reset; this=ESI) and
   `CPadDevice` member 0x1B5000 (this=EDX) so discerror can be written.
 - `include/game/racers.h`: `CRaceProgress` +0x68 award count, +0x74 award level, +0x80 thresholds
-  pointer (`CAwardProgress` view in `hud/awardswidget.h`); +0x04 position slot (hud_010).
+  pointer (`CAwardProgress` view in `hud/takedownswidget.h`); +0x04 position slot (hud_010).
 - `include/audio/soundmgr.h`: `CSoundMgr::SetMusicVolume(float)` (0x135740, this=ESI, ret 4);
   input/options uses a `__stdcall` free stand-in `SoundMgrSetMusicVolume`.
 - `include/audio/sfxplayer.h`: the volume/mono globals 0x4115E8, 0x4115F4, 0x411B20, 0x411B4C,
   0x4116B4, 0x411C08-0x411C14 are inside the 0x411560 block (`input/options.h` declares them).
 - `include/cg1/wstring.h`: `WStrCpy` (0x1B2DF0) returns the end of the copy (0x5A225 writes through
-  it); `hud/awardswidget.h` declares `WStrCpyEnd` until then.
+  it); `hud/takedownswidget.h` declares `WStrCpyEnd` until then.
 - `include/core/vec4.h`: `Lerp` has an out-of-line copy at 0x340E0 (cdecl, return slot in EAX),
   called by 0x542D0 where the first Lerp is inlined and the next two are not.
 - `include/frontend/feicons.h`: `CFeSpriteDef` and `CHudSprite` are the same 2D-library sprite;

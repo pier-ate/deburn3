@@ -103,22 +103,22 @@ bool CB3LoadingBarComponent::Prepare(int arg)
     m_place = PLACE_FIRST;
     m_step = STEP_APPEAR;
     int textLayer = layer + 1;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *parent = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
-    m_topLine = g_feFade.m_texDict.Alloc((int)m_root, layer);
-    m_bottomLine = g_feFade.m_texDict.Alloc((int)m_root, layer);
-    m_panel = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_topLine = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
+    m_bottomLine = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
+    m_panel = g_frontEndShared.m_spritePool.Alloc((int)m_root, layer);
     {
         CVec2 size(krMenuTotalWidth, krBorderHeight);
         CVec2 pivot(0.0f, 1.0f);
         CVec2 anchor(0.0f, krBarPosY - krPanelHeight);
-        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_frontEndShared, 0.0f, &g_frontEndShared.m_black);
     }
     {
         CVec2 size(krMenuTotalWidth, krBorderHeight);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, krBarPosY);
-        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_frontEndShared, 0.0f, &g_frontEndShared.m_black);
     }
     {
         CVec2 size(krMenuTotalWidth, krPanelHeight);
@@ -130,16 +130,16 @@ bool CB3LoadingBarComponent::Prepare(int arg)
             flags = FEBOX_FILL;
         sp->SetupText(&anchor, &pivot, &size, flags, 0.0f);
     }
-    m_picture = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
-    m_mirrorPicture = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
-    m_label = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_picture = g_frontEndShared.m_spritePool.Alloc((int)m_root, textLayer);
+    m_mirrorPicture = g_frontEndShared.m_spritePool.Alloc((int)m_root, textLayer);
+    m_label = g_frontEndShared.m_spritePool.Alloc((int)m_root, textLayer);
     // The two colours and textY must be declared here; c1 is used for the pictures too.
     CVec4 c1;
     CVec4 c2;
     float textY;
     {
-        c1 = g_feFade.m_text;
-        c2 = g_feFade.m_text2;
+        c1 = g_frontEndShared.m_text;
+        c2 = g_frontEndShared.m_text2;
         c1.w = 0.0f;
         c2.w = 0.0f;
         textY = krPictureY;
@@ -147,7 +147,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         ((CFeSprite *)m_label)->SetText(&textPos, &kHalfPivot, &c1, &c2, krTextSize, 1.0f, g_textBank->strings[TEXT_LOADING_TITLE], 0, FLT_MAX);
     }
     {
-        c1 = g_feFade.m_white;
+        c1 = g_frontEndShared.m_white;
         c1.w = 0.0f;
         float iconX = krPictureBaseX;
         {
@@ -175,27 +175,27 @@ void CB3LoadingBarComponent::Release()
     int layer = m_layer;
     int textLayer = layer + 1;
     if (m_label) {
-        g_feFade.m_texDict.Free(textLayer, m_label);
+        g_frontEndShared.m_spritePool.Free(textLayer, m_label);
         m_label = 0;
     }
     if (m_picture) {
-        g_feFade.m_texDict.Free(textLayer, m_picture);
+        g_frontEndShared.m_spritePool.Free(textLayer, m_picture);
         m_picture = 0;
     }
     if (m_mirrorPicture) {
-        g_feFade.m_texDict.Free(textLayer, m_mirrorPicture);
+        g_frontEndShared.m_spritePool.Free(textLayer, m_mirrorPicture);
         m_mirrorPicture = 0;
     }
     if (m_topLine) {
-        g_feFade.m_texDict.Free(layer, m_topLine);
+        g_frontEndShared.m_spritePool.Free(layer, m_topLine);
         m_topLine = 0;
     }
     if (m_bottomLine) {
-        g_feFade.m_texDict.Free(layer, m_bottomLine);
+        g_frontEndShared.m_spritePool.Free(layer, m_bottomLine);
         m_bottomLine = 0;
     }
     if (m_panel) {
-        g_feFade.m_texDict.Free(layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(layer, m_panel);
         m_panel = 0;
     }
     if (m_root) {

@@ -28,7 +28,7 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
@@ -49,10 +49,10 @@ void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
-        case CFeFade::RESULT_IDLE:
+        case CFrontEndShared::RESULT_IDLE:
             g_menuFlow.SetState(kMenuStateTitleSequence, 0);
             break;
         }

@@ -6,7 +6,7 @@
 
 enum { HEADSET_MAX_PLAYERS = 8, HEADSET_MAX_STATUSES = 5 };
 
-struct CNetSession;                     // net/netsession_min.h
+struct CNetSession;                     // net/netsession.h
 
 // The talk control message as it comes (CNetMsgHeader, then the status and its value).
 struct SHeadsetControlMessage

@@ -27,7 +27,7 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 
@@ -45,11 +45,11 @@ inline float UnplacedConstants402(float r) { return r * krSoundSetSilence + r * 
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
 #undef CSoundCurve
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "core/assign.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
@@ -105,7 +105,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
     c->m_nearGain = 0.35f;
 }
 
-// Tuning constants of VehicleSlotEngineStep: the shake of the engine note off the road (.data at 0x003EC308..0x003EC324).
+// Tuning constants of ShakeEngineOffRoad: the shake of the engine note off the road (.data at 0x003EC308..0x003EC324).
 extern float g_offroadSaturationTime;           // 0x003EC308 2.0
 extern float g_offroadMaxAmplitude;            // 0x003EC310 250
 extern float g_offroadStartSpeed;          // 0x003EC314 0.3
@@ -174,7 +174,7 @@ void GetVehicleModelPath(CgsID id, bool high, char *out);
 // Returns true once loaded.
 bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int racerSlot)
 {
-    struct SLoadedModel { char pad00[0x16DC]; CEngineSoundCfg *cfg[2]; };      // of render/radialblur.h
+    struct SLoadedModel { char pad00[0x16DC]; CEngineSoundCfg *cfg[2]; };      // of render/carmeshdraw.h
     struct SRacerModel { char pad00[0x50]; SLoadedModel *model; };
     char base[256];
     char name[256];
@@ -230,7 +230,7 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
 // FUNCTION: 0x00149150
 // Lets the engine note shake after a change to a higher gear: the change (while the engine is off the wheels) picks a
 // random time, over which a sine wobble added to *acc dies away.
-void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
+void ShakeEngineAfterShift(CVoiceJitter *state, float *acc, CRacer *racer)
 {
     CVehicleSoundSet *set = (CVehicleSoundSet *)state;
     CRacer *r = racer;
@@ -259,11 +259,11 @@ void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
 // FUNCTION: 0x00149270
 // Shakes the engine speed while two or more wheels are off the road, with a sine wave whose level grows with time
 // and speed. Must stay: `wob = sinCur` first in the else arm, and the local `gw`.
-void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
+void ShakeEngineOffRoad(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
     struct W { unsigned short type : 8; unsigned short hi : 8; };     // CWheelRec::m_surface
     CVehicleSoundSet *st = (CVehicleSoundSet *)slot;
-    CCarEntity *car = g_slotCars[src->m_player].car;
+    CCarEntity *car = g_slotCars[src->m_slot].car;
     float frame = (float)(unsigned)g_frameCount;
     int count = 0;
     for (int i = 0; i < car->m_numWheels; i++) {
@@ -405,8 +405,8 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float turb
         params.throttle[0] = y;
     }
     LimitParamChange((CEngineAudioParams *)m_prevParams, &params, m_cfg->limits);
-    AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
-    VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
+    ShakeEngineAfterShift((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
+    ShakeEngineOffRoad(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(m_cfg, &params.rpm, out);
     float gain, pitch;

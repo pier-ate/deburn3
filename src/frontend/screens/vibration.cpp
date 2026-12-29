@@ -58,14 +58,14 @@ static inline void SetPadMenuBody(COption *option, int count)
 // otherwise four entries, one per controller, whether it is connected or not. Both callers ignore the result.
 bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_accepted = false;
     SMenuHeader *header;
     int player;                         // the rows must be used directly, not through a pointer local
@@ -113,15 +113,15 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
         CB3BackgroundComponent &fader = g_widgetMgr.m_background;
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_feFade.m_loading;
+        fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
-        g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
+        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
         g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_RESUME | HINT_CHANGE, PADARROW_ALL);
         m_mode = MODE_IN_GAME;
     } else {
@@ -151,7 +151,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 void CB3MyBurnoutSettingsControllerPage::Update()
 {
     char player = 0;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
 
     // In the pause menu the player who paused chooses.
@@ -181,42 +181,42 @@ void CB3MyBurnoutSettingsControllerPage::Update()
             g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padRumble[slot], krItemTextCentreX[type]);
         g_sfx.PlayVertical();
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
+            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFrontEndShared::RESULT_OPTIONS_CHANGED, 0);
         return;
     }
     // A keeps the changes, B takes them back; START does in the menus what A does, and goes on with the game in the
     // pause menu.
     if (pad->menu.rep[MENU_SELECT].pressed) {
         m_accepted = true;
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
         PlayFeBackSound();
     } else if ((char)pad->StartButton(true)) {
         // each arm must play the sound itself
         if (m_mode == MODE_MENUS) {
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
             PlayFeBackSound();
         } else {
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_result = CFeFade::RESULT_RESUME;
-            g_feFade.m_startFlag = true;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+            g_frontEndShared.m_startFlag = true;
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[MENU_BACK].pressed) {
         m_accepted = true;
-        g_menuFlow.Notify(CFeFade::RESULT_OPTIONS_UNDONE, 0);
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
-        g_feFade.m_startFlag = false;
+        g_menuFlow.Notify(CFrontEndShared::RESULT_OPTIONS_UNDONE, 0);
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+        g_frontEndShared.m_startFlag = false;
         PlayFeBackSound();
     }
 }
@@ -226,5 +226,5 @@ void CB3MyBurnoutSettingsControllerPage::Update()
 void CB3MyBurnoutSettingsControllerPage::Release()
 {
     if (!m_accepted)
-        g_feFade.m_inGameMenu = false;
+        g_frontEndShared.m_inGameMenu = false;
 }

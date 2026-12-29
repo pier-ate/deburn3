@@ -167,7 +167,7 @@ callbacks always use standard conventions. Harness stand-ins use it through `har
   order; declared `(name, group, var, cfg, min, max, count, flags)`, the callers set up flags before
   name as the game does. That made rumbletuning 0x1F7C0 and aituning 0x16AFD0 match (37 and 69 call
   sites).
-- **Open-coded header inlines don't match their inlined form.** locks.cpp 0x18B30 compared
+- **Open-coded header inlines don't match their inlined form.** memorymanager.cpp 0x18B30 compared
   `m_current->m_id` with the constant in memory; written as the header inline
   `CurrentStateId(&g_saveFlow) == id` it loads the id into ECX/EAX like the game and matches.
 - **An `__int64` member in a class that introduces a vptr pads the vptr to 8 bytes** and moves every
@@ -223,7 +223,7 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
 - Call sites set up arguments right to left in **declaration** order, register arguments included,
   and evaluate `this` last (ltcg-conventions.md R9). Fixed in shared headers: `Utf8ToUnicode(src,
   dst, size)` / `Utf8ToUnicodeChecked(src, dst, size)` (cg1/unicode.h), `FormatStrUnit(str, dst,
-  fmt, unit)` (score/scoremessage.h), `CMeshRenderer::RenderList(list)` (world/staticworld.h; was
+  fmt, unit)` (score/crashmessage.h), `CMeshRenderer::RenderList(list)` (world/staticworld.h; was
   `CMeshGroupList::Render(r)`). +7 matches: 0x589E0, 0x58A40, 0xD2A90, 0xD2B90, 0x17A720, 0x2C080,
   0x1AE200.
 - `WStrCpy` returns the end of the copy (`UTF16 *`, cg1/wstring.h): that is why dst is in EAX
@@ -888,7 +888,7 @@ Side rules:
 ## Matrix transposes come from XGMatrixTranspose (p230_rend)
 
 The game's 4x4 transposes are the XGRAPHICS library's `XGMatrixTranspose` (xgraphicsltcg.lib, LTCG intermediate code,
-so it inlines into the caller), not hand-written code. A hand-written `TransposeStore` in radialblur.cpp gave the right
+so it inlines into the caller), not hand-written code. A hand-written `TransposeStore` in carmeshdraw.cpp gave the right
 operations with the wrong register shape; calling `XGMatrixTranspose` with the real library linked
 (`// HARNESS-LINK: ... xgraphicsltcg.lib`, see esc15) matched 0x31920 SetBlurConstants exactly. Before hand-writing an
 SSE shuffle sequence, check whether it is an XGRAPHICS helper (tools/cilmatch.py names the out-of-line ones).
@@ -1403,7 +1403,7 @@ decides.
 
 - WStrCopy 0x1B2DF0: every one of its 17 call sites (callers list from `xbedis --callers`) calls the plain
   function, including the tail-merged ones in FormatGoalText 0x81BB0 (3 calls cover 13 source copies).
-  awards 0x5A010, screens/driverdetails 0x81BB0 (inline_depth(0) region removed), C_vt_003ABF04 0x8A340, CB3HeadingComponent
+  awards 0x5A010, screens/stats 0x81BB0 (inline_depth(0) region removed), C_vt_003ABF04 0x8A340, CB3HeadingComponent
   0xC8CD0 and score_003 0x17A720 now call WStrCopy; statuses unchanged (0x17A720 stays MATCH with a plain
   WStrCopy stand-in, harness/score/score_003.wstr.cpp). The awards-only alias WStrCpyEnd is gone.
 - GetLayoutPoint 0x1587E0 is the plain twin GetLayoutPointAt (screenlayout.cpp), used by 0xE0080 (4 calls) and
@@ -1609,7 +1609,7 @@ files `build/agent_esc47/v*.txt`. esc46 owns slot *order*; this section is only 
   the narrowest `{ }` / if-arm / loop body (they are usually the ones only used in the first part of the
   function). Game frame *larger* -> one of the game's locals lived at function scope (hoist it, or reuse one named
   variable for two values).
-- Applied: **0x1868A0** FxHitSparks (corona.cpp): p/pose/vertical in a block -> frame 0xC8 -> 0xB8 (= game);
+- Applied: **0x1868A0** FxHitSparks (effectsmanager.cpp): p/pose/vertical in a block -> frame 0xC8 -> 0xB8 (= game);
   **0xCD350** C_vt_003AB580::Setup: pos/pivot (passed by address to SetPromptText) in a block -> 0x28 -> 0x18
   (= game). **0x181130** FxDoVehicleGlass: one named `light*1.75f` local inside the loop body gives the game's 0x114
   (from 0x124), but the game computes the product twice, so not kept. Neither became a MATCH: what is left is slot
@@ -1761,7 +1761,7 @@ build/reports/esc45.txt. Per-TU JSON before/after in build/agent_esc45/; no MATC
   pointer, `this` arrives in EAX and is copied (`mov esi,eax; ... add esi,0x1c`, R3).
 - **`this` in EDX for a stand-in whose original loads a global into ECX first** (CSeries::LoadStage 0x2D5B0,
   `mov ecx,[g_game.current]` first): recipe 16, first statement `LsSink((int)g_global, (int)this)` through a
-  pinned `__fastcall` sink. 0x6B5B0 C_vt_003AC118::OnMessage MATCH (harness/frontend/flow/crashtour.drv.cpp).
+  pinned `__fastcall` sink. 0x6B5B0 C_vt_003AC118::OnMessage MATCH (harness/frontend/flow/partycrash.drv.cpp).
 - **A two-callee-saved stand-in (`this` ESI in the caller, param EDI)**: a local created *after* the first call
   and used more takes ESI, the param keeps EDI (UpdateOnlineScreen 0x8A730 stand-in, 0x96A90 now right except
   its realign frame). A local created at the top instead pushed the param to the stack.
@@ -2534,7 +2534,7 @@ How it played out here (trafficmodels 29 -> 31, nothing lost):
   left). A probe that removed the Init call alone gave the same boundary.
 - CB3TrafficVehicle::Update 0x1A6B40 got its boundary the same way when p504 replaced the Drive stand-in by the real
   body (this=EDI direct). The p495 note blamed the driver; a single-call driver gives the same EAX copy.
-- UpdateModelLoad 0x1A4260 MATCH: `&g_localOwnerId` escaped in harness/world/trafficmodels.btv.cpp. The game
+- UpdateModelLoad 0x1A4260 MATCH: `&g_localOwnerId` escaped in harness/world/trafficsystem.btv.cpp. The game
   reloads the owner id after every CLock::TryAcquire (whose `busy = -1` store may alias it); unescaped, LTCG
   kept it in EDX across the call in both UpdateLoad and UpdateModelLoad. Other drivers already escape it.
 - EnterBrowse 0x95430 (C_vt_003ABF94) already had this=EAX since esc29; LobbyPromptCb7 0x94F90 matches. The
@@ -2863,7 +2863,7 @@ by 0x10"). The other 89 keep their difference, so they are not this cause (see t
 report: spills/register pressure, scope packing esc47, inline-helper reference parameters esc51, out-of-line
 vs inlined helpers).
 
-**Not solved: the pin is in a real src body.** In corona.cpp the escape comes from CONV_STACKs in real NONMATCHING
+**Not solved: the pin is in a real src body.** In effectsmanager.cpp the escape comes from CONV_STACKs in real NONMATCHING
 bodies (FxSub188600 0x188600, FxSpawnImpact 0x182920, FxGlassSpray183140 0x183140 with CONV_STACK_ASM on
 references, SpawnSparksAlongLine 0x181A80). Making those parameters `volatile` fixed FxImpact's slot sharing but
 changed the bodies (a volatile parameter is reloaded at each use: FxSub188600 6 -> 62 diff lines, and FxImpact's
@@ -2955,7 +2955,7 @@ Fix recipes that worked (esc77; each checked with `--dump`/the audit, scores fro
 - A `movsx`/byte-store of another param claimed EAX first (CB3FinishedScore::Prepare this=EDX,
   CIdList::GetVehiclePath out=ECX): store the wanted EAX param to a sink first.
 - A leaf original stood in for by a `g_fp()` body: copy the matched src body (CLock::TryAcquire 0x18BB0 from
-  game/locks.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashdirector.cpp).
+  game/memorymanager.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashdirector.cpp).
 Not solved by the stand-in: LookBasis 0xBFB50 (hidden return slot in EBX; the real body in carstats.cpp
 gets it on the stack too, an alignment-context problem, R7d/esc43), CFeSpriteDef::SetupTextBox in
 hud/hudscore (this EAX instead of ESI; a third use after the call did not change it).
@@ -3327,7 +3327,7 @@ memory load (SetupAnchoredRect 0x1C32C0: 6/3, the ECX-first ones load `[ebp+0x10
 declaration (R9b). Tool: `python tools/swapcallargs.py --name F --order 1,2,0,3,4 FILE...` rewrites every call.
 Not done (merge item): the other callers still use the old-order overloads kept in include/cg1/twod.h and
 include/frontend/feicons.h (hud/stylisedtext2d, render2d/uilist, frontend/render/buttonsprite/003/004/005/007,
-frontend/widgets/heading/C_vt_003AB4C0/C_vt_003AB4D0/widgets/crashtallysprites, hud/strikeout, hud/crashcombo,
+frontend/widgets/heading/C_vt_003AB4C0/C_vt_003AB4D0/widgets/crashtallysprites, hud/awardmessage, hud/crashcombo,
 hud/aftertouchicon, render/hudboostbar, render/eatrax, render/hudbar, frontend/render/medalpilesprite/002/004, world/environment; and
 Draw2DStrip's local declarations in frontend/widgets/heading, CB3OnScreenKeyboardComponent, vehicle/cartags);
 convert each with swapcallargs + its harness stand-in, then delete the old declarations.
@@ -4482,7 +4482,7 @@ their status; sc_*.json: `harness --score all` per TU via build/agent_esc130/sco
    and g_netEventArg 0x567178 are CStateMachine::m_current / m_context of g_menuFlow (CMenuFlow 0x567170): the
    "event sink" call is the current state's OnMessage(kind, m_context, code, value) (kind 5 is
    CStateMachine::Notify 0x1B4230 inlined). Users now write `g_menuFlow.m_current->OnMessage(...)`;
-   class CNetEventSink is gone and net/netsession_min.h includes frontend/menuflow.h. g_fe_567820 / 0x567821 /
+   class CNetEventSink is gone and net/netsession.h includes frontend/menuflow.h. g_fe_567820 / 0x567821 /
    g_fe_567822 are m_state630 (C_vt_003AC170) +0x80/+0x81/+0x82: real bool members m_80/m_81/m_82, m_state630
    public, with layout checks. The game addresses all of them with absolute operands. Scores in the 20 affected
    TUs: every total identical (e.g. gameobj 1324, loadscreen 2669, CB3SatNavComponent 13973). Kept for faithfulness:
@@ -4823,12 +4823,12 @@ Report build/reports/esc142.txt; scratch build/agent_esc142/. No new MATCH; 9 of
    `SS_CA090` stand-in in harness/frontend/screens/screen_standins.h (body: `help->text + ... + this` in one
    expression after a clobber) came out as this=EDI, help=EAX in the screens/raceintro, C_vt_003ABEDC,
    C_vt_003ABEE4 and C_vt_003ABF44 builds (the game: this=EAX `mov eax,0x550c38`, help=EBX
-   `mov ebx,0x46889c`). The body of extrasmenu.drv.cpp's own stand-in (`this` used first and dead, help
+   `mov ebx,0x46889c`). The body of rewardsmenu.drv.cpp's own stand-in (`this` used first and dead, help
    used last after two clobbers) gives this=EAX, help=EBX; it is now the opt-in `SS_CA090_HELPEBX` branch of
    the shared stand-in (the default branch is unchanged for the other drivers, online_003 among them). On in
    seven drivers: 0x80290 180 -> 59, 0x77DC0 185 -> 96, 0x722C0 97 -> 62, 0x74750 204 -> 171, 0x7BE00
    156 -> 149, 0x71000 151 -> 145, 0x72810 123 -> 122, 0x82350 205 -> 202, 0x74C60 956 -> 952; no other
-   function of those TUs moved. In two TUs (C_vt_003ABEDC 0x72810, screens/driverdetails 0x82350) it gives this=EAX
+   function of those TUs moved. In two TUs (C_vt_003ABEDC 0x72810, screens/stats 0x82350) it gives this=EAX
    but help on the STACK (`push 0x46889c`), still not the game's: the game re-zeroes EBX after the call
    (`xor ebx,ebx` at 0x7289E), i.e. the original SetHelp does not preserve EBX; keeping `this` live to the
    end of the stand-in made both worse (131, 204). Open: a stand-in that clobbers EBX.

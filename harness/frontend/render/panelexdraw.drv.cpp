@@ -14,8 +14,8 @@ C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern const CVec2 kPanelCorner[2] = { CVec2(32.0f, 32.0f), CVec2(16.0f, 16.0f) };
 extern const CTexRect kOpenUVs(CVec2(0.0f, 0.0f), kPanelCorner[0], kPanelCorner[0]);
 extern const CTexRect kPanelRect(CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f), kPanelCorner[0]);

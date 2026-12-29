@@ -9,7 +9,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ---- score_003.cpp before the merge (tools/filemerge.py) ----
 Takedown/score messages (config/tu_split.csv tu 478, 0x17A6B0-0x17A8B0). Placeholder names.
-CarNameText and CScoreMessage::GetText (score/scoremessage.h).
+CarNameText and CScoreMessage::GetText (score/crashmessage.h).
 
 ## 0x0017A720 GetScoreMessageText
 

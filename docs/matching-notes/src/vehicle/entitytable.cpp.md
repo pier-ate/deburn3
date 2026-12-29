@@ -264,7 +264,7 @@ harness and Func_111CD0 calls HandleCrashedPair through CrashedPairCall.
 Gives the slot a crash-effect object: the first free one of the 16 (marked in the 64-bit mask), else the
 oldest stealable one, whose slot is freed (kind 8) and whose cue handle is reused.
 
-CTrafficCar::Reset (0x1A0940) expanded here: trafficmodels.cpp's matched ResetCarFields body verbatim (esc508).
+CTrafficCar::Reset (0x1A0940) expanded here: trafficsystem.cpp's matched ResetCarFields body verbatim (esc508).
 
 ## 0x00120BA0 InitCrashRecord
 

@@ -1,6 +1,6 @@
 // _ftol2 (CRT, 0x244DF0) compiled without /GL: callers must assume it clobbers the SSE registers,
 // like the original, instead of seeing through a naked LTCG function. (Same stand-in as
-// harness/world/trafficmodels.ftol2.nogl.cpp; FeViewPassA 0x41480 converts the blur strength with it.)
+// harness/world/trafficsystem.ftol2.nogl.cpp; SpeedBlurPassA 0x41480 converts the blur strength with it.)
 extern "C" __declspec(naked) void _ftol2()
 {
     __asm

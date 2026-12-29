@@ -3,17 +3,17 @@
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "game/statustable.h"
-#include "game/locks.h"
+#include "game/memorymanager.h"
+#include "game/memoryblock.h"
 #include "core/loadqueue.h"
 #include "world/environment.h"
 #include "audio/sfxplayer.h"
 #include "audio/musicplayer.h"
 #include "render/graphicsmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "frontend/loadscreen.h"
 #include "game/eventrequest.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "frontend/fefade.h"
 
 static void (*volatile g_stFp)();
@@ -36,7 +36,7 @@ char g_loadQueueStorage[0x800];
 extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
-void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_feFade.m_carSlotsWait, &g_player1Active, &g_player2Active,
+void *volatile harness_escape_start[] = { &g_memoryManager.mode, &g_frontEndShared.m_carSlotsWait, &g_player1Active, &g_player2Active,
                                           &g_rumbleStop, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_language, &g_frameTimerMode, &g_halfRateRequest,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };
@@ -51,15 +51,15 @@ bool CB3MemoryManager::SetMode(int newMode)
     return true;
 }
 
-// 0x18BB0 CLock::TryAcquire (the real body): this=ECX, id=EDX.
-int CLock::TryAcquire(int id)
+// 0x18BB0 CMemoryBlock::TryAcquire (the real body): this=ECX, id=EDX.
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // 0x11240 CLoadQueue::Load: everything on the stack, ret 0x14.

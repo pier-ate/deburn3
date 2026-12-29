@@ -115,21 +115,21 @@ bool CB3ChallengeInfoPage::Open(bool closesItself, bool waitForAccept)
 // (CB3OnlineStageLogic::UpdateWaitCountdown, 0x2A580).
 void FeExitScreenWhenIdle()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN)
         BeginScreenExit(true);
 }
 
 // FUNCTION: 0x00072500
 // While the screen is up: with m_closesItself (a rolling start) it goes away three seconds after the menu flow's last change of
 // state, without a result, as the race runs already. With m_waitForAccept the first player closes it, on the split screen
-// (g_special, the two-player stage) also the second.
+// (g_splitScreenStage, the two-player stage) also the second.
 void CB3ChallengeInfoPage::Update()
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        if (m_closesItself && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
-            g_feFade.Reset();
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
+        if (m_closesItself && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_frontEndShared.m_screen)
+            g_frontEndShared.Reset();
         if (m_waitForAccept && (g_game.input.MenuAccept(0) ||
-                     (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
+                     (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_splitScreenStage)))
             BeginScreenExit(true);
     }
 }

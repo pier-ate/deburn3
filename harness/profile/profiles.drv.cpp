@@ -1,7 +1,7 @@
 // Harness driver for src/profile/profiles.cpp: call sites shaped like the originals.
 #include "game/b3game.h"
 #include "game/savegame.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "gamemodes/savestate.h"
 #include <xtl.h>
 #include "common/pin.h"

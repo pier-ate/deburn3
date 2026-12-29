@@ -23,7 +23,7 @@
 #include "core/consts/layout.h"
 #include "core/inobject.h"
 #include "frontend/online/connecting.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "net/netmsg.h"
 #include "frontend/barsprites.h"
 #include "frontend/widgetmgr.h"
@@ -72,16 +72,16 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
 // after that (Activate2 connects at once).
 bool CB3OnlineConnectingPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *heap = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x32;
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    unsigned short *heap = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x32;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_text = heap;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
     g_widgetMgr.m_background.Open(0);
@@ -103,16 +103,16 @@ bool CB3OnlineConnectingPage::Activate()
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
 bool CB3OnlineConnectingPage::Activate2()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *heap = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x32;
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    unsigned short *heap = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x32;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_text = heap;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
     g_widgetMgr.m_background.Open(0);
@@ -131,9 +131,9 @@ bool CB3OnlineConnectingPage::StartConnect()
 {
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
         if (g_widgetMgr.m_text.m_panel) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
             g_widgetMgr.m_text.m_panel = 0;
         }
         g_widgetMgr.m_text.m_text = 0;
@@ -158,7 +158,7 @@ bool CB3OnlineConnectingPage::StartConnect()
 // FUNCTION: 0x000964f0 ?Update@CB3OnlineConnectingPage@@
 void CB3OnlineConnectingPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (m_state) {
     case STATE_STARTING_NETWORK:
@@ -214,10 +214,10 @@ void CB3OnlineConnectingPage::PollStartNetwork()
             return;
         case XNETLINK_FAILED:
             g_netConnecting = false;
-            g_feFade.m_result = CFeFade::RESULT_LINK_FAILED;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_LINK_FAILED;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -248,18 +248,18 @@ void CB3OnlineConnectingPage::PollConnected()
     case LOBBYREQ_PENDING:
         return;
     case LOBBYREQ_FAILED:
-        g_feFade.m_result = CFeFade::RESULT_CONNECT_FAILED;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_CONNECT_FAILED;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     case LOBBYREQ_DONE:
-        g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }

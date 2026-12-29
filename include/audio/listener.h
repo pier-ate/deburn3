@@ -13,13 +13,13 @@ class CB3PlayerCameraManager;                      // race/playerflow.h
 struct CSoundListener
 {
     char          pad00[0x68];
-    float         m_gain;               // +0x68 not a volume but the Doppler factor: how much a speed changes the pitch; 0 in a crash event, else 1
+    float         m_dopplerFactor;               // +0x68 not a volume but the Doppler factor: how much a speed changes the pitch; 0 in a crash event, else 1
     char          pad6C[4];
-    unsigned int  m_flags70;            // +0x70 what changed; bit 5: m_gain
+    unsigned int  m_flags70;            // +0x70 what changed; bit 5: m_dopplerFactor
 
-    void SetLevel(float level)
+    void SetDopplerFactor(float level)
     {
-        m_gain = level;
+        m_dopplerFactor = level;
         m_flags70 |= 0x20;
     }
 };
@@ -27,7 +27,7 @@ struct CSoundListener
 // The sound manager's one, 0x0040B840 (g_soundMgr+0x530).
 inline CSoundListener *CurrentListener()
 {
-    return g_soundMgr.m_listeners.m_mixer;
+    return g_soundMgr.m_listeners.m_physListener;
 }
 
 // Moves the engine's listener with the player's car, or with his camera. The same object as cg1/audioengine.h's CListenerRef.

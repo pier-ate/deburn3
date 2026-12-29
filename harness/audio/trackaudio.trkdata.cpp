@@ -1,6 +1,6 @@
-// Data and a callee of CAudioGame1150::Prepare (0x14B600), with their real types.
+// Data and a callee of CTrackAudioPlace::Prepare (0x14B600), with their real types.
 #include "core/inobject.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "common/conv.h"
 #include "common/align.h"
 
@@ -37,7 +37,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     return (void *)m_pad[0];
 }
 
-// 0x1521C0 CB3SoundScrape::Reset (this=ESI): the real body (audio/ambientreset).
+// 0x1521C0 CB3SoundScrape::Reset (this=ESI): the real body (audio/carscrape).
 bool CB3SoundScrape::Reset()
 {
     ReleaseVoice(voiceA);

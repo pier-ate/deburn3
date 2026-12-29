@@ -102,7 +102,7 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     char pad260;
     bool m_texturesLoaded;              // +0x261
     bool m_stageHeadersLoaded;          // +0x262
-    char m_raceSetupPlayer;             // +0x263 (0x004D426B) the stage of the series given to SetupTourStage (g_raceSetupPlayer), not a player; only 0 is ever stored
+    char m_firstSeriesStage;             // +0x263 (0x004D426B) the stage of the series given to SetupTourStage (g_firstSeriesStage), not a player; only 0 is ever stored
     CFeStreamBuffer m_buffer;           // +0x264 where the movie gets its memory
 };
 #pragma pack(pop)

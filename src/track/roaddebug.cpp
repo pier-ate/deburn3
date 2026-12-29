@@ -26,7 +26,7 @@
 #include "core/colour.h"
 #include "ai/airoad.h"
 #include "game/racers.h"
-#include "world/trafficnet.h"
+#include "world/trafficsystem.h"
 #include "traffic/trafficcar.h"
 #include "world/eventdata.h"
 #include "rw/rwcore.h"
@@ -41,17 +41,6 @@ struct __declspec(align(16)) SRoadDbgVertex
     CRGBA colour;                       // +0x18
     float pad1C;
 };
-
-// The same as airoad.h's CRoadNode.
-struct SRoadDbgNode
-{
-    short          m_base;              // +0x00 the slice of the track it lies in (CRoadNode::m_slice)
-    char           m_pad02;
-    unsigned char  m_flags;             // +0x03
-    unsigned char  m_seg[2];            // +0x04 the lane to the left and to the right (0xFF = none)
-    unsigned short m_next[2];           // +0x06 the node there that lies beside this one
-};
-typedef char CheckSize_SRoadDbgNode[sizeof(SRoadDbgNode) == sizeof(CRoadNode) ? 1 : -1];
 
 // The two edges of a lane at a node, as numbers of points (CAILaneLink).
 struct SRoadDbgLink { unsigned short m_a, m_b; };
@@ -90,9 +79,9 @@ static __forceinline void RoadLinkEnds(const CRoadSeg *seg, int node, CVec4 &a, 
     b = points[link.m_b];
 }
 
-static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
+static __forceinline const CRoadNode &LinkNode(const CRoadSeg *seg, int node)
 {
-    return ((const SRoadDbgNode *)seg->m_track->m_nodes)[node];
+    return seg->m_track->m_nodes[node];
 }
 
 // FUNCTION: 0x0002c640
@@ -117,7 +106,7 @@ void DrawRoadDebug()
     SRoadDbgVertex v[6];
     CVec4 dir;
 
-    BeginDebugDraw();
+    BeginSimpleDraw();
     BindDrawTexture(0);
     RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
 
@@ -126,17 +115,17 @@ void DrawRoadDebug()
         // At the start of the track go over to the left as far as there are lanes; then along the leftmost lane to the slice.
         CRoadSeg *seg = &g_roadSegs[0];
         int node = 0;
-        const SRoadDbgNode *rec = (const SRoadDbgNode *)seg->m_track->m_nodes;
+        const CRoadNode *rec = seg->m_track->m_nodes;
         unsigned char leftSeg = rec->m_seg[0];
         int leftNode = rec->m_next[0];
         while (leftSeg != 0xFF) {
             seg = &g_roadSegs[leftSeg];
             node = leftNode;
-            rec = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
+            rec = seg->m_track->m_nodes + node;
             leftSeg = rec->m_seg[0];
             leftNode = rec->m_next[0];
         }
-        node += index - ((const SRoadDbgNode *)seg->m_track->m_nodes)[node].m_base;
+        node += index - seg->m_track->m_nodes[node].m_slice;
 
         // The leftmost lane.
         {
@@ -148,7 +137,7 @@ void DrawRoadDebug()
             nearHi.y += 20.0f;
             farHi.y += 20.0f;
             if ((LinkNode(seg, node).m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
-                const SRoadDbgNode *n = &LinkNode(seg, node);
+                const CRoadNode *n = &LinkNode(seg, node);
                 bool hasLeft = false;
                 bool hasRight = false;
                 if (n->m_seg[0] != 0xFF)
@@ -213,7 +202,7 @@ void DrawRoadDebug()
                 ends.farLo.y -= 5.0f;
                 nearHi.y += 20.0f;
                 farHi.y += 20.0f;
-                const SRoadDbgNode *n = &LinkNode(seg, node);
+                const CRoadNode *n = &LinkNode(seg, node);
                 if ((LinkNode(seg, node).m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
                     bool hasLeft = false;
                     bool hasRight = false;

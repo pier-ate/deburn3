@@ -747,7 +747,7 @@ flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWP
   - A joiner crashed: the lobby's NotifyPlayersChanged → callback A → Func_FD6B0 → LobbyPlayerCallback →
     Func_1B7D80 → NetPeerAssign 0x1B6BF0 ran on the torn-down session and read a missing player (build/on5/x2/b).
   - The switch is kept for experiments only.
-- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow/awards.cpp's deferred reward screens) come up when the
+- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow/takedowns.cpp's deferred reward screens) come up when the
   player next enters a room. A goes through them.
 
 **The test.** `tools/onlinetest.py --races N` plays N races in a row:

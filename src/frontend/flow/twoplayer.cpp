@@ -34,7 +34,7 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
@@ -49,12 +49,12 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (frontend/screens/twoplayernames.cpp)
 void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self);   // 0x6C700 (below)
 
-void FlowStepDEnter(CB3TwoPlayerModeSelectState *self);   // FlowStepD's twin, below
+void OpenKindMenuOnEnter(CB3TwoPlayerModeSelectState *self);   // OpenKindMenu's twin, below
 
 // FUNCTION: 0x0006c410 ?OnMessage@CB3TwoPlayerModeSelectState@@UAEXHHHH@Z
 // Entering the state opens the menu of the kinds of game (or, coming back with c = 3, the screen for choosing the
 // event); results come from that menu, from the event screens and from the keyboard for the names.
-// The enter arm must call FlowStepDEnter, not FlowStepD (0x6C5EE).
+// The enter arm must call OpenKindMenuOnEnter, not OpenKindMenu (0x6C5EE).
 void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -63,17 +63,17 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         if (c != 3) {
             g_game.input.ReleasePlayer(1);
-            FlowStepDEnter(self);
+            OpenKindMenuOnEnter(self);
         } else {
-            FlowStepC(self);
+            OpenEventMenu(self);
         }
         break;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_0:
             switch (self->m_step) {
             case STEP_NAMES:
-                FlowStepD(self);
+                OpenKindMenu(self);
                 return;
             case STEP_EVENT:
                 // The event is chosen: into the request with it, then the players choose their cars.
@@ -122,32 +122,32 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     g_twoPlayerMode = MULTI_RACE;
                     break;
                 }
-                FlowStepC(self);
+                OpenEventMenu(self);
                 break;
             }
             break;
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             switch (self->m_step) {
             case STEP_NAMES:
             case STEP_EVENT:
-                FlowStepD(self);
+                OpenKindMenu(self);
                 break;
             case STEP_KIND:
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
                 break;
             }
             break;
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             if (self->m_step == STEP_NAMES)
                 g_screenMgr.m_multiplayerNames.StoreName();
             break;
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             if (self->m_step == STEP_NAMES)
                 g_screenMgr.m_multiplayerNames.HideKeyboard();
             break;
-        case CFeFade::RESULT_EDIT_NAMES:
+        case CFrontEndShared::RESULT_EDIT_NAMES:
             NameEntryActivateFlow(self);
             break;
         }
@@ -166,7 +166,7 @@ void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self)
 // FUNCTION: 0x0006c720
 // Opens the menu of the kinds of game (CB3MultiplayerModeSelectPage, g_screenMgr+0x30D0) and sets the event options and the
 // party crash back to their defaults.
-void FlowStepD(CB3TwoPlayerModeSelectState *self)
+void OpenKindMenu(CB3TwoPlayerModeSelectState *self)
 {
     self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;
     g_tourSetup.index = 0;
@@ -228,9 +228,9 @@ void FlowStepD(CB3TwoPlayerModeSelectState *self)
     }
 }
 
-// The same body as FlowStepD, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
+// The same body as OpenKindMenu, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
 // FlowState130_PromptResult2 0x6F0C0 and OnlineMenuStatisticsResult 0x6EBA0). Keep the two bodies identical.
-void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
+void OpenKindMenuOnEnter(CB3TwoPlayerModeSelectState *self)
 {
     self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;
     g_tourSetup.index = 0;
@@ -294,7 +294,7 @@ void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
 
 // FUNCTION: 0x0006c8b0
 // Opens the screen for choosing the event that fits the kind of game (a party crash has a flow state of its own).
-void FlowStepC(CB3TwoPlayerModeSelectState *self)
+void OpenEventMenu(CB3TwoPlayerModeSelectState *self)
 {
     switch (g_twoPlayerMode) {
     case MULTI_PARTY_CRASH:

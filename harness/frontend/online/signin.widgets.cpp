@@ -16,7 +16,7 @@
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_b34WEsc[] = { &g_feFade.m_strings.m_next, &g_singleHelp };
+void *volatile g_b34WEsc[] = { &g_frontEndShared.m_strings.m_next, &g_singleHelp };
 // 0xC97F0 CB3HeadingComponent::Release (slot 1, called directly): this=ECX.
 void CB3HeadingComponent::Release() { ((CSsPinned *)this)->Touch(); }
 void CB3HeadingComponent::UpdateFrame(int arg) { g_ssSink[1] = arg; }

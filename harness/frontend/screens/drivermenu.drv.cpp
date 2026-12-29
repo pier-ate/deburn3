@@ -38,10 +38,10 @@ SProfileRecord *g_profile;
 SProfileUnlocks g_profileCopyB;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_profile, g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_frontEndShared.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_profile, g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_ee4Escape2[] = { &g_profileCopyB, &g_singleHelp,
-                                  &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_profile, &g_feFade.m_screen, &g_feFade.m_loading };
+                                  &g_textBank, &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase, &g_profile, &g_frontEndShared.m_screen, &g_frontEndShared.m_loading };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
 void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }
@@ -81,8 +81,8 @@ bool CFeListPos::Next()
 // p174_fe: the screen's UpdateFrame (0x7C060) and its icon refresh (0x7CB90).
 #include "core/vec4init.h"
 extern CVec2 g_driverPictureUV0, g_driverPictureUV1, g_driverPictureSize, g_driverPicturePivot, g_driverPicturePos;  extern CVec4F g_driverPictureColour;
-void *volatile g_ee4Escape[] = { &g_pads, &g_padOfPlayer1, &g_widgetMgr, &g_feFade.m_phase,
-                                 &g_feFade.m_startFlag, &g_feFade.m_timer, &g_driverPictureColour, &g_driverPicturePos, &g_driverPicturePivot,
+void *volatile g_ee4Escape[] = { &g_pads, &g_padOfPlayer1, &g_widgetMgr, &g_frontEndShared.m_phase,
+                                 &g_frontEndShared.m_startFlag, &g_frontEndShared.m_timer, &g_driverPictureColour, &g_driverPicturePos, &g_driverPicturePivot,
                                  &g_driverPictureSize, &g_driverPictureUV0, &g_driverPictureUV1 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
 void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
@@ -114,7 +114,7 @@ UTF16 g_thousandSep = ',';
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
-void *volatile g_ee4Escape3[] = { &g_feFade.m_white, &g_driverStatsHiddenColour, &g_driverStatsSize, &g_driverStatsIconSize,
+void *volatile g_ee4Escape3[] = { &g_frontEndShared.m_white, &g_driverStatsHiddenColour, &g_driverStatsSize, &g_driverStatsIconSize,
                                   g_driverStatsIconUV0, g_driverStatsIconUV1, &g_driverIconsTexture, &g_graphicsManager.m_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
@@ -171,6 +171,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short *buf, int valu
     CallActivate(&g_ee4Screen);
     // esc404: the game's Activate realigns (and esp,-8, provider): reach it through an untrusted call so it is not AE.
     ALIGN_UNTRUSTED_CALL(g_ee4Screen.Activate());
-    FormatBankText(buf, value, id);
+    FormatCountOf(buf, value, id);
     FormatTextArgs((const int *)g_sink7BDD0[0], buf, (const unsigned short *)g_sink7BDD0[1], (const int *)g_sink7BDD0[2]);
 }

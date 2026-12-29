@@ -25,8 +25,8 @@ long __stdcall KeWaitForSingleObject(void *, int, int, unsigned char, void *) { 
 
 // 0xFD710 / 0xFD720 / 0x1BA500: the session's lobby callbacks are netsession.cpp's / the login callback
 bool PlayerListChangedCallback(void *unused, CNetSession *session);
-bool NotifyLobbyEvent(int value, CNetSession *session);
+bool LeftGameCallback(int value, CNetSession *session);
 void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client);
 void NetSessionLobbyCallbackA(void *session) { PlayerListChangedCallback(0, (CNetSession *)session); }
-void NetSessionLobbyCallbackB(void *session) { NotifyLobbyEvent((int)(size_t)session, 0); }
+void NetSessionLobbyCallbackB(void *session) { LeftGameCallback((int)(size_t)session, 0); }
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { LobbyLoginCallback(a, b, status, client); }

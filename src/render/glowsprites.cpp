@@ -37,9 +37,9 @@ inline float UnplacedConstants80(float r) { return r * krGlowShare; }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (RenderWare)
 
 // The current RenderWare camera (RwCamera, rw/rwcore.h), of which only the near plane is read here. 0x7592A0 is the first field of
-// RenderWare's globals (RwGlobals::curCamera); both names are ours and say less than that.
-struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
-extern SGlowViewBlock *g_glowViewBlock;     // 0x007592A0
+// RenderWare's globals (RwGlobals::curCamera).
+struct SRwCameraNear { char pad[0x80]; float nearPlane; };
+extern SRwCameraNear *g_rwCurrentCamera;     // 0x007592A0
 
 // One vertex of a glow quad (0x18 bytes: position, colour, uv).
 struct SGlowVertex
@@ -73,7 +73,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &colour, float range, float si
 // Draws the pool's glows: each a quad that faces the camera, moved pushDistance towards it, fading out towards its range.
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
 {
-    SGlowViewBlock *view = g_glowViewBlock;
+    SRwCameraNear *view = g_rwCurrentCamera;
     if (pool->count == 0)
         return;
     CMatrix m;

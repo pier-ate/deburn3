@@ -279,8 +279,8 @@ void __stdcall LoadGame(int slot, int *loaded)
 {
     MergeRecords((SRecords *)&g_saveGame.m_slots[slot].progress, (const SRecords *)&g_progress);
     g_saveGame.Load(slot);
-    g_viewModeA = g_options.chaseView1 ? 2 : 5;         // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
-    g_viewModeB = g_options.chaseView2 ? 2 : 5;
+    g_viewModePlayer1 = g_options.chaseView1 ? 2 : 5;         // CAMVIEW_BEHIND or CAMVIEW_BUMPER (race/playerflow.h)
+    g_viewModePlayer2 = g_options.chaseView2 ? 2 : 5;
     g_screenOffsetX = g_options.screenX * 0.0075f;
     g_graphicsManager.m_screenOffset.y = g_options.screenY * -0.0075f;
     CGameOptions *options = (CGameOptions *)&g_options;

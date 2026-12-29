@@ -30,7 +30,7 @@
 #include "core/consts/distances.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/savestate.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "frontend/menuflow.h"
 
 // class CB3MemCardSlaveFSM: gamemodes/saveflow.h
@@ -86,10 +86,10 @@ class CB3MCMasterBootCheckState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
     int m_checkPending;                 // +0x18 no reader found, like the next
-    int m_retry;                        // +0x1C
+    int m_1c;                        // +0x1C
 };
 
-// The same as NotifyMenuFlow (game/locks.cpp), written into the caller where the game has it so. Both must stay as they are used.
+// The same as NotifyMenuFlow (game/memorymanager.cpp), written into the caller where the game has it so. Both must stay as they are used.
 inline void NotifyMenuFlowInline(int a, int b)
 {
     if (g_menuFlow.m_current)
@@ -337,7 +337,7 @@ void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_ENTER:
         g_memCardSlave.SetState(kSlaveCheckForCard, 0);
         m_checkPending = 1;
-        m_retry = 0;
+        m_1c = 0;
         break;
     case STATEMSG_UPDATE:
         UpdateSlave();

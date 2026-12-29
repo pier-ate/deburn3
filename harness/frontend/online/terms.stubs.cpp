@@ -159,9 +159,9 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
 // CRT ceil (0x243373, not LTCG): in terms.crt.nogl.cpp (esc45: a /GL stand-in holding a
 // double is a W function to LTCG and put ShowTermsText 0xA59A0 into a padded, stack-this frame).
 
-// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
+// 0x1C6850 CFeSpritePool::Alloc: the real body (copy of src/cg1/render2d/batch2d.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register (p378: the old tiny leaf kept EDX alive across the call).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -185,7 +185,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_tcF = height;

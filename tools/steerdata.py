@@ -512,7 +512,7 @@ def main(argv=None):
     ap.add_argument("name", nargs="?")
     ap.add_argument("--plan", default=PLAN)
     ap.add_argument("--only", default="SP")
-    ap.add_argument("--skip", default="game/eventrecords,physics/corona")       # U: do not compile together with their other files (two definitions of one name)
+    ap.add_argument("--skip", default="game/eventrecords,fx/effectsmanager")       # U: do not compile together with their other files (two definitions of one name)
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--no-score", action="store_true")
     ap.add_argument("--timeout", type=int, default=900)

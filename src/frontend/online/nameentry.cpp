@@ -32,14 +32,14 @@
 #include "core/conv.h"
 #include "frontend/fescreen.h"
 #include "frontend/felist.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/screenmgr.h"
 #include "frontend/textpanel.h"
 #include "frontend/scrollbar.h"
 #include "frontend/fesprite.h"          // Draw2DImage
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
@@ -62,7 +62,7 @@ extern const float krScrollBarClearance;  // 0x00571950
 extern const float krScrollListMenuExtentX;     // 0x005718C8 (scrollvselect.cpp's copy of the screen width)
 extern CVec2 g_nameEntryPanelPivot;               // 0x004A2ED0 (0, 0)
 
-// CFeTexDict::Alloc (0x1C6850) written out. Both forms must stay: the block taken through the layer (for the rows), or
+// CFeSpritePool::Alloc (0x1C6850) written out. Both forms must stay: the block taken through the layer (for the rows), or
 // through the layer's block list.
 static __forceinline CFeBlock *TakeLayerBlock(CFeHeapLayer *l)
 {
@@ -105,7 +105,7 @@ static __forceinline CFeBlock *TakeListBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
 {
-    CFeTexDict &dict = g_feFade.m_texDict;  // must be a reference, here and in NewSprite
+    CFeSpritePool &dict = g_frontEndShared.m_spritePool;  // must be a reference, here and in NewSprite
     CFeSpriteDef *spr = (CFeSpriteDef *)(TakeLayerBlock(&dict.m_layers[layer]) + 1);
     *(int *)spr->nodeBytes = parent;
     return spr;
@@ -113,7 +113,7 @@ static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
 
 static __forceinline CFeSpriteDef *NewSprite(int parent, int layer)
 {
-    CFeTexDict &dict = g_feFade.m_texDict;
+    CFeSpritePool &dict = g_frontEndShared.m_spritePool;
     CFeSpriteDef *spr = (CFeSpriteDef *)(TakeListBlock(&dict.m_layers[layer].blocks) + 1);
     *(int *)spr->nodeBytes = parent;
     return spr;
@@ -179,7 +179,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     float a = w->m_x;
     a -= w->m_pivotX * rowTop;
     SetupBarHere((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, diff + 640.0f, a, slid,
-                 &g_feFade.m_white);       // 0x557990
+                 &g_frontEndShared.m_white);       // 0x557990
 }
 
 // CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/profilemessagebox.cpp).
@@ -191,7 +191,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
     *(int *)&p->drawParam = b;
     p->pos = *anchor - *size * *pivot;
     p->size = *size;
-    p->colour = g_feFade.m_white;
+    p->colour = g_frontEndShared.m_white;
     p->draw = DrawFePanelEx;
 }
 
@@ -202,7 +202,7 @@ static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *text
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.lineGap = 1.0f;
@@ -210,7 +210,7 @@ static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *text
     g_feTextBoxParams.firstLine = -1;
     g_feTextBoxParams.lastLine = -1;
     w->m_text = NewSprite(root, w->m_layer + 1);
-    w->m_text->SetupTextBox(width, textPos, textPivot, &g_feFade, text, &g_feTextBoxParams, a, b);
+    w->m_text->SetupTextBox(width, textPos, textPivot, &g_frontEndShared, text, &g_feTextBoxParams, a, b);
     w->m_panel = 0;
     return true;
 }
@@ -219,7 +219,7 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
                                         const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                         const unsigned short *text, float height)
 {
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     bool ok = BuildPromptText(w, textPos, textPivot, text, height, size->x, 3, 0);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)NewSprite(root, w->m_layer);
     w->m_panel = panel;
@@ -233,22 +233,22 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
 // The do loop and `rowSprites` must stay as they are.
 bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     int n = 0;
     do {
-        unsigned short *p = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+        unsigned short *p = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         m_text[n++] = p;
     } while (n < NAMES);
-    unsigned short *p = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    unsigned short *p = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     m_name = p;
     if (newAccount) {
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
@@ -275,7 +275,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
     // selected, centred labels.
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     CFeListPos *list = (CFeListPos *)&m_pos;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
     w->m_0B = false;
@@ -302,19 +302,19 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
     w->m_upArrow = NewSprite(tex, layer);
     w->m_downArrow = NewSprite(tex, layer);
     CVec4 colour;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     float y = (float)(w->m_rows - 1) * krRowPitch * 0.0f + w->m_top - krVSelectScrollArrowOffset;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_dimmed;
+        colour = g_frontEndShared.m_dimmed;
     SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
-    colour2 = g_feFade.colour;
+    colour2 = g_frontEndShared.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_dimmed;
+        colour2 = g_frontEndShared.m_dimmed;
     SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = NewSprite(tex, layer);
@@ -341,7 +341,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
 void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_state) {
@@ -368,7 +368,7 @@ void CB3OnlineDupNameMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0))
-            OnlineScreenBack(CFeFade::RESULT_BACK);
+            OnlineScreenBack(CFrontEndShared::RESULT_BACK);
         return;
     case STATE_KEYBOARD: {
         if (g_game.input.MenuLeft(0)) {
@@ -465,10 +465,10 @@ void CB3OnlineDupNameMenuPage::Update()
                 g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
                 return;
             }
-            g_feFade.m_result = CFeFade::RESULT_NAME_TAKEN;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_NAME_TAKEN;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }

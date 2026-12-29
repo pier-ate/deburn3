@@ -42,11 +42,11 @@ int CIdList::CountOfClass(int cls)
 }
 
 // 0x1575A0: the real body (this=ESI, ret 8).
-bool CIdList::IsEnabled(CgsID id)
+bool CIdList::IsFlagged(CgsID id)
 {
     for (int i = 0; i < count; i++) {
         if (ids[i] == id)
-            return enabled[i] != 0;
+            return flags[i] != 0;
     }
     return true;
 }
@@ -58,7 +58,7 @@ int FeVehicleIndexInClass(CgsID id, bool onlyEnabled)
     int pos = 0;
     for (int i = 0; i < g_vehicleList.CountOfClass(cls); i++) {
         CgsID v = g_vehicleList.GetNthOfClass(cls, i);
-        if (onlyEnabled && !g_vehicleList.IsEnabled(v))
+        if (onlyEnabled && !g_vehicleList.IsFlagged(v))
             continue;
         if (v == id)
             return pos;

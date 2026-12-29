@@ -52,7 +52,7 @@ New matches:
 |---|---|---|
 | 0x1F7C0 `RegisterRumbleTuning` | input/rumbletuning | `RegisterFloat` declaration order |
 | 0x16AFD0 `CAITuning::Init` | ai/aituning | `RegisterFloat` declaration order; the harness also compiles again |
-| 0x18B30 `SwitchSaveFlow` | game/locks | `CurrentStateId` header inline |
+| 0x18B30 `SwitchSaveFlow` | game/memorymanager | `CurrentStateId` header inline |
 | 0x17A0F0, 0x17A320 | score/boostbar | the harness compiles again (`OpenFile` return type) |
 
 ## Merged
@@ -128,12 +128,12 @@ New matches:
 
 - `CurrentStateId` and `ChangeState` (the inline SetState) moved into `cg1/statemachine.h`.
   `game/flowstate.h` is deleted, and track/series.h's `FlowSetState` became `ChangeState`.
-- locks.cpp 0x18B30 written with `CurrentStateId(&g_saveFlow) == kStateSlaveSaving` **matches**.
+- memorymanager.cpp 0x18B30 written with `CurrentStateId(&g_saveFlow) == kStateSlaveSaving` **matches**.
 
 ### 6. The rest
 
 - **`CNetTransport`** is a pure interface in `cg1/xnetlink.h`; `CXNetLink` derives from it.
-  netsession_min.h includes it. net/resetmessages's slot-13 call is `Vfn13()`, because `CXNetLink` already
+  netsession.h includes it. net/resetmessages's slot-13 call is `Vfn13()`, because `CXNetLink` already
   has a non-virtual `Reset`. net/resetmessages's driver defines a stub subclass.
 - **Buddy API signatures:**
   - `BuddyApiFind(ref, const char *name)` is 0x211580;

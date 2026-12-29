@@ -110,6 +110,6 @@ looked at; all remaining unattempted functions, including those 0x400-0x5FF byte
 0x00084260,C_vt_003ABED4::Slot0,func,thiscall,likely,,784 bytes; 0x84320 and 0x84330 are inside it
 0x0007A1C0,C_vt_003ABE2C::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABE2C.cpp,NONMATCHING; spans to 0x7A4A1
 0x0007A030,C_vt_003ABE2C::Activate,func,"this=eax",guess,src/frontend/screens/twoplayermodeselect.cpp,NONMATCHING
-0x00070B40,C_vt_003AC064::Show,func,"this=eax index=esi",guess,src/frontend/screens/titledpage.cpp,NONMATCHING
+0x00070B40,C_vt_003AC064::Show,func,"this=eax index=esi",guess,src/frontend/screens/newtrophy.cpp,NONMATCHING
 0x000722C0,C_vt_003AC054::Open,func,"this=ecx b=stack canRestart=al ret 4",guess,src/frontend/screens/raceintro.cpp,NONMATCHING
 ```

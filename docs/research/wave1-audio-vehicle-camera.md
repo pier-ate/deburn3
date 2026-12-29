@@ -16,7 +16,7 @@ What one agent found on the `E_audio_vehicle_camera` list in `build/wave1.json`.
 | `audio/dspfilter.cpp` | `0x152B00`, `0x152B50`, `0x152BE0` | 1/3 | 4 more functions not attempted (see below) |
 | `audio/enginesoundcfg.cpp` | `0x159470`, `0x1594E0` | 2/2 | not camera code: engine-sound config and parameters |
 | `camera/screenlayout.cpp` | `0x1587E0`, `0x158840`, `0x1588A0` | 1/3 | header-inline layout helpers |
-| `audio/engineslew.cpp` | `0x1595A0`, `0x1596B0`, `0x159710` | 3/3 | |
+| `audio/engineparamlimit.cpp` | `0x1595A0`, `0x1596B0`, `0x159710` | 3/3 | |
 | `audio/enginecurves.cpp` | `0x158DE0`, `0x158E30`, `0x158F40` | 2/3 | |
 | `camera/cartables.cpp` | 7 functions `0x158A60`–`0x158D10` | 7/7 | car id tables, track-data relocation |
 
@@ -129,9 +129,9 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 0x00152BE0,CDspFilter::SetParam,func,"this=esi id=eax v=stack ret 4",matched,src/audio/dspfilter.cpp,
 0x00159470,CEngineSoundCfg::Relocate,func,"this=edi",matched,src/audio/enginesoundcfg.cpp,
 0x001594E0,CEngineAudioSource::GetEngineParams,func,"this=eax out=edx f=stack ret 4",matched,src/audio/enginesoundcfg.cpp,
-0x001595A0,LimitParamChange,func,"cur=ecx prev=edx limits=eax",matched,src/audio/engineslew.cpp,
-0x001596B0,CRelocGroup::Relocate,func,"this=ebx base=edi",matched,src/audio/engineslew.cpp,
-0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/audio/engineslew.cpp,"block at g_game+0x2E204"
+0x001595A0,LimitParamChange,func,"cur=ecx prev=edx limits=eax",matched,src/audio/engineparamlimit.cpp,
+0x001596B0,CRelocGroup::Relocate,func,"this=ebx base=edi",matched,src/audio/engineparamlimit.cpp,
+0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/audio/engineparamlimit.cpp,"block at g_game+0x2E204"
 0x001587E0,GetLayoutPoint,func,"layout=ecx ret=eax idx=stack",guess,src/camera/screenlayout.cpp,"NONMATCHING; header inline copy"
 0x00158840,GetLayoutBoxPos,func,"layout=ecx ret=eax idx=stack",matched,src/camera/screenlayout.cpp,"header inline copy"
 0x001588A0,GetLayoutBoxEnd,func,"layout=ecx idx=edx ret=eax",guess,src/camera/screenlayout.cpp,"NONMATCHING"

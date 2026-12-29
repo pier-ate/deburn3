@@ -44,8 +44,8 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"           // FindTrackIndex
@@ -56,7 +56,7 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "cg1/packedtexture.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"                // g_fileDevice
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
 #include "frontend/online/gameoptions.h"
@@ -66,10 +66,10 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include <string.h>
 #include <float.h>
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "profile/records.h"
 #include "track/series.h"
-#include "game/teamcrashtally.h"
+#include "game/twoplayerwins.h"
 
 #define g_series (*(CB3ChampionshipChallenge *)&g_game.series)
 
@@ -139,17 +139,17 @@ static __forceinline void FeRegisterWidget(CFeWidget *w, int layers)
 {
     w->m_active = false;
     w->m_0B = false;
-    w->m_layer = (short)g_feFade.m_nextLayer;
-    g_feFade.m_nextLayer += layers;
-    w->m_next = g_feFade.m_widgets;
-    g_feFade.m_widgets = w;
+    w->m_layer = (short)g_frontEndShared.m_nextLayer;
+    g_frontEndShared.m_nextLayer += layers;
+    w->m_next = g_frontEndShared.m_widgets;
+    g_frontEndShared.m_widgets = w;
 }
 void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 
 // FUNCTION: 0x00060570 InitFrontEndWidgets
-// Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feFade.m_widgets (0x557A58) with its run of
-// sprite layers from g_feFade.m_nextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
-// Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
+// Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_frontEndShared.m_widgets (0x557A58) with its run of
+// sprite layers from g_frontEndShared.m_nextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
+// Without it every widget has layer 0 and CFrontEndShared::Reset (0x63670) finds no widget to release.
 void InitFrontEndWidgets(CWidgetMgr *mgr)
 {
     ((CB3AwardTextComponent *)&mgr->m_background)->Init();
@@ -394,8 +394,8 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
                 otherId = g_netSession.m_players[i]->id;
         }
         int slot = 0;                   // the other player's, not used
-        for (; slot < g_netSession.m_numSlots; slot++) {
-            if (otherId == g_netSession.m_slots[slot].id)
+        for (; slot < g_netSession.m_numResults; slot++) {
+            if (otherId == g_netSession.m_results[slot].id)
                 break;
         }
         if (block->m_teams)
@@ -415,8 +415,8 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
                 block->m_wins[0] = 1;
                 block->m_wins[1] = 1;
             }
-            g_teamCrashWins[0] += block->m_wins[0];
-            g_teamCrashWins[1] += block->m_wins[1];
+            g_twoPlayerWins[0] += block->m_wins[0];
+            g_twoPlayerWins[1] += block->m_wins[1];
         }
         if (block->m_teams)
             block->m_recordRows = RECORDROW_COMBINED_CASH;
@@ -939,8 +939,8 @@ void FillTwoPlayerRaceResults(CFrontEndRequest *block)
         block->m_wins[1] = 1;
         block->m_titleStyle = HEADING_DRAW;
     }
-    g_teamCrashWins[0] += block->m_wins[0];
-    g_teamCrashWins[1] += block->m_wins[1];
+    g_twoPlayerWins[0] += block->m_wins[0];
+    g_twoPlayerWins[1] += block->m_wins[1];
 }
 
 // FUNCTION: 0x00061aa0
@@ -958,8 +958,8 @@ void FillTwoPlayerRoadRageResults(CFrontEndRequest *block)
         block->m_titleStyle = HEADING_DRAW;
     else
         block->m_titleStyle = (block->m_wins[1] < block->m_wins[0]) ? HEADING_PLAYER1_WINS : HEADING_PLAYER2_WINS;
-    g_teamCrashWins[0] += block->m_wins[0];
-    g_teamCrashWins[1] += block->m_wins[1];
+    g_twoPlayerWins[0] += block->m_wins[0];
+    g_twoPlayerWins[1] += block->m_wins[1];
 }
 
 // FUNCTION: 0x00061b20
@@ -1063,7 +1063,7 @@ void UpdateResultTotals(bool isCrashEvent, CFrontEndRequest *block)
         int factor;
         if (CRASHPICKUP_HALF & flags) {
             factor = CRASHFACTOR_HALF;
-        } else if (g_breakerState.m_cooperative) {
+        } else if (g_crashScore.m_cooperative) {
             factor = CRASHFACTOR_NONE;
         } else if (flags & CRASHPICKUP_FOUR_TIMES) {
             factor = CRASHFACTOR_FOUR;
@@ -1154,8 +1154,8 @@ static inline bool IsTeamModeSession_61E40()
 void CFrontEndRequest::CacheSessionFlags()
 {
     CB3StageLogic *mode = g_game.current->mode;
-    m_inSeries = g_game.current->owner == (CTask *)&g_game.series;
-    m_twoPlayers = ((g_game.current && g_game.current == &g_special) || mode->IsCooperative() || mode->IsCrashBattle()) ? 1 : 0;
+    m_inSeries = g_game.current->owner == (CChallenge *)&g_game.series;
+    m_twoPlayers = ((g_game.current && g_game.current == &g_splitScreenStage) || mode->IsCooperative() || mode->IsCrashBattle()) ? 1 : 0;
     m_online = g_onlineStage;
     m_onlinePending = m_online;
     bool turnBased;
@@ -1184,7 +1184,7 @@ void FillOnlineTeamResult(CFrontEndRequest *request)
             if (g_netSession.m_players[i])
                 id = g_netSession.m_players[i]->id;
         }
-        SNetSlot *slot = g_netSession.FindSlot(id);
+        SNetPlayerResult *slot = g_netSession.FindResult(id);
         if (slot && ((COnlineJointCrashMode *)g_game.current->mode)->m_resultsSent) {
             int other = slot->crashTotal;
             if (g_localCrashScore > other)
@@ -1297,7 +1297,7 @@ void __stdcall OnRaceFinished(const void *request)
     CStageBase *link = g_game.current;
     CB3StageLogic *rules = link->mode;
     // Events of several players on one console don't count for the profile.
-    bool counted = !(link == &g_special || rules == &g_teamCrashLogic || rules == &g_crashParty1PLogic
+    bool counted = !(link == &g_splitScreenStage || rules == &g_teamCrashLogic || rules == &g_crashParty1PLogic
                      || rules == &g_crashBattleLogic);
     req->m_countsForProfile = counted;
     // Adds what the player did to the profile.

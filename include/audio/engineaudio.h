@@ -22,7 +22,7 @@ struct CEngineAudioSource
     char pad0000[0x19A8];
     char m_active;                      // +0x19A8 a bool: the racer takes part (CRaceProgress::active)
     char pad19A9[0x19BC - 0x19A9];
-    char m_player;                      // +0x19BC the racer's slot (CRaceProgress::slot), 0 for the first player; rivals have one too
+    char m_slot;                      // +0x19BC the racer's slot (CRaceProgress::slot), 0 for the first player; rivals have one too
 };
 
 // 0x001594E0 (src=EAX, out=EDX, turboLevel on the stack, ret 4). Must have src after out and not be a member: the callers set up

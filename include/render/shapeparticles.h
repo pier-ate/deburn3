@@ -1,5 +1,5 @@
 // The solid debris of a crash: four pools of small pieces that fly about, each drawn with one of four built-in shapes
-// (CB3EffectsManager::pools, physics/corona.h; set up by its Construct 0x17E8A0). FxBodyPartBurst 0x1834E0 throws the pieces.
+// (CB3EffectsManager::pools, fx/effectsmanager.h; set up by its Construct 0x17E8A0). FxBodyPartBurst 0x1834E0 throws the pieces.
 #ifndef RENDER_SHAPEPARTICLES_H
 #define RENDER_SHAPEPARTICLES_H
 

@@ -8,19 +8,19 @@
 #include "world/staticworld.h"
 #include "assets/idlist.h"
 #include "game/b3game.h"                // g_race.trackList
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/racers.h"
 #include "cg1/cgsid.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in statictrack.vdbptr.nogl.cpp)
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
-// (esc694: world/statictrack.h declares them as CLock, so no alias is needed.)
+// (esc694: world/statictrack.h declares them as CMemoryBlock, so no alias is needed.)
 CB3Game g_game;
 extern const char *g_cfgPathPrefix;
 extern char g_cfgPath[];
@@ -77,15 +77,15 @@ void CValueRegistry::RegisterFloat(const char *name, const char *group, float *v
     g_gf = min + max;
 }
 
-// 0x18BB0 CLock::TryAcquire (matched body).
-int CLock::TryAcquire(int id)
+// 0x18BB0 CMemoryBlock::TryAcquire (matched body).
+int CMemoryBlock::TryAcquire(int id)
 {
-    if (owner >= 0 && owner != id)
+    if (mode >= 0 && mode != id)
         return 0;
     if (busy != 0)
         return 0;
     busy = -1;
-    return value;
+    return address;
 }
 
 // 0x11240 CLoadQueue::Load: everything on the stack, ret 0x14.

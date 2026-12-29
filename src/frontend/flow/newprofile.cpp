@@ -40,13 +40,13 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (!g_frontEnd.m_profileResetPending)
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             else
                 g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
             return;
-        case CFeFade::RESULT_PROFILE_READY:
+        case CFrontEndShared::RESULT_PROFILE_READY:
             g_frontEnd.m_profileResetPending = false;
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             return;
@@ -88,13 +88,13 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
         case SAVEEVENT_NO_ROOM:       ProcessNewProfileCardEvent(screen, SAVEEVENT_NO_ROOM); return;
         case 0x3A:                    ProcessNewProfileCardEvent(screen, 0x3A); return;
         case SAVEEVENT_DEVICE_ERROR:  ProcessNewProfileCardEvent(screen, SAVEEVENT_DEVICE_ERROR); return;
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             FeProfileNameEntered(screen);
             return;
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             FeProfileNameCancel(screen);
             return;
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;
         }
         break;

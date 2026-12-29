@@ -4,7 +4,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/b3game.h"
 #include "common/conv.h"
 #include "w4a_align.h"

@@ -60,16 +60,16 @@ char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesi
 // as `name` with `password`. Nothing reads `flag`.
 bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *password, bool flag)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x12;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x12;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     ((CB3OnlineLoginToLobbyPage *)screen)->m_unusedText = text;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SIGNING_IN_TITLE]);
     g_widgetMgr.m_background.Open(0);
@@ -98,7 +98,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
 // or an answer. The result tells the menu flow whether the player is logged in.
 void CB3OnlineLoginToLobbyPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     switch (m_state) {
     case STATE_WAIT_LOBBY: {
@@ -158,10 +158,10 @@ void CB3OnlineLoginToLobbyPage::Update()
             break;
         }
         case LOBBYREQ_DONE:
-            g_feFade.m_result = CFeFade::RESULT_SIGNED_IN;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_SIGNED_IN;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
@@ -169,10 +169,10 @@ void CB3OnlineLoginToLobbyPage::Update()
     }
     case STATE_ERROR:
         if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
-            g_feFade.m_result = CFeFade::RESULT_NOT_SIGNED_IN;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_NOT_SIGNED_IN;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         }
         break;
@@ -286,10 +286,10 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
             ((CFeWidget *)&g_widgetMgr.m_prompts)->Release();
         g_widgetMgr.m_prompts.Prepare(0, 0);
     } else if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_NOT_SIGNED_IN;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_NOT_SIGNED_IN;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
         int row = m_list.pos;
@@ -394,17 +394,17 @@ void CB3OnlineLoginToLobbyPage::PollDone()
     // Must stay two equal cases.
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case ANSWER_YES:
-        g_feFade.m_result = CFeFade::RESULT_SIGNED_IN;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_SIGNED_IN;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     case ANSWER_NO:
-        g_feFade.m_result = CFeFade::RESULT_SIGNED_IN;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_SIGNED_IN;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     }

@@ -26,7 +26,7 @@ g_effectsManager,struct CB3EffectsManager { public: char m[0x64590]; }; CB3Effec
 g_eventRequest,class CEventRequest { public: char m[0x178]; }; CEventRequest g_eventRequest;
 g_fe56FDB0,float g_fe56FDB0[4];
 g_fe56FE08,float g_fe56FE08[4];
-g_feFade,struct CFeFade { public: char m[0x1a00]; }; CFeFade g_feFade;
+g_frontEndShared,struct CFrontEndShared { public: char m[0x1a00]; }; CFrontEndShared g_frontEndShared;
 g_feHelp,struct CFeHelpText { public: char m[0x8]; }; CFeHelpText g_feHelp;
 g_manualAutomaticTextIds,int g_manualAutomaticTextIds[2];
 g_feBoardCells,struct SFeBoardCell { public: char m[0x21c]; }; SFeBoardCell g_feBoardCells[9][5];

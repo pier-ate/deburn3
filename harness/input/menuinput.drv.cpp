@@ -40,8 +40,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int edge)
 }
 
 // ---- the driver of game_004.cpp until q2x (tools/filemerge.py) ----
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 int   g_joltType;                       // 0x004A1CA8 "Big Air jolt type"
 float g_joltAmount = 1.0f;              // 0x003C8454

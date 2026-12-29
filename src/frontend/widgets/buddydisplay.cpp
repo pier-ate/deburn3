@@ -51,7 +51,7 @@ const float krFriendNameTextSize    = 24.0f;
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "cg1/fenode.h"                 // FeGetIconSize
 #include "frontend/barsprites.h"        // DrawFePanelEx
-#include "frontend/fecommon.h"          // g_feFade.m_white
+#include "frontend/fecommon.h"          // g_frontEndShared.m_white
 #include "frontend/scrollbar.h"         // g_iconRects
 #include "game/eventrequest.h"          // g_carSlots
 #include "render/graphicsmgr.h"
@@ -169,7 +169,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_textEnd = (unsigned short *)buf;
     }
     char name[0x10];                        // must be declared here
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_scroll = 0;
     m_inputEnabled = false;
     m_cursorBar = 0;
@@ -201,7 +201,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     ResetSprite(m_root);
     m_root->pos = g_buddyListPosition;
 
-    CFeSpriteDef *panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    CFeSpriteDef *panel = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer);
     m_panel = panel;
     {
         CVec2 anchor(0.0f, 0.0f);
@@ -213,15 +213,15 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         ((int *)inv)[3] = 0;                // style
         panel->pos = anchor - pivot * *size;
         panel->size = *size;
-        panel->colour = g_feFade.m_white;
+        panel->colour = g_frontEndShared.m_white;
         panel->draw = DrawFePanelEx;
     }
 
-    m_tableSprite = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 2);
+    m_tableSprite = g_frontEndShared.m_spritePool.Alloc((int)m_root, m_layer + 2);
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, krListAnchorY);
-        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_buddyTableSize);
+        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_frontEndShared.m_black, &listPivot, &g_buddyTableSize);
     }
 
     m_table.rowMetrics = &m_rowDims[0];
@@ -253,13 +253,13 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_rowDims[i].flexible = false;
     }
 
-    m_titles[0].colour = g_feFade.m_dimmed;
+    m_titles[0].colour = g_frontEndShared.m_dimmed;
     m_titles[0].height = krNameHeaderSize;
     m_titles[0].font = g_graphicsManager.m_fontSmall;
     m_titles[0].style = 0;
     m_titles[0].text = g_textBank->strings[TEXT_FRIEND_NAME];
     m_titles[0].pivot = CVec2(0.0f, 0.5f);
-    m_titles[1].colour = g_feFade.m_dimmed;
+    m_titles[1].colour = g_frontEndShared.m_dimmed;
     m_titles[1].height = krStateHeaderSize;
     m_titles[1].font = g_graphicsManager.m_fontSmall;
     m_titles[1].style = 0;
@@ -288,13 +288,13 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_icons2[i].uv0 = g_iconRects[4].uv0;
         m_icons2[i].uv1 = g_iconRects[4].uv1;
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
-        m_states[i].colour = g_feFade.colour;
+        m_states[i].colour = g_frontEndShared.colour;
         m_states[i].height = krFriendStateTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
         m_states[i].text = m_stateText[i];
         m_states[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].style = 0;
-        m_names[i].colour = g_feFade.colour;
+        m_names[i].colour = g_frontEndShared.colour;
         unsigned short *nameText = m_nameText[i];
         m_names[i].height = krFriendNameTextSize;
         m_names[i].font = g_graphicsManager.m_fontSmall;
@@ -453,11 +453,11 @@ void CB3BuddyDisplayComponent::Release()
 {
     m_active = false;
     if (m_panel)
-        g_feFade.m_texDict.Free(m_layer, m_panel);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
     if (m_cursorBar)
-        g_feFade.m_texDict.Free(m_layer + 1, m_cursorBar);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_cursorBar);
     if (m_tableSprite)
-        g_feFade.m_texDict.Free(m_layer + 2, m_tableSprite);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_tableSprite);
     m_tableSprite = 0;
     m_cursorBar = 0;
     m_panel = 0;
@@ -583,18 +583,18 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             Utf8ToUnicode(name, m_nameText[i - m_scroll], 0x10);
             bool selected = i - m_scroll == m_list.pos;
             if (blocked) {
-                m_names[i - m_scroll].colour = g_feFade.m_dimmed;
-                m_states[i - m_scroll].colour = g_feFade.m_dimmed;
+                m_names[i - m_scroll].colour = g_frontEndShared.m_dimmed;
+                m_states[i - m_scroll].colour = g_frontEndShared.m_dimmed;
                 if (selected) {
                     m_names[i - m_scroll].colour *= krSelectedBrightness;
                     m_states[i - m_scroll].colour *= krSelectedBrightness;
                 }
             } else if (selected) {
-                m_states[i - m_scroll].colour = g_feFade.m_selected;
-                m_names[i - m_scroll].colour = g_feFade.m_selected;
+                m_states[i - m_scroll].colour = g_frontEndShared.m_selected;
+                m_names[i - m_scroll].colour = g_frontEndShared.m_selected;
             } else {
-                m_states[i - m_scroll].colour = g_feFade.colour;
-                m_names[i - m_scroll].colour = g_feFade.colour;
+                m_states[i - m_scroll].colour = g_frontEndShared.colour;
+                m_names[i - m_scroll].colour = g_frontEndShared.colour;
             }
             if (!keepCursor) {
                 int row = i - m_scroll;
@@ -611,7 +611,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         m_list.count = count;
     } else if (m_cursorBar != 0) {
         if (BuddyApiRosterCount(g_buddyClient.m_ref) == 0) {
-            g_feFade.m_texDict.FreeInline(m_cursorBar, m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(m_cursorBar, m_layer + 1);
             m_cursorBar = 0;
         }
     }

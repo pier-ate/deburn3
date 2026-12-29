@@ -7,7 +7,7 @@ extern const float g_k3A7964 = 30.0f;
 
 CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 CB3Game *volatile g_racePtr = &g_game;
-bool WaitDiscReady(CB3Game *race);     // 0x00021790 (race=EBX)
+bool InitPadsFilesAndSound(CB3Game *race);     // 0x00021790 (race=EBX)
 static void (*volatile g_drvClob)();
 volatile bool g_drvOk;
 #define g_dspEffects IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0
@@ -22,7 +22,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     // 0x15F4D (CB3Game::LoadStep): mov ebx,ebp; call 0x21790; test al,al
     CB3Game *race = g_racePtr;
     g_drvClob();
-    g_drvOk = WaitDiscReady(race);
+    g_drvOk = InitPadsFilesAndSound(race);
     g_drvClob();
     *(int *)((char *)race + 0x2E1E8) = 2;
 

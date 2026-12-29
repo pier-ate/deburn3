@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include "core/conv.h"
 #include "frontend/fescreen.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "audio/soundmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/afterrace.h"

@@ -9,8 +9,8 @@ import padscan  # noqa: E402
 
 class T(unittest.TestCase):
     def test_norm_tu(self):
-        self.assertEqual(padscan.norm_tu("src\\render\\radialblur.cpp"), "render/radialblur")
-        self.assertEqual(padscan.norm_tu("render/radialblur"), "render/radialblur")
+        self.assertEqual(padscan.norm_tu("src\\render\\carmeshdraw.cpp"), "render/carmeshdraw")
+        self.assertEqual(padscan.norm_tu("render/carmeshdraw"), "render/carmeshdraw")
 
     def test_edits(self):
         self.assertEqual(padscan.apply_edits("a b c", [("b", "x"), ("x c", "y")]), "a y")

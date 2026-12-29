@@ -111,7 +111,7 @@ struct CCarCameraTuning
 };
 typedef char CheckSize_CReplaySlot[sizeof(CCarCameraTuning) == 0x1B0 ? 1 : -1];
 
-// The race camera data block (g_cameraBuffer 0x47A134 points at it; a CLock-managed buffer): the camera points of the after
+// The race camera data block (g_cameraBuffer 0x47A134 points at it; a CMemoryBlock-managed buffer): the camera points of the after
 // clip, then the two .kfs clip buffers and the camera tuning.
 struct CRaceCamData
 {

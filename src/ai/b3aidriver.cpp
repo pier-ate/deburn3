@@ -182,7 +182,7 @@ struct CAISteerDriver
     char          pad7C0[0x9C0 - 0x7C0];
     float         m_steerAngle;                // +0x9C0 steering angle
     char          pad9C4[0x9C8 - 0x9C4];
-    float         m_steerDist;                // +0x9C8 seconds to the point it steers at (the planner's m_steerTime)
+    float         m_steerTime;                // +0x9C8 seconds to the point it steers at (the planner's m_steerTime)
     float         m_lastSteerAngle;                // +0x9CC last steering angle
     float         m_roadTargetSpeed;                // +0x9D0
     float         m_yawRateError;                // +0x9D4
@@ -217,7 +217,7 @@ bool CB3AIDriver::Prepare()
     m_boostGranted = false;
     m_boostHeld = false;
     m_desiredSpeed = 0.0f;
-    m_steerDist = 1.0f;
+    m_steerTime = 1.0f;
     m_wantedDir.v = _mm_setzero_ps();
     m_steerAngle = 0.0f;
     m_lastSteerAngle = 0.0f;
@@ -293,7 +293,7 @@ void CB3AIDriver::Update()
         }
     }
     CopyDriverDir(this);
-    m_steerDist = ((CAIPlanner *)this)->m_steerTime;
+    m_steerTime = ((CAIPlanner *)this)->m_steerTime;
     m_wantedDir.Normalise();
     CalculateSteerAngle();
     CheckForDrift();
@@ -419,7 +419,7 @@ void CB3AIDriver::CalculateSteerAngle()
         up.Normalise();
         if (AISteerDot(up, d->m_wantedDir) < 0.0f)
             angle = 0.0f - angle;
-        angle = angle / d->m_steerDist;
+        angle = angle / d->m_steerTime;
         CVec4 av = d->m_racer->m_car->m_angVel;
         float yaw = av.y;
         // The signs as +-1.0 by bit masking; must be one volatile union for both (as in aibehaviour.cpp).

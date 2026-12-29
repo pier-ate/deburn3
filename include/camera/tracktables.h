@@ -39,7 +39,7 @@ extern const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS];    // 0x0039E880
 extern const CgsID      g_trackVariants[NUM_TRACKS];         // 0x0039EBC0
 extern const int        g_trackNameIds[NUM_TRACKS];     // 0x0039EE00
 extern const CTrackInfo g_trackInfo[NUM_TRACKS];        // 0x0039EF00
-extern const float      g_trackValues[NUM_TRACKS];      // 0x0039F4A0 the direction of the start flag, degrees
+extern const float      g_startFlagAngle[NUM_TRACKS];      // 0x0039F4A0 the direction of the start flag, degrees
 extern const CVec2      g_trackPoints[NUM_TRACKS];      // 0x0039F5C0 where the panel with the event's name opens on the map
 
 bool  IsBonusEvent(CgsID id);                   // 0x001585A0 (cdecl)
@@ -53,7 +53,7 @@ float GetTrackValue(CgsID id);                  // 0x00158770 (cdecl, ret XMM0)
 const CVec2 *GetTrackPoint(CgsID id);           // 0x00158790 (cdecl)
 bool  IsRegionAvailable(int region);            // 0x00158920 (cdecl)
 
-// Index -1 means "none" and is never locked (as frontend/randomunlock.h's IsLocked).
+// Index -1 means "none" and is never locked (as frontend/randomunlock.h's IsCrashEventLocked).
 inline bool IsEventLocked(int index)
 {
     if (index == -1)

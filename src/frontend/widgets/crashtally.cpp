@@ -49,7 +49,7 @@ const float krLargePointStep  = 20000.0f;
 #include "cg1/twod.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
-#include "fx/fxtypes.h"                 // g_breakerState
+#include "fx/fxtypes.h"                 // g_crashScore
 #include "game/b3game.h"                // g_game.IsSplitScreen
 #include "game/racers.h"                // g_raceState
 #include "game/eventrequest.h"          // g_game.crashSetup2P
@@ -58,7 +58,7 @@ const float krLargePointStep  = 20000.0f;
 #include "frontend/fetext.h"            // FormatMoney
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/helpbar.h"
-#include "gamemodes/modec.h"            // g_localCrashScore
+#include "gamemodes/onlinemodeglobals.h" // g_localCrashScore
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
@@ -177,7 +177,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
 // Frees one small icon and forgets it.
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
-    FreeBlockAt(g_feFade.m_texDict.m_layers, slot, layer);
+    FreeBlockAt(g_frontEndShared.m_spritePool.m_layers, slot, layer);
     slot = 0;
 }
 
@@ -191,8 +191,8 @@ bool CB3AftermathComponent::Open()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    ((CFeTallyObj *)&m_tally)->Init(&g_feFade.m_texDict, layer + 1, layer);
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    ((CFeTallyObj *)&m_tally)->Init(&g_frontEndShared.m_spritePool, layer + 1, layer);
+    CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     CGt2dFrame *n0 = FeAddChildInline(root);
     m_root = n0;
     FeSetPos(n0, krTallyX, 170.0f);     // krTallyY, which must stand here as a number
@@ -375,8 +375,8 @@ static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wcha
 // The total, or both players' total, as a money amount in the middle. Must be called in both cases, not once after the switch.
 static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
 {
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x10;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x10;
     FormatMoney(text, points);
     FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, TALLYMODE_POINTS, 0, 0);
     g_sfx.PlayTallySwoosh(1.0f, 1.0f);
@@ -391,7 +391,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
 // TALLYSTEP_MEDAL passes an unset text for any other award, as the game does.
 void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra)
 {
-    bool scoreStolen = g_breakerState.m_scoreStealer;
+    bool scoreStolen = g_crashScore.m_scoreStealer;
 #if defined(_M_IX86) && _MSC_VER < 1400
     const wchar_t *textL;                                   // TALLYSTEP_COUNT_BOTH and _MEDAL; the medal passes it unset for some awards
 #else
@@ -410,8 +410,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         FeTallyAwardRows(arg, extra, w);
         return;
     case TALLYSTEP_COUNT_ONE: {
-        const wchar_t *text = (const wchar_t *)g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        const wchar_t *text = (const wchar_t *)g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         FormatMoney((UTF16 *)text, w->AddPoints(arg, 0));
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
@@ -428,15 +428,15 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         int *score = w->m_bonusPoints;
         const wchar_t *textR;
         if (arg || score[0] > 0) {
-            textL = (const wchar_t *)g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x10;
+            textL = (const wchar_t *)g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x10;
             FormatMoney((UTF16 *)textL, w->AddPoints(arg, 0));
         } else {
             textL = 0;
         }
         if (extra || score[1] > 0) {
-            textR = (const wchar_t *)g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x10;
+            textR = (const wchar_t *)g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x10;
             FormatMoney((UTF16 *)textR, w->AddPoints(extra, 1));
         } else {
             textR = 0;
@@ -463,7 +463,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
                 g_helpBar.SetAmount(g_raceState.racerPool[side.player].progress.finalScore.crashDamage + count, idx == 1);
         }
         CFeTallyObj *t = TallyOf(w);
-        if (g_session && g_session == &g_special) {
+        if (g_session && g_session == &g_splitScreenStage) {
             int parent = t->m_root;
             TallySetParent(t, parent);
             TallyShowPair(t, parent, 0, 0);
@@ -630,14 +630,14 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         if (arg == TALLYAWARD_DRAW) {
             text = g_textBank->strings[TEXT_DRAW];
         } else if (arg == TALLYAWARD_PLAYER1_WINS) {
-            text = (const wchar_t *)g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x10;
+            text = (const wchar_t *)g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
             CUniText name(g_raceState.racerPool[0].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         } else {
-            text = (const wchar_t *)g_feFade.m_strings.m_next;
-            g_feFade.m_strings.m_next += 0x10;
+            text = (const wchar_t *)g_frontEndShared.m_strings.m_next;
+            g_frontEndShared.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
             CUniText name(g_raceState.racerPool[1].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
@@ -754,7 +754,7 @@ void CB3AftermathComponent::AddTallyRow(bool first, int texture, int number)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor((float)place * 40.0f, 0.0f);
     CFeSprite **slot = &self->m_rows[row][n];
-    CFeTexDict *dict = &g_feFade.m_texDict;
+    CFeSpritePool *dict = &g_frontEndShared.m_spritePool;
     CFeSpriteDef *spr = dict->Alloc(parent, layer);
     *slot = (CFeSprite *)spr;
     SetupTallySprite(spr, &anchor, &pivot, &size, texture, number);

@@ -4,7 +4,7 @@
 #include "common/pin.h"
 #include "audio/soundparams.h"
 #include "audio/soundmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 static void (*volatile g_coreFp)();
 volatile int g_coreSink;
@@ -257,7 +257,7 @@ void CSoundBankList::Unload(void *bank)
 }
 
 // 0x1CA5A0: this=ESI, returns AL.
-bool CSoundMgr::IsIdle()
+bool CSoundMgr::ReleaseSlots()
 {
     g_coreFp();
     g_coreSink = m_bankMemory;

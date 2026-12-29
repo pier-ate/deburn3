@@ -2,7 +2,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "common/conv.h"
 #include "w4a_align.h"
 #include <xtl.h>

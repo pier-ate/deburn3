@@ -3,7 +3,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/signin.h"
 #include "frontend/online/connecting.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/b3game.h"
 #include "common/conv.h"
 #include "w4a_align.h"

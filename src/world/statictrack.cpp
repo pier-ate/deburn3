@@ -14,19 +14,19 @@
 #include "world/staticworld.h"
 #include "world/texanim.h"
 #include "assets/idlist.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "game/racers.h"
 #include "game/b3game.h"                // g_game.trackList
 #include "cg1/cgsid.h"
 #include <string.h>
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The path of the track's bloom settings file. The two must stay in front of the code.
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
 char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 
 // The memory for the track's fixed part in the memory plan of now: the menus', the split screen's or the race's.
-static inline CLock *BloomLock()
+static inline CMemoryBlock *BloomLock()
 {
     return g_memoryManager.mode == MEMMODE_FRONT_END ? &g_memoryManager.m_menuStaticTrack
          : g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStaticTrack

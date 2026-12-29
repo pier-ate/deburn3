@@ -1,6 +1,6 @@
 // Harness driver for src/cg1/online/netpeers.cpp.
 #include <string.h>
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/netpeers.h"
 #include "cg1/netclock.h"
 #include "common/pin.h"

@@ -25,13 +25,13 @@ void FormatMoney(UTF16 *out, int value)
     g_ecSink[1] = (int)out;
     EcFast(0, value);
 }
-// 0x7BDD0 FormatBankText: cdecl.
-void FormatBankText(unsigned short *out, ...)
+// 0x7BDD0 FormatCountOf: cdecl.
+void FormatCountOf(unsigned short *out, ...)
 {
     g_ecSink[2] = (int)out;
     g_ecClob();
 }
-PIN_FUNC(FormatBankText);
+PIN_FUNC(FormatCountOf);
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack.
 // w55c: the game's IntToWStr is a leaf that writes only through dst: a clobbering stand-in made ShowSummary reload
 // g_minusSign / g_thousandSep per site (the game keeps them in SI / DI).

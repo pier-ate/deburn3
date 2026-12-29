@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/screens/awarddebug.cpp.
 #include "frontend/flowviews.h"
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[4];

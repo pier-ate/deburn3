@@ -35,7 +35,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 
 // Both Slot0s are virtual-only: call them through the vtable (esc36), not directly.
 CScreen *volatile g_screenPtrA = &g_screen6E20;
-CScreenItemI14 *volatile g_screenPtrB = &g_screen9500;
+CResultBoardBase *volatile g_screenPtrB = &g_screen9500;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AC084_968F0()
 {
     g_screenPtrA->Update();

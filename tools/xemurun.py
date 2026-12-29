@@ -570,7 +570,7 @@ def idt_handlers(gdb):
 #                        generic screen-change anchor; value is the screen object (usually a g_screenMgr member).
 #   ('bp', va)         - a breakpoint on a set-up function (the title, the name keyboard, the question box and the
 #                        main menu by default: pop-ups that are not screen changes).
-SCREEN_VAR_SYM = "?g_feFade@@3UCFeFade@@A"      # p8x: the running screen is g_feFade.m_screen (+0x1F0) ...
+SCREEN_VAR_SYM = "?g_frontEndShared@@3UCFrontEndShared@@A"      # p8x: the running screen is g_frontEndShared.m_screen (+0x1F0) ...
 OLD_SCREEN_VAR_SYM = "?g_feCurrentScreen@@3PAXA"        # ... a global of its own in builds made before that
 ORIG_SCREEN_VAR = 0x557A70                     # plain .xiso runs of the original game
 ORIG_SCREENMGR = 0x559390

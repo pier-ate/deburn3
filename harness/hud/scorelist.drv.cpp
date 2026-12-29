@@ -53,9 +53,9 @@ static __declspec(noinline) void RegSink(int player, CB3HUDManager *owner, int n
     g_fp();
 }
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nNodes, int anchor, int flags)
 {
-    CONV_STACK_THIS(); CONV_STACK(nSprites); CONV_STACK(nTexts); CONV_STACK(anchor); CONV_STACK(flags);
+    CONV_STACK_THIS(); CONV_STACK(nSprites); CONV_STACK(nNodes); CONV_STACK(anchor); CONV_STACK(flags);
     g_initI <<= nPools;
     m_flags = flags;
     m_anchor = anchor;
@@ -67,7 +67,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc (RefreshScoreList calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
+// 0x1C6850 CFeSpritePool::Alloc (RefreshScoreList calls it): the real body, scorelist.r2d6.cpp. The game inlines it into Init instead,
 // which scorelist.cpp expands itself (InitAllocSprite).
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 // 0xF68E0 SetText and 0xF67B0 MeasureFeText: the real bodies, scorelist.settext.cpp (h7d: Init 225 -> 185).

@@ -33,9 +33,9 @@
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "game/b3game.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "gamemodes/savestate.h"
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "frontend/menuflow.h"
 #include <string.h>
 
@@ -59,26 +59,26 @@ typedef CB3MyBurnoutProfileCreateNewPage CNewPage;     // its states and message
 // else it clears the profile and opens the name keyboard at once.
 bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_PROFILE]);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
-    unsigned short *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x100;
+    unsigned short *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x100;
     screen->m_text = text;
     unsigned short **row = screen->m_rows;
     char n = 3;
     do {
-        unsigned short *r = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x12;
+        unsigned short *r = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x12;
         *row++ = r;
     } while (--n);
     screen->m_slot = -1;
@@ -109,7 +109,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     return true;
 }
 void HideHintWidget();                  // 0x00080270 (screens/saveprofile)
-void FeStartScreenBack(CFeFade *fade, int result, bool flag);   // 0x63B00
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag);   // 0x63B00
 void StartFormat();                               // 0x18AC0
 
 // Shows the name keyboard.
@@ -144,7 +144,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 // The repeated blocks (STATE_UNUSABLE, the ways back to the menu, the three save slots) must stay written out one by one.
 void CB3MyBurnoutProfileCreateNewPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     int &state = m_state;
     int &slot = m_slot;
@@ -220,10 +220,10 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
     case PROFILEANSWER_BACK:
         switch (state) {
         case STATE_WARN_LOSS:
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             break;
         case STATE_CHOOSE_SLOT:
@@ -271,15 +271,15 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             break;
         case STATE_ASK_AUTOSAVE_OFF:    // leave without saving
             g_options.autosave = false;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
             if (g_frontEnd.m_profileResetPending) {
-                g_feFade.m_result = CFeFade::RESULT_PROFILE_READY;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_PROFILE_READY;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
             } else {
-                g_feFade.m_result = CFeFade::RESULT_BACK;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
             }
             break;
@@ -302,7 +302,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
     case PROFILEANSWER_NO:
         switch (state) {
         case STATE_WARN_LOSS:
-            FeStartScreenForward(&g_feFade, CFeFade::RESULT_BACK, false);
+            FeStartScreenForward(&g_frontEndShared, CFrontEndShared::RESULT_BACK, false);
             break;
         case STATE_ASK_SAVE:
             state = STATE_ASK_AUTOSAVE_OFF;
@@ -328,9 +328,9 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
         switch (state) {
         case STATE_SAVED:
             if (g_frontEnd.m_profileResetPending)
-                FeStartScreenForward(&g_feFade, CFeFade::RESULT_PROFILE_READY, false);
+                FeStartScreenForward(&g_frontEndShared, CFrontEndShared::RESULT_PROFILE_READY, false);
             else
-                FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
+                FeStartScreenBack(&g_frontEndShared, CFrontEndShared::RESULT_BACK, false);
             break;
         case STATE_SAVE_FAILED:
             FeProfileMenuSetup(MESSAGE_LOADING, this);
@@ -343,7 +343,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             StartPreSaveCheck();
             break;
         case STATE_UNUSABLE:
-            FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
+            FeStartScreenBack(&g_frontEndShared, CFrontEndShared::RESULT_BACK, false);
             break;
         }
         break;
@@ -614,7 +614,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
             state = CNewPage::STATE_SAVING;
             mode = CNewPage::MESSAGE_SAVING;
             FeProfileMenuSetup(mode, screen);
-            SwitchSaveFlow();
+            RestartSave();
             break;
         case SAVEEVENT_FORMAT_FAILED: {
             bool autosave = *(bool *)&screen->m_oldAutosave;

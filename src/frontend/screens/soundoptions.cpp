@@ -44,19 +44,19 @@ inline float UnplacedConstants227(float r) { return r * krPopupWidth; }
 #include "app/racetask.h"
 #include "game/input.h"
 #include "frontend/flow.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 int g_soundMenuTexts[2] = { TEXT_SOUND_OFF, TEXT_SOUND_ON };   // 0x003EAFD0 text numbers of the third row's two choices
 
-// Leaving the screen: where to go next (g_feFade.m_result), its flag, and the restarted timer in the
+// Leaving the screen: where to go next (g_frontEndShared.m_result), its flag, and the restarted timer in the
 // fade-out phase (4).
 __forceinline void LeaveSoundScreen(int next, bool flag)
 {
-    g_feFade.m_result = next;
-    g_feFade.m_startFlag = flag;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_result = next;
+    g_frontEndShared.m_startFlag = flag;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
 }
 
 // ONLY-MATCHING: 16-aligns Prepare's stack. Must stay a helper: with the CVec4 in the function itself, FindSound
@@ -94,7 +94,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
     body->shortened = 0;
     v->m_rows[0] = ROW_EFFECTS;
     int count = 1;
-    if (!g_game.IsCrashMode() && !(g_session && g_session == &g_special)) {
+    if (!g_game.IsCrashMode() && !(g_session && g_session == &g_splitScreenStage)) {
         int *row = &v->m_rows[1];
         v->m_mode = MODE_PAUSED_ONLINE;
         v->m_body1.label = g_textBank->strings[TEXT_RADIO_VOLUME];
@@ -140,15 +140,15 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
         CB3BackgroundComponent &fader = g_widgetMgr.m_background;
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-        fader.m_loadingShown = g_feFade.m_loading;
+        fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-        g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+        g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+        g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
         g_sfx.StartEffectsTest();
         break;
     }
@@ -186,7 +186,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
     } else {
         g_sfx.m_testTimer = 1;
     }
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     // Over a paused event only the pad that paused it counts.
     if (v->m_mode != MODE_SETTINGS && !g_onlineStage)
@@ -228,7 +228,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         ShowRowValue(v->m_list.pos);
         // 5 is STATEMSG_NOTIFY: the state makes the new volumes heard.
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFrontEndShared::RESULT_OPTIONS_CHANGED, 0);
     } else if (pad->menu.rep[kMenuRight].pressed) {
         bool beep = false;
         switch (v->m_list.pos) {
@@ -259,36 +259,36 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             g_sfx.PlayVertical();
         ShowRowValue(v->m_list.pos);
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFrontEndShared::RESULT_OPTIONS_CHANGED, 0);
     // A keeps the changes, START too and goes on with a paused event, B takes them back.
     } else if (pad->menu.rep[kMenuSelect].pressed) {
         float fadeTime = g_feFadeDuration;
         v->m_leaving = true;
-        g_feFade.m_result = CFeFade::RESULT_DONE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = fadeTime;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
-        g_feFade.m_pad = g_game.input.acceptPad;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = fadeTime;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+        g_frontEndShared.m_pad = g_game.input.acceptPad;
         PlayFeBackSound();
     } else if ((char)pad->StartButton(true)) {
         if (v->m_mode == MODE_SETTINGS) {
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_result = CFeFade::RESULT_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_pad = g_game.input.acceptPad;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_pad = g_game.input.acceptPad;
             PlayFeBackSound();
         } else {
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_result = CFeFade::RESULT_RESUME;
-            g_feFade.m_startFlag = true;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+            g_frontEndShared.m_startFlag = true;
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[kMenuBack].pressed) {
         v->m_leaving = true;
-        g_menuFlow.Notify(CFeFade::RESULT_OPTIONS_UNDONE, 0);
-        LeaveSoundScreen(CFeFade::RESULT_BACK, false);
+        g_menuFlow.Notify(CFrontEndShared::RESULT_OPTIONS_UNDONE, 0);
+        LeaveSoundScreen(CFrontEndShared::RESULT_BACK, false);
         PlayFeBackSound();
     }
 }
@@ -300,7 +300,7 @@ void CB3MyBurnoutSettingsAudioPage::Release()
 {
     g_sfx.m_testTimer = 1;
     if (!m_leaving)
-        g_feFade.m_inGameMenu = false;
+        g_frontEndShared.m_inGameMenu = false;
 }
 
 // FUNCTION: 0x00082f30

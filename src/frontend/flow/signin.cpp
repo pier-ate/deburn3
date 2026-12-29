@@ -28,7 +28,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/signin.h"
 #include "frontend/online/connecting.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "game/b3game.h"
 #include "core/conv.h"
 
@@ -60,15 +60,15 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
-    case CFeFade::RESULT_LINK_FAILED:
+    case CFrontEndShared::RESULT_LINK_FAILED:
         FlowState170_ShowEventPrompt(state);
         break;
 
-    case CFeFade::RESULT_CONNECT_FAILED:
+    case CFrontEndShared::RESULT_CONNECT_FAILED:
         FlowState170_ShowLobbyError(state);
         break;
 
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         s->m_sub = CB3OnlineLoginToLobbyState::SUB_TERMS;
         if (s->m_gamertagCopied) {
             OnlineTermsShow(&g_screenMgr.m_onlineLoginToLobby, s->m_name, s->m_password, 0);
@@ -89,7 +89,7 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
         }
         break;
 
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_netSession.Release();
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
@@ -102,7 +102,7 @@ void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
 {
     CONV_STACK(state);
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         if (*reinterpret_cast<const unsigned short *>(reinterpret_cast<const char *>(&g_screenMgr.m_onlineSignIn) + 0x2CC)) {
             state->m_sub = CB3OnlineLoginToLobbyState::SUB_CONNECTING;
             ServerScreen()->Activate();
@@ -110,7 +110,7 @@ void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
         }
         g_menuFlow.SetState(kMenuStateOnlineCreateAccount, 0);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     }
@@ -123,12 +123,12 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
-    case CFeFade::RESULT_NOT_SIGNED_IN:
+    case CFrontEndShared::RESULT_NOT_SIGNED_IN:
         g_netSession.Release();
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
 
-    case CFeFade::RESULT_SIGN_IN_FAILED:
+    case CFrontEndShared::RESULT_SIGN_IN_FAILED:
         s->m_sub = CB3OnlineLoginToLobbyState::SUB_LOGIN_FAILED;
         switch (s->m_failure) {
         case -12:
@@ -146,7 +146,7 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
         }
         break;
 
-    case CFeFade::RESULT_SIGNED_IN:
+    case CFrontEndShared::RESULT_SIGNED_IN:
         if (s->m_uploadResults) {
             s->m_sub = CB3OnlineLoginToLobbyState::SUB_UPLOADING;
             FeUploadResultsStart(&g_screenMgr.m_onlineUploadResults);
@@ -165,13 +165,13 @@ void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         if (s->m_sub == CB3OnlineLoginToLobbyState::SUB_LOGIN_FAILED) {
             s->m_sub = CB3OnlineLoginToLobbyState::SUB_SIGN_IN;
             SignInScreen()->Activate();
         }
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         s->m_sub = CB3OnlineLoginToLobbyState::SUB_SIGN_IN;
         SignInScreen()->Activate();
         break;
@@ -194,7 +194,7 @@ static inline bool FlowState170_LinkDown()
 void FlowState170_Mode4(int result)
 {
     switch (result) {
-    case CFeFade::RESULT_DONE: {
+    case CFrontEndShared::RESULT_DONE: {
         MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;    // ONLY-MATCHING: read again for each compare
         if (!(*kind == 4 || *kind == 6 || *kind == 3 || *kind == 5)) {
             g_netSession.Release();
@@ -206,7 +206,7 @@ void FlowState170_Mode4(int result)
         }
         break;
     }
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_netSession.Release();
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
@@ -218,10 +218,10 @@ void FlowState170_Mode4(int result)
 void FlowState170_Mode5(int result)
 {
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     }
@@ -233,7 +233,7 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         if (g_inLobbyGame && s->m_returnToLobby && !(g_netSession.m_lobby.m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED)) {
             s->m_returnToLobby = false;
             g_menuFlow.SetState(kMenuStateOnlineLobby, 1);
@@ -250,10 +250,10 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
 void FlowState170_Mode7(int result)
 {
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
     }

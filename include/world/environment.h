@@ -29,7 +29,7 @@ struct SEnvFog
 struct __declspec(align(16)) CEnvEntry
 {
     CVec4 m_sunDir;                     // +0x00 xyz = the sun's direction (BlendEnvSun 0x189C40 writes cos az * cos el,
-                                        // sin el, sin az * cos el; SetupFlareA 0x32DC0 projects it)
+                                        // sin el, sin az * cos el; SetupSunFlare 0x32DC0 projects it)
     SEnvFog m_fog;                      // +0x10
 };
 typedef char CheckSize_CEnvEntry[sizeof(CEnvEntry) == 0x40 ? 1 : -1];
@@ -42,14 +42,14 @@ public:
     SEnvFog    m_fog;                   // +0x00 the entries' start values
     char       m_pad30[0x60 - 0x30];
     CVec4      m_lightColour;                    // +0x60 a colour the effects, the cars and the track's meshes are lit with
-    float      m_sunColour[3];          // +0x70 the sun flare's rgb (SetupFlareA scales it by 128)
+    float      m_sunColour[3];          // +0x70 the sun flare's rgb (SetupSunFlare scales it by 128)
     char       m_pad7C[4];
     CVec4      m_sunDir;                // +0x80 the entries' start direction (in the file: from the sun)
-    float      m_flareSize;                    // +0x90 the sun flare's size (SetupFlareA's last argument)
+    float      m_flareSize;                    // +0x90 the sun flare's size (SetupSunFlare's last argument)
     char       m_pad94[0x98 - 0x94];
-    int        m_sunTexA;                    // +0x98 (file offsets turned into pointers by FixupPointers)
-    int        m_sunTexB;                    // +0x9C
-    int        m_sunTexC;                    // +0xA0
+    int        m_skyBackdropTex;                    // +0x98 (file offsets turned into pointers by FixupPointers)
+    int        m_skyViewTex;                    // +0x9C
+    int        m_skyCubeTex;                    // +0xA0
     int        m_flareTex;                    // +0xA4
     char       m_padA8[0xB0 - 0xA8];
     CEnvEntry  m_entries[2];            // +0xB0 per view (indexed by m_entry)
@@ -67,8 +67,8 @@ public:
     void SpawnSunFlare();               // 0x00189150 (this=EAX)
     void ResetLighting();               // 0x00188CF0 (this=EDI)
     void Update(float dt);              // 0x00188D70 (this=EBX, dt on the stack, ret 4)
-    void SpawnFlareA();                 // 0x00188EE0 (this=EAX)
-    void SpawnFlareB();                 // 0x00188F80 (this=EAX)
+    void TestSunForView();                 // 0x00188EE0 (this=EAX)
+    void DrawReflectedSun();                 // 0x00188F80 (this=EAX)
     void DrawEffect();                  // 0x00188E10 (this=EAX)
     void DrawEffectsAndFlare();         // 0x00189040 (this=ESI)
     void RenderBackdropTexture();                 // 0x001891F0 (this=EAX): draws the sky-gradient picture for the view

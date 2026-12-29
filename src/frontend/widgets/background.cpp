@@ -102,29 +102,29 @@ bool CB3BackgroundComponent::Open(int mode)
     int patternLayer = m_layer + 2;
     m_active = true;
     m_0B = false;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     m_style = (char)mode;
-    m_loadingShown = g_feFade.m_loading;
+    m_loadingShown = g_frontEndShared.m_loading;
     m_fade = -1.0f;
     m_fadeTime = -1.0f;
     m_68 = false;
-    g_feFade.m_texDict.m_layers[patternLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[borderLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[patternLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[borderLayer].mode = 8;
     switch (mode) {
     case STYLE_BLACK:
     case 6: {
-        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krLayoutSizeY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
-        m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+        m_picture->SetupRect(&anchor, &pivot, &size, &g_frontEndShared.m_black);
         return true;
     }
     case STYLE_MOVIE: {
         // the movie when it is open already, else a black strip until UpdateFrame has opened it
-        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         g_movieNumber = FEMOVIE_MENU_BACKGROUND;
-        CopyTint(m_movieColour, g_feFade.m_white);
+        CopyTint(m_movieColour, g_frontEndShared.m_white);
         if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
@@ -137,7 +137,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+            m_picture->SetupRect(&anchor, &pivot, &size, &g_frontEndShared.m_black);
         }
         FadeTo(-1.0f);
         LayPattern();
@@ -145,12 +145,12 @@ bool CB3BackgroundComponent::Open(int mode)
     }
     case STYLE_DARK_MOVIE: {
         // the same, after closing another movie, and with the dark picture over it
-        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         if (g_movieNumber != FEMOVIE_MENU_BACKGROUND) {
             g_frontEnd.CloseMovie();
             g_movieNumber = FEMOVIE_MENU_BACKGROUND;
         }
-        CopyTint(m_movieColour, g_feFade.m_white);
+        CopyTint(m_movieColour, g_frontEndShared.m_white);
         if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
@@ -163,7 +163,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+            m_picture->SetupRect(&anchor, &pivot, &size, &g_frontEndShared.m_black);
         }
         FadeTo(krBoxFade);
         LayPattern();
@@ -173,24 +173,24 @@ bool CB3BackgroundComponent::Open(int mode)
         m_movieStarted = true;
         m_movieLoaded = true;
         m_fade = 0.0f;
-        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krBoxHeight);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        SetupMovieSprite(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+        SetupMovieSprite(m_picture, &anchor, &g_frontEndShared.m_white, &pivot, &size, &g_frontEnd.m_movie);
         FadeTo(-1.0f);
         LayPattern();
         return true;
     }
     case STYLE_FULL_MOVIE: {
-        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         {
             CVec2 size(krMenuTotalWidth, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            SetupMovieSprite(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+            SetupMovieSprite(m_picture, &anchor, &g_frontEndShared.m_white, &pivot, &size, &g_frontEnd.m_movie);
         }
-        CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, patternLayer);
+        CFeSprite *mark = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texId, patternLayer);
         m_pattern[0] = (CFeSpriteDef *)mark;
         {
             // a sprite one cannot see (alpha 0); must be a block of its own
@@ -207,12 +207,12 @@ bool CB3BackgroundComponent::Open(int mode)
         return true;
     }
     case STYLE_STILL_PICTURE: {
-        CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+        CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texId, layer);
         m_picture = (CFeSpriteDef *)spr;
         CVec2 size(krMenuTotalWidth, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_stillPictureTexture, &g_iconRects[0].uv0,
+        spr->SetImage(&anchor, &pivot, &size, &g_frontEndShared.m_white, g_stillPictureTexture, &g_iconRects[0].uv0,
                       &g_iconRects[0].uv1, 0);
         break;
     }
@@ -238,7 +238,7 @@ bool CB3BackgroundComponent::Open(int mode)
         return true;
     case STYLE_BARS:
         m_picture = 0;
-        CopyTint(m_movieColour, g_feFade.m_white);
+        CopyTint(m_movieColour, g_frontEndShared.m_white);
         break;
     }
     FadeTo(-1.0f);
@@ -252,10 +252,10 @@ bool CB3BackgroundComponent::Open(int mode)
 void CB3BackgroundComponent::Start(int mode)
 {
     CVec4 colour;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     CVec4 base;
     CVec4 unused;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, m_layer + 1);
+    CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texId, m_layer + 1);
     CFeSprite *sameSprite = spr;
     {
         sameSprite = sameSprite;
@@ -265,7 +265,7 @@ void CB3BackgroundComponent::Start(int mode)
                 base = kHalfWhite;
             else
                 base = kFullWhite;
-            colour = base * g_feFade.m_white;
+            colour = base * g_frontEndShared.m_white;
         }
     }
     CVec2 uv1(krTiledWidthU, krGridHeightV);
@@ -349,24 +349,24 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
 void CB3BackgroundComponent::FadeTo(float target)
 {
     int layer = m_layer + 1;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_borders[0]) {
         for (int i = 0; i < 4; i++)
-            m_borders[i] = g_feFade.m_texDict.Alloc(texId, layer);
+            m_borders[i] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     }
     if (target < 0.0f) {
         target = 0.0f;
     } else {
-        CVec4 tint = g_feFade.m_white;
+        CVec4 tint = g_frontEndShared.m_white;
         tint.w = target;
         if (!m_borders[4])
-            m_borders[4] = g_feFade.m_texDict.Alloc(texId, layer);
+            m_borders[4] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krBoxSizeY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(0.0f, krBoxY);
         ((CFeSprite *)m_borders[4])->SetImage(&pos, &pivot, &size, &tint, g_backdropTexture, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
     }
-    const CVec4 &white = g_feFade.m_white;
+    const CVec4 &white = g_frontEndShared.m_white;
     FadeImage((CFeSprite *)m_borders[0], 0.0f, (const int *)&kTitleRect, white);
     FadeImage((CFeSprite *)m_borders[3], krContentOuterHeight, (const int *)&kHelpRowArea, white);
     float h = FadeIconSized((CFeSprite *)m_borders[1], krBodyPosY, 1.0f, target, (const int *)&kFadeUpperShadeRegion, white);
@@ -378,8 +378,8 @@ void CB3BackgroundComponent::FadeTo(float target)
 // Lays the fine pattern (g_gridTexture) over the whole screen.
 void CB3BackgroundComponent::LayPattern()
 {
-    int parent = g_feFade.m_texDict.m_rootNode;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
+    CFeSprite *spr = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
     m_pattern[0] = (CFeSpriteDef *)spr;
     float base = krOneOverTilePixels;
     CVec2 uv0(base, base);
@@ -387,7 +387,7 @@ void CB3BackgroundComponent::LayPattern()
     CVec2 size(krScrollPixelsX, krTileGridSizeY);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_colourF0, g_gridTexture, &uv0, &uv1, 0);
+    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_colourF0, g_gridTexture, &uv0, &uv1, 0);
 }
 
 // CFeSprite::SetImage with references, so that the vectors need no names.
@@ -426,10 +426,10 @@ static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2
 void CB3BackgroundComponent::FadePatternTo(float alpha)
 {
     int layer = m_layer + 2;
-    int texId = g_feFade.m_texDict.m_rootNode;
+    int texId = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_pattern[0]) {
         for (int i = 0; i < 4; i++)
-            m_pattern[i] = g_feFade.m_texDict.Alloc(texId, layer);
+            m_pattern[i] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
     }
     // ONLY-MATCHING: `base` is a local, but one use below must read the constant itself
     float base = krOneOverTilePixels;
@@ -439,23 +439,23 @@ void CB3BackgroundComponent::FadePatternTo(float alpha)
     if (alpha < 0.0f) {
         edgeAlpha = 0.0f;
     } else {
-        CVec4 colour = g_feFade.m_colourF0;
+        CVec4 colour = g_frontEndShared.m_colourF0;
         colour.w = alpha;
         if (!m_pattern[4])
-            m_pattern[4] = g_feFade.m_texDict.Alloc(texId, layer);
+            m_pattern[4] = g_frontEndShared.m_spritePool.Alloc(texId, layer);
         SetImageRef((CFeSprite *)m_pattern[4], CVec2(0.0f, krBoxY), CVec2(0.0f, 0.0f), CVec2(width, krBoxSizeY),
                     colour, g_gridTexture, CVec2(base, base),
                     CVec2(right - krOneOverTilePixels, (krBoxSizeY + 16.0f) * 0.0625f - base));
         edgeAlpha = alpha;
     }
     float uvRight = right - base;
-    LoaderImage((CFeSprite *)m_pattern[0], CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_feFade.m_colourF0,
+    LoaderImage((CFeSprite *)m_pattern[0], CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_frontEndShared.m_colourF0,
                 g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
-    LoaderImage((CFeSprite *)m_pattern[3], CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_feFade.m_colourF0,
+    LoaderImage((CFeSprite *)m_pattern[3], CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_frontEndShared.m_colourF0,
                 g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
     LoaderQuad((CFeSprite *)m_pattern[1], CVec2(0.0f, krBodyPosY + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight),
-               g_feFade.m_colourF0, 1.0f, edgeAlpha, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
-    LoaderQuad((CFeSprite *)m_pattern[2], CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_feFade.m_colourF0,
+               g_frontEndShared.m_colourF0, 1.0f, edgeAlpha, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
+    LoaderQuad((CFeSprite *)m_pattern[2], CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_frontEndShared.m_colourF0,
                edgeAlpha, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
 }
 
@@ -506,25 +506,25 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
     case STYLE_MOVIE:
         limit = 0.0f;
         if (m_fade < 0.0f && m_borders[4]) {
-            g_feFade.m_texDict.Free(m_layer + 1, m_borders[4]);
+            g_frontEndShared.m_spritePool.Free(m_layer + 1, m_borders[4]);
             m_borders[4] = 0;
         }
         break;
     case STYLE_DARK_MOVIE:
         break;
     case STYLE_LOADING:
-        if (g_feFade.m_loading != m_loadingShown) {
-            if (g_feFade.m_loading) {
+        if (g_frontEndShared.m_loading != m_loadingShown) {
+            if (g_frontEndShared.m_loading) {
                 Start(0);
                 LayPattern();
             } else {
                 Close();
             }
-            m_loadingShown = g_feFade.m_loading;
+            m_loadingShown = g_frontEndShared.m_loading;
         }
         return;
     case STYLE_DARK_MIDDLE: {
-        bool loading = g_feFade.m_loading;
+        bool loading = g_frontEndShared.m_loading;
         if (loading != m_loadingShown) {
             m_loadingShown = loading;
             if (loading)
@@ -585,17 +585,17 @@ void CB3BackgroundComponent::Close()
     m_movieBoxPending = false;
     m_movieStarted = true;
     m_movieLoaded = true;
-    if (m_picture) { g_feFade.m_texDict.Free(layer, m_picture); m_picture = 0; }
-    if (m_extraSprites[0]) { g_feFade.m_texDict.Free(layerPlus3, m_extraSprites[0]); m_extraSprites[0] = 0; }
-    if (m_extraSprites[3]) { g_feFade.m_texDict.Free(layerPlus4, m_extraSprites[3]); m_extraSprites[3] = 0; }
-    if (m_extraSprites[1]) { g_feFade.m_texDict.Free(layerPlus5, m_extraSprites[1]); m_extraSprites[1] = 0; }
-    if (m_extraSprites[2]) { g_feFade.m_texDict.Free(layerPlus4, m_extraSprites[2]); m_extraSprites[2] = 0; }
+    if (m_picture) { g_frontEndShared.m_spritePool.Free(layer, m_picture); m_picture = 0; }
+    if (m_extraSprites[0]) { g_frontEndShared.m_spritePool.Free(layerPlus3, m_extraSprites[0]); m_extraSprites[0] = 0; }
+    if (m_extraSprites[3]) { g_frontEndShared.m_spritePool.Free(layerPlus4, m_extraSprites[3]); m_extraSprites[3] = 0; }
+    if (m_extraSprites[1]) { g_frontEndShared.m_spritePool.Free(layerPlus5, m_extraSprites[1]); m_extraSprites[1] = 0; }
+    if (m_extraSprites[2]) { g_frontEndShared.m_spritePool.Free(layerPlus4, m_extraSprites[2]); m_extraSprites[2] = 0; }
     CFeSpriteDef **slotBuf = m_pattern;
     int remaining = 5;
     do {
         // slotBuf[-5] is the same entry of m_borders
-        if (slotBuf[-5]) { g_feFade.m_texDict.FreeInline(slotBuf[-5], layerPlus1); slotBuf[-5] = 0; }
-        if (slotBuf[0]) { g_feFade.m_texDict.FreeInline(slotBuf[0], layerPlus2); slotBuf[0] = 0; }
+        if (slotBuf[-5]) { g_frontEndShared.m_spritePool.FreeInline(slotBuf[-5], layerPlus1); slotBuf[-5] = 0; }
+        if (slotBuf[0]) { g_frontEndShared.m_spritePool.FreeInline(slotBuf[0], layerPlus2); slotBuf[0] = 0; }
         slotBuf++;
     } while (--remaining);
 }

@@ -39,8 +39,8 @@ void __stdcall FlowState130_PromptResult2(int result, CB3OnlineOpenLobbyState *s
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineOpenLobbyState::MODE_LOBBY;
         g_screenBDF4.Open();
         break;
@@ -85,7 +85,7 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
 {
     switch (result) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         switch (g_screenBDF4.m_list.pos) {
         case CB3OnlineOpenLobbyPage::ENTRY_JOIN_GAME:
             g_menuFlow.SetState(kMenuStateOnlineJoinGame, 0);
@@ -95,27 +95,27 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
             break;
         }
         break;
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
-    case CFeFade::RESULT_KEYBOARD_DONE:
+    case CFrontEndShared::RESULT_KEYBOARD_DONE:
         g_screenBDF4.OnKeyboardDone();
         break;
-    case CFeFade::RESULT_OPEN_KEYBOARD:
+    case CFrontEndShared::RESULT_OPEN_KEYBOARD:
         g_screenBDF4.StartChat();
         break;
-    case CFeFade::RESULT_KEYBOARD_LEFT:
+    case CFrontEndShared::RESULT_KEYBOARD_LEFT:
         g_screenBDF4.LeaveKeyboard();
         break;
-    case CFeFade::RESULT_FRIENDS_LIST:
+    case CFrontEndShared::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
-    case CFeFade::RESULT_REPORT_PLAYER:
+    case CFrontEndShared::RESULT_REPORT_PLAYER:
         state->m_mode = CB3OnlineOpenLobbyState::MODE_REPORT;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
             ->Activate(reinterpret_cast<const unsigned short *>(g_screenBDF4.m_name), CB3OnlineFeedbackPage::MODE_LOBBY_PLAYER);
         break;
-    case CFeFade::RESULT_PLAYER_STATS:
+    case CFrontEndShared::RESULT_PLAYER_STATS:
         state->m_mode = CB3OnlineOpenLobbyState::MODE_STATISTICS;
         OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, g_screenBDF4.m_name);
         break;
@@ -128,8 +128,8 @@ void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *st
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case CFeFade::RESULT_DONE:
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_DONE:
+    case CFrontEndShared::RESULT_BACK:
         state->m_mode = CB3OnlineOpenLobbyState::MODE_LOBBY;
         g_screenBDF4.Open();
         break;

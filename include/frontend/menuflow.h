@@ -5,17 +5,17 @@
 // One step, from one state to the next:
 //   1. g_menuFlow.SetState(id, arg) sends LEAVE to the current state and ENTER to the new one, at once.
 //   2. On ENTER the state opens its screen, one of g_screenMgr (frontend/screenmgr.h). The screen makes itself the current one
-//      (g_feFade.m_screen) and opens the widgets that it consists of (g_widgetMgr, frontend/widgetmgr.h).
-//   3. CFeFade::Update (frontend/fefade.cpp) fades the screen in and updates it and its widgets. The screen reads the buttons.
-//      When the player has decided, it writes g_feFade.m_result and starts the fade-out (PHASE_FORWARD, PHASE_BACK).
-//   4. When that is over, CFeFade::Update releases the screen and its widgets and sends NOTIFY with the result to the state,
+//      (g_frontEndShared.m_screen) and opens the widgets that it consists of (g_widgetMgr, frontend/widgetmgr.h).
+//   3. CFrontEndShared::Update (frontend/fefade.cpp) fades the screen in and updates it and its widgets. The screen reads the buttons.
+//      When the player has decided, it writes g_frontEndShared.m_result and starts the fade-out (PHASE_FORWARD, PHASE_BACK).
+//   4. When that is over, CFrontEndShared::Update releases the screen and its widgets and sends NOTIFY with the result to the state,
 //      which calls SetState for the next one.
 //
 // The parameters of OnMessage (cg1/statemachine.h): msg = STATEMSG_..; a = the machine's context, which no state uses.
 //   STATEMSG_INIT    once for every state, when the program starts
 //   STATEMSG_ENTER   b = the state that was left (a CState *), c = the argument of SetState
 //   STATEMSG_LEAVE   b = the state that follows, c = the argument of SetState
-//   STATEMSG_NOTIFY  b = the screen's result (CFeFade::RESULT_.., frontend/fefade.h), c = the pad that confirmed (0 from
+//   STATEMSG_NOTIFY  b = the screen's result (CFrontEndShared::RESULT_.., frontend/fefade.h), c = the pad that confirmed (0 from
 //                    RESULT_BACK on). Some results come while the screen stays up: a changed option, the on-screen keyboard, a lost
 //                    online game, and the events of the save system (SAVEEVENT_.., gamemodes/savestate.h)
 //   STATEMSG_UPDATE  in every step of the simulation and once more for each picture, also while something loads
@@ -31,7 +31,7 @@
 //                PostEvent at once when the world for its replay is already there
 //   online       MainMenu -> OpenConnection -> LoginToLobby -> OnlineMenu -> OpenLobby -> GameCreate or JoinGame -> Lobby ->
 //                Loading -> .. -> OnlineEndOfRace -> Loading -> AutoSave -> LoginToLobby
-// Three of these steps are not taken by the state itself. CFeFade::Update enters Loading when something loads and no screen is
+// Three of these steps are not taken by the state itself. CFrontEndShared::Update enters Loading when something loads and no screen is
 // up. Loading is left by CB3MenuFlowFSM::EnterFromGame when the world of an event is there, or by CB3FrontEnd::Prepare when the
 // menus are: for the state in g_initialMenuState, which whoever sends the player back to the menus has set. And the game modes
 // (src/gamemodes/) enter ChallengeInfo, CrashIntro, EventFinished and OnlineEndOfRace.
@@ -156,9 +156,9 @@ class CB3MyBurnoutState : public CState       // +0x138, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    // m_mode: where "back" leads; the argument of SetState unless that is 0 (= back from one of the menu's own screens). Only
-    // FROM_WORLD_TOUR is tested. The main menu passes 2, which counts as "from the main menu" too.
-    enum { FROM_MAIN_MENU, FROM_WORLD_TOUR };
+    // The argument of SetState: where the player comes from. m_mode keeps it, unless it is FROM_OWN_SCREEN (back from one of the
+    // menu's own screens), and "back" leads there. Only FROM_WORLD_TOUR is tested.
+    enum { FROM_OWN_SCREEN = 0, FROM_WORLD_TOUR = 1, FROM_MAIN_MENU = 2 };
     // The entries of the menu.
     enum { ENTRY_PROGRESS, ENTRY_REWARDS, ENTRY_RECORDS, ENTRY_PROFILE, ENTRY_SETTINGS, ENTRY_TRAINING, ENTRY_EXTRAS };
 
@@ -199,7 +199,7 @@ public:
     void OnButton(int result);          // 0x6AF90 (result=EAX, this=ECX)
     void UpdateResultScreen();                  // 0x6A970 (this=EBX)
     void OnResultButton(int result);    // 0x6AE80 (result=EAX, this=ECX)
-    void AddRaceTimes(class CScreenItemI14 *screen, bool turnBased);  // 0x6A480 (this on the stack, ret 0xC)
+    void AddRaceTimes(class CResultBoardBase *screen, bool turnBased);  // 0x6A480 (this on the stack, ret 0xC)
 
     enum                                // m_mode
     {
@@ -343,7 +343,7 @@ class CB3MyBurnoutExtrasState : public CState       // +0x290, size <= 0x20: the
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    char m_done;                        // +0x18 set once a film was started
+    char m_filmRunning;                        // +0x18 set once a film was started
     char m_data19[0x7];
 };
 

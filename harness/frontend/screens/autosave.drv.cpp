@@ -16,14 +16,14 @@
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_p19Escape[] = { &g_options, &g_feFade.m_strings.m_next, &g_singleHelp, &g_textBank };
+void *volatile g_p19Escape[] = { &g_options, &g_frontEndShared.m_strings.m_next, &g_singleHelp, &g_textBank };
 // Release's data (the game writes them elsewhere).
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D
 // esc312: re-escaped g_saveFromStart, g_onlineMenus (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_slot1Escape[] = { &g_timeStep, &g_saveFromStart, &g_onlineMenus };
 
 // Every callee of the original is an aligned (NEED) callee.
-void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
+void CFrontEndShared::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
 bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();

@@ -1,7 +1,7 @@
 // Harness driver for src/hud/crashcombo.cpp (pop-up bar widget pieces).
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "hud/crashcombo.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "core/conv.h"
 
 CB3Game       g_game;
@@ -22,7 +22,7 @@ float g_dt;
 CHudSprite g_sprite;
 CVec2 g_ext, g_scale, g_origin;
 wchar_t g_buf[64];
-CScoreMessage g_msg;
+CCrashMessage g_msg;
 void *g_ctx;
 int g_idx;
 

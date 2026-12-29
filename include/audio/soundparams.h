@@ -209,7 +209,7 @@ struct CListenerSet
     CAudioListener *m_listeners[2];     // +0x00
     unsigned        m_count;            // +0x08
     void           *m_effects;          // +0x0C
-    CSoundListener *m_mixer;            // +0x10 not a mixer: the sound hardware's one listener, with the rolloff and Doppler factors
+    CSoundListener *m_physListener;            // +0x10 not a mixer: the sound hardware's one listener, with the rolloff and Doppler factors
     // 0x001CA1E0 (this=EBX, count=EDI).
     bool SetCount(unsigned count);
     void Release();                     // 0x001CA220 (this=EBX)

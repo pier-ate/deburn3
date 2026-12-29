@@ -14,7 +14,7 @@ static volatile int g_s0Sink[8];
 float g_feFadeDuration;
 bool g_showAllAwards;
 CB3Game g_game;                 // 0x004A71A0 (Slot0 reads g_game.input.m_b38)
-void *volatile g_s0Escape[] = { &g_pads, &g_padOfPlayer1, &g_feFade.m_pad, &g_feFade.m_result,
+void *volatile g_s0Escape[] = { &g_pads, &g_padOfPlayer1, &g_frontEndShared.m_pad, &g_frontEndShared.m_result,
                                 &g_feFadeDuration, &g_showAllAwards, &g_sfx, &g_game };
 
 // 0x1BFD0: record=EAX (kept), calls out.

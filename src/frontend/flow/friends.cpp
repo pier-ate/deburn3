@@ -56,12 +56,12 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_LEAVE_LIST:
+        case CFrontEndShared::RESULT_LEAVE_LIST:
             s->m_sub = SUB_FRIENDS;
             FRIENDSLIST->Activate();
             break;
 
-        case CFeFade::RESULT_READ_MESSAGE:
+        case CFrontEndShared::RESULT_READ_MESSAGE:
             if (s->m_sub != SUB_REPORT) {
                 g_widgetMgr.m_buddyDisplay.GetSelectedName(s->m_name);
                 g_buddyClient.GetMessage(s->m_name, 0, s->m_text, s->m_date);
@@ -70,12 +70,12 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             s->m_sub = SUB_MESSAGE;
             break;
 
-        case CFeFade::RESULT_REPORT_SENDER:
+        case CFrontEndShared::RESULT_REPORT_SENDER:
             REPORT->Activate((const unsigned short *)s->m_name, CB3OnlineFeedbackPage::MODE_MESSAGE);
             s->m_sub = SUB_REPORT;
             break;
 
-        case CFeFade::RESULT_DONE:
+        case CFrontEndShared::RESULT_DONE:
             switch (s->m_sub) {
             case SUB_MESSAGE:
                 FRIENDSLIST->Activate();
@@ -95,7 +95,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             switch (s->m_sub) {
             case SUB_FRIENDS:
                 // Leaves the list for where the player came from.
@@ -120,20 +120,20 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_FRIENDS_GAME:
+        case CFrontEndShared::RESULT_FRIENDS_GAME:
             if (s->m_sub == SUB_FRIENDS)
                 JOINSCREEN->Prepare(FRIENDSLIST->m_gameName, FRIENDSLIST->m_roomId,
                                     FRIENDSLIST->m_joinPassword, FRIENDSLIST->m_gameId);
             s->m_sub = SUB_JOINING;
             break;
 
-        case CFeFade::RESULT_FRIENDS_LOBBY:
+        case CFrontEndShared::RESULT_FRIENDS_LOBBY:
             if (s->m_sub == SUB_FRIENDS)
                 LOBBYLIST->Activate(FRIENDSLIST->m_roomId, true);
             s->m_sub = SUB_LOBBIES;
             break;
 
-        case CFeFade::RESULT_PLAYER_STATS:
+        case CFrontEndShared::RESULT_PLAYER_STATS:
             if (s->m_sub == SUB_FRIENDS) {
                 s->m_returnSub = SUB_FRIENDS;
                 OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FRIENDSLIST->m_friendName);
@@ -141,7 +141,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             s->m_sub = SUB_STATISTICS;
             break;
 
-        case CFeFade::RESULT_KEYBOARD_DONE:
+        case CFrontEndShared::RESULT_KEYBOARD_DONE:
             switch (s->m_sub) {
             case SUB_MESSAGE:
                 MSGSCREEN->SendEnteredText();
@@ -152,7 +152,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_KEYBOARD_LEFT:
+        case CFrontEndShared::RESULT_KEYBOARD_LEFT:
             switch (s->m_sub) {
             case SUB_MESSAGE:
                 MSGSCREEN->CloseKeyboard();
@@ -163,7 +163,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case CFeFade::RESULT_OPEN_KEYBOARD:
+        case CFrontEndShared::RESULT_OPEN_KEYBOARD:
             return;                 // must stay, with `return`: the game's jump table has an entry for it
         }
         break;

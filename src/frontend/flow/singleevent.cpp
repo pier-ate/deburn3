@@ -49,13 +49,13 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_BACK:
+        case CFrontEndShared::RESULT_BACK:
             if (m_step)
                 OpenKindMenu();
             else
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
-        case CFeFade::RESULT_DONE_0: {
+        case CFrontEndShared::RESULT_DONE_0: {
             if (m_step) {
                 // The event is chosen.
                 if (g_gameSubMode == SINGLE_CRASH) {

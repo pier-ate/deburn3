@@ -82,7 +82,7 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 }
 
 // 0x17E150: state=EAX, car=ECX (shift count busies ECX at entry; integer-only, XMM registers untouched).
-void BreakerAddWreck(CB3CrashScore *state, char *car)
+void CrashScoreAddWreck(CB3CrashScore *state, char *car)
 {
     g_sink2 = (int)state;
     g_sink2 <<= (int)car;

@@ -18,10 +18,10 @@
 #include "world/worldstream.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
-#include "gamemodes/modec.h"
-#include "gamemodes/memorytable.h"
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+#include "gamemodes/onlinemodeglobals.h"
+#include "gamemodes/memorymanagerxbox.h"
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -109,10 +109,10 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint) { CONV_STACK(d
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 extern "C" char g_localSlotAStorage[0x4AD0 * 3];
 char g_localSlotAStorage[0x4AD0 * 3];
-#pragma comment(linker, "/alternatename:?g_localSlotA@@3UCLocalSlot@@A=_g_localSlotAStorage")
+#pragma comment(linker, "/alternatename:?g_firstPlayerCar@@3UCPlayerCarView@@A=_g_firstPlayerCarStorage")
 extern "C" char g_trackerStorage[0x100];
 char g_trackerStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+#pragma comment(linker, "/alternatename:?g_carViewer@@3VCRaceSetup@@A=_g_trackerStorage")
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
@@ -214,7 +214,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, 
 {
     g_session = sess;
     g_snapshotReplaying = flag;
-    g_localCountA = id;
+    g_numPlayers = id;
     a->Release();
     a->StartCrashing(0);
     Slot5Calls(a, b, r, id);

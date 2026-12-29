@@ -6,7 +6,7 @@
 #include "frontend/satnav.h"
 #include "assets/events.h"
 #include "camera/tracktables.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "common/pin.h"
 #include "core/conv.h"
 

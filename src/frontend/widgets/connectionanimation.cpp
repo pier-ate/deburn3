@@ -74,10 +74,10 @@ void CB3ConnectionAnimationComponent::Init()
 {
     m_active = false;
     m_0B = false;
-    m_layer = (short)g_feFade.m_nextLayer;
-    g_feFade.m_nextLayer += 2;
-    m_next = g_feFade.m_widgets;
-    g_feFade.m_widgets = this;
+    m_layer = (short)g_frontEndShared.m_nextLayer;
+    g_frontEndShared.m_nextLayer += 2;
+    m_next = g_frontEndShared.m_widgets;
+    g_frontEndShared.m_widgets = this;
     m_colours[BLOCK_DARK] = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
     m_colours[BLOCK_LIT] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
     m_colours[BLOCK_DIM_1] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
@@ -134,7 +134,7 @@ static __forceinline bool IsLerpState(const int &state)
 #pragma inline_depth()
 void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     CVec4 zero;
     m_time += g_timeStep;
@@ -227,21 +227,21 @@ void CB3ConnectionAnimationComponent::Release()
     CFeSpriteDef **spr = m_sprites;
     void *first = spr[0];
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer, first);
-    g_feFade.m_texDict.FreeInline(spr[1], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[2], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[3], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[4], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[5], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[6], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[7], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[8], m_layer);
-    g_feFade.m_texDict.FreeInline(spr[9], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[10], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[11], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[12], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[13], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[14], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[15], m_layer + 1);
-    g_feFade.m_texDict.FreeInline(spr[16], 1 + m_layer);
+    g_frontEndShared.m_spritePool.Free(m_layer, first);
+    g_frontEndShared.m_spritePool.FreeInline(spr[1], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[2], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[3], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[4], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[5], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[6], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[7], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[8], m_layer);
+    g_frontEndShared.m_spritePool.FreeInline(spr[9], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[10], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[11], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[12], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[13], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[14], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[15], m_layer + 1);
+    g_frontEndShared.m_spritePool.FreeInline(spr[16], 1 + m_layer);
 }

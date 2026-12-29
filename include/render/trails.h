@@ -1,4 +1,4 @@
-// The particles of the effects: smoke, fire, dust, glass and debris (CStreak) and flying sparks (CTrail); src/render/streaks.cpp
+// The particles of the effects: smoke, fire, dust, glass and debris (CParticleType) and flying sparks (CTrailSparkType); src/render/streaks.cpp
 // and lensflare.cpp. The names mislead: a "streak" is one type of particle with all its live particles, a "segment" one
 // particle, drawn as a quad that faces the camera; a "trail" is one type of spark, a "point" one spark.
 #ifndef RENDER_TRAILS_H
@@ -15,27 +15,27 @@ enum ETrailBlend
     TRAILBLEND_ADD      = 2,            // src alpha, one
 };
 
-// How a particle is lit, as the type's settings say it (CStreakDef::mode).
-enum EStreakLight
+// How a particle is lit, as the type's settings say it (CParticleDef::mode).
+enum EParticleLight
 {
-    STREAKLIGHT_NONE       = 0,
-    STREAKLIGHT_SUN        = 1,         // by the angle to the sun
-    STREAKLIGHT_PER_CORNER = 2,         // each corner for itself, so that it looks round
-    STREAKLIGHT_FLICKER    = 3
+    PARTICLELIGHT_NONE       = 0,
+    PARTICLELIGHT_SUN        = 1,         // by the angle to the sun
+    PARTICLELIGHT_PER_CORNER = 2,         // each corner for itself, so that it looks round
+    PARTICLELIGHT_FLICKER    = 3
 };
-// The same with the spinning, as CStreak::DrawList uses it (CStreak::mode).
-enum EStreakMode
+// The same with the spinning, as CParticleType::DrawList uses it (CParticleType::mode).
+enum EParticleMode
 {
-    STREAKMODE_PLAIN          = 0,
-    STREAKMODE_SPIN           = 1,
-    STREAKMODE_LIT            = 2,
-    STREAKMODE_LIT_SPIN       = 3,
-    STREAKMODE_LIT_PER_CORNER = 4,      // spins too
-    STREAKMODE_FLICKER        = 5
+    PARTICLEMODE_PLAIN          = 0,
+    PARTICLEMODE_SPIN           = 1,
+    PARTICLEMODE_LIT            = 2,
+    PARTICLEMODE_LIT_SPIN       = 3,
+    PARTICLEMODE_LIT_PER_CORNER = 4,      // spins too
+    PARTICLEMODE_FLICKER        = 5
 };
 
-// One particle (0x30 bytes); CStreak::DrawList reads it.
-struct CStreakSegment
+// One particle (0x30 bytes); CParticleType::DrawList reads it.
+struct CParticle
 {
     float pos[3];                       // +0x00 where it began
     float time;                         // +0x0C when it began
@@ -48,9 +48,9 @@ struct CStreakSegment
 };
 
 // A ring of particles; the newest overwrites the oldest.
-struct CStreakList
+struct CParticleRing
 {
-    CStreakSegment *segs;               // +0x00
+    CParticle *segs;               // +0x00
     int             count;              // +0x04
     int             next;               // +0x08 written backwards
     int             m_0c;               // +0x0C never used
@@ -59,12 +59,12 @@ struct CStreakList
     float           lastTime;           // +0x18 when the newest began
 };
 
-// The settings of a type of particle (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740).
-struct CStreakDef
+// The settings of a type of particle (g_streakDefs, 0x004182A0, stride 0x80; read by CParticleType::Init 0x35740).
+struct CParticleDef
 {
     const char   *name;                 // +0x00 the texture
     unsigned char spins;             // +0x04
-    int           mode;                 // +0x08 EStreakLight; with `spins` the mode of DrawList
+    int           mode;                 // +0x08 EParticleLight; with `spins` the mode of DrawList
     int           blend;                // +0x0C ETrailBlend
     float         life;                  // +0x10 seconds
     float         peakFrac;                  // +0x14 share of the life after which it has peakSize and colour[1]
@@ -83,25 +83,25 @@ struct CStreakDef
     float         maxPixelSize, minHalf, f74;        // +0x6C, +0x70, +0x74
     float         f78, f7C;             // +0x78
 };
-typedef char CheckSize_CStreakDef[sizeof(CStreakDef) == 0x80 ? 1 : -1];
-extern CStreakDef g_streakDefs[];       // 0x004182A0
+typedef char CheckSize_CStreakDef[sizeof(CParticleDef) == 0x80 ? 1 : -1];
+extern CParticleDef g_streakDefs[];       // 0x004182A0
 
 // One type of particle with all its live particles, 24 of them in g_effectsManager.streaks: 0, 1 debris; 2 gravel; 3 snow;
 // 4 glass, 5 orange glass of an indicator; 6 steam; 7, 8 tyre smoke; 9 to 12 smoke, dust and dirt in several colours;
 // 13 exhaust; 14, 15, 17, 18, 20, 22 smoke of an explosion; 16, 19 fire; 21 fire of an explosion; 23 flash of one.
 // The second ring is for crashes: it is only drawn while the player of the view is crashing.
-struct CStreak
+struct CParticleType
 {
-    CStreakList lists[2];               // +0x00, +0x1C
+    CParticleRing lists[2];               // +0x00, +0x1C
     void       *texture;                // +0x38 (D3D texture bound to stage 0)
-    const CStreakDef *def;              // +0x3C its settings
+    const CParticleDef *def;              // +0x3C its settings
     CVec4       colour[3];              // +0x40 colours at the start, the peak and the end of a particle's life
     CVec4       darkLight;              // +0x70 light on the side away from the sun; 1 until the first Update
     CVec4       sunLight;               // +0x80 light on the side in the sun; 0 until the first Update
     float       dir[3];                 // +0x90 the direction from the sun, the way its light goes
     float       minHalf;                // +0x9C smallest half size that is still drawn
     CVec4       accel;                  // +0xA0 half the acceleration of a particle: rise or fall, and the wind
-    int         mode;                   // +0xB0 EStreakMode
+    int         mode;                   // +0xB0 EParticleMode
     float       life;                   // +0xB4 seconds
     float       peakFrac;               // +0xB8 share of the life after which the colour is colour[1]
     float       time;                   // +0xBC the world's time
@@ -118,39 +118,39 @@ struct CStreak
     bool AddSegment(const CVec4 &pos, const CVec4 &velocity, float time, float darkLight, float lightRange,
                     float size, float opacity, float spin, bool force, bool second);    // 0x35C00
 
-    void DrawList(CStreakList *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
+    void DrawList(CParticleRing *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
     void Init(int type);                                    // 0x35740 (this in ESI, type in EAX)
     void Update(const CVec4 &colour, const CVec4 &dir);     // 0x35A80 (this on the stack, colour=ECX, dir=EDX, ret 4)
 };
-typedef char CheckOfs_CStreak[(offsetof(CStreak, darkLight) == 0x70 && offsetof(CStreak, accel) == 0xA0 && offsetof(CStreak, time) == 0xBC && offsetof(CStreak, dirY) == 0xE8 && offsetof(CStreak, blend) == 0xF8 && sizeof(CStreak) == 0x100) ? 1 : -1];
+typedef char CheckOfs_CStreak[(offsetof(CParticleType, darkLight) == 0x70 && offsetof(CParticleType, accel) == 0xA0 && offsetof(CParticleType, time) == 0xBC && offsetof(CParticleType, dirY) == 0xE8 && offsetof(CParticleType, blend) == 0xF8 && sizeof(CParticleType) == 0x100) ? 1 : -1];
 
-// One spark: where it began and its velocity; the two w are for its bounce (CTrail::AddPoint).
-struct CTrailPoint
+// One spark: where it began and its velocity; the two w are for its bounce (CTrailSparkType::AddPoint).
+struct CTrailSpark
 {
     CVec4 pos;                          // +0x00
     CVec4 vel;                          // +0x10
 };
 
 // Sparks are stored in groups of four with their birth times first (0x90 bytes).
-struct CTrailGroup
+struct CTrailSparkGroup
 {
     float       time[4];                // +0x00 (-9999 = unused)
-    CTrailPoint points[4];              // +0x10
+    CTrailSpark points[4];              // +0x10
 };
 
 // A ring of sparks that live equally long, carved out of the shared trail memory.
-struct CTrailRing
+struct CTrailSparkRing
 {
-    CTrailGroup *groups;                // +0x00
+    CTrailSparkGroup *groups;                // +0x00
     int          count;                 // +0x04 points (multiple of 4)
     int          next;                  // +0x08 next point to write
-    float        life;                  // +0x0C point lifetime (from CTrailDef; also its share of the pool)
+    float        life;                  // +0x0C point lifetime (from CTrailSparkDef; also its share of the pool)
     float        lastTime;              // +0x10
 };
 
 // The settings of one type of spark (g_trailDefs, 0x00418EA0, stride 0x7C): 0 the usual ones; 1 to 5 red, orange, yellow,
 // green and violet, for the pickups of the crash events.
-struct CTrailDef
+struct CTrailSparkDef
 {
     float colour[4][4];                 // +0x00
     float life[4];                      // +0x40 lifetime of each ring
@@ -164,32 +164,32 @@ struct CTrailDef
     float f6C, f70;                     // +0x6C (0; floats: the start-up code 0x261360 stores them from the register of its 0.0f)
     float f74, f78;                     // +0x74 (1, 0.875)
 };
-typedef char CheckSize_CTrailDef[sizeof(CTrailDef) == 0x7C ? 1 : -1];
+typedef char CheckSize_CTrailDef[sizeof(CTrailSparkDef) == 0x7C ? 1 : -1];
 
 // Four rings sharing one budget of sparks; `current` rotates through them, so that the lives are mixed.
-struct CTrailPool
+struct CTrailSparkPool
 {
-    CTrailRing ring[4];                 // +0x00
+    CTrailSparkRing ring[4];                 // +0x00
     int        current;                 // +0x50
 
-    void Init(bool big, const CTrailDef *def);      // 0x36250 (this on the stack, big in AL, def in ECX, ret 4)
+    void Init(bool big, const CTrailSparkDef *def);      // 0x36250 (this on the stack, big in AL, def in ECX, ret 4)
     void Clear();                                   // 0x363C0 (this on the stack, ret 4)
 };
 
 // One type of spark with all its live sparks (g_effectsManager has them at +0x39DD0). The second pool ("big") holds extra
 // sparks that are only drawn while the player of the view is crashing.
-struct __declspec(align(16)) CTrail
+struct __declspec(align(16)) CTrailSparkType
 {
     CVec4            colour[4];         // +0x00 def colours * 128
-    CTrailPool       pools[2];          // +0x40, +0x94
-    const CTrailDef *def;               // +0xE8
+    CTrailSparkPool       pools[2];          // +0x40, +0x94
+    const CTrailSparkDef *def;               // +0xE8
     void            *texture;           // +0xEC the def's texture, set by the owner (0x17EE00)
 
     void Init(int type);                // 0x36450 (this in ESI, type in EAX)
     void AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big);   // 0x365D0
 };
 
-extern CTrailDef g_trailDefs[];         // 0x00418EA0
+extern CTrailSparkDef g_trailDefs[];         // 0x00418EA0
 extern char g_trailMemory[];            // 0x0047A270
 extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
 
@@ -199,8 +199,8 @@ extern void *g_trailBuffer;
 enum { kNumTrailDefs = 6 };
 void AllocTrailMemory();                // 0x380D0 (cdecl, no arguments)
 
-void SetTrailBlend(const CStreak *style);       // 0x35D00 (style in EAX)
-void ResetTrailBlend(const CStreak *style);     // 0x35EA0 (style in EAX)
+void SetTrailBlend(const CParticleType *style);       // 0x35D00 (style in EAX)
+void ResetTrailBlend(const CParticleType *style);     // 0x35EA0 (style in EAX)
 void BeginTrails(bool crashing, bool lookingBack);           // 0x35F40 (cdecl)
 void EndTrails();                                   // 0x36070
 

@@ -31,7 +31,7 @@ void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
     if (leaderAxles) {
         m_path = leaderAxles[1].m_path;
     } else {
-        m_path = driver->m_route->m_path;
+        m_path = driver->m_route->path;
     }
     m_driver = driver->m_index;
     m_pos.w = driver->m_wheelRadius;
@@ -75,8 +75,8 @@ bool CTrafficAxle::Advance()
         point = ((const CTrafficAxle *)driver->m_leader)[1].m_point;
         startPath = ((const CTrafficAxle *)driver->m_leader)[1].m_path == noPath ? 0 : &g_trafficPaths[leaderAxles[1].m_path];
     } else {
-        point = (int)driver->m_route->m_pathParam;
-        startPath = driver->m_route->m_path == noPath ? 0 : &g_trafficPaths[driver->m_route->m_path];
+        point = (int)driver->m_route->pathParam;
+        startPath = driver->m_route->path == noPath ? 0 : &g_trafficPaths[driver->m_route->path];
     }
     m_dir = driver->m_matrix.row[1];
     int lowestPoint = point - 10;

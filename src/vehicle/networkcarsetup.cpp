@@ -29,7 +29,7 @@
 #include "ai/b3aicar.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
 #include "cg1/statemachine.h"
@@ -53,16 +53,16 @@
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "app/feloadtask.h"
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 #include "world/entitymgr.h"
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
 #include "gamemodes/carparts.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/viewcamera.h"
 #include "render/graphicsmgr.h"
 #include "assets/idlist.h"
@@ -129,7 +129,7 @@ bool CB3NetworkCar::PrepareSound()
     if (m_voice == 0) {
         // The voice must be taken inside the loop, i must be unsigned, and `set` must be a local.
         CVehicleAudioAI *found;
-        if (g_session != &g_tracker && g_session != &g_frontEnd) {
+        if (g_session != &g_carViewer && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
                 if (!set->m_ai[i].m_inUse) {

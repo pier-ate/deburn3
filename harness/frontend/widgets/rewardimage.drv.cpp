@@ -19,7 +19,7 @@ extern const unsigned g_headlineCrashDamage[10] = { 2 };typedef void (CB3RewardI
 PIN_METHOD(CB3RewardImageComponent, BuildMilestoneTexts, PFN_BuildMilestoneTexts);
 int g_modeArg[2];
 const unsigned short *volatile g_modeOut[2];
-void *volatile g_textEscape[] = { &g_textBank, &g_widget, &g_feFade.m_strings.m_next };
+void *volatile g_textEscape[] = { &g_textBank, &g_widget, &g_frontEndShared.m_strings.m_next };
 const unsigned short *RewardTextWon(int index, int mode);
 const unsigned short * __stdcall RewardTextNotWon(int index, int mode, CB3RewardImageComponent *widget);
 

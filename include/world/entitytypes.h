@@ -12,10 +12,10 @@
 #include "traffic/carview.h"
 #include "traffic/carbody.h"
 
-struct SEntRec { SEntRec *Init() { return this; } SEntRec() {} };
-struct SEntRecC0 : SEntRec { char d[0xC0]; };
-struct SEntRec20 : SEntRec { char d[0x20]; };
-struct SEntRec40 : SEntRec { char d[0x40]; };
+struct SBankRecord { SBankRecord *Init() { return this; } SBankRecord() {} };
+struct SBankRecordC0 : SBankRecord { char d[0xC0]; };
+struct SBankRecord20 : SBankRecord { char d[0x20]; };
+struct SBankRecord40 : SBankRecord { char d[0x40]; };
 
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt);                       // 0x00120F30
 
@@ -27,45 +27,45 @@ extern const SPoolCarTable g_vtPoolCar;                                         
 
 struct SCarVptr { const void *m_table; SCarVptr(const void *table) : m_table(table) {} };
 
-struct SEntCarBase                      // vtable 0x3B1188
+struct SBankCarBase                      // vtable 0x3B1188
 {
     SCarVptr  vt;
     char      pad004[0x820 - 4];
-    SEntRecC0 wheels[6];                // +0x820
+    SBankRecordC0 wheels[6];                // +0x820
     char      padA[0x40];
-    SEntRecC0 wheelsB[6];               // +0xCE0
+    SBankRecordC0 wheelsB[6];               // +0xCE0
     char      padB[0x10];
-    SEntRec20 pairs[2];                 // +0x1170
+    SBankRecord20 pairs[2];                 // +0x1170
     char      padC[0x20];
-    SEntRec40 parts[6];                 // +0x11D0
-    SEntCarBase() : vt(&g_vtCarBase) {}
+    SBankRecord40 parts[6];                 // +0x11D0
+    SBankCarBase() : vt(&g_vtCarBase) {}
 };
-struct SEntCarA : SEntCarBase { char x[0x4AD0 - 0x1350]; SEntCarA() { vt.m_table = &g_vtLocalCar; } };      // 0x3B1160, stride 0x4AD0
-struct SEntCarB : SEntCarBase { char x[0x1580 - 0x1350]; SEntCarB() { vt.m_table = &g_vtAICar; } };         // 0x3B1240
-struct SEntCarC : SEntCarBase { char x[0x1560 - 0x1350]; SEntCarC() { vt.m_table = &g_vtNetworkCar; } };    // 0x3B1138
-struct SEntCarD : SEntCarBase { char x[0x2430 - 0x1350]; SEntCarD() { vt.m_table = &g_vtPoolCar; } };       // 0x3B11EC
-struct SEntSimple20 { SCarVptr vt; char d[0x780 - 4]; SEntSimple20() : vt(&g_vtPropCar20) {} };             // 0x3B1120
-struct SEntSimple40 { SCarVptr vt; char d[0x4E0 - 4]; SEntSimple40() : vt(&g_vtPropCar40) {} };             // 0x3B1108
-struct SEntTypeEBody                    // CVehicleBank in vehicle/vehiclebank.h is the same block
+struct SBankPlayerCar : SBankCarBase { char x[0x4AD0 - 0x1350]; SBankPlayerCar() { vt.m_table = &g_vtLocalCar; } };      // 0x3B1160, stride 0x4AD0
+struct SBankAICar : SBankCarBase { char x[0x1580 - 0x1350]; SBankAICar() { vt.m_table = &g_vtAICar; } };         // 0x3B1240
+struct SBankNetworkCar : SBankCarBase { char x[0x1560 - 0x1350]; SBankNetworkCar() { vt.m_table = &g_vtNetworkCar; } };    // 0x3B1138
+struct SBankPoolCar : SBankCarBase { char x[0x2430 - 0x1350]; SBankPoolCar() { vt.m_table = &g_vtPoolCar; } };       // 0x3B11EC
+struct SBankLooseProp { SCarVptr vt; char d[0x780 - 4]; SBankLooseProp() : vt(&g_vtPropCar20) {} };             // 0x3B1120
+struct SBankBodyPart { SCarVptr vt; char d[0x4E0 - 4]; SBankBodyPart() : vt(&g_vtPropCar40) {} };             // 0x3B1108
+struct SVehicleBankLayout                    // CVehicleBank in vehicle/vehiclebank.h is the same block
 {
     char          pad0000[0x70];
     CEntitySlot   m_slots[0x4C8];       // +0x70 everything that can be hit (g_entitySlots)
     char          padE5F0[0x1CB70 - 0xE5F0];
     int           m_numSlots;           // +0x1CB70
     char          pad1CB74[0x1CB80 - 0x1CB74];
-    SEntCarA      a[2];                 // +0x1CB80
-    SEntCarB      b[5];                 // +0x26120
-    SEntCarC      c[5];                 // +0x2CCA0
-    SEntCarD      d[0x40];              // +0x33780
-    SEntSimple20  e[0x20];              // +0xC4380
-    SEntSimple40  f[0x40];              // +0xD3380
+    SBankPlayerCar      m_localCars[2];                 // +0x1CB80
+    SBankAICar      m_aiCars[5];                 // +0x26120
+    SBankNetworkCar      m_networkCars[5];                 // +0x2CCA0
+    SBankPoolCar      m_trafficWrecks[0x40];              // +0x33780
+    SBankLooseProp  m_looseProps[0x20];              // +0xC4380
+    SBankBodyPart  m_bodyParts[0x40];              // +0xD3380
     struct CPoolCar *m_crashedCars[0x40];   // +0xE6B80 the traffic cars of d in use
     int           m_numCars[3];         // +0xE6C80 used records of a, b and c
     int           m_numCrashedCars;     // +0xE6C8C
     char          padE6C90[0xE9CB0 - 0xE6C90];
-    SEntTypeEBody();                    // 0x1A99F0
+    SVehicleBankLayout();                    // 0x1A99F0
     static void *operator new(size_t, void *p) throw() { return p; }
 };
-typedef char CheckSize_SEntTypeEBody[sizeof(SEntTypeEBody) == 0xE9CB0 ? 1 : -1];
+typedef char CheckSize_SEntTypeEBody[sizeof(SVehicleBankLayout) == 0xE9CB0 ? 1 : -1];
 
 #endif

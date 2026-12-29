@@ -41,10 +41,10 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "game/b3game.h"
 #include "net/netvoice.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
-#include "score/scoremessage.h"                         // FormatInt
+#include "frontend/online/boardinput.h"                 // g_frontEndShared.m_strings.m_next
+#include "score/crashmessage.h"                         // FormatInt
 #include "track/racetasks.h"                            // g_turnBasedChallenge
-#include "game/eventrequest.h"                         // g_special
+#include "game/eventrequest.h"                         // g_splitScreenStage
 #include "core/vec2.h"
 
 // Restarts the full-screen fader in `style` on its two layers. All of it must stay as it is, the equal arms too.
@@ -54,7 +54,7 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_background.m_layer;
     int hi = layer + 2;
     float off = kMinusOne;                  // -1.0f, no fade running
-    w->m_loadingShown = g_feFade.m_loading;
+    w->m_loadingShown = g_frontEndShared.m_loading;
     w->m_active = true;
     w->m_0B = false;
     int l2 = layer;
@@ -68,9 +68,9 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
         w->m_fade = off;
     w->m_fadeTime = off;
     w->m_68 = false;
-    int hiOffset = lo ? hi * (int)sizeof(g_feFade.m_texDict.m_layers[0]) : hi * (int)sizeof(g_feFade.m_texDict.m_layers[0]);
-    ((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + hiOffset))->mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    int hiOffset = lo ? hi * (int)sizeof(g_frontEndShared.m_spritePool.m_layers[0]) : hi * (int)sizeof(g_frontEndShared.m_spritePool.m_layers[0]);
+    ((CFeHeapLayer *)((char *)g_frontEndShared.m_spritePool.m_layers + hiOffset))->mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
     return layer;
 }
 
@@ -108,7 +108,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
     v->m_canEndSession = false;
     v->m_left = false;
     if (slideIn)
-        g_feFade.m_inGameMenu = true;
+        g_frontEndShared.m_inGameMenu = true;
     else
         count = v->m_list.pos;
     CMenuItem *items = v->m_items;
@@ -149,7 +149,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
             items[n].isNew = false;
             v->m_action[n] = n;         // ACTION_RESTART, and below ACTION_RESTART_GP
             n++;
-            if (g_session && g_session->owner == (CTask *)&g_game.series
+            if (g_session && g_session->owner == (CChallenge *)&g_game.series
                 && g_game.series.stage > 0) {
                 CMenuItem *item = &v->m_items[n];
                 item->text = g_textBank->strings[TEXT_RESTART_GP];
@@ -176,7 +176,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
             v->m_items[n].text = g_textBank->strings[TEXT_END_SESSION];
             v->m_items[n].disabled = !none;
         } else {
-            if (g_session && g_session->owner == (CTask *)&g_game.series)
+            if (g_session && g_session->owner == (CChallenge *)&g_game.series)
                 v->m_items[n].text = g_textBank->strings[TEXT_CRASH_NAV];
             else
                 v->m_items[n].text = g_textBank->strings[TEXT_QUIT];
@@ -190,9 +190,9 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
     }
     // The heading: "PAUSED", or which player paused.
     const unsigned short *title = g_textBank->strings[TEXT_PAUSED];
-    if (!v->m_online && g_session && g_session == &g_special) {
-        unsigned short *buf = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x20;
+    if (!v->m_online && g_session && g_session == &g_splitScreenStage) {
+        unsigned short *buf = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.pausedBy);
         if (ActivateModeFlag38())
             count += g_turnBasedChallenge.m_player * 2;
@@ -247,15 +247,15 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
         if (s->m_online) {
             switch (idx) {
             case CB3PausePage::ONLINEROW_RESUME:
-                g_feFade.m_result = CFeFade::RESULT_RESUME;
-                g_feFade.m_startFlag = true;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+                g_frontEndShared.m_startFlag = true;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             case CB3PausePage::ONLINEROW_QUIT_TO_LOBBY:
                 s->m_state = CB3PausePage::STATE_ASK_QUIT;
-                if (g_hostPlayerId == g_netSession.m_localPlayerId) {
+                if (g_launchHostId == g_netSession.m_localPlayerId) {
                     strings = g_textBank->strings;
                     ExitMenuPrompt(strings, strings[TEXT_ASK_LEAVE_ENDS_THIS_SESSION]);
                 } else {
@@ -270,10 +270,10 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
                 return;
             case CB3PausePage::ONLINEROW_AUDIO:
                 s->m_left = true;
-                g_feFade.m_result = CFeFade::RESULT_SOUND_OPTIONS;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_SOUND_OPTIONS;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             case CB3PausePage::ONLINEROW_VOICE:
@@ -284,10 +284,10 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
                 return;
             case CB3PausePage::ONLINEROW_CONTROLLERS:
                 s->m_left = true;
-                g_feFade.m_result = CFeFade::RESULT_PAD_OPTIONS;
-                g_feFade.m_startFlag = false;
-                g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                g_frontEndShared.m_result = CFrontEndShared::RESULT_PAD_OPTIONS;
+                g_frontEndShared.m_startFlag = false;
+                g_frontEndShared.m_timer = g_feFadeDuration;
+                g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             default:
@@ -296,10 +296,10 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
         }
         switch (s->m_action[idx]) {
         case CB3PausePage::ACTION_RESUME:
-            g_feFade.m_result = CFeFade::RESULT_RESUME;
-            g_feFade.m_startFlag = true;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+            g_frontEndShared.m_startFlag = true;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case CB3PausePage::ACTION_RESTART:
@@ -314,18 +314,18 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
             return;
         case CB3PausePage::ACTION_AUDIO:
             s->m_left = true;
-            g_feFade.m_result = CFeFade::RESULT_SOUND_OPTIONS;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_SOUND_OPTIONS;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case CB3PausePage::ACTION_CONTROLLERS:
             s->m_left = true;
-            g_feFade.m_result = CFeFade::RESULT_PAD_OPTIONS;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_PAD_OPTIONS;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case CB3PausePage::ACTION_QUIT:
@@ -387,10 +387,10 @@ padCheck:
     if (Abs(start) > 0.15f)
         pl->lastActive = g_audioTime;
     if (start > 0.0f) {
-        g_feFade.m_result = CFeFade::RESULT_RESUME;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+        g_frontEndShared.m_startFlag = true;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
     }
 }
@@ -413,10 +413,10 @@ void CB3PausePage::UpdateRetirePrompt(int player)
         }
         break;
     case ANSWER_YES:
-        g_feFade.m_result = CFeFade::RESULT_RETIRE;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_RETIRE;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -446,10 +446,10 @@ void CB3PausePage::UpdateLeavePrompt(int player)
         }
         break;
     case ANSWER_YES:
-        g_feFade.m_result = CFeFade::RESULT_QUIT_EVENT;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_QUIT_EVENT;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -479,14 +479,14 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         }
         break;
     case ANSWER_YES:
-        if (g_session && g_session->owner == (CTask *)&g_game.series && g_game.series.stage > 0
+        if (g_session && g_session->owner == (CChallenge *)&g_game.series && g_game.series.stage > 0
             && m_state == STATE_ASK_RESTART)
-            g_feFade.m_result = CFeFade::RESULT_RESTART_STAGE;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_RESTART_STAGE;
         else
-            g_feFade.m_result = CFeFade::RESULT_RESTART;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_RESTART;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -520,10 +520,10 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         break;
     case kResultAccept:
         g_raceState.racerPool[0].Retire(FINISH_FINISHED);
-        g_feFade.m_result = CFeFade::RESULT_RESUME;
-        g_feFade.m_startFlag = true;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+        g_frontEndShared.m_startFlag = true;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (!g_sfx.m_selectStarted) {
             g_sfx.m_selectStarted = true;
             if (g_sfx.m_inGame)
@@ -541,7 +541,7 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
 void CB3PausePage::Update()
 {
     const CB3PausePage *view = this;
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     int player;
     if (view->m_online) {
@@ -549,10 +549,10 @@ void CB3PausePage::Update()
     } else {
         player = g_game.pausedBy;
         if (player < 0) {
-            g_feFade.m_result = CFeFade::RESULT_RESUME;
-            g_feFade.m_startFlag = true;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_RESUME;
+            g_frontEndShared.m_startFlag = true;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -583,7 +583,7 @@ void CB3PausePage::Update()
 void CB3PausePage::Release()
 {
     if (!m_left)
-        g_feFade.m_inGameMenu = false;
+        g_frontEndShared.m_inGameMenu = false;
 }
 
 // FUNCTION: 0x00086d90

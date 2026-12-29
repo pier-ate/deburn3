@@ -1,4 +1,4 @@
-// The shadows of the HUD's texts: three styles (.bss 0x0054F510), set by HudResetSigns 0x4DA90 (hud/hudsigns.cpp, which defines the
+// The shadows of the HUD's texts: three styles (.bss 0x0054F510), set by HudResetSigns 0x4DA90 (hud/hudcomponent.cpp, which defines the
 // table). The boost messages (render/hudboostbar.cpp) use entry 0; the countdown (0x4FC8D) takes entry 1 and keeps a pointer to it in
 // its sprite at +0x2C. No user of entry 2 was found.
 #ifndef HUD_SIGNSTYLE_H

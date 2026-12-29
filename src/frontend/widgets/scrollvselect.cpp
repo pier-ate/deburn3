@@ -99,10 +99,10 @@ void CB3ScrollVSelectComponent::Init()
 {
     m_active = false;
     m_0B = false;
-    m_layer = (short)g_feFade.m_nextLayer;
-    g_feFade.m_nextLayer += 2;
-    m_next = g_feFade.m_widgets;
-    g_feFade.m_widgets = this;
+    m_layer = (short)g_frontEndShared.m_nextLayer;
+    g_frontEndShared.m_nextLayer += 2;
+    m_next = g_frontEndShared.m_widgets;
+    g_frontEndShared.m_widgets = this;
     int i = 0;
     if (m_rows > 0) {
         CFeSpriteDef **row = m_labels;
@@ -145,7 +145,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     m_maxTextWidth = width;
     m_arrowX = krLeftMenuArrowPositionX;
     m_x = krLeftRowX;
@@ -160,30 +160,30 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     m_top = krMenuLeftBarMidY - krRowPitch * 3.0f;
     m_pulseTime = -1.0f;
     for (int i = 0; i < m_rows; i++) {
-        m_labels[i] = g_feFade.m_texDict.Alloc(tex, layer + 1);
+        m_labels[i] = g_frontEndShared.m_spritePool.Alloc(tex, layer + 1);
         LayoutLabel(i);
     }
-    m_upArrow = g_feFade.m_texDict.Alloc(tex, layer);
-    m_downArrow = g_feFade.m_texDict.Alloc(tex, layer);
+    m_upArrow = g_frontEndShared.m_spritePool.Alloc(tex, layer);
+    m_downArrow = g_frontEndShared.m_spritePool.Alloc(tex, layer);
     float y = (float)(m_rows - 1) * krRowPitch * slide + m_top - krVSelectScrollArrowOffset;
     CVec4 colour;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     if (m_list->pos == 0)
-        colour = g_feFade.m_dimmed;
+        colour = g_frontEndShared.m_dimmed;
     SetupSetImage((CFeSprite *)m_upArrow, CVec2(m_arrowX, y), CVec2(krArrowPivotX, krArrowPivotY),
                   CVec2(krArrowWidth, krArrowHeight), &colour, g_feSharedIconTextures[0],
                   &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
-    colour2 = g_feFade.colour;
+    colour2 = g_frontEndShared.colour;
     float y2 = (float)(m_rows - 1) * krRowPitch + m_top;
     y2 += krVSelectScrollArrowOffset;
     if (m_list->pos == m_list->count - 1)
-        colour2 = g_feFade.m_dimmed;
+        colour2 = g_frontEndShared.m_dimmed;
     // the down arrow, below the last row (0xE2F9C)
     SetupSetImage((CFeSprite *)m_downArrow,
                   CVec2(m_arrowX, y2), CVec2(krArrowPivotX, krArrowPivotY), CVec2(krArrowWidth, krArrowHeight), &colour2, g_feSharedIconTextures[0],
                   &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
-    m_bar = g_feFade.m_texDict.Alloc(tex, layer);
+    m_bar = g_frontEndShared.m_spritePool.Alloc(tex, layer);
     SlideBar(this, 0.0f);
     return true;                        // 0xE312A
 }
@@ -202,31 +202,31 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
     if (!m_showGreyed) {
         switch (AbsInt(delta)) {                // how many rows from the selected one
         case 0:
-            colour = g_feFade.m_selected;
+            colour = g_frontEndShared.m_selected;
             height = krSelectedLabelHeight;
             break;
         case 1:
-            colour = g_feFade.colour;
+            colour = g_frontEndShared.colour;
             break;
         case 2:
-            colour = g_feFade.colour * kFarRowColour;
+            colour = g_frontEndShared.colour * kFarRowColour;
             break;
         case 3:
-            colour = g_feFade.colour * kEdgeRowColour;
+            colour = g_frontEndShared.colour * kEdgeRowColour;
             break;
         }
     } else if (delta == 0) {
-        colour = g_feFade.m_selected;
+        colour = g_frontEndShared.m_selected;
         height = krSelectedLabelHeight;
     } else {
-        colour = g_feFade.colour;
+        colour = g_frontEndShared.colour;
     }
     const unsigned short *text;
     if (index >= 0 && index < m_list->count) {
         CMenuItem *item = &m_items[index];
         text = item->text;
         if (m_showGreyed && item->disabled)
-            colour = g_feFade.m_dimmed;
+            colour = g_frontEndShared.m_dimmed;
     } else {
         text = kSpaceText;
     }
@@ -259,7 +259,7 @@ void CB3ScrollVSelectComponent::MoveBar(float t)
     CVec2 pivot(krBarPivotX, krBarPivotY);
     CVec2 anchor(diff * -krHalf, (float)idx * krRowPitch + m_top);
     float labelLeft = m_x - m_pivotX * labelWidth;
-    bar->SetupBar(&anchor, &pivot, diff + krBarWidth, labelLeft, t, &g_feFade.m_white);
+    bar->SetupBar(&anchor, &pivot, diff + krBarWidth, labelLeft, t, &g_frontEndShared.m_white);
 }
 
 // MoveBar, inline, for Setup and for the slides in and out of UpdateFrame.
@@ -277,19 +277,19 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
     // m_x and m_pivotX must be read through one pointer
     const float *place = &w->m_top;
     float labelLeft = place[1] - place[3] * labelWidth;
-    ((CFeSpriteSetup *)w->m_bar)->SetupBar(&anchor, &pivot, diff + krBarWidth, labelLeft, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)w->m_bar)->SetupBar(&anchor, &pivot, diff + krBarWidth, labelLeft, t, &g_frontEndShared.m_white);
 }
 
 // The two arrows fade with the slide time (at the first and the last entry they are as dim as disabled items). Each must
-// read g_feFade.m_progress itself.
+// read g_frontEndShared.m_progress itself.
 static __forceinline void FadeDownArrow(CB3ScrollVSelectComponent *w)
 {
     CFeSpriteDef *down = w->m_downArrow;
     CVec4 c;
     c = down->colour;
-    float alpha = w->m_list->pos != w->m_list->count - 1 ? g_feFade.colour.w : g_feFade.m_dimmed.w;
+    float alpha = w->m_list->pos != w->m_list->count - 1 ? g_frontEndShared.colour.w : g_frontEndShared.m_dimmed.w;
     // ONLY-MATCHING: volatile keeps the read behind the test (0xE3528, 0xE37F9, 0xE3841)
-    c.w = *(MATCH_VOLATILE float *)&g_feFade.m_progress * alpha;
+    c.w = *(MATCH_VOLATILE float *)&g_frontEndShared.m_progress * alpha;
     down->colour = c;
 }
 
@@ -298,8 +298,8 @@ static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w)
     CFeSpriteDef *up = w->m_upArrow;
     CVec4 c;
     c = up->colour;
-    float alpha = w->m_list->pos != 0 ? g_feFade.colour.w : g_feFade.m_dimmed.w;
-    c.w = *(MATCH_VOLATILE float *)&g_feFade.m_progress * alpha;
+    float alpha = w->m_list->pos != 0 ? g_frontEndShared.colour.w : g_frontEndShared.m_dimmed.w;
+    c.w = *(MATCH_VOLATILE float *)&g_frontEndShared.m_progress * alpha;
     up->colour = c;
     FadeDownArrow(w);
 }
@@ -312,11 +312,11 @@ static __forceinline void FadeArrowsIn(CB3ScrollVSelectComponent *w)
     CVec4 c;
     c = up->colour;
     if (w->m_list->pos != 0) {
-        float alpha = g_feFade.colour.w;
-        c.w = (up ? g_feFade.m_progress : g_feFade.m_progress) * alpha;
+        float alpha = g_frontEndShared.colour.w;
+        c.w = (up ? g_frontEndShared.m_progress : g_frontEndShared.m_progress) * alpha;
     } else {
-        float alpha = g_feFade.m_dimmed.w;
-        c.w = (up ? g_feFade.m_progress : g_feFade.m_progress) * alpha;
+        float alpha = g_frontEndShared.m_dimmed.w;
+        c.w = (up ? g_frontEndShared.m_progress : g_frontEndShared.m_progress) * alpha;
     }
     up->colour = c;
     FadeDownArrow(w);
@@ -350,11 +350,11 @@ static __forceinline void CopyColour(CVec4 &dst, const CVec4 &src) { dst.v = src
 void CB3ScrollVSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    switch (g_feFade.m_phase) {
-    case CFeFade::PHASE_FADE_IN: {
+    switch (g_frontEndShared.m_phase) {
+    case CFrontEndShared::PHASE_FADE_IN: {
         int rows = m_rows;
         float step = krSlideInShare / (float)rows;
-        float t = g_feFade.m_progress;
+        float t = g_frontEndShared.m_progress;
         for (int i = 0; i < m_rows; i++) {
             float off = (float)i * step;
             float own = ClampF(t, off, krSlideDuration + off);      // the time of this row
@@ -368,17 +368,17 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         SlideBar(this, t);
         return;
     }
-    case CFeFade::PHASE_SHOWN: {   // the order of the cases must stay (0xE3968)
+    case CFrontEndShared::PHASE_SHOWN: {   // the order of the cases must stay (0xE3968)
         // the selection has moved: an arrow is dim at the end of the list, and every row shows another entry
         if ((int)m_list->pos != m_shown) {
             if (m_list->pos == 0)
-                CopyColour(m_upArrow->colour, g_feFade.m_dimmed);
+                CopyColour(m_upArrow->colour, g_frontEndShared.m_dimmed);
             else
-                CopyColour(m_upArrow->colour, g_feFade.colour);
+                CopyColour(m_upArrow->colour, g_frontEndShared.colour);
             if (m_list->pos == m_list->count - 1)
-                CopyColour(m_downArrow->colour, g_feFade.m_dimmed);
+                CopyColour(m_downArrow->colour, g_frontEndShared.m_dimmed);
             else
-                CopyColour(m_downArrow->colour, g_feFade.colour);
+                CopyColour(m_downArrow->colour, g_frontEndShared.colour);
             for (int i = 0; i < m_rows; i++)
                 LayoutLabel(i);
             m_pulseTime = 0.0f;
@@ -394,10 +394,10 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         m_labels[m_centreRow]->drawParam = flash;
         return;
     }
-    case CFeFade::PHASE_FORWARD:
-    case CFeFade::PHASE_BACK: {
-        float t = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_centreRow : -1;
+    case CFrontEndShared::PHASE_FORWARD:
+    case CFrontEndShared::PHASE_BACK: {
+        float t = g_frontEndShared.m_progress;
+        int keep = g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD ? (int)m_centreRow : -1;
         if (m_shown >= 0) {
             m_shown = -1;
             for (int i = 0; i < m_rows; i++) {
@@ -450,12 +450,12 @@ void CB3ScrollVSelectComponent::DoRelease()
         FreeInLoop(rowLayer, m_labels[i]);
         m_labels[i] = 0;
     }
-    g_feFade.m_texDict.FreeInline(m_upArrow, layer);
+    g_frontEndShared.m_spritePool.FreeInline(m_upArrow, layer);
     m_upArrow = 0;
-    g_feFade.m_texDict.FreeInline(m_downArrow, layer);
+    g_frontEndShared.m_spritePool.FreeInline(m_downArrow, layer);
     m_downArrow = 0;
     CFeSpriteDef *&bar = m_bar;         // must be a reference
-    g_feFade.m_texDict.FreeInline(bar, layer);
+    g_frontEndShared.m_spritePool.FreeInline(bar, layer);
     bar = 0;
 }
 

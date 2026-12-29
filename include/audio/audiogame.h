@@ -24,7 +24,7 @@ struct CVehicleSoundBanks
 
 // CAudioGame's two parts at these offsets under names of their own: 0x1150 is the sounds of the world, CTrackAudio of
 // audio/trackaudio.h (0x0040F270); 0x1A90 the traffic and ambient sounds, CAmbientSlots of audio/trafficaudio.h.
-struct CAudioGame1150
+struct CTrackAudioPlace
 {
     void Init();                        // 0x0014B3D0 (this=ESI)
     void Release();                     // 0x0014CEC0 (this=EAX)
@@ -33,7 +33,7 @@ struct CAudioGame1150
     char m_pad[0x1A90 - 0x1150];
 };
 // The sounds of traffic, of wrecks that slide and of the surroundings: CAmbientSlots, of which only the size matters here.
-struct CAudioGame1A90
+struct CAmbientSlotsPlace
 {
     void Init();                        // 0x001434E0 (this=EAX; registers Sound/*.cfg values)
     void Update();                 // 0x00145F60 (this on the stack, ret 4; called by CVehicleAudioMgr::UpdateGameAudio)
@@ -82,8 +82,8 @@ struct CAudioGame
     float              m_duckTime;      // +0x0C until this time the engines are quieter (0x0040E12C, g_engineDuckTime)
     char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)
     CVehicleSoundBanks m_banks;         // +0xC68
-    CAudioGame1150     m_trackAudio;          // +0x1150
-    CAudioGame1A90     m_ambientAudio;          // +0x1A90
+    CTrackAudioPlace     m_trackAudio;          // +0x1150
+    CAmbientSlotsPlace     m_ambientAudio;          // +0x1A90
     CSfxPlayer         m_sfx;           // +0x3440 (g_sfx, 0x00411560)
     float              m_lastProximityTime;          // +0x34C0
     float              m_nextProximityTime;          // +0x34C4

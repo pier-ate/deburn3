@@ -148,8 +148,8 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_stubSink[11] = (int)dst + (int)fmt;
 }
 
-// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

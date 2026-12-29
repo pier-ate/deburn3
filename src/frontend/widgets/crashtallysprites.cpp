@@ -35,7 +35,7 @@
 #include "cg1/wstring.h"
 #include "hud/hudwidget.h"              // g_hudTextures
 #include "core/textbank.h"
-#include "fx/fxtypes.h"                 // g_breakerState
+#include "fx/fxtypes.h"                 // g_crashScore
 #include "game/b3game.h"                // g_game.IsSplitScreen
 #include "game/racers.h"                // g_raceState
 #include "game/eventrequest.h"          // g_game.crashSetup2P
@@ -44,7 +44,7 @@
 #include "frontend/fetext.h"            // FormatMoney
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/helpbar.h"
-#include "gamemodes/modec.h"            // g_localCrashScore
+#include "gamemodes/onlinemodeglobals.h" // g_localCrashScore
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
@@ -429,7 +429,7 @@ static inline void SetVec2(CVec2 &dst, const CVec2 &v)
 // FUNCTION: 0x000b79a0
 // Empties the tally: no sprites, nothing moving. `dict` and the two layers (texts, icons) are where its sprites come from.
 // The two zeros must not become a named variable: that would change the stack frame.
-void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
+void CFeTallyObj::Init(CFeSpritePool *dict, int layerA, int layerB)
 {
     m_bannerText = 0;
     for (int i = 0; i < 2; i++) {
@@ -550,7 +550,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
 }
 
 // Frees a sprite and forgets it. `s` must be a reference.
-static __forceinline void FreeTallySprite(CFeTexDict *dict, int layer, CFeSpriteDef *&s)
+static __forceinline void FreeTallySprite(CFeSpritePool *dict, int layer, CFeSpriteDef *&s)
 {
     dict->Free(layer, s);
     s = 0;
@@ -763,7 +763,7 @@ void CFeTallyObj::ShowIcon(int parent, int iconTexture)
     CVec2 pivot(0.5f, 0.0f);
     CVec2 anchor(0.0f, 55.0f);
     int layer = m_layerB;
-    CFeTexDict *dict = m_dict;
+    CFeSpritePool *dict = m_dict;
     m_icons[0] = dict->Alloc(parent, layer);
     SetupTallySprite(m_icons[0], &anchor, &pivot, &size, iconTexture, 0);
     STallyAnim *anim = &((STallySprite *)m_icons[0])->anim;

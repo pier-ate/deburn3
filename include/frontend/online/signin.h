@@ -94,7 +94,7 @@ typedef char CheckSize_COnlineScreen3ABE34[sizeof(CB3OnlineSignInPage) == 0x394 
 // The question before leaving for the dashboard (0xB4520, no arguments).
 void OnlineAskLeaveForDashboard();
 
-// 0x63B00 (this=EAX: g_feFade, result=ECX, flag=DL): starts the fade-out with `result`.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag);
+// 0x63B00 (this=EAX: g_frontEndShared, result=ECX, flag=DL): starts the fade-out with `result`.
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag);
 
 #endif

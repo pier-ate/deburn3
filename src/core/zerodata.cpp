@@ -26,10 +26,10 @@ struct SFeStyle { int raw[16]; };                               // frontend/onli
 struct SBoardIconCtx { int raw[20]; };                          // frontend/screens
 struct CFeUVRect { CVec2 uv0, uv1; };                           // frontend/scrollbar.h
 struct CFeUvRect { float u0, v0, u1, v1; };                     // frontend/feicons.h
-struct SFxFireSys { };                                          // physics/corona.h
+struct SFxFireSys { };                                          // fx/effectsmanager.h
 struct SFxGlassKind { int pool; float spread, rise; };
 struct C2DVertex { float raw[6]; C2DVertex() {} };   // cg1/render2d/batch2d.cpp; the constructor must stay, it decides where g_2dVerts lies in memory
-struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; unsigned char b25; };  // render/radialblur.cpp
+struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; unsigned char b25; };  // render/carmeshdraw.cpp
 
 // ==== data this file owns (order from the XBE) ====
 #include "core/startvalue.h"

@@ -34,7 +34,7 @@
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
 #include "app/feloader.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "audio/soundmgr.h"
 #include "cg1/netclock.h"
 #include "frontend/online/onlinefe.h"
@@ -45,15 +45,15 @@
 #include "frontend/feicons.h"
 #include "world/entitymgr.h"
 #include "frontend/menuflow.h"
-#include "gamemodes/modec.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The cars that the other consoles drive, behind g_raceState.aiDrivers. Prepare below links each to its net player. The full type is
-// SEntNetworkRacer (world/entitylayout.h); `ai` is its m_player, no AI driver.
+// SEntNetworkRacer (world/entitylayout.h); `m_player` is its m_player, no AI driver.
 struct CNetRaceCar
 {
     char  pad[0x1A98];
-    void *ai;                           // +0x1A98 the CNetPlayer who drives it
+    void *m_player;                           // +0x1A98 the CNetPlayer who drives it
     char  pad1a9c[0x1AB0 - 0x1A9C];
 };
 #define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[])  // 0x0074A7C0
@@ -77,7 +77,7 @@ void CB3OnlineStage::Construct()
 // Sets an online race up, all steps in one call (after Release it begins again; 2 to 5 have nothing to do): link the other players to
 // their cars, sort all by id, tell the friends that the player is in a race, start to match the consoles' clocks, then what
 // CB3OnePlayerStage::Prepare does. False for the first two frames, as there. After the race the menus begin with the autosave.
-// g_raceStartTime: when the player last pressed something. The `started` flag, the empty steps and the `goto` must stay.
+// g_player1LastInputTime: when the player last pressed something. The `started` flag, the empty steps and the `goto` must stay.
 bool CB3OnlineStage::Prepare()
 {
     bool started = false;
@@ -111,7 +111,7 @@ bool CB3OnlineStage::Prepare()
                 CNetRaceCar *car = gapPassed ? slot - 1 : slot;
                 if (g_game.current->mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS) {
                     player->m_race = (CNetRaceState *)car;
-                    car->ai = player;
+                    car->m_player = player;
                 }
             }
         }
@@ -148,7 +148,7 @@ bool CB3OnlineStage::Prepare()
         g_netSession.PrepareSyncTime();
         g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
         g_player1Active = true;
-        g_raceStartTime = g_audioTime;
+        g_player1LastInputTime = g_audioTime;
         g_player2Active = false;
         g_graphicsManager.SetView(0);
         int hudLayout = mode->GetHUDType();
@@ -170,7 +170,7 @@ bool CB3OnlineStage::Prepare()
 
 // FUNCTION: 0x0001ac30
 // One step of the race. There is no replay: at the end it goes back to the menus. While the player crashes the game asks for 30
-// pictures a second (g_halfRateRequest), but not in Team Crush and Double Impact. The cameras (g_app.showA: the picture is not held)
+// pictures a second (g_halfRateRequest), but not in Team Crush and Double Impact. The cameras (g_app.camerasRun: the picture is not held)
 // come last.
 void CB3OnlineStage::Update()
 {
@@ -193,7 +193,7 @@ void CB3OnlineStage::Update()
             }
         }
     }
-    if (g_app.showA)
+    if (g_app.camerasRun)
         mode->UpdateCameras();
 }
 
@@ -206,12 +206,12 @@ void CB3OnlineStage::Render()
     camera->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
-    g_world.BeginFrame();
+    g_world.RenderOneView();
     g_graphicsManager.StartView(0);
     if (g_player1Crashing) {
-        if (!g_feFade.m_screen && !g_replayPlaying)
+        if (!g_frontEndShared.m_screen && !g_replayPlaying)
             g_hudManager.Render();
-    } else if (!g_feFade.m_screen) {
+    } else if (!g_frontEndShared.m_screen) {
         if (!g_replayPlaying)
             g_hudManager.Render();
         HudBeginBatch();
@@ -247,9 +247,9 @@ void CB3OnlineStage::Release()
     g_onlineStage = false;
     g_onlineMenus = true;
     g_player1Active = true;
-    g_raceStartTime = now;
+    g_player1LastInputTime = now;
     g_player2Active = true;
-    g_raceStartTime2 = now;
+    g_player2LastInputTime = now;
     // Must step from flag to flag, with the addresses compared as signed numbers.
     for (char *p = (char *)&g_netSession.m_playerPool[0].m_inGame; (int)p < (int)&g_netSession.m_playerPool[NET_MAX_PLAYERS].m_inGame;
          p += sizeof(CNetPlayer))

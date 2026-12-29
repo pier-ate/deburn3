@@ -52,7 +52,7 @@ void StopRaceCarCrashing(int index, CB3CrashActionDirector *records)
 // CanRumble) came out player=EAX, this on the stack, ret 8.
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_frontEndShared.m_screen)
         return;
     if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;

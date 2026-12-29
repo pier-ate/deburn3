@@ -28,7 +28,7 @@ typedef char CheckSize_CEnvHeader[sizeof(CEnvHeader) == 0xB0 ? 1 : -1];
 extern const float g_envSunKeys[9][3];
 
 // The memory of the environment's file is one lock of g_memoryManager per mode (0x003FA5E4 mode 0, 0x003FA66C mode 2,
-// 0x003FA65C the others); giving it back sets the lock's `busy` to 2 (free after two frames, game/locks.h).
+// 0x003FA65C the others); giving it back sets the lock's `busy` to 2 (free after two frames, game/memoryblock.h).
 
 // 0x00189C40: from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
 // entry (t <= 0 gives `from`, t >= 1 gives `to`). Must keep `from` before `to`.
@@ -42,9 +42,9 @@ void SunByPlaceUS(const CVec4 *pos, CEnvEntry *entry);
 // 0x00189940 (racer=EAX, env=EDX): picks the tint by the track's region.
 void UpdateSunByPlace(CEnvironment *env, int racer);
 
-// 0x00032DC0 SetupFlareA (render/flare.h) and its two flush variants (no arguments).
-void FlushFlareA();                                             // 0x00033130
-void FlushFlareB();                                             // 0x00033F20
+// 0x00032DC0 SetupSunFlare (render/flare.h) and its two flush variants (no arguments).
+void TestSunSeen();                                             // 0x00033130
+void DrawSunForReflections();                                             // 0x00033F20
 // 0x0034F840: Direct3D's own function (register in ECX, data in EDX).
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data);
 void BeginEffectPass();                                         // 0x000323D0 (render/skydome)

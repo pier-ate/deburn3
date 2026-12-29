@@ -29,7 +29,7 @@
 #include "core/conv.h"
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (StartAftermathCamera)
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the original's order.
 const float krFlowCameraValue500 = 500.0f;                              // the six: no reader found, the meaning is not known
@@ -46,7 +46,7 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 #define g_stopWorldRequest IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD CB3Game::stopWorldRequest
 #define g_runWorldRequest IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE CB3Game::runWorldRequest
-#include "game/locks.h"
+#include "game/memoryblock.h"
 #include "camera/cameratuning.h"
 #include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"

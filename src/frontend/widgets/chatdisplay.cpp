@@ -31,7 +31,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "frontend/barsprites.h"
-#include "frontend/screenmgr.h"         // g_feFade
+#include "frontend/screenmgr.h"         // g_frontEndShared
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "render/graphicsmgr.h"
 
@@ -114,7 +114,7 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
     }
     {
         CVec2 anchor(m_position.x, m_position.y - krAnchorLift);
-        m_tableSprite->SetupAnchoredRect(&m_table.maxSize, &anchor, &g_feFade.m_black, &m_pivot, &m_textSize);
+        m_tableSprite->SetupAnchoredRect(&m_table.maxSize, &anchor, &g_frontEndShared.m_black, &m_pivot, &m_textSize);
     }
     const CVec2 &size = m_boxSize;
     corner = m_position - m_pivot * size;
@@ -130,12 +130,12 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
 void CB3ChatDisplayComponent::Prepare(int mode)
 {
     for (int i = 0; i < 10; i++) {
-        unsigned short *s = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x11;
+        unsigned short *s = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x11;
         m_names[i] = s;
         *s = 0;
-        unsigned short *l = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x40;
+        unsigned short *l = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x40;
         m_texts[i] = l;
         *l = 0;
     }
@@ -200,16 +200,16 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);
-    int tex = g_feFade.m_texDict.m_rootNode;  // must be a local
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;  // must be a local
     m_active = true;
     m_0B = false;
-    m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);
-    m_tableSprite = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
+    m_panel = g_frontEndShared.m_spritePool.Alloc(tex, m_layer);
+    m_tableSprite = g_frontEndShared.m_spritePool.Alloc(tex, m_layer + 1);
     CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);
     float unit = kUnity;                // 1.0f
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
     SetOrientation(mode);
     CB3ChatDisplayComponent *d = this;  // the table must be filled in through a pointer
     // ONLY-MATCHING: equal arms, BLOCK_BORDER, and the order of all statements down to the loop
@@ -244,12 +244,12 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
         d->m_rows[i].flexible = false;
     }
     for (int i = 0; i < ROWS; i++) {
-        m_cellTexts[0][i].colour = g_feFade.colour;
+        m_cellTexts[0][i].colour = g_frontEndShared.colour;
         m_cellTexts[0][i].height = krRowHeight;
         m_cellTexts[0][i].font = g_graphicsManager.m_fontSmall;
         m_cellTexts[0][i].text = m_names[i];
         m_cellTexts[0][i].style = 0;
-        m_cellTexts[1][i].colour = g_feFade.colour;
+        m_cellTexts[1][i].colour = g_frontEndShared.colour;
         m_cellTexts[1][i].height = krRowHeight;
         m_cellTexts[1][i].font = g_graphicsManager.m_fontSmall;
         m_cellTexts[1][i].text = m_texts[i];
@@ -278,9 +278,9 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 void CB3ChatDisplayComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_tableSprite);
-    g_feFade.m_texDict.Free(m_layer, m_panel);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.Free(m_layer + 1, m_tableSprite);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_panel);
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = 0;
     m_tableSprite = 0;
     m_panel = 0;
     FeFreeRootSprite(m_root);

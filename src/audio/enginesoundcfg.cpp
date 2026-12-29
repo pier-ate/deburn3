@@ -57,8 +57,8 @@ void CEngineSoundCfg::Relocate()
 // 10% for the last of six). While boosting the throttle counts as pressed at least as far as 0.8, in a gear change as let go.
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float turboLevel)
 {
-    CCarEntity *car = g_playerSlots[src.m_player].car;
-    out->rpm = ((float)src.m_player * 0.02f + 1.0f) * (car->m_gearbox.m_engineSpeed * 9.549296f);
+    CCarEntity *car = g_playerSlots[src.m_slot].car;
+    out->rpm = ((float)src.m_slot * 0.02f + 1.0f) * (car->m_gearbox.m_engineSpeed * 9.549296f);
     out->gear = (float)car->m_gearbox.m_gear;
 
     float throttle;

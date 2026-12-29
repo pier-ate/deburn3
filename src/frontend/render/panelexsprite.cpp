@@ -55,6 +55,6 @@ void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const
     *(int *)&drawParam = wideFrame;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFePanelEx;
 }

@@ -39,7 +39,7 @@ CB3OnlineCrashResultsPage g_screenBF84;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreenItemI14 *s = &g_screenBF84;
+    CResultBoardBase *s = &g_screenBF84;
     s->AddRow((const SOnlineBoardRow *)1);
     s->ReplaceRow((const SOnlineBoardRow *)2);
 }
@@ -69,7 +69,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 
 // Both Slot0s are virtual-only: call them through the vtable (esc36), not directly.
 CScreen *volatile g_screenPtrA = &g_screen6E20;
-CScreenItemI14 *volatile g_screenPtrB = &g_screen9500;
+CResultBoardBase *volatile g_screenPtrB = &g_screen9500;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AC084()
 {
     g_screenPtrA->Update();

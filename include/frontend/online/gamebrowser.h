@@ -121,7 +121,7 @@ typedef char CheckLayout_CB3OnlineOptimatchMenuPage[sizeof(CB3OnlineOptimatchMen
 #define g_lobbyServiceId IN_OBJECT(g_onlineCarId, 0, SOnlineServiceId *)  // 0x00463B70 the player's car (g_onlineCarId, g_onlineCarIdHi)
 struct CNetSession;
 bool PlayerListChangedCallback(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
-bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
+bool LeftGameCallback(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
 
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).
 bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen);                              // 0xA99F0

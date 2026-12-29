@@ -164,10 +164,10 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 
 #ifdef ONL_ESCAPE_SCREEN_GLOBALS
 // In the game the screen state (0x557A5C-0x557A70, 0x55927D/F) is part of the front-end object
-// at 0x557880 whose address escapes (CFeFade::Reset), and g_textBank's address is taken too, so
+// at 0x557880 whose address escapes (CFrontEndShared::Reset), and g_textBank's address is taken too, so
 // LTCG must assume pointer stores may change them (DECOMP_WORKFLOW recipe 7).
-void *volatile g_onlEscape[] = { &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase,
-                                 &g_feFade.m_loading, &g_feFade.m_startFlag, &g_textBank, &g_feFadeDuration };
+void *volatile g_onlEscape[] = { &g_frontEndShared.m_screen, &g_frontEndShared.m_timer, &g_frontEndShared.m_phase,
+                                 &g_frontEndShared.m_loading, &g_frontEndShared.m_startFlag, &g_textBank, &g_feFadeDuration };
 #endif
 
 
@@ -314,8 +314,8 @@ int CLobbyClient::LeaveGame()
 
 
 #ifdef ONL_FEFREE
-// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(int layer, void *mem)
+// 0x1C68C0 CFeSpritePool::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeSpritePool::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;
@@ -332,8 +332,8 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 #ifndef FE_HAS_FEFADE
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 #endif
 // These sit inside a widget (0x554900) whose address escapes (recipe 7).
 void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34) };

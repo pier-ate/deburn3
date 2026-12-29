@@ -2,7 +2,7 @@
 // from convprobe on the original.
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
 #include "gamemodes/modetext.h"

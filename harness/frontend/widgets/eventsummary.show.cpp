@@ -5,7 +5,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 
 int           g_language;
 UTF16         g_thousandSep = ',';

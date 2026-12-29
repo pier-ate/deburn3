@@ -1204,7 +1204,7 @@ covers the full width (out_crashb/out_12950.png: the crash flash over the whole 
 +0x70 the view-window scale (m_windowScale). CViewCamera::Update 0x1C8A60 makes the RenderWare view window from them
 every frame: x = tan(fov / 2) x scale, y = x / ratio. The game's pairs: 4:3 (4/3, 1.0); 16:9 (16/9, 1.2); split
 top / bottom (8/3, 1.35) and (32/9, 1.62); side by side (2/3, 0.55) and (8/9, 0.75 = g_k3A55F8). (The SGmView names in
-radialblur.cpp, `aspect` at +0x70 and `ratio` at +0x74, are the scale and the ratio.) Fill multiplies both by k =
+carmeshdraw.cpp, `aspect` at +0x70 and `ratio` at +0x74, are the scale and the ratio.) Fill multiplies both by k =
 aspect / (16/9): y is unchanged (On's vertical view), x widens to the display (each split half too: top / bottom
 halves become 2 x aspect wide). I chose Hor+ from On rather than from 4:3 so that Fill equals On on a 16:9 display and
 nothing changes for 16:9 players; the difference from a 4:3-based vertical view is On's own 10 % crop (the "Widescreen
@@ -1437,7 +1437,7 @@ lists the object's other names, absolute or (`port:`) other port-side copies: a 
 **First run (b3port15):** 529 rows: 19 DIFFERS, 1 UNKNOWN (g_trafficLights, a dummy `this`), 24 DYNINIT, 5
 PORTVAL, 1 FILLED, 226 SAME, 33 BSS, 220 LOCAL, 14 split. No zero stand-in with an initialised game object was left
 (agent 15's title bar / selection bar fixes had taken the two of them), but:
-- **g_bfSignStyle** (DrawBoostGlow 0x4B4D0, src/render/hudboostbar.cpp) is **s_signStyle[0]** (src/hud/hudsigns.cpp,
+- **g_bfSignStyle** (DrawBoostGlow 0x4B4D0, src/render/hudboostbar.cpp) is **s_signStyle[0]** (src/hud/hudcomponent.cpp,
   static, 0x54F510; the game reads 0x54F510..0x54F52C at 0x4B4DC..0x4B5AD). Not an initialised-data bug: the object
   is .bss, the HUD fills it at run time, but the port had two copies, the HUD writing its static and the pop-ups
   reading a zero stand-in, so the boost pop-ups ("Concrete Kiss! 25") had no text shadow (colour 0, offset 0).
@@ -1485,7 +1485,7 @@ widgets/recordlist.patch, made by build/agent_port16/patch_flu.py); re-score wid
 
 **For the matching project (comments / values):** src/frontend/render/barsprite.cpp `g_feBarUV` (address on the line above,
 agent 15); src/render/hudboostbar.cpp:1370 `extern float g_bfSignStyle[8];` has no address and is a second name
-for hudsigns.cpp's `s_signStyle[0]` (0x54F510); messagebox.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
+for hudcomponent.cpp's `s_signStyle[0]` (0x54F510); messagebox.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
 have no address comments (0x570D04 / 0x570CD4 / 0x570C88) and wrong values (0.1 / ~10 / 2.5); the online text boxes
 above (x = 320, not 0); the comment-above statics (put each object's own address on its line: online/newsandterms.cpp and
 accountdetails.cpp s_boxPos, gamefilter.cpp kRowChoices0, aftertouchicon.cpp s_boostVerts, accountdetails.cpp s_monthIds 0x392D28);
@@ -1928,7 +1928,7 @@ GetScoreMessageText 0x17A720 (feet x 3.28084 or metres), FormatDistance 0x640B0 
 0x81800. `[gameplay] units` / `B3_UNITS` = 1 (PC SETTINGS > GAMEPLAY > UNITS: Original / Metric): port/hud/units.cpp's
 `PortUnitsLanguage` answers 2 for English, and partial overrides of the seven TUs (port/src/hud/escapedistance.cpp,
 hudscore.cpp, scorelist.cpp, speedo.cpp, port/src/fx/crashrecorder.cpp, port/src/frontend/flow/formattext.cpp,
-port/src/frontend/screens/driverdetails.cpp) read g_language through it (`#define g_language (PortUnitsLanguage())`,
+port/src/frontend/screens/stats.cpp) read g_language through it (`#define g_language (PortUnitsLanguage())`,
 which also turns the headers' `extern int g_language;` into a declaration of the function). Language 2 takes the
 same arms as English apart from the units (no space before the unit, '$' first in FormatMoney, which flow/formattext also
 holds). Checked: the race speedometer reads "191 kph" (out_units_f/shot_12500.png; the default run "118 mph"; the
@@ -2171,7 +2171,7 @@ Runs: build/agent_port30/ (run.ps1 = agent 28's runner with `-exe deburn30.exe`)
 p1_sheet.png .. p4_sheet.png, menu_sheet.png.
 
 **The pause menu.** Start in a race enters the menu-flow state CB3PauseState (g_menuFlow+0x90, OnMessage 0x6B5B0 in
-src/frontend/flow/crashtour.cpp), whose ENTER calls `g_screenMgr.m_s0054.Activate(false, instant)`: screen
+src/frontend/flow/partycrash.cpp), whose ENTER calls `g_screenMgr.m_s0054.Activate(false, instant)`: screen
 CB3PausePage (g_screenMgr+0x54), Activate 0x85F70. For a race (a = false) it lists RESUME (text 0x468), RESTART
 (0x474, unless the mode's slot 38 says it cannot), RESTART EVENT (0x2720, a series past its first stage), AUDIO (0x60C),
 CONTROLLERS (0x2B8) and QUIT (0x47C / 0x480 / 0x470 by session), with an action per row at +0x44 (0 resume, 1 / 2 the
@@ -2826,7 +2826,7 @@ change no symbol) and compiles those sources and port/ again (port/ includes the
   LerpCall; core/matrix.h: operator*, operator*=, TransformPoint, TransformPointsInline, TransformDirection;
   core/conv.h: CONV_STACK_THIS / CONV_STACK_ASM / CONV_EXPOSE / CONV_EXPOSE_BYTE (dead `if (0) { __asm .. }` that
   only shapes LTCG conventions; empty); core/ftoi.h FloatToInt and audio/dspfilter.h TruncSS (`cvttss2si eax` ->
-  `(int)`), dspfilter MinSS, render/radialblur.h CosF, vehicle/collisionhull.h Vec4Min / Vec4Max. Replacement: the
+  `(int)`), dspfilter MinSS, render/carmeshdraw.h CosF, vehicle/collisionhull.h Vec4Min / Vec4Max. Replacement: the
   `#else` bodies (SSE intrinsics / plain C), with the SUBSTs below.
 - *TU-local copies of those helpers* (forceinline twins kept for matching): LerpDirect (math/intersection, hud/stylisedtext2d,
   render/hudboostbar, sparks), LerpSpillA (hud/stylisedtext2d, widgets/postevent), LerpAB (hud/stylisedtext2d), LerpVecAsm (trafficmodels);
@@ -2918,7 +2918,7 @@ inlining (code layout) the layout-dependent effects above follow.
 - The SSE DAZ / FTZ mode the game sets (x86 MXCSR) has no wasm equivalent (wasm floats keep denormals): results at
   the denormal boundary would differ from the PC build; ARM has FZ but no separate DAZ.
 - Smaller: `cannot use 'throw' with exceptions disabled` (5 TUs, MSVC headers), a few overload / lvalue errors
-  (discerror.cpp, savedevice.cpp, screens/driverdetails.cpp, playerstats.cpp) that MSVC's /permissive accepts.
+  (discerror.cpp, savedevice.cpp, screens/stats.cpp, playerstats.cpp) that MSVC's /permissive accepts.
 - 89 TUs are already clean on 32-bit ARM, 46 on wasm32.
 
 ### Stutter between menus and 3D scenes (agent 42, 2026-11-26): shader compiles and driver pipeline compiles

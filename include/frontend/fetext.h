@@ -16,6 +16,6 @@ void   FormatDistance(UTF16 *out, float metres);                 // 0x640B0 (out
 void   FormatArgs(UTF16 *dst, const UTF16 *fmt, const UTF16 *a, const UTF16 *b,
                   const UTF16 *c);                              // 0x641C0 (a=EDX, b=ECX, c=EAX)
 
-// CFeStringPool (g_feFade.m_strings 0x557A78) is in frontend/fefade.h.
+// CFeStringPool (g_frontEndShared.m_strings 0x557A78) is in frontend/fefade.h.
 
 #endif

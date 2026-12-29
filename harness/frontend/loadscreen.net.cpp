@@ -1,7 +1,7 @@
 // Externals of 0x61F20 (p124_fe): the net session, the snapshot session and the racer counter.
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 
 // g_netSession (0x572980) as raw storage: CLobbyClient is polymorphic.
 extern "C" char g_netSessionStorage[0x30E00];
@@ -10,11 +10,11 @@ char g_netSessionStorage[0x30E00];
 void *volatile g_lsNetEscape[] = { g_netSessionStorage, &g_session, &g_localCrashScore };
 
 // 0xFE590: this=ESI, id=EDI (the real body).
-SNetSlot *CNetSession::FindSlot(int id)
+SNetPlayerResult *CNetSession::FindResult(int id)
 {
-    for (int i = 0; i < m_numSlots; i++) {
-        if (id == m_slots[i].id)
-            return &m_slots[i];
+    for (int i = 0; i < m_numResults; i++) {
+        if (id == m_results[i].id)
+            return &m_results[i];
     }
     return 0;
 }

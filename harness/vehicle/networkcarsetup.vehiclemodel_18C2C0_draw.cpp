@@ -1,7 +1,7 @@
 // Stand-ins for 0x18DE00's callees and globals (p179_veh).
 #include "common/align.h"
 #include "core/conv.h"
-#include "physics/corona.h"
+#include "fx/effectsmanager.h"
 #include "cg1/viewcamera.h"
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"

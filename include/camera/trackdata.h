@@ -7,9 +7,9 @@
 // A road segment as loaded: CRoadTrack in ai/airoad.h. Its points, their distances and its nodes.
 struct CTrackEntry                      // 16 bytes; three pointers relative to the entry
 {
-    char *a;                            // +0x0
-    char *b;                            // +0x4
-    char *c;                            // +0x8
+    char *points;                            // +0x0
+    char *distances;                            // +0x4
+    char *nodes;                            // +0x8
     int   pad0C;
 };
 

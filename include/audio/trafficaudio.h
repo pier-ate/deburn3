@@ -62,8 +62,8 @@ struct CSoundCurve
 };
 
 extern const char *g_menuBankPath;      // 0x003EC270 "sound\generic.awd"
-// The noise of one wreck that slides over the road (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0): the scraping skid and, while
-// it flies and a local player is crashing, the crash sound. It goes on until five frames after the last call of FxSoundSub, which
+// The noise of one wreck that slides over the road (0x5C bytes, sixteen at CAmbientSlotsPlace +0x13F0): the scraping skid and, while
+// it flies and a local player is crashing, the crash sound. It goes on until five frames after the last call of KeepWreckNoise, which
 // comes in every frame while the traffic car is a wreck; the skid is silent when it stands still. The wreck's place in the pool
 // (CVehicleBank::m_trafficWrecks, 64 places, the lowest free one is taken) keeps the loop then, and a later wreck in that place
 // uses it again. Only Init makes it free: once sixteen different places have had a loop, wrecks in the others have no sound
@@ -79,7 +79,7 @@ struct CB3SoundCrashedTraffic
     void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
     CPoolCar     *m_owner;              // +0x00 the wreck that slides (0: the loop is free)
-    int           m_framesLeft;         // +0x04 set to 5 by every FxSoundSub
+    int           m_framesLeft;         // +0x04 set to 5 by every KeepWreckNoise
     void         *m_skidBank;           // +0x08
     CSound       *m_skidSmall1;         // +0x0C
     CSound       *m_skidSmall2;         // +0x10
@@ -101,13 +101,13 @@ struct CB3SoundCrashedTraffic
     int           m_voiceAId;           // +0x54
     int           m_voiceBId;           // +0x58
 };
-typedef char CheckSize_CAmbientLoop[sizeof(CB3SoundCrashedTraffic) == 0x5C ? 1 : -1];
+typedef char CheckSize_CWreckLoop[sizeof(CB3SoundCrashedTraffic) == 0x5C ? 1 : -1];
 
 // 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
 struct CB3SoundCrashedTraffic;
-void __stdcall AmbientLoopStart(CB3SoundCrashedTraffic *loop);
+void __stdcall WreckLoopStartCrash(CB3SoundCrashedTraffic *loop);
 // 0x00142CD0 (loop on the stack, ret 4): starts the skid voice (+0x18); its level rises for a random time (+0x28).
-void __stdcall AmbientLoopStartSkid(CB3SoundCrashedTraffic *loop);
+void __stdcall WreckLoopStartSkid(CB3SoundCrashedTraffic *loop);
 struct CRandom;
 #define g_trafficSoundRandom IN_OBJECT(g_soundMgr, 0x48a8, CRandom *)  // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
 
@@ -163,7 +163,7 @@ struct CAmbientVoice
     char          pad3C[4];
 };
 
-// An ambient sound slot (0x130 bytes, sixteen at CAudioGame1A90 +0xF0): the sounds of one near traffic car.
+// An ambient sound slot (0x130 bytes, sixteen at CAmbientSlotsPlace +0xF0): the sounds of one near traffic car.
 struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
@@ -240,25 +240,25 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot);
 
 // 0x00146530 (all seven on the stack, ret 0x1C): the whoosh of one passing traffic car. `velocity` is normalised in place.
-void __stdcall AmbientSlotUpdate(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *velocity,
+void __stdcall UpdateWhoosh(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *velocity,
                                  const CVec4 *trafficPos, const CVec4 *trafficDir, float closingSpeed);
 
 // 0x001490E0 (cdecl): "<vehicle path><.h|.l>" of a vehicle's model file.
 void GetVehicleModelPath(CgsID id, bool high, char *out);
 
 // Tuning floats of the engine-voice jitter (.data, 0x003EC2EC amplitude 250, 0x003EC2F0 period 1.2,
-// 0x003EC2F4 base level 0.5); used by AccumulateVoiceJitter (0x00149150).
+// 0x003EC2F4 base level 0.5); used by ShakeEngineAfterShift (0x00149150).
 extern float g_rpmModulationAmplitude;          // 0x003EC2EC
 extern float g_rpmModulationPeriod;       // 0x003EC2F0
 extern float g_rpmModulationTime;         // 0x003EC2F4
 struct CRacer;
 struct CVoiceJitter;                    // audio/vehicleaudiomgr.h's CVehicleSoundSet
 // 0x00149150 (racer=EDI, state=ECX, acc=EBX; called from 0x149730 and 0x14A0D0).
-void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer);
+void ShakeEngineAfterShift(CVoiceJitter *state, float *acc, CRacer *racer);
 struct CEngineAudioSource;
 struct CEngineAudioParams;
 // 0x00149270 (src=EAX, slot=EDI, params=EBX): one step of a vehicle sound slot's engine update.
-void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src);
+void ShakeEngineOffRoad(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src);
 
 // 0x00149DB0 (src=EAX, gainOut=EBX, pitchOut=EDI, bank on the stack, ret 4; called from 0x149730): the
 // Doppler/distance response of the player's own car: the listener's position, facing and velocity against
@@ -278,7 +278,7 @@ struct SSkidCurve
     float minSpeed, maxSpeed, minVolume, maxVolume, minPitch, maxPitch;
 };
 
-// All ambient slots and loops. The same object as audio/audiogame.h's CAudioGame1A90 (+0x1A90 of the game audio object).
+// All ambient slots and loops. The same object as audio/audiogame.h's CAmbientSlotsPlace (+0x1A90 of the game audio object).
 struct CAmbientSlots
 {
     bool Reset();                       // 0x00145F00 (this on the stack, ret 4): clears all slots and loops

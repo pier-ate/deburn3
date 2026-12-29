@@ -18,10 +18,10 @@ extern const float g_k3A1234 = 115.0f;      // 0x003A1234 (rdataconst.h)
 #include "frontend/postevent.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/crashboard.h"
-#include "gamemodes/modec.h"
-#include "net/netsession_min.h"
+#include "gamemodes/onlinemodeglobals.h"
+#include "net/netsession.h"
 #include "vehicle/snapshotbuffer.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
 #define FE_STANDIN_MENUACCEPT
@@ -139,8 +139,8 @@ void ShowWinnerCaption(int value, CB3HeadingComponent *w)
     g_ssSink[12] += (int)w;
     g_ssSink[13] += value;
 }
-// --- 0x87900 CMaskScreenView::Init callees ---
-void *volatile g_026EscapeInit[] = { &g_feFade.m_strings.m_next };
+// --- 0x87900 CPostEventView::Init callees ---
+void *volatile g_026EscapeInit[] = { &g_frontEndShared.m_strings.m_next };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {
@@ -218,7 +218,7 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
 void CB3PostEventPage::Release() {}
 CB3PostEventPage g_e3cDummy;     // keeps the vtable (and Slot0) alive
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_ssSink[22] = (int)fade;
     g_ssSink[23] = result;
@@ -247,17 +247,17 @@ PIN_FUNC(PollConfirmPrompt);
 void AlignedCaller1(unsigned __int64 mask)
 {
     SS_ALIGNED_FRAME();
-    ScreenSetMask(&g_screenMgr.m_postEvent, mask);
+    SetPageButtons(&g_screenMgr.m_postEvent, mask);
     View(&g_screenMgr.m_postEvent)->RefreshButtons();
 }
 void AlignedCaller2(unsigned __int64 mask)
 {
     SS_ALIGNED_FRAME();
-    ScreenSetMask(&g_screenMgr.m_postEvent, mask);
+    SetPageButtons(&g_screenMgr.m_postEvent, mask);
     View(&g_screenMgr.m_postEvent)->RefreshButtons();
 }
 // The callers of Init 0x87900 (this=EBX, realign16) from a plain helper with no aligned object (R7d).
-static __declspec(noinline) void InitCallers(CMaskScreenView *v, const unsigned short *list, bool a)
+static __declspec(noinline) void InitCallers(CPostEventView *v, const unsigned short *list, bool a)
 {
     v->OpenResults(0, a);
     v->OpenStats(0, a);
@@ -268,7 +268,7 @@ static __declspec(noinline) void InitCallers(CMaskScreenView *v, const unsigned 
 }
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, bool a, unsigned __int64 mask)
 {
-    CMaskScreenView *v = View(&g_screenMgr.m_postEvent);
+    CPostEventView *v = View(&g_screenMgr.m_postEvent);
     AlignedCaller1(mask);
     AlignedCaller2(mask);
     RefreshLateResults();
@@ -281,7 +281,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->UpdateInput(&g_pads[g_padOfPlayer1]);
     v->UpdateResults(&g_pads[g_padOfPlayer1]);
     v->PromptCountdown();
-    CScreenItemI14 *s = &g_screenA4;
+    CResultBoardBase *s = &g_screenA4;
     s->Update();
     s->AddRow(0);
     PrepareResultsPage(0x220000, &g_screenA4);
@@ -316,4 +316,4 @@ void CB3BackgroundComponent::LayPattern()
 }
 // 0x89330 LayoutRaceBoard: the real body (src/frontend/screens/posteventpage.cpp, p493_fe).
 extern SOnlineBoardRow g_onlineBoard[];
-void *volatile g_026Escape3[] = { g_onlineBoard, &g_feFade.m_texDict.m_layers };
+void *volatile g_026Escape3[] = { g_onlineBoard, &g_frontEndShared.m_spritePool.m_layers };

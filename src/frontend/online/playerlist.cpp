@@ -35,9 +35,9 @@ const float krTableTextHeight = 24.0f;
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/textbank.h"
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
@@ -86,29 +86,29 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 bool OnlinePlayersActivate(void *screen)
 {
     CB3OnlinePlayersMenuPage *page = (CB3OnlinePlayersMenuPage *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     int row = 0;
     do {
-        UTF16 *text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        UTF16 *text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         page->m_names[row] = text;
-        text = g_feFade.m_strings.m_next;
-        g_feFade.m_strings.m_next += 0x10;
+        text = g_frontEndShared.m_strings.m_next;
+        g_frontEndShared.m_strings.m_next += 0x10;
         page->m_extra[row] = text;
         row++;
     } while (row < 10);
-    UTF16 *text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x10;
+    UTF16 *text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x10;
     page->m_workText = text;
-    text = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x20;
+    text = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x20;
     page->m_unusedText = text;
     for (int i = 0; i < g_numRecentPlayers; i++)
         Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], page->m_names[i], 0x10);
@@ -128,14 +128,14 @@ bool OnlinePlayersActivate(void *screen)
 // The per-frame state machine; only runs while the screen is fully shown.
 void CB3OnlinePlayersMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (m_state == STATE_LEAVE) {
         if (g_widgetMgr.m_messageBox.Poll(0, g_netSession.IsGameOwner() ? false : true) == ANSWER_OK) {
-            g_feFade.m_startFlag = false;
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -250,7 +250,7 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -298,7 +298,7 @@ static __forceinline void AddItemWhenOffline(CB3OnlinePlayersMenuPage *s, int va
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
     if (!g_widgetMgr.m_vSelect.m_panel)
-        g_widgetMgr.m_vSelect.m_panel = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_vSelect.m_root, layer);
+        g_widgetMgr.m_vSelect.m_panel = g_frontEndShared.m_spritePool.Alloc((int)g_widgetMgr.m_vSelect.m_root, layer);
     return (CFeSpriteSetup *)g_widgetMgr.m_vSelect.m_panel;
 }
 
@@ -315,7 +315,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
         if (g_widgetMgr.m_tableSelect.m_bar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
             g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
@@ -393,12 +393,12 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
         BuildMenu();
     }
     if (nav->menu.rep[kMenuBack].pressed)
-        OnlineScreenBack(CFeFade::RESULT_BACK);
+        OnlineScreenBack(CFrontEndShared::RESULT_BACK);
     else if (nav->menu.rep[kMenuY].pressed) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -441,29 +441,29 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
             g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_CHAT);
             return;
         case ACTION_STATS:
-            g_feFade.m_result = CFeFade::RESULT_PLAYER_STATS;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_PLAYER_STATS;
             break;
         case ACTION_BLOCK_MESSAGES:
             m_state = STATE_BLOCK_QUESTION;
             FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_BLOCK_MESSAGES], ANSWER_NO, false);
             return;
         case ACTION_FEEDBACK:
-            g_feFade.m_result = CFeFade::RESULT_REPORT_PLAYER;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_REPORT_PLAYER;
             break;
         default:
             return;
         }
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (nav->menu.rep[kMenuBack].pressed) {
         CloseWidgets();
     } else if (nav->menu.rep[kMenuY].pressed) {
-        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LIST;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -702,14 +702,14 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
     t->m_tableRows[10].flexible = false;
 
     // The captions of the names and of the second text (that one is not drawn).
-    t->m_nameCaption.colour = g_feFade.colour;
+    t->m_nameCaption.colour = g_frontEndShared.colour;
     t->m_nameCaption.pivot = CVec2(0.0f, 0.0f);
     t->m_nameCaption.height = krTableTextHeight;
     t->m_nameCaption.font = g_graphicsManager.m_fontSmall;
     t->m_nameCaption.style = 0;
     t->m_nameCaption.text = g_textBank->strings[TEXT_PLAYER_LIST_NAME];
     t->m_nameCaption.pivot = CVec2(0.0f, 0.0f);
-    t->m_extraCaption.colour = g_feFade.colour;
+    t->m_extraCaption.colour = g_frontEndShared.colour;
     t->m_extraCaption.height = krTableTextHeight;
     t->m_extraCaption.pivot = CVec2(0.0f, 0.0f);
     t->m_extraCaption.font = g_graphicsManager.m_fontSmall;
@@ -719,20 +719,20 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
 
     // Ten rows: two labels and an icon each.
     for (int i = 0; i < 10; i++) {
-        t->m_nameTexts[i].colour = g_feFade.colour;
+        t->m_nameTexts[i].colour = g_frontEndShared.colour;
         t->m_nameTexts[i].height = krTableTextHeight;
         t->m_nameTexts[i].font = g_graphicsManager.m_fontSmall;
         t->m_nameTexts[i].style = 0;
         t->m_nameTexts[i].text = t->m_names[i];
         t->m_nameTexts[i].pivot = CVec2(0.0f, 0.0f);
-        t->m_extraTexts[i].colour = g_feFade.colour;
+        t->m_extraTexts[i].colour = g_frontEndShared.colour;
         t->m_extraTexts[i].height = krTableTextHeight;
         t->m_extraTexts[i].font = g_graphicsManager.m_fontSmall;
         t->m_extraTexts[i].style = 0;
         t->m_extraTexts[i].text = t->m_extra[i];
         t->m_extraTexts[i].pivot = CVec2(1.0f, 0.0f);
         t->m_requestIcons[i].size = CVec2(20.0f, 22.0f);
-        t->m_requestIcons[i].colour = g_feFade.colour;
+        t->m_requestIcons[i].colour = g_frontEndShared.colour;
         t->m_requestIcons[i].texture = g_sentFriendRequestTexture;
         t->m_requestIcons[i].uv0 = g_iconRects[0].uv0;
         t->m_requestIcons[i].uv1 = g_iconRects[0].uv1;

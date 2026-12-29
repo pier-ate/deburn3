@@ -79,8 +79,8 @@ CFeTextBoxParams g_feTextBoxParams;
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 extern const int g_raceTypeTextIds[4];
 extern const int g_raceTypeTextIds[];
-void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_gameOptionsPanelPivot, &g_graphicsManager.m_font, &g_feFade.m_texDict,
-                               &g_feTextBoxParams, &g_feFade.m_texDict.m_rootNode, &g_sfx, &g_textBank };
+void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_gameOptionsPanelPivot, &g_graphicsManager.m_font, &g_frontEndShared.m_spritePool,
+                               &g_feTextBoxParams, &g_frontEndShared.m_spritePool.m_rootNode, &g_sfx, &g_textBank };
 CgsID PickRandomCrashEvent() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
 void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }
@@ -169,8 +169,8 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 extern const int g_trackTextIds[36]; const int g_trackTextIds[36] = { 0x524, 0x525 };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_eccSink[0] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
-// 0x1C6850 CFeTexDict::Alloc: the real body (leaf, clobbers EDX/ECX only).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeSpritePool::Alloc: the real body (leaf, clobbers EDX/ECX only).
+CFeSpriteDef *CFeSpritePool::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -194,7 +194,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 static volatile float g_eccFa, g_eccFb;
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFrontEndShared *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     g_eccFa = height;

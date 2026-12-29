@@ -23,7 +23,7 @@
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
 #include "core/rdataconst.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "core/assign.h"
@@ -50,11 +50,11 @@
 #include "camera/emitterspec.h"
 #include "cg1/audioengine.h"
 #include "vehicle/snapshotbuffer.h"       // g_session
-#include "game/eventrequest.h"           // g_tracker
+#include "game/eventrequest.h"           // g_carViewer
 #include "app/feloader.h"                // g_frontEnd
-#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
+#include "gamemodes/onlinemodeglobals.h" // g_firstPlayerCar, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
-#include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
+#include "net/netsession.h"             // g_menuFlow.m_current, g_netSession
 
 // The file's own constants, in the game's order.
 const float krListenerLevel     = 1.0f;
@@ -62,9 +62,9 @@ const float krListenerMaxHeight = 500.0f;
 
 // Sets the Doppler factor of the sound hardware's listener (not a volume, see CSoundListener) and marks it changed. The dirty
 // word must be read and written through volatile in both arms.
-static __forceinline void SetListenerLevel(float level)
+static __forceinline void SetListenerDoppler(float level)
 {
-    CurrentListener()->m_gain = level;
+    CurrentListener()->m_dopplerFactor = level;
     *(MATCH_VOLATILE unsigned int *)&CurrentListener()->m_flags70 |= 0x20;
 }
 
@@ -86,9 +86,9 @@ bool CB3SoundListener::Reset(int player)
     }
     m_followsCamera = false;
     if (!g_game.IsCrashMode())
-        SetListenerLevel(krListenerLevel);
+        SetListenerDoppler(krListenerLevel);
     else
-        SetListenerLevel(0.0f);
+        SetListenerDoppler(0.0f);
     m_outroRise = 0.0f;
     return true;
 }

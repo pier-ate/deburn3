@@ -142,7 +142,7 @@ struct CSoundFormatHolder
 {
     char          m_pad00[8];
     CSoundData   *m_src;                // +0x08
-    int           FormatTime();         // 0x001CE000 (this=EAX)
+    int           NumSamples();         // 0x001CE000 (this=EAX)
 };
 
 // The three have nothing to do with languages: where the name of a file has the digit of its variant and the number of variants
@@ -352,7 +352,7 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg);   // 0x001CC2C0
 struct SListenerObj
 {
     char     m_pad00[0x64];
-    float    m_gain;                    // +0x64
+    float    m_rolloffFactor;                    // +0x64
     char     m_pad68[0x70 - 0x68];
     unsigned m_flags;                   // +0x70
 };

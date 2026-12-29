@@ -2,7 +2,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include <stdlib.h>
 #include "common/pin.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 
 #include "lobby_vstubs.h"
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }

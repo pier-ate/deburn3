@@ -29,13 +29,13 @@ CGraphicsManager g_graphicsManager;
 C2DTexture    *g_2dTexture;
 unsigned int   g_2dBatchCount;
 C2DTexture    *g_2dBoundTexture;
-void *volatile harness_escape_view[] = { &g_graphicsManager.m_feViewPasses, &g_feViewRecord, &g_feView };
+void *volatile harness_escape_view[] = { &g_graphicsManager.m_screenBlurOn, &g_feViewRecord, &g_feView };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 // esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).
 // 0x41480: record in EBX (used twice after the opaque call, so it arrives in a callee-saved register)
 static int g_passArr[8];
 static int g_passN;
-void FeViewPassA(SBlurView *rec)
+void SpeedBlurPassA(SBlurView *rec)
 {
     ALIGN_NEED();
     g_clob();
@@ -46,7 +46,7 @@ void FeViewPassA(SBlurView *rec)
 }
 // 0x41EC0: record in ESI
 // esc160: 0x41480 and 0x41EC0 are NEED in the game (0x42AD0 pads for them), so FeEndView is NEED too.
-void FeViewPassB(SBlurView *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += *(int *)&rec->dir.w; }
+void SpeedBlurPassB(SBlurView *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += *(int *)&rec->dir.w; }
 void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
 PIN_FUNC(RwObjectRelease);
 // esc676: Set2DRenderStates = the real batch2d.cpp body (r2d6 case file).
@@ -81,8 +81,8 @@ extern "C" __declspec(dllexport) void HarnessEndView(int a, const CSpeedBlurSett
 
 // Panel draw callback dependencies.
 static void *volatile g_esc2;
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CFeUVRect g_iconRects[16];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).

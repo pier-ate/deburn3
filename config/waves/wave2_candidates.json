@@ -54,11 +54,11 @@
   "src/input/menuinput.cpp",
   "src/game/game_001.cpp",
   "src/game/game_006.cpp",
-  "src/game/locks.cpp"
+  "src/game/memorymanager.cpp"
  ],
  "gamemodes": [
   "src/gamemodes/gamemodes_015.cpp",
-  "src/gamemodes/savewait.cpp",
+  "src/gamemodes/saveformatstate.cpp",
   "src/gamemodes/gamemodes_012.cpp",
   "src/gamemodes/crashpartystart.cpp",
   "src/gamemodes/gamemodes_005.cpp",
@@ -150,9 +150,9 @@
  "audio": [
   "src/audio/audio_008.cpp",
   "src/audio/pointsounds.cpp",
-  "src/audio/countsounds.cpp",
+  "src/audio/takedownrows.cpp",
   "src/audio/audio_012.cpp",
-  "src/audio/ambientreset.cpp",
+  "src/audio/carscrape.cpp",
   "src/audio/audio_005.cpp",
   "src/audio/audio_009.cpp",
   "src/audio/audio_006.cpp",

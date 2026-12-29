@@ -24,9 +24,9 @@
 #include "core/consts/fardistance.h"
 #include "fx/fxtypes.h"
 #include "core/rdataconst.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "cg1/wstring.h"
-#include "hud/strikeout.h"
+#include "hud/awardmessage.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "ai/airoad.h"
@@ -71,7 +71,7 @@ extern const CScoreMessageType g_scoreMessageTypes[30] = { // 0x003A2F70
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants476(float r) { return r * krCrashFxValueA + r * krCrashFxValue10 + r * krCrashFxValueB + r * krCrashFxValue15 + r * krCrashFxValue35; }
 
-// ---- The texts of the score messages (score/scoremessage.h) ----
+// ---- The texts of the score messages (score/crashmessage.h) ----
 extern int g_language;                 // 0x0045B9BC
 
 // Traffic vehicles' ids, by traffic index (CCarEntity +0x242A).
@@ -103,7 +103,7 @@ int CarNameText(const CCarEntity *car)
 // FUNCTION: 0x0017a720
 // The text of a message with its amount: a distance (in feet for languages 0 and 1, else in metres), a number with one
 // decimal, a count, or degrees (counts of 180).
-void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
+void GetScoreMessageText(const CCrashMessage *msg, UTF16 *dst)
 {
     const UTF16 *text;
     if (msg->type == CRASHREC_INTO_VEHICLE)

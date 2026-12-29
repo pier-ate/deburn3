@@ -95,7 +95,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_2:
             if (g_saveFromStart) {
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 return;

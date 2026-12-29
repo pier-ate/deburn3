@@ -28,7 +28,7 @@ void CVehicleSoundBanks::Init()
 }
 
 // 0x14B3D0: this=ESI, preserved.
-void CAudioGame1150::Init()
+void CTrackAudioPlace::Init()
 {
     g_agFp();
     g_agSink = m_pad[1];
@@ -37,7 +37,7 @@ void CAudioGame1150::Init()
 }
 
 // 0x1434E0: this=EAX.
-void CAudioGame1A90::Init()
+void CAmbientSlotsPlace::Init()
 {
     g_agSink = m_pad[3];
     g_agFp();

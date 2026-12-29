@@ -25,10 +25,10 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "frontend/online/friendslist.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/boardinput.h"                // g_feFade.m_strings.m_next
+#include "frontend/online/boardinput.h"                // g_frontEndShared.m_strings.m_next
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
 #include "gamemodes/modetext.h"         // FormatWithText, CUtf8Text (0x932B0)
@@ -74,20 +74,20 @@ inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool disab
 // just shows the list.
 bool CB3OnlineBuddiesMenuPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    unsigned short *heap = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x300 / 2;
-    g_feFade.m_screen = this;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    unsigned short *heap = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x300 / 2;
+    g_frontEndShared.m_screen = this;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_messageBuffer = heap;
     m_listTextSize = 0x8A8 / 2;
-    void *buf = g_feFade.m_strings.m_next;
-    g_feFade.m_strings.m_next += 0x8A8 / 2;
+    void *buf = g_frontEndShared.m_strings.m_next;
+    g_frontEndShared.m_strings.m_next += 0x8A8 / 2;
     m_listText = buf;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_FRIENDS]);
     g_widgetMgr.m_background.Open(0);
@@ -103,7 +103,7 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     m_state = STATE_LIST;
     g_widgetMgr.m_buddyDisplay.m_inputEnabled = true;
     if (g_widgetMgr.m_buddyDisplay.m_cursorBar == 0)
-        g_widgetMgr.m_buddyDisplay.m_cursorBar = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_buddyDisplay.m_root, g_widgetMgr.m_buddyDisplay.m_layer + 1);
+        g_widgetMgr.m_buddyDisplay.m_cursorBar = g_frontEndShared.m_spritePool.Alloc((int)g_widgetMgr.m_buddyDisplay.m_root, g_widgetMgr.m_buddyDisplay.m_layer + 1);
     g_widgetMgr.m_buddyDisplay.PlaceCursorBar();
     m_nameFound = false;
     m_answer = false;
@@ -125,22 +125,22 @@ bool CB3OnlineBuddiesMenuPage::Activate()
         g_buddyClient.Connect(g_netSession.m_lobby.m_sessionKey, "", (int)host, port);
         g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
         if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
+            g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
             g_widgetMgr.m_buddyDisplay.m_cursorBar = 0;
         }
     }
     return true;
 }
 
-int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; sessionslots.cpp)
+int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; sessionresults.cpp)
 
 // Leaves the screen with the back sound.
 static __forceinline void LeaveWithBackCue()
 {
-    g_feFade.m_result = CFeFade::RESULT_BACK;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = CFeFade::PHASE_BACK;
+    g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = g_feFadeDuration;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
     PlayFeBackSound();
 }
 
@@ -159,7 +159,7 @@ void CB3OnlineBuddiesMenuPage::PollFriendRequestMessage()
 // The first two cases must end with `break`, not `return`.
 void CB3OnlineBuddiesMenuPage::Update()
 {
-    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED)) {
         LeaveWithBackCue();
@@ -231,10 +231,10 @@ void CB3OnlineBuddiesMenuPage::Update()
             int status = lobby->GetLobbyStatus();
             if (status <= 0 || status > 2)
                 return;
-            g_feFade.m_result = CFeFade::RESULT_FRIENDS_GAME;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_GAME;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
         }
         return;
@@ -383,7 +383,7 @@ void CB3OnlineBuddiesMenuPage::OnKeyboardDone()
                 m_state = STATE_SEARCHING;
                 g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
                 if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
-                    g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
+                    g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
                     g_widgetMgr.m_buddyDisplay.m_cursorBar = 0;
                 }
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
@@ -394,7 +394,7 @@ void CB3OnlineBuddiesMenuPage::OnKeyboardDone()
                 m_state = STATE_SEARCHING;
                 g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
                 if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
-                    g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
+                    g_frontEndShared.m_spritePool.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
                     g_widgetMgr.m_buddyDisplay.m_cursorBar = 0;
                 }
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
@@ -490,10 +490,10 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = CFeFade::RESULT_BACK;
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_BACK;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_inGame)
@@ -654,15 +654,15 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_CHAT);
         return;
     case ACTION_READ_MAIL:      // a screen of its own
-        g_feFade.m_result = CFeFade::RESULT_READ_MESSAGE;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_READ_MESSAGE;
         goto startSound;
     case ACTION_VIEW_PROFILE:   // the friend's statistics, also a screen of their own
         strncpy(m_friendName, m_name, 0x10);
-        g_feFade.m_result = CFeFade::RESULT_PLAYER_STATS;
+        g_frontEndShared.m_result = CFrontEndShared::RESULT_PLAYER_STATS;
     startSound:
-        g_feFade.m_startFlag = false;
-        g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+        g_frontEndShared.m_startFlag = false;
+        g_frontEndShared.m_timer = g_feFadeDuration;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
         if (g_sfx.m_selectStarted)
             return;
         g_sfx.m_selectStarted = true;
@@ -1509,17 +1509,17 @@ bool LobbyGameInfoCb(bool ok, const char *name, int roomName, int roomId, int ga
             float timer = g_feFadeDuration;
             screen->m_roomId = roomId;
             screen->m_joinPassword[0] = 0;
-            g_feFade.m_result = CFeFade::RESULT_FRIENDS_LOBBY;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = timer;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_FRIENDS_LOBBY;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = timer;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             if (!g_sfx.m_selectStarted) {
                 g_sfx.m_selectStarted = true;
                 if (g_sfx.m_inGame) {
-                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                     return true;
                 }
-                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             return true;
         }
@@ -1538,7 +1538,7 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
         g_widgetMgr.m_buddyDisplay.Prepare((int)m_listText);
     g_widgetMgr.m_buddyDisplay.m_inputEnabled = true;
     if (g_widgetMgr.m_buddyDisplay.m_cursorBar == 0)
-        g_widgetMgr.m_buddyDisplay.m_cursorBar = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_buddyDisplay.m_root, g_widgetMgr.m_buddyDisplay.m_layer + 1);
+        g_widgetMgr.m_buddyDisplay.m_cursorBar = g_frontEndShared.m_spritePool.Alloc((int)g_widgetMgr.m_buddyDisplay.m_root, g_widgetMgr.m_buddyDisplay.m_layer + 1);
     g_widgetMgr.m_buddyDisplay.PlaceCursorBar();
     if (g_widgetMgr.m_scrollVSelect.m_active)
         g_widgetMgr.m_scrollVSelect.DoRelease();
@@ -1611,7 +1611,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->m_top);
     float a = w->m_x - w->m_pivotX * rowTop;
-    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
+    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_frontEndShared.m_white);
 }
 
 // FUNCTION: 0x00095510 ?BuildFriendMenu@CB3OnlineBuddiesMenuPage@@QAEX_N@Z
@@ -1736,7 +1736,7 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     if (w->m_active)
         w->DoRelease();
-    int tex = g_feFade.m_texDict.m_rootNode;
+    int tex = g_frontEndShared.m_spritePool.m_rootNode;
     w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
     w->m_0B = false;
@@ -1756,28 +1756,28 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
     w->m_pulseTime = -1.0f;
     CFeSpriteDef **rowSprites = w->m_labels;
     for (int i = 0; i < w->m_rows; i++) {
-        rowSprites[i] = g_feFade.m_texDict.Alloc(tex, rowLayer);
+        rowSprites[i] = g_frontEndShared.m_spritePool.Alloc(tex, rowLayer);
         w->LayoutLabel(i);
     }
-    w->m_upArrow = g_feFade.m_texDict.Alloc(tex, layer);
-    w->m_downArrow = g_feFade.m_texDict.Alloc(tex, layer);
+    w->m_upArrow = g_frontEndShared.m_spritePool.Alloc(tex, layer);
+    w->m_downArrow = g_frontEndShared.m_spritePool.Alloc(tex, layer);
     CVec4 colour;
     float y = (float)(w->m_rows - 1) * krRowPitch * 0.0f + w->m_top - krVSelectScrollArrowOffset;
-    colour = g_feFade.colour;
+    colour = g_frontEndShared.colour;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_dimmed;
+        colour = g_frontEndShared.m_dimmed;
     SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
-    colour2 = g_feFade.colour;
+    colour2 = g_frontEndShared.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_dimmed;
+        colour2 = g_frontEndShared.m_dimmed;
     SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
-    w->m_bar = g_feFade.m_texDict.Alloc(tex, layer);
+    w->m_bar = g_frontEndShared.m_spritePool.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);
 }
 

@@ -113,7 +113,7 @@ void CB3OnlineLobbyPage::Release() {}
 
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 extern const int g_listClassOfCategory[8]; extern const int g_listClassOfCategory[];
 const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 0 };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
@@ -257,26 +257,26 @@ bool __stdcall OpenPlayerStats(void *list, const char *settings)
 #include "camera/tracktables.h"
 #include "frontend/randomunlock.h"
 #include "gamemodes/modetext.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "w4a_align.h"
 static volatile int g_s6[24];
 static void *volatile g_e6[8];
-CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
-void *volatile harness_escape_g_feFade[] = { &g_feFade };
+CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
+void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 int g_language;
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 #include "../../../src/cg1/string/unicode.cpp"
 #include "common/utf8tables.h"
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
-// 0x27D20 CFeFade::CloseScreen: this=EAX.
-bool CFeFade::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
-// 0xFE410 CNetSession::ResetNetworkTime: this=EAX.
-void CNetSession::ResetNetworkTime() { g_s6[3] = (int)this; g_clob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+// 0x27D20 CFrontEndShared::CloseScreen: this=EAX.
+bool CFrontEndShared::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
+// 0xFE410 CNetSession::ResetForNewEvent: this=EAX.
+void CNetSession::ResetForNewEvent() { g_s6[3] = (int)this; g_clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
@@ -341,8 +341,8 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 { g_e6[4] = ref; g_e6[7] = user; g_s6[1] = state + info + flags; g_clob(); }
 PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_inLobbyGame, g_buddyClientStorage, &g_feFade.m_screen };
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_frontEndShared, &g_frontEndShared, &g_inLobbyGame, g_buddyClientStorage, &g_frontEndShared.m_screen };
 CB3OnlineLobbyState g_state590;
 
 // esc312: re-escaped g_onlineMenus, g_tourTrack, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

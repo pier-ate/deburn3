@@ -1,4 +1,4 @@
-// Stand-ins for the callees of FlowStepB (0x655A0) in src/frontend/flow/awards.cpp.
+// Stand-ins for the callees of ShowNextAwardRace (0x655A0) in src/frontend/flow/awards.cpp.
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/loadscreen.h"
@@ -24,11 +24,11 @@ extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
-// esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_sbEscScreen[] = { &g_feFade.m_screen };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
+// esc312: re-escaped g_frontEndShared.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_sbEscScreen[] = { &g_frontEndShared.m_screen };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
 
-// 0x63670 CFeFade::Reset: this=EAX.
-void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
+// 0x63670 CFrontEndShared::Reset: this=EAX.
+void CFrontEndShared::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
 // 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI (it took ESI on its own).
 void CB3FrontEnd::CloseMovie()

@@ -27,7 +27,7 @@
 #include "frontend/widgetmgr.h"
 #include "audio/soundmgr.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "fx/fxtypes.h"
 #include "fx/screenflash.h"
 #include "game/b3game.h"
@@ -62,12 +62,12 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
-    w->m_loadingShown = g_feFade.m_loading;
+    w->m_loadingShown = g_frontEndShared.m_loading;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+    g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
+    g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     return layer;
 }
 
@@ -77,15 +77,15 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen)
 {
     CB3CrashAftermathPage *page = screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
-        g_feFade.Reset();
-        g_feFade.m_loading = false;
+    if (g_frontEndShared.m_screen == &g_screenMgr.m_loadingScreen) {
+        g_frontEndShared.Reset();
+        g_frontEndShared.m_loading = false;
     }
-    g_feFade.m_screen = screen;
-    g_feFade.m_startFlag = false;
-    g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
-    page->m_splitScreen = g_session && g_session == &g_special;
+    g_frontEndShared.m_screen = screen;
+    g_frontEndShared.m_startFlag = false;
+    g_frontEndShared.m_timer = 0.0f;
+    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
+    page->m_splitScreen = g_session && g_session == &g_splitScreenStage;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int layer = FeFaderBegin(&fader, 8);
@@ -192,7 +192,7 @@ void CB3CrashAftermathPage::Update()
         m_phase = PHASE_ROWS;
         m_started = false;
         int firstRacer, secondRacer;
-        if (g_breakerState.m_scoreStealer) {
+        if (g_crashScore.m_scoreStealer) {
             firstRacer = 1;
             secondRacer = 0;
         } else {
@@ -221,10 +221,10 @@ void CB3CrashAftermathPage::Update()
         break;
     case PHASE_DONE:
         if (!m_started) {
-            g_feFade.m_result = CFeFade::RESULT_TALLY_DONE;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_TALLY_DONE;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
             PlayFeStartSound();
             g_widgetMgr.m_aftermath.ResetTally();
             m_started = true;
@@ -284,7 +284,7 @@ void CB3CrashAftermathPage::QueueRows()
     int numPlayers = (m_splitScreen != 0) + 1;
     unsigned char totalAwards = 0;
     for (int i = 0; i < numPlayers; i++)
-        totalAwards += g_breakerState.m_numCashBonuses[g_raceState.racerPool[i].progress.slot];
+        totalAwards += g_crashScore.m_numCashBonuses[g_raceState.racerPool[i].progress.slot];
     if (totalAwards > 0) {
         m_kind[m_count] = TALLYSTEP_CASH_BONUS;
         m_arg[m_count] = 0;
@@ -365,7 +365,7 @@ void CB3CrashAftermathPage::QueueCashBonusRows()
     unsigned char headerStart = m_count;
     unsigned char maxAwards = 0;
     for (int player = 0; player < numPlayers; player++) {
-        unsigned char awardCount = g_breakerState.m_numCashBonuses[g_raceState.racerPool[player].progress.slot];
+        unsigned char awardCount = g_crashScore.m_numCashBonuses[g_raceState.racerPool[player].progress.slot];
         if (awardCount > maxAwards) {
             maxAwards = awardCount;
         }
@@ -390,9 +390,9 @@ void CB3CrashAftermathPage::QueueCashBonusRows()
         int column = player * ROWS;     // into m_arg; the second player's is m_value, the array behind it
         bool shownBonus = false;
         for (int award = 0; award < maxAwards; award++) {
-            switch (g_breakerState.m_cashBonuses[slot][award]) {
+            switch (g_crashScore.m_cashBonuses[slot][award]) {
             case TALLYAWARD_5000 :
-                if (!shownBonus && g_breakerState.m_breakerUsed[slot]) {
+                if (!shownBonus && g_crashScore.m_breakerUsed[slot]) {
                     m_arg[column + detailStart + award] = m_arg[column + headerStart + award] = TALLYAWARD_CRASHBREAKER;
                     shownBonus = true;
                 } else {
@@ -547,7 +547,7 @@ void CB3CrashAftermathPage::QueueMultiplierRows(bool scoreStolen)
         secondPickups = (&g_localCrashPickups)[secondPlayer * 0x27e0];
     else
         secondPickups = 0;
-    bool cooperative = g_breakerState.m_cooperative;
+    bool cooperative = g_crashScore.m_cooperative;
     int firstAward =RowArg(PickRow(firstPickups, secondPickups, cooperative));
     int secondAward;
     if (!m_splitScreen) {

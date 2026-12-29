@@ -10,7 +10,7 @@
 #include "core/inobject.h"
 #include "profile/records.h"
 #include "game/racers.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "frontend/posteventpage.h"
 #include "app/racetask.h"
 #include "vehicle/snapshotbuffer.h"

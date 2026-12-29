@@ -29,7 +29,7 @@
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
-#include "gamemodes/task.h"
+#include "gamemodes/challenge.h"
 #include "vehicle/snapshotbuffer.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/lobbypage.h"
@@ -149,8 +149,8 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
     }
     case FLOW_MSG_RESULT:
         switch (b) {   // the film is over (0x6BFB1)
-        case CFeFade::RESULT_DONE_0:
-        case CFeFade::RESULT_DONE_2:
+        case CFrontEndShared::RESULT_DONE_0:
+        case CFrontEndShared::RESULT_DONE_2:
             g_eventRequest.Start();
         }
         return;

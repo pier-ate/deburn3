@@ -35,5 +35,5 @@ esc523: preset before the test (xor eax,eax 0x18B8C6)
 
 ## 0x0018BF50 CB3GameData::IsIdle
 
-(q38x) The same two vectors as in physics/corona.cpp, so of a header both files include: factors of a pseudo-random function by the look of them
+(q38x) The same two vectors as in fx/effectsmanager.cpp, so of a header both files include: factors of a pseudo-random function by the look of them
 (8388608 is 2^23, the first float without a fraction). Nothing reads them.

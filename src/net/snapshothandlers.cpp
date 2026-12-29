@@ -2,7 +2,7 @@
 // id: the sender of a message that came (senderId), or the one who got ours (receiverId; HandleSnapHeaderDelivered and
 // HandleSnapBlockDelivered, whose first argument is 0 for a refusal; they don't look at it).
 #include "core/inobject.h"
-#include "net/netsession_min.h"
+#include "net/netsession.h"
 #include "core/conv.h"
 #include "core/defs.h"
 #include "game/b3game.h"
@@ -14,13 +14,13 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/loadscreen.h"
 #include "fx/fxtypes.h"
-#include "gamemodes/modec.h"
+#include "gamemodes/onlinemodeglobals.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
 #include "vehicle/snapshotbuffer.h"
 #include <string.h>
 
-// How the sender's console reaches the players (type 9, src/net/netmsgblocks.cpp).
+// How the sender's console reaches the players (type 9, src/net/netmsgpeers.cpp).
 struct CNetMsgNATData : CNetMsgHeader
 {
     int ids[8];                   // +0x10
@@ -41,7 +41,7 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 
 #include "game/snapshotin.h"        // g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
 
-// Message whose payload sits in a variable-length block (src/net/netmsgdata.cpp).
+// Message whose payload sits in a variable-length block (src/net/netmsgsnapshot.cpp).
 struct CNetMsgData : CNetMsgHeader
 {
     int  size;                  // +0x10
@@ -105,11 +105,11 @@ void HandleSnapBlockDelivered(int delivered, CNetMsgHeader *msg, CNetSession *se
             }
             CNetPlayer *player = session->m_players[i];
             if (player) {
-                unsigned short last = player->m_newestStamp;
+                unsigned short last = player->m_snapAckedStamp;
                 if (last == 0xFFFF
                     || (msg->stamp < 0x5555 && last > 0xAAAA)
                     || ((last >= 0x5555 || msg->stamp <= 0xAAAA) && msg->stamp > last))
-                    player->m_newestStamp = msg->stamp;
+                    player->m_snapAckedStamp = msg->stamp;
             }
         }
     }

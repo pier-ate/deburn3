@@ -23,8 +23,8 @@ extern CVec2 g_feBlurCentre;                    // 0x00409710 (0.5, 0.5)
 // 0x1C6F30 HudEndBatch (render2d/batch2d, app/racetask.h): closes the 2D batch.
 void HudEndBatch();
 // 0x41480 (record in EBX) and 0x41EC0 (record in ESI): the two passes of the speed blur over a view.
-void FeViewPassA(SBlurView *rec);
-void FeViewPassB(SBlurView *rec);
+void SpeedBlurPassA(SBlurView *rec);
+void SpeedBlurPassB(SBlurView *rec);
 // 0x1D9280 RwObjectRelease (RenderWare, cdecl, object on the stack; game/gameobj.cpp declares it too).
 void RwObjectRelease(int obj);
 // 0x1C6B30: puts the device into the 2D library's state.

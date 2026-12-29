@@ -601,7 +601,7 @@ tools/hdrlink.py forces nothing in front of a file any more; it only passes `-DB
 1. **A split needs the game's link order in the harness.** The file cut off stands in front of the rest in the game, and LTCG's ties (which of two equal blocks comes first, which register) follow
    the object order. `// HARNESS-ORDER: link-first` in a harness file (`<old>.<new>_src.cpp`) links its object in front of the source under test (tools/harness.py `link_order`). Rows 370 and 519 were
    refused by `filesplit.py --try` (0x112E70, 0x1A9930) and hold with it.
-2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/b3game.h or gamemodes/modec.h and differs without them,
+2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/b3game.h or gamemodes/onlinemodeglobals.h and differs without them,
    though contactimpulse.cpp uses nothing of either.
 3. **filesplit.py can leave an annotation behind its function** ("symbol not found" for 0x1ACE00) and a helper in the wrong half (EntityMgr_InitBuffers, called only through a header, 0x1A9930).
    Look at both before blaming the compiler.

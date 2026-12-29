@@ -28,7 +28,7 @@
 #include "game/input.h"
 #include "core/conv.h"
 #include "core/textbank.h"
-#include "score/scoremessage.h"
+#include "score/crashmessage.h"
 #include "frontend/online/terms.h"
 #include "render/graphicsmgr.h"
 
@@ -36,7 +36,7 @@
 inline float UnplacedConstants292(float r) { return r * krListTop; }      // 0x00396218
 
 // Not used by any code and not in the finished program; without it the compiler changes the Init functions of the widgets.
-__declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
+__declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_frontEndShared.m_nextLayer, &g_frontEndShared.m_widgets };
 
 // FUNCTION: 0x000c2d90
 // Registers the widget (2 layers).
@@ -90,7 +90,7 @@ void CB3ControllerRemovedComponent::Reset()
     CONV_STACK_THIS();
     m_active = false;
     if (m_backdrop) {
-        g_feFade.m_texDict.Free(m_layer, m_backdrop);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_backdrop);
         m_backdrop = 0;
     }
     CFeSprite **p = m_label;
@@ -98,9 +98,9 @@ void CB3ControllerRemovedComponent::Reset()
     do {
         int layer = m_layer + 1;
         if (*p) {
-            g_feFade.m_texDict.FreeInline(*p, layer);
+            g_frontEndShared.m_spritePool.FreeInline(*p, layer);
             *p = 0;
-            g_feFade.m_texDict.FreeInline(p[-2], layer);
+            g_frontEndShared.m_spritePool.FreeInline(p[-2], layer);
             p[-2] = 0;
         }
         p++;
@@ -124,12 +124,12 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
 void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char pad)
 {
     int layer = m_layer + 1;
-    int root = g_feFade.m_texDict.m_rootNode;
+    int root = g_frontEndShared.m_spritePool.m_rootNode;
     CVec2 extent;                       // only x is used, but it must be a CVec2
     extent.x = krMenuInnerMaxX - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
-    m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
-    m_textBackground[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    m_label[slot] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
+    m_textBackground[slot] = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, layer);
     // The widget itself, for its text parameters per controller.
     struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
 #define all (((SBadgeView *)this)->params)
@@ -150,7 +150,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char pad)
     white.z = 1.0f;
     white.w = 1.0f;
     CVec2 pivot(0.0f, 0.0f);
-    ((CFeSpriteDef *)m_label[slot])->SetupTextBox(extent.x, &pos, &pivot, (const CFeFade *)&white, text, &all[slot], 0x67, 2);
+    ((CFeSpriteDef *)m_label[slot])->SetupTextBox(extent.x, &pos, &pivot, (const CFrontEndShared *)&white, text, &all[slot], 0x67, 2);
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
@@ -168,9 +168,9 @@ void CB3ControllerRemovedComponent::FreeEntry(unsigned char slot)
 {
     int layer = m_layer + 1;
     if (m_label[slot]) {
-        g_feFade.m_texDict.Free(layer, m_label[slot]);
+        g_frontEndShared.m_spritePool.Free(layer, m_label[slot]);
         m_label[slot] = 0;
-        g_feFade.m_texDict.Free(layer, m_textBackground[slot]);
+        g_frontEndShared.m_spritePool.Free(layer, m_textBackground[slot]);
         m_textBackground[slot] = 0;
     }
 }
@@ -179,8 +179,8 @@ void CB3ControllerRemovedComponent::FreeEntry(unsigned char slot)
 // A half-transparent black rectangle over the whole screen.
 void CB3ControllerRemovedComponent::MakeBackdrop()
 {
-    int root = g_feFade.m_texDict.m_rootNode;      // must be a local
-    CFeSprite *s = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
+    int root = g_frontEndShared.m_spritePool.m_rootNode;      // must be a local
+    CFeSprite *s = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_backdrop = s;
     CVec4 black;
     black.x = 0.0f;

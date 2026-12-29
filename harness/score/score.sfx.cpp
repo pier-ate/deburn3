@@ -5,7 +5,7 @@
 // PlayShuntAtCar keeps its stand-in in score.p131.cpp (the real one is renamed out of the way here).
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
-#include "audio/ambientaudio.h"
+#include "audio/carscrape.h"
 #include "../audio/soundcore.standins.h"
 #include "audio/sfxplayer.h"
 #include "core/rdataconst.h"

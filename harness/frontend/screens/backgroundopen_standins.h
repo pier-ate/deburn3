@@ -56,7 +56,7 @@ void CFeSprite::SetImage(const CVec2 *, const CVec2 *, const CVec2 *, const CVec
 #endif
 #ifndef BGO_NO_ALLOC
 void *(*volatile g_bgoAlloc)();
-CFeSpriteDef *CFeTexDict::Alloc(int, int) { return (CFeSpriteDef *)g_bgoAlloc(); }
+CFeSpriteDef *CFeSpritePool::Alloc(int, int) { return (CFeSpriteDef *)g_bgoAlloc(); }
 #endif
 #ifndef BGO_NO_SETUPRECT
 void CFeSpriteDef::SetupRect(const CVec2 *, const CVec2 *, const CVec2 *, const CVec4 *) { g_bgoOpaque(); }

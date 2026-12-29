@@ -112,14 +112,14 @@ void CSfxPlayer::PlayBack() { g_s0Sink[29] = (int)this; g_s0Clob(); }
 // 0x18AC0 StartFormat: no arguments, calls out.
 void StartFormat() { g_s0Sink[30]++; g_s0Clob(); }
 // 0x63B00 FeStartScreenBack / 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; call out.
-void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 {
     g_s0Sink[33] = (int)fade;
     g_s0Sink[34] = result;
     g_s0Sink[35] = flag;
     g_s0Clob();
 }
-void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+void FeStartScreenForward(CFrontEndShared *fade, int result, bool flag)
 {
     g_s0Sink[36] = (int)fade;
     g_s0Sink[37] = result;

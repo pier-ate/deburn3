@@ -12,7 +12,7 @@
 #include "game/racesetup.h"             // which track, cars and files
 #include "gamemodes/stagelogic.h"       // the rules of a game mode
 
-class CTask;                            // gamemodes/task.h
+class CChallenge;                            // gamemodes/challenge.h
 class CEventRequest;                    // game/eventrequest.h
 
 // pack(4): the ids in `setup` are 64 bits wide but the class is only 4-aligned, with no gap behind the vptr.
@@ -36,7 +36,7 @@ public:
     int        m_id;                                    // +0x04
     SRaceSetupData setup;                               // +0x08 the race it runs (the front end has none)
     CB3StageLogic *mode;                                // +0x1B8
-    CTask     *owner;                                   // +0x1BC the series of races this race belongs to (CB3Game::series), or 0
+    CChallenge     *owner;                                   // +0x1BC the series of races this race belongs to (CB3Game::series), or 0
     bool       reset;                                   // +0x1C0 the next Prepare sets the race up anew
 };
 #pragma pack(pop)

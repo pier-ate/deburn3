@@ -38,14 +38,14 @@
 #include "game/b3game.h"
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
-#include "frontend/screenmgr.h"          // g_feFade
+#include "frontend/screenmgr.h"          // g_frontEndShared
 #include "frontend/scrollbar.h"          // CFeUVRect
 #include "hud/hudwidget.h"               // HudDrawFn
 #include "audio/sfxplayer.h"             // g_sfx
 #include "core/maths.h"                  // Cos, ClampF
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
-#include "gamemodes/memorytable.h"
+#include "gamemodes/memorymanagerxbox.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 #include "core/vec4init.h"
@@ -172,14 +172,14 @@ bool CB3GlobeComponent::Prepare(int sel)
     m_active = true;
     m_0B = false;
     SProfileRecord *profile;
-    int parent = g_feFade.m_texDict.m_rootNode;
-    m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
+    m_sprite = g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
             g_memoryManager.m_globeData.busy = 2;
             g_globeMesh = 0;
         }
-        g_feFade.m_texDict.Free(m_layer, m_sprite);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
     m_region = sel;
@@ -233,7 +233,7 @@ bool CB3GlobeComponent::Prepare(int sel)
 
     // m_strip must not go through a local pointer
     if (!m_strip[0]) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 1);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 1);
         CVec2 size(krStripWidth, 64.0f);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(krStripX, krStripY);
@@ -242,7 +242,7 @@ bool CB3GlobeComponent::Prepare(int sel)
         *flags = FELISTBAR_END | FELISTBAR_BRIGHT | FELISTBAR_LARGE;
         spr->pos = anchor - pivot * size;
         spr->size = size;
-        spr->colour = g_feFade.m_white;
+        spr->colour = g_frontEndShared.m_white;
         spr->draw = (PFN_FeSpriteDraw)FeDrawListBar;
     }
     if (!m_strip[1]) {
@@ -252,44 +252,44 @@ bool CB3GlobeComponent::Prepare(int sel)
         case REGION_EU: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
         case REGION_AS: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
         }
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         m_strip[1] = spr;
         FeIconSprite(spr, g_completionIconsTexture, uv0, uv1, kIcon1Pos, kIcon1Sz);
     }
     if (!m_strip[2]) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         m_strip[2] = spr;
         FeIconSprite(spr, g_goldTickTexture, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon2Pos, kIcon2Sz);
     }
     if (!m_strip[3]) {
-        m_strip[3] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        m_strip[3] = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         FeCountText(m_strip[3], m_regionGolds[sel], "%d/", this, &CB3GlobeComponent::m_regionGoldsText, &kLabel1Pos, &kPivotRight,
-                    &g_feFade.m_white, krCountTextSize, 0.8f);
+                    &g_frontEndShared.m_white, krCountTextSize, 0.8f);
     }
     if (!m_strip[4]) {
-        m_strip[4] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        m_strip[4] = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         FeCountText(m_strip[4], m_regionTotal[sel], "%d", this, &CB3GlobeComponent::m_regionTotalText, &kLabel1Pos, &kPivotLeft,
-                    &g_feFade.colour, krGoalTextSize, 0.5f);
+                    &g_frontEndShared.colour, krGoalTextSize, 0.5f);
     }
     if (!m_strip[5]) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         m_strip[5] = spr;
         FeIconSprite(spr, g_completionIconsTexture, kIconUV0, kIconUV1, kIcon5Pos, kIcon5Sz);
     }
     if (!m_strip[6]) {
-        CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        CFeSpriteDef *spr = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         m_strip[6] = spr;
         FeIconSprite(spr, g_goldTickTexture, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon6Pos, kIcon6Sz);
     }
     if (!m_strip[7]) {
-        m_strip[7] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        m_strip[7] = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         FeCountText(m_strip[7], m_golds, "%d/", this, &CB3GlobeComponent::m_goldsText, &kLabel2Pos, &kPivotRight,
-                    &g_feFade.m_white, krCountTextSize, 0.8f);
+                    &g_frontEndShared.m_white, krCountTextSize, 0.8f);
     }
     if (!m_strip[8]) {
-        m_strip[8] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
+        m_strip[8] = g_frontEndShared.m_spritePool.Alloc(parent, m_layer + 2);
         FeCountText(m_strip[8], m_total, "%d", this, &CB3GlobeComponent::m_totalText, &kLabel2Pos, &kPivotLeft,
-                    &g_feFade.colour, krGoalTextSize, 0.5f);
+                    &g_frontEndShared.colour, krGoalTextSize, 0.5f);
         // only a newly built strip starts invisible (0xC656D)
         CVec4 faded;
         faded.x = 1.0f;
@@ -310,13 +310,13 @@ bool CB3GlobeComponent::Show()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    m_sprite = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_rootNode, layer);
+    m_sprite = g_frontEndShared.m_spritePool.Alloc(g_frontEndShared.m_spritePool.m_rootNode, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
             g_memoryManager.m_globeData.busy = 2;
             g_globeMesh = 0;
         }
-        g_feFade.m_texDict.Free(m_layer, m_sprite);
+        g_frontEndShared.m_spritePool.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
     m_region = REGION_NONE;
@@ -436,7 +436,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             unsigned short *dst = g->m_regionGoldsText;
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.8f);
-            g->m_strip[3]->SetupStyledTextB(0.0f, 0.0f, krCountTextSize, &kLabel1Pos, &kPivotRight, dst, &scale, 2, &g_feFade.m_white, g_graphicsManager.m_font);
+            g->m_strip[3]->SetupStyledTextB(0.0f, 0.0f, krCountTextSize, &kLabel1Pos, &kPivotRight, dst, &scale, 2, &g_frontEndShared.m_white, g_graphicsManager.m_font);
         }
         if (g->m_strip[4]) {
             char text[6];
@@ -444,7 +444,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             unsigned short *dst = g->m_regionTotalText;
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.5f);
-            g->m_strip[4]->SetupStyledTextB(0.0f, 0.0f, 25.0f, &kLabel1Pos, &kPivotLeft, dst, &scale, 2, &g_feFade.colour, g_graphicsManager.m_font);
+            g->m_strip[4]->SetupStyledTextB(0.0f, 0.0f, 25.0f, &kLabel1Pos, &kPivotLeft, dst, &scale, 2, &g_frontEndShared.colour, g_graphicsManager.m_font);
         }
         CVec4 white;
         white.x = 1.0f;
@@ -509,7 +509,7 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitc
     white.y = 1.0f;
     white.z = 1.0f;
     white.w = 1.0f - gone;
-    CVec4 tint = g_feFade.colour;
+    CVec4 tint = g_frontEndShared.colour;
     tint.w = white.w;
     SetStripColours4(g->m_strip, white, tint);
 }
@@ -530,15 +530,15 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 void CB3GlobeComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feFade.m_texDict.m_rootNode;
+    int parent = g_frontEndShared.m_spritePool.m_rootNode;
     if (!m_sprite) {
-        m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
+        m_sprite = g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
         if (!InitGlobeSprite(m_sprite)) {
             if (g_globeMesh) {
                 g_memoryManager.m_globeData.busy = 2;
                 g_globeMesh = 0;
             }
-            g_feFade.m_texDict.Free(m_layer, m_sprite);
+            g_frontEndShared.m_spritePool.Free(m_layer, m_sprite);
             m_sprite = 0;
             return;
         }
@@ -598,13 +598,13 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = stripAlpha;
-        CVec4 tint = g_feFade.colour;
+        CVec4 tint = g_frontEndShared.colour;
         tint.w = stripAlpha;
         SetStripColours9(m_strip, white, tint);
         return;
     }
     case STATE_ARRIVED: {
-        CVec4 tint = g_feFade.colour;
+        CVec4 tint = g_frontEndShared.colour;
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
@@ -643,7 +643,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         }
         // the region's half of the strip comes back after a turn
         if (m_stripTime < 0.25f) {
-            CVec4 tint = g_feFade.colour;
+            CVec4 tint = g_frontEndShared.colour;
             float fade = m_stripTime * 4.0f;
             CVec4 white;
             white.x = 1.0f;
@@ -653,7 +653,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             tint.w = fade;
             SetStripColours4(m_strip, white, tint);
         } else {
-            CVec4 tint = g_feFade.colour;
+            CVec4 tint = g_frontEndShared.colour;
             CVec4 white;
             white.x = 1.0f;
             white.y = 1.0f;
@@ -738,7 +738,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         GS->globeAlpha = (unsigned char)(alpha * 255.0f);
         GS->Sp()->SetScale((wave + 1.0f) * 0.5f, 0.0f);
         float stripAlpha = 1.0f - m_stateTime * 3.3333333f;
-        CVec4 tint = g_feFade.colour;
+        CVec4 tint = g_frontEndShared.colour;
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
@@ -786,42 +786,42 @@ void CB3GlobeComponent::Release()
         g_memoryManager.m_globeData.busy = 2;
         g_globeMesh = 0;
     }
-    g_feFade.m_texDict.Free(m_layer, m_sprite);
+    g_frontEndShared.m_spritePool.Free(m_layer, m_sprite);
     m_sprite = 0;
     if (m_strip[0]) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_strip[0]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 1, m_strip[0]);
         m_strip[0] = 0;
     }
     if (m_strip[1]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[1]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[1]);
         m_strip[1] = 0;
     }
     if (m_strip[2]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[2]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[2]);
         m_strip[2] = 0;
     }
     if (m_strip[3]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[3]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[3]);
         m_strip[3] = 0;
     }
     if (m_strip[4]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[4]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[4]);
         m_strip[4] = 0;
     }
     if (m_strip[5]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[5]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[5]);
         m_strip[5] = 0;
     }
     if (m_strip[6]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[6]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[6]);
         m_strip[6] = 0;
     }
     if (m_strip[7]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[7]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[7]);
         m_strip[7] = 0;
     }
     if (m_strip[8]) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_strip[8]);
+        g_frontEndShared.m_spritePool.Free(m_layer + 2, m_strip[8]);
         m_strip[8] = 0;
     }
 }

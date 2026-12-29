@@ -1,5 +1,5 @@
 // 0xFA4E0 SetupMedalPile as the real body (medalpilesprite.cpp: d=EBX direct, ret 0xC) plus the 2D-library
-// stand-ins that file needs (copied from harness/frontend/render/medalpilesprite.drv.cpp). g_feFade.m_white is the driver's.
+// stand-ins that file needs (copied from harness/frontend/render/medalpilesprite.drv.cpp). g_frontEndShared.m_white is the driver's.
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "core/conv.h"

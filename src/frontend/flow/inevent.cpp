@@ -41,7 +41,7 @@
 #include "vehicle/snapshotbuffer.h"
 
 // 0x674A0: the pause menu's result handler.
-void FlowOptionsResult(CB3GameState *self, int code);
+void FlowPauseMenuResult(CB3GameState *self, int code);
 
 // FUNCTION: 0x00067420
 // Offline: on to the pause menu when a player has paused (pausedBy) and nobody has asked to go on (resumeRequest). The results
@@ -55,7 +55,7 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
             OnOptionsResult(msg, a, b, c);
             break;
         case MODE_PAUSE_MENU:
-            FlowOptionsResult(this, b);
+            FlowPauseMenuResult(this, b);
             break;
         }
         break;
@@ -77,24 +77,24 @@ static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 // FUNCTION: 0x000674a0
 // A result of the pause menu in an online event: go on, retire (then on to the results), leave the event for the
 // front-end, or the sound and controller options. The cases must stay in this order.
-// SetRumbleEnabled(true) is what stops the motors, so `false` lets them run again.
-void FlowOptionsResult(CB3GameState *self, int code)
+// SetRumblePaused(true) is what stops the motors, so `false` lets them run again.
+void FlowPauseMenuResult(CB3GameState *self, int code)
 {
     FlowAlignObj();
     switch (code) {
-    case CFeFade::RESULT_RESUME:
-        g_game.input.SetRumbleEnabled(false);
+    case CFrontEndShared::RESULT_RESUME:
+        g_game.input.SetRumblePaused(false);
         g_game.input.rumbleOff = false;
         g_raceState.racerPool[0].progress.controlsOn = 1;
         g_soundMgr.m_quiet = 0;
         break;
 
-    case CFeFade::RESULT_RETIRE:
+    case CFrontEndShared::RESULT_RETIRE:
         g_raceState.racerPool[0].Retire(FINISH_RETIRED);
         g_menuFlow.SetState(kMenuStateOnlineEndOfRace, 0);
         break;
 
-    case CFeFade::RESULT_QUIT_EVENT:
+    case CFrontEndShared::RESULT_QUIT_EVENT:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         g_frontEndRequest.CacheSessionFlags();
         g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -105,19 +105,19 @@ void FlowOptionsResult(CB3GameState *self, int code)
         }
         break;
 
-    case CFeFade::RESULT_SOUND_OPTIONS:
+    case CFrontEndShared::RESULT_SOUND_OPTIONS:
         self->m_mode = CB3GameState::MODE_OPTIONS;
         *(SGameOptions *)self->m_oldOptions = g_options;
         g_screenMgr.m_myBurnoutSettingsAudio.Prepare(true);
         break;
 
-    case CFeFade::RESULT_PAD_OPTIONS:
+    case CFrontEndShared::RESULT_PAD_OPTIONS:
         self->m_mode = CB3GameState::MODE_OPTIONS;
         *(SGameOptions *)self->m_oldOptions = g_options;
         g_screenMgr.m_myBurnoutSettingsController.Prepare(true);
         break;
 
-    case CFeFade::RESULT_TALLY_DONE:    // from the crash results (0x72D92); the game's byte table 0x67620 has it too
+    case CFrontEndShared::RESULT_TALLY_DONE:    // from the crash results (0x72D92); the game's byte table 0x67620 has it too
         if (g_game.current && g_game.current->mode) {
             if (g_game.current->mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH)
                 ((CB3OfflineSingleCrashLogic *)g_game.current->mode)->EndEvent();
@@ -132,25 +132,25 @@ void FlowOptionsResult(CB3GameState *self, int code)
 void CB3GameState::OnOptionsResult(int msg, int a, int b, int c)
 {
     switch (b) {
-    case CFeFade::RESULT_DONE:
+    case CFrontEndShared::RESULT_DONE:
         m_mode = MODE_PAUSE_MENU;
         g_screenMgr.m_pause.Activate(true, false);
         break;
 
-    case CFeFade::RESULT_RESUME:
+    case CFrontEndShared::RESULT_RESUME:
         m_mode = MODE_PAUSE_MENU;
         g_raceState.racerPool[0].progress.controlsOn = 1;
         g_soundMgr.m_quiet = 0;
         break;
 
-    case CFeFade::RESULT_BACK:
+    case CFrontEndShared::RESULT_BACK:
         m_mode = MODE_PAUSE_MENU;
         g_screenMgr.m_pause.Activate(true, false);
         // fall through
-    case CFeFade::RESULT_OPTIONS_UNDONE:
+    case CFrontEndShared::RESULT_OPTIONS_UNDONE:
         g_options = *(SGameOptions *)m_oldOptions;
         // fall through
-    case CFeFade::RESULT_OPTIONS_CHANGED:
+    case CFrontEndShared::RESULT_OPTIONS_CHANGED:
         ((CGameOptions *)&g_options)->ApplySound();
         break;
     }

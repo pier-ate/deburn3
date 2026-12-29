@@ -26,8 +26,8 @@
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4, 0x00463AFC
 #define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)    // 0x00463AFC
-// esc312: re-escaped g_gameMode, g_twoPlayerMode, g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeStart[] = { g_fe_559F8C, &g_gameMode, &g_twoPlayerMode, &g_feFade.m_strings.m_next };
+// esc312: re-escaped g_gameMode, g_twoPlayerMode, g_frontEndShared.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeStart[] = { g_fe_559F8C, &g_gameMode, &g_twoPlayerMode, &g_frontEndShared.m_strings.m_next };
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
 static volatile int g_sbU8Sink;
@@ -68,7 +68,7 @@ CFeUVRect g_iconRects[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { s_krScrollListMenuExtentX[0] = (float)(int)ctx; }
-void *volatile g_escapeEBC[] = { &g_feSharedIconTextures, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_dimmed };
+void *volatile g_escapeEBC[] = { &g_feSharedIconTextures, &g_frontEndShared.m_spritePool.m_layers, &g_frontEndShared, &g_frontEndShared.m_dimmed };
 UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 

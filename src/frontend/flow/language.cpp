@@ -43,17 +43,17 @@ void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_UPDATE:
         if (g_game.input.IdleTime(-1) > krLanguageScreenIdleSeconds) {
-            if (g_feFade.m_screen)
-                g_feFade.Reset();
+            if (g_frontEndShared.m_screen)
+                g_frontEndShared.Reset();
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
         }
         break;
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case CFeFade::RESULT_DONE:
-            if (g_feFade.m_screen)
-                g_feFade.Reset();
+        case CFrontEndShared::RESULT_DONE:
+            if (g_frontEndShared.m_screen)
+                g_frontEndShared.Reset();
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
         }

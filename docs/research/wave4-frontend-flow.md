@@ -75,9 +75,9 @@ is 0x534 (not deferred), 0x64580 (0x3A0, not deferred).
 0x00066AC0,C_vt_003AC1B8::ShowCar,func,"this unused ret 0xC",guess,src/frontend/flow/carselect.cpp,NONMATCHING
 0x00066310,C_vt_003AC1F8::OnMessage,func,thiscall,matched,src/frontend/flow/savesearch.cpp,
 0x00069210,C_vt_003AC1F4::OnMessage,func,thiscall,guess,src/frontend/flow/records.cpp,NONMATCHING
-0x000692B0,C_vt_003AC138::OnMessage,func,thiscall,matched,src/frontend/flow/extras.cpp,
-0x00069340,C_vt_003AC138::ResultMenu,func,"b=eax this stack ret 4",guess,src/frontend/flow/extras.cpp,NONMATCHING
-0x000693F0,C_vt_003AC138::ResultSub,func,"b=eax this=esi",guess,src/frontend/flow/extras.cpp,NONMATCHING
-0x00069440,C_vt_003AC138::ResultMovie,func,"b=eax this=ecx",guess,src/frontend/flow/extras.cpp,NONMATCHING
+0x000692B0,C_vt_003AC138::OnMessage,func,thiscall,matched,src/frontend/flow/rewards.cpp,
+0x00069340,C_vt_003AC138::ResultMenu,func,"b=eax this stack ret 4",guess,src/frontend/flow/rewards.cpp,NONMATCHING
+0x000693F0,C_vt_003AC138::ResultSub,func,"b=eax this=esi",guess,src/frontend/flow/rewards.cpp,NONMATCHING
+0x00069440,C_vt_003AC138::ResultMovie,func,"b=eax this=ecx",guess,src/frontend/flow/rewards.cpp,NONMATCHING
 0x000717B0,C_vt_003AC044::Show,func,"this+9 stack ret 0x28",likely,,
 ```

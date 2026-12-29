@@ -1,5 +1,5 @@
 // 2D library: small drawing helpers of the functions that draw text (render2d/sprites 0x1C2110, 0x1C2210, 0x1C5230, 0x1C5330 and
-// hud/strikeout.cpp's StrikeScoreDraw 0x55400).
+// hud/awardmessage.cpp's AwardScoreDraw 0x55400).
 //
 // Must keep taking the offsets by reference, and Vec2 must keep returning a named local: that decides how the callers
 // lay out their stack. Must stay out of cg1/twod.h, which many files include.

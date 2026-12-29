@@ -29,11 +29,11 @@
 inline float UnplacedConstants208(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
-#include "game/teamcrashtally.h"
+#include "game/twoplayerwins.h"
 
 extern const CVec2 kBarBox;  // 0x00407888 (480, 32)
 extern const CVec2 kBarPos;  // 0x00570D40 (0, 0)
-// The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h.
+// The two team-crash tally numbers (0x004D4960): game/twoplayerwins.h.
 
 // FUNCTION: 0x0007a030
 // Counts the controllers, fills in the entries (those for several players are off with one controller), and lays the
@@ -68,7 +68,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
     g_widgetMgr.m_prompts.Prepare(0x80000105, PADARROW_UP_DOWN);      // back, select, change, and the button for the names
     g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
-        if (g_teamCrashWins[i] > 0) {
+        if (g_twoPlayerWins[i] > 0) {
             g_widgetMgr.m_multiplayerWins.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32)
             return true;
         }
@@ -114,17 +114,17 @@ void CB3MultiplayerModeSelectPage::Update()
             }
         }
     }
-    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_SHOWN) {
         // The names, accept, back, another entry.
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             if (pads[i]) {
                 if (pads[i]->menu.rep[PAD_BUTTON_MENU20].pressed) {
-                    g_feFade.m_result = CFeFade::RESULT_EDIT_NAMES;
-                    g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                    g_frontEndShared.m_result = CFrontEndShared::RESULT_EDIT_NAMES;
+                    g_frontEndShared.m_startFlag = false;
+                    g_frontEndShared.m_timer = g_feFadeDuration;
+                    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                     PlayFeStartSound();
                     return;
                 }
@@ -135,21 +135,21 @@ void CB3MultiplayerModeSelectPage::Update()
             if (!m_items[pos].disabled) {
                 if (!m_items[pos].disabled && (!m_singlePad || !m_multiOnly[pos])) {
                     m_cursor = pos;
-                    g_feFade.m_pad = g_game.input.acceptPad;
-                    g_feFade.m_result = CFeFade::RESULT_DONE_0;
-                    g_feFade.m_startFlag = false;
-                    g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
+                    g_frontEndShared.m_pad = g_game.input.acceptPad;
+                    g_frontEndShared.m_result = CFrontEndShared::RESULT_DONE_0;
+                    g_frontEndShared.m_startFlag = false;
+                    g_frontEndShared.m_timer = g_feFadeDuration;
+                    g_frontEndShared.m_phase = CFrontEndShared::PHASE_FORWARD;
                     PlayFeStartSound();
                 }
             }
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = CFeFade::RESULT_BACK;
-            g_feFade.m_startFlag = false;
-            g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = CFeFade::PHASE_BACK;
+            g_frontEndShared.m_result = CFrontEndShared::RESULT_BACK;
+            g_frontEndShared.m_startFlag = false;
+            g_frontEndShared.m_timer = g_feFadeDuration;
+            g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
             PlayFeBackSound();
             return;
         }

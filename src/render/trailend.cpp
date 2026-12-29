@@ -1,4 +1,4 @@
-// The end of drawing the flying sparks (CTrail; it begins with 0x38200 in lensflare.cpp), and two small vector
+// The end of drawing the flying sparks (CTrailSparkType; it begins with 0x38200 in lensflare.cpp), and two small vector
 // functions, used by the collisions of the cars and by the sound player.
 #include <xtl.h>
 #include "core/defs.h"

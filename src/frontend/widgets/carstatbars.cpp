@@ -33,7 +33,7 @@
 #include "frontend/widgetmgr.h"        // g_widgetMgr.m_carView (the 3D view of the car)
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
-#include "frontend/screenmgr.h"         // g_feFade.m_phase
+#include "frontend/screenmgr.h"         // g_frontEndShared.m_phase
 #include "render/graphicsmgr.h"
 
 #include "core/vec2init.h"
@@ -244,22 +244,22 @@ bool CB3CarStatsComponent::Open(bool showLocked)
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *root = (CGt2dFrame *)g_frontEndShared.m_spritePool.m_rootNode;
     m_rootPos = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_rootPos);
     m_showLocked = showLocked;
     for (int i = 0; i < 2; i++) {
-        m_labels[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer);
-        m_darkArrows[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 1);
-        m_whiteArrows[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 2);
+        m_labels[i] = g_frontEndShared.m_spritePool.Alloc((int)m_rootPos, m_layer);
+        m_darkArrows[i] = g_frontEndShared.m_spritePool.Alloc((int)m_rootPos, m_layer + 1);
+        m_whiteArrows[i] = g_frontEndShared.m_spritePool.Alloc((int)m_rootPos, m_layer + 2);
     }
     m_root = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_root);
     m_root->pos = kCarStatRootPosition;
     m_root->size = kCarStatRootSize;
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
-    g_feFade.m_texDict.m_layers[m_layer + 2].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 2].m_clipNode = (CGt2dFrame *)m_root;
     // ONLY-MATCHING: never runs. The compiler orders the operands of an inline expression differently the first time it
     // meets it; the game's code is that of the later times throughout. Both the text and the picture are needed here.
     if (0) {
@@ -271,7 +271,7 @@ bool CB3CarStatsComponent::Open(bool showLocked)
         CursorSetImage(m_darkArrows[0], &anchor, &kCarStatArrowPivot, &size, &kCarStatArrowDark, 0,
                        &kCarStatArrowUV0, &kCarStatArrowUV1);
     }
-    CVec4 colour(g_feFade.colour.v);
+    CVec4 colour(g_frontEndShared.colour.v);
     {
         const unsigned short *text = g_textBank->strings[TEXT_TOP_SPEED];
         CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carStatPos[0] * kCarStatScale, kCarStatTextOffset),
@@ -362,23 +362,23 @@ void CB3CarStatsComponent::Update(float dt)
         else
             show = false;
         int mode = !show;
-        g_feFade.m_texDict.m_layers[m_layer].mode = mode;
-        g_feFade.m_texDict.m_layers[m_layer + 1].mode = mode;
-        g_feFade.m_texDict.m_layers[m_layer + 2].mode = mode;
+        g_frontEndShared.m_spritePool.m_layers[m_layer].mode = mode;
+        g_frontEndShared.m_spritePool.m_layers[m_layer + 1].mode = mode;
+        g_frontEndShared.m_spritePool.m_layers[m_layer + 2].mode = mode;
         m_isHidden = m_wantHidden;
     }
 }
 
 // ONLY-MATCHING: nothing reads this array, and the linker drops it, but it keeps the order of the loads in UpdateFrame.
-__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progress, &g_feFade.m_phase };
+__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_frontEndShared.m_progress, &g_frontEndShared.m_phase };
 
 // FUNCTION: 0x000bf7f0
 // Slot 0: the bars rise into their strip while the menu opens (PHASE_FADE_IN) and sink while the next one is called
 // (PHASE_FORWARD), but not on the way back. `arg` holds a float.
 void CB3CarStatsComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == CFeFade::PHASE_FADE_IN || g_feFade.m_phase == CFeFade::PHASE_FORWARD) {
-        CVec2 p(kCarStatRootPosition.x, (1.0f - g_feFade.m_progress) * kCarStatRootSize.y);
+    if (g_frontEndShared.m_phase == CFrontEndShared::PHASE_FADE_IN || g_frontEndShared.m_phase == CFrontEndShared::PHASE_FORWARD) {
+        CVec2 p(kCarStatRootPosition.x, (1.0f - g_frontEndShared.m_progress) * kCarStatRootSize.y);
         m_rootPos->pos = p;
     }
     RefreshTargets();
@@ -392,21 +392,21 @@ void CB3CarStatsComponent::Release()
     m_active = false;
     for (int i = 0; i < 2; i++) {
         if (m_labels[i]) {
-            g_feFade.m_texDict.FreeInline(m_labels[i], m_layer);
+            g_frontEndShared.m_spritePool.FreeInline(m_labels[i], m_layer);
             m_labels[i] = 0;
         }
         if (m_darkArrows[i]) {
-            g_feFade.m_texDict.FreeInline(m_darkArrows[i], m_layer + 1);
+            g_frontEndShared.m_spritePool.FreeInline(m_darkArrows[i], m_layer + 1);
             m_darkArrows[i] = 0;
         }
         if (m_whiteArrows[i]) {
-            g_feFade.m_texDict.FreeInline(m_whiteArrows[i], m_layer + 2);
+            g_frontEndShared.m_spritePool.FreeInline(m_whiteArrows[i], m_layer + 2);
             m_whiteArrows[i] = 0;
         }
     }
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 2].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.m_layers[m_layer].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 1].m_clipNode = 0;
+    g_frontEndShared.m_spritePool.m_layers[m_layer + 2].m_clipNode = 0;
     FreeRootInline(m_root);
     m_root = 0;
     FreeRootInline(m_rootPos);

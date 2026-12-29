@@ -73,7 +73,7 @@ void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int fla
     if (flags & 8) f[3] = 1;
     pos = *anchor - *pivot * s;
     size = boxSize;
-    colour = g_feFade.m_white;
+    colour = g_frontEndShared.m_white;
     draw = DrawFeFlagBox;
 }
 
@@ -98,8 +98,8 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
     static CVec2 s_zero(0.0f, 0.0f);
     const signed char *flags = (const signed char *)ctx;
     CVec4 colours[2];
-    colours[0].v = _mm_mul_ps(g_feFade.m_promptShade.v, spr->colour.v);
-    colours[1].v = _mm_mul_ps(g_feFade.m_promptColour.v, spr->colour.v);
+    colours[0].v = _mm_mul_ps(g_frontEndShared.m_promptShade.v, spr->colour.v);
+    colours[1].v = _mm_mul_ps(g_frontEndShared.m_promptColour.v, spr->colour.v);
     // c[2..7] are filled and never read, in the original too
     CVec2 c[8];
     float cx = spr->pos.x + s_off1.x;
