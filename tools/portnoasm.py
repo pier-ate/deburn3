@@ -421,8 +421,8 @@ def files():
         for p in sorted(glob.glob(os.path.join(ROOT, top, "**", "*.*"), recursive=True)):
             if p.endswith((".cpp", ".h", ".inc", ".hpp", ".c")) and not os.path.basename(p).startswith("_variant_"):
                 out.append(p)
-    # the port does not build RenderWare Audio yet (port/rw/audio stands in for it)
-    return [p for p in out if not rel_of(p).startswith("src/renderware/audio/")]
+    # rwatimer.c (rdtsc) is replaced as a whole by port/src/renderware/audio/core/rwatimer.c
+    return [p for p in out if rel_of(p) != "src/renderware/audio/core/rwatimer.c"]
 
 
 def rel_of(p):

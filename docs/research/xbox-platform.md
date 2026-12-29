@@ -180,7 +180,7 @@ game function:
 ## Audio formats on the disc (PC port agent 5, 2026-11-24)
 
 Measured on the USA disc with build/agent_port5/asfinfo.py and awdinfo.py (scratch tools); the port's readers
-are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "Audio").
+are port/audio/wma.cpp and, the game's own, src/renderware/audio/core/rwawavedictread.c (docs/research/pc-port.md "Audio").
 - **XACT wave banks (`.xwb`)**, version 3 (`WBND`, version 3): header `{magic, version, 5 x (offset, length)}`
   = bank data at 0x28 (0x28 bytes: flags, entry count, 16-byte name, entry stride 0x18, ..., alignment 0x800),
   the entry table at 0x50, (no names), the wave data at 0x800. Entry (0x18 bytes): `{flags/duration, format,
@@ -197,7 +197,7 @@ are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "
   (root, list nodes `{prev, next, wave}`, waves of 0x58 bytes with a source and a target format and a data
   offset), then the wave data. `fe.awd` (51 waves), `generic.awd` (45), `crash.awd`: **16-bit mono PCM** at 32 /
   24 / 22.05 kHz (not ADPCM: the sizes are not multiples of 36). Codec indices map through the table at 0x3C1584.
-- **RenderWare Audio streams (`.rws`)** (PC port agent 9, 2026-11-24; reader port/rw/audio/rwastream.cpp,
+- **RenderWare Audio streams (`.rws`)** (PC port agent 9, 2026-11-24; reader src/renderware/audio/stream/,
   scratch parser build/agent_port9/rwsinfo.py): chunk 0x80D (the stream) holding chunk 0x80E (header) and chunk
   0x80F (data, at 0x800 in every file); each chunk = `{id, size, library version 0x1C020009}`. Header (offsets
   from its start, file 0x18): +0x20 segment count, +0x28 layer count, +0x50 the stream name (16 bytes); from
@@ -214,7 +214,7 @@ are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "
   bank"). Checked by decoding: little-endian samples have a difference/level ratio of 0.17-0.81, byte-swapped
   ones 1.41 (white noise).
 - **RenderWare Audio stream API** (0x1F9050..0x1F9710; the engine 0x200200..0x202610 runs a graph of RW Audio
-  objects on a worker thread under the semaphore 0x76411C): the API posts commands into a block at stream+0x15C
+  objects on the game's thread, once a frame, under the semaphore 0x76411C): the API posts commands into a block at stream+0x15C
   (+0 flags: 4 open, 8 request, 0x10 layer levels, 0x20 volume, 0x40 loop, 0x80 play state; +4 the requested
   play state, +8 the file descriptor, +0xC the request, +0x10 volume, +0x14 loop, +0x18.. layer levels). The
   state the game reads (RwStreamGetState = stream+0x234, computed by 0x200540 / 0x2004B0 / 0x200340): 9 idle
@@ -264,7 +264,8 @@ Xbox mix".
   reduced volume" (stereo) or merged into a mono surround (Dolby Surround).
 - **3D voices with `DSBCAPS_MUTE3DATMAXDISTANCE`**: RenderWare creates every 3D hardware voice with flags
   `CTRL3D | MUTE3DATMAXDISTANCE` (0x20010, 0x20BEB0: `-(is3D) & 0x20010` unless the handle is 2D, flag 0x1000000),
-  so the original **does cull 3D sources at their max distance** (muted there and beyond).
+  so the original **does cull 3D sources at their max distance** (muted there and beyond). This game's voices all have that flag
+  0x1000000: RenderWare computes their distance, pan and Doppler itself (0x1F7BC0, 0x20B8F0) and the rolloff is 0 there.
 - **RenderWare's device** (0x20A540): DirectSoundCreate, DirectSoundUseLightHRTF, DownloadEffectsImage (0x20A3F0,
   with DSEFFECTIMAGELOC {I3DL2 index, crosstalk index} from the descriptor), the 2D / 3D voice headrooms as -mB of
   descriptor floats (+0x38 / +0x34; Burnout 3 passes 0.5 / 1.0 = 602 / 0 mB), SetDopplerFactor 1, the default

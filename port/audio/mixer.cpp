@@ -46,6 +46,9 @@ struct Voice {
     int fxin = -1;              // GP output bin this voice plays (VoiceCreateFxIn), -1 = PCM
     int category = CAT_GAME;    // the volume dial that scales it (an FX-in voice's sources were scaled already)
     uint64_t played = 0;
+    bool isRegion = false;      // plays `region` instead of the queue (VoiceCreateRegion)
+    Region region;
+    bool followsSources = false, hasSource = false;   // FX-in voices, VoiceSetFollowsSources
     Voice *next = nullptr, *prev = nullptr;
 };
 
@@ -188,10 +191,48 @@ int RenderVoice(Voice *v, float *outL, float *outR, int frames)
     return i;
 }
 
+inline float RegionSample(const Region &g, size_t i)
+{
+    return g.bits == 8 ? (g.data[i] - 128) * (1.0f / 128.0f) : ((const int16_t *)g.data)[i] * (1.0f / 32768.0f);
+}
+
+// The same for a region voice: returns the frames produced (fewer when it ends in this block).
+int RenderRegion(Voice *v, float *outL, float *outR, int frames)
+{
+    Region &g = v->region;
+    double step = (double)v->rate * v->pitch / OUT_RATE;
+    int ch = v->channels, i = 0;
+    for (; i < frames && g.playing; i++) {
+        uint32_t end = g.looping ? g.loopEnd : g.end;
+        if (g.pos >= end) {
+            if (g.looping && g.loopEnd > g.loopStart) {
+                g.pos = g.loopStart + fmod(g.pos - g.loopStart, g.loopEnd - g.loopStart);
+            } else {   // a natural end: the position reads 0 from now on (DSOUND 0x2FC1B1)
+                g.playing = false;
+                g.pos = 0;
+                g.ends++;
+                break;
+            }
+        }
+        uint32_t i0 = (uint32_t)g.pos, i1 = i0 + 1;
+        if (i1 >= end)
+            i1 = g.looping ? g.loopStart : i0;
+        float frac = (float)(g.pos - i0);
+        float l0 = RegionSample(g, (size_t)i0 * ch), l1 = RegionSample(g, (size_t)i1 * ch);
+        outL[i] = outR[i] = l0 + (l1 - l0) * frac;
+        if (ch > 1) {
+            float r0 = RegionSample(g, (size_t)i0 * ch + 1), r1 = RegionSample(g, (size_t)i1 * ch + 1);
+            outR[i] = r0 + (r1 - r0) * frac;
+        }
+        g.pos += step;
+    }
+    return i;
+}
+
 // VP: the voice into its bins, through each bin's headroom.
 void MixVoice(Voice *v, int frames)
 {
-    if (v->paused)
+    if (v->paused || (v->followsSources && !v->hasSource))
         return;
     // the category's dial (pc-port.md "Separate volumes"); an FX-in voice plays what its source voices sent to the
     // GP, which their own dial scaled already
@@ -209,7 +250,7 @@ void MixVoice(Voice *v, int frames)
         // its position advances and its buffers complete. Skipping it left every one-shot beyond its max distance
         // "playing" for ever, holding one of CSoundPlayer's 140 pool voices; once the pool ran dry
         // CSoundPlayer::Play returned 0 and CB3SoundCrashedTraffic::UpdateVoices 0x142B00 called SetParams on a null voice.
-        n = RenderVoice(v, s_tmpL, s_tmpR, frames);
+        n = v->isRegion ? RenderRegion(v, s_tmpL, s_tmpR, frames) : RenderVoice(v, s_tmpL, s_tmpR, frames);
         if (silent)
             return;
         if (v->channels < 2)
@@ -325,6 +366,11 @@ void MixBlock(float *out, int frames)
     {
         Lock l;
         for (Voice *v = s_voices; v; v = v->next)
+            v->hasSource = false;
+        for (Voice *v = s_voices; v; v = v->next)
+            if (v->isRegion && v->region.playing && v->region.output)
+                v->region.output->hasSource = true;
+        for (Voice *v = s_voices; v; v = v->next)
             MixVoice(v, frames);
         // the VP speaker bins go to the outputs; the GP adds its effects' outputs
         for (int b = 0; b < 6; b++)
@@ -418,7 +464,7 @@ bool GameClockVirtual()
 // $B3_AUDIO_NULLSYNC=1 (virtual game clock only; agent 28, pc-port.md "High refresh rate"): the null output is mixed
 // on the game's thread instead of NullThread, so a scripted run is the same every time: at each Swap up to the game
 // time (48000 / 59.94 frames per vertical blank), and while the frame counter stands still (a loading loop polling a
-// stream) 256 frames per 64 polls of a voice's completions. NullThread's sleeps let the completions land at frames
+// stream) 256 frames per 64 polls of a voice's completions or per DirectSoundDoWork after the fourth. NullThread's sleeps let the completions land at frames
 // that differ run to run, which made two runs of one script part ways before a race even started.
 bool s_nullSync;
 uint64_t s_syncMixed;
@@ -447,6 +493,8 @@ void SyncPoll()
     }
     SyncMixTo((uint64_t)(PortVblankNumber() * (OUT_RATE / 59.94) + s_syncStalled));
 }
+uint32_t s_workFrame;
+unsigned s_workCalls;
 
 // The null output consumes the voices at the wall-clock rate, or, when the game's clock is virtual (an unpaced
 // scripted run), at the game's rate: 48000 / 59.94 frames per Swap. A one-shot sound then lasts as many game frames
@@ -700,6 +748,39 @@ Voice *VoiceCreateFxIn(int gpBin)
     return Link(v);
 }
 
+Voice *VoiceCreateRegion(int channels, int rate)
+{
+    Start();
+    Voice *v = new Voice();
+    v->channels = channels > 1 ? 2 : 1;
+    v->rate = rate > 0 ? rate : OUT_RATE;
+    v->isRegion = true;
+    return Link(v);
+}
+
+Region *VoiceRegion(Voice *v) { return &v->region; }
+
+void VoiceSetFollowsSources(Voice *v, bool on)
+{
+    Lock l;
+    v->followsSources = on;
+}
+
+void SyncDoWork()
+{
+    if (!s_nullSync)
+        return;
+    uint32_t fr = PortFrameNumber();
+    if (fr != s_workFrame) {
+        s_workFrame = fr;
+        s_workCalls = 0;
+    }
+    if (++s_workCalls <= 4)
+        return;
+    s_syncStalled += 256;
+    SyncMixTo((uint64_t)(PortVblankNumber() * (OUT_RATE / 59.94) + s_syncStalled));
+}
+
 void VoiceSetMixBins(Voice *v, const BinGain *bins, int count)
 {
     Lock l;
@@ -744,6 +825,9 @@ void VoiceDestroy(Voice *v)
         s_voices = v->next;
     if (v->next)
         v->next->prev = v->prev;
+    for (Voice *o = s_voices; o; o = o->next)
+        if (o->region.output == v)
+            o->region.output = nullptr;
     delete v;
 }
 
@@ -913,13 +997,10 @@ void PortAudioSetMasterVolume(float gain) { paudio::s_master = gain < 0 ? 0 : ga
 // The GAME AUDIO / MUSIC / ANNOUNCER dials (a paudio::Category), live.
 void PortAudioSetCategoryVolume(int category, float gain) { paudio::SetCategoryGain(category, gain); }
 
-// port/xd3d/device.cpp, after each counted Swap: $B3_AUDIO_NULLSYNC's mix up to the game time, and the RenderWare
-// Audio streams' reads (port/rw/audio/rwastream.cpp, its reader thread's work)
-void PortRwaStreamPump();
+// port/xd3d/device.cpp, after each counted Swap: $B3_AUDIO_NULLSYNC's mix up to the game time
 void PortAudioSyncFrame()
 {
     if (!paudio::s_nullSync)
         return;
-    PortRwaStreamPump();
     paudio::SyncPoll();
 }

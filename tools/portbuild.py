@@ -119,10 +119,9 @@ def tus(filters):
 
 
 def renderware_units():
-    """RenderWare's C files that the port compiles: the graphics half (port/rw/audio still stands in for the other)."""
+    """RenderWare's C files, all of which the port compiles."""
     files = glob.glob(os.path.join(ROOT, "src", "renderware", "**", "*.c"), recursive=True)
-    rels = sorted(os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/") for p in files)
-    return [r for r in rels if not r.startswith("renderware/audio/")]
+    return sorted(os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/") for p in files)
 
 
 EXTERN_INLINE_RE = re.compile(r"\bextern(\s+)inline\b")
@@ -186,7 +185,7 @@ def renderware_text(text, rel):
     if _RW_HEADER_GLOBALS is None:
         import portcode
         found = {}
-        for p in glob.glob(os.path.join(ROOT, "include", "renderware", "*.h")):
+        for p in glob.glob(os.path.join(ROOT, "include", "renderware", "**", "*.h"), recursive=True):
             for m in RW_GLOBAL_RE.finditer(open(p, encoding="utf-8").read()):
                 found[m.group(3)] = int(m.group(1), 16)
         _RW_DATA_TARGETS = set(portcode.code_targets())

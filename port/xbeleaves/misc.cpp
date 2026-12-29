@@ -1,9 +1,7 @@
 // PC port: the remaining XBE leaves the data points at, in C (port/xbeleaves/xbeleaves.h): ICF-folded constant
-// returns that serve game, RenderWare and XDK tables alike, two RenderWare OS hooks, the voice codec's two SSE
-// helpers and the XDK voice (XHV) and online interface stubs.
+// returns of the XDK's tables, the voice codec's two SSE helpers and the XDK voice (XHV) and online interface stubs.
+// (RenderWare's leaves come from src/renderware/ now, the constant returns 0x1E8760 and 0x1F30D0 included.)
 #include "xbeleaves.h"
-
-#include <intrin.h>
 
 using namespace xbeleaf;
 
@@ -13,12 +11,6 @@ using namespace xbeleaf;
 // ---- constant returns (`mov eax, k; ret`): no stack arguments, ECX ignored, so one cdecl body serves the cdecl,
 // thiscall and one-argument fastcall slots alike ---------------------------------------------------------------------
 
-// `mov eax, 1; ret`: the RenderWare ICF body behind many tables, the race mode's HudLayout slot 10 among them
-// PORT 0x1E8760 XbeReturn1
-extern "C" int __cdecl XbeReturn1() { return 1; }
-// `mov eax, 4; ret` (RenderWare, game vtables 0x3A90D8..)
-// PORT 0x1F30D0 XbeReturn4
-extern "C" int __cdecl XbeReturn4() { return 4; }
 // `xor eax, eax; ret` (XHV mode vtables 0x374E2C / 0x374E60 / 0x374EA4)
 // PORT 0x24B2C3 XhvReturn0
 extern "C" int __cdecl XhvReturn0() { return 0; }
@@ -32,26 +24,6 @@ extern "C" int __cdecl XhvReturn2() { return 2; }
 // `ret`: an empty XHV mode member (0x374E98) and two CRT .data hooks (0x3C611C / 0x3C6120)
 // PORT 0x24FC8C XbeNop
 extern "C" void __cdecl XbeNop() {}
-
-// ---- RenderWare ---------------------------------------------------------------------------------------------------
-
-// a RenderWare registry callback (.data 0x3C0D2C): stores the word the second argument points at into 0x41B210
-// PORT 0x1EBE60 RwSetGlobal41B210
-extern "C" int __cdecl RwSetGlobal41B210(void *, const unsigned *value)
-{
-    XbeGlobal<unsigned>(0x41B210) = *value;
-    return 1;
-}
-// RenderWare's Xbox OS timer hooks (.data 0x3C10F0 / 0x3C10F4): start = the time-stamp counter into 0x41B960, and
-// read it (EDX:EAX). Time-stamp counter on x86; another CPU needs a cycle-rate counter of its own.
-// PORT 0x1FC960 RwOsTimerStart
-extern "C" int __cdecl RwOsTimerStart()
-{
-    XbeGlobal<unsigned __int64>(0x41B960) = __rdtsc();
-    return 1;
-}
-// PORT 0x1FC980 RwOsTimerRead
-extern "C" unsigned __int64 __cdecl RwOsTimerRead() { return __rdtsc(); }
 
 // ---- the voice codec (XVOICE, .data 0x3C5F1C.. / 0x3C5F9C..): float pairs, SSE single precision ------------------
 

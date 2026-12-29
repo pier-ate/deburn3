@@ -1,7 +1,9 @@
 # deburn3: the Burnout 3 PC port, and its changes from the original game
 
 deburn3 (called b3port until 2026-11-25) builds the matched decompilation in `src/` unchanged and adds everything PC-specific under `port/`.
-That includes the graphics half of RenderWare (`src/renderware/`); RenderWare Audio is still a rewrite of ours (`port/rw/audio/`).
+That includes RenderWare and RenderWare Audio (`src/renderware/`).
+**Sound, what is imitated:** two programs of the console's sound chip cannot be read, so the reverb and the filter on the player's engine
+sound (a little distortion on the throttle) are our own approximations; so is how the chip converts sample rates.
 This file lists what the port **adds to or changes about the original Xbox game**: PC features, and bugs of the
 original that the port fixes.
 

@@ -32,7 +32,7 @@ the soak test. Agent 39 classified them by the table each slot sits in (build/ag
 
 | Table | Targets | Why the port never calls them |
 |---|---|---|
-| RenderWare Audio (.data 0x3C1078..0x3C3F74: the OS / driver function tables, stream-graph node types, class property tables) | 136 | port/rw/audio reimplements RenderWare Audio and never walks these tables |
+| RenderWare Audio (.data 0x3C1078..0x3C3F74: the OS / driver function tables, stream-graph node types, class property tables) | 136 (none since rwp3) | bound to src/renderware/audio's own functions now |
 | SEH scope tables ({-1, filter, handler} in .rdata) of the CRT, XAPI and XDK | 37 | only the XBE's own exception dispatch reads them; the port runs no XBE code and uses MSVC's CRT |
 | XHV voice mode vtables (0x374DE8.., 0x374E60..) | 24 | voice chat needs a sign-in |
 | RenderWare core (.data 0x3C0AD4..0x3C0FE8: plugin / engine tables) | 0 | bound to the original's functions since 2026-12-29 (src/renderware/) |
@@ -98,14 +98,13 @@ warnscan.py, deadscan.py); visual comparison against xemu catches the rest.
 
 - **D3D8 / NV2A:** port/xd3d on Vulkan (port/gfx), with a shader translator for vertex programs and register
   combiners.
-- **RenderWare:** the graphics half is the decompiled original (src/renderware/, three functions replaced in
-  port/src/renderware/); RenderWare Audio is rewritten in port/rw/audio.
+- **RenderWare:** the decompiled original (src/renderware/, single functions replaced in port/src/renderware/); its audio half runs over a DirectSound buffer layer of ours (port/audio/dsbuffer.cpp).
 - **DirectSound and the GP DSP effects:** port/audio's mixer and GP-effect model.
 - **XMV movies and WMA music:** FFmpeg (b3xmv.dll, b3wma.dll).
 - **Online:** an offline lobby that never connects (port/online/offline.cpp).
 
-Not supported, each printing a message if ever hit, none seen: byte-swapped wave dictionaries, some RW stream
-formats and open modes (port/rw/audio).
+Not supported, each printing a message if ever hit, none seen: DirectSound buffers that are 3D, submixes or ADPCM
+(port/audio/dsbuffer.cpp).
 
 ## 8. Open behaviour questions
 

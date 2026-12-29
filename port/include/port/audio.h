@@ -1,5 +1,6 @@
 // PC port: the audio mixer and output (port/audio/mixer.cpp, port/audio/gpfx.cpp). No Xbox types: the Xbox
-// DirectSound streams (port/audio/dsstream.cpp) and RenderWare Audio (port/rw/audio/) sit on top of it.
+// DirectSound streams (port/audio/dsstream.cpp) and sound buffers (port/audio/dsbuffer.cpp, under the original
+// RenderWare Audio source) sit on top of it.
 //
 // The mixer follows the Xbox audio hardware's (MCPX) structure, docs/research/pc-port.md "Audio: the Xbox mix":
 //   VP (voice processor): every voice plays a queue of 16-bit PCM buffers (1 or 2 channels, any rate) at a volume
@@ -69,6 +70,25 @@ Voice *VoiceCreate(int channels, int rate);
 // A voice whose source is GP output bin `gpBin` (DirectSound's DSBCAPS_FXIN buffers: an effect's output played back
 // as a voice, e.g. positioned in 3D). It is always playing; volume and bins as any voice.
 Voice *VoiceCreateFxIn(int gpBin);
+
+// A voice that plays live memory, as the Xbox's sound buffers do (port/audio/dsbuffer.cpp): the mixer reads the samples
+// where they are, so a stream can write behind the play position. All positions in frames, relative to `data`.
+// Change the fields only between MixerLock and MixerUnlock.
+struct Region {
+    const uint8_t *data = nullptr;
+    int bits = 16;                          // 8 (unsigned) or 16, 1 or 2 channels (VoiceSetFormat)
+    uint32_t end = 0;                       // the play region's length; without looping the voice stops there
+    uint32_t loopStart = 0, loopEnd = 0;    // looping: from loopEnd back to loopStart
+    bool playing = false, looping = false;
+    double pos = 0;                         // 0 again after a natural end
+    uint32_t ends = 0;                      // natural ends so far
+    Voice *output = nullptr;                // the FX-in voice that carries this one's effect, or null
+};
+Voice *VoiceCreateRegion(int channels, int rate);
+Region *VoiceRegion(Voice *v);
+// An FX-in voice made with this on is heard only while a playing region voice has it as its output.
+void VoiceSetFollowsSources(Voice *v, bool on);
+
 void VoiceDestroy(Voice *v);
 void VoiceSetFormat(Voice *v, int channels, int rate);
 // Queues `frames` interleaved frames (copied). A looped buffer plays [0, frames) once, then [loopStart, loopEnd)
@@ -96,6 +116,10 @@ void MixerUnlock();
 // Mix bin headroom in bits (IDirectSound::SetMixBinHeadroom; 0..7, default 1 = -6 dB on every bin).
 void SetBinHeadroom(int bin, int bits);
 
+// $B3_AUDIO_NULLSYNC's clock, once per DirectSoundDoWork (once per RwaEndFrame): while the frame counter stands still
+// (a loading loop that services the sound) every call after the fourth moves the sound on by 256 frames.
+void SyncDoWork();
+
 // Starts the output on first use (also done by VoiceCreate). Returns the output kind ("sdl" / "null").
 const char *Start();
 // Millibels (DirectSound) to a linear gain; <= -10000 is silence.
@@ -110,6 +134,8 @@ bool GpLoadImage(const void *image, size_t size);
 bool GpLoaded();
 // IDirectSound::SetEffectData: `bytes` of effect `index`'s state at byte `offset` (24-bit values in dwords).
 void GpSetEffectData(int index, int offset, const void *data, int bytes);
+// IDirectSound::GetEffectData; false if the range is not in the effect's state.
+bool GpGetEffectData(int index, int offset, void *data, int bytes);
 // IDirectSound::SetI3DL2Listener (DSI3DL2LISTENER: 12 dwords).
 struct I3DL2Listener {
     int32_t room, roomHF;

@@ -11,8 +11,8 @@
 
 #include "xbox/xkernel.h"
 #include "xbox/xd3d8.h"
-#ifdef __cplusplus   // RenderWare's C files use only the two above
 #include "xbox/xdsound.h"
+#ifdef __cplusplus   // RenderWare's C files use only the three above
 #include "xbox/xinput.h"
 #include "xbox/xnet.h"
 #endif
