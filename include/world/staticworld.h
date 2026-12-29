@@ -158,7 +158,9 @@ struct CWorldObject
 };
 
 // The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; its
-// m_propKinds is kindOfProp here, not propKinds. What data10 and data5C are is not known.
+// m_propKinds is kindOfProp here, not propKinds. CTexAnimSet (world/texanim.h) is a second view of its head, for the moving textures:
+// data10 is its `active`, a list of shorts with the numbers of the instances whose texture moves, pad0E their count (`numActive`).
+// What data5C is is not known.
 struct CStaticWorld
 {
     char             pad00[8];
@@ -183,7 +185,7 @@ struct CStaticWorld
     CSceneryKind       *sceneryKinds;        // +0x38
     CSceneryKind       *propKinds;        // +0x3C
     char             pad40[4];
-    char            *kindOfProp;        // +0x44 of each prop, its index in propKinds
+    char            *kindOfProp;        // +0x44 [type of prop] what it is made of, an EPropSound (audio/trackaudio.h)
     char            *propMatrices;      // +0x48
     char           **propCounts;        // +0x4C numSections entries (0 = none)
     char          ***propLists;         // +0x50 numSections tables of numPropKinds entries

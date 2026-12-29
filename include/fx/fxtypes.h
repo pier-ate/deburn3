@@ -179,7 +179,7 @@ struct SFxObj
     bool        m_endRequested;     // +0x119
     bool        m_active;           // +0x11A a crash is being recorded
     char        m_takenDown;        // +0x11B the crash is a rival's takedown (racer+0x15D6)
-    bool        m_hitWall;   // +0x11C began with a hit into a wall, not a takedown (record 0, "Into The Wall")
+    bool        m_hitWall;   // +0x11C began with a hit into a wall, not into a racer (record 0, "Into The Wall")
     float       m_startTime;        // +0x120 world time, -1 = not started
     float       m_endTime;          // +0x124
     float       m_slideTestTime;    // +0x128 no slide before this world time
@@ -215,7 +215,7 @@ struct SFxObj
     char        m_wreckRecorded;    // +0x1F3
     char        m_1F4;              // +0x1F4 no reader found
     float       m_slideLength;      // +0x1F8 of the present slide
-    float       m_slideTime;        // +0x1FC
+    float       m_slideTime;        // +0x1FC seconds of all slides (UpdateComboSkids); no reader found
     float       m_allSlides;        // +0x200 length of all slides
     float       m_slideLying[7];    // +0x204 length per orientation
     int         m_slideOrientation; // +0x220
@@ -246,13 +246,15 @@ typedef char CheckOffset_SFxObj2[offsetof(SFxObj, m_slideOrientation) == 0x220 ?
 typedef char CheckOffset_SFxObj3[offsetof(SFxObj, m_slotRacers) == 0x348 ? 1 : -1];
 typedef char CheckOffset_SFxCar[offsetof(SFxCar, m_trafficKind) == 0x2420 ? 1 : -1];
 
-// The table of the contacts between objects at 0x731FC0, records of 0x30 bytes. CB3CrashAnalyser::ApplyContacts 0x1643B0 walks it from its
-// start, and needs the two entity pointers as single members; FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as
-// SFxContact.
+// The contacts between two entities in this frame, records of 0x30 bytes: CCollidingPair (audio/trackaudio.h). The table begins at
+// 0x731FA0 (g_fxCollidingPairs, src/fx/effectsmanager.cpp); the two views here begin inside a record. SFxContactRec, for
+// CB3CrashAnalyser::ApplyContacts 0x1643B0, begins at its +0x20 (0x731FC0): m_stamp is no stamp but the bits of the float
+// CCollidingPair::m_impulse, how hard the hit was. The two entity pointers must be single members there. SFxContact, for
+// FxContactsAddAll 0x17AAC0, begins at the pointers, +0x24 (0x731FC4).
 struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
 struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
 #define g_fxContactTable IN_OBJECT(g_world, 0x1235c0, SFxContactRec (*)[])  // 0x00731FC0
-// One record seen from +4 (each view record ends with the next record's stamp).
+// One record seen from its two pointers (each view record ends with the next record's m_impulse).
 struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
 // 0x00731FC4: not a separate object, the table's +4 view.
 #define g_fxContacts ((SFxContact *)&g_fxContactTable[0].e0)

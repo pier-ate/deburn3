@@ -615,7 +615,7 @@ void EndShapeParticleDraw();                    // 0x3C790
 // Draws the shape particles, the skid marks and, only while the view's player is crashing, the scrape marks.
 void CB3EffectsManager::Render(int view)
 {
-    // g_graphicsManager+0x64: byte flag, set while the 3D scene is being drawn (its field name is not known yet).
+    // g_graphicsManager+0x64 is CGraphicsManager::m_coronaPassOn (render/graphicsmgr.h): the pass with the effects is wanted.
     if (*((bool *)&g_graphicsManager + 0x64)) {
         BeginShapeParticleDraw();
         for (int i = 0; i < 4; i++)
@@ -630,6 +630,7 @@ void CB3EffectsManager::Render(int view)
 // FUNCTION: 0x0017fb10 FxWreckedCarSmoke
 // Smoke, not sparks: what a racer's car that is almost wrecked trails while it still drives. A local player's car smokes from
 // both sides of the front and the middle of the rear of its box, low down, any other from its model's steam points.
+// (sic) It passes SpawnSmokeAlongLine the present place as the start of the way and the last frame's as its end.
 void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fxArg, CVehicle *carArg)
 {
     // Must have no CONV_STACK on the parameters.
@@ -2953,7 +2954,7 @@ void __stdcall FxBurntCarSmoke(CVehicle *car, CB3EffectsManager *fx, const CVec2
 
 // FUNCTION: 0x00186e70 ?FxBurstRequest@@YGXPAUCB3EffectsManager@@PAUSFxBurstReq@@@Z
 // The burst when a player takes a pickup of a crash event: 100 sparks at its place, in a colour by its kind (EPickupKind,
-// world/eventdata.h), that fly along with the player's car.
+// world/eventmarkers.h), that fly along with the player's car.
 void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
 {
     CVec4 pos = req->rec->pos;
@@ -3036,9 +3037,9 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
 
 // FUNCTION: 0x001871e0 DrawBoostFlameGlow
 // The glow of a car's boost flames; below an intensity of 0.01 nothing. The point and direction of each exhaust are
-// moved with the two parts of the car they hang on (the rest of the weight on the identity) and placed with the car's
+// moved with the two bones of the body that they follow (the rest of the weight on the identity) and placed with the car's
 // matrix. Three glow sprites go into the glow pool of the flame's type, at 0.08/0.14/0.18 along the exhaust
-// direction, with colours flame*0.5..1, 0.28..0.56, 0.14..0.28 picked by a local generator seeded from fx+0x64550.
+// direction, with colours flame*0.5..1, 0.28..0.56, 0.14..0.28 picked by a local generator seeded from m_frameSeed.
 // Do not rename the locals passed to TransformPoint / TransformDirection.
 void CB3EffectsManager::DrawBoostFlameGlow(CRacer *racer)
 {
@@ -3172,9 +3173,10 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
     }
 }
 
-// The colours of the lamps' glow (red, green, blue): the front lamps flashed and as usual, then the brake lamps, the rear lamps, the
-// indicators and the reversing lamps.
-// Must be vectors with a constructor, in the order of the addresses. Nothing reads the three g_unread vectors.
+// First two vectors that nothing reads, an axis without a reader too, and how much higher FxHitCars puts the debris of a shunt.
+// Then, from s_glowFlashColour on, the colours of the lamps' glow (red, green, blue): the front lamps flashed and as usual, the brake
+// lamps, the rear lamps, the indicators and the reversing lamps.
+// Must be vectors with a constructor, in the order of the addresses.
 #include "core/vec4init.h"
 extern CVec4F g_unread416160, g_unread416170, g_fxAxisY;
 CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160 (this and the next are in world/eventdata.cpp too)

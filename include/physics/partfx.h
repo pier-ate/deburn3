@@ -6,7 +6,7 @@
 //   4, 5 the front corners, 1, 2 the rear corners, 3 the middle in front, 0 the middle at the rear, 7, 6 the roof's front and
 //   rear. g_boneMirror gives a bone's partner: for a corner the one on the other side, for a bone of the middle or the roof the
 //   one at the other end of the car.
-// - Points 0..6 that a hit can push ("part" in most methods of SCarPartFx, nearestPartA/B): 0, 1 the front corners, 2, 3 the
+// - Points 0..6 that a hit can push ("part" in most methods of SCarPartFx, nearestPointA/B): 0, 1 the front corners, 2, 3 the
 //   two sides, 4, 5 the rear corners, 6 the roof. g_pointBone gives the bone; both sides belong to bone 3.
 // - The car's parts, by number (partState, partWear, partBase) or type (partType): 0 and 1 the doors, 2 the front bumper,
 //   3 and 6 parts across the rear, 4 the bonnet, 5 a large part at the rear, probably the boot. Each is drawn in two pieces.
@@ -23,7 +23,7 @@ extern int g_boneMirror[];           // 0x003EBF8C (bone -> its partner, see abo
 // 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8): turns bone `part` towards v.
 void __stdcall AimPartAt(int part, SCarPartFx *fx, const CVec4 *v);
 
-// The hull itself: its points are at +8.
+// The hull itself, a CHull (vehicle/collisionhull.h) of which only the points at +8 are used here.
 struct SPointArray { char pad00[8]; CVec4 *pts; };
 // The hull of a car part that is being built (g_partVerts seen another way): +4 is the hull.
 // 0x1280C0 IsPointInFront: this=EDI, planeA=ECX, planeB=EDX, planeC and point on the stack, ret 8.
@@ -72,7 +72,7 @@ struct SPartMesh                        // the mesh block the queries walk
     CVec4               *normals;       // +0x04 one plane per triangle: its normal, w = the distance
     CVec4               *verts;         // +0x08
     char                 pad0C[4];
-    const unsigned char *vertexBones;         // +0x10 no edges: twelve bytes per vertex; bytes 8 and 9 are the bones it follows
+    const unsigned char *vertexBones;         // +0x10 CSkinWeight (assets/skin.h), twelve bytes per vertex; bytes 8 and 9 are the bones it follows
     char                 pad14[4];
     unsigned char        vertCount;     // +0x18 the number of vertices
     unsigned char        triCount;      // +0x19

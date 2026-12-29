@@ -4,8 +4,7 @@
 //
 // Words in the parameter names: SFxLighting (`pts`, `lighting`, `uv`) is how bright the particles at a car are; `intensity` is
 // their opacity; `carry` points to the byte that carries the fraction of a particle over to the next frame; `h` is the height
-// above the ground. `vel` of the glow functions is a colour. The kinds of entity (CEntitySlot::type) are listed in
-// vehicle/entitytable.h.
+// above the ground. The kinds of entity (CEntitySlot::type) are listed in vehicle/entitytable.h.
 #ifndef FX_EFFECTSMANAGER_H
 #define FX_EFFECTSMANAGER_H
 
@@ -73,7 +72,8 @@ struct CB3EffectsManager
     float               m_frameTime;    // +0x6457C
     float               m_invFrameTime; // +0x64580 1 / m_frameTime
     unsigned            m_frameCount;   // +0x64584 (bit 0 flips the wheel order)
-    // +0x64588 the part of a puff of FxWreckedCarSmoke that is carried over to the next frame, one byte per point
+    // +0x64588 the part of a puff of FxWreckedCarSmoke that is carried over to the next frame: one byte per steam point
+    // of the car, but the three places at a local player's car all use the first byte
     char                m_smokeCarry[8];
 
     CScrapeMgr *ScrapeMgr() { return (CScrapeMgr *)m_scrapeMem; }
@@ -175,6 +175,7 @@ void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const 
 // 0x181A80 (kind=EAX, eleven stack dwords, ret 0x2C): lays smoke, dust or fire (g_fxParticleKinds[kind]) along a line; no sparks.
 // from: the place at the start of the frame, to: at its end; more: a factor on their number; force: even when the ring is full;
 // secondRing: a share for the second ring (render/trails.h).
+// (sic) Two callers, FxWreckedCarSmoke and UpdateSparks (world/firesparks.cpp), pass the two places the other way round.
 void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
                                     const CVec4 *vel, float length, float more, const CVec2 *uv,
                                     float opacity, char *carry, bool force, bool secondRing);   // bools (callers push the raw dwords: 0x180CBB, 0x185775)
@@ -343,7 +344,7 @@ struct SFxFlameTune
     float segWidth;                     // +0x40 1.0 how much brighter the light side is
     bool  second;                       // +0x44 true: into the second ring
 };
-// 0x0060DF78, the base of the fire segments' times, is the effects manager's own clock (EndUpdate's m_time).
+// 0x0060DF78, the base of the fire segments' times, is the effects manager's own clock (m_time, set by Update and read by EndUpdate).
 extern CB3EffectsManager g_effectsManager;
 #define g_fxEpoch (g_effectsManager.m_time)
 // 0x1868A0 (fx=EBX, part on the stack, ret 4; caller 0x183B4C in 0x1839E0): a loose car part touches the world.

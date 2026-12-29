@@ -37,7 +37,7 @@ struct CTexAnim                         // 0x28 bytes
     char           m_pad26[2];
 };
 
-// All animated textures of the track.
+// All animated textures of the track: the head of CStaticWorld (world/staticworld.h), whose `instances` are the anims here.
 struct CTexAnimSet
 {
     char      m_pad00[8];
@@ -50,7 +50,7 @@ struct CTexAnimSet
 // The loader of the track's fixed part (CB3StaticTrack, world/statictrack.h): its data begins with this set.
 struct CTexAnimOwner                    // world object +0x12ADB0
 {
-    int          m_00;                  // +0x00 never used
+    int          m_00;                  // +0x00 not used here: CB3StaticTrack's m_loaded and m_relocated
     CTexAnimSet *set;                   // +0x04
 };
 

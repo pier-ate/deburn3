@@ -262,8 +262,8 @@ static inline bool IsFlowFxKind(unsigned char t)
 
 // FUNCTION: 0x001643b0
 // For every active contact between two cars, resets the entries whose car is one of the
-// pair (it no longer is about to hit something) and notes the contact's m_stamp in them. The two entities must be named members (e0, e1), not an array,
-// and the two cases must be written out, each with its own order of stores.
+// pair (it no longer is about to hit something) and notes in them how hard the contact was (m_stamp). The two entities must
+// be named members (e0, e1), not an array, and the two cases must be written out, each with its own order of stores.
 void CB3CrashAnalyser::ApplyContacts()
 {
     if (g_fxContactCount <= 0)

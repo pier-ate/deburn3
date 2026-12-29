@@ -100,8 +100,8 @@
     "evidence": "Members and scenes compared with audiogame.cpp and, for m_trackBank and m_quiet, with their second names in soundmgr.h (offsets computed)."
   },
   "include/audio/carscrape.h": {
-    "sha256": "52ed29f7b53b66b1930327a687520ddec6961ade8b0b49a9491358b55dc9af50",
-    "evidence": "The ids decoded to the names of the sounds and written down. The comment of kMenuSound was false: its place is the list of banks, and nothing uses it."
+    "sha256": "f7eadd6337cbf70aad0cfb5e1ddebc1334d8922ba7fc9c3ab465ee2113ca2e81",
+    "evidence": "The ids decoded to the names of the sounds and written down. Since then (ud1): kMenuSound, which nothing used, is gone. The last three members of CB3SoundScrape are m_fade, m_value and m_volume now; compared with CLayeredLoop (audio/layeredloop.h), which has the same names, offsets (+0x28 to +0x30) and meanings."
   },
   "include/audio/dspfilter.h": {
     "sha256": "73286ccbe2c2757a74e680177444beca7e228df06378b75a64db5321f59d8509",
@@ -176,8 +176,8 @@
     "evidence": "Every field followed into the audio engine: PlaceVoice 0x1CA9A0, StartChannel and StartVoice in audioengine.cpp. Added what m_pitch, m_channelPan, m_gain and m_ignoreVolumeOption do there."
   },
   "include/audio/trackaudio.h": {
-    "sha256": "18d56ff99f3b2fb05f6955a9fa186e1c55ecb1c11d872717c023b00afe0b0ef2",
-    "evidence": "Compared the members of CTrackAudio with trackaudio.cpp and caralarms.cpp, which were read whole, and searched the sources for readers of those that look unused: m_bank is the event's crash sounds, m_creakSound, m_atmosSound and m_loadTime are only set, nothing sets m_glassCooldown, m_hornSkipped can outlive its crash. Second reader (rvs): members compared again with trackaudio.cpp; corrected that a contact's side can be a prop too, and the parameter of the two part cues is a part's number."
+    "sha256": "4341481382f1ddd09ffce25e61641fd45a0008d21bcf89083f717208f9a45a29",
+    "evidence": "Compared the members of CTrackAudio with trackaudio.cpp and caralarms.cpp, which were read whole, and searched the sources for readers of those that look unused: m_bank is the event's crash sounds, m_creakSound, m_atmosSound and m_loadTime are only set, nothing sets m_glassCooldown, m_hornSkipped can outlive its crash. Second reader (rvs): members compared again with trackaudio.cpp; corrected that a contact's side can be a prop too, and the parameter of the two part cues is a part's number. Since then (ud1): CCollidingPair got m_hit and m_racerContact; both agree with CSlotContact (+0x2C, +0x2D) and with the values VehicleTrafficResponse writes."
   },
   "include/audio/trafficaudio.h": {
     "sha256": "99a34fa781967d2ca90ac1e56f79ade32bdb78ef1cca7f24b0028658459920b4",
@@ -1159,6 +1159,14 @@
     "sha256": "de7f2afbf4300111a42df632ef71ea19d03e11f9374b8202a320a91a7d7e853e",
     "evidence": "The sort record compared with its one writer and reader, CB3CrashScore::Draw, and with CompareTagDistance. Second reader (rvi): compared again with Draw, where index is the place in the ring and age the time since BreakerAddWreck. Nothing corrected. Names changed since (rn4): HudEndBatch -> End2D, nothing else."
   },
+  "include/fx/effectsmanager.h": {
+    "sha256": "e8a7f424cbb7f6509e448bf063d81912cef318d4635afb327be25fa394f41baa",
+    "evidence": "First read whole by rvu (as corona.h) and sa4, held back for names only. Second reader (ud1): read whole with effectsmanager.cpp, the surface numbers, kinds of particle and pending bits compared with their users. Corrected: no `vel` of a glow function is a colour any more, m_time is set by Update and only read by EndUpdate, the three places at a local player's car share the first byte of m_smokeCarry; added that two callers give SpawnSmokeAlongLine its line reversed."
+  },
+  "include/fx/fxtypes.h": {
+    "sha256": "f0440719c96e74caf0438000e640bd84251a00f533888fda2c9f41874c01830d",
+    "evidence": "First read whole by rv10 and sa4, held back for names only. Second reader (ud1): read whole beside crashrecorder.cpp and crashcount.cpp. Corrected the contact table: its records are CCollidingPair from 0x731FA0 (effectsmanager.cpp, g_fxCollidingPairs), so SFxContactRec begins inside one, at +0x20, and m_stamp is the float m_impulse, no stamp; m_hitWall means no racer was hit. Added what m_slideTime sums (UpdateComboSkids)."
+  },
   "include/fx/screenflash.h": {
     "sha256": "6221eb4c73c6c877c486335ff67608ded516a6aed11f21147ce480bc205aaf42",
     "evidence": "A flash followed from the places that start it (resulttally.cpp, crashmode.cpp, corona.cpp) to its Update 0x188750 in world/environment.cpp; nothing had to be changed. Second reader (rvu): members and comments read again; they hold. Names changed since (rn3): only the spacing, nothing else."
@@ -1391,6 +1399,10 @@
     "sha256": "46cbaeb64e999122de940a8342506b5b1de591664899a131b94554f1bc61de2b",
     "evidence": "Read together with contactimpulse.cpp: the three members are all that ContactImpulse2 reads, and their offsets are those of the colliding body (matrix at +0x204 and mass at +0x1F0, as in traffic/carview.h and vehicle/carfields.h). Second reader (rvd): corrected the comment about the include: carview.h does have an include guard, and CMat3 is defined in core/mat3.h, which it brings. Names changed since (rn2): vtcar -> collidingbody, nothing else."
   },
+  "include/physics/partfx.h": {
+    "sha256": "38b0ad26315f94cb7c2db8e40bd90104b557f51fae40d28a264d2bb925a1a62c",
+    "evidence": "First read whole by sc5 beside partdamage.cpp. Second reader (ud1): read whole again; bones, points and part types compared with g_pointBone, g_boneMirror and the switches of partdamage.cpp, the weight classes with ImpactVehicleDeform. Corrected the old name nearestPartA/B; said that SPointArray is a CHull and that vertexBones are the CSkinWeight records of assets/skin.h (assets/hull.h names the same member)."
+  },
   "include/physics/physicsdebug.h": {
     "sha256": "95bb165841a3e88ba699c50730593aa78decbc6aa256ea8c1d37c4819f248470",
     "evidence": "The vertex layout agrees with the declaration in debugvertexformat.cpp. The comment still spoke of nx, ny, nz after the members were renamed; now pad0C, u, v."
@@ -1412,8 +1424,8 @@
     "evidence": "Compared with records.cpp and with the flags that frontend/loadscreen.cpp hands over, which have a second set of names (RECORDROW_); now said. Second reader (sc6): the only caller of HasResultFor (0xE5160, widgets/postevent.cpp) was looked up; the comments hold."
   },
   "include/race/flowrecord.h": {
-    "sha256": "088e9c56eba597ed602eec57bdfb517cff99c41aadbf81585089556974b74ac6",
-    "evidence": "The members compared with their writers and readers in flowrecord.cpp, crashcamera.cpp and camera/camerarig.cpp; a struct comment that stood at the wrong struct moved. m_80 stays: no reader found. Second reader (rvk): corrected what CFlowLeaf points at (a car's node at its CB3ChildBody, a group's node into the analyser's weights) and that m_slot is the car's m_racerIndex; named the parameters of the shot functions."
+    "sha256": "2fac096e9ac70aa14182e42d222d2934fd8d787995f97065f3a1d4fad705a10b",
+    "evidence": "The members compared with their writers and readers in flowrecord.cpp, crashcamera.cpp and camera/camerarig.cpp; a struct comment that stood at the wrong struct moved. m_80 stays: no reader found. Second reader (rvk): corrected what CFlowLeaf points at (a car's node at its CB3ChildBody, a group's node into the analyser's weights) and that m_slot is the car's m_racerIndex; named the parameters of the shot functions. Since then one comment corrected (found by ud1): what the contact record hands over is the strength of the hit, a float, not a stamp."
   },
   "include/race/flowstates.h": {
     "sha256": "3f26a05fc0878cbab4b462b8568366f3c8f95fe9a9cd3c475767c5b89e617355",
@@ -1656,8 +1668,8 @@
     "evidence": "rv16 left it for the parts on images and 2D drawing. Compared these with xbconvrt.c, xbsprite.c, xb2drend.c and xbtexdic.c: RwIm2DVertex against the three vertex declarations, RwXbColor against the palette loop, the prototypes against the table in xbdevice.c. Nothing to correct. Second reader (sc4): Read it with rwxbox.h and the four driver files on images and 2D drawing; the prototypes agree with the table in getStandards (xbdevice.c)."
   },
   "include/rw/rwcore.h": {
-    "sha256": "a8823d926f0364781f2a30010af1bf7d47a414a5ed556e1067feb5438561ce93",
-    "evidence": "FIRST. Compared the offsets with include/renderware/rwcore.h and every address with the FUNCTION lines of src/renderware. Corrected the library's range, which took in the audio half, and a raster's parent (itself, or the one it is a part of); added that the driver's state arrays have 166 and 32 entries, not what is declared here. Second reader (tb6): checked the addresses, offsets and array sizes again; true. Corrected the users of the functions that free rasters (viewsetup.cpp:191 and 382; no file radialblur exists) and what RwXbFlushRenderStates sends (render states and texture stage states, xbcache.c:30-72); added that the value of the macro RwCameraSetFrame means nothing."
+    "sha256": "286c266403f450e3014545c94522c78d1d3bc32fac63b8a0d85323a332ec0cdc",
+    "evidence": "FIRST. Compared the offsets with include/renderware/rwcore.h and every address with the FUNCTION lines of src/renderware. Corrected the library's range, which took in the audio half, and a raster's parent (itself, or the one it is a part of); added that the driver's state arrays have 166 and 32 entries, not what is declared here. Second reader (tb6): checked the addresses, offsets and array sizes again; true. Corrected the users of the functions that free rasters (viewsetup.cpp:191 and 382; no file radialblur exists) and what RwXbFlushRenderStates sends (render states and texture stage states, xbcache.c:30-72); added that the value of the macro RwCameraSetFrame means nothing. Since then (ud1): RwCameraShowRaster was added; address, result and parameters agree with src/renderware/src/bacamera.c, which shows the camera's frame buffer."
   },
   "include/score/boostbar.h": {
     "sha256": "c57ce4ef44cc51b39ccfb16c5a91349172899e8be1ca1eb9b501aa852737ac57",
@@ -1764,8 +1776,8 @@
     "evidence": "Compared every value with the places that assign m_driverKind (entitytable.cpp, localplayercar.cpp, propphysics.cpp, rigidbody.cpp, carbody.cpp); nothing assigns 5, which vehicledamage.cpp and crashrecorder.cpp test together with 4, as the comment says. Second reader (rvd): 0 does not mean a free slot: the three set-up functions store it and it is replaced by the real kind at once (propphysics.cpp 478-486, rigidbody.cpp 110-117, entitytable.cpp 195-218), and nothing tests it. Corrected."
   },
   "include/vehicle/entitycontacts.h": {
-    "sha256": "36c26a3a19c6c345ecdcdc1c5249c283e8c82855e257a3e1178cce76d200bd3e",
-    "evidence": "BuildNearLists (16 m, at most 16), RemoveSurfacePart, ReleasePools and CompareFloatsAscending in entitytable.cpp do what the header says; the hit kind in pad2D[0] is set at 1305 and 1339 and cleared at 2475."
+    "sha256": "2bc52d1794577cd01560fc1ad9c363b0e1676aa41c3552216f963b25c4cf8267",
+    "evidence": "BuildNearLists (16 m, at most 16), RemoveSurfacePart, ReleasePools and CompareFloatsAscending in entitytable.cpp do what the header says; the hit kind in pad2D[0] is set twice in VehicleTrafficResponse (entitytable.cpp 1278, 1312) and cleared before each pair (2451). Since then (ud1): the comment of pad2D now names its reader; FxHitCars does read it, as CCollidingPair::m_racerContact, with 1 for a side swipe and 2 for a shunt as written there."
   },
   "include/vehicle/entitytable.h": {
     "sha256": "74fb7c482198cc489c802792c223c269414edced0c60384f1d6dad76c7e7df06",
@@ -1836,8 +1848,8 @@
     "evidence": "Fog, sun and texture members followed to their readers (trackmesh.cpp Render_Begin, lensflare.cpp SetupSunFlare, environment.cpp LoadStep); m_sunKeyValue is only written, as the header says."
   },
   "include/world/envlight.h": {
-    "sha256": "65ab7af1ae477050e533ddedff10326c7fdfc8d72d7d81e4c6ecf0951a604329",
-    "evidence": "CEnvHeader compared with CEnvironment's head: now said to be a second view, with the known names. Corrected: the keys are azimuth, elevation and an unread number (BlendEnvSun), UpdateSunByPlace turns the sun and picks no tint, the two flare functions are no 'flush variants'."
+    "sha256": "4623afa2ddad17f02dbfbda826608f00dbe8c0db1c230d6ebbb68ac1018bf62f",
+    "evidence": "CEnvHeader compared with CEnvironment's head: now said to be a second view, with the known names. Corrected: the keys are azimuth, elevation and an unread number (BlendEnvSun), UpdateSunByPlace turns the sun and picks no tint, the two flare functions are no 'flush variants'. Since then (ud1): seven members of CEnvHeader have names; compared with world/environment.h, fogColour to f2C are its m_fog, lightColour is at +0x60 and sunColour at +0x70 as there."
   },
   "include/world/eventdata.h": {
     "sha256": "846139b3cc7d3334304915aa8315f506526f9873681d8276dd79c1fac56b31f5",
@@ -1860,8 +1872,12 @@
     "evidence": "Members compared with statictrack.cpp's loading and release and with the two callers. Second reader (rvn): two members were explained only as 'cleared on reset'; now m_loaded is what the load queue sets when the file is in (statictrack.cpp:81) and m_data the memory with the file (lines 62-66, 94). Names changed since (rn3): locks -> memoryblock, nothing else."
   },
   "include/world/staticworld.h": {
-    "sha256": "7c1fc235520b927ed23ed96db773516b85f8e91ffafa9790f43ff3b0ff5c0042",
-    "evidence": "Corrected: CSceneryMesh is a mesh (SMeshBuffer), not a texture slot; a remark about names that have since been changed is gone; CStaticWorld and SStreamIndex are the same block, with the names of its data44 to data58. The spin about z holds (CInstancedMesh::Setup builds the axis 0,0,1)."
+    "sha256": "f10bafb35bd9dda135630022a1967d690f9e746702ff4d005c83ae2a39a38b1e",
+    "evidence": "Corrected: CSceneryMesh is a mesh (SMeshBuffer), not a texture slot; a remark about names that have since been changed is gone; CStaticWorld and SStreamIndex are the same block. The spin about z holds (CInstancedMesh::Setup builds the axis 0,0,1). Since then (ud1): six members of CStaticWorld have SStreamIndex's names, at the same offsets, and CTexAnim is rightly the same record as CStaticInstance. Corrected that data10 is unknown: it is CTexAnimSet::active, the list of the materials whose texture moves, with its count in pad0E (statictrack.cpp, LOADSTEP_READY; texanim.cpp 48-50); and that kindOfProp is an index in propKinds: CopyWorldStreamIndex copies it to g_propKinds, by the type of prop what it is made of (EPropSound)."
+  },
+  "include/world/texanim.h": {
+    "sha256": "4a634fb54f3f80a4213abe8786c0b9071ace61393942f3242fb2784a3347bfe3",
+    "evidence": "First read whole by rv9, rvt and sc5, held back for a name only. Second reader (ud1): read whole beside texanim.cpp, statictrack.cpp and statictrack.h: names of the frames, ping-pong, scrolling and hold agree with Update. Added that CTexAnimSet is the head of CStaticWorld and its anims the instances there; m_00 is not unused but CB3StaticTrack's m_loaded and m_relocated."
   },
   "include/world/trafficaxle.h": {
     "sha256": "063022f953163905dd63f84356db576b52a91f6e46a1ea987840fcc9a4d2d3d9",
@@ -2064,8 +2080,8 @@
     "evidence": "Reset and the ids compared with layeredloop.h, whose class this is, and with the sound names behind the ids. Holds. Names changed since (rn5): levelA -> m_value, levelB -> m_volume, time -> m_fade, nothing else."
   },
   "src/audio/dspfilter.cpp": {
-    "sha256": "5858cc84ce9f0203b2cd451cdbc1c10b6a89d95e81da5647f939b3908427a576",
-    "evidence": "Followed Create and Commit into RenderWare Audio (RwaDeviceSetEffectData, RwaVoiceParams, outputMixBins) and compared the ids with the XDK's dsstdfx.h. Corrected: what the three first values are (input bin, output bin, probably the mix), and that the extra output is the bin for the low frequencies, no reverb; Commit sends after 15 to 24 calls. The flagged numbers are the parameter 0, of which no name is known, and a count. Since then (tc1): Create's parameters are outputBin and inputBin, SDspParam's members effect and offset. Compared with 0x152800: the stack argument goes to 0x14 (reads), EDI to 0x18 (writes) and into the voice. Commit's comment still spoke of ids; corrected."
+    "sha256": "2660fd48d377badce6316da7b8d41749d70d39bbda3339ecaaa55bb4d4299783",
+    "evidence": "Followed Create and Commit into RenderWare Audio (RwaDeviceSetEffectData, RwaVoiceParams, outputMixBins) and compared the ids with the XDK's dsstdfx.h. Corrected: what the three first values are (input bin, output bin, probably the mix), and that the extra output is the bin for the low frequencies, no reverb; Commit sends after 15 to 24 calls. The flagged numbers are the parameter 0, of which no name is known, and a count. Since then (tc1): Create's parameters are outputBin and inputBin, SDspParam's members effect and offset. Compared with 0x152800: the stack argument goes to 0x14 (reads), EDI to 0x18 (writes) and into the voice. Commit's comment still spoke of ids; corrected. Since then (ud1): only the helper Push, which nothing called, was taken out; no comment speaks of it."
   },
   "src/audio/enginecurves.cpp": {
     "sha256": "5f9067f6d2f6effebe8f31fadb2adf510790315633cd99e631c48dc60124b4cc",
@@ -2192,8 +2208,8 @@
     "evidence": "Init, Start, ApplyOptions and Shutdown followed into the engine (InitEngine, OpenEngine) and the options. A comment said that g_sfxVolumeStep belongs to another file; it is defined here, corrected."
   },
   "src/audio/vehiclesoundset.cpp": {
-    "sha256": "1f26dcb314f982f8cc9379c0f85c9507552d1a1860446ae3319d1ed508406614",
-    "evidence": "Read whole beside vehicleaudiomgr.h, trafficaudio.h and enginesoundcfg.h. Added which kinds of ground count as road (the flagged numbers; only dirt and snow are known, from effectsmanager.cpp), the odd share of the speed at 0x149270 and what three functions do. m_3c and m_44 are only cleared. Since then (tc1): one include and the one call in CVehicleSoundBank::Update changed: SBalance is SEngineVoiceLevels and the channel a CPlayerChannel. Compared with audio/engineemitter.h: the first four outputs of a layer's curves are volume, frequency, left and right, as PlaceEmitter reads them."
+    "sha256": "9244153234db31c0160f576fdf7bbeaf8ec008b2c2eb6f26089ec8029ffcb06d",
+    "evidence": "Read whole beside vehicleaudiomgr.h, trafficaudio.h and enginesoundcfg.h. Added which kinds of ground count as road (the flagged numbers; only dirt and snow are known, from effectsmanager.cpp), the odd share of the speed at 0x149270 and what three functions do. m_3c and m_44 are only cleared. Since then (tc1): one include and the one call in CVehicleSoundBank::Update changed: SBalance is SEngineVoiceLevels and the channel a CPlayerChannel. Compared with audio/engineemitter.h: the first four outputs of a layer's curves are volume, frequency, left and right, as PlaceEmitter reads them. Since then (ud1): the cast in that call is gone, because m_channels is an array of CPlayerChannel * now (vehicleaudiomgr.h:315); nothing else changed."
   },
   "src/audio/vehiclesoundslots.cpp": {
     "sha256": "dbe0e222cb7da629fd198e731f2a0f40e70e3d9f57fe04ba216887f0456efe45",
@@ -3635,6 +3651,10 @@
     "sha256": "a8a41833ca8304b9a2f569423d571c8303ec9c6d6f0b234b619f0e2b052de6d3",
     "evidence": "Followed a wreck from FlowScanEntries (race/crashcamera.cpp) through BreakerAddWreck, the ring of eight and the totals with their limits to Draw and Render, which shows them only during the aftermath (IsAftermathPlaying). Second reader (rvi): compared the ring and the shares with breakerstate.h and crashcount.cpp, and the order of drawing with CompareTagDistance. Nothing corrected here; include/fx/fxtypes.h still called the ring one of hits and now says wrecks. Names changed since (rn3): BreakerAddWreck -> CrashScoreAddWreck, BreakerFindCarIdx -> CrashScoreFindCarIdx, BreakerPoolCap -> PoolCrashDamage, g_special -> g_splitScreenStage, modec -> onlinemodeglobals, nothing else. Names changed since (rn4): HudBeginBatch -> Begin2D, HudEndBatch -> End2D, nothing else."
   },
+  "src/fx/effectsmanager.cpp": {
+    "sha256": "9b61d2eb3172d995ec6a6cf116e547a9644de4b6c16f1aae885faa96800ad857",
+    "evidence": "First read whole by rvu (as corona.cpp) and sa4, held back for names only. Second reader (ud1): read whole against the header, graphicsmgr.h, eventmarkers.h and the contact records. Corrected: the flag that Render tests is m_coronaPassOn, EPickupKind is in eventmarkers.h, exhausts follow two bones of the body, what the vectors before the lamps' colours are; added that FxWreckedCarSmoke hands over its line reversed. FxSpawnSteam and FxSpawnImpact miscount the second ring by one (n > n0 after n--), only listed."
+  },
   "src/fx/headerconstants.cpp": {
     "sha256": "ac92faddca19de9700543e969bea0e23c1ef9fbd6a7691756aa9d1bea708cf3d",
     "evidence": "A file of constants only; compared its address and row with the original's segment list. Second reader (sc5): compared its row in config/tu_split.csv and saw in the disassembly that its start-up function only sets constants."
@@ -3971,13 +3991,17 @@
     "sha256": "d7af5775c717c70485a0a7ca3b203b0bbee390211cb71dcc82deec88d8938cbb",
     "evidence": "Followed from its caller in flow/signin.cpp to the first state of uploadresults.cpp. The flagged m_0B is a member of every widget whose meaning is not known; it is only cleared here. Second reader (sc3): read beside both files; the claims hold."
   },
+  "src/physics/partdamage.cpp": {
+    "sha256": "e779ee2966046a7889cde672b3bd157134670d6f57b5c53380c4badfa37767c1",
+    "evidence": "First read whole by sc5. Second reader (ud1): read whole beside partfx.h, cardamage.h and the callers in carviewer.cpp, vehicledamage.cpp, entitytable.cpp and gamemode.cpp: hit kinds, traffic types, loudness and the list of ids hold. Corrected the comments of krPartWearHigh, krPartWearLow and krPartWornShare: they are limits of a whole car's wear by weight class (AddWear, UpdateWearLevel), not of an undamaged and a damaged part."
+  },
   "src/physics/partdebugdraw.cpp": {
     "sha256": "51a3cdd9596ee65b058f8a7465c6c28a1c14cac33cbb3415093f68929e53b28e",
     "evidence": "Read whole and followed to its only caller, CCarViewer::Render (app/carviewer.cpp), which draws the overlay in mode BODY. The short names on the two flagged lines are vector parameters of the drawing helper and the debug data; nothing had to be changed. Second reader (rvu): the caller read, bones and anchors compared with physics/cardamage.h; the comments hold. Names changed since (rn3): BeginDebugDraw -> BeginSimpleDraw, DrawDebugLines -> DrawLines, DrawDebugTriStrip -> DrawTriStrip, nothing else."
   },
   "src/physics/partfit.cpp": {
-    "sha256": "ab199015ef3ea6e760f1de87a4a2fafc03234ca31db7893dae3d6730c5e8f7da",
-    "evidence": "Compared the eight probe corners with the names of the locals and followed the four heights to their use in partdamage.cpp (3271-3286), which wants one for each upright edge; so the noted mistake, that the last loop copies out[0] into all four, is one. Second reader (rvd): Prepare does not bind the object to a car: SCarPartFx::Reset, which it calls last, clears def, damage, model and car again, and each hit sets them (ImpactVehicleDeform). Corrected its comment. Names changed since (rn2): crashprops -> crashdirector, nothing else. Names changed since (rn3): ambientaudio -> carscrape, nothing else. Names changed since (rn4): part2Pos -> sidePlusRest, part3Pos -> sideMinusRest, names of moved files, nothing else."
+    "sha256": "adfc2c7cac81134b5cdc471137be4cd74639f6d681df4f3dcd551e2d3fda4dfe",
+    "evidence": "Compared the eight probe corners with the names of the locals and followed the four heights to their use in partdamage.cpp (GetHullPoints), which wants one for each upright edge; so the noted mistake, that the last loop copies out[0] into all four, is one. Second reader (rvd): Prepare does not bind the object to a car: SCarPartFx::Reset, which it calls last, clears def, damage, model and car again, and each hit sets them (ImpactVehicleDeform). Corrected its comment. Names changed since (rn2, rn3, rn4): crashdirector, carscrape, sidePlusRest, sideMinusRest. Since then (ud1): SPartMeshVerts became SPartMesh; its verts at +8 are the pointer that the former view read, and the comments hold."
   },
   "src/physics/vehicledamage.cpp": {
     "sha256": "f547a285b6aa713664fb9ff3acb670887387ad21ea7245c5b3f4e693244b4888",
@@ -4036,8 +4060,8 @@
     "evidence": "Compared Start and Update with the bits at CCamKey (playerflow.h), with ProgressDistance and SetActiveBehaviour in playerflow.cpp, and the end of the intro with NoIntroRunning and its reader in crashmode.cpp. The six constants without a reader say so. Second reader (rvi): compared the clocks and the end of the intro with introcamerastate.cpp, the setter of CAMTRACK_BY_TIME; nothing corrected. Names changed since (rn2): players -> flyaroundcamera, nothing else. Names changed since (rn3): locks -> memoryblock, memorytable -> memorymanagerxbox, nothing else."
   },
   "src/race/flowrecord.cpp": {
-    "sha256": "356b5a50431365d625e69fe0805fcc21e41d107fa6571a3acf6e7b893d9e7e08",
-    "evidence": "Followed the crash record from its writers (AddCollidingBody, Arm) to UpdateAnalysis and the shot selection in crashcamera.cpp; compared every member's comment with its writers and readers. Corrected m_closeness and the place of FlowSegDist. Second reader (rvi): read whole beside crashcamera.cpp and Arm in traffic/wreckparts.cpp; the comments agree with the code, nothing corrected. Names changed since (rn4): names of moved files, nothing else."
+    "sha256": "c4f5579e49ef1dec882b7859c1e411bd7b2c30e152ae6c68d94c03c6f78de64d",
+    "evidence": "Followed the crash record from its writers (AddCollidingBody, Arm) to UpdateAnalysis and the shot selection in crashcamera.cpp; compared every member's comment with its writers and readers. Corrected m_closeness and the place of FlowSegDist. Second reader (rvi): read whole beside crashcamera.cpp and Arm in traffic/wreckparts.cpp; the comments agree with the code, nothing corrected. Names changed since (rn4): names of moved files, nothing else. Since then one comment corrected (found by ud1): what the contact record hands over is the strength of the hit, a float, not a stamp."
   },
   "src/race/incamerastate.cpp": {
     "sha256": "af0571c23b8792779278851d6972c5c4f075d8f9853cc354735476964da5ebc6",
@@ -4532,8 +4556,8 @@
     "evidence": "Read all of it. Followed the levels from CreateChannelVoice (audioengine.cpp) through the mix levels and VoiceEncodeLevels to the mix bins, checked the bin numbers against dsound.h (30 = DSMIXBIN_FXSEND_19), -64 dB against 0.00063095734, and the angles against rwalistener.h."
   },
   "src/renderware/audio/xbox/rwawmasource.c": {
-    "sha256": "8d3c0f7f5d2501bad23d9c7edfe3fa19043f5163348ef323bc0f4f1b3798e606",
-    "evidence": "Followed the decoder side: WmaThreadRun fills the packets, WmaSourceGetBuffer gives them on, WmaSourceReleaseBuffer empties them; its class is registered in rwaplatform.c. Added that the thread counts full packets as empty ones (0x20EC78 to 0x20ECB4 in the disassembly) and that the game opens no such file; corrected the meaning of a packet's position, which nobody reads."
+    "sha256": "83736d7b73ce2eb7486e2b0035846dc3df3f128494f5c3302fc83da50b34a623",
+    "evidence": "Followed the decoder side: WmaThreadRun fills the packets, WmaSourceGetBuffer gives them on, WmaSourceReleaseBuffer empties them; its class is registered in rwaplatform.c. Added that the thread counts full packets as empty ones (0x20EC78 to 0x20ECB4 in the disassembly) and that the game opens no such file; corrected the meaning of a packet's position, which nobody reads. Since then (ud1): the local `empty` is numFull. That is what the pointers count; when none is full it is set to numBuffers, so the thread decodes then, as the reworded comment says, and minEmpty (line 47) refers to it rightly."
   },
   "src/renderware/audio/xbox/rwaxboxwave.c": {
     "sha256": "665558fc457bd38d289eb116104eb4b3f5de94d846645dcb03b126cbaf58317b",
