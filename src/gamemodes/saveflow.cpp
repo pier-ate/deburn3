@@ -1,6 +1,12 @@
 // The save flow, between the menus and the save device. g_memCardMaster (0x3F9BA0) has one state per task (idle, check
-// before a save, save, load, check at the start; 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28). Each drives g_memCardSlave
+// before a save, save, load, check when the game starts; 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28). Each drives g_memCardSlave
 // (0x3F9A30, vtable 0x3AAE00), which does the steps, and tells the menu flow how it went.
+//
+// In every state UPDATE is passed on to the slave, and NOTIFY is a report of the slave: `a` is a SAVEFLOW_ value, `b` is not used. The
+// bare numbers among the reports (2, 7, 8, 9, 0xB, 0x11, 0x12) and among the messages to the menus (0x32, 0x39, 0x3A) do not occur on
+// the Xbox (gamemodes/savestate.h); their cases say what would happen. Once the slots are read, the slave is sent back to looking for the
+// device, so that the menus hear when it is gone. After a save (done or failed), a device error, and a failed check or load before a
+// save it is not: it stays at the end of its work and reports nothing until the next task.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -31,7 +37,7 @@
 #include "gamemodes/saveflow.h"
 #include "game/savegame.h"
 
-extern CStateMachine g_memCardSlave;  // 0x003F9A30 (a CB3MemCardSlaveFSM; game/locks.cpp)
+extern CStateMachine g_memCardSlave;  // 0x003F9A30 (a CB3MemCardSlaveFSM; profile/profiles.cpp)
 
 static const CgsID kSlaveIdle   = 0x93D12267889D607Fui64;
 static const CgsID kSlaveCheckForCard    = 0x93D12267661960F7ui64;
@@ -40,7 +46,8 @@ static const CgsID kSlaveSaving   = 0x93D12267C53B0B63ui64;
 static const CgsID kSlaveLoading = 0x93D122679C8FCA23ui64;
 static const CgsID kMasterIdle  = 0x93CB4D00AA95607Fui64;
 
-// No task. The menus still hear whether there is a save device (0x30) or not (0x31).
+// No task. The menus would still hear whether there is a save device or not, but whoever sets this state makes the slave idle too, and
+// then it reports nothing.
 class CB3MCMasterIdleState : public CState
 {
 public:
@@ -56,14 +63,15 @@ public:
     int m_slotsDone;                        // +0x1C 1 = the slots are done: the device was only looked for again, do not read them anew
 };
 
-// Writes the profile. The menus hear 0x35 when it is done, 0x34 when it failed.
+// Writes the profile: SAVEEVENT_SAVED to the menus when it is done, SAVEEVENT_SAVE_FAILED when it failed. The formatting that the
+// menus can ask for (StartFormat, game/savegame.cpp) changes only the slave's state, so its two reports arrive here as well.
 class CB3MCMasterSavingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 };
 
-// Reads the three slots to load a profile. After an error it looks for the save device again.
+// Reads the three slots to load a profile. Unlike the state before a save it reads them even if looking for their files failed.
 class CB3MCMasterLoadingState : public CState
 {
 public:
@@ -71,8 +79,8 @@ public:
     int m_slotsDone;                        // +0x18 1 = the slots were read, as in the state before a save
 };
 
-// When the game starts: is there room for a save, or are there three already? Tells the menus 0x2E (yes) or 0x2F (no) and
-// goes idle.
+// When the game starts: is there room for a save, or are there three already? Tells the menus SAVEEVENT_ROOM (yes) or SAVEEVENT_NO_ROOM
+// and goes idle. A device with an error counts as yes: the player gets no message about space then.
 class CB3MCMasterBootCheckState : public CState
 {
 public:
@@ -81,7 +89,7 @@ public:
     int m_retry;                        // +0x1C
 };
 
-// CStateMachine::Notify for the menu flow, inlined.
+// The same as NotifyMenuFlow (game/locks.cpp), written into the caller where the game has it so. Both must stay as they are used.
 inline void NotifyMenuFlowInline(int a, int b)
 {
     if (g_menuFlow.m_current)
@@ -323,7 +331,6 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00022d30
-// Once the save device is found: 0x2E to the menus if there is room for a save or three saves exist already, else 0x2F.
 void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {

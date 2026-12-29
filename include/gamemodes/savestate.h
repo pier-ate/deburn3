@@ -1,4 +1,5 @@
-// States of the two save flows: finding, reading and writing the player's profile on the hard disk or memory card.
+// The state ids of the two save flows, what they report, and the working states of the slave: finding, reading and writing the player's
+// profile. The names speak of a memory card, but on the Xbox only the hard disk is ever selected (CSaveDevice::Reset, SelectUnit).
 #ifndef GAMEMODES_SAVESTATE_H
 #define GAMEMODES_SAVESTATE_H
 
@@ -25,8 +26,9 @@ extern CStateMachine g_memCardMaster;        // 0x003F9BA0
 #define MCSTATE_SLAVE_SAVING            0x93D12267C53B0B63ui64
 #define MCSTATE_SLAVE_LOADING           0x93D122679C8FCA23ui64
 
-// What a state of the slave reports to the master (Notify's first argument). 2 and 3 pass on the device's errors 3 and 2, whose
-// meaning is not known; nobody sends 7, 8, 9, 0xB, 0x11 and 0x12.
+// What a state of the slave reports to the master (Notify's first argument). 2 passes on the device's error 3, probably "not
+// formatted", since the menus answer with the question whether to format; 3 passes on error 2, and nobody listens to it. The Xbox's
+// save device never has these two errors. Nobody sends 7, 8, 9, 0xB, 0x11 and 0x12.
 enum
 {
     SAVEFLOW_DEVICE_READY   = 0,
@@ -43,8 +45,9 @@ enum
 };
 enum { SAVESTATE_FORMATTING = 9 };      // probably: the formatting state waits while Poll() says so. The Xbox's save device never does
 
-// What the save flow tells the menus (NotifyMenuFlow in gamemodes/saveflow.cpp); the menu states get it as a screen's result.
-// 0x32, 0x37, 0x39 and 0x3A have no name: no code is known that causes them.
+// What the save flow tells the menus (NotifyMenuFlow in game/locks.cpp); the menu states get it as a screen's result.
+// 0x32, 0x37, 0x39 and 0x3A have no name, because on the Xbox nothing causes them. 0x32 is probably "not formatted": the pages for a new
+// profile and for saving then ask whether to format.
 enum ESaveEvent
 {
     SAVEEVENT_ROOM          = 0x2E,     // there is room for a save, or three saves exist already; also when the check itself failed
@@ -60,7 +63,8 @@ enum ESaveEvent
     SAVEEVENT_FORMATTED     = 0x3C
 };
 
-// Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/savewait.cpp): one job of the save device in three steps.
+// Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/savewait.cpp): formatting the save device, which on the Xbox always
+// ends in STEP_FAILED. No code sets STEP_WORKING.
 class CB3MCSlaveFormattingState : public CState
 {
 public:
@@ -79,7 +83,7 @@ public:
     int m_pad18;                           // +0x18 (never read; the game's object is 0x20 bytes)
 };
 
-// Save-flow state that looks for the profile files one slot at a time (vtable 0x3AADF8; 0x21EB0; profiles.cpp).
+// Save-flow state that looks for the profile files one slot at a time and compares their sizes (vtable 0x3AADF8; 0x21EB0; profiles.cpp).
 class CB3MCSlaveExistingDataSizeCheckState : public CState
 {
 public:
@@ -97,7 +101,7 @@ public:
 };
 
 // Save-flow state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
-// autosave's worker; 0x22040; profiles.cpp).
+// worker of every save, the autosave and those of the menus; 0x22040; profiles.cpp).
 class CB3MCSlaveSavingState : public CState
 {
 public:

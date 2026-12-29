@@ -1,8 +1,10 @@
-// The formatting state of the save flow. Nothing is formatted here: an idle device counts as a failure, a busy one is waited for.
+// The formatting state of the save flow, started by StartFormat (game/savegame.cpp) when the player agrees to format. Nothing is formatted
+// here: the hard disk of the Xbox never needs it. An idle device counts as a failure, a busy one is waited for and then counts as one too.
+// STEP_WORKING, the only way to SAVEFLOW_DONE, is never set. The device's error 3 is probably "not formatted" (gamemodes/savestate.h).
 #include "gamemodes/savestate.h"
 
 // FUNCTION: 0x00022520
-// Polls the save device; the result reuses the message argument as its out-parameter.
+// Polls the save device; the file size that Poll gives, which nobody wants here, goes into the message argument.
 void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;

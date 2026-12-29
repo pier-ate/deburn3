@@ -19,6 +19,10 @@
     "sha256": "15dc76be59837386903a2b46ff552ae5d449ec87c4fc6375a564bd342b4cd2a4",
     "evidence": "Compared the lane and node records, the side links and the declared helpers with ailane.cpp, the planner's walk and the track data of one track; three comments corrected. Second reader (rvh): looked up the file of each address named here; 0x173C60 and 0x173C40 are in ailane.cpp. Corrected these, the users of CAISortEntry (CB3AIDriver::CalcDifficultyIndex, not the planner) and the node kinds (kind 7 is refused by FindFreeRoadNode, vehiclemodel.cpp). Names changed since (rn2): m_kind4Allowed -> m_restrictedAllowed, nothing else."
   },
+  "include/ai/aispline.h": {
+    "sha256": "e74ea27fc51e1c843cc9dfec7dfb41bf2e359287b368eba033885a67b5718f10",
+    "evidence": "Followed the spline through CalculateSplineVectors, AISplineEval, Direction and GetTargetPosition in ai/aiplanner.cpp and its readers in aiavoidance.cpp and aiarbitrator.cpp; checked each member against what writes it. Wrote out which pair of point and direction is the way to follow and what m_second does. Second reader (rvr): compared every member with the same bodies and the basis with its numbers; corrected that the curve is laid through the nodes: it is a B-spline and passes near them."
+  },
   "include/ai/aituning.h": {
     "sha256": "5f3aec3b011da3deb8f56edec6db569f85746f445d0379ef9dcfa91ec62c5649",
     "evidence": "Compared the members with the names under which aituning.cpp registers them: the names come from the game's own keys. Nothing to correct. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
@@ -203,17 +207,33 @@
     "sha256": "6a6ea8acf516f03c1b980ffb261828fd523c8179ce95255a392e02e7eac4a4af",
     "evidence": "The sort record compared with its one writer and reader, CB3CrashScore::Draw, and with CompareTagDistance. Second reader (rvi): compared again with Draw, where index is the place in the ring and age the time since BreakerAddWreck. Nothing corrected."
   },
+  "include/game/gamemodes.h": {
+    "sha256": "dd2185ca0ebc10d634052f33609519be22933f141a4f35633879146cb45d0df7",
+    "evidence": "Compared OFFLINETYPE_ and ONLINETYPE_ with every override of the two functions (the numbers said to be unused are), the event numbers with eventrecords.cpp, and GAMESTATE_ with the switch in CB3Game::Update. Added the three stored states that nothing reads. Second reader (rvr): compared the same, and the writers of the states 0, 2 and 3 (gameobj.cpp, assets/main.cpp); corrected the list of headers: b3game.h has this one only through eventrequest.h."
+  },
   "include/game/racers.h": {
     "sha256": "264ae1159457fb5b66d4b2ac91bb7e455c0598b6fa2aa58ed50ad457d21f1243",
     "evidence": "First reader rv5 (report): read whole, OPEN only for ERaceState and the horn names, which rn2 changed; second reader (rvk): compared the members with their writers in score.cpp, vehiclemodel.cpp, takedownslots.cpp, eliminator.cpp and b3aicar.cpp. Corrected: LapFraction is a share of the race, not of a lap; wantsBoost is set only if the player was boosting; nothing clears mayStopCrashing; pointToPoint is certain (LapDistance, SetWorldTrackID). Members called mNNN have no known reader."
+  },
+  "include/game/racesetup.h": {
+    "sha256": "24be581772497e3134a27e41dda8fefffdae78c7179a05bd104572236316558b",
+    "evidence": "Followed the cars and colours from the set-up functions in eventrecords.cpp (writers, also onlinemode.cpp and championshipchallenge.cpp) to CStageBase::Prepare in gameobj.cpp, which reads them at 0, 2 and 7 as the comment says, and `traffic` to g_trafficActive. Nothing to correct. Second reader (rvr): compared the indices, the counts and the memset in the same files, and the copy of `traffic` in CB3Game::StartTask; nothing to correct."
   },
   "include/game/savegame.h": {
     "sha256": "45e6e395558a0f10aaeac0f72856c0892ef3b6ffa4312867b035e81a87f6e4b1",
     "evidence": "The members compared with their writers and readers: playerNames does have readers (mainmenu.cpp) and a writer (twoplayernames.cpp), which the comment denied; chaseView checked against incamerastate.cpp. Second reader (rvi): playAtRandom is the order of the songs, not a custom soundtrack (frontend/screens/soundtrack.cpp 91, 276), and m_time grows by one tick per picture, so it is real time only at 60 pictures a second (gameobj.cpp, CB3Game::Update); both corrected."
   },
+  "include/game/snapshotin.h": {
+    "sha256": "5783463126f6c5a9c1b4f6de204f7651c73458b9ada752577fecd334b9b0273f",
+    "evidence": "Followed the recording from the network handlers (snapshotheaderhandler.cpp, snapshothandlers.cpp) through the two pointers to ReceiveSnapshot. They are +0x60 and +0x64 of the online Crash Party's rules object, set by its Prepare to two memory blocks; the header now says so. Second reader (rvr): compared Construct, Prepare and Release in onlineturncrash.cpp (0 except between the last two), both handlers and ReceiveSnapshot; nothing to correct."
+  },
   "include/gamemodes/carparts.h": {
     "sha256": "e86bf6881111853e9ada84a833ab9e4fc56ac43379d47ee293883eb6a5cbe321",
     "evidence": "The states and IsFrontPart compared with UpdateCarDamage and DetachNextPart (gamemode.cpp) and with EPartType in physics/cardamage.h: the default arm is the front bumper and the bonnet. Second reader (rvi): the same comparison made again with the seven part types and UpdateCarDamage; it is right, nothing corrected."
+  },
+  "include/gamemodes/modetext.h": {
+    "sha256": "aa3536168a9bd81e47839fde634b38da5033334b005830286beafb5e1918c7f0",
+    "evidence": "Followed FormatWithText 0x2C080 to its callers in the online Crash Party and the online screens. Corrected: 0x57C398 is no literal but the local player's name; most users are screens, not game modes; CWideText::str stays 0; there is a second FormatWithText. Second reader (rvr): listed the callers of both FormatWithText functions and compared the body in onlineturncrash.cpp; nothing to correct."
   },
   "include/gamemodes/offlinemodes.h": {
     "sha256": "b44c46d82de68c16576f17dd0638e9e492a24701f10da2d1b13a3be12fb90af8",
@@ -222,6 +242,18 @@
   "include/gamemodes/racestats.h": {
     "sha256": "4150a6ffdc4bf79c937f7f60abe0121c1288dbcfa79ac1598f77f94aef435752",
     "evidence": "Compared each ETakedownCount and its comment with CRaceStats::Record in profile/profile.cpp, among them the big rig that falls through to the trailer. Recomputed that the last store of the reset, 0x44D668, is counts[13], so counts[14] is indeed left. Second reader (rve): compared the goals with g_goalTypes and their texts. Corrected: in a road rage not only the trailer but also bus, tram, wall and aftertouch are not counted (profile.cpp 259-305), and the address of the last store is 0x242BE (disassembled)."
+  },
+  "include/gamemodes/saveflow.h": {
+    "sha256": "35dc2f49605301e55e7d764609874a47023ee0a91512672e9adc3fd965b58fab",
+    "evidence": "Compared the classes and the places of their functions with memorytable.cpp, saveflow.cpp, profile/profiles.cpp and savewait.cpp; corrected where Init and the states are. Second reader (rvr): compared the places, the two Init functions and the members with the same files and with game/locks.cpp; nothing to correct."
+  },
+  "include/gamemodes/savestate.h": {
+    "sha256": "da23a79b9bafa70eeed186bef608d8ea3ff43afa6c4d6e2505c5bad967f0faed",
+    "evidence": "Looked for the sender and the reader of each report and message number in the save flow files; SelectUnit 0x1B44F0 has one caller, which picks the hard disk. Corrected the reports 2 and 3, 0x32, the formatting state and the file of NotifyMenuFlow; what is only probable is marked so. Second reader (rvr): searched the senders and the menus' cases again; corrected the saving state, which is the worker of every save (autosave.cpp, newprofile.cpp, saveprofile.cpp), not only of the autosave."
+  },
+  "include/gamemodes/stagelogic.h": {
+    "sha256": "49c1041eb948ed2284b48e8fea72a599af86dc315cc8713ba40029baabcb3ed2",
+    "evidence": "Searched the callers of the slots in src/ and compared the comments with them and with the base's bodies in game/gameobj.cpp and gamemodes/. Corrected slot 3 (called from the stage's Update, not Render) and filled in slots 41, 42 and 47; checked that m_timerA to C are only written. Second reader (rvr): compared some twenty of the slots with their overrides and callers; corrected slot 17 (the text of the help bar at the bottom, not over the results), slot 33 (also false in the eliminator and the road rage), slot 49 (a refusal counts too) and noted that RecordGoals gets the victim as its event."
   },
   "include/hud/crashbreakerwidget.h": {
     "sha256": "ef2bf4f9b62a8fa19991043c044238b38295f8a1147d7afd2833219d5c65e9fa",
@@ -327,13 +359,25 @@
     "sha256": "ef4faae0c11c0d67b26f545f85c80e7333c805735112c1f54439cdd69d936050",
     "evidence": "Nine members had no comment or only half of one; each was traced to its writers and readers (boostfx.cpp, blursetup.cpp, mountcamera.cpp, raceslots.cpp, UpdateRacerGaps in vehiclemodel.cpp). Noted that no code was found that sets m_locked or m_infinite. m_2c and m_54 stay: no reader was found. Second reader (rve): searched the writers of m_full: not only the online takedown at the highest level (onlinemode.cpp 237) but also the crash events' boost pickup (crashpickups.cpp 183) and the red team's option (onlineroadrage.cpp); corrected, and m_flame's course completed."
   },
+  "include/score/boostfx.h": {
+    "sha256": "9ddc2600d8eb66f2147a2d9120e5f9c952782d441c13d39abbe3875787e9d9d8",
+    "evidence": "Checked the callers of SetupBoostFx (four calls, from the Render functions of the stages), who draws the result, and the two bloom settings against world/statictrack.cpp. Nothing to correct. Second reader (rvr): listed the four calls in the original and read them in the three stages, and compared the two scales read from the view; nothing to correct."
+  },
   "include/score/combo.h": {
     "sha256": "488aa043c36899957b826e93a926078fa592f6e5445763c040bf0159570520bc",
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names of ProgressTotalPoints and ProgressEventPoints, which rn2 gave; second reader (rvk): compared the comment of Post sentence by sentence with its code, and SScoreEventInfo with the table and ScoreEvent in combo.cpp. Nothing corrected."
   },
+  "include/score/scoregate.h": {
+    "sha256": "8976e88bc504b571691f3a02d9d5b8ea377d0e8abe09a10e1e0efcd10319a82e",
+    "evidence": "Followed the gates from g_eventMarkers through vehiclemodel.cpp into CRaceProgress and on to CheckLapGate, CheckNextGate and CrossedGate; compared SegmentHitsSphere and RecipExtent with their bodies. Corrected what CScoreGateRef points at (its second word is the marker's texture) and that CMoveSegment is used for camera and collision rays too. Second reader (rvr): compared the same bodies and score.cpp's update, which tests the lap gate only after all others, so the order holds; nothing to correct."
+  },
   "include/score/scorenet.h": {
     "sha256": "8cedab241c1b212d0ca3eb7cecbe4a5aea99d83ebd7dc8d6ce25b4ee09f52a79",
     "evidence": "The bits and the two directions compared with the callers in score.cpp (ConfirmGrinding, ConfirmTradePaint, ConfirmSlam, the takedowns) and written down, since the functions' names are only the bits. Second reader (rvi): compared the bit and the array of all eight functions with their bodies, and _A and _B with every call in score.cpp. Nothing corrected."
+  },
+  "include/score/scoreprogress.h": {
+    "sha256": "5bdd992e61227d64bb142a8f889893329279931799da09714fdb6951110924ed",
+    "evidence": "Compared each function with its body in score/score.cpp and its calls in networkplayer.cpp, raceslots.cpp and onlinemode.cpp; named the attacker and the victim, and that the network calls all pass strength 0. Second reader (rvr): compared who is attacker and victim in SlamImpl, TradingPaintImpl and CarsMeeting and in the calls, and that no caller uses SlamImpl's result; nothing to correct."
   },
   "include/score/scorestate.h": {
     "sha256": "8e5bad148ad3cf07aec9cd793a7bd6afa13c7b99c50c6ead8bbe1cbc3b182d5d",
@@ -458,6 +502,10 @@
   "src/ai/b3aidriver.cpp": {
     "sha256": "1c7a3587dd0769941d1aa0cf00b067f6019b8cfe97e0cf6e6ee022e08c28fc61",
     "evidence": "First reader rv6 (report): followed the time table, the catching up and the drift; found that the boost for a growing gap never comes and that only right drifts start. Second reader (rvl): read the whole file and tested both mistakes, the steering's gains and limits, the time table and the catch-up share against racers.h, aigaps.cpp, aituning.cpp and score.cpp. Corrected where the planner lies (it is the first part of this object, not at driver+0x1A00), the lowest speed in road rage (0), the 50 mph (before a rolling start, not on the grid), and noted that m_steerDist holds seconds. Flagged: m_94 and m_a16 are never read."
+  },
+  "src/ai/headerconstants.cpp": {
+    "sha256": "db4180fa4bdc6e4fa330aa6920eba3f375c7656c9fea0806a7c4c545ac985688",
+    "evidence": "Checked in the original that the start-up function 0x2C52A0 is in the table at 0x3BF000, and that the function 0x169390 it names stands in race/rollingstartcamerastate.cpp, as said. Second reader (rvr): read the table entry and the place of 0x169390 again; the file says only that the function may belong here, which is as much as is known. Nothing to correct."
   },
   "src/app/mathcopies.cpp": {
     "sha256": "d09a7cbe0c9022d102f924da86a6bdcec0a161970276e5cf4f66b5478202946b",
@@ -751,6 +799,14 @@
     "sha256": "8ebdd04e174bfd148ddf48450880440fdcd7e1a36e0ff5d6ba94536a2fd9f680",
     "evidence": "Followed damage from OnRaceCarCollision and OnPreCrashReset (roadrage.cpp) through DamageRaceCar and krCrashCost to UpdateCarDamage: light hits, grinding and touching cost nothing, which is now said. A local called loose counted the whole parts. ReturnToFrontEnd followed to CRASHMODE_PAUSE. Second reader (rvi): compared the nine costs with every call of DamageRaceCar in roadrage.cpp and onlineroadrage.cpp; reason 6, the only light one that costs, has no caller. The two constants called Boost cannot be renamed, as the file says, and are explained beside them. Nothing corrected."
   },
+  "src/gamemodes/headerconstants.cpp": {
+    "sha256": "93beea14b8cd7132d47d9036f7ef97d07e41e93a77c4cd9c51bbe7148eaabfc8",
+    "evidence": "Checked in the original that the start-up function 0x25A730 is in the table at 0x3B29B8 and writes the constant at 0x4D5A20. The file has nothing but the header constants, as it says. Second reader (rvr): read the table entry at 0x3B29B8 again and the whole file; nothing to correct."
+  },
+  "src/gamemodes/normaliselength.cpp": {
+    "sha256": "aa585aa71d4c73782bf6d0324d2332047db0b184166758daca6518944c768eda",
+    "evidence": "Counted the 54 callers of 0x2C0D0 in the original and checked that it reads its 1.0 at 0x386194; compared the body in core/vec4.h with Normalise. Nothing to correct. Second reader (rvr): counted the 54 callers again and found the read of 0x386194 (at 0x2C10C) in the disassembly; nothing to correct."
+  },
   "src/gamemodes/onlinecompcrash.cpp": {
     "sha256": "f4dd40b274f28eba62bfb098d3f43bf481b587a4de4c67050d7be1e7a8cee5df",
     "evidence": "First reader rvg (report): read whole, OPEN only for the name ReleaseAcceptButton, which rn2 gave it; second reader (rvk): followed the states from Prepare to STATE_START_ROUND and the status bits to their senders. Corrected: after the last round AllowRestartButton leads back to the lobby, not to a new game (frontend afterrace.cpp 655, 685). Added what the bits 8, 0x10 and 0x20 mean (nothing sends 0x20) and the names of the two frame timer modes."
@@ -768,8 +824,8 @@
     "evidence": "Followed the time limit and the damage (OnRaceCarCollision, DamageRaceCar, OnPreCrashReset, OnPlayerCarDeath) and compared the slots with the vtable 0x3AA240. The local startTime was the time limit and is renamed, the 36 track ids are decoded into names, pad input 18 is kPadX, and 5 is the tag style (vehicle/cartags.cpp). Second reader (rve): decoded the track ids again (all agree). Corrected OnTakedown (only a pursuer taking down a runner counts), the pursuers' end (no last lap on a circuit, but a point-to-point track ends for them, score.cpp) and the slot list of 0x29800 (not slot 1, by the vtables). Names changed since (rn1): CModeCOnline -> CB3OnlineStageLogic, CModeCRun -> COnlineStateMode, CModeCStated -> COnlineRaceMode, g_onlineActivePlayer -> g_padOfPlayer1, g_onlinePlayers -> g_pads, netsnapshot -> snapshotbuffer, nothing else."
   },
   "src/gamemodes/onlineturncrash.cpp": {
-    "sha256": "be787f792293707fc10b6adc0c2b088acb03d5da4616d649ded74257b7a17263",
-    "evidence": "Followed the order for the next round from Update through net/sessionslots.cpp to SetGameModeStatusMessageDelivered, whose game bug was confirmed in the disassembly at 0x2BE90; its consequence for STATE_WAIT_ORDER_SENT is now noted. The flagged comparison with 0 stays: that member holds a block of memory here, as gamemode.h explains. Reader rve: AcquireForOwner's parameters are named after CB3MemoryManager::AcquireBlock; followed SyncSnapshotToSession through GAMESTATE_START_REPLAY to StartReplay. Second reader (rvk): corrected that HasStageFinished leads to the replay only offline (onlinestage.cpp 176 leaves for the front end), that a Continue pressed while a replay loads is not lost but waits, and that any delivered status message is noted; added the status bits."
+    "sha256": "1d07262f698e660ab3e07d28034a96cd3503618e60cd5a2ba376f61b167cbeee",
+    "evidence": "Followed the order for the next round from Update through net/sessionslots.cpp to SetGameModeStatusMessageDelivered, whose game bug was confirmed in the disassembly at 0x2BE90. The flagged comparison with 0 stays: that member holds a block of memory here, as gamemode.h explains. Reader rve: AcquireForOwner's parameters are named after CB3MemoryManager::AcquireBlock; followed SyncSnapshotToSession through GAMESTATE_START_REPLAY to StartReplay. Second reader (rvk): corrected that HasStageFinished leads to the replay only offline (onlinestage.cpp 176 leaves for the front end), that a Continue pressed while a replay loads is not lost but waits, and that any delivered status message is noted; added the status bits. Since then two comments changed: the results page's text is in the help bar below (rvr), and the bug at 0x2BE90 does no harm in play, tested with two and three players (cp1) and followed in net/networkplayer.cpp."
   },
   "src/gamemodes/raceslots.cpp": {
     "sha256": "7de76d5082ce311dd541c429289066eb6d00877b1715a85f6cd56ac517da5348",
@@ -782,6 +838,10 @@
   "src/gamemodes/roadrage2p.cpp": {
     "sha256": "68ab0edcfcbe38d9228d6d9a830d7eb060552a7355fd162acc862804c24886d2",
     "evidence": "Followed UpdatePlayingState into the base's 0x25500 and FinishLocalRacer; compared the slots with the vtable 0x3A9B18. The locals said absent and missing for wrecked racers and are renamed. m_4d stays: it is written here and no reader was found. Second reader (rve): compared the win and lose rules with the base's UpdatePlayingState in roadrage.cpp and FinishLocalRacer with CRaceProgress::SetFinished; looked up slots 1 and 67 in the vtables. Nothing had to be changed. Names changed since (rn1): netsnapshot -> snapshotbuffer, nothing else. Names changed since (rn2): aidriver -> b3aicar, nothing else."
+  },
+  "src/gamemodes/saveflow.cpp": {
+    "sha256": "840534e04895bae8a757ce8c4bcda3f155253c9c928e1a5ae9956545f01845fa",
+    "evidence": "Followed a save from the menus through SwitchSaveFlow (game/locks.cpp) and the five master states to the slave (profile/profiles.cpp) and back through NotifyMenuFlow. Corrected the comments of all five states and explained the reports that never come. The flagged bare numbers stay: they are reports that nothing on the Xbox sends, so there is no word for them; the header says so. Second reader (rvr): compared every report of each state with the SetState calls and with the menus that receive the messages; corrected the head, which said that the slave always goes back to looking for the device: after a save, a device error and a failed check or load before a save it does not."
   },
   "src/gamemodes/takedownslots.cpp": {
     "sha256": "0372efcd733d8f772d054e9aec7bfc884952123230b3d04b52a94999043752b7",
@@ -954,6 +1014,10 @@
   "src/score/boostbar.cpp": {
     "sha256": "cddf5c8e1d10a937183b0df73ed8cd11d95adc08e0e086467f1a1febdc3cece9",
     "evidence": "Followed a boost from CLocalPlayerCar's controls (vehicle/localplayercar.cpp) through TryStart and Update to its end, and the event it sends to the camera shake in race/incamerastate.cpp. A list of caller addresses became words. m_2c and m_54 stay: no reader was found. Second reader (rve): Reset's comment said level 0, but in crash events the level becomes 2 while size, rate and multiplier stay those of level 0; corrected."
+  },
+  "src/score/boostfx.cpp": {
+    "sha256": "ceddf815449d04b2bdd27cabd640e467a41edd3430401293d81a24440b7925b1",
+    "evidence": "Followed m_speedBlur and m_blurStrength from UpdateEffects through SetupBoostFx and ComputeBoostFx into SBlurView, and the flame to the car renderer (physics/corona.cpp). Corrected the comments of `strong`, of the two speeds named after the flame and of the unplaced constants, and added the bloom to the header. Second reader (rvr): recalculated the easing steps, checked the addresses of the callers and the writer of strongFlame, and searched the readers of the strengths; added that m_blurStrength, in spite of its name, only makes the bloom stay longer."
   },
   "src/score/combo.cpp": {
     "sha256": "5d8ba4fbd17a8b6692bcfcc0d944bb5215f018315f57bf8d1eaab13d69228850",

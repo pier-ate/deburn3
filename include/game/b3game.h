@@ -175,7 +175,7 @@ struct CB3Game
     int         frameSteps;             // 0x2e20c (0x004D53AC) frames this step
     float       frameDt;                // 0x2e210 (0x004D53B0) g_raceFrameTime
     // What the program is doing, GAMESTATE_ (game/gamemodes.h). `mode` is this frame's state, `state` the one asked for the next
-    // frame (Update copies it). 2 and 3 leave the program (main).
+    // frame (Update copies it). What ends the program is `quit`; main and ShutDownGame then store 2 and 3, which nothing reads.
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
     bool        worldRunning;                   // 0x2e21c

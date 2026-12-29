@@ -6,8 +6,8 @@
 #include "cg1/unicode.h"
 #include "core/vec2.h"
 
-// 0x00015510: a small lagged-Fibonacci style generator (two words of state; this=EAX, the next
-// value is returned in EAX). Called from 13+ sites (the debug/replay shuffles, 0x10E075 ...).
+// The random generator CRandom (core/random.h) once more, with its step Int() as a function that is called, 0x00015510 (this=EAX, the
+// next value is returned in EAX). Its 13 callers are crash effects, the sounds of the traffic and the placing of traffic.
 struct CRandomGen
 {
     int m_a;                            // +0x00

@@ -1,6 +1,6 @@
-// The table of the game's big memory areas, g_memoryManager (vtable 0x3AAE48): three blocks of memory cut into pieces for tracks,
-// cars, sounds and so on, each piece with a lock (who may use it, is it being loaded). It adds six locks (types 4 and 0x1D-0x20)
-// to CB3MemoryManager (game/statustable.h). Also the start of the save flow (vtable 0x3AAE28).
+// The Xbox's memory manager, g_memoryManager (vtable 0x3AAE48): three buffers cut into blocks for tracks, cars, sounds and so on, each
+// with a record of who may use it and whether it is taken. It adds six records (types 4 and 0x1D-0x20) to CB3MemoryManager
+// (game/statustable.h, whose functions are in game/locks.cpp). Also the start of the save flow (vtable 0x3AAE28).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -33,7 +33,7 @@ static const CgsID kMasterIdle = 0x93CB4D00AA95607Fui64;
 #include "game/savegame.h"              // g_profile
 #include "profile/calculateddata.h"
 
-// CLock::TryAcquire (0x18BB0), inlined for the types this class adds.
+// CLock::TryAcquire (0x18BB0), as the game has it inlined for four of the types this class adds.
 static inline int TryAcquireInline(CLock &lock, int id)
 {
     if (lock.owner >= 0 && lock.owner != id)
@@ -72,14 +72,15 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
 }
 
 // FUNCTION: 0x00022f60
-// Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
-// are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 0 = the front
-// end, 1 = the races of one player, 2 = the split screen; those three use buffer 1 in turn.
+// Slot 0: allocates the three buffers, 30 MB together, and divides them among the records. L[n] is the record at +0x4 + n * 0x10
+// (the members in game/statustable.h, each with its offset). The owner is a MEMMODE_ value: -1 anyone, 0 the front end, 1 the events of
+// one player, 2 the split screen; those three use buffer 1 in turn. L[22], L[72] and L[145], the unused type 3, get nothing.
 void CB3MemoryManagerXBox::Construct()
 {
     CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
     mode = MEMMODE_NONE;
     m_modeHold = 0;
+    // 4: PAGE_READWRITE; 0x404: with PAGE_WRITECOMBINE, for the font textures, which the processor only writes.
     m_buffers[0] = XPhysicalAlloc(0x3c3e00, MAXULONG_PTR, 0, 4);
     m_buffers[1] = XPhysicalAlloc(0x1a37000, MAXULONG_PTR, 0, 4);
     void *b2 = XPhysicalAlloc(0x20c00, MAXULONG_PTR, 0, 0x404);
@@ -224,7 +225,7 @@ void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 
 // FUNCTION: 0x00023ab0
 // Slot 5: for MEMBLOCK_SHARED_CAR_DATA the address of the current mode's buffer, without taking it; 0 for any other type.
-// Non-virtual here: the base declares slot 5 as void QueryBlock().
+// No caller is known. Non-virtual here: the base declares slot 5 as void QueryBlock().
 // Must stay: the early `return 0`s and the local copy of mode.
 int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
 {

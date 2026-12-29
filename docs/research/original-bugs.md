@@ -260,7 +260,8 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x1AED30 | Ids | Reads one byte in front of the buffer for an empty id | None | 1 |
 | 0x1B58E0 | Network | A bonus step to catch up with another console is made, but not counted, so it is made twice | One step of 1/60 s too many each time | 2 |
 | five online modes | Network | They clear `held` of the accept button when they send the result; probably `pressed` was meant | Not known | 1 |
-| Double Impact, online | Network | The wait for the order of the next round takes any delivered message for the order | The order may be lost | 1 |
+| 0x284E0, 0x28840 | Network | Double Impact, online: the wait for the order of the next round takes any delivered message for the order | Only if the order's packet is then lost: the other player stays on the results page | 2 |
+| 0x287F0 | Network | Double Impact and Team Crush, online: with no network car the pointer is 0, and +0x218 is read all the same (0x2882C) | Perhaps a crash of the game, if the other player has dropped out between two rounds | 2 |
 | Road Rage, online | Network | The time limit is not set for a track that is not in the list | None with the game's tracks, as far as known | 1 |
 
 ## EA's online library

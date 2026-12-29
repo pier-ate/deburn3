@@ -46,7 +46,7 @@
 extern const char *const g_vehicleClassCodes[9] = { "COMP", "MSCL", "CUPE", "SPRT", "SUPR", "HSPC", "HEVY", "TRAF", "TSPC" }; // 0x00389EF4, by class: no reader found
 extern const char *const g_regionCodes[3] = { "US", "EU", "AS" }; // 0x00389F18
 
-// The online session's player table (CNetSession +0x08, one entry per player) and player count (+0x28).
+// The online session's players, not cars (CNetSession::m_players, +0x08; the local player's entry is 0) and their number (+0x28).
 #define g_netCars IN_OBJECT(g_netSession, 0x8, int (*)[])  // 0x00572988
 #define g_netNumPlayers IN_OBJECT(g_netSession, 0x28, int *)  // 0x005729A8
 
@@ -63,7 +63,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 #define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
+#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B no player: the stage of the series to start with, always 0
 
 // The Crash Party's rules objects for one and two controllers (game modes inside g_game).
 #define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
@@ -660,7 +660,7 @@ CStageBase *SetupCrashParty(CEventRequest *request)
     return setup;
 }
 
-// What the rules 0 and 1 have in common. Must stay a helper.
+// What the online race and Road Rage have in common. Must stay a helper.
 static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest *request)
 {
     data->numOpponents = request->NumPlayers() - 1;

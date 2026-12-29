@@ -64,7 +64,8 @@ public:
     bool  m_twoPlayers;                 // +0x174 a second local player
     bool  m_redTeamInfiniteBoost;       // +0x175
     bool  m_languagePicked;                        // +0x176 set when a language is picked (0x463C66)
-    bool  m_leaveLobby;                        // +0x177 online: SetupOnlineRace calls the mode's LeaveLobby once
+    bool  m_leaveLobby;                        // +0x177 online, the game starts from the lobby: SetupOnlineRace calls
+                                        // the mode's LeaveLobby once
 
     int  &NumPlayers() { return m_numPlayers; }
     int  &NumEvents() { return m_numEvents; }

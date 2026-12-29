@@ -1,5 +1,7 @@
-// The memory manager's records: each has an owner mode, a busy count, a value (the address of a memory block) and a
-// size. Taking a record, giving it back, its size, and the per-frame countdown of the busy counts.
+// CB3MemoryManager, the memory manager (game/statustable.h). Each big block of memory has a record (CLock): who may use it, whether it is
+// taken, its address and its size. Here: taking a block, giving it back, its size, and the per-frame countdown after which a block that
+// was given back is free. Which blocks there are is set in gamemodes/memorytable.cpp.
+// The first two functions have nothing to do with that: they belong to saving (gamemodes/saveflow.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,7 +40,8 @@ static const CgsID kStateSlaveSaving = 0x93D12267C53B0B63ui64;   // "MCSLAVSAVIN
 static const CgsID kStateMasterSaving  = 0x93CB4D00E7330B63ui64;   // "MCMASTSAVING"
 
 // FUNCTION: 0x00018b30
-// Saves (again): if the master is in its saving state already, only the slave starts anew, otherwise the master does.
+// Saves again, after the save device was formatted: if the master is in its saving state already, only the slave starts anew, otherwise
+// the master does.
 void SwitchSaveFlow()
 {
     if (CurrentStateId(&g_memCardMaster) == kStateMasterSaving)
@@ -48,7 +51,7 @@ void SwitchSaveFlow()
 }
 
 // FUNCTION: 0x00018b90
-// CStateMachine::Notify on the front-end flow, inlined.
+// Tells the menus' current state how saving or loading goes (`a`: SAVEEVENT_, `b` always 0). CStateMachine::Notify, inlined.
 void NotifyMenuFlow(int a, int b)
 {
     if (g_menuFlow.m_current)
@@ -56,7 +59,8 @@ void NotifyMenuFlow(int a, int b)
 }
 
 // FUNCTION: 0x00018bb0 ?TryAcquire@CLock@@
-// Free (busy 0) and not owned by someone else: take it and return its value; otherwise 0.
+// Takes the block for the memory mode `id` and returns its address; 0 if it is taken, was given back only just now, or belongs to
+// another mode. The caller tries again in the next frame.
 int CLock::TryAcquire(int id)
 {
     if (owner >= 0 && owner != id)
@@ -76,7 +80,8 @@ static inline void CountDown(int &n)
 
 // FUNCTION: 0x00018bd0
 // Virtual (slot 2 of CB3MemoryManager, game/statustable.h).
-// Per-frame: run down every record's busy count, and the mode hold time.
+// Per frame: counts down the frames until a block that was given back is free, and those until the memory has no user any more
+// (m_modeHold). A block that is taken has -1 and stays as it is.
 void CB3MemoryManager::Update()
 {
     if (m_modeHold > 0 && --m_modeHold == 0)
@@ -149,6 +154,7 @@ void CB3MemoryManager::Update()
     CountDown(m_rec954.busy);
 }
 
+// Says who uses the memory from now on (MEMMODE_). False for the first frames after the user before has left; ask again then.
 // FUNCTION: 0x000190f0
 bool CB3MemoryManager::SetMode(int newMode)
 {
@@ -161,7 +167,9 @@ bool CB3MemoryManager::SetMode(int newMode)
 
 // FUNCTION: 0x00019110
 // Virtual (slot 3 of CB3MemoryManager, game/statustable.h).
-// Takes the memory for a kind of data in the current mode: its address, or 0 while somebody else has it.
+// Takes the memory for a kind of data in the current mode: its address, or 0 while somebody else has it. Nothing in the
+// game gets here, nor to ReleaseBlock and GetBlockSize below: only the environment is asked for by its type (world/environment.cpp), which
+// the derived class answers itself; all other loaders take their records directly. Types 3 and 20 are not used at all (EMemoryBlock).
 int CB3MemoryManager::AcquireBlock(int type, int index)
 {
     switch (type) {
@@ -244,7 +252,7 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
 }
 
 // FUNCTION: 0x00019460
-// Gives back the record that AcquireBlock took: its busy count runs down from kStatusDone.
+// Gives back the record that AcquireBlock took; it is free two frames later (kStatusDone).
 void CB3MemoryManager::ReleaseBlock(int type, int index)
 {
     switch (type) {
@@ -348,7 +356,7 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
 }
 
 // FUNCTION: 0x000196f0
-// The size of a type's records in the current mode.
+// The size of one record of this type in the current mode, in bytes; -1 for an unknown type.
 int CB3MemoryManager::GetBlockSize(int type)
 {
     switch (type) {

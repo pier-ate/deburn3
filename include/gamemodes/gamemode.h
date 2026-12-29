@@ -293,7 +293,7 @@ public:
     virtual void IncrementTotalScore(int value);                        // 0x00015730: m_totalScore += value (gameobj)
     virtual bool AllResultsAreIn();                                 // 0x00015740: m_allResultsAreIn (gameobj)
     virtual int  GetNumRoundsPlayed();                                 // 0x00015710: m_numRoundsPlayed (gameobj)
-    // 0x2BCB0 (slot 17): the line above the results: what is being waited for, or whose replay runs.
+    // 0x2BCB0 (slot 17): the text of the help bar below the results: what is being waited for, or whose replay runs.
     virtual const unsigned short *GetResultsPageString();
     virtual int  GetOnlineGameModeType() { return ONLINETYPE_CRASH_TURNS; }  // folded into 0x17740, 0x29800
     virtual bool IsTurnBased() { return true; }

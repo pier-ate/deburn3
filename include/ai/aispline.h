@@ -1,4 +1,4 @@
-// The curve an AI driver steers along, laid through the coming nodes of the road.
+// The curve an AI driver steers along: a B-spline, which passes near the nodes of the road round the car, not through them.
 #ifndef AI_AISPLINE_H
 #define AI_AISPLINE_H
 
@@ -16,12 +16,14 @@ struct CAISplineBlock
     CVec4            m_firstDir;        // +0xE0 direction where the car is (the first four points)
     CVec4            m_firstLeft;       // +0xF0 the same for m_firstDir
     CVec4            m_splinePoint;     // +0x100 the point one node ahead of the car
-    CVec4            m_direction;       // +0x110 the way to follow: copies of m_lastDir and m_splinePoint when not diverted
-    CVec4            m_point;           // +0x120
-    CVec4            m_divertedDir;     // +0x130 the same from the second spline
+    // The way to follow. While m_diverted is set it is the second pair, and the first keeps its last values.
+    CVec4            m_direction;       // +0x110 copy of m_lastDir
+    CVec4            m_point;           // +0x120 copy of m_splinePoint
+    CVec4            m_divertedDir;     // +0x130 the same two from the second spline
     CVec4            m_divertedPoint;   // +0x140
-    bool             m_second;          // +0x150
-    bool             m_diverted;        // +0x151 the second spline is the one to follow: a corner with a wide apex
+    bool             m_second;          // +0x150 AISplineEval fills and uses m_pts2 instead of m_pts
+    bool             m_diverted;        // +0x151 the second spline is the one to follow: in a corner with a wide apex, on the
+                                        // way to the apex or to the end
     char             pad152[2];
     CRacer          *m_racer;           // +0x154 the planner's m_driver
 
@@ -37,6 +39,8 @@ bool CAIPathReset(CAISplineBlock *s, CRacer *racer);   // 0x178830 (ai/aiplanner
 // 0x00415BA0: the two cubic basis matrices (rows t^3, t^2, t, 1): [0..3] B-spline weights, [4..7] tangent weights.
 extern CVec4F g_splineBasis[8];
 
+// 0x1792F0 (ai/aiplanner): lays the spline along six nodes, each control point lanes[i] of the way across the lane, and writes the
+// directions and the point that are wanted (0 = not wanted).
 void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
                             CVec4 *dirHere, CVec4 *dirNext, CVec4 *dirAfter, CVec4 *pointNext);
 

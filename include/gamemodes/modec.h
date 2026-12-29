@@ -97,8 +97,9 @@ int CompareRankEntries(const SRankEntry *a, const SRankEntry *b);
 extern unsigned char g_playerOrder[8];  // 0x003C84C0 (0..7)
 extern int g_playerScore[8];            // 0x004A1CD4
 
-// Local-player records (0x667E90, 0x677FB0; +0x218 holds a player id) and the counts that say
-// whether each exists (0x731F90, 0x731F98).
+// Two cars, seen through a few of their members: g_localSlotA is the first car of the players on this console, g_localSlotB, in spite
+// of its name, the first car of the players on other consoles; the counts say how many of each kind there are. They are
+// SEntityLayout::m_playerCars and m_networkCars (world/entitylayout.h). m_id is the car's m_racerIndex: the racer whose crash it is in.
 struct CLocalSlot                       // 0x4AD0 bytes
 {
     char m_pad[0x210];

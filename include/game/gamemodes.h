@@ -1,5 +1,5 @@
 // What the player has chosen to play, and what the program is doing: the numbers that the menus, the game modes and the program's main
-// loop pass to each other. Only constants; included by game/eventrequest.h, game/b3game.h, gamemodes/stagelogic.h and
+// loop pass to each other. Only constants; included by game/eventrequest.h (and so by game/b3game.h), gamemodes/stagelogic.h and
 // vehicle/snapshotbuffer.h, so nearly every file has them.
 #ifndef GAME_GAMEMODES_H
 #define GAME_GAMEMODES_H
@@ -65,7 +65,8 @@ enum EOnlineType
     ONLINETYPE_OFFLINE           = 6    // not an online game
 };
 
-// CB3Game::mode, what the program does in this frame, and CB3Game::state, what it shall do in the next.
+// CB3Game::mode, what the program does in this frame, and CB3Game::state, what it shall do in the next. Three more numbers are stored
+// but read by nothing: 0 before the start-up is done, 2 and 3 when the program ends (assets/main.cpp, ShutDownGame).
 enum EGameState
 {
     GAMESTATE_BOOTED       = 1,         // start-up is done, make `nextTask` the stage

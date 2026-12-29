@@ -1,5 +1,8 @@
-// The incoming race snapshot of an online game: two pointers inside g_game (0x004A71A0), +0x2DFA4 and +0x2DFA8.
-// They must be places in g_game, not globals of their own (ReceiveSnapshot, 0x2AEC0 / 0x2AEC6).
+// Where the recording of another player's crash is received in the online Crash Party, before ReceiveSnapshot (gamemodes/onlinemode.cpp)
+// copies it to g_snapshot and plays it. The two pointers are +0x60 and +0x64 of that mode's rules object
+// (CB3OnlineTurnBasedCrashLogic, g_game+0x2DF44; there COnlineStateMode::m_state and m_modelBuffer2): memory blocks that its
+// Prepare takes and that are 0 otherwise. The network handlers fill them (net/snapshotheaderhandler.cpp, net/snapshothandlers.cpp).
+// They must be places in g_game (0x004A71A0), not globals of their own (ReceiveSnapshot, 0x2AEC0 / 0x2AEC6).
 #pragma once
 #include "game/b3game.h"
 

@@ -1,5 +1,6 @@
-// The co-operative online crash mode, Team Crush (CB3OnlineCoOpCrashLogic), like the competitive one in onlinecompcrash.cpp but without
-// counting rounds.
+// The co-operative online crash mode, Team Crush (CB3OnlineCoOpCrashLogic): two players crash at the same time for one common score. Like
+// the competitive one in onlinecompcrash.cpp, but it can be played again without end: no rounds are counted. Also two functions that
+// the online crash modes share: ClearUpCrash and OnWorldPrepared.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -53,8 +54,8 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     m_guestsReady = false;
     m_restartOrdered = false;
     m_state = MODE_STATE_LAUNCH;
-    RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: a picture every refresh
-    g_frameTimerMode = 2;
+    RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: wait for the refresh, but show a late picture at once
+    g_frameTimerMode = 2;                       // TIMERMODE_KEEP_TIME (cg1/frametimer.h)
     g_crashSceneActive = true;
     m_crashResultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
@@ -109,7 +110,7 @@ void CB3OnlineCoOpCrashLogic::Update()
     case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         break;
-    // The run. It is over for the player when his crash has ended.
+    // The run. It is over for the player when his crash has ended, or when he has not crashed in time.
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_crashBegan) {
@@ -142,8 +143,9 @@ void CB3OnlineCoOpCrashLogic::Update()
         if (UpdateSyncResults())
             m_state = STATE_RESULTS;
         break;
-    // The results are up. The owner's second Continue sends the order for the next start; his own start waits until the order
-    // was delivered, or until nobody else is there any more (`all`).
+    // The results are up. The owner's Continue on the second page sends the order for the next start (status 8); his own start waits
+    // until a status message of his was delivered, or until nobody else is there any more (`all`). The other player stays in
+    // STATE_RESULTS until the order comes.
     case STATE_RESULTS:
         if (g_netSession.IsGameOwner() && m_secondContinuePressed) {
             int n = g_netSession.m_numPlayers;
@@ -192,15 +194,18 @@ void CB3OnlineCoOpCrashLogic::OnIntroFinished()
 }
 
 // FUNCTION: 0x000287f0
-// Notes which local player's crash has ended.
+// A racer's crash has ended (ClearCrashingBodies in vehicle/entitytable.cpp): notes whether it was the player of this console
+// (m_clearUpRequested, which ends his run) or the other one (m_clearUpRequested2, no reader found). g_localSlotB is, in spite of its
+// name, the first network player's car. The answer false leaves the wrecks lying in the crash.
+// GAME BUG (0x287F0, kept for matching): without such a car the pointer is 0 and is read all the same.
 bool COnlineJointCrashMode::ClearUpCrash(int racerIndex)
 {
     int i = 0;
-    CLocalSlot *a = i < g_localCountA ? &g_localSlotA + i : 0;
-    CLocalSlot *b = i < g_localCountB ? &g_localSlotB + i : 0;
-    if (a->m_id == racerIndex)
+    CLocalSlot *ownCar = i < g_localCountA ? &g_localSlotA + i : 0;
+    CLocalSlot *otherCar = i < g_localCountB ? &g_localSlotB + i : 0;
+    if (ownCar->m_id == racerIndex)
         m_clearUpRequested = true;
-    if (b->m_id == racerIndex)
+    if (otherCar->m_id == racerIndex)
         m_clearUpRequested2 = true;
     return false;
 }
@@ -211,6 +216,8 @@ void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, 
     m_restartOrdered = true;
 }
 
+// The status bits 1, 2 and 4 are those of every online mode (COnlineRaceMode's version, onlinemode.cpp). 8: the owner's order for the
+// next start. Nobody sends 0x10 in this mode, and nothing here reads what it sets.
 // FUNCTION: 0x00028850
 void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
@@ -239,6 +246,8 @@ void CB3OnlineCoOpCrashLogic::LeaveLobby()
     ResetState();
 }
 
+// True when this console may order the next start: it is in an online game, the host or the game's owner, and at the results or
+// already on the way to the next start. There is no last round, so it stays true however often the event was played.
 // FUNCTION: 0x000288a0
 bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 {
@@ -250,7 +259,8 @@ bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 }
 
 // FUNCTION: 0x00028900
-// Of the three online crash modes: every racer has 30 seconds; the base's is 0x241E0.
+// Of the three online crash modes: a racer who has not crashed after 30 seconds is out (FINISH_OUT, ScoreUpdate in score/score.cpp).
+// The rest is the base's, 0x241E0.
 void COnlineCrashMode::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)

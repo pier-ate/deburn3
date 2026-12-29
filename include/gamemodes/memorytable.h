@@ -1,5 +1,5 @@
-// The class of the one status table g_memoryManager (0x3F9CC0, vtable 0x3AAE48; src/gamemodes/gamemode.cpp): who may use
-// which shared memory and resource at the moment. Include it only in .cpp files, not in other headers.
+// CB3MemoryManagerXBox: the class of the one memory manager g_memoryManager (0x3F9CC0, vtable 0x3AAE48; src/gamemodes/memorytable.cpp),
+// which gives out the game's big blocks of memory (game/statustable.h). Include it only in .cpp files, not in other headers.
 #ifndef GAMEMODES_MEMORYTABLE_H
 #define GAMEMODES_MEMORYTABLE_H
 
@@ -15,8 +15,8 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
     virtual int  AcquireBlock(int type, int index);  // slot 3, 0x23870
     virtual void ReleaseBlock(int type, int index);  // slot 4, 0x239E0
     virtual int  GetBlockSize(int type);            // slot 6, 0x23B00
-    // slot 5, 0x23AB0 (the base declares `void QueryBlock()`; the real signature is (type, index)).
-    // Kept non-virtual here: a differing override would add a slot.
+    // slot 5, 0x23AB0: the address of the props' block (MEMBLOCK_SHARED_CAR_DATA) without taking it; no caller is known. The base
+    // declares `void QueryBlock()`, so this must stay non-virtual: an override with other parameters would add a slot.
     int GetOwnerValue(int type, int index);
 
     CLock m_fontTextures;                             // +0x98C type 0x1D
@@ -28,6 +28,6 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
 };
 typedef char CheckSize_CB3MemoryManagerXBox[sizeof(CB3MemoryManagerXBox) == 0x9F8 ? 1 : -1];
 
-extern CB3MemoryManagerXBox g_memoryManager;             // 0x003F9CC0 (defined in core/objdata.cpp)
+extern CB3MemoryManagerXBox g_memoryManager;             // 0x003F9CC0 (defined in gamemodes/memorytable.cpp)
 
 #endif

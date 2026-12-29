@@ -386,7 +386,7 @@ int CB3OnlineTurnBasedCrashLogic::GetHUDType()
 }
 
 // FUNCTION: 0x0002bcb0 ?GetResultsPageString@CB3OnlineTurnBasedCrashLogic@@UAEPBGXZ
-// Slot 17: the line above the results. First "SYNCHRONIZING SCORE" (text 0x428); then "SYNCHRONIZING REPLAY" (0x429) or
+// Slot 17: the text of the help bar below the results. First "SYNCHRONIZING SCORE" (text 0x428); then "SYNCHRONIZING REPLAY" (0x429) or
 // "WAITING FOR OTHER PLAYERS" (0x546); after that "LOADING REPLAY" (0x42A) until the world is there, then "YOUR REPLAY" (0x254),
 // and once the first page is confirmed "<name> - WINNING REPLAY" (0x2EE), written into the mode's text buffer (+0x74).
 const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
@@ -475,8 +475,8 @@ void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId,
 
 // Slot 49: player `playerId` has got a status message of ours (any one; the owner waits here for the order for the next round).
 // GAME BUG (0x2BE90, kept for matching): the loop goes on after it has written the id, so the first player fills all free entries
-// and no other one is noted. With more than one other player STATE_WAIT_ORDER_SENT therefore ends only when the ones not noted have
-// dropped out.
+// and no other one is noted. It does no harm: nobody has a car for the others in this mode, so their m_dropped stays set
+// (net/networkplayer.cpp) and STATE_WAIT_ORDER_SENT ends at once, as a test with three players in the PC version showed.
 // FUNCTION: 0x0002be90
 void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int playerId)
 {

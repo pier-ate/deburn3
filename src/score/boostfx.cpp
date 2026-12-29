@@ -1,5 +1,5 @@
-// Visual effects of boost and speed: the flame at the exhausts and the radial blur of the picture. Their strengths are kept in the
-// racer's boost bar (include/score/boostbar.h; the bar itself is score/boostbar.cpp). The blur comes with speed, boosting or not.
+// Visual effects of boost and speed: the flame at the exhausts, the radial blur of the picture and how long its bloom stays. Their
+// strengths are kept in the racer's boost bar (include/score/boostbar.h; the bar itself is score/boostbar.cpp). The blur comes with speed, boosting or not.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,7 +41,7 @@ const float krBlurFullFade      = 0.985f;
 const float krBlurCentreX       = 0.5f;
 const float krBlurCentreY       = 0.5f;
 const float krBlurShare         = 0.9f;                                 // no reader is known
-const float krFlameSpeedLow     = 100.0f;                               // mph from which the blur gets stronger (m_blurStrength) and where it is full
+const float krFlameSpeedLow     = 100.0f;                               // mph: m_blurStrength is 0 at the first and 1 at the second. Despite the names no flame reads them
 const float krFlameSpeedHigh    = 165.0f;
 const float krFlameGrowth       = 1.75f;                                // no reader is known
 const float krFlameHeldLevel    = 1.0f;
@@ -59,7 +59,8 @@ const float krFlameMiddle       = 0.5f;
 const float krNormalFlameScale  = 0.6f;
 const float krStrongFlameScale  = 0.72f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Constants the game's file also has. ComputeBoostFx has some of their values as plain numbers (0.45, 0.985, 1, -1); where the others
+// are read is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants474(float r) { return r * krBlurFullScale + r * krBlurFullAmount + r * krBlurFullFade + r * krBlurShare + r * krFlameGrowth + r * krFlameHeldLevel + r * krFlameHeldDrop + r * krFlameLevel + r * krFlameHalf + r * krFlameTenth + r * krFlameUnit + r * krBlurBackSign + r * krFlameMiddle; }
 #include "core/vec4init.h"
 static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and strong
@@ -73,7 +74,7 @@ static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): the
 // flame strength and the factors m_lateRamp, m_boostRamp and m_onsetPulse follow the boost, m_speedBlur and m_blurStrength the car's
-// speed (in mph; m_maxSpeedInBoost is in mph too).
+// speed (in mph; m_maxSpeedInBoost is in mph too). m_speedBlur alone is the blur; m_blurStrength only makes the bloom stay longer.
 // Must stay: every step written as two statements (step, then clamp), `dt * 2.0f` written out each time.
 // The easing of m_speedBlur is the wrong way round in the original: above the wanted value it adds and clamps down to it, below it
 // subtracts and clamps up, so it has the wanted value at once. The test of m_blurStrength looks at m_speedBlur, again as in
@@ -206,8 +207,8 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRa
 }
 
 // FUNCTION: 0x00179f30
-// The flame to draw at the exhausts, for the car renderer (0x18720A): type, colour and size. `strong` is the racer's +0x1901.
-// Below strength 1 the colour fades, above it the flame grows.
+// The flame to draw at the exhausts, for the car renderer (0x1871E0, physics/corona.cpp): type, colour and size. `strong` is
+// CRaceProgress::strongFlame, which the car sets (vehicle/vehiclemodel.cpp). Below strength 1 the colour fades, above it the flame grows.
 void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 {
     if (m_flame > 0.0f) {

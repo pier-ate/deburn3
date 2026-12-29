@@ -1,4 +1,5 @@
-// Status locks (game/locks.cpp, 0x18B30-0x19460): one entry of the shared buffer table g_memoryManager (game/statustable.h).
+// CLock: the record of one block of memory in g_memoryManager (game/statustable.h). Nothing here locks against another thread: a block is
+// taken, used for a whole stage of the game, and given back. Also two functions of saving that lie in the same file, game/locks.cpp.
 #ifndef GAME_LOCKS_H
 #define GAME_LOCKS_H
 
@@ -12,7 +13,7 @@ struct CLock
     int TryAcquire(int id);             // 0x00018BB0 (this=ECX, id=EDX)
 };
 
-void SwitchSaveFlow();                  // 0x00018B30
-void NotifyMenuFlow(int a, int b);      // 0x00018B90 (a=EDX, b on the stack)
+void SwitchSaveFlow();                  // 0x00018B30: saves again, after formatting
+void NotifyMenuFlow(int a, int b);      // 0x00018B90 (a=EDX, b on the stack): a SAVEEVENT_ value for the menus
 
 #endif
