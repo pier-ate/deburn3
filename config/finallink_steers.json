@@ -1348,6 +1348,10 @@
 ],
 [
 "?EmptyConstructor@SEmptyRecord@@QAEPAU1@XZ",
+"??0SAxisVertex@@QAE@XZ"
+],
+[
+"?EmptyConstructor@SEmptyRecord@@QAEPAU1@XZ",
 "??0SBankRecord20@@QAE@XZ"
 ],
 [
@@ -1357,10 +1361,6 @@
 [
 "?EmptyConstructor@SEmptyRecord@@QAEPAU1@XZ",
 "??0SBankRecordC0@@QAE@XZ"
-],
-[
-"?EmptyConstructor@SEmptyRecord@@QAEPAU1@XZ",
-"??0SAxisVertex@@QAE@XZ"
 ],
 [
 "?DvdFTell@@YAJPAX@Z",
@@ -1378,16 +1378,16 @@
 "icf": {
 ".text": [
 [
-31,
+26,
 1
 ],
 [
-59,
-8
+1,
+512
 ],
 [
-33,
-7
+23,
+3
 ]
 ],
 "XONLINE": [
@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "16@app/feloadtask,24@render/eatrax,20@game/eventrecords"
+"tie_pads": "16@app/feloadtask,45@render/eatrax,4@assets/vehiclelist"
 }
