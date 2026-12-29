@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "16@app/feloadtask,23@render/eatrax,28@game/eventrecords"
+"tie_pads": "16@app/feloadtask,24@render/eatrax,20@game/eventrecords"
 }

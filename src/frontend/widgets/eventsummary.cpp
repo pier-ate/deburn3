@@ -49,7 +49,8 @@
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                     // g_2dCorners
 
-// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory (tried: with
+// other names for krRowsX and krNameX the two change places in the full link, i81).
 const float krTargetTextSize  = 40.0f;
 const float krFirstLineY     = 140.0f;
 const float krLowerPromptY   = 400.0f;
@@ -79,9 +80,9 @@ const float krGoalPosY = krRowCarRowY + krTargetTextSize;                // 0x00
 const float krRowX = krMenuTotalWidth * 0.5f;                           // 0x005705A0 320
 const float krRowGroupHeight = krTwoRowsHeight;                        // 0x00570600 120
 const float krTitleEntryStepYPixels = krRowGroupHeight * 0.5f;          // 0x005705F8 60: from one row to the next
-const float krMedalNameRightX = krSummaryLeft + krMedalSize;                      // 0x00570604 220: right edge of the medal's name
-const float krMedalCentreX = krMedalNameRightX;                                          // 0x005705B8 220: middle of the medal
-const float krLinePosX = krMedalCentreX;                                       // 0x00570638 220: left end of the bar
+const float krRowsX = krSummaryLeft + krMedalSize;                      // 0x00570604 220: right edge of the medal's name
+const float krNameX = krRowsX;                                          // 0x005705B8 220: middle of the medal (not of its name)
+const float krLinePosX = krNameX;                                       // 0x00570638 220: left end of the bar
 const float krTextX = krLinePosX + krTargetTextSize * 2.0f;              // 0x005705CC 300: left edge of the target
 
 // Never called: it only keeps constants in the file that the game's file has too.
@@ -193,7 +194,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     {
         CVec2 iconSize(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.5f, 0.5f);
-        CVec2 iconAnchor(krMedalCentreX, y);
+        CVec2 iconAnchor(krNameX, y);
         CVec2 *size = (CVec2 *)&icon->size;     // ONLY-MATCHING: size[-1] is icon->pos
         size[-1] = iconAnchor - iconPivot * iconSize;
         size[0] = iconSize;
@@ -204,7 +205,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     // the name of the medal, right-aligned
     {
         const wchar_t **label = (const wchar_t **)&g_textBank->strings[kRowString[index]];
-        ((CHudSprite *)item->medalName)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMedalNameRightX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_frontEndShared.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
+        ((CHudSprite *)item->medalName)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krRowsX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_frontEndShared.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
     }
 }
 
