@@ -6,7 +6,7 @@ Places where the code of Burnout 3 itself does something that its programmers ca
   one in `src/`.
 - **None of them was tested in the running game.** The list comes from reading the code. What a player would see is worked out from the code too, and says "not known"
   where that was not possible.
-- **The PC version may correct them**, with an override under `port/` and a row in `port/README.md` ("Bugs of the original game fixed"). So far it corrects one, marked
+- **This is a list, not a list of work**: new finds are only written down here (decision of 2026-12-29). The PC version corrects one only when that is asked for by name, with an override under `port/` and a row in `port/README.md` ("Bugs of the original game fixed"). So far it corrects one, marked
   **fixed in the PC version** below (crash mode's damage tally).
 
 The columns: **What the code does** can be checked at the address (`grep -rni "FUNCTION: 0x00<address>" src` finds the function). **Sure** says how sure it is that this is a
@@ -206,6 +206,62 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0xB4B10 | CB3OnlineUploadResultsPage::SubmitRanking | For the damage of a crash event it reads the values of the mode for a team, and for a team those of the event played in turns; the takedowns are sent as the "distance survived" | The other way round; not known | Perhaps 0 or a wrong damage in the online rankings | probably |
 | 0x1BE020 | BuddyUnmuteCallback | Hands its caller the address of the function to call, not the value that belongs to it | The caller's value | Not known | read in the code |
 | 0x1B7AB0 | CNetSession::SetGameID | In the second ten of a list it tests entry 10 + i but clears entry i | Entry 10 + i | Not known | read in the code |
+
+## Found in the readability reviews (since 2026-12-28)
+
+The reports `batches/rv*.md` have the details. **Readers**: 2 means that a second reader found it in the disassembly again; 1 means that one reader saw it in the code. None was tried in play.
+
+| Address | Area | What the code does | What a player would see | Readers |
+|---|---|---|---|---|
+| 0x169E80 | AI | After a slam the driver should steer away again, but m_hit is set only for the player's kind of racer | An AI driver never steers away after a hit | 2 |
+| 0x163040 | AI, cameras | The search for the ground takes the first surface in a leaf of the tree, not the nearest | Not known | 2 |
+| 0x1634A0 | AI | No check for "no lane" (0xFF) | Not known | 1 |
+| 0x170260 | AI | Where the two edges of the road meet in one point, m_acrossDir points right; everywhere else left | Not known | 1 |
+| 0x1785C0 | AI | The last node asked for is not tested for being blocked | Not known | 1 |
+| 0x109560 | Cars | Above 100 rad/s the spin is divided by its length twice | A body that spins very fast all but stops turning for a step | 2 |
+| 0x11A490 | Props | m_contacts is left on the shared list, so the triangles kept are those of the last other body | Not known | 2 |
+| 0x10CD10 | Cars | The limit for the extra roll is compared with the square root of the sideways speed, so it needs 225 m/s | The roll never comes | 2 |
+| 0x10A490 | Cars | The traffic car's inertia is made from the other body's box and matrix | Not known | 1 |
+| 0x10DAC0, 0x10DD20 | Cars | A ramp is taken at half a width where its length was probably meant | Not known | 1 |
+| 0x104E20 | Cars | The pause between two revs on the start line has no effect | None noticed | 1 |
+| 0x106F20 | Damage | A wheel that comes off gets its spin as a torque, not as a momentum: 1/60 of it is left | It hardly spins | 1 |
+| 0x106F20 | Damage | A piece of load takes the swing of the hinged part of the same number, from the seventh on read behind the table | Not known; whether a load has so many pieces is not checked | 1 |
+| 0x114910 | Traffic | No check that one of the 64 places for wrecks is free | Not known; not shown that 65 can happen | 1 |
+| 0x19B890 | Traffic | In the state with two crossing cars it reads the empty m_lane3Car (0xFF) and then address 0x4B (also listed under Traffic) | A crash of the game, if a car that turns across comes up while another crosses | 2 |
+| 0x19E160 | Traffic | After walking down the path it takes the length of the segment before; for the second one, the word before the table | Not known | 2 |
+| 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
+| 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
+| 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
+| 0x2D6C0 | Crash modes | Two humans with equal points would be swapped for ever | Not known | 1 |
+| 0x199AB0 | Score | CRASH ESCAPE! needs more than 15 m, but only distances under 8 m are noted | The message and its 25 points never come | 1 |
+| 0x197430 | Score | A racer who slams a rival and crashes within a second gives that rival a takedown | As said; perhaps meant so | 1 |
+| 0x165F0 | Profile | Adds one tick a picture to the time played | The time shown is too short where the game draws fewer than 60 pictures a second | 1 |
+| 0x3C390 | Effects | The colour of crash debris is loaded once, before the loop | All pieces of a pool have the first one's colour | 2 |
+| 0x17EA0D | Effects | The sparks' red starts at 1.9 and is multiplied by 255 without a limit; the drawing keeps the low byte | By the arithmetic the red jumps from 0 to 255 after about 75% of a spark's life | 1 |
+| 0x19A580 | Effects | Asks this view's IsPlayerVisible for every player's car | On a split screen the other car also loses its shadow while this view is on its own bumper | 1 |
+| 0x50F60 | HUD | The step is added twice to the lower bar and once to its line | The lower letterbox bar moves twice as far as its line | 2 |
+| 0x5A920 | HUD | A size code in the last two places puts the final 0 one behind the buffer | Not known | 2 |
+| 0x59716 | HUD | The width of the ellipsis is not multiplied by the letter height | A shortened name can reach into the distance beside it | 1 |
+| 0x5A640 | HUD | The timer takes its other pool flags from the first view's pool | Not known | 1 |
+| 0x4F020 | HUD | The label is placed before the icon beside it | Not known | 1 |
+| 0x51910 | HUD | After the finish the lap is above the one shown, so each picture starts the pulse again | The number stays a quarter larger until the HUD goes | 1 |
+| 0x521F0 | HUD | In a later lap, with a medal won and the next one missed, time and picture belong to two medals | The missed target's time beside the medal already won | 1 |
+| 0x5EC40 | Events | Would divide by zero for a class without cars | None with the game's data, as far as known | 1 |
+| 0x66490 | Menus | The class of a special car is looked up by the car chosen last | Player 1's special car can give opponents of the wrong class | 1 |
+| 0x776D0 | Menus | Choosing Swedish does nothing | None: nothing found enters that screen | 1 |
+| 0x38FC1C | Menus | The cars' first hint is the text of a track | Not known | 1 |
+| 0x155FD0 | Sound | On a split screen both players share the whoosh's times; its pitch is 1.2 to 1.6, the constants say 0.8 to 1.2 | One player under a roof and one in the open: it repeats every half second | 2 |
+| 0x15207C, 0x1521A2 | Sound | A car alarm that got no free voice is kept as a null pointer and updated all the same | A crash of the game is possible; not seen | 2 |
+| 0x135740 | Sound | The volume of the effects never goes below a tenth | Effects are still heard with the option at 0; perhaps meant so | 2 |
+| 0x137950 | Sound | The registered volume for the rivals' "BoostOut" is never used | That sound comes only from local players | 1 |
+| 0x411564 | Sound | CSfxPlayer::m_voice is only read and cleared | StopVoice at the change of car does nothing | 1 |
+| 0x11240 | Files | With all 24 places of the load queue taken, m_tail stays on m_head | The other 23 files are never loaded; no case of 24 waiting files is known | 2 |
+| 0x1AED70 | Debug values | The search for a free place never ends when all 1,736 are taken | Not known whether that can happen | 2 |
+| 0x1AED30 | Ids | Reads one byte in front of the buffer for an empty id | None | 1 |
+| 0x1B58E0 | Network | A bonus step to catch up with another console is made, but not counted, so it is made twice | One step of 1/60 s too many each time | 2 |
+| five online modes | Network | They clear `held` of the accept button when they send the result; probably `pressed` was meant | Not known | 1 |
+| Double Impact, online | Network | The wait for the order of the next round takes any delivered message for the order | The order may be lost | 1 |
+| Road Rage, online | Network | The time limit is not set for a track that is not in the list | None with the game's tracks, as far as known | 1 |
 
 ## EA's online library
 
