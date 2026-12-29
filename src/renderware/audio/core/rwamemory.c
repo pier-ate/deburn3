@@ -1,5 +1,6 @@
 /*
- * RenderWare Audio, core: memory functions, the application's or the C library's.
+ * RenderWare Audio, core: memory functions, the application's or the C library's. The second are never used: when the application gives
+ * none, as the game does, RwaOpen takes RenderWare Graphics' (ModuleOpened, rwacore.c).
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */

@@ -461,7 +461,7 @@ void CB3OnlineBuddiesMenuPage::OnKeyboardCancel()
 
 // FUNCTION: 0x00092ea0 ?PollRosterList@CB3OnlineBuddiesMenuPage@@
 // The friends list: moving in it refreshes the button help, accept opens the menu for the selected friend, back leaves,
-// X switches between online and appearing offline (BUDDYSTATE_HIDDEN), Y opens the keyboard to search for a player by name.
+// Y switches between online and appearing offline (BUDDYSTATE_HIDDEN), X opens the keyboard to search for a player by name.
 void CB3OnlineBuddiesMenuPage::PollRosterList()
 {
     // The two pad arrays must stay in scopes of their own.
@@ -510,7 +510,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[21].pressed != 0;     // X
+                pressed = p->menu.rep[21].pressed != 0;     // Y
             if (pressed) {
                 unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
                 flags &= ~0x300000000ULL;       // the hints "appear offline" (bit 32) and "appear online" (bit 33)
@@ -542,7 +542,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[22].pressed != 0;     // Y
+                pressed = p->menu.rep[22].pressed != 0;     // X
             if (pressed) {
                 m_state = STATE_TYPE_NAME;
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);

@@ -448,7 +448,9 @@ void CB3OnlineEndOfRaceState::AdvanceMode()
 }
 
 // FUNCTION: 0x0006ade0 ?Tick@CB3OnlineEndOfRaceState@@
-// The time limits when the players take turns at crashing (kind 3): 60 s on the first page, then 120 s on the results.
+// The time limits when the players take turns at crashing (kind 3): the first page ends 60 s and the
+// second 120 s after the state was entered. m_timer never starts again, so the second page has 60 s if the first used all of its
+// time; a replay counts too.
 void CB3OnlineEndOfRaceState::Tick()
 {
     m_timer = g_timeStep + m_timer;

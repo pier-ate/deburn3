@@ -1,5 +1,6 @@
 /*
- * RenderWare Audio, core: the start and the end of the library, and of each frame.
+ * RenderWare Audio, core: the start of the library, and the start and the end of each frame. The function that closes the library again
+ * is not in the game; the modules' closers run only when one of them fails to open.
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */

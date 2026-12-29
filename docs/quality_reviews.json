@@ -499,13 +499,29 @@
     "sha256": "859b2088e01d68114e1f40678624047552d961c19ae4836640cdb8ca8fd40603",
     "evidence": "Compared with screens/newprofile.cpp and the state and message names of CB3MyBurnoutProfileCreateNewPage; FeProfileMenuSetup's mode is a message, not a state. Second reader (sc1): compared the names with the two enums of that class in screenmgr.h; nothing to correct."
   },
+  "include/frontend/online/crashboard.h": {
+    "sha256": "83883397a23f6113a5e5e9dd9bacfe1c4d30b8e769a95973f6edc0e83a497945",
+    "evidence": "The members of SOnlineBoardRow were compared with crashboard.cpp and the road rage board (screens/groupboard.cpp), the shared functions with boardbase.cpp and boardinput.cpp. SetMask sets the button prompts, not a 'widget mask'; the bare answer numbers are now YES, NO and CANCEL. Second reader (sd3): the times of 115 and 20 seconds and the three answers compared with screens/boardinput.cpp; true."
+  },
+  "include/frontend/online/createaccount.h": {
+    "sha256": "f705585049fe6e2007e9fd92119e7c218dfd6cd58476b4f826f4efb41c7c017b",
+    "evidence": "Rows, states and members compared with their uses in both files. Added that the Xbox game never opens these pages: the only SetState for their flow state (flow/signin.cpp 0x6E1B0) is never reached. Second reader (sd3): spamA and spamB were not two answers about mail; the captions 0x3D2 and 0x3D3 say 'contact me about EA products' and 'share my info with select EA partners'. Both comments corrected."
+  },
   "include/frontend/online/creategame.h": {
     "sha256": "46cd8d589bff9483a8f134547115b9a214084eb1a51669ba8351db980b150fba",
     "evidence": "States and members compared with their uses in creategame.cpp, among them the lengths of the UTF-8 copies. Second reader (sc3): read the header beside creategame.cpp; the claims hold."
   },
+  "include/frontend/online/messagereply.h": {
+    "sha256": "8be1526ff5584e61de04e7b2ce3aa896d53278b89a3a3eeec78827b993276ac8",
+    "evidence": "The four rows, six states and the function of each were compared with Update and the handlers in messagereply.cpp; the comments on the two callbacks agree with the code that stores them. Second reader (sd3): read against messagereply.cpp; nothing to correct."
+  },
   "include/frontend/online/onlinescreens.h": {
     "sha256": "ab93e24ca82cf1a2500cfa54f9ce32582541ec8f8c712ba2194b9c50c9054395",
     "evidence": "The states of the 'creating game' screen were compared with creatinggame.cpp; the one that said it joins with the password is corrected. The other classes were compared with their files onlinemenu.cpp, rankingsmenu.cpp and crashrankings.cpp. Second reader (sc3): read the header beside those four files; the claims hold."
+  },
+  "include/frontend/online/rankings.h": {
+    "sha256": "a4d1600609c100f038ea7e9330d61973b3b8cd907adae13a3b6099810d359663",
+    "evidence": "Boards, phases, pages and columns compared with every switch in rankings.cpp and with the tables flow/rankings.cpp opens; m_start, m_first and m_total with the scroll bar's arithmetic in UpdateBrowsing. Second reader (sd3): read against rankings.cpp and the start of the cursor at 0xB0E50; nothing to correct."
   },
   "include/frontend/online/reportplayer.h": {
     "sha256": "7bdcb2d470e153c3ea95145e4fa328f6a8136f76238fbd27e9f0d5c8d2d4bd0c",
@@ -876,8 +892,8 @@
     "evidence": "Compared the helpers with their code and callers. Corrected _rwaMultiply64 (a 64-bit product, not two halves of 31 bits; calculated on 20,000 pairs), said what _rwaSwapEndian takes, and that the timer keeps only the low 32 bits of the clock. Second reader (rwd): compared the claims on the product and the timer with rwamul64.c and rwatimer.c; both agree."
   },
   "include/renderware/audio/rwacore.h": {
-    "sha256": "8134c653273d2b349b5f23f138593928eb95c2d5a59dd3aff47ce58968c85ad7",
-    "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree."
+    "sha256": "82c819e40cb16fda55fb942fa3fc1bbec716f5ce421a453f557ac2caf74a7f02",
+    "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree. sd4 corrected the first sentence afterwards: the function that closes the library is not in the game."
   },
   "include/renderware/audio/rwalistener.h": {
     "sha256": "e6ecf2d5a75d1012ede0ff3652cc1785391b762e57cc55bf0c65fc1a28d4f7cf",
@@ -1631,6 +1647,10 @@
     "sha256": "d36589e1cb72a4724e30aa1a3ba1452f2f8f3d4ee63f42fe50d1ccefaa5ac92b",
     "evidence": "Followed the chosen cars of one and two players into the event request and the opponents' class into CEventRequest::PickRandomCars (eventcars.cpp); corrected the comments. The lookup of a special car's class by the car chosen last (0x66490) is a mistake of the game and is in the report. Second reader (rvp): confirmed that mistake in the disassembly (0x6687A-0x668BD read player 1's class, then the id in 0x559650); corrected that not all special cars race against an ordinary class (HSPCCAR24 and 25 race against each other) and broke an overlong line. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else."
   },
+  "src/frontend/flow/cheatmenu.cpp": {
+    "sha256": "813242ec0ee6ebf4517ef9d1e29d1c16fb9868314759eff3a047953f0498f012",
+    "evidence": "Short state. Both results lead to the pause menu, which knows this state as one it is returned to from (flow/pause.cpp). No SetState opens it, as screens/cheatmenu.cpp says. Second reader (sd3): read in full; nothing to correct."
+  },
   "src/frontend/flow/connectionfailed.cpp": {
     "sha256": "cdff0e0de0aaffbb75241632c0e5592a03909b23e1ba356bf1cc06ab01bac76d",
     "evidence": "The byte called hasCode is CLobbyClient::m_cablePlugged (+0x4CF): now read as that member and named so. The number 6 for the Dashboard is the XDK's XLD_LAUNCH_DASHBOARD_NETWORK_CONFIGURATION. The error codes were compared with the texts shown. Second reader (sc3): m_cablePlugged confirmed in PollPlugState and Prepare. The byte at +0x18, cleared at 0xB51DD, had no explanation: no other access to it was found, and a comment says so now."
@@ -1654,6 +1674,10 @@
   "src/frontend/flow/enterfromgame.cpp": {
     "sha256": "cfd28783dc73632a6ef57c37814ca20ef3c7ef5912903ad29807c59524161c07",
     "evidence": "Followed the call in CB3Game::Update (0x16A6B) and compared it with CB3FrontEnd::Prepare (app/feloadtask.cpp 334), which sets the first state of the menus; corrected the head, which described it as the return to the menus. Second reader (rvp): compared the three ways out with flow/resulttitle.cpp and flow/replay.cpp, which set EVENTSTATE_ENDED before they enter the loading screen; nothing to correct."
+  },
+  "src/frontend/flow/formattext.cpp": {
+    "sha256": "69343bc98e5821027d99232624ab573434fb13957b57b773d3d697dd20d7fc6e",
+    "evidence": "The language numbers were compared with ELanguage in flow.h (4 French, 5 Spanish, 6 Italian; feet for 0 and 1, both English) and the three forms of money with UpdateNumberSeparators (0x173D0), which sets the separators. Second reader (sd3): the language numbers compared with ELanguage again; they agree."
   },
   "src/frontend/flow/friends.cpp": {
     "sha256": "fbee62d02ccfd2feab7b0597d46a6bd8c33a738818c678bac87ba95d18f63d38",
@@ -1759,6 +1783,10 @@
     "sha256": "283aac36644fa9dbbb33399668205a467417d2bf46d925c8563c19cb0d9df955",
     "evidence": "Both ways out of screens/soundtrack.cpp give RESULT_BACK and lead to the menu of options, as the comment says. m_940 is only cleared. Second reader (rvv): the arm for RESULT_DONE is reached by no exit of the page; the two real ones were compared; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, nothing else."
   },
+  "src/frontend/flow/stats.cpp": {
+    "sha256": "0bf9a144adaf3b8396d3289234da75b81531e6ee6b608b304ede239a0d559103",
+    "evidence": "Short state. Its only caller is the PROGRESS menu (flow/progress.cpp), to which 'back' returns; the place in the machine was compared with menuflow.h. Second reader (sd3): read in full; nothing to correct."
+  },
   "src/frontend/flow/title.cpp": {
     "sha256": "3baf284ae15f5ff9e1e54678c6a41ddd6d348689633fe0fad8472d940963362d",
     "evidence": "Followed the title screen's results from screens/titlescreen.cpp to the states that this one enters; the comments held. Second reader (rvp): checked that the page sends only RESULT_DONE (START) and RESULT_IDLE (90 s without input) and that they lead to the main menu and back to the title film; nothing to correct. Names changed since (rn3): CFeFade -> CFrontEndShared, task -> challenge, nothing else."
@@ -1775,9 +1803,25 @@
     "sha256": "2d7b9cee8c46efcd815ce6cc0caf9ad0ab475a6fb260edcf6dc0def88e905321",
     "evidence": "The state to return to and the film are set by flow/training.cpp; the two results are those of screens/playvideo.cpp (2 after the end, 0 after a button), and both go back. The comments hold. Second reader (rvv): searched for every SetState to this state, only flow/training.cpp has one; holds. Names changed since (rn3): CFeFade -> CFrontEndShared, FLOW_MSG_2 -> FLOW_MSG_LEAVE, nothing else."
   },
+  "src/frontend/flow/twoplayer.cpp": {
+    "sha256": "65f86e371cdb1859e4e2d5f74fcb647e8261a73149daab69533281f153351945",
+    "evidence": "Followed from the main menu to the choice of cars: the value 3 on entering comes from flow/carselect.cpp only, the steps and entries were compared with menuflow.h and 'only the party crash can be played with one pad' with m_multiOnly in screens/twoplayermodeselect.cpp. Second reader (sd3): the state does not begin with the names; it opens the menu of the kinds, and only RESULT_EDIT_NAMES from there opens the names' screen. The head and the comment at 0x6C700 are corrected."
+  },
   "src/frontend/flow/worldmap.cpp": {
     "sha256": "03a1bff3b7300f33cbd469c761ffe3d1d364e98a8509faa2be406be466882c9e",
     "evidence": "Followed a chosen event from the map page (screens/worldmap.cpp) through the search in g_progressionData into g_eventRequest, and g_profileResets to its writer ResetProfile. Corrected what g_profileResets counts, the 'online arm' that serves the crash junctions and an arm that no page result reaches; a bare 1 became FROM_WORLD_TOUR. The flagged raw offsets are ONLY-MATCHING and explained there. Second reader (rvv): followed the callers of ResetProfile; saving from the PROFILE menu runs it too (CSaveGame::Save with resetAll, then Load), so the map also starts at the globe after a save. Both comments said only that a profile was loaded or reset; corrected. Names changed since (rn3): CFeFade -> CFrontEndShared, modec -> onlinemodeglobals, nothing else."
+  },
+  "src/frontend/online/accountdetails.cpp": {
+    "sha256": "243ad2797cca860655060c04b0c4bd7884bc13cada66d0e8daad57ac13c482cf",
+    "evidence": "Every state was followed through Update, the download into ReceiveWebText and the account into RegisterAccount. The comment on the table of genders ('not days') said nothing and is replaced. The read through a null pointer after a failed download, which a comment names, was confirmed at 0x901E2. Second reader (sd3): followed the download to FreeWebText and the null read at 0x901E2 in the disassembly; both as the comments say."
+  },
+  "src/frontend/online/accountform.cpp": {
+    "sha256": "105b4918e02ba6f7efdfffadde7255067798aca3716b709423236753f4c7483c",
+    "evidence": "The limits of each field were compared between OnKeyboardDone and IsFormValid, and the results with flow/newaccount.cpp, the only caller, which passes false for nameFixed. That nothing sets STATE_SENDING was confirmed in the file. Second reader (sd3): compared the limits in both functions and the caller again; they agree."
+  },
+  "src/frontend/online/crashboard.cpp": {
+    "sha256": "acb48d15924348d04c0a391e8bd2bcc284964b6504147d4c6286ea31a4b40433",
+    "evidence": "The rows and columns were compared with the texts put into them, the sort with its comment, and the two layouts (one or two players, sum or winner) with Refresh. Second reader (sd3): krFooterTextTop is not the top of the text but the height of its middle (pivot 0.5, 0.5 in BuildText), and the width it also serves as is that of two columns, not three; the comment is corrected."
   },
   "src/frontend/online/crashrankings.cpp": {
     "sha256": "f8ad3ee97899939b54b81c3a340937601fdfac86e5478ca603c6c24fd704e7f1",
@@ -1791,6 +1835,10 @@
     "sha256": "b47b60d661bc6d4a9d6be63e775784387fb336bffc87587548604070f558dbf7",
     "evidence": "The request after the game is made was followed into CLobbyClient::Join: with gameId -1 it only sends the player's car, so 'joins the game, always sends this password' was false and is corrected. Also explained: flag 4 (OnlineListGameCb) and what FindFreeSlot tests. Second reader (sc3): Join (lobbyclient.cpp) with a gameId below 0 reads neither name nor password, FindFreeSlot gives the first empty player slot, and IsEntryJoinable (0x9CB10) refuses flags 1 and 4."
   },
+  "src/frontend/online/messagereply.cpp": {
+    "sha256": "17d801867f7d3df0eedd13da2b3e290dac95b84d99c6cbd04de7fe1c70d49331",
+    "evidence": "Each state was followed from the menu to its message box and result, RESULT_REPORT_SENDER to flow/friends.cpp, and the receiver of the answer to CB3BuddyDisplayComponent::GetSelectedName. The swapped texts the comment names are 0xAF9E0 of original-bugs.md. Nothing had to be corrected. Second reader (sd3): the two addresses in comments (g_menuFlow+0x71E, 0x57C2BC) recalculated and the keyboard's buttons compared; true."
+  },
   "src/frontend/online/onlinemenu.cpp": {
     "sha256": "7b84ab8b051c21c703b349653d44de30659f1c0d38595e45aa4f1e171c1bacfb",
     "evidence": "The six entries were compared with the order in menuflow.h and with what flow/onlinemenu.cpp opens for each; the sixth is there only with players met before, as the comment says. Second reader (sc3): compared the entries again with ENTRY_QUICK_MATCH to ENTRY_PLAYERS and the flow state; the claims hold."
@@ -1798,6 +1846,10 @@
   "src/frontend/online/panelconstants.cpp": {
     "sha256": "b8e557e240b2fe25812719fca3f0774a0611e1c1fa45860ee4f3070aa92c06eb",
     "evidence": "Constants only. A search shows no reader of the panel vectors, as the comment says of the extern ones; krPanelSpan of other files is their own constant. Second reader (sc3): read whole; nothing in it contradicts the other online files."
+  },
+  "src/frontend/online/rankings.cpp": {
+    "sha256": "b09b0cc07d5d26dcb60c2cefc5ba0b85963f08af8694be0d6f903b4c4f6048fb",
+    "evidence": "The six phases were followed from the menu to the table and on to flow/rankings.cpp, and the nine boards compared with FillOwnRow and FormatRankField. ShowResultPrompt does not wait for 'back' but for OK (PollBack), corrected; the cursor's odd start (0xB0E50, 0xB22DB) was checked in the disassembly. Second reader (sd3): SetupRankingData does not clamp the cursor, it takes off one at most (0xB22D2-0xB22DB), corrected; UpdateBrowsing and FormatRankField compared with their comments."
   },
   "src/frontend/online/rankingsmenu.cpp": {
     "sha256": "f6f733780b5341be5ab03ec5121c17e716985dfb83b4414b6de0298af4bd6810",
@@ -2723,9 +2775,49 @@
     "sha256": "5cdebe18f670185fab3e1140919120230c993228c07bea53462929959cee3189",
     "evidence": "Followed the making of a class and its two attribute tables from the open functions of the device, voice and stream classes to the calls through an interface. Nothing to correct; the flagged 1 is the number of the table of setters. Second reader (rwd): read whole, against rwaobject.h and the open functions of the stream and stream source classes; nothing to correct."
   },
+  "src/renderware/audio/core/rwacore.c": {
+    "sha256": "10e3df4da0ca91eca02549bd867d03737c4549e3e1b4602490b7165afbe52783",
+    "evidence": "Compared the module table with its words at 0x3C1070 and the names of the functions there: the closers of wave and wave dictionary are crossed, as said. Followed a failed module back through the closing loop. Gave the case 0x800 its name from rwaobject.h and corrected its comment, which called it 'the double'. The unused global keeps its address as name: nothing says what it was. Second reader (sd4): searched the executable for the table's address: named once, at 0x1F59A1 in RwaOpen, so the closers run only when a module fails to open; the head comment spoke of 'the end of the library', corrected here and in rwacore.h."
+  },
+  "src/renderware/audio/core/rwaendian.c": {
+    "sha256": "89e07581dc9343f7c0528fbfc5e5d8148dff18befa1ac0a774d354ed384e9cd5",
+    "evidence": "Worked the shifts for 2 and 4 bytes through and followed the pointer that moves on to the callers, which count on it to fill a structure member by member: rwaid.c, rwawave.c:191, rwawavedictread.c:87-103, rwawaveformat.c:323-461. Other sizes write nothing. Second reader (sd4): added the three callers outside rwaid.c, which the first reader did not name; the bare cases 1, 2 and 4 are sizes in bytes. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwaextn.c": {
+    "sha256": "079c385ffe522872c0e2ad7a2240cc18359b3de4876e30825e9edc3a9cc35485",
+    "evidence": "Followed the two loops, also for a name without a dot, with a dot only in front, and empty; the last searches the memory in front of it, which the comment says (a row of original-bugs.md). Callers: rwastreameng.c and rwafilestream.c. Second reader (sd4): found the two calls in the executable (0x2007F9, 0x2045A3) and the row for 0x1F5670 in original-bugs.md; the loops do what the comment says."
+  },
+  "src/renderware/audio/core/rwafreelist.c": {
+    "sha256": "b70193d0d2d1a05851579dc09c1c7be3d4da1055c833d1fcea47117f418bf3e5",
+    "evidence": "Compared with the free lists in src/plcore/bamemory.c: same bitmap and search, but RwaMalloc and `alignment` instead of `alignment - 1` bytes per block. Second reader (sd4): freeing is not the same, as the head comment claimed: RwaFreeListFree puts the block at the front of the list and keeps the last block even when it is empty, _rwFreeListFreeReal (bamemory.c:139) does not; corrected."
+  },
+  "src/renderware/audio/core/rwaheap.c": {
+    "sha256": "88ab1277093a03b8c47288c27e2defaa0d8c40169df921263cd3c15601ded942",
+    "evidence": "Worked the place of a new entry through (12 bytes of entry, alignment, room to the next one) and freeing, which only unlinks; the heap keeps one empty page, as said. User: _rwaClassCreateHeap in rwaclass.c. Second reader (sd4): looked up all uses in rwaclass.c (lines 76, 92, 115, 280) and read the search for room again; the comments hold."
+  },
+  "src/renderware/audio/core/rwaid.c": {
+    "sha256": "c8836c5cc2b888d071bcb65a056defe949c24518a80a1f06ede095de658fda00",
+    "evidence": "Compared _rwaStrnicmp with the disassembly (0x1FE430..0x1FE45C): the compare runs over the end of a string, and the mistake is the library's, not the game's. Followed the flags for own names and UUIDs: they are only cleared here. Second reader (sd4): the comment spoke of digits only; 0x1FE44C to 0x1FE458 clear bit 0x20 of every character from ' ' to '?' of the second string; corrected. The only caller, rwastreameng.c:413, compares extensions of letters."
+  },
+  "src/renderware/audio/core/rwaiflistener.c": {
+    "sha256": "5bd23fc7d28f1f1967cda3552eb244fa7472f971796f32a1659b7f054df2e2ea",
+    "evidence": "Compared the 11 rows with the attribute tables of the class in rwalistener.c: same ids, same types, same order; RWAINTERFACEOPEN (rwaobject.h) registers the tables. The UUIDs stay numbers, they are the ids themselves. Second reader (sd4): compared the rows once more with rwalistener.c:21-38, five to set and six to get; no difference."
+  },
+  "src/renderware/audio/core/rwaifphyslistener.c": {
+    "sha256": "722c4f60179ecf06a854f37f15cd4babd0966f71bdb2cfc095f3c43f52825ef3",
+    "evidence": "Compared all 17 rows with the attribute tables of the class in rwaphyslistener.c: same ids, same types, a function for each. The UUIDs stay numbers, they are the ids themselves. Second reader (sd4): compared the rows once more with rwaphyslistener.c:32-53, eight and nine; no difference."
+  },
+  "src/renderware/audio/core/rwainterface.c": {
+    "sha256": "a059e1cc9ecb622ffd347776c897dad79d783aa787beed8eb797ea5b0a644417",
+    "evidence": "Followed an interface from RWAINTERFACEOPEN to RwaImplementationCreate and its slots in rwaobjectref.c, and the count of users (0 for the first). RwaInterfaceSetAttributes without tables allocates them but notes no numbers. Second reader (sd4): the only caller is the macro RWAINTERFACEOPEN, which always gives both tables; the comment said they are used 'as they are', but their types are resolved in place; corrected."
+  },
   "src/renderware/audio/core/rwalength.c": {
     "sha256": "2b8e28b7858b56e4d845f6e2424d8cafc05ca63949689df7dbeda85421d55ae4",
     "evidence": "Read whole and compared its square root table with calculated values: no difference. Nothing to correct. Second reader (rwd): read whole and compared its comments with the code; the table was not calculated a second time. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwalist.c": {
+    "sha256": "e7104a73703c8ef9531f80f082f904d5296cf3b8a6f980c048a93aec01376675",
+    "evidence": "Followed the nodes from RwaListAdd to RwaListDestroy: allocated and freed one by one, so the free list is unused, as said. The search in the remove macro has no effect. Index 0 of an empty list is not caught. Second reader (sd4): three comments corrected: RwaListGet and RwaListRemove read the data of the list's head, so the head must be a whole node with NULL there, as a wave dictionary's is (rwawavedict.c:51-53); the macro also frees the node; RwaListRemove compares before it tests for the end."
   },
   "src/renderware/audio/core/rwalistener.c": {
     "sha256": "3c6ddbcfba3cd9894f6fe0c8c9750ea7a4a0a8139d9a0ece4362bfe357dae85b",
@@ -2734,6 +2826,14 @@
   "src/renderware/audio/core/rwalistenmgr.c": {
     "sha256": "e7a5378a76e02c6df232b4250a44741ef3d19dee7ca59e3afadc571a26273138",
     "evidence": "Followed who adds, removes and selects listeners, and which one a sound is heard by. Corrected the selection and what happens once a frame. Second reader (rwd): compared the selection with CListenerSet::SetCount, which gives 2 for one listener and 3 for two, and the axes with ListenerTransform; nothing to correct."
+  },
+  "src/renderware/audio/core/rwalowbit.c": {
+    "sha256": "70ce633f5d8114bc3bd97b0440199446d5ad19202650ac06a01adecd5383b697",
+    "evidence": "Compared the note on the upper bytes with 0x1FFF04 (`xor al, al`): true. Its only users are the alignment macros in rwabase.h, which cast the result. Second reader (sd4): disassembled the function again and found the same instruction at 0x1FFF04; the comment holds."
+  },
+  "src/renderware/audio/core/rwamemory.c": {
+    "sha256": "4d57da8f9d06b03a9443923a237f078d798c76f18298efae9ab4b493cff7ae0b",
+    "evidence": "Compared RwaMallocAligned with RwaFreeAligned: the word in front of the block holds the address to free, and there is always room for it. Second reader (sd4): the head comment said the C library's functions are used when RwaOpen gets none; the game gives none (b3xboxfx.cpp, LoadEffects), and ModuleOpened (rwacore.c:174) then takes those of RenderWare Graphics, so the C library's are never used; corrected."
   },
   "src/renderware/audio/core/rwamixdesc.c": {
     "sha256": "f4c8276f400ea89334e07acca7ec3e00a887c9546037b9d0a4470e4d09639aa8",
@@ -2747,9 +2847,17 @@
     "sha256": "20af9d9c30cc6c09c2b1ab53e32625d72bd8b874d9d88339736dc2cb5d00d84f",
     "evidence": "Calculated the function for 20,000 random pairs: right except where the product reaches 2^63, which its callers never do. Nothing to correct in the file. Second reader (rwd): read whole and followed the carry by hand, which gives the same limit; the pairs were not calculated again. Nothing to correct."
   },
+  "src/renderware/audio/core/rwanullwave.c": {
+    "sha256": "48abc634d14882dc0266282717cf606ca6c70c26ec000e28cea58d9142e067b7",
+    "evidence": "Followed create, write and read from RwaWaveCreate (rwawave.c), which fills the wanted format and its size before it calls the class. Only RwaRegisterClasses names the class; the game's waves are the Xbox's. Second reader (sd4): read RwaWaveCreate (rwawave.c:217-266) for the order, and searched the executable for the class id 0x36DC9C: named once, at 0x1FC7DB. The comments hold."
+  },
   "src/renderware/audio/core/rwaobject.c": {
     "sha256": "04f0d16d816e64d7a4d2326bfe233094b092f956f037ea6c6554e6474e3b299d",
     "evidence": "Followed creation, connections, the calls once a frame and destruction for sounds, voices and nodes. Corrected what destroying a parent leaves in its children; the flagged 1 is the number of the pins that are set. Second reader (rwd): compared the comment on the children with 0x1F5F30: they leave the list, but their own links and parent pointers are not cleared. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwaobjectref.c": {
+    "sha256": "e20175dd089360074662d60bd0c89d3bcb1c088e822c72e738b9cee1c787ca4c",
+    "evidence": "Followed a reference from creation to its end: the count behind the object's data, the implementation's users, and the flag that keeps the object, which every reference gets. pad04 and pad08 of the parameters are only written, by the defaults here. Second reader (sd4): compared the account of the reference with the one in rwasound.h:19-40: they agree. Nothing to correct."
   },
   "src/renderware/audio/core/rwaphyslistener.c": {
     "sha256": "f011d8760096d1a59aa734dbd3752e783637f3ea131e13af7c0c505f5e6c2608",
@@ -2758,6 +2866,18 @@
   "src/renderware/audio/core/rwasoundmgr.c": {
     "sha256": "a84de302753de5964e2625cf5bdf32960f0978755323a6ccc872188996065766",
     "evidence": "Followed the manager's frame: time of sounds without a voice, audibility, sorting, who loses and who gets one of the 24 voices. Corrected the comments on the time and on the giving of voices. Second reader (rwd): checked both in the disassembly. 0x1FC130 gives audibility 0 for volume 0 and leaves the volume out for any other sound without a position; 0x1FBDF0 cuts the milliseconds to a whole number and keeps no rest. Nothing to correct."
+  },
+  "src/renderware/audio/core/rwatimer.c": {
+    "sha256": "5ea67cf4e7f44852d7065f51906090e6725d2562623f8804fcad6cde009d8527",
+    "evidence": "Compared with its only user, the sound manager's tick (calls at 0x1FBDF2 and 0x1FBDF9): the low half of the counter over the Xbox's clock rate, which starts again about every six seconds. The __asm lines were not touched. Second reader (sd4): worked the period out (2^32 / 733333333 = 5.9 s), read the tick in rwasoundmgr.c:61-73, and found that the start value at 0x41B960 is only written (0x1FC965). The comments hold."
+  },
+  "src/renderware/audio/core/rwatype.c": {
+    "sha256": "96cea64a3c3449f72052304f292475d06e8ab89b10e66fc7695a762cb1043061",
+    "evidence": "Followed the 15 types through registration, copying of the ranges, resolving and closing. The range's two addresses are the same except for the bool, which has a place of its own. The two loops of the derived type and the restarted loop at opening do what their comments say. Second reader (sd4): a comment spoke of two tables of ranges; it is one table, typeDescs, with two columns (values and storage); corrected. All 11 functions match afterwards."
+  },
+  "src/renderware/audio/core/rwatypelist.c": {
+    "sha256": "4d20d84a5b3d0fd37ccc660994892f74083d9730df0f1639c1e71b7e23acfa2f",
+    "evidence": "Followed the seven functions from rwatype.c and rwaclass.c. The two searches read the first entry before they test for the end. Removing searches without effect, as said. Second reader (sd4): that reading is safe for two different reasons: the search by UUID because the first types name no base, so the list is not empty when one does; the search for a base because the type asked about is itself still in the list. The comments hold."
   },
   "src/renderware/audio/core/rwavolume.c": {
     "sha256": "0d5dcd4be35820521ab2443f3bcf9d8bc4eb53a6373261482ffc5d3aa8330c9e",
@@ -2778,6 +2898,18 @@
   "src/renderware/audio/core/rwawaveformat.c": {
     "sha256": "3782dddacda92273166026d09a3015aa0044f4077f8d0e7c3d4e9456f3ec95bc",
     "evidence": "Compared block sizes and samples in a block with what the voice, the wave queue and the stream header do with them, for PCM and the Xbox's ADPCM. Nothing to correct. Second reader (rwd): compared the block sizes with those written in rwavoice.c (36 bytes, 64 samples) and rwastreamparse.c; they agree. Nothing to correct."
+  },
+  "src/renderware/audio/stream/rwaifnode.c": {
+    "sha256": "b047801865734a809dc3acc84a729d45e90c0d6d0c8972171203618dada72db4",
+    "evidence": "Compared the five rows with the tables of all four node classes (rwastreamfanout.c, rwastreamsource.c, rwawavesource.c, rwawmasource.c): same ids and types everywhere. The UUIDs stay numbers. Second reader (sd4): compared again; the fan-out's row for reset is not without a function, as the first reader wrote, but has the empty one, RwaNop (rwastreamfanout.c:53). The file itself holds."
+  },
+  "src/renderware/audio/stream/rwaifstreamsource.c": {
+    "sha256": "a21b8d8b45f42aa3ef81e44287b592a4f7b2f52a2d1c1e0533455a20251b9f95",
+    "evidence": "Compared the ten rows with the tables of the two classes that have the interface, rwastreamsource.c and the WMA source rwawmasource.c: same ids and types, in the same order. The UUIDs stay numbers. Second reader (sd4): compared the ten rows with both classes once more; no difference."
+  },
+  "src/renderware/audio/stream/rwaifwavesource.c": {
+    "sha256": "fd713af6c01c04d859136871a48da213f95d7ab1258d8b2fae9d392985a7982b",
+    "evidence": "Compared the eleven rows with the class's tables in rwawavesource.c: same ids and types, a function for each. The UUIDs stay numbers. Second reader (sd4): compared the eleven rows with rwawavesource.c once more; no difference."
   },
   "src/renderware/audio/stream/rwanode.c": {
     "sha256": "43aceaba1cdfa03f9db8154d0adf3789f4149a0f1fb7eba73bb7f83d6f2b045b",
@@ -2815,9 +2947,17 @@
     "sha256": "70475857c09c63b673cce3615490cfc9ff8645298c4ff058902cb8829e719001",
     "evidence": "Followed the device's lists of voices from the sound manager and the stream's wave source to DeviceEndFrame. Nothing to correct. Second reader (rwd): read whole, against RwaSoundManagerSetVoices, which hands the list over, and _rwaSoundManagerUpdate, which asks for a free voice; nothing to correct."
   },
+  "src/renderware/audio/xbox/rwaplatform.c": {
+    "sha256": "97151730018b79f635746bcd566e557328b691a180ae5057572adad20946be1e",
+    "evidence": "Compared the first table with the second in rwadevice.c, rwavoice.c and rwastream.c: the Register functions make the class without attributes and interface. No word of the executable holds the first table's address, so nothing uses it. Second reader (sd4): read the NULL attributes in the three Register functions (rwadevice.c:625, rwavoice.c:1787, rwastream.c:492) and searched the executable for 0x3C3800 again: named nowhere. The comments hold."
+  },
   "src/renderware/audio/xbox/rwasoundheap.c": {
     "sha256": "2c32e4267bd485d299a33d8e98e449dbe8fb3f6922201dfb9fbf5a9d6f1cb9f8",
     "evidence": "Followed allocation and freeing of units for a wave's data and compared the size of the bits with the memory the game gives. Nothing to correct. Second reader (rwd): read whole and calculated the size for the game's 0x7FC000 bytes; the rounding up gives four units more than fit (listed in the report as a possible mistake of the original). Nothing to correct in the comments."
+  },
+  "src/renderware/audio/xbox/rwathread.c": {
+    "sha256": "a37ee9f026c01186714477256f247ff2fb72935c749828db7cdaf5c26afb0e7f",
+    "evidence": "Followed the only thread, the WMA source's (rwawmasource.c line 590), through initialize, start and the entry function: it ends only if the function gives NULL, else it sets a semaphore free and sleeps, as the comment says. Second reader (sd4): checked the thread's function and its start (rwawmasource.c:444, 588-590); the semaphores of this file have more users: rwafile.c, rwafilestream.c, rwaringbuffer.c and rwastream.c. The comments hold."
   },
   "src/renderware/audio/xbox/rwaxboxwave.c": {
     "sha256": "665558fc457bd38d289eb116104eb4b3f5de94d846645dcb03b126cbaf58317b",

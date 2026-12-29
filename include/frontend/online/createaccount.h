@@ -26,8 +26,8 @@ struct SEaAccount
     char     parentEmail[0x40];         // +0x8C meant for children; the game never asks for it
     char     country[3];                // +0xCC e.g. "us"
     char     language[3];               // +0xCF e.g. "en"
-    bool     spamA;                     // +0xD2 the two "may we write to you" answers
-    bool     spamB;                     // +0xD3
+    bool     spamA;                     // +0xD2 "contact me about EA products, news and events"
+    bool     spamB;                     // +0xD3 "share my info with select EA partners"
     bool     male;                      // +0xD4
     bool     termsAccepted;             // +0xD5
 };
@@ -104,7 +104,7 @@ public:
     void OnKeyboardDone();                  // 0x8E8D0 (this EAX)
 
     char        m_confirm[0x20];        // +0x04 the confirmation of the password
-    COption     m_rows[7];              // +0x24 name, password, confirmation, e-mail, two questions about mail, done
+    COption     m_rows[7];              // +0x24 name, password, confirmation, e-mail, "contact me", "share my info", done
     unsigned short *m_texts[4];         // +0xB0 what the first four rows show (the passwords as stars)
     CFeListPos  m_list;                 // +0xC0 the chosen row and the number of rows
     SEaAccount *m_account;              // +0xC4

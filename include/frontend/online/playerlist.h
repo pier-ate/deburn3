@@ -1,4 +1,4 @@
-// CB3OnlinePlayersMenuPage (g_screenMgr+0x5000; 0xAB850-0xADFE0): PLAYERS, the list of the last ten players met online, and a menu of
+// CB3OnlinePlayersMenuPage (g_screenMgr+0xD020; 0xAB850-0xADFE0): PLAYERS, the list of the last ten players met online, and a menu of
 // what can be done with the chosen one. BuildMenu (0xABE10) puts the entries together from what the friends' client says.
 #ifndef FRONTEND_ONLINE_PLAYERLIST_H
 #define FRONTEND_ONLINE_PLAYERLIST_H

@@ -1,5 +1,6 @@
 /*
- * RenderWare Audio, core: free lists. The same algorithms as RenderWare Graphics' src/plcore/bamemory.c, in an own copy.
+ * RenderWare Audio, core: free lists. An own copy of RenderWare Graphics' src/plcore/bamemory.c; only freeing differs: the block goes to the
+ * front of the list, and the last block is kept even when it is empty.
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */

@@ -9,7 +9,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 
-// The size of the headset icon; no arrow is drawn here.
+// The size of the headset icon.
 const float krHeadsetIconWidth  = 21.0f;
 const float krHeadsetIconHeight = 14.0f;
 const float krTableTextHeight = 24.0f;
@@ -119,7 +119,7 @@ bool OnlinePlayersActivate(void *screen)
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     SetListPos(&page->m_nameList, 0, g_numRecentPlayers);
     page->m_state = CB3OnlinePlayersMenuPage::STATE_PLAYERS;
-    page->CloseWidgets();
+    page->CloseWidgets();               // also shows the list of players
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTION_PLAYERS]);
     return true;
 }
@@ -178,7 +178,8 @@ void CB3OnlinePlayersMenuPage::PollMailSent()
 
 // FUNCTION: 0x000abb90 ?UpdateKeyboard@CB3OnlinePlayersMenuPage@@QAEXXZ
 // The keyboard for a message: back returns to the menu, the d-pad moves its cursor,
-// accept presses the key, the triggers are shift and caps lock, Black shows the symbols and White (of any pad) the accents.
+// accept presses the key, the triggers are shift and caps lock, Black shows the symbols and White the accents.
+// White is read from other pads than the rest: see there.
 // Must be one if / else if chain without returns in the arms.
 void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 {

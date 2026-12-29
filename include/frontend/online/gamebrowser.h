@@ -13,7 +13,7 @@
 
 struct SOnlineServiceId { unsigned lo, hi; };   // the id of the player's car, as two words
 
-// One session found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
+// One game (a "session") found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
 struct SOnlineGameEntry
 {
     char         name[0x20];            // +0x00

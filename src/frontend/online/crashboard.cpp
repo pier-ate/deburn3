@@ -47,8 +47,9 @@
 #include "gamemodes/gamemode.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-// krFooterTextTop is the top of the text "... wins", and the width of the first two columns and one more with their gaps
-// (40 + 150 + 5 + 140 + 5). krStatsTextHeight is the height of that text and of "pending", krHeadingTextHeight that of the names.
+// krFooterTextTop is the height of the middle of the text "... wins" (its pivot is 0.5, 0.5). The same number is also the width of
+// the first two columns with their gaps and the gap before the third (40 + 150 + 5 + 140 + 5).
+// krStatsTextHeight is the height of that text and of "pending", krHeadingTextHeight that of the names.
 const float krStatsTextHeight   = 35.0f;
 const float krStatNameWidth     = 150.0f;
 const float krStatValueWidth    = 140.0f;

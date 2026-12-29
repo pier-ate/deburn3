@@ -17,7 +17,7 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
 
-// The size of the lock, the icon of a game with a password; no arrow is drawn here.
+// The size of the lock, the icon of a game with a password.
 const float krLockIconWidth  = 11.0f;
 const float krLockIconHeight = 14.0f;
 
@@ -251,8 +251,9 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gam
                    int maxPlayers, int roomId, int format, int limits, int trackHi, int crashEventLo, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen)
 {
-    // The same video format, not full, no password, neither flag 1 nor 4. The rank test in between lets every game through
-    // while the next entry is a fresh one (its difference is 0x7FFFFFFF); it takes that difference for a rank.
+    // The same video format, not started (flag 1), not locked (flag 4), not full, no password.
+    // The rank test in between lets every game through while the next entry is a fresh one (its difference is 0x7FFFFFFF);
+    // it takes that difference for a rank.
     if ((signed char)format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
         return true;
     unsigned language = (format >> 24) & 0xFF;
@@ -715,7 +716,7 @@ void CB3OnlineOptimatchMenuPage::Update()
         MenuFlowRoom() = m_roomId;
         m_state = STATE_TRYING_ROOMS;
         return;
-    case STATE_ERROR: {
+    case STATE_ERROR: {                 // after OK the text says "retrieving games", but nothing asks for them again: it stays
         if (g_widgetMgr.m_messageBox.Poll(0, true))
             return;
         m_state = STATE_BROWSING;

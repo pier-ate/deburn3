@@ -1,5 +1,5 @@
 /*
- * RenderWare Audio: the start and the end of the library, and of each frame.
+ * RenderWare Audio: the start of the library (the function that closes it is not in the game), and the start and the end of each frame.
  *
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  */

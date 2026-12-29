@@ -96,8 +96,8 @@ RwaInterface *RwaInterfaceIsSupported(RwaInterface *interfaceDef, const RwaClass
     return supported ? interfaceDef : NULL;
 }
 
-/* With both tables given they are used as they are, and stay the caller's. Without, an empty block for both is allocated, but numSet and
-   numGet are not noted; every caller gives them. */
+/* With both tables given they are used in place (their types are resolved there) and stay the caller's. Without, an empty block for both is
+   allocated, but numSet and numGet are not noted; every caller gives both tables. */
 // FUNCTION: 0x001FD480
 RwaInterface *RwaInterfaceSetAttributes(RwaInterface *interfaceDef, RwaInterfaceAttribute *setTable, RwUInt32 numSet,
                                         RwaInterfaceAttribute *getTable, RwUInt32 numGet)

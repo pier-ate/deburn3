@@ -1,5 +1,5 @@
-// Menu-flow state of the game for two players on one console (CB3TwoPlayerModeSelectState, g_menuFlow+0x100): the players' names, the
-// kind of game, then the event.
+// Menu-flow state of the game for two players on one console (CB3TwoPlayerModeSelectState, g_menuFlow+0x100): the menu of the
+// kinds of game, then the event. The screen for the players' names opens from that menu and returns to it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -156,7 +156,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006c700
-// Opens the screen for the two players' names (g_screenMgr+0x3194) and goes back to step 0.
+// Opens the screen for the two players' names (g_screenMgr+0x3194); leaving it either way returns to the menu of the kinds.
 void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self)
 {
     NameEntryActivate(&g_screenMgr.m_multiplayerNames);

@@ -247,7 +247,8 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int bo
 // FUNCTION: 0x000b1ea0 ?SetupRankingData@@YG_NPAVCB3OnlineRecordsDisplayMenuPage@@H@Z
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours (darker for an empty rank, "-"),
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
-// prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
+// prompt and returns false; otherwise it takes one off the cursor if that is not below the number of rows shown (only one,
+// however far it is off), and (re)opens the list widget.
 // The grid must be indexed [row][col] with the variable, even where the column is known.
 bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int first)
 {
