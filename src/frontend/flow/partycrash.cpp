@@ -91,6 +91,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
+            // GAME BUG (0x6B380, kept for matching): clears one place each time, not all of them.
             for (int i = 0; i < g_tourSetup.rounds; i++)
                 g_tourSetup.crashEvents[m_index] = 0;
             g_screenMgr.m_crashJunctionSelect.Start(false, 0, 0, 0);

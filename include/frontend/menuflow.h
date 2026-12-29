@@ -40,12 +40,12 @@
 //
 //   the start      BootMemoryCard savesearch, LogoVideos logovideos, TitleSequence titlesequence, TitleScreen title,
 //                  LanguageSelect language, MainMenu mainmenu
-//   the choice     OnePlayerModeSelect singleevent, TwoPlayerModeSelect twoplayer, PartyCrashSetup crashtour,
+//   the choice     OnePlayerModeSelect singleevent, TwoPlayerModeSelect twoplayer, PartyCrashSetup partycrash,
 //   of an event    CrashNav worldmap (the World Tour), CarSelect carselect, PreEventVideos preeventvideos
 //   the event      Loading loading, ChallengeInfo raceintro, CrashIntro crasheventtitle, Event pausewait, Pause pause,
 //                  Game inevent, InGameCheat cheatmenu, EventFinished resulttitle, Replay replay
 //   after it       PostEvent postevent, AwardPresentation awards, AutoSave autosave, OnlineEndOfRace afterrace
-//   the driver     MyBurnout drivermenu; Progress progress, Stats driverdetails, Rewards extras, Extras films,
+//   the driver     MyBurnout drivermenu; Progress progress, Stats stats, Rewards rewards, Extras films,
 //   details        NFSConfirm yesno, Records records, Training training, Videos trainingvideo,
 //   (MyBurnout..)  Development debugunlock
 //   the profile    Profile profilemenu; ProfileLoad loadprofile, ProfileSave saveprofile, ProfileRename renameprofile,
@@ -343,7 +343,7 @@ class CB3MyBurnoutExtrasState : public CState       // +0x290, size <= 0x20: the
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    char m_filmRunning;                        // +0x18 set once a film was started
+    char m_filmRunning;                 // +0x18 a film is running; 0 again when the menu is reopened after it
     char m_data19[0x7];
 };
 
@@ -639,7 +639,8 @@ public:
     int  m_sub;                         // +0x88
     int  m_pad8C;
 };
-typedef char CheckLayout_CB3OnlineLoginToLobbyState[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
+typedef char CheckLayout_CB3OnlineLoginToLobbyState[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 &&
+                                                    sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
 
 // The NEWS screen of the online menu: EA's news and terms, downloaded when they are chosen.
 class CB3OnlineNewsState : public CState       // +0x6c0, size <= 0x18

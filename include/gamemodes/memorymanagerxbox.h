@@ -6,7 +6,7 @@
 #include "game/memorymanager.h"
 #include "game/memoryblock.h"
 
-// It adds six locks (types 4 and 0x1D-0x20) and three physical buffers to CB3MemoryManager.
+// It adds six blocks (types 4 and 0x1D-0x20) and three physical buffers to CB3MemoryManager.
 struct CB3MemoryManagerXBox : CB3MemoryManager
 {
     virtual void Construct();                         // slot 0, 0x22F60: allocates the buffers, lays out the table
@@ -16,7 +16,7 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
     virtual void ReleaseBlock(int type, int index);  // slot 4, 0x239E0
     virtual int  GetBlockSize(int type);            // slot 6, 0x23B00
     // slot 5, 0x23AB0: the address of the props' block (MEMBLOCK_PROP_TABLE) without taking it; no caller is known. The base
-    // declares `void QueryBlock()`, so this must stay non-virtual: an override with other parameters would add a slot.
+    // declares `void PeekBlock()`, so this must stay non-virtual: an override with other parameters would add a slot.
     int PeekBlock(int type, int index);
 
     CMemoryBlock m_fontTextures;                             // +0x98C type 0x1D

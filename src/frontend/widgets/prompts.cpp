@@ -389,16 +389,17 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         break;
     }
     m_slideTime = fadeAlpha;
+    // The numbers are the texts that the HINT_ names are named after; both masks hold all the bits tested below them.
     // slot 0, at the left end: back and its like
     if (promptFlags & 0x419E9003) {
         if (promptFlags & HINT_BACK)
             stringId = 0x13D;
         else if (promptFlags & HINT_CANCEL)
-            stringId = 0x13E;
+            stringId = TEXT_PROMPT_CANCEL;
         else if (promptFlags & HINT_NO)
-            stringId = 0x1AC;
+            stringId = TEXT_BOX_NO;
         else if (promptFlags & HINT_BACK_RETRY)
-            stringId = 0x1AD;
+            stringId = TEXT_BOX_RETRY;
         else if (promptFlags & HINT_QUIT)
             stringId = 0x148;
         else if (promptFlags & HINT_QUIT_TO_LOBBY)
@@ -425,13 +426,13 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         else if (flags & HINT_CONTINUE)
             stringId = 0x144;
         else if (flags & HINT_YES)
-            stringId = 0x1AB;
+            stringId = TEXT_BOX_YES;
         else if (flags & HINT_OK)
-            stringId = 0x1A9;
+            stringId = TEXT_BOX_OK;
         else if (flags & HINT_RETRY)
-            stringId = 0x1AD;
+            stringId = TEXT_BOX_RETRY;
         else if (flags & HINT_CONTINUE_TO_LOBBY)
-            stringId = 0x2F1;
+            stringId = TEXT_CONTINUE_TO_LOBBY;
         else if (flags & 0x4000000000ULL)
             stringId = 0xC3D;           // "Create Game"
         else if (flags & 0x8000000000ULL)
@@ -576,12 +577,12 @@ void CB3PromptsComponent::FitTexts()
         if (!hint || 416.0f > hint->pos.y)
             continue;
         CVec2 pivot, anchor;
-        if (0.5f >= krHintPlaces[slot] || (slot == 2 && (m_prompts & 0x80))) {
+        if (0.5f >= krHintPlaces[slot] || (slot == 2 && (m_prompts & HINT_RESUME))) {
             anchor = hint->pos;
             pivot = CVec2(0.0f, 0.5f);
             anchor.y = hint->size.y * 0.5f + anchor.y;
-            if (slot == 0 && (m_prompts & 0x80)) {
-                e = 2;
+            if (slot == 0 && (m_prompts & HINT_RESUME)) {
+                e = 2;                  // "Resume" stands next to it then
             } else {
                 for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];

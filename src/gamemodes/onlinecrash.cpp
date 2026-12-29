@@ -195,8 +195,8 @@ void CB3OnlineCoOpCrashLogic::OnIntroFinished()
 
 // FUNCTION: 0x000287f0
 // A racer's crash has ended (ClearCrashingBodies in vehicle/entitytable.cpp): notes whether it was the player of this console
-// (m_ownCrashEnded, which ends his run) or the other one (m_otherCrashEnded, no reader found). g_firstNetworkCar is, in spite of its
-// name, the first network player's car. The answer false leaves the wrecks lying in the crash.
+// (m_ownCrashEnded, which ends his run) or the other one (m_otherCrashEnded, no reader found). g_firstNetworkCar is the
+// other player's car. The answer false leaves the wrecks lying in the crash.
 // GAME BUG (0x287F0, kept for matching): without such a car the pointer is 0 and is read all the same.
 bool COnlineJointCrashMode::ClearUpCrash(int racerIndex)
 {

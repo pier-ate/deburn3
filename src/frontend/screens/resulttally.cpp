@@ -209,6 +209,7 @@ void CB3CrashAftermathPage::Update()
         }
         g_widgetMgr.m_aftermath.Open();
         QueueRows();
+        // 0x19: the cameras go behind the largest group of wrecks (race/crashmodecamerastate.cpp)
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0x19, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
@@ -473,6 +474,9 @@ static __forceinline void SetRowAll(CB3CrashAftermathPage *s, unsigned char entr
 // Queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
 // the multiplier that comes out of them. With `scoreStolen` (a score stealer was picked up) the two
 // players change places.
+// GAME BUG (0x73490, kept for matching): the two players share the kinds of the rows, but each places the pause before its
+// heartbreaker by its own count. With a "x2" for one player and a heartbreaker for the other the pause takes the row of the
+// "x2", whose big icon is not shown. The amounts are right.
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
 void CB3CrashAftermathPage::QueueMultiplierRows(bool scoreStolen)
 {

@@ -152,6 +152,7 @@ void CB3MemoryManagerXBox::Destruct()
 }
 
 // FUNCTION: 0x00023800
+// Once per frame: a block that was given back (busy = kBlockGivenBack) is free again when its count has run out.
 void CB3MemoryManagerXBox::Update()
 {
     CB3MemoryManager::Update();
@@ -170,6 +171,8 @@ void CB3MemoryManagerXBox::Update()
 }
 
 // FUNCTION: 0x00023870
+// Takes the block of `type` (MEMBLOCK_) for the current mode; its address, or 0 if it can't be had now. This class's own types here,
+// the rest in the base class. Only the environment has a block for each mode; the menus' is the base's.
 int CB3MemoryManagerXBox::AcquireBlock(int type, int index)
 {
     switch (type) {
@@ -225,7 +228,7 @@ void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 
 // FUNCTION: 0x00023ab0
 // Slot 5: for MEMBLOCK_PROP_TABLE the address of the current mode's buffer, without taking it; 0 for any other type.
-// No caller is known. Non-virtual here: the base declares slot 5 as void QueryBlock().
+// No caller is known. Non-virtual here: the base declares slot 5 as void PeekBlock().
 // Must stay: the early `return 0`s and the local copy of mode.
 int CB3MemoryManagerXBox::PeekBlock(int type, int index)
 {

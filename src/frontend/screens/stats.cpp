@@ -1,5 +1,6 @@
-// The driver details page (CB3MyBurnoutRewardsStatsPage): a scrolling list of 30 figures from the profile (takedowns, distances,
-// medals, favourite car ...); "goal" in a name of this file means such a line. Also the opening of the trophies page (CB3MyBurnoutRewardsTrophiesPage).
+// The STATS page of the driver details (CB3MyBurnoutRewardsStatsPage): a scrolling list of 30 figures from the profile (takedowns,
+// distances, medals, favourite car ...); "goal" in a name of this file means such a line, but in GroupGoalsMet a takedown target.
+// Also the opening of the trophies page (CB3MyBurnoutRewardsTrophiesPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,6 +27,7 @@
 #include "gamemodes/racestats.h"
 #include "render/graphicsmgr.h"
 extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pulls in <xtl.h>)
+#include "frontend/flow.h"              // LANGUAGE_
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -62,14 +64,14 @@ void FormatPercentText(UTF16 *dst, int value)
 }
 
 // FUNCTION: 0x00081800
-// Writes a distance in metres with its unit: feet for the two kinds of English (LANGUAGE_ 0 and 1, frontend/flow.h), metres
-// otherwise. Only for German, French and Spanish (3 to 5) a space is put before the unit.
+// Writes a distance in metres with its unit: feet for the two kinds of English, metres otherwise. Only for German, French and
+// Spanish a space is put before the unit.
 void FormatDistanceText(UTF16 *dst, float metres)
 {
     int lang = g_language;
     float dist;
     int textId;
-    if (lang == 0 || lang == 1) {
+    if (lang == LANGUAGE_ENGLISH_UK || lang == LANGUAGE_ENGLISH) {
         dist = metres * 3.28084f;
         textId = TEXT_DETAILS_FEET;
     } else {
@@ -88,8 +90,8 @@ void FormatDistanceText(UTF16 *dst, float metres)
         *p++ = g_minusSign;
     }
     IntToWStr(p, n, 0, g_thousandSep);
-    if (lang >= 3 && lang <= 5) {
-        UTF16 space[2] = { 0x20, 0 };
+    if (lang >= LANGUAGE_GERMAN && lang <= LANGUAGE_SPANISH) {
+        UTF16 space[2] = { ' ', 0 };
         WStrCat(dst, space);
     }
     WStrCpy(dst + WStrLen(dst), unit);
@@ -256,10 +258,11 @@ bool FormatStatText(int line, int mode, UTF16 *out)
         IntToWStr(digits, unlocked, 1, g_thousandSep);
         return true;
     }
-    // "n / m": events and medals.
+    // "n / m": events and medals. There are 173 events (0xAD). `total` is the number of events there are in a region, but in the row
+    // of the world the number of events with a medal.
     case CStatsPage::STAT_EVENTS_COMPLETED: FormatCountOf(out, g_calculatedData.m_numCompleted, 0xAD); return true;
     case CStatsPage::STAT_GOLD_MEDALS:
-        FormatSigned(out, g_calculatedData.m_numGold);
+        FormatSigned(out, g_calculatedData.m_numGold);      // in the game too: the next line writes over it
         FormatCountOf(out, g_calculatedData.m_numGold, g_calculatedData.m_medals[MEDALROW_US].total + g_calculatedData.m_medals[MEDALROW_EU].total + g_calculatedData.m_medals[MEDALROW_AS].total);
         return true;
     case CStatsPage::STAT_SPECIAL_GOLD: FormatCountOf(out, g_calculatedData.m_numSpecialGold, 10); return true;
@@ -279,7 +282,7 @@ bool FormatStatText(int line, int mode, UTF16 *out)
     case CStatsPage::STAT_FAVORITE_VEHICLE: {
         CgsID id = GetFavouriteVehicleID();
         if (id == 0)
-            id = 0x5B55839B95EB4000ui64;
+            id = 0x5B55839B95EB4000ui64;        // "COMPCAR1", the compact car the player begins with
         int car = FindCarIndex(id);
         if (car != -1) {
             text = GoalBankText(car > -1 ? g_carTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS);
@@ -348,10 +351,10 @@ bool FormatStatText(int line, int mode, UTF16 *out)
         WStrCopy(out, kNoGoalText);
         return true;
     // "n / m" again: what is collected.
-    case CStatsPage::STAT_CAR_COUNT: FormatCountOf(out, g_calculatedData.m_numCarsUnlocked, 0x43); return true;
-    case CStatsPage::STAT_SIGNATURES: FormatCountOf(out, g_calculatedData.m_numSignatures, 0x14); return true;
+    case CStatsPage::STAT_CAR_COUNT: FormatCountOf(out, g_calculatedData.m_numCarsUnlocked, NUM_CARS); return true;
+    case CStatsPage::STAT_SIGNATURES: FormatCountOf(out, g_calculatedData.m_numSignatures, 20); return true;
     case CStatsPage::STAT_HEADLINES: FormatCountOf(out, g_calculatedData.m_numHeadlines, 10); return true;
-    case CStatsPage::STAT_TARGETS: FormatCountOf(out, g_calculatedData.m_numTargetsMet, 0x14); return true;
+    case CStatsPage::STAT_TARGETS: FormatCountOf(out, g_calculatedData.m_numTargetsMet, 20); return true;
     case CStatsPage::STAT_GAME_COMPLETE:  FormatPercentText(out, g_calculatedData.m_percentComplete); return true;
     default: return true;
     }
@@ -526,7 +529,7 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     g_widgetMgr.m_prompts.Prepare(0, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TROPHIES]);
-    g_widgetMgr.m_tabbedDisplay.Setup(3, 0, 0, -1, 1, 1);
+    g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_TROPHIES, 0, 0, -1, 1, 1);
     m_phase = PHASE_CHOOSING;
     // A trophy whose targets are not all met can't be seen.
     for (int i = 0; i < 4; i++) {

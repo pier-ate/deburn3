@@ -1367,8 +1367,8 @@ class CB3AwardPresentationPage : public CScreenPlain
 public:
     void Update();
     void Release();
-    // 0x70B40 (screens/newtrophy; this=EAX, index=ESI): becomes the current screen showing the text
-    // g_feStepTextIds[index] under the 0x555A88 widget (flow state 0x64BD0).
+    // 0x70B40 (screens/newtrophy; this=EAX, index=ESI): becomes the current screen and shows the takedown targets of group
+    // `index` (flow/awards.cpp).
     bool Show(int index);
 
     bool m_flag;                        // +0x04 (cleared on activation)
@@ -1420,7 +1420,7 @@ public:
     virtual void UpdateCrashScore();
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
     void QueueMedalRow();                  // 0x73950 (this=EAX): queues the row with the medal, if there is one
-    void QueueCashBonusRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
+    void QueueCashBonusRows();                  // 0x732E0 (this=ESI): queues the rows of the cash bonuses
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
     void QueueMultiplierRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)

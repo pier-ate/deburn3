@@ -129,7 +129,7 @@ void CB3BootMemoryCardPage::Update()
 }
 
 // FUNCTION: 0x00070e60
-// An event of the save system while the search runs: too little space, or (all the others) the search is over.
+// An event of the save system (SAVEEVENT_) while the search runs: too little space, or the search is over.
 void CB3BootMemoryCardPage::Notify(int id)
 {
     if (m_message == MESSAGE_SEARCH) {

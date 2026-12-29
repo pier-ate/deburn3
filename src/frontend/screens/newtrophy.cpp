@@ -1,5 +1,6 @@
-// The screen after an event that says a takedown trophy was won (CB3AwardPresentationPage): "EASY TAKEDOWN ACHIEVED", and
-// the same for advanced, expert and champion.
+// The screen after an event that shows the takedown targets of a group in which one was just met (CB3AwardPresentationPage):
+// "EASY TAKEDOWN ACHIEVED", and the same for advanced, expert and champion. The trophy itself, for all five targets of the group,
+// is a film that follows (flow/awards.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,12 +32,12 @@ inline float UnplacedConstants187(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x00070b40
-// Becomes the current screen and shows page `index` (0..3) with its title. The 4 is the list LIST_NEW_TROPHIES.
+// Becomes the current screen and shows the targets of group `index` (0..3) with its title.
 bool CB3AwardPresentationPage::Show(int index)
 {
     SetCurrentScreen(this);
     ((CB3AwardPresentationPage *)g_frontEndShared.m_screen)->m_flag = false;
-    g_widgetMgr.m_tabbedDisplay.Setup(4, 0, 0, index, 1, 1);
+    g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_NEW_TROPHIES, 0, 0, index, 1, 1);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_heading.SetText(HEADING_ICON_4, g_textBank->strings[g_feStepTextIds[index]]);

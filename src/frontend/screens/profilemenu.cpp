@@ -60,8 +60,11 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0
 typedef CB3MyBurnoutProfileLoadPage CLoadPage;     // for its states
 
 // FUNCTION: 0x0007e660
-// An event of the save system (`event`) for the LOAD PROFILE screen (0x55AB68): each state shows its
+// An event of the save system (`event`, SAVEEVENT_) for the LOAD PROFILE screen (0x55AB68): each state shows its
 // message and prompts and moves on. In STATE_NO_DEVICE the two events must each have an arm of their own.
+// GAME BUGS (0x7E660, kept for matching): without a device the message is the one about too few free blocks, with the bytes of
+// a save as the number of blocks; after SAVEEVENT_DEVICE_ERROR no message is open, so that no answer can leave the screen. The
+// hard disk should give neither event.
 void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
 {
     switch (s->m_state) {
@@ -197,7 +200,7 @@ void ShowLoadSlotChoice()
 }
 
 // FUNCTION: 0x0007e900
-// Formats *value as "%u" through a UTF-16 argument slot into dst with the format `fmt`.
+// Writes the text `fmt` into dst, with *value in the place of its "%1".
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
 {
     char text[32];

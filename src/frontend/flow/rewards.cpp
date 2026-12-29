@@ -1,6 +1,5 @@
 // Menu-flow state of the REWARDS menu (CB3MyBurnoutRewardsState, g_menuFlow+0x318): the menu, and a screen or film for the chosen
-// entry; m_phase says which one is open. "Extras" in the names here means the rewards: the menu that the game calls EXTRAS is
-// the one of films (flow/films.cpp).
+// entry; m_phase says which one is open.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -77,13 +76,14 @@ void CB3MyBurnoutRewardsState::ResultMenu(int result)
         g_screenMgr.m_myBurnoutRewardsCar.Show();
         break;
     case ENTRY_SIGNATURES:
-        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(2);        // FEICONKIND_SIGNATURE
+        // The same screen shows three collections, not only the headlines.
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(FEICONKIND_SIGNATURE);
         break;
     case ENTRY_SPECIAL_EVENTS:
-        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(1);        // FEICONKIND_POSTCARD
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(FEICONKIND_POSTCARD);
         break;
     case ENTRY_HEADLINES:
-        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(0);        // FEICONKIND_HEADLINE
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(FEICONKIND_HEADLINE);
         break;
     }
     m_phase = PHASE_SUB_SCREEN;
@@ -109,7 +109,8 @@ void CB3MyBurnoutRewardsState::ResultSub(int result)
 }
 
 // FUNCTION: 0x00069440
-// The film is over: back to the entry's screen. The odd form of the test must stay.
+// The film is over (or skipped): opens the entry's screen again, as if it had just been chosen in the menu. The odd form of the
+// test must stay.
 void CB3MyBurnoutRewardsState::ResultMovie(int result)
 {
     if (result == CFrontEndShared::RESULT_DONE_0 || (result > CFrontEndShared::RESULT_DONE && result <= CFrontEndShared::RESULT_BACK)) {

@@ -159,7 +159,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 FlowRestartEvent();
                 break;
             case CFrontEndShared::RESULT_BACK:
-            case 4:
+            case 4:                     // the question never gives this one
                 OpenPostEventPage(this, false, m_sequence[list->pos]);
                 break;
             }
@@ -245,4 +245,6 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 #include "profile/calculateddata.h"
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// Used for two things that have nothing to do with each other: [0] is no pointer but the CFeListPos of the pages here (which one is
+// up, how many there are); [1] is the text of screens/savesearch.cpp.
 unsigned short *g_postEventScratch[2];                          // 0x00467730

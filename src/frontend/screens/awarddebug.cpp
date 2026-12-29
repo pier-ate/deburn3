@@ -77,7 +77,7 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
 }
 extern unsigned g_dnasError;            // 0x004A1D88 (next to g_netClock)
 
-extern bool g_showAllAwards;                // 0x004A1D44 (the HUD flag next to g_hudMaxPools)
+extern bool g_showAllAwards;                // 0x004A1D44: the award screens after an event show everything there is
 void UnlockEverything(SProfileRecord *record);     // 0x0001BFD0: unlock everything
 void LockEverything(SProfileRecord *record);     // 0x0001C1D0: fresh profile
 void RaiseGoalCounter(int goal);

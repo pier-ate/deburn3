@@ -147,7 +147,8 @@ void CPostEventView::BuildMenu(bool underFigures)
 }
 
 // FUNCTION: 0x000877d0 SetPageButtons
-// Sets which pad buttons the screen offers, and shows them in the prompt bar.
+// Sets which pad buttons the screen offers (`mask`: HINT_ bits), and shows them in the prompt bar. The two numbers are all the
+// prompts that stand beside B ("back", "quit", "replay" ..) and all beside A ("select", "continue", "retry" ..).
 void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask)
 {
     CPostEventView *s = View(screen);
@@ -160,6 +161,7 @@ void __stdcall SetPageButtons(CB3PostEventPage *screen, unsigned __int64 mask)
 }
 
 // FUNCTION: 0x00087830
+// Online: fills in the results that have come since the screen was opened, and who has won with them.
 void RefreshLateResults()
 {
     RefreshMissingResults(&g_widgetMgr.m_postEvent);
@@ -324,6 +326,8 @@ bool CPostEventView::OpenStats(const unsigned short *list, bool a)
 }
 
 // FUNCTION: 0x00087ba0
+// Opens the screen as the page of the totals, with the menu: the events won by each of two players, or the figures of the event; in
+// a Crash Party nothing above the menu. `a` as in OpenStats.
 bool CPostEventView::OpenTotals(bool a, const unsigned short *list)
 {
     int id = TEXT_NONE;
@@ -364,7 +368,8 @@ bool CPostEventView::PromptSelect()
 }
 
 // FUNCTION: 0x00087d30
-// The countdown prompt: the text is the screen's string with a number (21) formatted into it.
+// Opens the screen with "Leaving in %1 seconds" and CANCEL, and tells the other players. 20 seconds; the first text says 21, but
+// the next frame's PromptCountdown writes it anew.
 bool CPostEventView::PromptCountdownStart()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
