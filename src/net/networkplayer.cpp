@@ -1146,8 +1146,8 @@ enum ENetContact
 // Decoded tail of a received car message (filled by 0x103FB0 through its fourth stack argument).
 struct SPoseTail
 {
-    int           m_00;                 // never used
-    int           carState;             // scaled by 1/255 into the race record's carState
+    char          pad00[4];             // SPoseTailPack has the racer's place here: it is not sent, and nobody fills or reads it
+    int           carState;            // scaled by 1/255 into the race record's carState
     unsigned char finishFlags;             // 1 = finished, 2 = retired (Road Rage only)
     char          pad09[3];
     unsigned char explodedTraffic;             // driver of the traffic car the sender's car blew up, 0xFF = none (m_explodedTrafficIn)

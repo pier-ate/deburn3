@@ -16,6 +16,14 @@
 
 #include "core/vec4.h"
 
+// The row whose own element on the diagonal is the largest (CMatrix::GetQuat).
+enum
+{
+    MATRIXAXIS_X = 0,
+    MATRIXAXIS_Y = 1,
+    MATRIXAXIS_Z = 2
+};
+
 struct __declspec(align(16)) CMatrix
 {
     CVec4 row[4];
@@ -227,8 +235,8 @@ struct __declspec(align(16)) CMatrix
     }
 
     // 0x00011B10: rotation part to a unit quaternion (x, y, z, w), Shoemake's method.
-    // With a positive trace w is large enough to divide by; otherwise it starts from the largest of x, y and z, whose
-    // number is `i` (that of the largest element on the diagonal).
+    // With a positive trace w is large enough to divide by; otherwise it starts from the largest of x, y and z: `i`, the
+    // row of the largest element on the diagonal.
     // The elements must be read through GetX() .. GetW(): that keeps the written order of the sums.
     void GetQuat(CVec4 &q) const
     {
@@ -246,19 +254,19 @@ struct __declspec(align(16)) CMatrix
         int i;
         if (row[1].GetY() > row[0].GetX()) {
             if (row[2].GetZ() > row[1].GetY())
-                i = 2;
+                i = MATRIXAXIS_Z;
             else
-                i = 1;
+                i = MATRIXAXIS_Y;
         } else {
             if (row[2].GetZ() > row[0].GetX())
-                i = 2;
+                i = MATRIXAXIS_Z;
             else
-                i = 0;
+                i = MATRIXAXIS_X;
         }
 
         float s, t;
         switch (i) {
-        case 0:
+        case MATRIXAXIS_X:
             s = Sqrt(row[0].GetX() - (row[1].GetY() + row[2].GetZ()) + 1.0f);
             q.x = s * 0.5f;
             t = 0.5f / s;
@@ -266,7 +274,7 @@ struct __declspec(align(16)) CMatrix
             q.y = (row[1].GetX() + row[0].GetY()) * t;
             q.z = (row[2].GetX() + row[0].GetZ()) * t;
             break;
-        case 1:
+        case MATRIXAXIS_Y:
             s = Sqrt(row[1].GetY() - (row[0].GetX() + row[2].GetZ()) + 1.0f);
             q.y = s * 0.5f;
             t = 0.5f / s;
@@ -274,7 +282,7 @@ struct __declspec(align(16)) CMatrix
             q.z = (row[2].GetY() + row[1].GetZ()) * t;
             q.x = (row[1].GetX() + row[0].GetY()) * t;
             break;
-        case 2:
+        case MATRIXAXIS_Z:
             s = Sqrt(row[2].GetZ() - (row[0].GetX() + row[1].GetY()) + 1.0f);
             q.z = s * 0.5f;
             t = 0.5f / s;
@@ -309,19 +317,19 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
     int i;
     if (mat.row[1].GetY() > mat.row[0].GetX()) {
         if (mat.row[2].GetZ() > mat.row[1].GetY())
-            i = 2;
+            i = MATRIXAXIS_Z;
         else
-            i = 1;
+            i = MATRIXAXIS_Y;
     } else {
         if (mat.row[2].GetZ() > mat.row[0].GetX())
-            i = 2;
+            i = MATRIXAXIS_Z;
         else
-            i = 0;
+            i = MATRIXAXIS_X;
     }
 
     float s, t;
     switch (i) {
-    case 0:
+    case MATRIXAXIS_X:
         s = Sqrt(mat.row[0].GetX() - (mat.row[1].GetY() + mat.row[2].GetZ()) + 1.0f);
         q.x = s * 0.5f;
         t = 0.5f / s;
@@ -329,7 +337,7 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
         q.y = (mat.row[1].GetX() + mat.row[0].GetY()) * t;
         q.z = (mat.row[2].GetX() + mat.row[0].GetZ()) * t;
         break;
-    case 1:
+    case MATRIXAXIS_Y:
         s = Sqrt(mat.row[1].GetY() - (mat.row[0].GetX() + mat.row[2].GetZ()) + 1.0f);
         q.y = s * 0.5f;
         t = 0.5f / s;
@@ -337,7 +345,7 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
         q.z = (mat.row[2].GetY() + mat.row[1].GetZ()) * t;
         q.x = (mat.row[1].GetX() + mat.row[0].GetY()) * t;
         break;
-    case 2:
+    case MATRIXAXIS_Z:
         s = Sqrt(mat.row[2].GetZ() - (mat.row[0].GetX() + mat.row[1].GetY()) + 1.0f);
         q.z = s * 0.5f;
         t = 0.5f / s;

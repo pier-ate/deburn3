@@ -190,7 +190,7 @@ int CBuddyClient::IsFriend(const char *name, bool *out)
 int BuddyTranslateError(int code)
 {
     switch (code) {
-    case 0:     return ONLINEERROR_NONE;
+    case BUDDYMSG_NO_ERROR: return ONLINEERROR_NONE;
     case -1:    return 1;
     case -2:    return ONLINEERROR_USER_NAME;
     case -3:    return ONLINEERROR_PARAMETER;

@@ -88,7 +88,7 @@ void CInput::Poll()
         int dp = d->port;                   // -1 while it is not open. Must be read once, before Close()
         int state = p->state;
         if (dp == -1) {
-            if (state == PADPORT_INSERTED && p->state != 0 && dev->m_type == p->state) {
+            if (state == PADPORT_INSERTED && p->state != PADPORT_EMPTY && dev->m_type == p->state) {
                 *a = d;
                 numActive++;
                 dev->Open(this, port);

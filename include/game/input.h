@@ -240,7 +240,7 @@ enum
 };
 
 // Per-port connection state at the start of CInput (only `state` is known).
-enum { PADPORT_INSERTED = 2 };          // CPadPort::state (kXPadInserted, cg1/xinputpad.h)
+enum { PADPORT_EMPTY = 0, PADPORT_INSERTED = 2 };       // CPadPort::state (kXPadInserted, cg1/xinputpad.h; set in cg1/input/pad.cpp)
 struct CPadPort                         // 0x20 bytes
 {
     int   state;                        // +0x00 PADPORT_INSERTED while a controller is there

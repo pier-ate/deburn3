@@ -473,7 +473,7 @@ int ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType
 
     if (pAries->pRecv == 0 || pAries->iRecvGot != pAries->iRecvTotal)
     {
-        if (pKind == 0 && pType == 0 && ppData == 0)
+        if (pKind == NULL && pType == NULL && ppData == NULL)
         {
             return -1;
         }
@@ -494,15 +494,15 @@ int ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType
     {
         pText[iLen] = 0;
     }
-    if (pKind != 0)
+    if (pKind != NULL)
     {
         *pKind = ARIES_GET32(pMsg);
     }
-    if (pType != 0)
+    if (pType != NULL)
     {
         *pType = ARIES_GET32(pMsg + 4);
     }
-    if (ppData != 0)
+    if (ppData != NULL)
     {
         *ppData = pText;
     }

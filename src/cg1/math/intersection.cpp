@@ -1220,13 +1220,13 @@ static __forceinline float SegDotOutOfLine(const CVec4 &a, const CVec4 &b) { ret
 #pragma inline_depth()
 
 // FUNCTION: 0x001b2230
-// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
-// fractions along the segment and the barycentric coordinates.
-bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
-                              float *t, float *u, float *v)
+// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle corner0 corner1 corner2. When they meet, `along` is the
+// fraction along the segment (t in the paper), and the point is corner0 + share1 * edge1 + share2 * edge2 (its u and v).
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *corner0, const CVec4 *corner1, const CVec4 *corner2,
+                              float *along, float *share1, float *share2)
 {
-    CVec4 edge1 = Vec4Sub(*v1, *v0);
-    CVec4 edge2 = Vec4Sub(*v2, *v0);
+    CVec4 edge1 = Vec4Sub(*corner1, *corner0);
+    CVec4 edge2 = Vec4Sub(*corner2, *corner0);
     CVec4 dir = Vec4Sub(seg[1], seg[0]);
     CVec4 dirXEdge2 = Vec4Cross(dir, edge2);
     float det = edge1.Dot(dirXEdge2);
@@ -1234,21 +1234,21 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
         return false;
     float lo = det * -1e-5f;
     float hi = det * 1.00001f;
-    CVec4 fromV0 = Vec4Sub(seg[0], *v0);
-    float scaledU = fromV0.Dot(dirXEdge2);          // t, u and v times det
-    if (lo >= scaledU || scaledU > hi)
+    CVec4 fromCorner0 = Vec4Sub(seg[0], *corner0);
+    float scaledShare1 = fromCorner0.Dot(dirXEdge2);          // scaled..: times det
+    if (lo >= scaledShare1 || scaledShare1 > hi)
         return false;
-    CVec4 fromXEdge1 = Vec4Cross(fromV0, edge1);
-    float scaledV = dir.Dot(fromXEdge1);
-    if (lo >= scaledV || scaledV + scaledU > hi)
+    CVec4 fromXEdge1 = Vec4Cross(fromCorner0, edge1);
+    float scaledShare2 = dir.Dot(fromXEdge1);
+    if (lo >= scaledShare2 || scaledShare2 + scaledShare1 > hi)
         return false;
-    float scaledT = SegDotOutOfLine(edge2, fromXEdge1);
-    if (lo >= scaledT || scaledT > hi)
+    float scaledAlong = SegDotOutOfLine(edge2, fromXEdge1);
+    if (lo >= scaledAlong || scaledAlong > hi)
         return false;
     float inv = 1.0f / det;
-    *t = inv * scaledT;
-    *u = inv * scaledU;
-    *v = inv * scaledV;
+    *along = inv * scaledAlong;
+    *share1 = inv * scaledShare1;
+    *share2 = inv * scaledShare2;
     return true;
 }
 

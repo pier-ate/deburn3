@@ -24,6 +24,9 @@ enum
     BUDDYANSWER_REMOVE = 4                  // game invites only (for a friend BuddyClientDropRec uses its letter)
 };
 
+// What the buddy API hands back when all is well: its functions, its callbacks and BuddyMsgT::iCode. The errors are negative.
+enum { BUDDYMSG_NO_ERROR = 0 };
+
 // the states of a session with the lobby server (LobbySessionTransition, LobbySessionT::aState)
 enum
 {

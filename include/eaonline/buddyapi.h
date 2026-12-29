@@ -51,8 +51,6 @@ enum
     BUDDYAPISTATE_TIMEOUT = 7
 };
 
-enum { BUDDYMSG_NO_ERROR = 0 };         // BuddyMsgT::iCode when all is well
-
 // a buddy to be added with BUDDY_TEMP as soon as the connection is up (the elements of BuddyApiT::pWaiting)
 typedef struct BuddyWaitT
 {
@@ -109,7 +107,7 @@ typedef struct BuddyMsgT
 {
     int iType;                      // +0x00 four-character code ('chat', 'addu', 'auth', 'conn', ...)
     int iArg04;                     // +0x04 'conn': the client's state, BUDDYCLIENTSTATE_.. (buddyclient.h)
-    int iCode;                      // +0x08 result / reason ('full' -> -5; 'auth': 0, 'auth', 'user', 'netw', ...)
+    int iCode;                      // +0x08 result / reason ('full' -> -5; 'auth': BUDDYMSG_NO_ERROR (sharedvalues.h), 'auth', 'user', 'netw', ...)
     unsigned int uTime;             // +0x0C receive time (0x211150 picks the oldest)
     unsigned int uFlags;            // +0x10 bit 0 read
     const char *pText;              // +0x14 tagged record

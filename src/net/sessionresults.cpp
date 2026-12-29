@@ -573,9 +573,8 @@ int FriendsErrorTextId(int code)
 }
 
 // FUNCTION: 0x000fed70
-// True for the cars, the results and the state of the game mode. What they have in common is not known: it is
-// not what is sent reliably (the cars are not, the greeting and the start are). It is only used as g_netTypeHook, whose callers
-// do nothing with the answer.
+// True for the cars, the results and the state of the game mode: the messages whose contents were to be enciphered (the PS2 version's
+// link map names the function so). It is only used as g_netTypeHook, whose callers do nothing with the answer.
 bool IsGameDataMsgType(int type)
 {
     switch (type) {

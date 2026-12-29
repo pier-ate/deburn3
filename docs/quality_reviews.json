@@ -424,8 +424,8 @@
     "evidence": "The separate copy 0xBFAE0 disassembled: atan2 with 1.0, then times 0x395D78, which holds 57.29578. The users camerarig.cpp, roadsidecamera.cpp and carstats.cpp and the second AtanDeg in core/maths.h looked up. Nothing to correct. Second reader (rvx): the one call of the separate copy 0xBFAE0 found. Holds."
   },
   "include/core/assign.h": {
-    "sha256": "f944f56c0814f0be6b4e65648409087393f8ddbc33aa7734697551b9092e624a",
-    "evidence": "Compared with the sections that it cites, which it now names, as 'the two sections' could not be found. The flagged line is that citation: the reason for the function stands only there."
+    "sha256": "8fe5b10f29042503d0797df32febcc6588989921055afc2f6fb2875ecabb175f",
+    "evidence": "Compared with the sections that it cites, which it now names, as 'the two sections' could not be found. The flagged line is that citation: the reason for the function stands only there. Round 10 (xa2): the comment cites the sections by their titles. Every function matches (progress.py)."
   },
   "include/core/basis.h": {
     "sha256": "9c37625fdf8f3c0fb3135c1bf846b06da0f4690b76b5fafd4b3d74cd148f4dcb",
@@ -588,8 +588,8 @@
     "evidence": "Every asm body followed by hand, the callers of ACosDeg and IsNearZero(float) counted in the XBE (2 and 3, as stated). Corrected: the head named only x87 and MMX, Sqrt, MinF, MaxF and ClampF are SSE; added that angles are radians unless the name says Deg. Second reader (rvm): worked through Min, Max, Floor and the constants again, compared Clamp with 0x13B80 and counted the same callers; nothing to correct."
   },
   "include/core/matrix.h": {
-    "sha256": "47dadbc7d8046736491b1acc955d40d25251e577245d2a751ae74d9b92aadc2b",
-    "evidence": "Product order, handedness and the quaternion formulas worked out by hand and compared with LookBasis (carstats.cpp), MakeBasis (carbody.cpp) and CViewCamera::Update; ToMatrix's 17 callers counted. The flagged case 0 to 2 are the element numbers x, y, z, explained above GetQuat. Second reader (rvm): product, GetQuat, QuatLeft, QuatUp and ToMatrix worked through again, row 0 = left compared with racers.h, aispline.h and b3aidriver.cpp. Corrected: the w of a row does take part, but only in the w of the result; the product's comment said unclearly what becomes of row 3. Added an example of the convention with a car's matrix."
+    "sha256": "19c13ce101449929c43a543874f8547c7224d645469138479f0fa87a7a12563d",
+    "evidence": "Product order, handedness and the quaternion formulas worked out by hand and compared with LookBasis (carstats.cpp), MakeBasis (carbody.cpp) and CViewCamera::Update; ToMatrix's 17 callers counted. The flagged case 0 to 2 are the element numbers x, y, z, explained above GetQuat. Second reader (rvm): product, GetQuat, QuatLeft, QuatUp and ToMatrix worked through again, row 0 = left compared with racers.h, aispline.h and b3aidriver.cpp. Corrected: the w of a row does take part, but only in the w of the result; the product's comment said unclearly what becomes of row 3. Added an example of the convention with a car's matrix. Round 10 (xa2): the rows that GetQuat and GetQuatOf choose are named MATRIXAXIS_X, _Y, _Z; both bodies are still the same. Every function matches (progress.py)."
   },
   "include/core/normaliseone.h": {
     "sha256": "9b0843ab200699dbe6ef411441c88dde706baa4516184b054ae45fd4cb922c07",
@@ -636,8 +636,8 @@
     "evidence": "The example compared with its definition (g_unitXData, 0x408F10, fe3d.cpp and fe3d.h), and the two forms' uses listed (SVec4Init in 17 files, CVec4F in 72). Nothing to correct. Second reader (rvx): the uses counted again: SVec4Init in 17 files, CVec4F in 72 (71 was one too few). Holds."
   },
   "include/eaonline/buddyapi.h": {
-    "sha256": "b47d09a3315d8c44de6519d0874e1da63d28635f84cc7210ed11d0ade40ee411",
-    "evidence": "All fields and flags compared with buddyapi.cpp and with the bits that BuddyClientApplyFlags and BuddyClientParsePresence set. The members iUnk.. have no use in either file. Round 8 (va2): Named the connection's states (BUDDYAPISTATE_, from what BuddyApiConnectCb makes of each client state and login answer) and BUDDYMSG_NO_ERROR. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
+    "sha256": "c285b366deaf3ba9ec76f429f27cf7c9bca7da16ee70c43d35d16fff02997561",
+    "evidence": "All fields and flags compared with buddyapi.cpp and with the bits that BuddyClientApplyFlags and BuddyClientParsePresence set. The members iUnk.. have no use in either file. Round 8 (va2): Named the connection's states (BUDDYAPISTATE_, from what BuddyApiConnectCb makes of each client state and login answer) and BUDDYMSG_NO_ERROR. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom. Round 10 (xa2): BUDDYMSG_NO_ERROR moved to sharedvalues.h. Every function matches (progress.py)."
   },
   "include/eaonline/buddyclient.h": {
     "sha256": "416eddb4aa2920935e0ca2042b9c79a40cce0df4d3ef7bbc13721dae9631a1a1",
@@ -728,8 +728,8 @@
     "evidence": "Every member and result code compared with rankquery.cpp and with the '+snp' rows that LobbyApiUpdate puts into the lists 6 to 9; nothing to correct. Second reader (rwc): looked for the writers of the slot's and the query's members and of each result code in rankquery.cpp; nothing to correct. Round 8 (va2): Named the request under way (RANKSTATE_, from the 'cate' and 'snap' requests that set it). Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
   },
   "include/eaonline/sharedvalues.h": {
-    "sha256": "770c4945c9927b3dd42798547fb5c9f4505efc08ca0a410647d5962329855af5",
-    "evidence": "Round 8 (rn6): three enums moved here unchanged from eaonline/protohttp.h, buddyclient.h and lobbysession.h; the game's calls of ProtoHttpRequest, BuddyApiRespond and LobbySessionTransition use them. All 4254 and EA's 433 functions match."
+    "sha256": "6e9a3a73322fa2c0bc4e5d44ca1e26bea5fb7e3607c1bb72c5bc7e0955311f78",
+    "evidence": "Round 8 (rn6): three enums moved here unchanged from eaonline/protohttp.h, buddyclient.h and lobbysession.h; the game's calls of ProtoHttpRequest, BuddyApiRespond and LobbySessionTransition use them. All 4254 and EA's 433 functions match. Round 10 (xa2): BUDDYMSG_NO_ERROR moved here from buddyapi.h, as the game's BuddyTranslateError gets it too. Every function matches (progress.py)."
   },
   "include/eaonline/tagfield.h": {
     "sha256": "bbc60ac948265c59a5d07a936f1a2c31767be66bb38b41a22a834cac96793372",
@@ -1196,8 +1196,8 @@
     "evidence": "Compared with gameobj.cpp and b3game.h. Removed the declaration of a function that does not exist and a paragraph that described no line of this file (the screen offset is graphicsmgr.h's); g_trafficActive is setup.traffic of the stage."
   },
   "include/game/input.h": {
-    "sha256": "820ba0eb3591643860e2606fc31f27f710af03c3df12346603018010416b2b0b",
-    "evidence": "Compared with pad.cpp, menuinput.cpp, outputrumble.cpp and the table 0x384168. Corrected: rumblePaused is no longer the other way round, what keeps the motors off is rumbleOff, and who refreshes a pad. m_b80 and m_b88 are written and never read. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches."
+    "sha256": "e3163e11e82e9b5bc2b206f8c9f06443b6fdba54b76fa97df5ba31b5404c577a",
+    "evidence": "Compared with pad.cpp, menuinput.cpp, outputrumble.cpp and the table 0x384168. Corrected: rumblePaused is no longer the other way round, what keeps the motors off is rumbleOff, and who refreshes a pad. m_b80 and m_b88 are written and never read. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches. Round 10 (xa2): PADPORT_EMPTY = 0, which cg1/input/pad.cpp writes for a port without a controller. Open: m_b80, m_b88 are only written. Every function matches (progress.py)."
   },
   "include/game/memoryblock.h": {
     "sha256": "33743cd5014e5c11aebfd3c1d353c60ce97aa6a72671efb76f72b21e3bd47d62",
@@ -2040,8 +2040,8 @@
     "evidence": "Whole file read; GetRegionCourseStatus and the medal and car tests followed through IsNewRace and the profile record. The note on the #ifndef named a file that no longer exists, reworded."
   },
   "src/assets/headlines.cpp": {
-    "sha256": "40539f813992f088c675ac2d49bd71e6c040d14091435ab535e2bbbe4d46fd23",
-    "evidence": "The headline tables followed to AddCrashDamage (one result, either variant of the track), the movie screen and the reward pictures; eight of the texts looked up in the game's text file, among them the two pairs that stand in swapped order. The cases of CrashEventHelpTextId checked against the ranks of 20 with 6, 8 and 6 events; the numbers stay, they are places in g_crashEventIds that the comment explains. Second reader (rvx): CrashEventHelpTextId disassembled with its table (0x157C70), its five texts, the names of the events and what opens each junction read from the game's text file: the comment is right, also about event 89. Holds."
+    "sha256": "069a3abfd77dbe90a2c52a90736960e257941fda6e9da03f937a2421c014db58",
+    "evidence": "The headline tables followed to AddCrashDamage (one result, either variant of the track), the movie screen and the reward pictures; eight of the texts looked up in the game's text file, among them the two pairs that stand in swapped order. The cases of CrashEventHelpTextId checked against the ranks of 20 with 6, 8 and 6 events; the numbers stay, they are places in g_crashEventIds that the comment explains. Second reader (rvx): CrashEventHelpTextId disassembled with its table (0x157C70), its five texts, the names of the events and what opens each junction read from the game's text file: the comment is right, also about event 89. Holds. Round 10 (xa2): the crash events are written as rank + place in the rank; the 100 ids of g_crashEventIds were decoded: USA 0-5, Europe 6-13, Far East 14-19 in all five ranks. Every function matches (progress.py)."
   },
   "src/assets/hull.cpp": {
     "sha256": "d6b2e8602d1d36703dd52b5b46153ce7d1ff034933d10611fb44b36e7afceeaf",
@@ -2316,8 +2316,8 @@
     "evidence": "Looked up the game's texts behind the three tables of names, which now say how they differ (with and without the direction, capitals), and the readers of the map tables in satnav.cpp. Added what the three functions return. Names changed since (rn4): CTrackInfo -> CTrackMapMarks, GetTrackInfo -> GetTrackMapMarks, GetTrackValue -> GetStartFlagAngle, nothing else."
   },
   "src/cg1/audio/audioengine.cpp": {
-    "sha256": "6bb7d44aef368a8fca32d9a402df7601a37d8dfd39eea9369f14a1a36f5a51f9",
-    "evidence": "Read whole, after sa5, sb6, sc6 and rv14. Followed a sound from the loading of its bank to channel, voice, fade round a pause and end, and OpenEngine and UpdateEngine from vehicleaudiomgr.cpp and soundmgr.h. Gave RenderWare's calls their own names in the comments, said what OpenEngine's and InitPoolVoice's parts are and that a 'slot handle' is an address. The flagged cases are steps and offsets explained beside them. Names changed since (rn5): HexDigitValueInline -> Base36DigitValueInline, nothing else. Round 8 (va5): the states of reading a bank are named after the rwaWAVEDICTREAD values of rwawave.h, the mix bins after dsound.h. Every function of the file still matches in the harness."
+    "sha256": "2983bffd707764c6ad70f16cafcc278ae385d6125bcda3eb51af27b06d5badcb",
+    "evidence": "Read whole, after sa5, sb6, sc6 and rv14. Followed a sound from the loading of its bank to channel, voice, fade round a pause and end, and OpenEngine and UpdateEngine from vehicleaudiomgr.cpp and soundmgr.h. Gave RenderWare's calls their own names in the comments, said what OpenEngine's and InitPoolVoice's parts are and that a 'slot handle' is an address. The flagged cases are steps and offsets explained beside them. Names changed since (rn5): HexDigitValueInline -> Base36DigitValueInline, nothing else. Round 8 (va5): the states of reading a bank are named after the rwaWAVEDICTREAD values of rwawave.h, the mix bins after dsound.h. Every function of the file still matches in the harness. Round 10 (xa2): a comment reworded. Open: mode 2 and the first step of two fades. Every function matches (progress.py)."
   },
   "src/cg1/audio/audiostream.cpp": {
     "sha256": "dd384dcde4214fda202c2dfa1504eb91569b9c5b9652268d302c354c3534cfa2",
@@ -2392,8 +2392,8 @@
     "evidence": "Followed from its callers in render/water.cpp and race/crashcamera.cpp; that `offset` is zero at every call is right. Second reader (sc6): confirmed at crashcamera.cpp 748 and 1076 and water.cpp 446."
   },
   "src/cg1/math/intersection.cpp": {
-    "sha256": "79e04e43421958941e50bdca78cfde1c0de9d16a8d2d3cb2549f9b10d50689ed",
-    "evidence": "Read whole, after sb6, rvh and sc6. Looked up the callers of eleven functions in the original and followed the line and sphere tests from them through the kd-tree to the triangles. The slips in WalkMesh are described there and in original-bugs.md. The flagged short names are corners of a triangle, limits of a box and distances, each explained. Since then (ud2): looked at every line with upper, lower or the sphere parameter: each has the right corner. Three comments in SphereBoxClass still had the old names box->a and box->b; corrected. Round 8 (va5): answers by ESphereTest, and readable locals after working the geometry of each test through again. Every function of the file still matches in the harness. Round 9 (wa3): CastSegmentFloatMeshNearest, CBoxCorners::Build. IntersectSegmentTriangle keeps the letters of Moller-Trumbore. Only locals and parameters renamed, and the comments that cite them. Checked: every function matches (progress.py, whole tree, 4254 of 4254); the diff read from top to bottom."
+    "sha256": "179bc28410b05b32d2a1daec37167749bfddaec1756aa4c15f9fe1f0a60183b6",
+    "evidence": "Read whole, after sb6, rvh and sc6. Looked up the callers of eleven functions in the original and followed the line and sphere tests from them through the kd-tree to the triangles. The slips in WalkMesh are described there and in original-bugs.md. The flagged short names are corners of a triangle, limits of a box and distances, each explained. Since then (ud2): looked at every line with upper, lower or the sphere parameter: each has the right corner. Three comments in SphereBoxClass still had the old names box->a and box->b; corrected. Round 8 (va5): answers by ESphereTest, and readable locals after working the geometry of each test through again. Every function of the file still matches in the harness. Round 9 (wa3): CastSegmentFloatMeshNearest, CBoxCorners::Build. IntersectSegmentTriangle keeps the letters of Moller-Trumbore. Only locals and parameters renamed, and the comments that cite them. Checked: every function matches (progress.py, whole tree, 4254 of 4254); the diff read from top to bottom. Round 10 (xa2): IntersectSegmentTriangle has names for its corners and results. Every function matches (progress.py)."
   },
   "src/cg1/math/spherequery.cpp": {
     "sha256": "77c00de96ea279b2ab3a96d805397ed30f173574df40d3b57ba009f3396b3234",
@@ -2420,8 +2420,8 @@
     "evidence": "Second reader after sb6. One function, the end of a movie: decoder, both picture surfaces, state closed; its members are named in xmvmovie.h. Nothing changed."
   },
   "src/cg1/online/buddyclient.cpp": {
-    "sha256": "a21a4355bd700a0e0ad59ec0d15091d306538d3b6701a0572de8d0c186e8c2ee",
-    "evidence": "Second reader after rv15. Followed the event numbers of the callbacks to BuddyApiEventCode (src/eaonline/buddyapi.cpp) and wrote at the top what 2, 3, 6 and 7 are and that nothing gives 4. The flagged case is result 0, no error. Round 8 (va5): the default error is ONLINEERROR_UNKNOWN; the errors without a known meaning keep their numbers. Every function of the file still matches in the harness. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches."
+    "sha256": "b665ae7d6992eabccba1a8866558f672d3d7c86bf4d935557591575ae71e95f2",
+    "evidence": "Second reader after rv15. Followed the event numbers of the callbacks to BuddyApiEventCode (src/eaonline/buddyapi.cpp) and wrote at the top what 2, 3, 6 and 7 are and that nothing gives 4. The flagged case is result 0, no error. Round 8 (va5): the default error is ONLINEERROR_UNKNOWN; the errors without a known meaning keep their numbers. Every function of the file still matches in the harness. Round 8 (rn6): names that other readers wished for, or numbers replaced by their shared names, each looked up first (docs/research/batches/rn6.md); every function still matches. Round 10 (xa2): BUDDYMSG_NO_ERROR in BuddyTranslateError. Every function matches (progress.py)."
   },
   "src/cg1/online/buddycompare.cpp": {
     "sha256": "e57a06181a45c8239c8f18aef8d5dd46e21ab521c90b5dece60efdcc25da6210",
@@ -2540,8 +2540,8 @@
     "evidence": "Second reader after sb6. Followed the block of memory from InitSpriteView into layers, sprites and nodes, then Render and Reset. The comment now says that a sprite has 0x40 bytes and takes 0x50, and that all layers share one pool. Round 8 (va5): the scissor mode by name. Every function of the file still matches in the harness."
   },
   "src/cg1/render2d/state2d.cpp": {
-    "sha256": "61f1211577d30364dcd2084e2f19d7b56c49903518a761ae037d48152b1e97a7",
-    "evidence": "Set2DZTest compared with its expanded copy in moviesprite.cpp and its use for the cars' tags; the state 0x8F is D3DRS_ZENABLE. Second reader (sc6): the comment on g_2dZTest left out two writers, vehicle/cartags.cpp 94-98 and frontend/render/fe3d.cpp 458-462; added. The flagged line only names those files."
+    "sha256": "95fd65ab239c4764eb2af3892909258f5a79860f4e2e537305dc92d110cc1131",
+    "evidence": "Set2DZTest compared with its expanded copy in moviesprite.cpp and its use for the cars' tags; the state 0x8F is D3DRS_ZENABLE. Second reader (sc6): the comment on g_2dZTest left out two writers, vehicle/cartags.cpp 94-98 and frontend/render/fe3d.cpp 458-462; added. The flagged line only names those files. Round 10 (xa2): a comment reworded. Every function matches (progress.py)."
   },
   "src/cg1/render2d/uilist.cpp": {
     "sha256": "0ddfd4fbd2b33c1033d9fa2f4c18d8579d4aae5cb033de268753c896d7624e7c",
@@ -2728,8 +2728,8 @@
     "evidence": "Compared with cryptrsa.cpp (EaArc4), cryptarc4.cpp and the callers in protoaries.cpp. Corrected: the cipher is ordinary RC4, not a copy of CryptArc4, and the comment stood above the wrong function. Second reader (rwb): EaArc4Init read, a count of -1 works the key in once, so it is ordinary RC4; made clear what the ticket is for ('?tic'). Names changed since (rn4): BuddyLookupCreate -> HostLookupCreate, BuddyLookupT -> HostLookupT, nothing else."
   },
   "src/eaonline/protoaries.cpp": {
-    "sha256": "dd98a42c53d7e5544b91eb7abf30e3d8372af67c8fb73e36197c6672aa602e7f",
-    "evidence": "Connecting, sending and receiving followed into the packet security and up to LobbyApiUpdate. Added what BufReserve, Peek and Recv return and that BufReserve reads enciphered sizes. The flagged numbers are the states, listed above ProtoAriesUpdate and in the header, and null tests. Second reader (rwb): the enciphered sizes in BufReserve confirmed in the machine code at 0x221320, the connecting followed on into protossl.cpp and the sockets. Round 8 (va2): The states are named with ARIESSTATE_. The two lines still flagged test pointers. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom."
+    "sha256": "07ff2078a8a332b2d15ca92c4212d25667a02812730a2a16be83f2dd5d50839d",
+    "evidence": "Connecting, sending and receiving followed into the packet security and up to LobbyApiUpdate. Added what BufReserve, Peek and Recv return and that BufReserve reads enciphered sizes. The flagged numbers are the states, listed above ProtoAriesUpdate and in the header, and null tests. Second reader (rwb): the enciphered sizes in BufReserve confirmed in the machine code at 0x221320, the connecting followed on into protossl.cpp and the sockets. Round 8 (va2): The states are named with ARIESSTATE_. The two lines still flagged test pointers. Checked: progress.py on all of eaonline and on friendslist, signin and buddydisplay (4254 of 4254, EA 433 of 433), datacheck.py has no row for eaonline, the diff read from top to bottom. Round 10 (xa2): ProtoAriesPeek compares its pointers with NULL. Every function matches (progress.py)."
   },
   "src/eaonline/protohttp.cpp": {
     "sha256": "f0adad4cc78a58b46464a8c2a4b946f1a234596070da42895f36b743e62b8dda",
@@ -3884,8 +3884,8 @@
     "evidence": "Followed from its caller UpdateRumble to the motors in cg1/input/pad.cpp; the comment says what it sends, and that it sends only when a value changes. Second reader (rvx): read with SendRumble and UpdateRumble in game/input.h: a speed is sent only when it has changed, and not in a pause. Holds. Names changed since (rn3): netsession_min -> netsession, nothing else."
   },
   "src/input/padassignment.cpp": {
-    "sha256": "a4c770f71ae761e2b96605c84fc4e0037fec1415788ceda468d006a85389f481",
-    "evidence": "Compared with input.h, pad.cpp and the callers in mainmenu.cpp. Nothing corrected. The flagged comparison is with a state 0, no pad."
+    "sha256": "381ea2758d80b5a35e30eb8fa26b0dcc13959cc3fced7b7e90f4427ce0ccf834",
+    "evidence": "Compared with input.h, pad.cpp and the callers in mainmenu.cpp. Nothing corrected. The flagged comparison is with a state 0, no pad. Round 10 (xa2): PADPORT_EMPTY for the bare 0. Every function matches (progress.py)."
   },
   "src/input/rumbletuning.cpp": {
     "sha256": "42ea420e4bfdafacda62940f53806d51c3878b079c44a5beb737d605eaaf96d3",
@@ -3920,12 +3920,12 @@
     "evidence": "Read whole; compared the record at +0xC58 with CNetPlayer and the only caller 0x9FBCA in lobbypage.cpp, which derives the state from the icon of 0x1044E0, as the comment says. Nothing changed. Second reader (rvz): the call at 0x9FBCA is the only one in the original; holds."
   },
   "src/net/netsession.cpp": {
-    "sha256": "834782880815604f6409e1ab6d9d9f230a090a45068a80f85e2f84460853ae8b",
-    "evidence": "Whole file read; followed the keep-alive messages, the change of host by m_rankOrder and the count of dropped frames, all numbers in the comments recomputed. A stray comment line is gone."
+    "sha256": "b4a4f9f8a106d2489ea38bf0d2db2e68ea409a0f8b3548b5439714e1dfd59c9f",
+    "evidence": "Whole file read; followed the keep-alive messages, the change of host by m_rankOrder and the count of dropped frames, all numbers in the comments recomputed. A stray comment line is gone. Round 10 (xa2): the car's colour is read through SLobbyPlayerFlags. Open: the members that are only written. Every function matches (progress.py)."
   },
   "src/net/networkplayer.cpp": {
-    "sha256": "71d9807fe2b2fb7f1e860855cbbb98379bb44d7f97812cc58c8b88849ebc0f9b",
-    "evidence": "Whole file read; followed a car state from the sender (every 5 frames, onlinemode.cpp) through packing to the correction at the receiver. One caller was named by a function that does not exist, corrected to CNetSession::ResetForNewEvent. Round 8 (va5): readable locals in Orthonormalise, MatrixAxisAngle and MatrixSlerp; the comment about what must stay follows them. Every function of the file still matches in the harness."
+    "sha256": "bdaf3341cee6f626916fe6adc9928fe8eb387ddc4c094ca28daddcbd8ced2bd5",
+    "evidence": "Whole file read; followed a car state from the sender (every 5 frames, onlinemode.cpp) through packing to the correction at the receiver. One caller was named by a function that does not exist, corrected to CNetSession::ResetForNewEvent. Round 8 (va5): readable locals in Orthonormalise, MatrixAxisAngle and MatrixSlerp; the comment about what must stay follows them. Every function of the file still matches in the harness. Round 10 (xa2): SPoseTail +0 is padding: UnpackFull 0x103FB0 writes from +4 on and nobody reads it. Every function matches (progress.py)."
   },
   "src/net/normalisefast.cpp": {
     "sha256": "6812b08e737ac1ed5485d45b337bfab4fd3a30abd2321feb140945c46c03cd29",
@@ -3956,8 +3956,8 @@
     "evidence": "Read whole; compared the two loops with the use of m_sessionMsgs in netpeers.cpp: ten receipts for accepted and ten for refused messages. The old comment, that the order of the stores changes at message 11, described the compiler and had the wrong number; replaced. Second reader (rvz): the comment left out that the function also empties the send buffer and stops the exchange (m_active) until LobbyPlayerCallback in netsession.cpp sets it again; added. Names changed since (rn3): netsession_min -> netsession, nothing else."
   },
   "src/net/sessionresults.cpp": {
-    "sha256": "b32f61c2702c7e9692b20c557b01fd36f754f37e7c261776fa97710b3615794d",
-    "evidence": "Whole file read; the results followed from the messages to the upload, the clock test (8 replies, 0.05 s) and the list of error texts compared. Holds. Round 8 (va5): errors 0 and 17 by name; the comment says that the kinds of a login error are not known. Every function of the file still matches in the harness."
+    "sha256": "393939df609bfcfbd0cd811d7fe0b74b64962452e74b4e7a067ab7221a4ec6ea",
+    "evidence": "Whole file read; the results followed from the messages to the upload, the clock test (8 replies, 0.05 s) and the list of error texts compared. Holds. Round 8 (va5): errors 0 and 17 by name; the comment says that the kinds of a login error are not known. Every function of the file still matches in the harness. Round 10 (xa2): corrected what IsGameDataMsgType is for (PS2 link map). Open: the error numbers without a meaning and three members that are only written. Every function matches (progress.py)."
   },
   "src/net/snapshothandlers.cpp": {
     "sha256": "756642a093542a7688ce4de15141338421bef58134e01b92d39efa38aba8a79f",

@@ -838,6 +838,14 @@ static __forceinline void CopyText(char *dst, const char *src)
     } while (c != 0);
 }
 
+// The lobby's flags for a player (`flags` of LobbyPlayerCallback) byte by byte.
+struct SLobbyPlayerFlags
+{
+    unsigned char state;                // bit 0: on the lobby screen, bit 1: on the red team
+    unsigned char pad01[2];
+    unsigned char carColour;
+};
+
 // FUNCTION: 0x000fd490
 // Lobby callback for each player in the lobby's list of the game (9 stack arguments, address-taken: passed at 0xFD6B0).
 // `isLocal`: the local player (fills the session's own record at +0x9A18; his place in m_players stays empty); otherwise another
@@ -855,8 +863,8 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         g_netSession.m_active = true;
         session->m_localPlayer.id = playerId;
         strcpy(session->m_localPlayer.address, address);
-        // The top byte. Must be read as a byte, here and below: a shift gives other code.
-        session->m_localPlayer.carColour = *((unsigned char *)&flags + 3);
+        // Must be read as a byte, here and below: a shift gives other code.
+        session->m_localPlayer.carColour = ((SLobbyPlayerFlags *)&flags)->carColour;
         strcpy(session->m_localPlayer.name, playerName);
         session->m_localPlayer.voiceState = 0;
         session->m_localPlayer.vehicleIdLow = vehicleIdLow;
@@ -868,7 +876,7 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         CNetPlayer *player = session->FindPlayer(playerId);
         player->m_lobbyInfo.id = playerId;
         strcpy(player->m_lobbyInfo.address, address);
-        player->m_lobbyInfo.carColour = *((unsigned char *)&flags + 3);
+        player->m_lobbyInfo.carColour = ((SLobbyPlayerFlags *)&flags)->carColour;
         strcpy(player->m_lobbyInfo.name, playerName);
         player->m_lobbyInfo.vehicleIdLow = vehicleIdLow;
         player->m_lobbyInfo.vehicleIdHigh = vehicleIdHigh;

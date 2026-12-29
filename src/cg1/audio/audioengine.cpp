@@ -1093,8 +1093,9 @@ void PoolElemInit(int effects, int numPieces, SPoolElem *elem)
 struct SStreamVoiceFile
 {
     char path[0x100];                   // +0x000 file name (path separators as backslashes)
-    // RenderWare Audio's RwaStreamFile (renderware/audio/rwastream.h), what to open: `self` is the name, m104 what kind of name,
-    // m114, m118 and m11c the memory, the records of its pieces and its size, m124 the kind of memory, m128 the number of buffers.
+    // RenderWare Audio's RwaStreamFile (renderware/audio/rwastream.h), what to open: `self` is the name, +0x104 what kind of name,
+    // +0x114, +0x118 and +0x11C the memory, the records of its pieces and its size, +0x124 the kind of memory, +0x128 the number
+    // of buffers.
     void *self;                         // +0x100
     int  m104, m108, m10c, m110, m114, m118, m11c, m120, m124, m128, m12c;
     int  m130, m134, m138;              // +0x130 CStreamVoice's m_table, m_memory (the memory's address) and m_memorySize
