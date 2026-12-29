@@ -52,11 +52,10 @@ struct SContactWorld { void *table; };
 void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair);
 // 0x00112E70 (ret 8): a car against a driving traffic car.
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair);
-// 0x0010C550 / 0x0010C570 / 0x0010C590 (crashdirector.cpp, x=EAX, caller-pop, 0x17 bytes each):
-//   0x10C550 returns *(char *)x is 0, 1 or 2; 0x10C570 returns x[+0x19] && x[+0x18] (bytes);
-//   0x10C590 returns x[+0xC] && x[+0x14] (dwords). Callers: 0x111CD0, 0x113960, 0x10DD20.
+// The small tests IsRacerSlot 0x0010C550, HitSideOfHeavy 0x0010C570 and BothHitAtCorners 0x0010C590 (crashdirector.cpp) are
+// declared in physics/carphyscallees.h.
 struct CRaceProgress;
-// 0x00197A20 (progress=EDI): src/score/score.cpp.
+// 0x00197A20 (progress=EDI; src/score/score.cpp): a racer's car has hit a prop at the roadside.
 void HandlePropHit(CRaceProgress *p);
 
 struct CVehicleBank;                    // the whole entity table with its pools (vehicle/vehiclebank.h)

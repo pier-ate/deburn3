@@ -286,7 +286,9 @@ static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT
 //   2. +0x8A8 -> +0x8C0: pixel shader +0x49C, vertical taps -2.83/-0.93/+0.93/+2.83 weighted c2..c5 =
 //      0.18/0.42/0.42/0.18, quarter-size scissor;
 //   3. +0x8C0 -> +0x8D8: vertex shader +0x490, pixel shader +0x4A0, horizontal taps -1.33/0/+1.33 weighted 0.4.
-//      Unless `noTrail` it blends over the previous frame's bloom: ONE + CONSTANTALPHA, alpha = view[2] * 244.
+//      Unless `noTrail` (the camera has just cut to another view) it blends over the previous frame's bloom: ONE +
+//      CONSTANTALPHA, alpha = view[2] * 244.
+// view[0] is the track's own threshold, but it is not read: the threshold is always 0.75.
 // Composite 0x3DA90 adds +0x8D8 to the scene. Restores the scene render target.
 void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
@@ -619,8 +621,8 @@ void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMat
 }
 
 // FUNCTION: 0x00040500 ?ReflectView@CGraphicsManager@@QAEXM@Z
-// Mirrors the view about the horizontal plane y = height (XGMatrixReflect, plane (0,1,0,-height))
-// and pushes the new view-projection, transposed, as the vertex-shader constants.
+// Mirrors the view about the horizontal plane y = height (XGMatrixReflect, plane (0,1,0,-height)), for the water and for the shining
+// floor of the garage, and pushes the new view-projection, transposed, as the vertex-shader constants. SetViewTransforms undoes it.
 void CGraphicsManager::ReflectView(float height)
 {
     D3DMATRIX *m = (D3DMATRIX *)m_viewMatrix;
@@ -636,7 +638,7 @@ void CGraphicsManager::ReflectView(float height)
 }
 
 // FUNCTION: 0x000405f0
-// Copies the saved camera block over the live one and pushes its view and projection transforms
+// Ends ReflectView: copies the saved camera block over the live one and pushes its view and projection transforms
 // and shader constants to the device.
 void __stdcall SetViewTransforms(CGraphicsManager *gm)
 {
@@ -650,7 +652,7 @@ void __stdcall SetViewTransforms(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z
-// Refreshes the view block of the manager from the active render target: its camera's position, the
+// Refreshes the view block of the manager from the current view: its camera's position, the
 // device's view/projection matrices and viewport, their product (and its transpose, the shader
 // constants), the texture-projection matrix of the camera, and the planes of the view's frustum.
 void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
@@ -918,7 +920,8 @@ void EndScreenBlurStates()
 }
 
 // ---- The blur at speed: SpeedBlurPassA (0x41480) and SpeedBlurPassB (0x41EC0) ----
-// DrawSpeedBlur 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (in the race, every frame). The record is
+// In a race RenderWorldView calls DrawSpeedBlur 0x42AD0 in frames without a zoom blur (BlurSetup: no boost, no change of the camera,
+// no explosion) while the view's player does not crash; in the menus FeEndView runs the two passes itself. The record is
 // g_graphicsManager.m_currentBlurView (0x4D6340 in the race), a SBlurView.
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
 
@@ -1098,7 +1101,8 @@ static __forceinline void SetBlurTaps(SScreenBlurVertex *v, float u0, float v0, 
 // SRCALPHA / INVSRCALPHA, PS gm+0x478 (rgb = taps, alpha = t3.a * v0.a): stages 0-2 = gm+0x8A8 with taps
 // 6/12/18 x tapX texels plus the D3D half-texel constant 0.53125, stage 3 = the mask in normalised coordinates.
 // One quad when rec->oneQuad is set, otherwise two (top and bottom halves). The mask's top coordinate is 0.5 - centreY / mv
-// with one quad (0x4209D), but 0.5 with two: the upper half of the screen then gets one row of the mask.
+// with one quad (0x4209D), but 0.5 with two: the upper half of the screen then gets the middle row of the mask from top to bottom,
+// so that its blur changes only from side to side.
 void SpeedBlurPassB(SBlurView *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes

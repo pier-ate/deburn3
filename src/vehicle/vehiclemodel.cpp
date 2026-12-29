@@ -1,4 +1,5 @@
-// The racers: their base class CB3RaceCar and the local player's CB3PlayerCar (0x18C2C0-0x18E820). Loading and drawing the
+// The racers: their base class CB3RaceCar and the local player's CB3PlayerCar (0x18C470-0x18E820; the network player's
+// CB3NetworkCar is in networkcarsetup.cpp but for two functions here). Loading and drawing the
 // car's model, following the car along the road, putting it back there, the end of its race, the gaps between racers.
 // "Model" in the names here is the racer (CRacer, game/racers.h) with its car model; the car that moves is CPlayerCar.
 // CB3RaceCar and its children have the virtual functions of that one object; RacerOf(this) gives its fields.
@@ -51,7 +52,7 @@
 inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
 
-// 0x1AD4A0 (entitymgr.cpp); vehiclesim.h declares it as returning char.
+// 0x1AD4A0 (world/entitymgr.cpp)
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
@@ -102,7 +103,7 @@ bool CB3PlayerCar::Prepare()
     return ok;
 }
 
-// 0x10A960 (src/vehicle/rigidbody.cpp): stops the car where it is.
+// 0x10A960 (src/vehicle/collidingbody.cpp): stops the car where it is.
 extern void StopImmediately(CPlayerCar *car);
 #include "hud/racestate.h"              // g_carMgr, GetPlayerCar (0x1A8F0)
 extern void UpdateCrashCombo(SFxObj *fx);                        // 0x17AF50 (crashrecorder.cpp)
@@ -117,7 +118,7 @@ static __forceinline void ZeroModelDir(CRacer *r)
 // FUNCTION: 0x0018c510
 // The per-frame update of a player's racer. While the AI drives the car (+0x27D8) it runs the AI car's update, and a car
 // that is stuck (slower than 5 mph for 0.25 s) while the player is being shown a takedown is put back on the road. Otherwise
-// it runs the base update, and when the race is over for the player (+0x134C = 3) it hands the car to the AI.
+// it runs the base update, and when the race is over for the player (RACESTATE_FINISHED) it hands the car to the AI.
 void CB3PlayerCar::Update()
 {
     CRacer *r = RacerOf(this);
@@ -1159,7 +1160,7 @@ bool __stdcall IsRoadPlaceFree(CRacer *self, int segment, short node)
 
 // FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
 // Goes from lane to lane across the road, starting beside `node`, to the first where a car may be put back (by the node's
-// flags) and no other racer is. False if there is none.
+// flags: 0xC0, and neither of kind NODEKIND_BLOCKED nor 7, a kind that has no name here) and no other racer is. False if there is none.
 // `flag` is g_raceState.roadDirection and picks the side it goes to.
 // In the loop every node is read through Node(n); no local for the node array. Must stay `inline`;
 // probably it was written in the class in a header.
@@ -1259,6 +1260,8 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
 }
 
 // FUNCTION: 0x0018e6b0
+// The racer goes out of the race or comes back into it: its car stops, and out of the race it no longer touches anything. The
+// drive stage 3, "out", has no name in EDriveStage, and nothing asks for it.
 void CB3NetworkCar::OnSetActive(bool active)
 {
     CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;

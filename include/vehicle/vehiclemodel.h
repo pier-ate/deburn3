@@ -1,5 +1,5 @@
 // CB3PlayerCar: a local player as a racer: loads the car model and follows the car round the track; CVehicle reads the pad and
-// drives it (vehicle/localplayercar.cpp). Table 0x3B11A0; src/vehicle/vehiclemodel.cpp, 0x18C2C0-0x18E820. CB3AICar
+// drives it (vehicle/localplayercar.cpp). Table 0x3B11A0; src/vehicle/vehiclemodel.cpp, 0x18C470-0x18E820. CB3AICar
 // (ai/b3aicar.h) is its AI sibling, with the same member offsets. The front end's show cars use the same objects.
 #ifndef VEHICLE_VEHICLEMODEL_H
 #define VEHICLE_VEHICLEMODEL_H

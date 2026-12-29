@@ -51,9 +51,9 @@ struct CWheelRec
     float          m_lastRideHeight;    // +0x60 m_rideHeight of the step before
     float          m_rideHeight;        // +0x64
     float          m_68;                // +0x68 no reader found
-    float          m_scaleY;            // +0x6C of the wheel's model
-    float          m_scaleX;            // +0x70
-    float          m_restHeight;        // +0x74
+    float          m_scaleY;            // +0x6C of the wheel's model: its size up and forwards
+    float          m_scaleX;            // +0x70 ... and along its axle
+    float          m_restHeight;        // +0x74 of its mount: the highest place that m_rideHeight can have
     int            m_skidState;         // +0x78 EWheelSkid
     char           pad7C[4];
     char           m_skidTrail[0x10];   // +0x80 with the next two a CSkidTrail (render/skids.h): the skid mark that the wheel lays
@@ -65,9 +65,9 @@ struct CWheelRec
     char           m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;
     char           padA8[8];
     unsigned short m_surface;           // +0xB0 surface type in the low byte
-    unsigned char  m_bump;              // +0xB2
+    unsigned char  m_bump;              // +0xB2 it was pushed up by more than 0.12 m in this step
     unsigned char  m_onGround;          // +0xB3
-    unsigned char  m_landed;            // +0xB4
+    unsigned char  m_landed;            // +0xB4 its spring was pressed to the end in this step
     char           padB5[0xC0 - 0xB5];
     void AddTorque(float t) { m_driveTorque = t + m_driveTorque; }
     // 0x00121C90 (this=EDX): all zero except the up vector (0,1,0) at +0x20 and -1 at +0x94.
@@ -143,16 +143,17 @@ struct CRigidBodyFields : public CBefore
     CVec4         m_torque;     // +0x100
     CVec4         m_impulse;          // +0x110
     CVec4         m_angImpulse;         // +0x120
-    CVec4         m_pushOut;            // +0x130
+    CVec4         m_pushOut;            // +0x130 moves the body out of what it is in, at the end of the step
     CVec4         m_contactAxis;    // +0x140 the direction of the push, with m_fixedAxis
-    CVec4         m_carContactPoint;            // +0x150 a point near the last contact
+    CVec4         m_carContactPoint;            // +0x150 where another racer's car last touched it
+    // The last contact with the world, up to m_contactEnds (CCrashState in vehicle/crashdirector.h).
     CVec4         m_contactPoint;   // +0x160
     CVec4         m_contactNormal;  // +0x170
-    CVec4         m_contactPush;    // +0x180
-    unsigned short m_contactSurface;        // +0x190
+    CVec4         m_contactPush;    // +0x180 written, only copied
+    unsigned short m_contactSurface;        // +0x190 surface type in the low byte
     char          pad192[2];
-    float         m_hitStrength;    // +0x194
-    int           m_contactKind;            // +0x198 0 none, 1 wall, 2 ground
+    float         m_hitStrength;    // +0x194 the size of the impulse, 0 when the two were moving apart
+    int           m_contactKind;            // +0x198 0 none, 1 wall, 2 ground; a body whose hull is tested (CollideWithWorld) has 1 for both
     char          pad19C[0x1A0 - 0x19C];
     CVec4         m_contactEnds[2]; // +0x1A0 the two ends of the touching area
     float         m_boundCentreX, m_boundCentreY, m_boundCentreZ;  // +0x1C0 always zero
@@ -167,14 +168,14 @@ struct CRigidBodyFields : public CBefore
     CMatrix      *m_matrix;         // +0x204 (row 3 = position)
     CHull        *m_hull;           // +0x208
     char          m_hullKind;      // +0x20C 0 = no hull yet, 1 = the hull is a box (loose parts, props), 2 = the car's own hull
-    unsigned char m_debugSlot;      // +0x20D
-    bool          m_atRest;            // +0x20E
+    unsigned char m_debugSlot;      // +0x20D which list of the debug display (CDebugDisplay) has its triangles, always 0
+    bool          m_atRest;            // +0x20E it has come to a stop: its physics rests
     char          m_20F;            // +0x20F only cleared
     char          m_crashed;           // +0x210
-    char          m_touchingCar;            // +0x211
-    char          m_touching;            // +0x212
-    char          m_pushedBack;     // +0x213
-    char          m_fixedAxis;      // +0x214
+    char          m_touchingCar;            // +0x211 it touched another body in this step
+    char          m_touching;            // +0x212 it touches the world
+    char          m_pushedBack;     // +0x213 ... and moved into it, so that it got an impulse
+    char          m_fixedAxis;      // +0x214 the last contact had to use m_contactAxis (SetupPairFromBody, vehicle/hullcollision.cpp)
     char          m_driverKind;     // +0x215 DRIVERKIND_ (vehicle/driverkind.h)
     char          m_streamSection;  // +0x216 section of the track the body is in, -1 = none that is loaded
     char          m_streamIndex;            // +0x217 index of the world streamer this body uses
@@ -229,23 +230,23 @@ struct CBodyFieldsAfter : public CRigidBodyFields<CBefore>
     SCarDamage   *m_damage;         // +0xCC4
     CMatrix      *m_wheelMounts[6]; // +0xCC8
     CInertiaView  m_partBodies[6];  // +0xCE0
-    unsigned short m_surface;          // +0x1160
+    unsigned short m_surface;          // +0x1160 what is under the car, at most 30 m below, else under its first wheel; type in the low byte
     char          pad1162[2];
     float         m_steerAngle;     // +0x1164 of the front wheels, degrees
     char          m_inAir;          // +0x1168
     signed char   m_numWheels;      // +0x1169
     char          m_numWheelsCopy;  // +0x116A always set with m_numWheels; written, never read
-    char          m_crashSteering;           // +0x116B
-    float         m_crashStartHeight;           // +0x116C
+    char          m_crashSteering;           // +0x116B 1 = a wreck that still steers, into another car (UpdateCrashingTraffic 0x10D490)
+    float         m_crashStartHeight;           // +0x116C height at which its crash began, 9999 = not crashed
     char          m_1170[0x40];     // +0x1170 written, never read
-    char          m_scrapeEmitter[0x20];     // +0x11B0
-    CMatrix       m_hullFaces[6];   // +0x11D0
-    char          m_rampFacesOn;   // +0x1350
-    char          m_crashRampFacesOn;     // +0x1351
-    char          m_wheelsCollided; // +0x1352
+    char          m_scrapeEmitter[0x20];     // +0x11B0 a CScrapeEmitter: the mark that the body scrapes into the ground
+    CMatrix       m_hullFaces[6];   // +0x11D0 triangles of a ramp that only this car meets: three corners and the normal
+    char          m_rampFacesOn;   // +0x1350 the first four are in use (ApplyRamp 0x125490)
+    char          m_crashRampFacesOn;     // +0x1351 all six are (ApplyCrashRamp, traffic/wreckparts.cpp)
+    char          m_wheelsCollided; // +0x1352 always 1
     unsigned char m_collisionOff;      // +0x1353 bits: 1 | 4 no contact with the world, 2 no hits with cars, 4 left out of the
                                        // tests of pairs, 8 / 0x10 walls / traffic do not crash it
-    signed char   m_settleFrames;   // +0x1354
+    signed char   m_settleFrames;   // +0x1354 steps for which the wreck has been nearly still: after some of them it is at rest
     char          pad1355[0x1360 - 0x1355];
 };
 typedef char CheckSize_CBodyFieldsAfter[sizeof(CBodyFieldsAfter<CCarVtbl>) == 0x1360 ? 1 : -1];
@@ -317,7 +318,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
                                     //         rest is the tyre's own. m_driftSlideMax otherwise
     bool          m_boosting;       // +0x1444
     char          m_wasInAir;       // +0x1445 m_inAir of the step before
-    bool          m_boostStart;           // +0x1446
+    bool          m_boostStart;           // +0x1446 the start of the race was timed well: it starts with a boost
     char          pad1447;
     CGearbox      m_gearbox;        // +0x1448
     char          pad14DC[0x14E0 - 0x14DC];
@@ -326,16 +327,16 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     int           m_powerslide;           // +0x1524 EPowerslide
     char          m_goodStart;      // +0x1528 revving at the line
     char          m_wheelspin;      // +0x1529 the wheels spin at the start
-    char          m_startStageA;    // +0x152A
-    char          m_startStageB;    // +0x152B
-    float         m_invincibleTime; // +0x152C
-    float         m_boost;          // +0x1530 also the time since the crash
+    char          m_startStageA;    // +0x152A for m_boostStart: the wheels still spun half a second before the start,
+    char          m_startStageB;    // +0x152B ... and then the throttle was let go (to be pressed again)
+    float         m_invincibleTime; // +0x152C seconds after a crash for which traffic does not crash it; below 0 = over
+    float         m_boost;          // +0x1530 (sic) seconds since the crash began; nothing to do with the boost
     float         m_crashResistance;    // +0x1534 scales the impact that counts as a crash
     float         m_trafficInvulnerableTime;       // +0x1538 world time at which m_trafficInvulnerable was set
     char          m_steerAwaySide;  // +0x153C 1 = steers to the right
-    char          m_noSteerDrag;           // +0x153D
-    char          m_behindPlayer;   // +0x153E
-    char          m_trafficInvulnerable;           // +0x153F
+    char          m_noSteerDrag;           // +0x153D would switch off the drag of steering (m_steerDragCoef); never set
+    char          m_behindPlayer;   // +0x153E an AI's car behind the player it is compared with: scraping along a wall slows it less
+    char          m_trafficInvulnerable;           // +0x153F traffic cannot crash it for a while
     char          m_usedRamp;           // +0x1540 touched a surface of type 0x26
     char          pad1541[0x1550 - 0x1541];
 

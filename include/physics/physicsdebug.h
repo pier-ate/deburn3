@@ -8,13 +8,15 @@
 #include "core/matrix.h"
 #include "rw/rwcore.h"
 
-// One immediate-mode vertex (0x20 bytes): position, unused normal, packed colour.
+// One vertex of the debug shader (0x20 bytes, the format in src/render/debugvertexformat.cpp). nx, ny and nz are no normal, in
+// spite of their names: the shader skips the first and takes the other two as the texture coordinate. Nothing here has a texture, so
+// they are not written; code that draws with one has a vertex type of its own (crashpickups.cpp).
 struct __declspec(align(16)) CDebugVertex
 {
     float x, y, z;                      // +0x00
-    float nx, ny, nz;                   // +0x0C (not written)
+    float nx, ny, nz;                   // +0x0C skipped; +0x10 u, v
     CRGBA colour;                       // +0x18
-    float pad1C;                        // +0x1C
+    float pad1C;                        // +0x1C skipped
 
     void SetPos(const CVec4 &p) { x = p.x; y = p.y; z = p.z; }
 };
@@ -36,16 +38,16 @@ struct CDebugBox
     CVec4 min;
 };
 
-// Drawing helpers (render/shadow.cpp).
-void BeginSimpleDraw();                                              // 0x00043920
+// Drawing helpers (render/shadow.cpp). The game itself uses them too, for markers, pickups, ramps and the globe of the menus.
+void BeginSimpleDraw();                                             // 0x00043920
 void BindDrawTexture(void *texture);                              // 0x00043BF0 (texture in EAX; src/render/shadow.cpp)
 void DrawTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
 void DrawLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
 void ResetAlphaBlend();                                             // 0x00043B80 (render/shadow.cpp)
 
-extern unsigned char g_texturedFlag;   // 0x004A1D2A (shadow.cpp's flag is 0x4A1D29)
+extern unsigned char g_texturedFlag;   // 0x004A1D2A (defined in shadow.cpp)
 
-// The untextured branch of SetDebugTexture: stage 0 unbound and both stage-0 ops SELECTARG1 (diffuse).
+// BindDrawTexture(0) written out: stage 0 unbound and both stage-0 ops SELECTARG1 (diffuse).
 // Must be __forceinline (0x1352A).
 __forceinline void SetDebugUntextured()
 {

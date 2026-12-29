@@ -16,15 +16,15 @@ struct SAxisEnd
 {
     float          value;               // +0x00 where it is on the axis (the sort key)
     unsigned short id;                  // +0x04 the slot
-    char           isMin;               // +0x06
+    char           isMin;               // +0x06 1 = the lower end, 0 = the upper one
     char           pad07;
 };
 
 // CEntityTable (vehicle/entitytable.h) is the beginning of this object, up to m_numSlots.
 struct CVehicleBank
 {
-    unsigned char m_near[6][0x10];      // +0x00 per racer: the crashed cars near it (BuildNearLists)
-    unsigned char m_numNear[0x10];      // +0x60
+    unsigned char m_near[6][0x10];      // +0x00 per racer: the crashed cars near it, as places in m_crashed (BuildNearLists); no reader found
+    unsigned char m_numNear[0x10];      // +0x60 how many
     CEntitySlot m_slots[0x4C8];         // +0x70
     SAxisEnd    m_sweep[3][0x990];      // +0xE5F0 one list for x, y and z (only the one for x is sorted and searched)
     int         m_numSlots;             // +0x1CB70
@@ -38,7 +38,7 @@ struct CVehicleBank
     CLooseBodyPart m_bodyParts[0x40];   // +0xD3380 loose car parts
     CPoolCar   *m_crashed[0x40];        // +0xE6B80 the cars of m_trafficWrecks in use
     int         m_numCars[4];           // +0xE6C80 used records of m_localCars, m_aiCars, m_networkCars; [3]: of m_crashed
-    CSlotContact m_contacts[0x100];     // +0xE6C90
+    CSlotContact m_contacts[0x100];     // +0xE6C90 the pairs of slots whose boxes overlap in this step (UpdateEntityPhysics 0x110AF0)
     int         m_numContacts;          // +0xE9C90
     char        padE9C94[4];
     union {

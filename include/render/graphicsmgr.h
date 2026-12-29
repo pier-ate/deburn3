@@ -69,15 +69,15 @@ public:
     int         m_width;                        // +0x000 640
     int         m_height;                       // +0x004 480
     int         m_bitsPerPixel;                 // +0x008 32
-    unsigned char m_mirrored;                   // +0x00C the picture is mirrored, so the steering is turned round (probably)
+    unsigned char m_mirrored;                   // +0x00C the steering is turned round, so probably a mirrored picture; nothing sets it
     bool        m_widescreen;                  // +0x00D set by Construct (0x3C8A0)
     bool        m_pal50;                        // +0x00E PAL console at 50 Hz
-    bool        m_splitSideBySide;                   // +0x00F
+    bool        m_splitSideBySide;                   // +0x00F split the screen into left and right, not top and bottom; nothing sets it
     CFont      *m_font;                         // +0x010 the game's bitmap fonts
     CFont      *m_fontTitle;                    // +0x014
     CFont      *m_fontSmall;                    // +0x018
-    float       m_screenAccumX;                 // +0x01C running sum of the screen adjustment's changes
-    float       m_screenAccumY;                 // +0x020
+    float       m_screenAccumX;                 // +0x01C running sum of the screen adjustment's changes (CB3Game::RenderCurrent);
+    float       m_screenAccumY;                 // +0x020 nothing else reads the two
     char        _pad024[4];
     CVec2       m_screenOffset;                 // +0x028 the options screen's TV alignment
     CVec2       m_screenLast;                   // +0x030 its last value
@@ -87,9 +87,11 @@ public:
     unsigned char m_pad49;                         // +0x049 cleared by InitViewsAndFonts
     char        _pad04A[2];
     int         m_4c;                           // +0x04C cleared by InitCarTexturesAndSwitches, no reader found
-    int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
-    bool        m_viewHasWorld;                 // +0x054
-    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitCarTexturesAndSwitches, like all switches here
+    int         m_splitMode;                    // +0x050 0 or 1: the view of this player has the whole screen (SetView), 2: both share it
+    // Switches of the picture's parts. InitCarTexturesAndSwitches turns them on, and only m_hudOn is changed afterwards.
+    bool        m_viewHasWorld;                 // +0x054 the signs over the cars in a race
+    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 lists of single meshes of the track and the water; +0x056 the
+                                                                     // list that is left out while the player crashes (RenderBlurredSection)
     unsigned char m_trackMeshesOn;           // +0x057 the streamed part of the track in the picture (world/entitymgr.cpp),
     unsigned char m_cubeTrackMeshesOn;          // +0x058 and in the environment cube map
     unsigned char m_sceneryOn;                  // +0x059 the instanced scenery in the picture,
@@ -100,7 +102,7 @@ public:
     unsigned char m_carsDrawOn;                 // +0x05E DrawModel (vehicle/vehiclemodel.cpp)
     unsigned char m_blobShadowsOn;              // +0x05F the shadows under the cars (DrawBlobShadows)
     unsigned char m_60, m_61;                   // +0x060 no reader found
-    bool        m_screenBlurOn;                 // +0x062 the blur at speed
+    bool        m_screenBlurOn;                 // +0x062 the blur at speed and the zoom blur
     unsigned char m_hudOn;                      // +0x063 the display in a race
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[3];
@@ -127,7 +129,7 @@ public:
     DWORD       m_carOpaquePS;                  // +0x3E0 all other parts,
     DWORD       m_carBlendedPS;                 // +0x3E4 with alpha blending
     DWORD       m_carPassMask02PS;              // +0x3E8 parts with bit 2 of the pass mask
-    DWORD       m_carPassMaskFCPS;              // +0x3EC parts with one of the bits 0xFC of the pass being drawn
+    DWORD       m_carPassMaskFCPS;              // +0x3EC lamps that are lit: parts that share one of the bits 0xFC with the car's lights (DrawPart)
     DWORD       m_trackVS;                      // +0x3F0 the plain kinds
     DWORD       m_trackTintVS;                  // +0x3F4 kinds 1 and 7: tinted by the light
     DWORD       m_trackTintFlag40VS;            // +0x3F8 the same with flag 0x40
@@ -196,10 +198,12 @@ public:
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
     D3DSurface *m_bootDepthStencil;             // +0x868 (0x3D690: the depth-stencil surface after RwEngineStart)
-    D3DTexture *m_blurTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5)
-    D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each blur texture
+    D3DTexture *m_blurTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5). Only [1] is used: the mirrored sky that
+                                                //        the water shows, not a blur
+    D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each of these textures, for PushRenderTarget
     int         m_renderTargetCount;            // +0x88C
-    char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890)
+    char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890): [0] the picture of the scene before the bloom,
+                                                //        640x480; [1] 320x240, [2] and [3] 160x120 for bloom and speed blur
     char        m_sceneTarget[0xA0];            // +0x8F0 a CRenderTarget (cg1/rendertarget.h) on m_blurSurfaces[0]
     int         m_viewX;                        // +0x990 the rectangle of the view being drawn
     int         m_viewY;                        // +0x994
@@ -212,8 +216,10 @@ public:
     int         m_safeAreaLeft;                 // +0x9B0
     int         m_safeAreaRight;                // +0x9B4
     int         m_safeAreaTop;                  // +0x9B8 16
-    int         m_netClock;                     // +0x9BC the clock CB3Game::Update copies to g_frameCountNext
-    bool        m_feClearedFlag;                // +0x9C0
+    int         m_netClock;                     // +0x9BC CB3Game::Update copies it to g_frameCountNext and the online session measures its
+                                                //        clock by it, but Construct clears it and nothing moves it on
+    bool        m_feClearedFlag;                // +0x9C0 set by the menus and the loading screen: the next picture of the world also
+                                                //        clears the colours (RenderWorldView)
     DWORD       m_cullMode;                     // +0x9C4 which triangles are left out (render state 0x93, D3DRS_CULLMODE): 0x900 =
                                                 //        D3DCULL_CW, 0x901 = D3DCULL_CCW while a mirrored view or the cube map is drawn
 };

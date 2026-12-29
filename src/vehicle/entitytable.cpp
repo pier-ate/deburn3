@@ -592,7 +592,7 @@ void RetireFinishedSlots(CVehicleBank *t)
 }
 
 // FUNCTION: 0x00111ac0
-// Appends the min and max ends of a slot's x, y and z extents to the three sorted-axis lists.
+// Appends the min and max ends of a slot's x, y and z extents to the lists of the three axes. Only the x list is sorted later.
 void LinkSlot(CEntityTable *table, int slotIndex)
 {
     CVehicleBank *view = (CVehicleBank *)table;

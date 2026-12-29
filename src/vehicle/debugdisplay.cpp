@@ -1,5 +1,6 @@
 // Debug drawing of the physics (0x115FC0-0x116E30): collision hulls, the entities' boxes and the track mesh near the
-// first racer. Also CEntityTable::ResetRacerSlot, which puts a racer's car back in one piece.
+// first racer. Nothing in the finished game turns them on. Also CEntityTable::ResetRacerSlot, which the game does use: it ends the loose
+// parts of a racer's car.
 #define OWN_g_fxContactCount            // must be here: config/inobject_keep.txt
 #include "core/inobject.h"
 #include "core/defs.h"
@@ -56,7 +57,7 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkM
 
 // FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
 // Resets the loose parts that have come off the car in slot `index`, and marks its parts in the state PART_FLYING as
-// PART_GONE.
+// PART_GONE. Called when the car's crash ends (CVehicle::StopCrashing) and when an AI's car leaves the full physics in a Road Rage.
 void CEntityTable::ResetRacerSlot(int index)
 {
     CONV_STACK_THIS();
@@ -263,7 +264,9 @@ struct SDebugSurf
 // triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
 // The surface types are those of g_surfaceNames (vehicle/entitytable.cpp). Mode 1 leaves out what only the camera hits (0x22) and
-// the shadows (0x23); modes 2 and 3 also what only driven cars hit (0x24) and the event's chevrons (0x20).
+// the shadows (0x23), and what has the attribute bit 0x1000. Modes 2 and 3 leave out the same two types and also what only driven
+// cars hit (0x24) and the event's chevrons (0x20), but do not look at that bit. Except in mode 3, a triangle that faces down is
+// red, and one with the attribute bit 0x8000 purple.
 // FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
 // `type` must be read before `flags`, and the line's two scales must be two floats in their own blocks.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
@@ -500,7 +503,7 @@ void DrawStreamDebug(CDebugDisplay *d)
     pos.x = carPos[0];
     pos.y = carPos[1];
     pos.z = carPos[2];
-    pos.w = 1000.0f;
+    pos.w = 1000.0f;                    // the radius of what WalkMesh looks for: in effect the whole block
     CWorldStream *ws = &g_worldStreams[0];
     g_debugVertCount = 0;
     CVec4 query;

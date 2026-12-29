@@ -22,21 +22,23 @@ struct SBlurParams
 // SetupBoostFx (score/boostfx.cpp) works it out each frame, in the menus FeEndView sets it; DrawSpeedBlur (render/water.cpp) draws it.
 struct SBlurView
 {
-    float          centreX, centreY;    // +0x00 centre of the mask, 0.5 = middle of the screen; steering shifts the first
-    float          sizeW, sizeH;        // +0x08 size of the mask (about 0.45 at speed)
-    float          tapX, tapY;          // +0x10 distance of the samples (about 0.985)
+    float          centreX, centreY;    // +0x00 centre of the mask, 0.5 = middle of the screen; a car that turns shifts the first
+    float          sizeW, sizeH;        // +0x08 size of the mask: 1 for a standing car, 0.45 at speed
+    float          tapX, tapY;          // +0x10 factor of the distance between the samples (0.985 to 0.995)
     float          f18;                 // +0x18 1.0; no reader found
     float          strength;            // +0x1C 0..1, by the car's speed
-    CVec4          dir;                 // +0x20 the car's direction; how far it turns from the last one shifts the centre
-    bool           oneQuad;             // +0x30 blur with one quad over the whole picture. In the race set when the ground under the
-                                        // car has flag 0x200 (reverb: probably a tunnel) or 0x2000
+    CVec4          dir;                 // +0x20 the car's direction in the last frame; the bumper view works out the centre from it
+    bool           oneQuad;             // +0x30 the mask covers the whole picture; else only the lower half, and the upper half is
+                                        // blurred evenly. True in the menus; in the race when the ground under the car has flag 0x200
+                                        // (reverb: probably a tunnel) or 0x2000
     char           pad31[0x40 - 0x31];
     CTexture      *mask;                // +0x40 "radialblurmask"
     char           pad44[0x50 - 0x44];
-    float          bloom[4];            // +0x50 the `view` of RenderBloom and CompositeView (render/water.cpp); [2] is how much of the
-                                        // last frame's bloom stays, more in a boost
+    float          bloom[4];            // +0x50 the `view` of RenderBloom and CompositeView (render/water.cpp), set by SetupBoostFx:
+                                        // [0] the track's threshold, which nothing reads (RenderBloom always takes 0.75), [1] the
+                                        // track's intensity, [2] how much of the last frame's bloom stays, more at speed
     SBlurParams    blur;                // +0x60
-    float          fogEnd;              // +0x90 the environment's, each frame
+    float          fogEnd;              // +0x90 the environment's, each frame; no reader found for this one and the next two
     float          f94;                 // +0x94 0
     float          f98;                 // +0x98 1.0
 };

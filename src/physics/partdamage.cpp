@@ -612,9 +612,10 @@ static __forceinline __m128 PartBoxScale(int part)
 }
 
 // How far one of the seven points can be pushed: the box between a place outside its rest place (`anchor`) and a copy of
-// the rest place scaled per axis, nearer the middle of the car. The scale depends on the point and on the weight class
-// (weightClass); the corners of an end can go as far in as where that end begins (ModelAnchor). In the result .max holds the
-// greater coordinates and .min the smaller.
+// the rest place scaled per axis. The scale depends on the point and on the weight class (weightClass). Most scales bring the
+// place nearer the middle of the car, but g_boxScaleDefault doubles the height of a front corner. The corners of an end can go as
+// far in as where that end begins (ModelAnchor), and the height of a rear corner follows from that way, not from the scale.
+// In the result .max holds the greater coordinates and .min the smaller.
 // For weight class 3 the scale is 1: the corners can still go in to where the end begins, the other points cannot move.
 // Used by GetBox and with `Split` by DentBody, UpdatePartStates and UpdateWearLevel. The weight classes 0 and 2 must each have
 // their own arm.
@@ -2705,7 +2706,7 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
                 damage->level = DAMAGELEVEL_WORN;
         }
     }
-    // How far to one side a corner may go before its wheels come off: front (1) and rear (2). No limit for traffic.
+    // How far to one side a corner may go before its wheels come off, at the front and at the rear. No limit for traffic.
     float frontLow = -3.4028235e+38f, frontHigh = 3.4028235e+38f, rearLow = -3.4028235e+38f, rearHigh = 3.4028235e+38f;
     CCarEntity *car = fx->car;
     if (car) {

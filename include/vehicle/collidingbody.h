@@ -56,7 +56,7 @@ struct CBodySlots
 };
 // A cast at each use and no helper function: 0x110AF0 changes with one.
 
-// 0x0010A440 (m=EAX, car=EDX): sets the car's world matrix and its copy at +0x70.
+// 0x0010A440 (m=EAX, car=EDX): sets the body's world matrix and its inverse, m_invMatrix.
 void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m);
 // 0x00109CE0 (item and car on the stack, caller-pop): world-mesh callback.
 bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car);

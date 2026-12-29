@@ -4,7 +4,8 @@
 // Three sets of numbers, which the names do not tell apart:
 // - Bones 0..7 of the body: SCarDamage::partInput (where they are now) and partResult (what they do to the vertices).
 //   4, 5 the front corners, 1, 2 the rear corners, 3 the middle in front, 0 the middle at the rear, 7, 6 the roof's front and
-//   rear. g_boneMirror gives the bone on the other side.
+//   rear. g_boneMirror gives a bone's partner: for a corner the one on the other side, for a bone of the middle or the roof the
+//   one at the other end of the car.
 // - Points 0..6 that a hit can push ("part" in most methods of SCarPartFx, nearestPartA/B): 0, 1 the front corners, 2, 3 the
 //   two sides, 4, 5 the rear corners, 6 the roof. g_pointBone gives the bone; both sides belong to bone 3.
 // - The car's parts, by number (partState, partWear, partBase) or type (partType): 0 and 1 the doors, 2 the front bumper,
@@ -17,7 +18,7 @@
 #include "physics/cardamage.h"
 
 extern int g_pointBone[];           // 0x003EBFAC (point -> bone)
-extern int g_boneMirror[];           // 0x003EBF8C (bone -> the bone on the other side)
+extern int g_boneMirror[];           // 0x003EBF8C (bone -> its partner, see above)
 
 // 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8): turns bone `part` towards v.
 void __stdcall AimPartAt(int part, SCarPartFx *fx, const CVec4 *v);
@@ -44,7 +45,7 @@ enum EHitWeight
     HIT_WEIGHT_CAR    = 0,
     HIT_WEIGHT_LONG   = 1,              // longer than 5.5, or one of five cars named by id
     HIT_WEIGHT_2      = 2,              // one car named by id
-    HIT_WEIGHT_3      = 3
+    HIT_WEIGHT_3      = 3               // a traffic vehicle of the types 6 to 10 (trains, tram, monorail)
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.

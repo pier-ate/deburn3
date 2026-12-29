@@ -29,7 +29,7 @@ struct CCarEntity : public CCarFieldsAfter<CCarVtbl>
     // Up to +0x157F: the AI drivers' cars only (src/vehicle/aicarphysics.cpp). A network player's car has CPlayerCar::m_input here.
     bool          m_fullPhysics;            // +0x1550 near a local player: the car is simulated; else it only follows the road
     bool          m_lastFullPhysics;        // +0x1551 the same in the frame before
-    char          m_brakingHard;            // +0x1552
+    char          m_brakingHard;            // +0x1552 brakes to a very low speed or to a stop: the only braking of an AI's car that lights its brake lights
     bool          m_aheadOfTime;            // +0x1553 set while the driver is past its catch-up laps and ahead of its time (0x171A10)
     signed char   m_comparedPlayer;         // +0x1554 the local player it is compared with (index into g_raceState.racerPool)
     char          pad1555[3];
@@ -38,7 +38,7 @@ struct CCarEntity : public CCarFieldsAfter<CCarVtbl>
     float         m_playerDistSq[2];        // +0x1560 squared distance to each local player
     CRacer       *m_driver;                 // +0x1568 the racer that drives it
     float         m_lastPedal;              // +0x156C the throttle in the frame before
-    float         m_boostEndedTime;         // +0x1570 -1 = not set
+    float         m_boostEndedTime;         // +0x1570 world time one second after the driver stopped boosting, -1 = none; only cleared again (Brake 0x104CA0)
     float         m_pedalRampEnd;           // +0x1574 world time at which the throttle has followed its last change, -1 = none
     float         m_stuckTime;              // +0x1578 seconds until a car that does not get away backs out, -1 = it moves
     float         m_reverseTime;            // +0x157C seconds for which it still backs out, -1 = it does not
@@ -54,7 +54,7 @@ struct CCarEntity : public CCarFieldsAfter<CCarVtbl>
 
     void  ApplyImpulse(const CVec4 &impulse, const CVec4 &point);
     // 0x001205E0 (this=EAX, force=EDI, point on the stack, ret 4; playercarphysics.cpp): adds the force
-    // without its torque while the car is in state 1/2 or its spin (+0xD0) and the torque agree in sign.
+    // without its torque while the car is in a powerslide to one side, or already turns fast the way the force would turn it.
     void  ApplyForceCapped(const CVec4 &force, const CVec4 &point);
     void  TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const;
     // Header inline; out-of-line copy at 0x00106600 (this=ECX, return slot=EAX).

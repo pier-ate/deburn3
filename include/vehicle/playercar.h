@@ -8,36 +8,38 @@
 
 struct CRacerAI;
 
-// The record at CPlayerCar+0x1550 (0x1AA1+ bytes): the input / replay state of the car.
+// What the network sends about the car of a player on another console. It is a second view of that player's racer (CB3NetworkCar,
+// vehicle/vehiclemodel.h; the members up to +0x19C0 are CRacer's), which the car reads through CPlayerCar::m_input. The first
+// members, up to m_netPowerslide, are the state received last.
 struct CPlayerInput
 {
     char          pad0000[0x18FD];
-    unsigned char m_hornFlash;           // +0x18FD
+    unsigned char m_hornFlash;           // +0x18FD it sounds the horn (CRaceProgress::hornOn)
     char          pad18FE[0x19C0 - 0x18FE];
-    CMatrix       m_netMatrix;           // +0x19C0
+    CMatrix       m_netMatrix;           // +0x19C0 where the car is
     CVec4         m_netVelocity;           // +0x1A00
-    CVec4         m_netSpin;           // +0x1A10
+    CVec4         m_netSpin;           // +0x1A10 its angular velocity
     unsigned char m_netPedals;           // +0x1A20 low 5 bits throttle, high 3 bits brake
     signed char   m_netSteer;           // +0x1A21 steering
     unsigned char m_netButtons;           // +0x1A22 bits 0-2 gear (7 = reverse), 0x08 boost, 0x10 horn
     bool          m_timedUpdate;           // +0x1A23 a state has arrived that waited for its time (as complete as the other)
-    char          m_netCrashed;           // +0x1A24
-    bool          m_netGoodStart;           // +0x1A25
-    bool          m_netBoostStart;           // +0x1A26
+    char          m_netCrashed;           // +0x1A24 it has crashed on the player's own console
+    bool          m_netGoodStart;           // +0x1A25 its m_goodStart
+    bool          m_netBoostStart;           // +0x1A26 its m_boostStart
     char          pad1A27[1];
-    int           m_netPowerslide;           // +0x1A28
+    int           m_netPowerslide;           // +0x1A28 EPowerslide
     char          pad1A2C[0x1A30 - 0x1A2C];
-    CVec4         m_posStep;           // +0x1A30
-    bool          m_smoothCorrection;           // +0x1A40
+    CVec4         m_posStep;           // +0x1A30 one of the ten steps (StepCorrection) that move the car to the received place
+    bool          m_smoothCorrection;           // +0x1A40 it goes there in steps; false: it is too far away and jumps
     char          pad1A41[0x1A50 - 0x1A41];
-    CMatrix       m_rotStep;           // +0x1A50
-    int           m_correctionSteps;           // +0x1A90
+    CMatrix       m_rotStep;           // +0x1A50 the turn of one step
+    int           m_correctionSteps;           // +0x1A90 how many steps are still to come
     bool          m_predictUpdate;           // +0x1A94 a state has arrived that is used at once, run on by its age
-    bool          m_hasUpdate;           // +0x1A95
+    bool          m_hasUpdate;           // +0x1A95 at least one state has arrived in this race
     char          m_stampsBehind[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
-    CRacerAI     *m_ai;           // +0x1A98
+    CRacerAI     *m_ai;           // +0x1A98 (sic) no AI: the player's connection, a CNetPlayer (net/netsession.h); `disabled` is its m_dropped
     char          pad1A9C[4];
-    bool          m_localPhysics;           // +0x1AA0
+    bool          m_localPhysics;           // +0x1AA0 the car is near enough for its physics to run here (WeWantToDoPhysics 0x10EFB0)
 };
 
 // The slot-5 virtual of the racer at g_raceState.racerPool[0] (0x73A1D0): its position.
@@ -55,8 +57,9 @@ struct CRacerPosSource
 class CPlayerCar : public CCarFields
 {
 public:
-    CPlayerInput *m_input;          // +0x1550
-    bool          m_removed;           // +0x1554
+    // Only of a network player's car (an AI's and a local player's have other members here: CCarEntity).
+    CPlayerInput *m_input;          // +0x1550 what the network sends about it
+    bool          m_removed;           // +0x1554 taken out of the world, far below it, at the end of a crash, until a state says that it is no longer crashed
 
     // The virtual functions have no bodies under these names. A car's table is one of those in vehicle/cartables.h
     // (local player 0x3B1160, AI 0x3B1240, network player 0x3B1138), which also holds the AI's and the network

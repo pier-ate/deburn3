@@ -167,7 +167,7 @@ struct SCarPartModel
     char           pad064[0x70 - 0x64];
     CMatrix        inputRest[8];        // +0x070 the bones' rest places, copied to damage partInput (0x12FEE0); row 3 = position
     CMatrix        pairRest[12];        // +0x270 two per part, copied to damage partPairB (0x12FEE0)
-    CMatrix        partRest[20];        // +0x570 [0..7]: takes a point into the bone's own space (PosePart 0x128FE0)
+    CMatrix        partRest[20];        // +0x570 [0..7]: takes a point into the bone's own space (PosePart 0x128FE0); [8..19] the same for the two pieces of each part
     float          partScale[8];        // +0xA70 per bone, a length along its row 2: [3] and [0] = where the ends begin (0x128C30, 0x130C80)
     float          pairLength[12];      // +0xA90 lengths of a part's two pieces, copied to damage +0xF30 (0x12FEE0)
     int            canDeform;           // +0xAC0 0 = the body never dents, the car only wears (0x12B390, 0x12E4D0)
@@ -251,7 +251,7 @@ struct SCarPartFx
 {
     int             rngSeed;            // +0x000 the solver's own random generator: a CRandom (core/random.h), used through a cast
     int             rngStep;            // +0x004
-    CgsID           carId;            // +0x008 the car model's id (0x12FA40), zeroed by 0x12FEE0, 0x12AD60, 0x1314D0
+    CgsID           carId;            // +0x008 the car model's id (set by 0x12FA40 and 0x12AD60), zeroed by 0x12FEE0
     SCarDefinition *def;                // +0x010 its m is the car's matrix
     SCarDamage     *damage;             // +0x014 the containing block
     SCarPartModel  *model;              // +0x018 def->model
@@ -397,7 +397,7 @@ struct SCarDamage
     CMatrix        partInput[8];        // +0x700 per bone: where it is in the car now, from the model's inputRest
     CMatrix        partPairA[12];       // +0x900 two per part, for its two pieces: moves their vertices; identity on reset
     CMatrix        partPairB[12];       // +0xC00 where the two pieces are in the part, from the model's pairRest (0x12FEE0)
-    float          pairAngle[12];       // +0xF00 how far each piece of a hinged part is bent, degrees (0x12A8B0)
+    float          pairAngle[12];       // +0xF00 how far each piece of a part that lies across an end is bent, degrees (0x12A8B0)
     float          pairLength[12];      // +0xF30 from model->pairLength (0x12FEE0)
     float          hingeAngle[6];       // +0xF60 per part: how far it is open, degrees (the car viewer 0x12930)
     float          wheelWear[6];        // +0xF78 above 0.3 the wheel tilts (state 2), above 0.5 it comes off (0x123000)

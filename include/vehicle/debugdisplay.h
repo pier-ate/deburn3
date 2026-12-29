@@ -1,7 +1,8 @@
 // Vehicle/collision debug display. One instance lives inside the application
 // object at 0x004A4B90 + 0x710 (app/appstate.h's `debug` bytes, 0x1EE0 bytes). The per-frame
 // debug pass 0x13FB0 tests the flag bytes and calls the draw functions of debugdisplay.cpp,
-// trackdebugdraw.cpp and hulldebugdraw.cpp in src/vehicle.
+// trackdebugdraw.cpp and hulldebugdraw.cpp in src/vehicle. The finished game clears the flags once and never sets one (they belonged
+// to a debug menu that is not in it), so nothing of this is ever seen.
 #ifndef VEHICLE_DEBUGDISPLAY_H
 #define VEHICLE_DEBUGDISPLAY_H
 
@@ -15,14 +16,14 @@ struct CDebugPoint
     float x, y, z;
 };
 
-// Collision triangles recorded for one car during a frame (0xD84 bytes).
+// Collision triangles recorded for one car during a frame (0xD84 bytes). Nothing in the finished game records any, nor hulls below.
 struct CDebugTriList
 {
     CDebugPoint   v[288];               // +0x000 three per triangle; v[3*count..] is the pending one
     unsigned int  count;                // +0xD80
 };
 
-// A model whose bounding triangles are drawn (only the fields read here).
+// A collision hull (CHull, assets/hull.h), only the fields that DrawHulls reads.
 struct CDebugHull
 {
     char          pad00[8];

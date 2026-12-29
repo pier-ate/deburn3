@@ -1,5 +1,5 @@
 // Handlers of three reliable messages of an online game: a player's greeting before the event, the start of the event, and the
-// results of a player after it (nothing about joining a game, in spite of the file's name).
+// results of a player after it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -64,7 +64,7 @@ void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 extern int g_netClock;                  // 0x004A1D84
 
 // --- HandlePlayerResult (0xFDBA0) -------------------------------------------------------------
-// Views of objects whose real types are not recovered yet.
+// The results as they are sent, and as a racer keeps them (both in src/net/networkplayer.cpp).
 struct SResultMsg;
 struct SResultRec;
 void PackResult(SResultMsg *m, const SResultRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/networkplayer.cpp)

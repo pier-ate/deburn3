@@ -803,6 +803,10 @@
     "sha256": "ba5a172e21996a2544790298b73e5e0474e633729d265a50f410810dd1ca82b8",
     "evidence": "The three objects were followed from their definition in radialblur.cpp to both users named here (graphicsmgr.cpp copies the pictures, viewsetup.cpp hands over the fonts and loads their dictionaries). Second reader (rvt): read the definition and both users; nothing to correct. Names changed since (rn3): radialblur -> carmeshdraw, nothing else."
   },
+  "include/render/blurview.h": {
+    "sha256": "7602c72b44ca15cf6444dea19b4ccb26a9fa2ebb4ce8c96a7738cee9b6f66f98",
+    "evidence": "Compared each member with its writers and readers in water.cpp, blursetup.cpp, viewsetup.cpp and feendview.cpp; corrected the comments of the centre, size, taps, dir, oneQuad and bloom. Second reader (sc5): read again against the same writers and SetupBoostFx; in the game RenderBloom (0x3E520) never reads bloom[0], the threshold, and CompositeView (0x3DA90) reads only bloom[1]."
+  },
   "include/render/boostparticles.h": {
     "sha256": "6fdd4b774360be707a5b580c975f9c51ba931eb1176fb18e4a638d15e3139c13",
     "evidence": "Every member was followed through DrawBoostFlameParticles 0x4A740 and its two calls: the sizes run from the centre to a corner, the gravity of both looks points upwards, and the draw reads the structure, not floats. The flagged constructor takes three colours of four numbers. Second reader (rvt): compared the two looks with where Animate starts the particles and with the order in DrawBoostFlames 0x4AE40. Corrected: the sparks are not in front of the flame, they are drawn before it and fly off its end to the right."
@@ -1023,6 +1027,10 @@
     "sha256": "6aa21fe5744d3db75db6aad7b904de0cd06ab526c596abada390d3532ab02484",
     "evidence": "Followed one packet from CCarControls::Receive through localplayercar.cpp (916 driving, 1077 in a crash) to the replay flag set in b3world.cpp. Corrected: the packed form belongs to the recording of a race, not to the network, and the race itself uses the rounded values so that a replay is exact. The scale factors 1/127, 1/31 and 1/7 agree with Pack. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "include/vehicle/carentity.h": {
+    "sha256": "9e4d89140060ce2487b7f9d891bdbb6f2d32ceabc672246b0a52a55e886a40f2",
+    "evidence": "Compared the members from +0x1550 on with their writers and readers in aicarphysics.cpp and b3aidriver.cpp, and the ram flags with FireAirRamWithDirection; corrected m_brakingHard, m_boostEndedTime and ApplyForceCapped. Second reader (sc5): read again with the ram flags in crashdirector.cpp; nothing to correct."
+  },
   "include/vehicle/carstate.h": {
     "sha256": "66925878cc61a401b13718f0dc13a4226c8b28d8d59d3ae1f565c7f2f3d50a16",
     "evidence": "Compared with SCarDamage and SCarPartFx (cardamage.h) and with StartCrashingPlayer and StopCrashingPlayer, which save and restore it; the two header comments were guesses and wrong. Most members are named by offset on purpose, which the header says. Second reader (rvj): compared the block at +0x1014 with SCarDamage byte by byte: it is level to payloadDropped, not 'mode, flags, dirty'; corrected, and that a few members do have names."
@@ -1030,6 +1038,10 @@
   "include/vehicle/cartables.h": {
     "sha256": "adb743ecf4c7be02b80b3b2015b241dcd4d854dab987d3b2fcdb8a6594a78322",
     "evidence": "Compared the slots with the tables written out in b3world.cpp, aicarphysics.cpp, networkcarphysics.cpp and localplayercar.cpp. Slot 5: its only caller found is the crash analysis, not the update. Second reader (rvg): compared all seven tables slot by slot and read both functions of slot 7, which only set m_collisionOff, so setUpCollisionBools is true, and those of slot 5 (vehicleflags.cpp), so outsideStream is. Corrected the head: the tables are also those of loose parts and props, and the range given took in the racers' tables 0x3B11A0 and 0x3B11C8, which are not written by hand. Names changed since (rn3): SVehicleFlags -> SStreamedBody, nothing else."
+  },
+  "include/vehicle/collidingbody.h": {
+    "sha256": "9f3368701ad16d85bba026d31f6806cffc8de119e70b8bd42a1854ee41f9bd77",
+    "evidence": "Read with collidingbody.cpp and the functions of rigidbody.cpp that it declares; compared the slot numbers with the tables 0x3B1108 and 0x3B1120 in the game. Corrected SetCarMatrix: +0x70 is the inverse. Second reader (sc5): compared the slots with both tables again; nothing to correct."
   },
   "include/vehicle/collisionhull.h": {
     "sha256": "d20226a13301c75e44161745af33cef19a29389ba71dfbc487d83ddc4c0b54b9",
@@ -1042,6 +1054,10 @@
   "include/vehicle/crashdirector.h": {
     "sha256": "44fd9238657caf055561f88afb5ba590b87ee993f2f88a6e1eb3f36fbac5154c",
     "evidence": "Checked with crashdirector.cpp, member by member against the writers and readers; m_crashStreamHeld and the traffic mark's noTarget are explained. Flagged: m_0e, no reader found. Second reader (rvl): read again with crashdirector.cpp, entitytable.cpp and wreckparts.cpp: slots, marks (slideTime, thrown, rolled, target) and the kinds of crash agree with StartRaceCarCrashing, UpdateCrashingTraffic and StartTrafficCrashing; noTarget is only written, as it says. Nothing to correct."
+  },
+  "include/vehicle/debugdisplay.h": {
+    "sha256": "d68e7a1ccebce6801f635bb187152650b7e76ce6ef373b5d5b04e71f9bb6fcd7",
+    "evidence": "Compared the flags and lists with DrawDebug (appstate.cpp) and the three files that draw; searched the game for other references to the flags and found none that sets one. Second reader (sc5): read with debugdisplay.cpp and its callers; nothing to correct."
   },
   "include/vehicle/driverkind.h": {
     "sha256": "a1fb4345e3c330144f0bb067632f0b3f13264e2fcfd5e58db7d22f67962ad1fa",
@@ -1070,6 +1086,14 @@
   "include/vehicle/slottables.h": {
     "sha256": "f82e93f008b048bb242d75527f799b9e1beffb86ea8f701d02bc97b717759380",
     "evidence": "Followed one rev through GetPreRaceDrivingControls (aicarphysics.cpp): the pattern chosen, the record started and eased, its level used as the throttle. Added what g_revPattern, g_revsUntilNewPattern and g_slotRand are for, and that nothing depends on g_slotValue: it is counted down, then overwritten. Second reader (rvd): StepRevEase starts the fall in the frame in which the rise ends, so the level does not stay up; corrected that, the end of the address range (0x478A30), and that only cars in odd slots rev. Names changed since (rn3): g_slotValue -> g_revPause, nothing else."
+  },
+  "include/vehicle/vehiclebank.h": {
+    "sha256": "3d39c041df399c31bbdb1a30e008ffa331886991156b0ff359665ff04dd76542",
+    "evidence": "Compared the pools, counts and lists with ResetVehicleBank, ResetEntityTable, LinkSlot, RetireFinishedSlots, BuildNearLists and the sweep in UpdateEntityPhysics (entitytable.cpp). Second reader (sc5): also compared the 16 places for loose props with DynamisePropBody, m_blastIds with DoCrashBreakerBlast, and that only m_sweep[0] is ever sorted; all agree."
+  },
+  "include/vehicle/vehiclemodel.h": {
+    "sha256": "c7297e8fc6ddb067bf6db5b4a98076a321fc04bcb4b819ee7c8da119f43bc337",
+    "evidence": "Read with vehiclemodel.cpp and networkcarsetup.cpp; compared the slots with the tables 0x3B11A0 and 0x3B11C8 and some of the named callers with the game. Second reader (sc5): compared the slots with both tables again; nothing to correct."
   },
   "include/world/distancetable.h": {
     "sha256": "da18aba0f63c978cdeff60a2367665cb6f9a63d84d1abb4b45f50ed105a6449a",
@@ -2155,6 +2179,10 @@
     "sha256": "c82e9ac0f81b5760b05cb7c3d1b7c459d74ea51507e97ec47feb8be1851a4a8e",
     "evidence": "Followed a wreck from FlowScanEntries (race/crashcamera.cpp) through BreakerAddWreck, the ring of eight and the totals with their limits to Draw and Render, which shows them only during the aftermath (IsAftermathPlaying). Second reader (rvi): compared the ring and the shares with breakerstate.h and crashcount.cpp, and the order of drawing with CompareTagDistance. Nothing corrected here; include/fx/fxtypes.h still called the ring one of hits and now says wrecks. Names changed since (rn3): BreakerAddWreck -> CrashScoreAddWreck, BreakerFindCarIdx -> CrashScoreFindCarIdx, BreakerPoolCap -> PoolCrashDamage, g_special -> g_splitScreenStage, modec -> onlinemodeglobals, nothing else."
   },
+  "src/fx/headerconstants.cpp": {
+    "sha256": "ac92faddca19de9700543e969bea0e23c1ef9fbd6a7691756aa9d1bea708cf3d",
+    "evidence": "A file of constants only; compared its address and row with the original's segment list. Second reader (sc5): compared its row in config/tu_split.csv and saw in the disassembly that its start-up function only sets constants."
+  },
   "src/game/eventrecords.cpp": {
     "sha256": "5eca9d55a1b1a16a44781af7a6873c3b892f5297a1af482d9b53f8466b90413c",
     "evidence": "Read whole beside eventrequest.h, racesetup.h, crashtournament.h and eventdata.cpp; the online order of the cars and PickEventCar followed by hand. Corrected: CB3SingleChallenge does not own the Crash Party; the local called laps is the crash tournament. The flagged 0 is the first stage."
@@ -2555,6 +2583,10 @@
     "sha256": "cbaa1ab26daa016763269ebf69d0c23106e171475f300c088902dbd5f25a8ec6",
     "evidence": "The two flags and two views it asks for were identified in race/playerflow.h and now stand by name; the comment said only 'a bit of the flow'. Also added how far the centre swings after an explosion. All 3 functions still match. Second reader (rvn): looked up all writers of m_lastExplosionTime; not only the crashbreaker sets it, also a big vehicle that blows up when it is hit in a crash event (crashdirector.cpp:1086); added. Names changed since (rn3): radialblur -> carmeshdraw, nothing else."
   },
+  "src/render/carmeshrelocate.cpp": {
+    "sha256": "b7f7b30bf15fa3cdd68965bb335d8f4405f2a7f31a07b1fd41a2adc4e63db5d8",
+    "evidence": "Compared its address and row with the original's segment list, and the function it names (0x30120) with carmeshdraw.cpp. Second reader (sc5): compared its row in config/tu_split.csv and saw in the disassembly that its start-up function only sets constants."
+  },
   "src/render/carshadow.cpp": {
     "sha256": "f70da053814cb5a82c83ceaa9eb97fce9ada81cd506ec82e67ab737ea953d351",
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names of the file and its classes, which rn2 changed; second reader (rvk): compared the three functions with ShadowDrawSegments (shadow.cpp), IsPlayerVisible (playerflow.cpp) and the two callers in entitymgr.cpp. Corrected: DrawCarShadow is the garage's; added when a player's car gets no shadow and what the two traffic flags are. All functions match. Names changed since (rn3): trafficnet -> trafficsystem, nothing else."
@@ -2562,6 +2594,14 @@
   "src/render/createshape.cpp": {
     "sha256": "2637b24dc3997edd222140d1920048b876cc5b672118512a6c94b1db18205861",
     "evidence": "Read with the pool's draw, which uses the shapes made here; comments corrected. Second reader (rvn): read again beside DrawShapePool (vertex size, stream source); the comments hold. Names changed since (rn3): only the spacing, nothing else."
+  },
+  "src/render/debugtristrip.cpp": {
+    "sha256": "617fa82c6695719d9dd9618e85c2eb91e72ba27dfd7f9b80c9a066b16ffe7561",
+    "evidence": "Compared its address with the original's segment list and the function it names (0x43DF0) with shadow.cpp. Second reader (sc5): compared its row in config/tu_split.csv again; it agrees."
+  },
+  "src/render/debugvertexformat.cpp": {
+    "sha256": "dece7b267d7a08fcee0f8865a1af4048cae364eccac2bce6a5ab337bf660b21d",
+    "evidence": "Decoded the vertex declaration word by word and compared it with CDebugVertex and with its user at 0x43EF0. Second reader (sc5): compared the seven words at 0x387CD4 with the game and decoded them again; the one reference stands at 0x2EFAB."
   },
   "src/render/drawskids.cpp": {
     "sha256": "1ab8572a3a2c99cb2ab50d72ed9457d07d9196b6979ee19918e0f926f0669b5e",
@@ -2666,6 +2706,10 @@
   "src/render/trails.cpp": {
     "sha256": "e039c4bb971214aaa42817a887c3ca311065835b1191db53cc7bfbcb7b788828",
     "evidence": "The readers of every constant were searched in the XBE. Corrected: 2/3 is read at eight places, some in other files, but 1/96 only at 0x38335, where BeginTrailParticles compares the age of the camera history's second entry before it moves all entries on. Second reader (rvt): repeated the search for both constants with the same result; the ones called unread have no reader."
+  },
+  "src/render/unreadconstants.cpp": {
+    "sha256": "a0e56059aa55c92bac38572471a2ed3b104d8958df18998c52b919a4a85b38ac",
+    "evidence": "Compared the values with the game at 0x386C90 and searched the game for readers: none. Second reader (sc5): compared the seven values 0x386C90 to 0x386CA8 again; none of their addresses occurs anywhere in the XBE."
   },
   "src/render/viewpasses.cpp": {
     "sha256": "57acb293091ff5b128ffa895227149a93c72af7896627aa9267c6d8595117b6c",
@@ -3131,6 +3175,14 @@
     "sha256": "5162f2d3fd318df81dac0b634cc388f4a3cfc8a279c4d08db4747295d8d512d6",
     "evidence": "Checked the formula in the comments (restitution, inverse masses, angular parts of both bodies, sign of the result) term by term against the code and against the one-body form PartContactImpulse in carbody.cpp; callers: the tow link in trafficwreck.cpp and the car pairs in entitytable.cpp 1413 and 1657. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "src/vehicle/crashdirector.cpp": {
+    "sha256": "b77a75b7558ef6c3a9b50c469df268a66dd4abf15b749d356c19abf179c9336d",
+    "evidence": "Second reader after rvl. Read whole against crashdirector.h and FireAirRamWithDirection: the kinds of push, the times, and the ranges behind the factors of the hit's strength, worked out again. Nothing had to change. Third reading (sc5): read whole; the kinds of push, the times of 3, 7, 15 and 17 seconds and the ranges agree with the code."
+  },
+  "src/vehicle/debugdisplay.cpp": {
+    "sha256": "d5d17ff0fbfc1404d12ea081bf3179a5c41e54fccbe0a2fc79dfd9e955580f9b",
+    "evidence": "Read whole; compared the surface types of the modes with g_surfaceNames and the callers with DrawDebug, and corrected what mode 1 leaves out and when ResetRacerSlot runs. Second reader (sc5): read whole; corrected what StreamDebugCallbackLines leaves out in modes 2 and 3, which do not look at the attribute bit 0x1000."
+  },
   "src/vehicle/eventmarkers.cpp": {
     "sha256": "8d2e874f65eef71907fe54c5a1fb29def82b9e6a33c69e052ed95040b7d91f60",
     "evidence": "Compared the marker flags with every GetCheckpointMarkerFlags (3, 18, 0 and 9) and the claim that start markers are never drawn with the writers of m_isFinish in world/eventdata.cpp (false at 58 and 275, true only for the finish markers at 288). Second reader (rvd): none of those four values holds the bit 4, so the checkpoints' markers are never drawn either, and 18 and 9 each hold one bit of kMarkerLapLine; added both to the enum."
@@ -3154,6 +3206,10 @@
   "src/vehicle/modelbase.cpp": {
     "sha256": "8407ce47444aadc58cdf222169dc70adf5f2e61ee36618726329595ce987b36f",
     "evidence": "Only the headers' constants. The first start-up function was disassembled: 0x2C7F60 copies one float, as the comment says."
+  },
+  "src/vehicle/networkcar.cpp": {
+    "sha256": "5b839b29b064dd0022872bc8da79527c935acb624b1f5d0b170880b55e842e3e",
+    "evidence": "A file of one constant block; compared its address and row with the original's segment list and the functions it names with vehiclemodel.cpp. Second reader (sc5): compared its row in config/tu_split.csv and the address of its first constant (0x3B2108); they agree."
   },
   "src/vehicle/networkcarphysics.cpp": {
     "sha256": "72366381eca2e1f97c6019019633ccd7c88269d11c66ee82b0c7995e0b393ec5",
@@ -3190,6 +3246,10 @@
   "src/vehicle/vehicleflags.cpp": {
     "sha256": "09bc6cbb61fd9e87ce99e86331f6205d60a02d40de047c01b8874953bc4ce92f",
     "evidence": "Looked up the tables that hold the two functions (b3world.cpp 143-154, the AI, network and local car tables) and searched for callers of slot 5: only CB3CrashAnalyser::UpdateAnalysis (race/flowrecord.cpp), which drops a car that has left the loaded track. Second reader (rvd): checked the corrected comment about m_wheelsCollided: a scan of the game's code for +0x1352 finds three stores (0x122672, 0x123FA0, 0x123FB3), all of 1, and one read, here. It holds. Names changed since (rn3): SVehicleFlags -> SStreamedBody, nothing else."
+  },
+  "src/vehicle/vehiclemodel.cpp": {
+    "sha256": "ad7bded150cf83fdd17bffed1c74864e012cfdd20e6bb4ac692342f48a655a4e",
+    "evidence": "Read whole; compared the slots with the game's tables, the lane search with FindFreeRoadNode and the steps with loadsteps.h. Corrected the address range, one file name and OnSetActive, and removed a false note on WorldSectionAt. Second reader (sc5): read whole; compared the slots with the tables 0x3B11A0 and 0x3B11C8 again; nothing to correct."
   },
   "src/world/b3world.cpp": {
     "sha256": "de9117fc0ddb7b5da64c8b052b835c2ca6ba86494278f8c8d1d9e1b4551d483c",
