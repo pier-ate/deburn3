@@ -171,7 +171,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
     return true;
 }
 void CB3RaceResultsPage::Release() {}
-void CB3RaceResultsPage::ReplaceRow(int) {}
+void CB3RaceResultsPage::ReplaceRow(const SOnlineBoardRow *) {}
 CB3RaceResultsPage g_screenA4;
 
 // --- 0x87DE0 (CB3PostEventPage::Update) ---

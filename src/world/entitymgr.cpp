@@ -1268,8 +1268,8 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view);     // 0x0
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
 static inline void Mvp_ViewComposite(const float *view) { g_graphicsManager.CompositeView(view); }
-void DrawScreenBlur(const float *p);                                // 0x000461C0 (params=EAX; zoomblur.cpp, real source)
-void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; zoomblur.cpp, real source)
+void DrawScreenBlur(const SBlurParams *blur);                       // 0x000461C0 (blur=EAX; zoomblur.cpp)
+void DrawScreenBlur2(const SBlurParams *blur);                      // 0x000474D0 (blur=EDI; zoomblur.cpp)
 
 // ONLY-MATCHING: this call and the next must stand in functions of their own.
 static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
@@ -1396,7 +1396,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
         // also g_tracker, which it then cannot be: the test never has an effect.
         if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->mode->IsCrashIntroPlaying() &&
               g_session == &g_tracker)) {
-            const float *blur = (const float *)&((SBlurView *)g_graphicsManager.m_currentBlurView)->blur;
+            const SBlurParams *blur = &((SBlurView *)g_graphicsManager.m_currentBlurView)->blur;
             if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
                 DrawScreenBlur(blur);
                 DrawScreenBlur2(blur);
@@ -1505,7 +1505,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     DrawTrackMeshLists(&w->TrackRenderer(), 0);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    BeginVehicleRendering((SModelBlurLights *)g_modelDrawState);
+    BeginVehicleRendering((SModelDrawState *)g_modelDrawState);
     if (cursor >= 0) {
         CRacer *car = RacerOf(w->m_racers[cursor]);
         SetLobbyLight(car, true);

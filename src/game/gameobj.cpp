@@ -114,12 +114,16 @@ extern CB3Game g_game;                 // 0x004A71A0
 
 // Runs the constructor of the object that lies at offset `off` of p.
 #define CONSTRUCT(off, T)   (reinterpret_cast<T *>(p + (off))->T::T())
+// The same for a part of the game object `self`.
+#define CONSTRUCT_PART(member, T)   (reinterpret_cast<T *>(&self->member)->T::T())
 
-// Raw field access for CB3Game members that are still padding in game/b3game.h.
-template <typename T> static inline T &RaceField(CB3Game *race, unsigned off)
+// A member of CB3Game reached by its address, in member functions. ONLY-MATCHING: where it is used, the member itself gives another
+// order of the loads and stores, because the compiler then knows that no other global can change it.
+template <typename T> static inline T &FieldAt(CB3Game *game, unsigned off)
 {
-    return *reinterpret_cast<T *>(reinterpret_cast<char *>(race) + off);
+    return *reinterpret_cast<T *>(reinterpret_cast<char *>(game) + off);
 }
+#define BY_ADDRESS(type, member) FieldAt<type>(this, offsetof(CB3Game, member))
 extern "C" void __stdcall XPhysicalFree(void *address);         // 0x001CFF7A (XAPILIB: one jump to MmFreeContiguousMemory)
 
 // The music stream inside the sound manager (g_musicPlayer + 8).
@@ -330,40 +334,39 @@ struct SSeriesSlot : SVtBase
 
 CB3Game *ConstructGame(CB3Game *self)
 {
-    char *p = reinterpret_cast<char *>(self);
     {
-        reinterpret_cast<SPadVtBlock *>(p + 0x7104)->SPadVtBlock::SPadVtBlock();
+        reinterpret_cast<SPadVtBlock *>(self->input.devices)->SPadVtBlock::SPadVtBlock();
     }
-    CONSTRUCT(0x83F0, CValueRegistry);
+    reinterpret_cast<CValueDB *>(self->valueDB)->m_registry.CValueRegistry::CValueRegistry();
     {
         CPlayerFlowStorage *(CPlayerFlowStorage::*ctor)() = &CPlayerFlowStorage::Construct;
         for (int i = 0; i < 2; i++)
-            (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
+            (reinterpret_cast<CPlayerFlowStorage *>(self->playerFlows[i])->*ctor)();
     }
-    CONSTRUCT(0x2CE68, CB3FrontEnd);             // with its CFeStreamBuffer at +0x264
-    CONSTRUCT(0x2D0F0, CCarViewer);              // with its CGtCamera at +0x1D0 (0x2D2C0)
-    CONSTRUCT(0x2D430, CB3OnePlayerStage);
-    CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
-    CONSTRUCT(0x2D7C8, CB3OnlineStage);
-    CONSTRUCT(0x2D9A0, CB3OfflineSingleRaceLogic);
-    CONSTRUCT(0x2D9EC, CB3OfflineBurningLapLogic);
-    CONSTRUCT(0x2DA38, CB3OfflineLapEliminatorLogic);
-    CONSTRUCT(0x2DA88, CB3OfflineRoadRageLogic);
-    CONSTRUCT(0x2DAFC, CB3OfflineSingleCrashLogic);
-    CONSTRUCT(0x2DB54, CB3OfflineTeamCrashLogic);
-    CONSTRUCT(0x2DBAC, CB3OfflineCrashPartyLogic);
-    CONSTRUCT(0x2DC04, CB3Offline2PCrashPartyLogic);
-    CONSTRUCT(0x2DC5C, CB3OfflineCrashBattleLogic);
-    CONSTRUCT(0x2DCB4, CB3Offline2PRaceLogic);
-    CONSTRUCT(0x2DD00, CB3Offline2PRoadRageLogic);
-    CONSTRUCT(0x2DD74, CB3OnlineSingleRaceLogic);
-    CONSTRUCT(0x2DDD8, CB3OnlineRoadRageRaceLogic);
-    CONSTRUCT(0x2DE5C, CB3OnlineCoOpCrashLogic);
-    CONSTRUCT(0x2DED0, CB3OnlineCompCrashLogic);
-    CONSTRUCT(0x2DF44, CB3OnlineTurnBasedCrashLogic);
-    CONSTRUCT(0x2E068, CB3SingleChallenge);
-    reinterpret_cast<SSeriesSlot *>(p + 0x2E070)->SSeriesSlot::SSeriesSlot();
-    CONSTRUCT(0x2E0D0, CB3TurnBasedCrashChallenge);
+    CONSTRUCT_PART(frontEnd, CB3FrontEnd);              // with its CFeStreamBuffer at +0x264
+    CONSTRUCT_PART(carViewer, CCarViewer);              // with its CGtCamera at +0x1D0
+    CONSTRUCT_PART(crashSetup1P, CB3OnePlayerStage);
+    CONSTRUCT_PART(crashSetup2P, CB3TwoPlayerSplitScreenStage);
+    CONSTRUCT_PART(onlineSetup, CB3OnlineStage);
+    CONSTRUCT_PART(singleRaceLogic, CB3OfflineSingleRaceLogic);
+    CONSTRUCT_PART(burningLapLogic, CB3OfflineBurningLapLogic);
+    CONSTRUCT_PART(lapEliminatorLogic, CB3OfflineLapEliminatorLogic);
+    CONSTRUCT_PART(roadRageLogic, CB3OfflineRoadRageLogic);
+    CONSTRUCT_PART(singleCrashLogic, CB3OfflineSingleCrashLogic);
+    CONSTRUCT_PART(teamCrashLogic, CB3OfflineTeamCrashLogic);
+    CONSTRUCT_PART(crashParty1PLogic, CB3OfflineCrashPartyLogic);
+    CONSTRUCT_PART(crashParty2PLogic, CB3Offline2PCrashPartyLogic);
+    CONSTRUCT_PART(crashBattleLogic, CB3OfflineCrashBattleLogic);
+    CONSTRUCT_PART(race2PLogic, CB3Offline2PRaceLogic);
+    CONSTRUCT_PART(roadRage2PLogic, CB3Offline2PRoadRageLogic);
+    CONSTRUCT_PART(onlineSingleRaceLogic, CB3OnlineSingleRaceLogic);
+    CONSTRUCT_PART(onlineRoadRageLogic, CB3OnlineRoadRageRaceLogic);
+    CONSTRUCT_PART(onlineCoOpCrash, CB3OnlineCoOpCrashLogic);
+    CONSTRUCT_PART(onlineCompCrash, CB3OnlineCompCrashLogic);
+    CONSTRUCT_PART(onlineTurnCrash, CB3OnlineTurnBasedCrashLogic);
+    CONSTRUCT_PART(singleChallenge, CB3SingleChallenge);
+    reinterpret_cast<SSeriesSlot *>(&self->series)->SSeriesSlot::SSeriesSlot();
+    CONSTRUCT_PART(crashTournament, CB3TurnBasedCrashChallenge);
     return self;
 }
 
@@ -462,7 +465,7 @@ extern CB3World   g_world;        // 0x0060EA00
 // Initialises the game object: clears its flags, remembers the main thread, constructs the singletons
 // (status table, options, load queue, graphics manager, app state, net session, entity manager, menu
 // flow, save job, value database) and resets the embedded mode objects and both player flows.
-// Must stay: which fields are written as members and which through RaceField, g_frameCount = 0 in both arms.
+// Must stay: which fields are written as members and which through BY_ADDRESS, g_frameCount = 0 in both arms.
 void CB3Game::Init()
 {
     char *p = reinterpret_cast<char *>(this);
@@ -476,12 +479,12 @@ void CB3Game::Init()
     globalTxdBuf = 0;
     textBankLoaded = false;
     headBankLoaded = false;
-    *reinterpret_cast<int *>(vehicleList + 4) = 0;
+    vehicleList.count = 0;
     vehicleListLoaded = false;
     trackList.count = 0;
     trackListLoaded = false;
-    RaceField<bool>(this, 0x2E20A) = false;
-    CRandomGen *rng = reinterpret_cast<CRandomGen *>(p + 0x2AE38);
+    BY_ADDRESS(bool, b2E20A) = false;
+    CRandomGen *rng = reinterpret_cast<CRandomGen *>(&idLo);
     rng->m_b = 0x02B9D6F8;
     rng->m_a = (int)0xFD462907;
     bootState = 1;
@@ -492,11 +495,11 @@ void CB3Game::Init()
     g_threads[0].id = GetCurrentThreadId();
     DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
     g_memoryManager.CB3MemoryManagerXBox::Construct();     // 0x22F60
-    reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
+    reinterpret_cast<CGameOptions *>(options)->Reset();
     // the frame timer: 50 or 60 pictures a second
     g_frameCountNext = 0;
     g_is60Hz = true;
-    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(p + 0x2E198);
+    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(frameTimer);
     if (g_pal50Hz) {
         g_frameCount = 0;
         g_frameInterval = 20;
@@ -508,17 +511,18 @@ void CB3Game::Init()
         g_frameStep = 0.0166666675f;        // 1/60 (0x3B1838)
         timer->Init(1000.0f / 60.0f, 0.0f);
     }
-    frameCount7054 = g_frameCount;
-    clock7040[0] = 0;
-    clock7040[1] = 0;
-    clock7040[2] = 0;
-    clock7040[3] = 0;
-    clock7040[4] = 0;
-    clock7058 = 1;
-    clock7064 = 1;
-    clock7068 = false;
-    frameStep705C = 0.0f;
-    clock7060 = 0.0f;
+    // CRaceClock::Init (0x1B5A80) written out, but with a tick of 0 seconds; LoadStep does it again with the real one
+    clock.m_startFrame = g_frameCount;
+    clock.m_lastFrame = 0;
+    clock.m_lastElapsed = 0;
+    clock.m_stoppedFrames = 0;
+    clock.m_ticks = 0;
+    clock.m_subTicks = 0;
+    clock.m_rate = 1;
+    clock.m_newRate = 1;
+    clock.m_running = false;
+    clock.m_tickTime = 0.0f;
+    clock.m_time = 0.0f;
     ResetCpuMonitors(g_cpuMonitors);
     g_cpuMonitors[0] = 0;
     g_cpuMonitors[4] = 0;
@@ -535,7 +539,7 @@ void CB3Game::Init()
     textBank = 0;
     headBank = 0;
     // the big parts of the game: files, graphics, network, world, menus, profile and saving
-    reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Init();
+    reinterpret_cast<CLoadQueue *>(loadQueue)->Init();
     g_graphicsManager.Construct();
     g_app.Init();
     g_netSession.Construct();
@@ -545,20 +549,20 @@ void CB3Game::Init()
     g_eaTraxDisplay.m_title = 0;
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;
-    *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x968) = 0;
+    g_menuFlow.m_968 = 0;
     g_menuFlow.CStateMachine::Init((int)this, CB3MenuFlowFSM::ms_states, &g_stateClock);
     g_profileResets = 0;
     g_profile = reinterpret_cast<SProfileRecord *>(g_profileStorage);
     g_saveJob.Setup();
     {                                   // the database of tuning values, still empty
-        CValueDB *db = reinterpret_cast<CValueDB *>(p + 0x83E0);
+        CValueDB *db = reinterpret_cast<CValueDB *>(valueDB);
         db->m_registry.m_capacity = 1736;
         db->m_registry.m_cursor = 0;
         db->m_registry.m_entries = db->m_registry.m_entryArray;
         memset(db->m_registry.m_entryArray, 0, sizeof(db->m_registry.m_entryArray));
-        reinterpret_cast<char *>(db)[0xC2C] = 0;
-        *reinterpret_cast<int *>(reinterpret_cast<char *>(db) + 0xC24) = 0;
-        *reinterpret_cast<int *>(reinterpret_cast<char *>(db) + 0xC28) = 0;
+        db->m_registry.m_c1c = false;
+        db->m_registry.m_c14 = 0;
+        db->m_registry.m_c18 = 0;
         g_valueDB = db;
     }
     g_499E48 = 0;
@@ -592,13 +596,13 @@ void CB3Game::Init()
     RESET_PART(series);
     RESET_PART(crashTournament);
     // the two players: their pads and cameras
-    RaceField<bool>(this, 0x28950) = false;
-    RaceField<int>(this, 0x28948) = 0;
+    BY_ADDRESS(bool, slot0Active) = false;
+    BY_ADDRESS(int, slot0Player) = 0;
     slot1Active = false;
-    slot1Pad = 1;
-    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x28980)->Setup(0);
-    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x295D0)->Setup(1);
-    loadStep = 1;
+    slot1Player = 1;
+    reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->Setup(0);
+    reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->Setup(1);
+    loadStep = GAMELOAD_DISC;
     bootState = 1;
     worldLoaded = false;
     pollWhileLoading = false;
@@ -620,8 +624,6 @@ extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // g_raceClock is the clock at the start of g_world (0x60EA00). This file uses both, so here the clock must be a view of
 // g_world, not a second extern name.
 #define g_raceClock (*(CRaceClock *)&g_world)
-#define g_activePadTable IN_OBJECT(g_game, 0x7ba5, char (*)[])  // 0x004AED45
-#define g_onlinePlayersTable IN_OBJECT(g_game, 0x7584, char (*)[])  // 0x004AE724 (stride 0x188)
 
 bool  WaitDiscReady(CB3Game *race);                // 0x00021790
 void  ReleaseWorld(CB3World *mgr);           // 0x001AA990
@@ -694,109 +696,108 @@ struct SCurrentProfile : public SProfileRecord
 bool CB3Game::LoadStep()
 {
     CONV_STACK_THIS();
-    char *p = reinterpret_cast<char *>(this);
-    CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(p + 0x7C3C);
+    CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(loadQueue);
     queue->Update();
-    // Must stay: RaceField in this switch, although loadStep, textBankBuf and others exist, and the members after it.
-    switch (RaceField<int>(this, 0x2E1E8)) {
+    // Must stay: BY_ADDRESS in this switch, and the members after it.
+    switch (BY_ADDRESS(int, loadStep)) {
     case GAMELOAD_DISC:
     case LOADSTEP_RELEASED:
         if (!WaitDiscReady(this))
             return false;
-        reinterpret_cast<CSaveDevice *>(p + 0x2A220)->Reset();
-        RaceField<bool>(this, 0x2CE62) = true;
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_TEXTURES;
+        reinterpret_cast<CSaveDevice *>(saveDevice)->Reset();
+        BY_ADDRESS(bool, pollWhileLoading) = true;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_TEXTURES;
     case GAMELOAD_TEXTURES:
-        RaceField<int>(this, 0x2AE40) = g_memoryManager.m_globalTextures.TryAcquire(g_memoryManager.mode);
-        if (RaceField<int>(this, 0x2AE40) == 0)
+        BY_ADDRESS(int, globalTxdBuf) = g_memoryManager.m_globalTextures.TryAcquire(g_memoryManager.mode);
+        if (BY_ADDRESS(CTexDict *, globalTxdBuf) == 0)
             return false;
-        g_loadQueue.Load("Data/Global.txd", &RaceField<bool>(this, 0x2AE44), (void *)RaceField<int>(this, 0x2AE40), g_memoryManager.m_globalTextures.size);
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_TEXTS;
+        g_loadQueue.Load("Data/Global.txd", &BY_ADDRESS(bool, globalTxdLoaded), BY_ADDRESS(CTexDict *, globalTxdBuf), g_memoryManager.m_globalTextures.size);
+        BY_ADDRESS(int, loadStep) = GAMELOAD_TEXTS;
     case GAMELOAD_TEXTS:
-        if (!RaceField<bool>(this, 0x2AE44))
+        if (!BY_ADDRESS(bool, globalTxdLoaded))
             return false;
-        FixupTextureTable((CPackedTable *)RaceField<int>(this, 0x2AE40));
-        RaceField<int>(this, 0x2E1FC) = g_memoryManager.m_globalText.TryAcquire(g_memoryManager.mode);
+        FixupTextureTable((CPackedTable *)BY_ADDRESS(CTexDict *, globalTxdBuf));
+        BY_ADDRESS(int, textBankBuf) = g_memoryManager.m_globalText.TryAcquire(g_memoryManager.mode);
         {
             int head = g_memoryManager.m_headText.TryAcquire(g_memoryManager.mode);
-            int text = RaceField<int>(this, 0x2E1FC);   // must be read before the store below
-            RaceField<int>(this, 0x2E200) = head;
+            CTextBank *text = BY_ADDRESS(CTextBank *, textBankBuf);     // must be read before the store below
+            BY_ADDRESS(int, headBankBuf) = head;
             if (text == 0 || head == 0)
                 return false;
         }
         {
-            const char *globalBank, *headBank;
-            SetUsLanguage(&globalBank, &headBank);
-            queue->Load(globalBank, &RaceField<bool>(this, 0x2AE4C), (void *)RaceField<int>(this, 0x2E1FC), g_memoryManager.m_globalText.size);
-            queue->Load(headBank, &RaceField<bool>(this, 0x2AE4D), (void *)RaceField<int>(this, 0x2E200), g_memoryManager.m_headText.size);
+            const char *globalBankFile, *headBankFile;
+            SetUsLanguage(&globalBankFile, &headBankFile);
+            queue->Load(globalBankFile, &BY_ADDRESS(bool, textBankLoaded), BY_ADDRESS(CTextBank *, textBankBuf), g_memoryManager.m_globalText.size);
+            queue->Load(headBankFile, &BY_ADDRESS(bool, headBankLoaded), BY_ADDRESS(CTextBank *, headBankBuf), g_memoryManager.m_headText.size);
         }
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_CAR_LIST;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_CAR_LIST;
     case GAMELOAD_CAR_LIST:
-        if (!RaceField<bool>(this, 0x2AE4C) || !RaceField<bool>(this, 0x2AE4D))
+        if (!BY_ADDRESS(bool, textBankLoaded) || !BY_ADDRESS(bool, headBankLoaded))
             return false;
-        LoadTextBank((CTextBank *)RaceField<int>(this, 0x2E1FC), (CTextBank **)(p + 0x2E18C));
-        LoadTextBank((CTextBank *)RaceField<int>(this, 0x2E200), (CTextBank **)(p + 0x2E190));
-        queue->Load("pveh/vlist.bin", &RaceField<bool>(this, 0x2CE60), p + 0x2AE60, 0x1000);
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_TRACK_LIST;
+        LoadTextBank(BY_ADDRESS(CTextBank *, textBankBuf), &textBank);
+        LoadTextBank(BY_ADDRESS(CTextBank *, headBankBuf), &headBank);
+        queue->Load("pveh/vlist.bin", &BY_ADDRESS(bool, vehicleListLoaded), &vehicleList, 0x1000);
+        BY_ADDRESS(int, loadStep) = GAMELOAD_TRACK_LIST;
     case GAMELOAD_TRACK_LIST:
-        if (!RaceField<bool>(this, 0x2CE60))
+        if (!BY_ADDRESS(bool, vehicleListLoaded))
             return false;
-        queue->Load("Tracks/tlist.bin", &RaceField<bool>(this, 0x2CE61), p + 0x2BE60, 0x1000);
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_PROGRESSION;
+        queue->Load("Tracks/tlist.bin", &BY_ADDRESS(bool, trackListLoaded), &trackList, 0x1000);
+        BY_ADDRESS(int, loadStep) = GAMELOAD_PROGRESSION;
     case GAMELOAD_PROGRESSION:
-        if (!RaceField<bool>(this, 0x2CE61))
+        if (!BY_ADDRESS(bool, trackListLoaded))
             return false;
-        RaceField<int>(this, 0x2E204) = g_memoryManager.m_progressionData.TryAcquire(g_memoryManager.mode);
-        if (RaceField<int>(this, 0x2E204) == 0)
+        BY_ADDRESS(int, prgDataBuf) = g_memoryManager.m_progressionData.TryAcquire(g_memoryManager.mode);
+        if (BY_ADDRESS(CB3ProgressionDataStruct *, prgDataBuf) == 0)
             return false;
-        queue->Load("Data/PrgData.bin", &RaceField<bool>(this, 0x2AE4E), (void *)RaceField<int>(this, 0x2E204), g_memoryManager.m_progressionData.size);
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_COUNT_EVENTS;
+        queue->Load("Data/PrgData.bin", &BY_ADDRESS(bool, prgDataLoaded), BY_ADDRESS(CB3ProgressionDataStruct *, prgDataBuf), g_memoryManager.m_progressionData.size);
+        BY_ADDRESS(int, loadStep) = GAMELOAD_COUNT_EVENTS;
     case GAMELOAD_COUNT_EVENTS:
-        if (!RaceField<bool>(this, 0x2AE4E))
+        if (!BY_ADDRESS(bool, prgDataLoaded))
             return false;
-        RaceField<int>(this, 0x2AE48) = RaceField<int>(this, 0x2E204);
-        ((CB3ProgressionDataStruct *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself
+        BY_ADDRESS(CB3ProgressionDataStruct *, prgData) = BY_ADDRESS(CB3ProgressionDataStruct *, prgDataBuf);
+        BY_ADDRESS(CB3ProgressionDataStruct *, prgData)->Relocate((char *)BY_ADDRESS(CB3ProgressionDataStruct *, prgData));    // base = the loaded file itself
         {
-            // must stay: the header is reached through the file twice
-            CB3ProgressionDataStruct *file = (CB3ProgressionDataStruct *)RaceField<int>(this, 0x2AE48);
+            // One group fewer than the file has, if it has 7 or more. Must stay: the header is reached through the file twice.
+            CB3ProgressionDataStruct *file = BY_ADDRESS(CB3ProgressionDataStruct *, prgData);
             if (file->sets->numGroups >= 7)
                 file->sets->numGroups--;
         }
         CountCourseEvents();
         CheckProgressionData();
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_PROFILE;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_PROFILE;
     case GAMELOAD_PROFILE:
-        LoadWaterTextures((CTexture **)&g_graphicsManager.m_trailPS + 0x28 / 4);
+        LoadWaterTextures(g_graphicsManager.m_waterTextures);
         if (!InitCarTexturesAndSwitches(&g_graphicsManager))
             return false;
         ResetProfile((SProfileRecord *)g_profileStorage);
         reinterpret_cast<SCurrentProfile *>(g_profileStorage)->MakeCurrent();
         if (!ResetRecords(reinterpret_cast<SRecords *>(&g_progress)))
             return false;
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_SOUND;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_SOUND;
     case GAMELOAD_SOUND:
-        if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E00) < 1)
+        if (g_soundMgr.m_openState < 1)
             g_soundMgr.Init();
         if (!g_soundMgr.Start())
             return false;
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_NETWORK;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_NETWORK;
     case GAMELOAD_NETWORK:
         if (!g_netSession.Prepare(1))
             return false;
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_LOGIN_ICON;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_LOGIN_ICON;
     case GAMELOAD_LOGIN_ICON:
-        RaceField<bool>(this, 0x2AE4F) = false;
-        memset(this, 0, 0x3000);
-        queue->Load("Data/EALogin.ico", &RaceField<bool>(this, 0x2AE4F), this, 0x3000);
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_WAIT_ICON;
+        BY_ADDRESS(bool, icoLoaded) = false;
+        memset(this, 0, 0x3000);        // the icon lies at the start of the game object (pad0)
+        queue->Load("Data/EALogin.ico", &BY_ADDRESS(bool, icoLoaded), this, 0x3000);
+        BY_ADDRESS(int, loadStep) = GAMELOAD_WAIT_ICON;
     case GAMELOAD_WAIT_ICON:
-        if (!RaceField<bool>(this, 0x2AE4F))
+        if (!BY_ADDRESS(bool, icoLoaded))
             return false;
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_CAR_PICTURES;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_CAR_PICTURES;
     case GAMELOAD_CAR_PICTURES:
         if (!g_carSlots.LoadDirectory())
             return false;
-        RaceField<int>(this, 0x2E1E8) = GAMELOAD_LAST;
+        BY_ADDRESS(int, loadStep) = GAMELOAD_LAST;
     default:
         break;
     }
@@ -811,8 +812,8 @@ bool CB3Game::LoadStep()
         g_is60Hz = true;
     }
     // must stay: the clock's address written at both uses
-    InitClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
-    StartClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
+    InitClockInline(&clock);
+    StartClockInline(&clock);
     g_debugVertexCount = 0;
     g_app.m_2609 = 0;
     g_app.m_260c = 0;
@@ -839,33 +840,33 @@ bool CB3Game::LoadStep()
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;
     // The two players are "P1" and "P2" until a profile gives them a name.
-    slot0Entry = g_onlinePlayersTable + (int)g_activePadTable[(int)(char)slot0Pad] * 0x188;
+    slot0Entry = &g_game.input.pads[(int)g_game.input.padOfPlayer[(int)(char)slot0Player]];
     slot0Time = g_audioTime;
     CopyName(slot0Name, (const short *)g_textBank->strings[TEXT_P1]);
-    slot1Entry = g_onlinePlayersTable + (int)g_activePadTable[(int)(char)slot1Pad] * 0x188;
+    slot1Entry = &g_game.input.pads[(int)g_game.input.padOfPlayer[(int)(char)slot1Player]];
     slot1Time = g_audioTime;
     CopyName(slot1Name, (const short *)g_textBank->strings[TEXT_P2]);
     pauseRequest = -1;
     resumeRequest = -1;
     pausedBy = -1;
     StopRumbleInline(&input);
-    CFileDevice *device = RaceField<CFileDevice *>(this, 0x7BFC);   // must be read before the flags are stored
+    CFileDevice *device = fileDevice;   // must be read before the flags are stored
     worldLoaded = false;
     halfRateRequest = false;
     halfRateOn = false;
-    stepSaver = 1;
-    stepNormal = 3;
+    timerMode = TIMERMODE_CATCH_UP;
+    timerModeOverride = 3;
     // The tuning values, the options, and on to the front end.
-    reinterpret_cast<CValueDB *>(p + 0x83E0)->Load(device, "Data/vdb.xml");
+    reinterpret_cast<CValueDB *>(valueDB)->Load(device, "Data/vdb.xml");
     g_aiTuning.Init();
     RegisterScoreTuning();
     RegisterBoostBarTuning();
     RegisterRumbleTuning();
-    CGameOptions *options = reinterpret_cast<CGameOptions *>(p + 0x7000);
+    CGameOptions *gameOptions = reinterpret_cast<CGameOptions *>(options);
     frameSteps = 1;
-    options->Apply();
-    g_soundMgr.ApplyOptions(options);
-    nextTask = reinterpret_cast<CB3FrontEnd *>(p + 0x2CE68);
+    gameOptions->Apply();
+    g_soundMgr.ApplyOptions(gameOptions);
+    nextTask = reinterpret_cast<CB3FrontEnd *>(frontEnd);
     loadStep = LOADSTEP_READY;
     mode = GAMESTATE_BOOTED;
     state = GAMESTATE_BOOTED;
@@ -880,7 +881,7 @@ bool CB3Game::LoadStep()
 void CB3Game::Update()
 {
     CONV_STACK_THIS();
-    char *p = reinterpret_cast<char *>(this);
+    // CRandomGen::Next (0x15510) written out, on idLo and idHi
     idLo = (idLo << 16) + ((idLo >> 16) + idHi);
     idHi += idLo;
     ApplyPauseRequests(&g_app);
@@ -892,15 +893,15 @@ void CB3Game::Update()
     runWorldRequest = false;
     if (g_game.worldRunning && g_app.running && mode != state)
         mode = state;
-    reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
+    reinterpret_cast<CLoadQueue *>(loadQueue)->Update();
     g_memoryManager.CB3MemoryManagerXBox::Update();  // 0x23800
     g_frameCountNext = g_graphicsManager.m_netClock;
-    *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
+    reinterpret_cast<CSaveGame *>(g_slotData)->m_time += clock.m_tickTime;
     switch (mode) {
     case GAMESTATE_BOOTED:
         g_frameCount++;
         g_netClock++;
-        reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+        clock.Update();
         g_raceClock.Update();
         g_feFade.m_loading = true;
         current = nextTask;
@@ -912,7 +913,7 @@ void CB3Game::Update()
     case GAMESTATE_LEAVE_STAGE:
         g_frameCount++;
         g_netClock++;
-        reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+        clock.Update();
         g_raceClock.Update();
         g_feFade.m_loading = true;
         pausedBy = -1;
@@ -953,7 +954,7 @@ void CB3Game::Update()
     case GAMESTATE_NEXT_TRACK:
         g_frameCount++;
         g_netClock++;
-        reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+        clock.Update();
         g_raceClock.Update();
         g_feFade.m_loading = true;
         pausedBy = -1;
@@ -983,7 +984,7 @@ void CB3Game::Update()
         if (!worldLoaded) {
             g_frameCount++;
             g_netClock++;
-            reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+            clock.Update();
             g_raceClock.Update();
             g_feFade.m_loading = true;
             reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
@@ -1004,8 +1005,8 @@ void CB3Game::Update()
                     m->OnWorldPrepared();
             }
             {
-                CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(p + 0x2E198);
-                timer->m_mode = 0;
+                CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(frameTimer);
+                timer->m_mode = TIMERMODE_FIXED;
                 timer->m_ticksPassed = 0;
                 timer->m_lastCount.QuadPart = 0;
                 timer->m_stepsDone = 0;
@@ -1017,32 +1018,32 @@ void CB3Game::Update()
             g_menuFlow.EnterFromGame();
     case GAMESTATE_RUN:
             UpdatePreSimulation();
-            int step = stepNormal;
-            if (step == 3)
-                step = stepSaver;
+            int step = timerModeOverride;
+            if (step == 3)                  // 3 = no override
+                step = timerMode;
             // the `(char)` must stay: IsHeld returns an int and only its low byte is tested here
             if (pausedBy == -1 && !(char)g_game.IsHeld())
-                RaceField<bool>(this, 0x2E1CC) = false;
+                reinterpret_cast<CFrameTimer *>(frameTimer)->m_paused = false;
             else
-                RaceField<bool>(this, 0x2E1CC) = true;
-            RaceField<int>(this, 0x2E198) = step;
+                reinterpret_cast<CFrameTimer *>(frameTimer)->m_paused = true;
+            BY_ADDRESS(int, frameTimer) = step;     // CFrameTimer::m_mode
             // The simulation steps of this frame; a pause request ends them early.
             for (int i = 0; i < frameSteps; i++) {
                 if (pauseRequest != -1) {
-                    RaceField<int>(this, 0x2E1C0) = i;
+                    reinterpret_cast<CFrameTimer *>(frameTimer)->m_lastFrames = i;     // so many steps were really made
                     break;
                 }
                 {
                     g_frameCount++;
                     g_netClock++;
-                    reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+                    clock.Update();
                     g_raceClock.Update();
                     if (!g_netConnecting)
                         input.Poll();
-                    // +0x28930 / +0x28954: the two players' pads; remember when each last pressed something
-                    if (((CPad *)slot0Entry)->AnyButton())
+                    // remember when each player last pressed something
+                    if (slot0Entry->AnyButton())
                         slot0Time = g_audioTime;
-                    if (((CPad *)slot1Entry)->AnyButton())
+                    if (slot1Entry->AnyButton())
                         slot1Time = g_audioTime;
                     UpdateDebugMaxima();
                     if (!g_app.m_trafficEnabled)
@@ -1060,10 +1061,11 @@ void CB3Game::Update()
                 }
             }
             FrameService();
+            // the least and the most steps for the next picture; at half the picture rate twice as many
             if (halfRateOn)
-                frameSteps = reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Update(2, 8);
+                frameSteps = reinterpret_cast<CFrameTimer *>(frameTimer)->Update(2, 8);
             else
-                frameSteps = reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Update(1, 4);
+                frameSteps = reinterpret_cast<CFrameTimer *>(frameTimer)->Update(1, 4);
             RenderCurrent();
         }
     }
@@ -1077,8 +1079,8 @@ void CB3Game::Update()
     g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;
     RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
-    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x28980)->m_cutThisFrame = false;    // +0x295C6
-    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x295D0)->m_cutThisFrame = false;    // +0x2A216
+    reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->m_cutThisFrame = false;    // +0x295C6
+    reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->m_cutThisFrame = false;    // +0x2A216
 }
 
 // FUNCTION: 0x00016d00
@@ -1086,7 +1088,7 @@ void CB3Game::Update()
 // takes down the world, the menu flow, the net session and the players' cameras, and frees the big buffers. State 3.
 void CB3Game::ShutDownGame()
 {
-    reinterpret_cast<CLoadQueue *>(reinterpret_cast<char *>(this) + 0x7C3C)->Abort();
+    reinterpret_cast<CLoadQueue *>(loadQueue)->Abort();
     g_graphicsManager.FreeViewTargets();
     if (MusicStream()->m_decoder)
         MusicStream()->Stop();
@@ -1102,8 +1104,8 @@ void CB3Game::ShutDownGame()
     quit = false;
     current = 0;
     nextTask = 0;
-    reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();
-    reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
+    reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->Shutdown();
+    reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->Shutdown();
     textBank = 0;
     headBank = 0;
     XPhysicalFree(g_memoryManager.m_buffers[0]);
@@ -1115,7 +1117,7 @@ void CB3Game::ShutDownGame()
 
 // FUNCTION: 0x00016e00
 // Runs the current task's Prepare until it says that it is ready, then sets the frame timer: the front end and two of the
-// online crash modes (co-operative at +0x2DE5C, competitive at +0x2DED0) run at 30 frames a second (25 on a 50 Hz television),
+// online crash modes (co-operative and competitive) run at 30 frames a second (25 on a 50 Hz television),
 // everything else at 60 (50). Traffic is on if the task's set-up says so (+0x1B4).
 bool CB3Game::StartTask()
 {
@@ -1123,11 +1125,10 @@ bool CB3Game::StartTask()
     if (!current->Prepare())
         return false;
 
-    char *self = reinterpret_cast<char *>(this);
-    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(reinterpret_cast<char *>(&g_game) + 0x2e198);
-    if (current == reinterpret_cast<CStageBase *>(self + 0x2ce68)
-        || (current->mode && (current->mode == reinterpret_cast<CB3StageLogic *>(self + 0x2de5c)
-                              || current->mode == reinterpret_cast<CB3StageLogic *>(self + 0x2ded0)))) {
+    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(g_game.frameTimer);
+    if (current == reinterpret_cast<CStageBase *>(frontEnd)
+        || (current->mode && (current->mode == reinterpret_cast<CB3StageLogic *>(onlineCoOpCrash)
+                              || current->mode == reinterpret_cast<CB3StageLogic *>(onlineCompCrash)))) {
         if (g_pal50Hz)
             timer->Init(40.0f, 0.0f);
         else
@@ -1138,7 +1139,7 @@ bool CB3Game::StartTask()
         else
             timer->Init(16.666666f, 0.0f);
     }
-    g_trafficActive = *(reinterpret_cast<char *>(current) + 0x1b4);
+    g_trafficActive = current->setup.traffic;
     return true;
 }
 
@@ -1227,14 +1228,14 @@ void CB3Game::FrameService()
 {
     if (g_gameRunning && g_menuFlow.m_current)
         g_menuFlow.m_current->OnMessage(STATEMSG_UPDATE, g_menuFlow.m_context, 0, 0);
-    if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E14) == LOADSTEP_READY)
+    if (g_soundMgr.m_vehicleAudio.m_prepareStage == LOADSTEP_READY)
         g_vehicleAudioMgr.UpdateGameAudio();
     g_soundMgr.Service();
     float dt = (float)frameSteps * g_frameTime;
     frameDt = dt;
     if (pausedBy == -1 && g_app.showA) {
-        reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x28980)->Tick(dt);
-        reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Tick(frameDt);
+        reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[0])->Tick(dt);
+        reinterpret_cast<CB3PlayerCameraManager *>(playerFlows[1])->Tick(frameDt);
     }
 }
 
@@ -1258,7 +1259,7 @@ bool CB3Game::BeginTask()
     bool ok = false;
     g_frameCount++;
     g_netClock++;
-    reinterpret_cast<CRaceClock *>(reinterpret_cast<char *>(this) + 0x7040)->Update();
+    clock.Update();
     g_raceClock.Update();
     if (StartTask())
         ok = true;

@@ -19,8 +19,9 @@ void *volatile g_tEscape[] = { &g_currentTask };   // esc284: CrashMph/CrashMphR
 // g_tFp stand-in before it took the impulse in ECX: esc356 / w48a).
 
 // 0x10DCA0: contactPair=EDI, crashInfo=ESI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
+void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *pair, const CRaceResult *info)
 {
+    int contactPair = (int)pair, crashInfo = (int)info;
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_tS[4] = (int)table + (int)car + slot;
     g_tFp();

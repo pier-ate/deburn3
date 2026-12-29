@@ -19,7 +19,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x10D1C0 (crashprops.cpp): stack only, ret 8.
-void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
+void __stdcall UpdateCrashDirector(CB3CrashActionDirector *table, float dt)
 {
     CONV_STACK(table); CONV_STACK(dt);
     g_p483s = (int)table;

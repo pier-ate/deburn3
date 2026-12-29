@@ -61,7 +61,7 @@ void CAcPinned::Touch()
 typedef void (CAcPinned::*PFN_AcTouch)();
 PFN_AcTouch volatile g_acPinTouch = &CAcPinned::Touch;
 void CB3TableComponent::DoRelease() { ((CAcPinned *)this)->Touch(); g_acSink[3] = 1; }
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();

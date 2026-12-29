@@ -1291,7 +1291,7 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
         else
             ahead = sent - now;
         if (ahead > 4)
-            g_game.netStampJumped = 1;
+            g_game.timerBonusFrames = 1;        // this console is behind: one step more at the next picture
         RACE->stampsBehind = 0;
     }
     RACE->boosting = 0;
@@ -1445,7 +1445,7 @@ void CNetPlayer::ApplyBufferedUpdate(SReceivedCarMessage *e)
         if (g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
             if (slot && slot->type == 4)
-                ((CPoolCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
+                ((CPoolCar *)slot->obj)->ExplodeVehicle(0, (int)&g_crashActionDirector, 0.0f, true);
         }
     }
 }
@@ -2068,7 +2068,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         if (tail->crashbreakerPickup) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             int idx = g_raceState.racerPool[0].progress.slot;
-            CrashStartCall(g_crashActionDirector, (CSlotCar *)a, idx, 0, 0);
+            CrashStartCall(&g_crashActionDirector, (CSlotCar *)a, idx, 0, 0);
             ((CNetVObj *)a)->S02(idx, 0);
             ((CNetVObj *)a)->S08(1);
             ((CVehicle *)a)->m_lastExplosionTime = g_worldTime;

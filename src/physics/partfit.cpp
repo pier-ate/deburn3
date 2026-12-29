@@ -43,7 +43,7 @@ inline float UnplacedConstants381(float r) { return r * krPartRefitValue03 + r *
 // FUNCTION: 0x00131780
 // Finds the mesh's surface at the eight corners of its box; out[0..3] = the height between the lower and the upper one at
 // each upright edge. (sic) The last loop then sets all four from out[0], so the other three are lost.
-void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
+void PartProbeExtents(const SPartMesh *mesh, SCarPartFx *probe, float *out)
 {
     CVec4 frontPlusLow, frontPlusHigh, frontMinusLow, frontMinusHigh, rearPlusLow, rearPlusHigh, rearMinusLow, rearMinusHigh;
     const SPartMeshVerts *points = (const SPartMeshVerts *)mesh;
@@ -87,13 +87,13 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     rngSeed = 0xfd462907;
     def = def_;
     model = def_->model;
-    PartProbeExtents((const SPartMesh *)def_->model->hull, (CPartProbe *)this, meshExtents);
-    CopyAnchorRow(&part2Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&sidePlus, POINT_SIDE_PLUS_X)->row[3]);
-    CopyAnchorRow(&part3Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&sideMinus, POINT_SIDE_MINUS_X)->row[3]);
+    PartProbeExtents((const SPartMesh *)def_->model->hull, this, meshExtents);
+    CopyAnchorRow(&part2Pos, ModelPartMatrix((CMatrix *)&sidePlus, POINT_SIDE_PLUS_X)->row[3]);
+    CopyAnchorRow(&part3Pos, ModelPartMatrix((CMatrix *)&sideMinus, POINT_SIDE_MINUS_X)->row[3]);
     def = 0;
     model = 0;
     roofCrushed = 0;
-    ((CPartEffects *)this)->Reset((CCarDef *)def_, (CCarDamage *)damage_);
+    Reset(def_, damage_);
     return true;
 }
 #include "core/startvalue.h"

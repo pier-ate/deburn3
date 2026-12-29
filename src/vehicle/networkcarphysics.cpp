@@ -48,7 +48,7 @@ CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);            // 0x0040A8A0
 struct CEntityTable;
 struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
-#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/offlinemodes.h)
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, CB3CrashActionDirector *)  // 0x0064ACE8 (gamemodes/offlinemodes.h)
 void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
 
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_netPowerslide) == 0x1A28 && offsetof(CPlayerInput, m_netCrashed) == 0x1A24
@@ -223,7 +223,7 @@ bool __stdcall CPlayerCar::PredictCorrection(CPlayerCar *car, int arg, CMatrix *
 // Update must call CSlotCar::StartRaceCarCrashing through this wrapper, or StartRaceCarCrashing changes.
 static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 {
-    ((CSlotCar *)car)->StartRaceCarCrashing(g_crashActionDirector, 0, slot, 0);
+    ((CSlotCar *)car)->StartRaceCarCrashing(&g_crashActionDirector, 0, slot, 0);
 }
 
 // Per-frame update of a network car. m_fullUpdate says that a full state has arrived, m_shortUpdate a short one; m_netCrashed whether the car

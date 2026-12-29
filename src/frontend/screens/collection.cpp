@@ -86,18 +86,18 @@ void CB3MyBurnoutRewardsHeadlinesPage::Update()
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        if (g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_selected > 0) {
+        if (g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_pos > 0) {
             g_sfx.PlayVertical();
-            int index = g_carousel.m_selected - 1;
-            ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
+            int index = g_carousel.m_pos - 1;
+            g_carousel.BeginStepBack();
             g_widgetMgr.m_rewardImage.Release();
             ShowEntry(index);
         }
     } else if (g_game.input.MenuDown(0)) {
-        if (((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
+        if (g_carousel.CanStepForward()) {
             g_sfx.PlayVertical();
-            int index = g_carousel.m_selected + 1;
-            ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
+            int index = g_carousel.m_pos + 1;
+            g_carousel.BeginStepForward();
             g_widgetMgr.m_rewardImage.Release();
             ShowEntry(index);
         }
@@ -137,9 +137,9 @@ void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
     unsigned char unlocked;
     if (g_carousel.m_kind == FEICONKIND_CAR &&
         (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
-        unlocked = g_carousel.m_entries[index + 20].unlocked;
+        unlocked = g_carousel.m_entriesB[index].unlocked;
     else
-        unlocked = g_carousel.m_entries[index].unlocked;
+        unlocked = g_carousel.m_entriesA[index].unlocked;
     const unsigned short *text;
     if (unlocked) {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, m_collection);

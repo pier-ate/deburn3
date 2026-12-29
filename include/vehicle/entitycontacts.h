@@ -79,7 +79,7 @@ struct CRaceProgress;
 // 0x00197A20 (progress=EDI): src/score/score.cpp.
 void HandlePropHit(CRaceProgress *p);
 
-struct CVehicleBank;                    // the whole entity table with its pools (src/vehicle/entitytable.cpp)
+struct CVehicleBank;                    // the whole entity table with its pools (vehicle/vehiclebank.h)
 // 0x00114E60 (table=ESI): lists, for each racer, the crashed traffic cars closer than 16 m.
 void BuildNearLists(CVehicleBank *table);
 

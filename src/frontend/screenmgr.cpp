@@ -325,8 +325,8 @@ void CB3MultiplayerGameOptionsPage::Release() {}
 #pragma comment(linker, "/alternatename:?Release@CB3MyBurnoutProfileLoadPage@@UAEXXZ=?Release@CB3BootMemoryCardPage@@UAEXXZ")            // 0x7F9C0
 #pragma comment(linker, "/alternatename:?Release@CB3OnlineOpenLobbyPage@@UAEXXZ=?Release@CB3OnlineLobbyPage@@UAEXXZ") // 0xA1AB0
 #pragma comment(linker, "/alternatename:?Release@CB3OnlineLoginToLobbyPage@@UAEXXZ=?FreeBuffers@CB3OnlineLoginToLobbyPage@@QAEXXZ")  // 0xA57A0
-#pragma comment(linker, "/alternatename:?ReplaceRow@CB3RaceResultsPage@@UAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
-#pragma comment(linker, "/alternatename:?ReplaceRow@CB3CrashResultsPage@@UAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?ReplaceRow@CB3RaceResultsPage@@UAEXPBUSOnlineBoardRow@@@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXPBUSOnlineBoardRow@@@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?ReplaceRow@CB3CrashResultsPage@@UAEXPBUSOnlineBoardRow@@@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXPBUSOnlineBoardRow@@@Z")          // 0x8A2F0
 #pragma comment(linker, "/alternatename:?Update@CB3RoadRageResultsPage@@UAEXXZ=?Update@CB3RaceResultsPage@@UAEXXZ")            // 0x88CC0
 #pragma comment(linker, "/alternatename:?Update@CB3CrashResultsPage@@UAEXXZ=?Update@CB3OnlineCrashResultsPage@@UAEXXZ")      // 0x96A90
 #pragma comment(linker, "/alternatename:?Update@CB3AwardPresentationPage@@UAEXXZ=?Update@CWaitForButtonPage@@UAEXXZ")            // 0x8D6C0

@@ -43,7 +43,7 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 }
 // 0x12F820: this=EDI; holds an aligned frame.
 static volatile int g_s409b, g_s409c;
-void CPartDyn::Update()
+void SCarPartFx::Update()
 {
     ALIGN_NEED();
     int n = g_s409;

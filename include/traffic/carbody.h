@@ -26,8 +26,8 @@ public:
     char          padCA4[0xCB0 - 0xCA4];
     int           m_attachHeightRear;   // +0xCB0
     char          padCB4[0xCC0 - 0xCB4];
-    CCarDef      *m_def;                // +0xCC0
-    CCarDamage   *m_damage;             // +0xCC4
+    SCarDefinition      *m_def;                // +0xCC0
+    SCarDamage   *m_damage;             // +0xCC4
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A;

@@ -1,4 +1,4 @@
-// p569: stand-ins for the callees of the harness-visible CPartDyn::WorkInHit (0x12E4D0) outside this batch.
+// p569: stand-ins for the callees of the harness-visible SCarPartFx::WorkInHit (0x12E4D0) outside this batch.
 #include "physics/partfx.h"
 #include "traffic/carbody.h"
 #include "assets/skin.h"

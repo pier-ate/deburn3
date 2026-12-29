@@ -54,9 +54,9 @@ const float krLockIconHeight = 14.0f;
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-const float krFirstColumnLeft   = 0.0f;
+const float krFirstRowGap       = 0.0f;                                 // between the headings and the first game
 const float krHeadingIndent     = 0.0f;
-const float krColumnGap         = 1.0f;
+const float krRowGap            = 1.0f;                                 // between two games
 const float krTableTextHeight   = 24.0f;
 const float krMessageTextHeight = 32.0f;
 
@@ -1073,11 +1073,11 @@ void CB3OnlineJoinGamePage::LayoutTable()
     m_rowTracks[0].gap = 5.0f;
     m_rowTracks[0].size = krTableTextHeight;
     m_rowTracks[0].flexible = false;
-    m_rowTracks[1].gap = krFirstColumnLeft;
+    m_rowTracks[1].gap = krFirstRowGap;
     m_rowTracks[1].size = krTableTextHeight;
     m_rowTracks[1].flexible = false;
     for (int k = 2; k < 1 + ROWS; k++) {
-        m_rowTracks[k].gap = krColumnGap;
+        m_rowTracks[k].gap = krRowGap;
         m_rowTracks[k].size = krTableTextHeight;
         m_rowTracks[k].flexible = false;
     }

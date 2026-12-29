@@ -86,7 +86,7 @@ public:
 };
 inline CLobbyIface &LobbyIface() { return reinterpret_cast<CLobbyIface &>(g_netSession.m_lobby); }
 
-void UpdateComboCollidingPairs(void *effect);        // 0x0017ACE0 (effect=EAX: CRaceProgress::crashRecorder)
+void UpdateComboCollidingPairs(struct SFxObj *recorder);        // 0x0017ACE0 (recorder=EAX: CRaceProgress::crashRecorder)
 
 bool ModeReturnTrue();                  // 0x00029800 (ICF'd `return true` override)
 

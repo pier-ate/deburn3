@@ -57,12 +57,12 @@ int FeVehicleClassTextId(int page)
 // the harness sees one address too (grouped sections concatenate in $-suffix order).
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-typedef char esc527_lobby_fits[sizeof(CCarouselView) <= 0x7640 - 0x61C0 ? 1 : -1];
+typedef char esc527_lobby_fits[sizeof(CB3CarouselComponent) <= 0x7640 - 0x61C0 ? 1 : -1];
 const int g_carEarnedTextIds[NUM_CARS] = { 11, 12, 13 };
 void *volatile g_720B0Escape[] = { &g_carousel, &g_textBank, &g_widgetMgr };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CCarouselView::SlotCar(int slot)
+unsigned __int64 CB3CarouselComponent::SlotCar(int slot)
 {
     g_ssSink[0] = slot;
     g_ssSink[5] <<= (int)this;
@@ -144,9 +144,9 @@ void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int
 // 0xBEB10 SlotColour: this=ECX, slot=EAX.
 // esc189: kept opaque. The matched leaf body + LEAF_CLOBBER took this=ESI, slot=EDX here (game ECX/EAX):
 // 0x717B0 459->469, 0x71AF0 90->111.
-int CCarouselView::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
+int CB3CarouselComponent::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
 // 0xBE140 NextColour: this=ECX.
-void CCarouselView::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
+void CB3CarouselComponent::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
 // esc366 tried: CONV_STACK(id/onlyEnabled) + both id halves read: SAME (stack +4,+8,+c; ours has onlyEnabled in
 // EAX), but 0x717B0 435 -> 440, 0x71AF0 46 -> 44 (total +3): reverted

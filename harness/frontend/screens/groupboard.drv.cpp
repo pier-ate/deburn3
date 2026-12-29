@@ -98,7 +98,7 @@ void FormatTime(UTF16 *out, float seconds)
 void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = (int)m_panel; g_ssClob(); }
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first, the aligned local comes after the call: its address in EAX at entry swaps the registers of a and b
@@ -293,9 +293,9 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     AlignedCallerA(&g_screen, n);
     AlignedCallerB(&g_screen, n);
     CScreenItemI14 *item = &g_screen;
-    item->AddRow(n);
-    item->ReplaceRow((int)row);
-    s->StoreRow((int)row);
+    item->AddRow((const SOnlineBoardRow *)n);
+    item->ReplaceRow(row);
+    s->StoreRow(row);
     s->Open(n);
     s->PollQuitPrompt();
     s->PollLeaveEarlyPrompt();

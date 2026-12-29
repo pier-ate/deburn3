@@ -41,7 +41,7 @@ enum EWorldLoadStep
 #include "world/eventdata.h"            // CB3GameData
 #include "world/statictrack.h"
 #include "world/worldstream.h"
-#include "vehicle/crashprops.h"         // SCrashTableInit
+#include "vehicle/crashprops.h"         // CB3CrashActionDirector
 #include "vehicle/netsnapshot.h"
 #include "vehicle/raceposition.h"
 #include "vehicle/vehiclemodel.h"       // CB3PlayerCar 0x3B11A0, CB3NetworkCar
@@ -75,7 +75,7 @@ struct SEntityLayout
     CTrafficPath     m_trafficPaths[255];   // +0x0022C (g_trafficPaths), m_numTrafficPaths in use
     CB3TrafficSystem m_traffic;         // +0x04DE0 (g_trafficSystem)
     char             pad3C2E0[8];
-    SCrashTableInit  m_crashDirector;   // +0x3C2E8 (g_crashActionDirector)
+    CB3CrashActionDirector m_crashDirector;  // +0x3C2E8 (g_crashActionDirector)
     char             pad3C884[4];
     CSnapshotBuffer  m_snapshot;        // +0x3C888 (g_snapshot)
     CEntTypeE        m_cars;            // +0x3C910 the cars and what has come off them (Cars())

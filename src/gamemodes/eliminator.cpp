@@ -182,7 +182,7 @@ void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
     int slot = finisher->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     if (!finisher->progress.crashing) {
-        StartCrashOfRaceCar(g_crashActionDirector, car, slot, 0, 0);
+        StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
         car->FireAirRamWithDirection(RAM_REAR | RAM_RIGHT, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
         ((CCarEntity *)car)->m_damage->pending |= 0x18;
     }

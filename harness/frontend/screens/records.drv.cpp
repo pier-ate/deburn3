@@ -28,7 +28,7 @@ void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_feF
                                   &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_white };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CCarouselView::SlotCar(int slot)
+unsigned __int64 CB3CarouselComponent::SlotCar(int slot)
 {
     g_ssSink[32] = slot;
     g_ssSink[33] <<= (int)this;
@@ -36,7 +36,7 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
     return ((unsigned __int64)g_ssSink[34] << 32) | (unsigned)g_ssSink[35];
 }
 // 0xBEB10: this=ECX, slot=EAX.
-int CCarouselView::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
+int CB3CarouselComponent::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
 // 0xC9F50: this=ECX.
 void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }

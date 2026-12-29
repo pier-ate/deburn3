@@ -393,7 +393,7 @@ extern SVec4Init g_bootAxisXData;  // 0x003F7F70
 
 // 0x12FA40 (physics/partdamage.cpp): dents the car's body with one hit at `pos` in the direction `dir`; `dist` is the strength of
 // the hit. A hitKind of 3 is the car viewer's.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool atOnce);
 
@@ -438,7 +438,7 @@ void CCarViewer::Update()
         }
         d->m_needsSetup = 0;
     }
-    ((CPartDyn *)&damage->fx)->Update();
+    damage->fx.Update();
     d->m_cameraYaw += OnlinePadLeftStickX() * krBootTurnRate;
     d->m_cameraPitch += OnlinePadLeftStickY() * krBootTurnRate;
     float zoom = ActiveOnlinePad()->Value(kPadRightStickY);
@@ -455,8 +455,8 @@ void CCarViewer::Update()
         dir = left * -1.5f;
         dir.y = -0.5f;
         dir.Normalise();
-        ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
-                         (CCarDef *)car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
+        ImpactVehicleDeform(damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
+                         car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
                          d->m_hitStrength * 30000.0f, 0);
         d->m_sideHitButton = true;
         if (d->m_hitStrength == 1.0f)
@@ -468,8 +468,8 @@ void CCarViewer::Update()
         CVec4 dir;
         pos = up * 2.0f;
         dir = up * -1.0f;
-        ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
-                         (CCarDef *)car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
+        ImpactVehicleDeform(damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
+                         car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
                          d->m_hitStrength * 10000.0f, 0);
         d->m_topHitButton = true;
         if (d->m_hitStrength == 1.0f)
@@ -596,7 +596,7 @@ static __forceinline void BtBeginFrame()
 }
 
 // FUNCTION: 0x000134d0 ?Render@CCarViewer@@UAEXXZ
-// Draws the car and, when m_showOverlay is set, the debug drawing of its body: CPhysicsBody::DrawOverlay in VIEWERMODE_BODY, the
+// Draws the car and, when m_showOverlay is set, the debug drawing of its body: SCarDamage::DrawOverlay in VIEWERMODE_BODY, the
 // only mode Prepare sets. The other modes would draw 20 arrows as one list of lines: a red one for each of the body's eight
 // bones, two yellow ones for each of six moving parts. Both loops must count the arrows with the one `n`.
 void CCarViewer::Render()
@@ -622,7 +622,7 @@ void CCarViewer::Render()
         g_graphicsManager.m_viewHeight = g_graphicsManager.m_currentView->m_height;
         UpdateViewBlock(&g_graphicsManager, g_graphicsManager.m_viewMatrix);
         if (((SBootState *)this)->m_viewerMode == VIEWERMODE_BODY) {
-            ((CPhysicsBody *)damage)->DrawOverlay((CPhysicsDebug *)&damage->fx, &car->m);
+            damage->DrawOverlay(&damage->fx, car);
         } else {
             SBtVertex verts[120];
             CDebugArrow *arrows = (CDebugArrow *)verts;

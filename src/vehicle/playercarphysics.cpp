@@ -1177,9 +1177,9 @@ void CPlayerCar::AdvanceSteps(int dtBits, int steps)
 }
 
 // Must stay a wrapper: a direct call from the functions below changes the registers of 0x10DCA0 and 0x10DD20.
-static __forceinline void CrashStartRacer(void *car, int slot, int contactPair, int crashInfo)
+static __forceinline void CrashStartRacer(void *car, int slot, const CSlotContact *contactPair, const CRaceResult *crashInfo)
 {
-    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, contactPair, crashInfo);
+    StartCrashOfRaceCar(&g_crashActionDirector, (CSlotCar *)car, slot, contactPair, crashInfo);
 }
 static inline float MvpSinPoly(float x)
 {
@@ -1371,7 +1371,7 @@ void CVehicle::CollideWheels()
 }
 
 
-#include "physics/partfx.h"         // CPartDyn / CPartFx (other views of SCarDamage::fx), AddHit
+#include "physics/partfx.h"         // AddHit
 #include "render/water.h"           // InvertRigid 0x40AE0
 // The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4).
 // `x` must be a reference here: it decides the order of the factors of `dt * rate` in SuspensionStep.
@@ -1396,21 +1396,21 @@ extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physic
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements.
 // Damages the car by one hit; no debris is made here.
-static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
+static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, SCarPartFx *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int slotType, int hitKind, const CVec4 *at, const CVec4 *dir, float strength, bool atOnce)
 {
-    D->m_pose = damage;
+    D->damage = damage;
     if (!damage)
         return;
-    D->m_owner = def;
+    D->def = def;
     if (!def)
         return;
-    D->m_model = D->m_owner->model;
-    if (!D->m_model)
+    D->model = D->def->model;
+    if (!D->model)
         return;
     if (0.0f >= strength)
         return;
-    if (D->m_fragile && hitKind == 2)
+    if (D->fragile && hitKind == 2)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -1425,85 +1425,85 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
     }
     float length = def->model->boxMax.z - def->model->boxMin.z;
     if (trafficType >= 6 && trafficType <= 10) {
-        D->m_weightClass = 3;
+        D->weightClass = 3;
     } else {
         if (length > 5.5f)
-            D->m_weightClass = 1;
+            D->weightClass = 1;
         else
-            D->m_weightClass = 0;
+            D->weightClass = 0;
         if (id == 0x7704283867D5A000ui64 || id == 0x7704283867FCB000ui64 || id == 0x770428386823C000ui64
             || id == 0x7704283866EE2E00ui64 || id == 0x790798FBA1422A00ui64)
-            D->m_weightClass = 1;
+            D->weightClass = 1;
         else if (id == 0x77042838671E0800ui64)
-            D->m_weightClass = 2;
+            D->weightClass = 2;
     }
-    D->m_ownSlotType = slotType;
-    D->m_hitKind = hitKind;
-    D->m_hitStrength = strength;
-    D->m_car = car;
-    D->m_carId = id;
+    D->ownSlotType = slotType;
+    D->hitKind = hitKind;
+    D->hitStrength = strength;
+    D->car = car;
+    D->carId = id;
     D->m_188 = 0;
     // case 1 must keep its own label although the default does the same.
-    switch (D->m_weightClass) {
+    switch (D->weightClass) {
     case HIT_WEIGHT_LONG:
-        D->m_hitStrength *= 0.00015625f;
+        D->hitStrength *= 0.00015625f;
         break;
     case HIT_WEIGHT_2:
-        D->m_hitStrength *= 0.00020833334f;
+        D->hitStrength *= 0.00020833334f;
         break;
     case HIT_WEIGHT_CAR:
-        D->m_hitStrength *= 0.0003125f;
+        D->hitStrength *= 0.0003125f;
         break;
     default:
-        D->m_hitStrength *= 0.00015625f;
+        D->hitStrength *= 0.00015625f;
         break;
     }
-    if (D->m_fragile)
-        D->m_hitStrength *= 1.5f;
-    const CMatrix *om = (const CMatrix *)D->m_owner;
+    if (D->fragile)
+        D->hitStrength *= 1.5f;
+    const CMatrix *om = (const CMatrix *)D->def;
     CMatrix inv;
     inv.row[0].v = om->row[0].v;
     inv.row[1].v = om->row[1].v;
     inv.row[2].v = om->row[2].v;
     inv.row[3].v = om->row[3].v;
     InvertRigid(&inv);
-    D->m_hitPos = TransformPoint(inv, *at);
-    *(CVec4 *)D->m_hitDir = TransformDirection(inv, d);
-    for (int i = 0; i < D->m_owner->model->numParts; i++)
-        D->m_wearBefore[i] = D->m_pose->partWear[i];
-    if (D->m_hitStrength > 5.0f)
-        D->WearByHit(D->m_hitStrength);
-    CVec4 *hd = (CVec4 *)D->m_hitDir;
+    D->hitPos = TransformPoint(inv, *at);
+    *(CVec4 *)D->hitDir = TransformDirection(inv, d);
+    for (int i = 0; i < D->def->model->numParts; i++)
+        D->wearBefore[i] = D->damage->partWear[i];
+    if (D->hitStrength > 5.0f)
+        D->WearByHit(D->hitStrength);
+    CVec4 *hd = (CVec4 *)D->hitDir;
     if (D->IsRoofHit()) {
-        D->m_hitStrength = D->m_damageScale * D->m_hitStrength;
+        D->hitStrength = D->damageScale * D->hitStrength;
     } else {
-        float mag17c = D->m_hitStrength;
+        float mag17c = D->hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (D->m_fragile)
+        if (D->fragile)
             *hd *= g_dentScaleB;
         else
             *hd *= g_dentScaleA;
-        if (1.52587890625e-05f > D->m_hitStrength)      // 1/65536 (0x384208)
+        if (1.52587890625e-05f > D->hitStrength)      // 1/65536 (0x384208)
             return;
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->m_model->canDeform) {
-            ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
-            D->ClearOpposedHit(D->m_nearestPartA);
-            D->ClearOpposedHit(D->m_nearestPartB);
+        if (D->model->canDeform) {
+            D->NearestParts(&D->hitPos, &D->nearestPartA, &D->nearestPartB, &D->nearestDist);
+            D->ClearOpposedHit(D->nearestPartA);
+            D->ClearOpposedHit(D->nearestPartB);
         }
     }
-    if (D->m_damageScale <= 1.0f)
-        D->m_damageScale = 3.0f;
-    D->m_hitStrength *= 0.0125f;
-    D->m_hitStrength = ClampF(D->m_hitStrength, 0.0f, 1.0f);
-    D->m_fullHitStrength = D->m_hitStrength;
+    if (D->damageScale <= 1.0f)
+        D->damageScale = 3.0f;
+    D->hitStrength *= 0.0125f;
+    D->hitStrength = ClampF(D->hitStrength, 0.0f, 1.0f);
+    D->fullHitStrength = D->hitStrength;
     if (!atOnce) {
         float lim = g_frameTime * 20.0f;
-        if (D->m_hitStrength > lim) {
-            AddHit(D->m_hitDir, D, &D->m_hitPos, D->m_hitStrength - lim);
-            D->m_hitStrength = lim;
+        if (D->hitStrength > lim) {
+            AddHit(D->hitDir, D, &D->hitPos, D->hitStrength - lim);
+            D->hitStrength = lim;
         }
     }
     D->WorkInHit();
@@ -1613,7 +1613,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // A hard landing on a front wheel damages the local player's crashed car.
                     if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, 2, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, &m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -1942,7 +1942,7 @@ int CVehicle::DoDrivingWorldCollision()
                     c->m_racer->progress.m4FC = (unsigned char)((sf >> 15) & 1);
                 else
                     c->m_racer->progress.m4FC = (unsigned char)((sf >> 15) & 1);
-                CrashStartRacer(this, c->m_racer->progress.slot, 0, (int)&rec);
+                CrashStartRacer(this, c->m_racer->progress.slot, 0, (const CRaceResult *)&rec);
                 return acc.countSteep;
             }
             CVec4 rel;
@@ -2904,7 +2904,8 @@ tail:
 
 // StartCrashOfRaceCar 0x10DCA0's body (crashprops.cpp), which the game expands in StepPhysics: starts the car's crash, caused by
 // racer `slot`, or by its own racer in the modes in which several players crash together.
-static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
+static __forceinline void StartCrashInline(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *contactPair,
+                                           const CRaceResult *crashInfo)
 {
     CB3StageLogic *mode = g_session->mode;
     if (!mode->IsCrashBattle()) {
@@ -3075,7 +3076,7 @@ void CCarSlot9Base::StepPhysics(int arg)
     rec.surface = 0x26;
     rec.z8 = 0;
     rec.zC = 0;
-    StartCrashInline(g_crashActionDirector, (CSlotCar *)this, m_racer->progress.slot, 0, (int)&rec);
+    StartCrashInline(&g_crashActionDirector, (CSlotCar *)this, m_racer->progress.slot, 0, (const CRaceResult *)&rec);
     int finish = g_nearRampKinds[m_racer->progress.slot];
     if (finish == 2) {
         ((CSlotCar *)this)->FireAirRamWithDirection(RAM_LIFT, 0.65f, &m_matrix->row[1]);
@@ -3185,7 +3186,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
     if (c->m_numWheels)
         car->CollideWheels();
     if (c->m_touching)
-        HandleCrashingVehicleWorldCollision((CRecordTable *)g_crashActionDirector, car);
+        HandleCrashingVehicleWorldCollision(&g_crashActionDirector, car);
 }
 
 // Must stay a wrapper (see the note at the declaration of CarGatherContacts above).

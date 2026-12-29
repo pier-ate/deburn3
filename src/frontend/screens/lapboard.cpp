@@ -227,13 +227,13 @@ void CB3RaceResultsPage::Update()
         UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
 }
 
-// FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXH@Z
+// FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXPBUSOnlineBoardRow@@@Z
 // Takes in a change of the board (StoreRow), re-sorts the eight records and
 // lays the four columns of the board out: name ("Pending" until the player's result is in), best lap, total time
 // ("Timed Out" without one) and takedowns.
-void CB3RaceResultsPage::AddRow(int arg)
+void CB3RaceResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
-    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(newRow);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
     bool skip;
     if (g_widgetMgr.m_table.m_active) {
@@ -440,7 +440,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         CVec2 size(width, height);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(left, top);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, g_feBoardBars);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
     }
     g_widgetMgr.m_table.FitToText();
 }

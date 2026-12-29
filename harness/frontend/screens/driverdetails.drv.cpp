@@ -151,7 +151,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 void CB3TableComponent::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;

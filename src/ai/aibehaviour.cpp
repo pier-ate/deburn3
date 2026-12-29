@@ -630,6 +630,7 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     toOwner.NormaliseLength();
     MATCH_VOLATILE union { float f; unsigned int u; } sideBits;   // MATCH_VOLATILE: the only form found (ONLY-MATCHING)
     sideBits.f = toOwner.Dot(owner->Left());
+    // Keeps the sign bit and puts the bits of 1.0 behind it: side is +1 when the owner is on the target's left, else -1.
     sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
     float side = sideBits.f;
     float lead = (0.0f - (target->progress.LapDistance() - owner->progress.LapDistance())) / (owner->progress.carLength + g_aiTuning.m_maxDistanceAheadBlockingMeters);

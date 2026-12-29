@@ -451,7 +451,7 @@ void CB3CarViewComponent::UpdateLoadState()
         if (m_cameraDistance > 8.0f && 12.0f > m_cameraDistance)
             m_cameraDistance = 8.0f;
         if (!m_unlockCamera)
-            SetCarColour(g_carousel.SlotColour(g_carousel.m_selected));
+            SetCarColour(g_carousel.SlotColour(g_carousel.m_pos));
         m_loadStep = LOAD_IDLE;
     }
     }

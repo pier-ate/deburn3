@@ -33,14 +33,17 @@ public:
     virtual void Release() = 0;
 };
 
-// The base of the online result boards: AddRow and ReplaceRow take one argument.
+struct SOnlineBoardRow;                 // frontend/online/crashboard.h
+
+// The base of the online result boards. AddRow puts a player's result into the table, ReplaceRow the new result of a player who is in
+// it already; the row is copied.
 class CScreenItemI14
 {
 public:
     virtual void Update() = 0;
     virtual void Release() = 0;
-    virtual void AddRow(int arg) = 0;
-    virtual void ReplaceRow(int arg) = 0;
+    virtual void AddRow(const SOnlineBoardRow *newRow) = 0;
+    virtual void ReplaceRow(const SOnlineBoardRow *newRow) = 0;
 };
 
 // What the four online result boards share (screens/boardbase.cpp and boardinput.cpp, where the functions are members of
@@ -448,8 +451,8 @@ class CB3RaceResultsPage : public CResultBoardPage
 public:
     void Update();
     void Release();
-    void AddRow(int arg);
-    void ReplaceRow(int arg);
+    void AddRow(const SOnlineBoardRow *newRow);
+    void ReplaceRow(const SOnlineBoardRow *newRow);
 };
 
 // size <= 0x730
@@ -821,8 +824,8 @@ class CB3RoadRageResultsPage : public CResultBoardPage
 public:
     void Update();
     void Release();
-    void AddRow(int arg);
-    void ReplaceRow(int arg);
+    void AddRow(const SOnlineBoardRow *newRow);
+    void ReplaceRow(const SOnlineBoardRow *newRow);
 };
 
 // size <= 0x1c
@@ -1076,8 +1079,8 @@ class CB3CrashResultsPage : public CResultBoardPage
 public:
     void Update();
     void Release();
-    void AddRow(int arg);
-    void ReplaceRow(int arg);
+    void AddRow(const SOnlineBoardRow *newRow);
+    void ReplaceRow(const SOnlineBoardRow *newRow);
 private:
     const unsigned short *m_shownTitle; // +0x40 as in CB3OnlineCrashResultsPage, whose Update this class shares
     char m_pad44[4];
@@ -1423,9 +1426,27 @@ public:
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
     void QueueMultiplierRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
-private:
-    char m_data[0x178];
+
+    // m_phase: the crash score still counts up, the rows are shown, leaving
+    enum { PHASE_SCORE = 0, PHASE_ROWS = 1, PHASE_DONE = 2 };
+    enum { ROWS = 29 };
+
+    // The queue of the rows that the screen shows one after the other. A row has a kind and one or two figures.
+    int  m_kind[ROWS];                  // +0x004 TALLYSTEP_ (frontend/crashtally.h)
+    int  m_arg[ROWS];                   // +0x078 TALLYAWARD_ of the first player
+    int  m_value[ROWS];                 // +0x0EC and of the second
+    int  m_pos[2];                      // +0x160 PHASE_SCORE: the amount each player's bar shows
+    int  m_limit[2];                    // +0x168 and the amount it counts up to
+    float m_170;                        // +0x170 -1 at the start, no reader found
+    unsigned char m_count;              // +0x174 rows queued
+    unsigned char m_next;               // +0x175 next row to start
+    unsigned char m_phase;              // +0x176 PHASE_
+    bool m_started;                     // +0x177 PHASE_SCORE: accept was pressed; PHASE_DONE: the screen is being left
+    char m_splitScreen;                 // +0x178 (not a bool: 0x72A30 sets it with byte moves)
+    char m_179;                         // +0x179 no reader found
+    char m_pad17A[2];
 };
+typedef char CheckSize_CB3CrashAftermathPage[sizeof(CB3CrashAftermathPage) == 0x17C ? 1 : -1];
 
 // size <= 0xc
 // The LOAD PROFILE screen.

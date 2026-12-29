@@ -262,7 +262,7 @@ PIN_METHOD(CEntityTable, CrashTrafficBody, PFN_114910);
 // 0x10EC10 (src/vehicle/crashprops.cpp, matching): vel=EAX, this=EBX, three stack args, ret 0xc.
 static int g_cpA, g_cpB, g_cpN;
 static int g_cpArr[8];
-void CPoolCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet)
+void CPoolCar::ExplodeVehicle(const CVec4 *vel, int unused, float limit, bool noNet)
 {
     CONV_STACK(unused); CONV_STACK(limit); CONV_STACK(noNet);
     g_cpA = (int)vel;

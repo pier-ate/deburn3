@@ -130,8 +130,7 @@ struct SBlurTuneTab
     float f68, f6c;                     // +0x68, +0x6C the same two for glass
 };
 
-// The state shared by the draws of all cars (0x4D6C90 g_modelDrawState). DrawMeshParts and DrawPart are declared with a
-// CGraphicsManager * for it, which is wrong.
+// The state shared by the draws of all cars (0x4D6C90 g_modelDrawState).
 struct SModelDrawState
 {
     int           m_slots[6];           // +0x000
@@ -151,18 +150,17 @@ void EndVehicleRendering();                                // 0x31800
 void SetCarStageState(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
 // Draws a mesh; lampsOn: the lamps that are on (SCarDefinition::lights). Must keep the order of the parameters, for the calls
 // in 0x303D0.
-void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SCarMesh *set,
+void __stdcall DrawMeshParts(SModelDrawState *state, int unused1, const CMatrix *placement, SCarMesh *set,
                              float unused2, unsigned short mask, unsigned short lampsOn);   // 0x31E10 (placement EAX, set ESI)
 
 // 0x31E70 (placement EAX, count ECX, the rest on the stack, ret 0x1C): DrawMeshParts with a matrix palette.
-void __stdcall DrawMeshPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int count, SCarMesh *set,
+void __stdcall DrawMeshPartsSkinned(SModelDrawState *state, int unused1, const CMatrix *placement, int count, SCarMesh *set,
                                     float unused2, unsigned short mask, unsigned short lampsOn, const CMatrix *matrices);
 
-// 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): sets up a mesh's vertices for
-// drawing. geo is the SCarModelLod, src the car's SCarDefinition (physics/cardamage.h).
-struct SBlurGeometry;
-struct SBlurGeometrySrc;
-void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
+// 0x315C0 (lod EAX, car ECX, shine XMM0, lightScale on the stack, ret 4): sets up a mesh's light and vertices for drawing.
+struct SCarDefinition;                  // physics/cardamage.h
+struct SCarDamage;
+void __stdcall SetMeshLightAndStreams(const SCarDefinition *car, SCarModelLod *lod, float shine, float lightScale);
 
 #include "track/texdict.h"
 
@@ -176,7 +174,7 @@ struct SD3DDeviceIndices
     unsigned int *indexBuffer;          // +0xF98 the bound D3DIndexBuffer
 };
 
-bool ResetModelDrawState(void *table);                      // 0x30150 (table in EAX)
+bool ResetModelDrawState(SModelDrawState *state);           // 0x30150 (state in EAX)
 CMatrix *BuildIrradianceMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
 CMatrix BuildAxisRotation(const CVec4 *axis, float sine, float cosine);   // 0x302A0 (result slot in EAX, three stack args)
 
@@ -203,9 +201,8 @@ bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm);       // 0x2F26
 
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
 
-struct SModelBlurLights;
-void BeginVehicleRendering(SModelBlurLights *s);                   // 0x31690 (s in EDI)
+void BeginVehicleRendering(SModelDrawState *state);              // 0x31690 (state in EDI)
 void SetPlacementConstants(const CMatrix *placement);            // 0x31920 (placement in EAX)
-void __stdcall PrepareTrafficView(char *car, char *carDamage);  // 0x314F0 (car in EDI, carDamage pushed)
+void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *damage);  // 0x314F0 (car in EDI, damage pushed)
 
 #endif

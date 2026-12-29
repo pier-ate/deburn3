@@ -88,27 +88,27 @@ static int  g_det1, g_det2;
 float       g_sink3;
 
 // 0x12B280: this=ESI, car=EAX, three stack arguments, ret 0xC.
-void CPartEffects::BendPart(CCarEntity *car, int part, float intensity, float duration)
+void SCarPartFx::BendPart(CCarEntity *car, int part, float intensity, float duration)
 {
     CONV_STACK(part); CONV_STACK(intensity); CONV_STACK(duration);
-    m_car = car;
+    this->car = car;
     g_fp();
-    m_a = m_b;
-    m_c = m_a;
+    def = (SCarDefinition *)damage;
+    model = (SCarPartModel *)def;
     g_sink3 = intensity + duration;
 }
 
 // 0x12AD60: this=EBX, car=EAX, four stack arguments, ret 0x10.
 // (NOT yet reproduced: this lands in EDI/ESI here; see docs/research/wave4-gameplay.md.)
-void CPartEffects::DentBody(CCarEntity *car, CgsID id, float intensity, float duration)
+void SCarPartFx::DentBody(CCarEntity *car, CgsID id, float intensity, float duration)
 {
     CONV_STACK(id); CONV_STACK(intensity); CONV_STACK(duration);
-    m_b = car;
+    damage = (SCarDamage *)car;
     g_fp();
     __asm { xor esi, esi }              // uses ESI and EDI itself, so `this` is homed in EBX
     __asm { xor edi, edi }
-    m_a = m_b;
-    m_c = m_a;
+    def = (SCarDefinition *)damage;
+    model = (SCarPartModel *)def;
     g_sink3 = intensity + duration;
 }
 

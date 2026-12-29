@@ -211,13 +211,14 @@ class CB3TableComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    // 0xECA20 (this and four pointers on the stack, ret 0x14). The places and sizes here and in the next are CVec2, the grid
-    // a CFeGrid.
-    bool PrepareSplitBackground(const void *anchorArg, const void *pivotArg, const void *sizeArg, const void *grid);
+    // `grid`, here and below, is a CFeGrid (frontend/fegrid.h) or an STable (frontend/online/onlinetable.h): the same record,
+    // declared twice.
+    // 0xECA20 (this and four pointers on the stack, ret 0x14)
+    bool PrepareSplitBackground(const CVec2 *anchorArg, const CVec2 *pivotArg, const CVec2 *sizeArg, const void *grid);
     // 0xECB60 (this and five arguments on the stack, arrows=EAX, sizeArg=ECX, ret 0x18); returns true. The parameters must
     // stay in this order.
-    bool PrepareRowBackgrounds(void *anchorArg, void *sizeArg, int arrows, void *pivotArg, bool fromFirst, const void *grid,
-                               const void *bars);
+    bool PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec2 *sizeArg, int arrows, const CVec2 *pivotArg, bool fromFirst,
+                               const void *grid, struct CFeSpriteDef **bars);
     void FitToText();                  // 0xED6C0 (this on the stack, ret 4)
     enum                                // SetArrows: which arrows are bright
     {
@@ -228,11 +229,11 @@ public:
     // 0xED8A0 (thiscall, ret 4): lights the arrows while g_feArrowsEnabled is set.
     void SetArrows(int which);
     void DoRelease();                  // 0xED140 (this ECX)
-    // 0xECE60 (this and five arguments on the stack, list=EAX, ret 0x18): a panel behind line 0, a bar behind every other.
-    // `list` = the CFeGrid; `rows` has no effect.
-    bool OpenHeadingAndBars(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, struct CFeSpriteDef **sprites);
+    // 0xECE60 (this and five arguments on the stack, grid=EAX, ret 0x18): a panel behind line 0, a bar behind every other.
+    // `rows` has no effect.
+    bool OpenHeadingAndBars(const void *grid, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, struct CFeSpriteDef **sprites);
     // 0xED090 (this=EDI, panel=CL, five on the stack, ret 0x14)
-    bool Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelFitsText);
+    bool Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *grid, bool panelFitsText);
 
     enum                                // m_flags
     {

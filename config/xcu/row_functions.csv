@@ -379,9 +379,9 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 377,0x121BC0,0x122C20,13,medium,0.89,0.81,,another vtable class (0x3B1160),CWheelRec CInertiaView CBodyView 0x3B1160,traffic/carbody.cpp:13,,,src/traffic/carbody.cpp
 378,0x122D00,0x126520,18,medium,0.78,0.91,B2 W1,another vtable class (0x3B1188),0x3B1188 0x3B1160 CSlotCar CCarView,vehicle/playercarphysics.cpp:5 traffic/wreckparts.cpp:13,,,src/traffic/wreckparts.cpp
 379,0x126D40,0x127180,4,medium,0.77,0.67,,another vtable class (0x3B1160),0x3B1160 CCarView,traffic/carbody.cpp:1 physics/vehicledamage.cpp:3,,,src/physics/vehicledamage.cpp
-380,0x127340,0x1314D0,56,low,0.34,0.95,B4 W8,no call or data joins the two sides,CPartHull CPartFx CPartFxEnd CPhysicsDebug CPartDyn CPartEffects,physics/partdamage.cpp:56,,,src/physics/partdamage.cpp
+380,0x127340,0x1314D0,56,low,0.34,0.95,B4 W8,no call or data joins the two sides,CPartHull SCarPartFx SCarPartFx SCarPartFx SCarPartFx SCarPartFx,physics/partdamage.cpp:56,,,src/physics/partdamage.cpp
 381,0x131780,0x1318F0,2,medium,0.79,0.96,W7,,SCarPartFx,physics/partfit.cpp:2,,,src/physics/partfit.cpp
-382,0x1319C0,0x131F60,4,medium,0.70,0.59,,another class,CDebugArrow CPhysicsDebug CPhysicsBody,physics/partdebugdraw.cpp:4,,,src/physics/partdebugdraw.cpp
+382,0x1319C0,0x131F60,4,medium,0.70,0.59,,another class,CDebugArrow SCarPartFx SCarDamage,physics/partdebugdraw.cpp:4,,,src/physics/partdebugdraw.cpp
 383,0x132950,0x132950,1,medium,0.77,0.57,,another class,CVehicleTuning,physics/vehicletuning.cpp:1,,,src/physics/vehicletuning.cpp
 384,0x132D10,0x134DA0,5,high,0.93,0.59,,no call or data joins the two sides,CVehicleTuning CVehicleStats,physics/vehiclephysics.cpp:5,,,src/physics/vehiclephysics.cpp
 385,0x134ED0,0x135350,6,medium,0.62,0.94,C1 W8,another vtable class (0x3AD174),CVehicleAudioMgr CVehicleAudioSet 0x3AD174,audio/vehicleaudiomgr.cpp:6,,,src/audio/vehicleaudiomgr.cpp
@@ -480,7 +480,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 478,,,0,,,,,no function found: constants only or inlined,,,,,
 479,0x17CE70,0x17D1F0,3,medium,0.86,0.59,W1,another class,CB3CrashRamp CRampMarker,fx/roadboxes.cpp:3,,,src/fx/roadboxes.cpp
 480,0x17D790,0x17E0C0,14,low,0.40,0.74,,another vtable class (0x3B122C),0x3B122C CBreakerState,fx/crashcount.cpp:14,,,src/fx/crashcount.cpp
-481,0x17E100,0x188720,58,low,0.33,0.95,B10 T9 W7,no call or data joins the two sides,CB3CrashScore CB3EffectsManager SFxCrashCarEx SFxHitCar,fx/crashtags.cpp:4 physics/corona.cpp:53 render/lensflare.cpp:1,,,src/physics/corona.cpp
+481,0x17E100,0x188720,58,low,0.33,0.95,B10 T9 W7,no call or data joins the two sides,CB3CrashScore CB3EffectsManager CVehicle CCollidingBody,fx/crashtags.cpp:4 physics/corona.cpp:53 render/lensflare.cpp:1,,,src/physics/corona.cpp
 482,0x188750,0x188750,1,low,0.53,0.62,,no call or data joins the two sides,CScreenFlash,world/environment.cpp:1,,,src/world/headerconstants.cpp
 483,0x188880,0x18AF90,20,medium,0.60,0.84,B2 T4,another class,CEnvironment CEnvHeader SFxFireSys,world/environment.cpp:16 world/vehiclefire.cpp:2 physics/corona.cpp:1 world/firesparks.cpp:1,,,src/world/environment.cpp
 484,0x18B150,0x18BF50,6,low,0.54,0.51,,no call or data joins the two sides,CB3GameData,world/gamedatareset.cpp:1 world/eventdata.cpp:5,B3GameData.cpp,high,src/world/eventdata.cpp

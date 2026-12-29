@@ -87,10 +87,10 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
     }
     if (!started)
         return false;
-    g_game.slot0Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
+    g_game.slot0Entry = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     float now = g_audioTime;
     g_game.slot0Time = now;
-    g_game.slot1Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer2]];
+    g_game.slot1Entry = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer2]];
     g_game.slot0Active = true;
     g_game.slot0Time = now;
     g_game.slot1Active = true;

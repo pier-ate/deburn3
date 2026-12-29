@@ -121,7 +121,7 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int kind, int region)
 }
 
 // g_carousel (0x5560F0) is g_widgetMgr.m_carousel, the row of cars. Must not be a second extern name here.
-#define g_carousel (*(CCarouselView *)&g_widgetMgr.m_carousel)
+#define g_carousel g_widgetMgr.m_carousel
 
 // FUNCTION: 0x000809d0 ?Update@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Per-frame update while the screen is shown: back leaves, left/right step the selector and rebuild the list
@@ -255,7 +255,7 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     g_widgetMgr.m_helpBar.Prepare();
     s->m_showHowEarned = true;
     s->m_numCars = CarViewerNumCars();
-    int sel = g_carousel.m_selected;
+    int sel = g_carousel.m_pos;
     CgsID car = g_carousel.SlotCar(sel);
     if (car != 0)
         CarViewerSetCar(car, g_carousel.SlotColour(sel));

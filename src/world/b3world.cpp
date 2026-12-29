@@ -221,7 +221,7 @@ void CB3World::Construct()
     w->m_crashDirector.m_registered = false;
     w->m_crashDirector.m_prepared = 0;
     w->m_crashDirector.m_startValue0C = false;
-    w->m_crashDirector.m_startValue08 = 0;
+    w->m_crashDirector.m_debugEffect = 0;
     int *snap = &w->m_snapshot.f60;
     int lock = g_memoryManager.m_snapshotBuffer.TryAcquire(g_memoryManager.mode);
     w->m_snapshot.data = (void *)lock;
@@ -592,9 +592,9 @@ void CB3World::Update()
     UpdateEntityPhysics(&w->m_cars, w->m_clock.m_tickTime);
     g_effectsManager.EndUpdate();
     for (int i = 0; i < w->m_numRacers; i++)
-        ((SFxCrashCarEx *)w->Cars().m_slots[i].obj)->UpdateEffects(&g_effectsManager);
+        ((CVehicle *)w->Cars().m_slots[i].obj)->UpdateEffects(&g_effectsManager);
     for (int i = 0; i < w->Cars().m_numCrashedCars; i++)
-        FxCrashUpdate(&g_effectsManager, (SFxCrashCarEx *)w->Cars().m_crashedCars[i]);
+        FxCrashUpdate(&g_effectsManager, (CVehicle *)w->Cars().m_crashedCars[i]);
     FxUpdateContacts(&g_effectsManager);
     g_effectsManager.Update();
     w->m_crashAnalysers[0].UpdateAnalysis(w->m_clock.m_tickTime);
@@ -866,7 +866,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
         CRacer *car = list[i].car;
         if (!car)
             continue;
-        PrepareTrafficView((char *)car->matrix, car->damage);
+        PrepareTrafficView(&car->Definition(), &car->Damage());
         car = list[i].car;
         if (!DrawnCar(car).visible && !car->Damage().somethingGone)
             list[i].car = 0;
@@ -892,7 +892,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
             ls->SampleLight(DrawnCar(car).streamSection, &DrawnCar(car).m.row[3], (SLight *)DrawnCar(car).light, 20.0f);
         }
     }
-    BeginVehicleRendering((SModelBlurLights *)g_modelDrawState);
+    BeginVehicleRendering((SModelDrawState *)g_modelDrawState);
     // ONLY-MATCHING: the draw loop counts in `view`, which is no longer needed
     for (view = 0; view < w->m_numRacers; view++)
         if (list[view].car)

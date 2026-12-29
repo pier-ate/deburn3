@@ -170,7 +170,7 @@ void CB3CrashPickup::Update(float time)
                     m_taken = 1;
                     m_justTaken = 1;
                     m_takenBy = (char)i;
-                    CFxSlot *recorder = (CFxSlot *)car->m_racer->progress.crashRecorder;
+                    SFxObj *recorder = car->m_racer->progress.crashRecorder;
                     if (recorder) {
                         CFxRecord *rec = recorder->NewRecord();
                         rec->car = 0;
@@ -199,7 +199,7 @@ void CB3CrashPickup::Update(float time)
                             }
                             if (g_raceState.racers[other]->progress.kind == RACERKIND_PLAYER) {
                                 SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
-                                CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
+                                CrashStartCall(&g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
                                 oc->StartCrashing(other, 0);
                                 oc->DoCrashBreaker(1);
                                 ((SFxCar *)oc)->m_lastExplosionTime = g_worldTime;

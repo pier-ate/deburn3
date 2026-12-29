@@ -31,13 +31,15 @@ extern const CFeIdPair kFeKeyLeft;      // 0x003973FC (4,12)
 extern const CFeIdPair kFeKeyRight;     // 0x00397404 (4,14)
 extern const CFeIdPair kFeKey2_11;      // 0x0039740C (2,11)
 
-// A cursor key, drawn by 0xCF820: the box behind it, then the arrow's colour and place and two flags. The box is also read
-// as an SFeKeyBox or a CFeImageBox.
+// 0xCF640 (box=EAX, cellSize=ECX, pos and xf on the stack, caller-pop): draws the box behind a key that is not selected, in the
+// usual box colour, at pos + cellSize * pivot, transformed by `xf` (0x1C4510, DrawFeIconAnchored, draws it in its own colour).
+// The parameters must stay in this order.
+void FeDrawKeyBox(const CVec2 *pos, const CFeIconXform *xf, const CVec2 *cellSize, const CFeImageBox *box);
+
+// A cursor key, drawn by 0xCF820: the box behind it, then the arrow's colour and place and two flags.
 struct CFeArrowCell
 {
-    CVec4 colour;                       // +0x00 of the box; g_keyNotSelectedColour (all zero) = not selected: the usual box colour
-    CVec2 pivot;                        // +0x10
-    CVec2 size;                         // +0x18
+    CFeImageBox box;                    // +0x00 its colour g_keyNotSelectedColour (all zero) = not selected: the usual box colour
     CVec4 tint;                         // +0x20 colour of the arrow
     CVec2 arrowPivot;                   // +0x30 the middle of the arrow in units of size (0.5, 0.5)
     char  m_38;                         // +0x38 no reader found
@@ -73,7 +75,6 @@ public:
 
     void SetupKeys(unsigned char shifted, bool symbols, bool accents);   // 0xCED80 (this, symbols and accents on the stack, shifted=AL, ret 0xC)
     void PressKey(CFeIdPair key);                // 0xCF2E0 (this=EAX, the pair by value on the stack, ret 8)
-    void HighlightKey(bool highlight, int type, int index); // declared, but defined nowhere: use the form below
     void HighlightKey(bool highlight, CFeIdPair key);     // 0xCF0D0 (this=ESI, highlight=AL, the pair by value on the stack, ret 8)
     void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)

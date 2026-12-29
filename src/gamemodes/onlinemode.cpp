@@ -188,7 +188,7 @@ void CModeCOnline::OnIntroFinished()
 // FUNCTION: 0x00029d10
 void CB3StageLogic::OnPreCrashReset(CCarEntity *car)
 {
-    void *recorder = car->m_racer->progress.crashRecorder;
+    SFxObj *recorder = car->m_racer->progress.crashRecorder;
     if (recorder)
         UpdateComboCollidingPairs(recorder);
 }

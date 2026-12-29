@@ -553,7 +553,7 @@ void CAmbientSlots::ReleaseAll()
 // FUNCTION: 0x001462b0
 // A wreck slides over the road: keeps its loop going for five more frames, or gives it a free loop (which begins to sound
 // with the next report). `snd` = g_ambientAudio.
-void FxSoundSub(char *snd, SCarBody *car)
+void FxSoundSub(char *snd, CVehicle *car)
 {
     CAmbientSlots *slots = (CAmbientSlots *)snd;
     int freeSlot = -1;
@@ -650,7 +650,6 @@ bool CAmbientVoice::Reset(int kind, int racer)
     return true;
 }
 
-#define CLOSING_SPEED (*(float *)&arg)
 // The closing-speed measurement of AmbientSlotUpdate. Must stay a helper that holds all of its vectors: FindSound
 // (0x1C9E50) gets other registers when its caller has aligned objects of its own. inline_depth(2) expands the vector
 // operators, Abs, ClampF and CRandom::Int; Dot goes through AmbDot, one level deeper, so that it stays a call (0x13C60).
@@ -659,13 +658,13 @@ static __forceinline float AmbDot(const CVec4 &a, const CVec4 &b)
 {
     return a.Dot(b);
 }
-static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, const CVec4 *playerPos, void *pos,
-                                         void *trafficDir, int &arg, float &t, float &centred, float &base)
+static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, const CVec4 *playerPos, const CVec4 *trafficPos,
+                                         const CVec4 *trafficDir, float &closingSpeed, float &t, float &centred, float &base)
 {
     // heading: the player's; d: the traffic car's direction, then the way from v->m_pos to it (one place on the stack)
     CVec4 heading, d;
     heading.v = velocity->v;
-    d.v = ((CVec4 *)trafficDir)->v;
+    d.v = trafficDir->v;
     heading.NormaliseFast();
     d.NormaliseFast();
     t = Abs(AmbDot(heading, d));
@@ -674,7 +673,7 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
     width *= t;
     velocity->NormaliseFast();
     v->m_pos = Vec4Add(*playerPos, *velocity * v->m_lead);
-    d = Vec4Sub(*(CVec4 *)pos, v->m_pos);       // v->m_pos reloaded after the store, as in the game
+    d = Vec4Sub(*trafficPos, v->m_pos);      // v->m_pos reloaded after the store, as in the game
     CVec4 offset;
     offset.v = d.v;                             // (`offset = d` is a memberwise integer copy)
     d.NormaliseFast();
@@ -688,40 +687,41 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
     // How fast. Here the closing speed is always below -m_minSpeed (AmbientSlotUpdate returns otherwise), so this is always 1:
     // m_minVolume and m_minPitch are never heard. Probably a mistake of the game about the sign.
     float range = g_ambientAudio.m_maxSpeed - g_ambientAudio.m_minSpeed;
-    float speedPart = ClampF((range - (CLOSING_SPEED - g_ambientAudio.m_minSpeed)) / range, 0.0f, 1.0f);
+    float speedPart = ClampF((range - (closingSpeed - g_ambientAudio.m_minSpeed)) / range, 0.0f, 1.0f);
     // The volume by speed; the whoosh multiplies it by the kind's own level (0x146953).
     base = (g_ambientAudio.m_maxVolume - g_ambientAudio.m_minVolume) * speedPart + g_ambientAudio.m_minVolume;
     v->m_pitch = (g_ambientAudio.m_maxPitch - g_ambientAudio.m_minPitch) * speedPart + g_ambientAudio.m_minPitch;
     float newPitch = ((float)(g_trafficSoundRandom.Int() % 2000) * 0.0001f - 0.1f + v->m_pitch) * sidePitch;
     v->m_pitch = newPitch;
-    v->m_lead = -(g_ambientAudio.m_sampleMidpoint / newPitch * CLOSING_SPEED) - g_ambientAudio.m_carLength * 0.5f;
+    v->m_lead = -(g_ambientAudio.m_sampleMidpoint / newPitch * closingSpeed) - g_ambientAudio.m_carLength * 0.5f;
     v->m_prevClosing = v->m_closing;
     v->m_closing = AmbDot(d, *velocity);
 }
 
-// FUNCTION: 0x00146530 ?AmbientSlotUpdate@@YGXPAXMPBUCVec4@@100H@Z
+// FUNCTION: 0x00146530 ?AmbientSlotUpdate@@YGXPAUCAmbientVoice@@MPBUCVec4@@PAU2@11M@Z
 // Per-frame update of the whoosh of one passing traffic car. While the whoosh plays it is kept at the traffic car's
 // position. While it waits, and the two cars come nearer fast enough, the function measures whether the car has just passed
 // the player (m_closing < 0 after being >= 0) and then starts a one-shot "bstpsl0N" (big vehicles) or "bstpss0N", whose
 // volume and pitch come from the angle between the two ways and from how far to the side it passes.
-// voice = the slot's m_whoosh, param = the first player's boost level (0..1: louder while boosting), playerPos = the position
-// of the player's car, vel = its velocity (normalised in place), pos = the traffic car's position, trafficDir = its direction,
-// arg = the slot's closing speed (a float passed as an int; below 0 while the two cars come nearer).
+// boostLevel = the first player's (0..1: louder while boosting), playerPos = the position of the player's car, playerVelocity =
+// its velocity (normalised in place), closingSpeed below 0 while the two cars come nearer.
 // The products written as statements of their own, and the block around the whoosh, must stay.
-void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPos, const CVec4 *vel, void *pos, void *trafficDir, int arg)
+void __stdcall AmbientSlotUpdate(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *playerVelocity,
+                                 const CVec4 *trafficPos, const CVec4 *trafficDir, float closingSpeed)
 {
-    CONV_STACK(voice); CONV_STACK(param); CONV_STACK(playerPos); CONV_STACK(vel);
-    CONV_STACK(pos); CONV_STACK(trafficDir); CONV_STACK(arg);
-    CAmbientVoice *v = (CAmbientVoice *)voice;
-    CVec4 *velocity = (CVec4 *)vel;
-    float t, centred, base;
+    CONV_STACK(whoosh); CONV_STACK(boostLevel); CONV_STACK(playerPos); CONV_STACK(playerVelocity);
+    CONV_STACK(trafficPos); CONV_STACK(trafficDir); CONV_STACK(closingSpeed);
+    CAmbientVoice *v = whoosh;
+    CVec4 *velocity = playerVelocity;
+    float t, centred, base;                 // from AmbSlotMeasure: how parallel the two ways are, squared; 1 = right beside, 0 = far
+                                            // to the side; the volume by speed
     if (v->m_kind == TRAFFIC_SOUND_TRAIN)
         return;
-    if (0.09f > param)
-        param = 0.09f;
-    param = param * 2.0f;
+    if (0.09f > boostLevel)                 // without boost the whoosh keeps 0.18 of its volume, with it twice
+        boostLevel = 0.09f;
+    boostLevel = boostLevel * 2.0f;
     unsigned char state = v->m_state;
-    if (state == WHOOSH_WAITS && CLOSING_SPEED > 0.0f - g_ambientAudio.m_minSpeed)
+    if (state == WHOOSH_WAITS && closingSpeed > 0.0f - g_ambientAudio.m_minSpeed)
         return;
     // At least a second between two sounds of one car.
     if (state != WHOOSH_PLAYS || v->m_voice == 0) {
@@ -743,15 +743,15 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPo
         CgsSoundParams params;
         CgsID id = CgsIDFromString("cardry1");      // not the sound that plays: SetParams takes only the numbers
         params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
-        params.m_x = ((CVec3f *)pos)->x;
-        params.m_y = ((CVec3f *)pos)->y;
-        params.m_z = ((CVec3f *)pos)->z;
+        params.m_x = trafficPos->x;
+        params.m_y = trafficPos->y;
+        params.m_z = trafficPos->z;
         v->m_voice->SetParams(&params);
         v->m_count++;
     }
     // Has the car just passed?
     if (v->m_state == WHOOSH_WAITS)
-        AmbSlotMeasure(v, velocity, playerPos, pos, trafficDir, arg, t, centred, base);
+        AmbSlotMeasure(v, velocity, playerPos, trafficPos, trafficDir, closingSpeed, t, centred, base);
     if (!(v->m_prevClosing >= 0.0f))
         return;
     if (!(0.0f > v->m_closing))
@@ -775,7 +775,7 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPo
         params.m_z = playerPos->z;
         float volume = level * centred;
         volume *= t;
-        volume *= param;
+        volume *= boostLevel;
         params.m_sound = sound;                     // must stay behind the reads of *playerPos
         params.m_volume = volume;
         v->m_volume = volume;
@@ -793,7 +793,6 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPo
             v->m_state = WHOOSH_PLAYS;
         }
     }
-#undef CLOSING_SPEED
 }
 #pragma inline_depth()
 
@@ -977,6 +976,8 @@ void CAmbientSlot::UpdateSlot(float level)
     MATCH_VOLATILE bool passed;
     float along, toward;
     float dist = AmbSlotGeometry(car, &m_pos, &m_driver->m_matrix.row[2], along, toward);
+    // The horn, only of a car that comes the other way. -1 = it drives straight at the player, -0.55 = up to 57 degrees beside that,
+    // -0.998 = up to 4. It starts within 50 m; one within 15 m that heads straight at the player gets a horn even if it had none.
     if (!(along > 0.0f)) {
         if (!m_hornVoice) {
             if (toward < -0.55) {
@@ -986,6 +987,7 @@ void CAmbientSlot::UpdateSlot(float level)
                         m_flags |= AMBIENT_HORN;
                 }
                 if (50.0f > dist) {
+                    // The horn begins with a pause of random length (SND_MOD is a plain %).
                     AmbientSlotStartHorn(this);
                     m_hornRising = 1;
                     m_hornOnFrames = 0;
@@ -994,7 +996,8 @@ void CAmbientSlot::UpdateSlot(float level)
             }
         } else {
             float horn;                 // the horn voice's volume level
-            if (AmbSlotCarSpeed(m_racer) > 15.0f) {
+            if (AmbSlotCarSpeed(m_racer) > 15.0f) {     // m/s
+                // 0 at 100 m, 1 at the player: the larger of its square (while boosting its 4th power) and a straight share of it
                 float nearness = ClampF((100.0f - dist) * 0.01f, 0.0f, 1.0f);
                 float curved = nearness * nearness;
                 if (level > 0.5f)
@@ -1005,8 +1008,11 @@ void CAmbientSlot::UpdateSlot(float level)
             } else
                 horn = 0.0f;            // nobody sounds the horn at a slow player
             unsigned flags = m_flags;
+            // A horn that goes on and off (within 5 m every horn is steady): m_hornLevel then takes the place of `horn`. How long
+            // the next pause or tone is comes from the slot's row of g_ambHornTable, or is random.
             if (!(flags & AMBIENT_HORN_STEADY) && dist > 5.0f) {
                 if (m_hornOffFrames != 0) {
+                    // a pause: silent within 4 frames
                     m_hornOffFrames--;
                     if (m_hornLevel > 0.0f) {
                         m_hornLevel -= 0.25f;
@@ -1022,6 +1028,9 @@ void CAmbientSlot::UpdateSlot(float level)
                             m_hornOnFrames = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(g_ambientAudio.m_hornMaxOnTime - g_ambientAudio.m_hornMinOnTime)) + g_ambientAudio.m_hornMinOnTime);
                     }
                 } else {
+                    // a tone: up to 1.25 times the level by the distance, then slowly down to that. m_hornRising is set only when
+                    // the horn starts, so that no later tone rises again: what a pause of 4 frames or more has silenced stays
+                    // silent. Probably a mistake of the game.
                     m_hornOnFrames--;
                     if (m_hornRising) {
                         float highest = horn * krHornLimitScale;
@@ -1050,7 +1059,7 @@ void CAmbientSlot::UpdateSlot(float level)
             passed = false;
             if (toward > 0.0f)
                 passed = true;
-            UpdateHornDoppler((level * 0.75f + 0.25) * horn);
+            UpdateHornDoppler((level * 0.75f + 0.25) * horn);   // a quarter as loud without boost
         }
     }
     if (m_kind == TRAFFIC_SOUND_TRAIN) {
@@ -1246,13 +1255,13 @@ void CAmbientSlot::Retire()
 }
 
 // Must stay a wrapper without vectors: called straight from UpdateVoice, AmbientSlotUpdate and FindSound get other registers.
-static __forceinline void AmbSlotUpdateCall(void *voice, float param, const CVec4 *playerPos, const CVec4 *vel, void *pos,
-                                            void *trafficDir, int arg)
+static __forceinline void AmbSlotUpdateCall(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *velocity,
+                                            const CVec4 *trafficPos, const CVec4 *trafficDir, float closingSpeed)
 {
-    AmbientSlotUpdate(voice, param, playerPos, vel, pos, trafficDir, arg);
+    AmbientSlotUpdate(whoosh, boostLevel, playerPos, velocity, trafficPos, trafficDir, closingSpeed);
 }
 // FUNCTION: 0x00147df0
-void CAmbientSlot::UpdateVoice(float param)
+void CAmbientSlot::UpdateVoice(float boostLevel)
 {
     // Hands the player's car and the traffic car to AmbientSlotUpdate, which plays the whoosh.
     // The nested scopes and the reuse of `speed` must stay: they decide the order of the copies.
@@ -1268,8 +1277,8 @@ void CAmbientSlot::UpdateVoice(float param)
             else
                 velocity = car->Velocity();
             {
-                speed = param;
-                AmbSlotUpdateCall(&m_whoosh, speed, &playerPos, &velocity, &m_pos, &m_driver->m_matrix.row[2], *(int *)&m_closingSpeed);
+                speed = boostLevel;     // no speed any more
+                AmbSlotUpdateCall(&m_whoosh, speed, &playerPos, &velocity, &m_pos, &m_driver->m_matrix.row[2], m_closingSpeed);
             }
         }
     }

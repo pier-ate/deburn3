@@ -1,7 +1,7 @@
 // CCarFields: the data every car has, from +0x10 up to the part that depends on who drives it (+0x1550). CCarEntity
 // (vehicle/carentity.h) with CVehicle (vehicle/vehiclesim.h), and CPlayerCar (vehicle/playercar.h), are this block behind a
 // table pointer. The table pointer cannot be in the same class: the 16-aligned members would move.
-// SCarBody (physics/cardamage.h) and CCarView (traffic/carview.h) are other views of the same object.
+// CCarView (traffic/carview.h) is another view of the same object.
 #ifndef VEHICLE_CARFIELDS_H
 #define VEHICLE_CARFIELDS_H
 
@@ -55,11 +55,14 @@ struct CWheelRec
     float          m_scaleX;            // +0x70
     float          m_restHeight;        // +0x74
     int            m_skidState;         // +0x78 EWheelSkid
-    char           pad7C[0x90 - 0x7C];
-    int            m_skid;                // +0x90
-    float          m_skidTime;                // +0x94
+    char           pad7C[4];
+    char           m_skidTrail[0x10];   // +0x80 with the next two a CSkidTrail (render/skids.h): the skid mark that the wheel lays
+    int            m_skid;              // +0x90 CSkidTrail::skid
+    float          m_skidTime;          // +0x94 CSkidTrail::time
     char           pad98[8];
-    unsigned char  m_smoke, m_dust, m_dirt, m_A3, m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;   // +0xA0; m_A3 is never used
+    unsigned char  m_smoke, m_dust, m_dirt, m_A3;       // +0xA0 how much of each the wheel throws up; m_A3 is never used
+    // +0xA4 the part of a puff carried over to the next frame: smoke, dust, dirt and the ground's fourth kind
+    char           m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;
     char           padA8[8];
     unsigned short m_surface;           // +0xB0 surface type in the low byte
     unsigned char  m_bump;              // +0xB2

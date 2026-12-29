@@ -8,7 +8,7 @@ WRONG-CASE 0x1bde00#0           # cases 1 and 2 share the default's exit, same c
 WRONG-VALUE 0x17f055            # loop end of a name table; the string behind it is another one
 NAME 0x3b1108[0] 0x3b1120[0] 0x3b1138[0] 0x3b1160[0] 0x3b1188[0] 0x3b11a0[0] 0x3b11c8[0] 0x3b11ec[0] 0x3b1204[0] 0x3b1240[0]   # entitymgr.h placement classes (V0)
 NAME game:0x11b10               # GetQuatOf = CMatrix::GetQuat
-NAME 0x12fec9                   # RunHitStep = CPartDyn::WorkInHit
+NAME 0x12fec9                   # RunHitStep = SCarPartFx::WorkInHit
 NAME 0x18d2b6                   # CallFixupLoadedModel = 0x310F0
 NAME game:0xfd710 game:0xfd720  # NetSessionLobbyCallbackA / B = PlayerListChangedCallback / NotifyLobbyEvent
 NAME 0x3abf64[2] 0x3ac01c[2] 0x3ac074[2] 0x3ac064[1] 0x3ac0c0[1] 0x3ab5a0[1] 0x3ab588[1] 0x3ab4a8[1]    # folded / renamed slots

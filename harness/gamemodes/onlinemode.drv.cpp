@@ -203,7 +203,7 @@ void CNetSession::UpdateHostKeepAlive(bool flag)
     g_sink13 = m_numPlayers + flag;
 }
 int CLobbyClient::GetHostPlayerId() { g_fp(); return g_sink13; }
-void UpdateComboCollidingPairs(void *effect) { g_sink13 = (int)effect; g_fp(); }
+void UpdateComboCollidingPairs(SFxObj *effect) { g_sink13 = (int)effect; g_fp(); }
 const CRaceResult *volatile g_lastResult;
 void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress)
 {

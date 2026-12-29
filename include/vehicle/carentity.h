@@ -10,6 +10,9 @@
 
 struct CRacer;
 struct CTrackAudio;                     // audio/trackaudio.h
+struct CB3CrashActionDirector;          // vehicle/crashprops.h
+struct CSlotContact;                    // vehicle/entitycontacts.h
+struct CRaceResult;                     // gamemodes/racestats.h
 
 // CCarEntity::m_playerPlace: where an AI car is seen from the local player it is compared with (UpdatePlayerPlace 0x106370).
 enum EPlayerPlace
@@ -78,9 +81,9 @@ enum ERamFlag
 // The class name under which the two functions that start and kick a wreck are written. It has no members of its own.
 struct CSlotCar : public CCarEntity
 {
-    // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, crashInfo=EAX, slot=ECX, table and contactPair on the stack, ret 8).
+    // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, crashInfo=EAX, slot=ECX, director and pair on the stack, ret 8).
     // Must keep the order of the parameters, which decides their registers.
-    void StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo);
+    void StartRaceCarCrashing(CB3CrashActionDirector *director, const CSlotContact *pair, int slot, const CRaceResult *crashInfo);
     void FireAirRamWithDirection(int flags, float scale, void *dir);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/wreckparts.cpp)
 };
 

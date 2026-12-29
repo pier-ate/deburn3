@@ -126,7 +126,7 @@ typedef void (CB3CollidingBody::*PFN_VtReset)();
 PIN_METHOD(CB3CollidingBody, Reset, PFN_VtReset);
 
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
-void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
+void SCarPartFx::Reset(SCarDefinition *def, SCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     g_s = (int)this;

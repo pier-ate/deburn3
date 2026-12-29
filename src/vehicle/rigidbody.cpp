@@ -289,7 +289,7 @@ void CCarView::StartLoosePart()
     InvertRigid(look);
     CVec4 vel = ((CPlayerCar *) part->m_ownerCar)->VelocityAt(&part->m_matrix->row[3]) * 1.0f;
     if (LOOSEPART_PAYLOAD == part->m_partKind) {
-        CRandom &rng = *(CRandom *) g_crashActionDirector;
+        CRandom &rng = *(CRandom *) &g_crashActionDirector;       // its m_rng
         {
             CVec4 randomDir;
             randomDir.x = g_breakerRandScale * (float)(unsigned) rng.Int();

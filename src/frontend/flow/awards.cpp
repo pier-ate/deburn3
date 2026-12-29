@@ -508,8 +508,8 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
 }
 
 // FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVCB3AwardPresentationState@@@Z
-// The awards after a race without takedowns in its results: as FlowStepA, without the race series, the signature takedowns and
-// the takedown targets.
+// The awards after a race without takedowns in its results: as FlowStepA, without the race series and its cars (RACE_OPEN), and
+// without all that belongs to takedowns: the breakdown, the signature takedowns, the targets and the cars for each.
 void __stdcall FlowStepB(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
@@ -601,8 +601,8 @@ static __forceinline void FlowCTitle()
 }
 
 // FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
-// The awards after a crash event: as FlowStepB, with the CRASH $ screen and the crash headlines in the place of the Burnout
-// points and the special events.
+// The awards after a crash event, in the order of the steps: films, the cars for all gold medals and for all crash events with
+// gold, the CRASH $ screen and the cars for the damage, the crash headlines and the cars for all of them, and the region's film.
 void __stdcall FlowStepC(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);

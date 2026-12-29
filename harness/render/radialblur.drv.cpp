@@ -42,8 +42,8 @@ float D_003B18E8; float D_003B18E4; float D_003B18E0; float D_003B18DC; float D_
 float D_00386EF4; float D_0039CC08;
 }
 static float g_blurArg0, g_blurArg1;
-static SBlurGeometry *g_geo;
-static SBlurGeometrySrc *g_geoSrc;
+static SCarModelLod *g_geo;
+static SCarDefinition *g_geoSrc;
 
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_sinkP = camera; g_fp(); return (RwCamera *)g_sinkP; }
 // esc350: 0x1D9280 was unresolved (tools/unresaudit.py MISSING, called by 0x2F650): cdecl, camera on the stack.
@@ -106,10 +106,10 @@ static __declspec(noinline) void FixupModel() { FixupLoadedModel(g_modelBuf); } 
 static __declspec(noinline) void RelocateFile() { RelocateModelLod(g_file); }
 char g_modelBlurBlob[0x400];
 void *volatile g_pinBlob = g_modelBlurBlob;
-static __declspec(noinline) void ModelBlur() { BeginVehicleRendering((SModelBlurLights *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
+static __declspec(noinline) void ModelBlur() { BeginVehicleRendering((SModelDrawState *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
 // 0x314F0: view in EDI, flags pushed (called from CB3TrafficSystem::Render, 0x1A4D16).
 char g_trafficView[0x80], g_trafficFlags[0x1040];
-static __declspec(noinline) void TrafficPrepCall() { PrepareTrafficView(g_trafficView, g_trafficFlags); }
+static __declspec(noinline) void TrafficPrepCall() { PrepareTrafficView((SCarDefinition *)g_trafficView, (SCarDamage *)g_trafficFlags); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 {
@@ -130,7 +130,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     g_sinkP = (const void *)(int)InitBlurView((SBlurView *)s);
     WaterAligned(a);
     WaterAligned2(b);
-    DrawMeshParts(&g_graphicsManager, a, &g_view[0], s, 1.0f, 0x3ff, g_passArg);
+    DrawMeshParts((SModelDrawState *)&g_graphicsManager, a, &g_view[0], s, 1.0f, 0x3ff, g_passArg);
     DirsAligned(a, b);
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
     g_graphicsManager.FreeViewTargets();         // 0x16D12: this=ESI
@@ -139,13 +139,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     ModelBlur();
     CreateViewTargets(&g_graphicsManager);   // 0x2EFBC
     InitViewsAndFonts(&g_graphicsManager);       // 0x3CB60: gm pushed
-    DrawMeshPartsSkinned(&g_graphicsManager, b, &g_view[0], 8, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
+    DrawMeshPartsSkinned((SModelDrawState *)&g_graphicsManager, b, &g_view[0], 8, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
 }
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 struct SModelDrawState;
-void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod);
+struct SCarDefinition;
+struct SCarDamage;
+void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarDamage *damage, int lod);
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90
 char g_carBlock[0x1100];
 // esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -154,7 +156,7 @@ void __stdcall RenderLoadingFrame(float progress);   // 0x2F650 (stdcall, ret 4;
 extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
 {
     RenderLoadingFrame((float)lod);
-    DrawModelAtLod((SModelDrawState *)g_modelBlurStateStorage, (CMatrix *)(g_carBlock + 0x10), g_carBlock + 0x90, lod);
+    DrawModelAtLod((SModelDrawState *)g_modelBlurStateStorage, (SCarDefinition *)(g_carBlock + 0x10), (SCarDamage *)(g_carBlock + 0x90), lod);
 }
 PIN_FUNC(RwCameraBeginUpdate);
 PIN_FUNC(RwCameraEndUpdate);

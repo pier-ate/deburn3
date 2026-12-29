@@ -1,6 +1,5 @@
 // CPlayerCar: a car in the race, whether driven by a local player, the AI or a network player, and the input it
-// is driven by (CPlayerInput). CVehicle (vehiclesim.h), CCarEntity (carentity.h) and SCarBody
-// (physics/cardamage.h) are other views of the same object.
+// is driven by (CPlayerInput). CVehicle (vehiclesim.h) and CCarEntity (carentity.h) are other views of the same object.
 #ifndef VEHICLE_PLAYERCAR_H
 #define VEHICLE_PLAYERCAR_H
 

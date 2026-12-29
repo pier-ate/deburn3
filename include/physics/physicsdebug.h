@@ -55,32 +55,7 @@ __forceinline void SetDebugUntextured()
     g_texturedFlag = 0;
 }
 
-// The parts of a car (SCarPartFx, physics/cardamage.h) as the debug drawing sees them.
-struct CPhysicsDebug
-{
-    char          pad00[0x10];
-    const CMatrix *m_matrix;            // +0x10 the drawn object's matrix (its +0x40 is the model)
-    void          *m_owner;             // +0x14 (set from ECX by 0x131F60)
-    void          *m_model;             // +0x18 (m_matrix's +0x40)
-
-    char          pad1C[0x38 - 0x1C];
-    int           m_type;               // +0x38 (switched on by GetBox)
-
-    // 0x00128D40 (physics/partdamage; this=ECX, part=EAX, out on the stack, ret 4).
-    void GetBox(int part, CDebugBox *out);
-    // 0x00131A80 (this on the stack, ret 4): the boxes of the seven points as light green wire frames.
-    void DrawBoxes();
-    // 0x00131E30 (this on the stack, ret 0x20): a vertical quad (triangle strip)
-    // (x0, y1, z0), (x0, y0, z0), (x1, y1, z1), (x1, y0, z1).
-    void DrawRect(float x0, float y0, float z0, float x1, float y1, float z1, const CVec4 *colour);
-};
-
-
-// The vehicle physics block that owns the overlay (this = ECX, dbg and the drawn object's matrix on the
-// stack, ret 8): draws arrows for the bones and the pieces of the parts, marks for the ends and sides, and the boxes.
-struct CPhysicsBody
-{
-    void DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix);    // 0x00131F60
-};
+// What this file draws belongs to SCarDamage (DrawOverlay) and its SCarPartFx (GetBox, DrawBoxes, DrawRect).
+#include "physics/cardamage.h"
 
 #endif

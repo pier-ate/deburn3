@@ -57,9 +57,9 @@ const float krLockIconHeight = 14.0f;
 #include "frontend/screenviews.h"               // SLobbyFilter
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-const float krFirstColumnLeft   = 0.0f;
+const float krPivotTop          = 0.0f;                                 // a text's pivot on its upper edge
 const float krHeadingIndent     = 0.0f;
-const float krColumnGap         = 1.0f;
+const float krRowGap            = 1.0f;                                 // between two games
 const float krTableTextHeight   = 24.0f;
 const float krMessageTextHeight = 32.0f;
 
@@ -839,7 +839,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
     screen->m_rowTracks[1].size = krTableTextHeight;
     screen->m_rowTracks[1].flexible = false;
     for (int k = 2; k < 1 + P::ROWS; k++) {
-        screen->m_rowTracks[k].gap = krColumnGap;
+        screen->m_rowTracks[k].gap = krRowGap;
         screen->m_rowTracks[k].size = krTableTextHeight;
         screen->m_rowTracks[k].flexible = false;
     }
@@ -881,7 +881,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
                 }
             }
             if (col == P::COL_PLAYERS)
-                screen->Label(row * 5 + col).pivot = CVec2(0.5f, krFirstColumnLeft);
+                screen->Label(row * 5 + col).pivot = CVec2(0.5f, krPivotTop);
             else
                 screen->Label(row * 5 + col).pivot = CVec2(0.0f, 0.0f);
             screen->Label(row * 5 + col).height = krTableTextHeight;

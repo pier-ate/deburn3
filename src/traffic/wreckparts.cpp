@@ -243,30 +243,30 @@ void CCarView::FireAirRam(int flags, float scale, int unused)
 void CCarView::DetachAll(bool now)
 {
     for (int type = 0; type < 7; type++) {
-        CPartLayout *layout = m_def->m_layout;
+        SCarPartModel *layout = m_def->model;
         int part = -1;
-        for (int i = 0; i < layout->m_numParts; i++) {
-            if (type == layout->m_partType[i]) {
+        for (int i = 0; i < layout->numParts; i++) {
+            if (type == layout->partType[i]) {
                 part = i;
                 break;
             }
         }
         if (part >= 0) {
             if (now) {
-                unsigned char *state = &m_damage->m_wheelState[part + 6];   // the parts come behind the six wheels
+                unsigned char *state = &m_damage->partState[part];
                 if (*state == PART_ATTACHED || *state == PART_LOOSE)
                     *state = PART_DETACHED;
             } else {
-                m_damage->m_wheelWear[part + 6] = krPartBroken;
+                m_damage->partWear[part] = krPartBroken;
             }
         }
     }
     for (int i = 0; i < m_numWheels; i++) {
-        unsigned char *state = &m_damage->m_wheelState[i];
+        unsigned char *state = &m_damage->wheelState[i];
         if (*state == PART_ATTACHED || *state == PART_LOOSE)
             *state = PART_DETACHED;
         if (!now)
-            m_damage->m_wheelWear[i] = 2.0f;
+            m_damage->wheelWear[i] = 2.0f;
     }
 }
 
@@ -378,12 +378,12 @@ void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *
 // stays "detached" and is tried again.
 void __stdcall DetachPart(CCarEntity *car, int part)
 {
-    char *state = &CarDamage(car)->m_partState[part];
+    unsigned char *state = &CarDamage(car)->partState[part];
     if (*state == PART_DETACHED) {
         *state = PART_FLYING;
         CCarView *other = DetachFindPart((CCarView *)car, part);
         if (!other) {
-            CarDamage(car)->m_partState[part] = PART_DETACHED;
+            CarDamage(car)->partState[part] = PART_DETACHED;
             return;
         }
         other->StartLoosePart();
@@ -395,9 +395,9 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 // Throws off the pieces of the car's load (LOOSEPART_PAYLOAD), once, as far as there are free objects for them.
 void CCarView::ReleasePayload()
 {
-    if (!m_damage->m_payloadDropped && m_damage->m_payload) {
-        m_damage->m_payloadDropped = 1;
-        for (int i = 0; i < *m_damage->m_payload; i++) {
+    if (!m_damage->payloadDropped && m_damage->payload) {
+        m_damage->payloadDropped = 1;
+        for (int i = 0; i < m_damage->payload->count; i++) {
             CCarView *piece = AddBodyPart(&g_carMgr, this, i, 2);
             if (!piece)
                 break;
@@ -443,12 +443,12 @@ void CB3VehiclePhysics::Reset()
         else
             *restHeight = m_attachHeightRear;
     }
-    CPartEffects *fx = (CPartEffects *)&((SCarDamage *)m_damage)->fx;
+    SCarPartFx *fx = &m_damage->fx;
     fx->Reset(m_def, m_damage);
     CCarHull *hull = OwnHull();
-    CopyCarHull(hull,(CCarHull *)((SCarDefinition *)m_def)->model->hull);
+    CopyCarHull(hull, (CCarHull *)m_def->model->hull);
     CInertiaView *b = ((CVehicle *)this)->m_partBodies;
-    for (int i = 0; i < m_def->m_layout->m_numParts; b++, i++) {
+    for (int i = 0; i < m_def->model->numParts; b++, i++) {
         b->m_lastVelocity.v = _mm_setzero_ps();
         b->m_torque.v = _mm_setzero_ps();
         b->m_angImpulse.v = _mm_setzero_ps();
@@ -487,7 +487,7 @@ bool CCarView::IsTouchingHorizontalSurface(bool withWheels)
                     do {
                         i--;
                         if (m_wheels[i].m_onGround) {
-                            if (m_damage->m_wheelState[i] != PART_FLYING) {
+                            if (m_damage->wheelState[i] != PART_FLYING) {
                                 char wheelSurface = m_wheels[i].m_surface;
                                 unsigned long wide = wheelSurface;
                                 type = wide & 0xFF;
@@ -520,7 +520,7 @@ bool __stdcall IsTouchingLevelSurface(CCarView *car, bool withWheels, float limi
     if (i != 0) {
         do {
             i--;
-            if (car->m_wheels[i].m_onGround && car->m_damage->m_wheelState[i] != PART_FLYING) {
+            if (car->m_wheels[i].m_onGround && car->m_damage->wheelState[i] != PART_FLYING) {
                 if (AngleBetween(&((CVehicle *)car)->m_wheels[i].m_contactNormal, &g_vecUp) < limit)
                     return true;
             }

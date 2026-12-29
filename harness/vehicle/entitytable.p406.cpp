@@ -47,7 +47,7 @@ inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C; aligned frame.
 static CgsID g_p406id;
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int c, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {
@@ -60,7 +60,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
 
 // (0x1121F0 is the real body since p570; 0x112E70 since p565.)
 // 0x10E690: rng=ESI (used after an opaque call), hit on the stack, aligned frame.
-void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit)
+void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact *hit)
 {
     CONV_STACK(hit);
     ALIGN_NEED();

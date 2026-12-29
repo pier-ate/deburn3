@@ -185,7 +185,7 @@ void __stdcall LayoutClassName(CB3CarouselComponent *w)
 void CB3CarouselComponent::ShowCarName()
 {
     if (m_layout == LAYOUT_CARS) {
-        unsigned __int64 car = ((CCarouselView *)this)->SlotCar(m_pos);
+        unsigned __int64 car = SlotCar(m_pos);
         int idx = FindCarIndex(car);
         int textId;
         if (idx > -1)
@@ -298,7 +298,7 @@ bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
     // The car list: arrows up and down when there is more than one car, left and right when the class can be changed.
     if (layout == LAYOUT_CARS) {
         if (m_colour != 0)
-            ((CCarouselView *)this)->SetColour(m_colour);
+            SetColour(m_colour);
         CTexture *tex = g_feTextures->Find("CarArrow");
         if (m_onlyCar == -1) {
             m_upArrow = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
@@ -723,9 +723,9 @@ unsigned char CB3CarouselComponent::IsUnlocked(int index)
 }
 
 // The colour texture of the car in the 3D viewer, which knows how many colours the car has.
-static __forceinline CCarouselPicture *ShownCarColours(int slot)
+static __forceinline CTexture *ShownCarColours(int slot)
 {
-    return (CCarouselPicture *)g_feShowCars[slot].m_model->colourTexture;
+    return (CTexture *)g_feShowCars[slot].m_model->colourTexture;   // CTexture = CPackedTexture (track/texdict.h)
 }
 
 // FUNCTION: 0x000bdf90
@@ -735,7 +735,7 @@ bool CarouselCarHasColours()
     int slot = g_widgetMgr.m_carView.m_visibleSlot;
     if (slot == -1)
         return false;
-    int numColours = ShownCarColours(slot)->numColours;
+    int numColours = ShownCarColours(slot)->numSurfaces;
     if (Min(numColours, 6) > 1)
         return true;
     return false;
@@ -777,42 +777,39 @@ void CB3CarouselComponent::BeginPageBack()
 
 // FUNCTION: 0x000be140
 // Gives the selected car its next colour, after the last one the first again.
-void CCarouselView::NextColour()
+void CB3CarouselComponent::NextColour()
 {
-    int numColours = ShownCarColours(g_widgetMgr.m_carView.m_visibleSlot)->numColours;
-    SetColour((m_entries[m_selected].colour + 1) % Min(numColours, 6));
+    int numColours = ShownCarColours(g_widgetMgr.m_carView.m_visibleSlot)->numSurfaces;
+    SetColour((m_entriesA[m_pos].colour + 1) % Min(numColours, 6));
 }
 
 // FUNCTION: 0x000bea70
 // The car id of an entry (0 when out of range). While the class changes the new class is in the second list.
-unsigned __int64 CCarouselView::SlotCar(int slot)
+unsigned __int64 CB3CarouselComponent::SlotCar(int slot)
 {
-    if (m_kind == FEICONKIND_CAR
-        && (m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || m_state == CB3CarouselComponent::STATE_PAGE_BACK)) {
+    if (m_kind == FEICONKIND_CAR && (m_state == STATE_PAGE_FORWARD || m_state == STATE_PAGE_BACK)) {
         if (slot >= m_countB)
             return 0;
-        const signed char *row = (const signed char *)this + slot * 12;
-        return g_vehicleList.GetNthOfClass(row[0x101], row[0x100]);
+        return g_vehicleList.GetNthOfClass(m_entriesB[slot].cls, m_entriesB[slot].idx);
     }
     if (slot >= m_count)
         return 0;
-    const signed char *row = (const signed char *)this + slot * 12;
-    return g_vehicleList.GetNthOfClass(row[0x11], row[0x10]);
+    return g_vehicleList.GetNthOfClass(m_entriesA[slot].cls, m_entriesA[slot].idx);
 }
 
 // FUNCTION: 0x000be1b0
 // Sets the colour of the selected car, also on its picture in the list.
-void CCarouselView::SetColour(int colour)
+void CB3CarouselComponent::SetColour(int colour)
 {
     CONV_STACK(colour);
-    m_entries[m_selected].colour = (char)colour;
+    m_entriesA[m_pos].colour = (char)colour;
     if (m_onlyCar == -1) {
-        CCarouselRow *entry = (CCarouselRow *)((char *)this + m_selected * 12);
-        int numColours = entry->tex->numColours;
+        int numColours = m_entriesA[m_pos].tex->numSurfaces;
         if (numColours) {
-            int entryColour = entry->colour;
+            int entryColour = m_entriesA[m_pos].colour;
             int palette = entryColour % Min(numColours, 6);
-            if (m_selected == 0)
+            // The visible rows begin with the one before the selected, if there is one.
+            if (m_pos == 0)
                 m_pictures[0]->palette = (char)palette;
             else
                 m_pictures[1]->palette = (char)palette;
@@ -908,18 +905,18 @@ void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
 {
     SFeCarEntry *a = w->m_entriesA;
     SFeCarEntry *b = w->m_entriesB;
-    unsigned char *prof = (unsigned char *)g_profile;
+    SProfileRecord *prof = g_profile;
     for (int i = 0; i < 20; i++) {
         a[i].drawUnlocked = 0;
         a[i].unlocked = 0;
-        a[i + 20].drawUnlocked = 0;
+        a[i + 20].drawUnlocked = 0;     // m_entriesB, the array behind it
         a[i + 20].unlocked = 0;
     }
     int countB = 0, countA = 0;
     switch (w->m_kind) {
     case FEICONKIND_HEADLINE:
         for (int i = 0; i < 10; i++) {
-            unsigned char done = prof[0x447 + i];       // CSaveGame::headlineDone
+            unsigned char done = prof->headlineDone[i];
             a[i].drawUnlocked = done;
             a[i].unlocked = done;
         }
@@ -933,8 +930,8 @@ void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
         countA = 10;
         break;
     case FEICONKIND_SIGNATURE:
-        for (countA = 0; countA < 20; countA++)     // must count in countA itself; signatureDone
-            a[countA].unlocked = a[countA].drawUnlocked = prof[0x433 + countA];
+        for (countA = 0; countA < 20; countA++)     // must count in countA itself
+            a[countA].unlocked = a[countA].drawUnlocked = prof->signatureDone[countA];
         break;
     }
     if (w->m_kind == FEICONKIND_CAR) {
@@ -963,7 +960,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
     if (w->m_mode == VCLASS_NONE) {
         // the class shown so far, then the one that the list turns to
         for (n = 0; n < g_vehicleList.CountOfClass(w->m_prevPage); n++) {
-            if (!w->m_special && n == 9)
+            if (!w->m_special && n == 9)        // the tenth car
                 continue;
             CgsID id = g_vehicleList.GetNthOfClass(w->m_prevPage, n);
             if (!FeListEnabled(id))
@@ -979,6 +976,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
             a[countA].tex = FeCarThumbInline(w->m_prevPage, n);
             countA++;
         }
+        // As above, but m_page into the list B.
         for (n = 0; n < g_vehicleList.CountOfClass(w->m_page); n++) {
             CgsID id = g_vehicleList.GetNthOfClass(w->m_page, n);
             if (!FeListEnabled(id))
@@ -997,7 +995,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
             countB++;
         }
     } else if (w->m_onlyCar == -1) {
-        // one class
+        // One class: as above, but m_mode, with the function IsEnabled in place of its copy here.
         for (n = 0; n < g_vehicleList.CountOfClass(w->m_mode); n++) {
             if (!w->m_special && n == 9)
                 continue;
@@ -1094,7 +1092,7 @@ void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
                 width = 150.0f;
                 height = 75.0f;
             }
-            int pal = it->colour % Min(((unsigned char *)it->tex)[0x69], 6);
+            int pal = it->colour % Min(it->tex->numSurfaces, 6);    // the lists show six colours at most
             CVec2 pos = EntryPos(w, idx);
             if (!it->drawUnlocked)
                 ((CFeSprite *)*lock)->SetText(&pos, &g_carouselPivot, &g_lockGlyphColour, &g_lockGlyphColour, height * 0.5f, 1.5f, g_feLockGlyph, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
@@ -1102,7 +1100,7 @@ void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
             if (!it->drawUnlocked)
                 memcpy(&colour, &g_lockedCarTint, sizeof colour);   // must be memcpy
             else
-                colour = ((const CVec4 *)&g_feFade)[0x11];
+                colour = g_feFade.m_white;
             CVec2 size(width, height);
             // The last parameter is really the palette number (0xBCD8C), not a bool; reading `pal` as one passes it whole.
             SetVehicleIcon(lock[-4], &pos, &colour, it->cls, id, &size, *(bool *)&pal);
@@ -1112,7 +1110,7 @@ void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
             if (it->drawUnlocked) {
                 C2DTexture *tex = GetFeIcon(idx, kind);
                 height = (float)tex->height * 60.0f / (float)tex->width;
-                colour = ((const CVec4 *)&g_feFade)[0x11];
+                colour = g_feFade.m_white;
             } else {
                 C2DTexture *tex = GetFeIcon(idx, kind);
                 height = (float)tex->height * 60.0f / (float)tex->width;

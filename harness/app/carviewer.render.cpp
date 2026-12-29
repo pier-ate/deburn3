@@ -73,16 +73,16 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
     g_brSink = (int)gm;
     g_brOp();
 }
-// 0x131F60: this=ECX, dbg and matrix on the stack, ret 8.
-void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
+// 0x131F60: this=ECX, dbg and def on the stack, ret 8.
+void SCarDamage::DrawOverlay(SCarPartFx *dbg, SCarDefinition *def)
 {
     CONV_STACK(dbg);
-    CONV_STACK(matrix);
-    g_brSink = (int)this + (int)dbg + (int)matrix;
+    CONV_STACK(def);
+    g_brSink = (int)this + (int)dbg + (int)def;
     g_brOp();
 }
-typedef void (CPhysicsBody::*PFN_DrawOverlay)(CPhysicsDebug *, const CMatrix *);
-PIN_METHOD(CPhysicsBody, DrawOverlay, PFN_DrawOverlay);
+typedef void (SCarDamage::*PFN_DrawOverlay)(SCarPartFx *, SCarDefinition *);
+PIN_METHOD(SCarDamage, DrawOverlay, PFN_DrawOverlay);
 // esc333: distinct sinks so ICF does not fold these two (0x43920 / 0x43B80) into one address.
 static volatile int g_brFold[2];
 void BeginDebugDraw() { g_brFold[0] = 0; g_brOp(); }

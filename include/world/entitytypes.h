@@ -46,7 +46,7 @@ struct SEntCarC : SEntCarBase { char x[0x1560 - 0x1350]; SEntCarC() { vt.m_table
 struct SEntCarD : SEntCarBase { char x[0x2430 - 0x1350]; SEntCarD() { vt.m_table = &g_vtPoolCar; } };       // 0x3B11EC
 struct SEntSimple20 { SCarVptr vt; char d[0x780 - 4]; SEntSimple20() : vt(&g_vtPropCar20) {} };             // 0x3B1120
 struct SEntSimple40 { SCarVptr vt; char d[0x4E0 - 4]; SEntSimple40() : vt(&g_vtPropCar40) {} };             // 0x3B1108
-struct SEntTypeEBody                    // CVehicleBank in src/vehicle/entitytable.cpp is the same block
+struct SEntTypeEBody                    // CVehicleBank in vehicle/vehiclebank.h is the same block
 {
     char          pad0000[0x70];
     CEntitySlot   m_slots[0x4C8];       // +0x70 everything that can be hit (g_entitySlots)

@@ -10,9 +10,12 @@
 // One flame particle (0x20 bytes); time -9999 = unused.
 struct CBoostFlameParticle
 {
-    float posVel[4];                       // +0x00 the place in bar sizes, then the speed (per second)
+    CVec2 place;                        // +0x00 in bar sizes, at its birth
+    CVec2 speed;                        // +0x08 bar sizes per second
     float time;                         // +0x10 clock at its birth
-    float spinScaleAlpha[3];                    // +0x14 turning speed (radians per second), scale, alpha
+    float spin;                         // +0x14 turning speed, radians per second
+    float scale;                        // +0x18 of the size in its look (CBoostParticleLook)
+    float alpha;                        // +0x1C
 };
 
 // CBoostFlames::m_barState[2]: which animation of the bar is running.
@@ -45,12 +48,14 @@ struct CBoostFlames
     void Reset();                       // 0x4BF10 (this=EAX)
 };
 
+struct SBoostMsg;
+
 // The widget's two sprite kinds: the flame strip (draw 0x4AE40), with the CBoostFlames as its draw context in CHudSprite +0x20,
 // and a pop-up message (draw 0x4B4D0), with its SBoostMsg there.
 struct CBoostSprite : CHudSprite
 {
     void InitFlame(const CVec2 &pos, const CVec2 &pivot, const CVec4 &colour, CBoostFlames *flames);   // 0x48800 (this on the stack, pos=EDX, pivot=ECX, ret 0xC)
-    void InitMessage(const CVec2 &pos, const CVec2 &pivot, CBoostFlames *flames);      // 0x4B1C0 (this=EAX, pos=EDX, pivot=ECX, flames=ESI)
+    void InitMessage(const CVec2 &pos, const CVec2 &pivot, SBoostMsg *msg);     // 0x4B1C0 (this=EAX, pos=EDX, pivot=ECX, msg=ESI)
 };
 void DrawBoostFlames(CHudSprite *spr, void *ctx);   // 0x4AE40
 void DrawBoostMessage(CHudSprite *spr, void *ctx);     // 0x4B4D0
@@ -60,7 +65,7 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);  
 struct SBoostMsg
 {
     CBoostSprite *spr;                  // +0x00 its sprite (0 = not shown)
-    int           text;               // +0x04 the text (a wide string)
+    const unsigned short *text;         // +0x04
     float         timeLeft;             // +0x08 seconds until it is gone (set to 0.85 as long as the driver keeps at it)
     float         lastTimeLeft;         // +0x0C timeLeft as UpdateBoostMessage left it in this frame, so never less than now: the message never grows
     float         y;                    // +0x10 screen y
@@ -73,19 +78,17 @@ struct SBoostMsg
 };
 typedef char CheckSize_SBoostMsg[sizeof(SBoostMsg) == 0x28 ? 1 : -1];
 
-// What 0x4D130 reads of the source record of one message: the start of a CThresholdTracker (score/scorestate.h).
-struct SBoostMsgSrc
+// The pop-up messages, the index into CB3HUDBoostBar::m_msgs. Each follows one CThresholdTracker of the player's race state.
+enum EBoostMessage
 {
-    float       value;                  // +0x00 the value so far (metres, seconds, near misses)
-    float       time;                   // +0x04 race time when it was recorded
-    float       lastValue;              // +0x08 the value of the time before
-    int         _pad0C;
-    bool        active;                 // +0x10 the driver is still at it
-    signed char levelA;                 // +0x11 the highest threshold reached now,
-    signed char levelB;                 // +0x12 and the time before
-    signed char count;                  // +0x13 number of thresholds
+    BOOSTMSG_ONCOMING   = 0,
+    BOOSTMSG_DRIFT      = 1,
+    BOOSTMSG_NEAR_MISS  = 2,
+    BOOSTMSG_AIR        = 3,            // set up, never shown
+    BOOSTMSG_TAILGATING = 4,
+    BOOSTMSG_GRINDING   = 5,
+    BOOSTMSG_RUBBING    = 6
 };
-struct CRaceProgress;                   // game/racers.h
 
 // The boost bar of one player. It grows by a segment with each takedown and loses one when he crashes; the widget only shows what the
 // race state says, and plays the segments' coming and going.
@@ -99,7 +102,7 @@ public:
     bool Init(int anchor, int flags, int player, bool showMessages, bool small, CB3HUDComponent *partner);
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
     void MessagesUpdate(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
-    bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float least, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, least on the stack, dt=XMM3, ret 4)
+    bool UpdateBoostMessage(int idx, const CThresholdTracker *src, float least, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, least on the stack, dt=XMM3, ret 4)
     void AttachToPartner();             // 0x4D8B0 (this=ESI)
     void AttachToSelf();                // 0x4D940 (this=ESI)
 

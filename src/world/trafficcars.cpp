@@ -307,16 +307,6 @@ static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Do
 static __forceinline void CrashBehindWreck(CRacer *racer, CB3TrafficVehicle *by) { InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)by, racer, 1); }
 bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
 
-// One point of a traffic path's lane table (0x12 bytes, CDistanceTable::lanePoints): per side (0..3) the
-// offset into the next path and which path it leads to.
-struct CLanePoint
-{
-    unsigned short offset[4];           // +0x00
-    char           m_pad08[4];
-    unsigned char  link[4];             // +0x0C index into g_trafficPaths, 0xFF = none
-    char           m_pad10[2];
-};
-
 // ONLY-MATCHING: Advance has aligned locals, so it must call these two functions through wrappers.
 static __forceinline void CallUpdateLaneLink(CPathLanes *path, CTrafficCar *car)
 {
@@ -896,12 +886,13 @@ void CTrafficCar::Unlink()
 // FUNCTION: 0x001a0750
 // Finds a point of the lane table where this lane joins another path to the right or left, searching from up to three points ahead
 // back to the car's position; *link receives that path, *linkParam the point on it and *ownParam the point on this lane. `turning`: a
-// turn (entries 0 left and 1 right) instead of a change to the lane beside it (2 left and 3 right). Must stay:
-// table->count and table->lanePoints read again at each use, and `l` and `w` read in each arm.
+// turn instead of a change to the lane beside it (ELaneLink). Must stay: table->count and table->lanePoints read again at each use,
+// and `other` and `there` read in each arm.
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *linkParam, float *ownParam, unsigned char toLeft, bool turning)
 {
     CTrafficPath *path = GetTrafficPath(m_path);
     unsigned cur = (unsigned) m_pathParam;
+    // How far ahead it looks: one point for a turn, or when it has more than one lane to cross; else three.
     unsigned end = turning ? cur + 1 : (m_lanesToExit > 1 ? cur + 1 : cur + 3);
     CDistanceTable *table = path->curve.m_table;
     int count = table->count;
@@ -912,55 +903,59 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *linkParam, float *ownPa
     }
     int side;
     if (toLeft) {
-        side = turning ? 0 : 2;
+        side = turning ? LANELINK_TURN_LEFT : LANELINK_LANE_LEFT;
     } else {
-        side = turning ? 1 : 3;
+        side = turning ? LANELINK_TURN_RIGHT : LANELINK_LANE_RIGHT;
     }
     for (int i = last; i >= (unsigned short) cur; i--) {
-        CLanePoint *p = &((CLanePoint *) table->lanePoints)[i];
+        CLanePoint *point = &table->lanePoints[i];
         bool isLast = i >= count - 1;
-        int idx = (unsigned short) i;
-        if (idx >= count) {
+        int index = (unsigned short) i;
+        if (index >= count) {
             continue;
-        } else if (idx < 0 || 0xFF == ((CLanePoint *) table->lanePoints)[idx].link[side]) {
+        } else if (index < 0 || 0xFF == table->lanePoints[index].link[side]) {
             continue;
         }
         if (turning) {
-            unsigned char l = p->link[side];
-            if (l == 0xFF) {
+            unsigned char other = point->link[side];
+            if (other == 0xFF) {
                 continue;
             }
-            unsigned short w = p->offset[side];
-            *link = &g_trafficPaths[l];
-            if (w == 0) {
+            // A turn arrives one point before the one it is linked to; if that is the path's first point, the car leaves this
+            // lane one point later instead.
+            unsigned short there = point->offset[side];
+            *link = &g_trafficPaths[other];
+            if (there == 0) {
                 *linkParam = 0.0f;
                 *ownParam = (float) i + 1.0f;
             } else {
-                *linkParam = (float) w - 1.0f;
+                *linkParam = (float) there - 1.0f;
                 *ownParam = (float) i;
             }
             return true;
         }
-        unsigned char l = p->link[side];
-        if (l == 0xFF) {
+        unsigned char other = point->link[side];
+        if (other == 0xFF) {
             continue;
         }
-        unsigned short w = p->offset[side];
-        *link = &g_trafficPaths[l];
+        unsigned short there = point->offset[side];
+        *link = &g_trafficPaths[other];
+        // At the last point the lane ends, so the car changes over earlier: at the point after its own, at most 4 back from the
+        // end, and as many points earlier on the other lane. (On the last point itself i - cur - 1 is -1, which gives 4 too.)
         if (isLast) {
             unsigned short back = (i - cur - 1);
             if (back > 4) {
                 back = 4;
             }
             *ownParam = (i - back);
-            if (w > back)
-                *linkParam = (float)(w - back);
+            if (there > back)
+                *linkParam = (float)(there - back);
             else
                 *linkParam = 0.0f;
             return true;
         }
         *ownParam = (float) i;
-        *linkParam = (float) w;
+        *linkParam = (float) there;
         return true;
     }
     return false;
@@ -1081,11 +1076,11 @@ float CalcFormationSpeedChange(CTrafficCar *car)
     // On a new path point: the lanes beside it there (A to the left, B to the right).
     if (car->m_flags & 1) {
         int i = (int) car->pathParam;
-        const CLanePoint *row = (const CLanePoint *) path->curve.m_table->lanePoints + i;
-        car->sidePathA = row->link[2];
-        car->sidePathB = row->link[3];
-        car->sidePointA = row->offset[2];
-        car->sidePointB = row->offset[3];
+        const CLanePoint *row = path->curve.m_table->lanePoints + i;
+        car->sidePathA = row->link[LANELINK_LANE_LEFT];
+        car->sidePathB = row->link[LANELINK_LANE_RIGHT];
+        car->sidePointA = row->offset[LANELINK_LANE_LEFT];
+        car->sidePointB = row->offset[LANELINK_LANE_RIGHT];
     }
     if (!done) {
         {

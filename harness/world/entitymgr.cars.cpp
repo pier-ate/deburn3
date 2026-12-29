@@ -57,8 +57,9 @@ int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
     g_sC = ((const int *)frustum)[0] + ((const int *)frustum)[1];
     return g_sC + ((const int *)frustum)[2];
 }
-void __stdcall PrepareTrafficView(char *view, char *flags)
+void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *damage)
 {
+    char *view = (char *)car, *flags = (char *)damage;
     char *model = *(char **)(view + 0x40);
     CVec4 sphere;
     sphere.x = *(float *)(view + 0x30);
@@ -96,7 +97,7 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 }
 
 // 0x31690: s=EDI.
-void BeginVehicleRendering(SModelBlurLights *s)
+void BeginVehicleRendering(SModelDrawState *s)
 {
     ALIGN_NEED();
     char *loc = (char *)g_pC;

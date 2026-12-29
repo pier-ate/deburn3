@@ -296,7 +296,7 @@ bool CInput::UpdateRumble(char player)
 
     // Small motor: full speed while its timer runs.
     if (smallTime[player] > 0.0f) {
-        smallTime[player] -= g_game.frameStep705C;
+        smallTime[player] -= g_game.clock.m_tickTime;
         if (smallTime[player] <= 0.0f) {
             smallMotor[player] = 0.0f;
             changed = true;
@@ -309,7 +309,7 @@ bool CInput::UpdateRumble(char player)
     // Large motor: the jolt amount; in the last largeFade seconds of the jolt 0.3125 times what it was the frame before, until
     // that is below the steady level; then the steady level.
     if (largeTime[player] > 0.0f) {
-        largeTime[player] -= g_game.frameStep705C;
+        largeTime[player] -= g_game.clock.m_tickTime;
         if (largeTime[player] <= 0.0f) {
             if (largeHold[player] != largeMotor[player]) {
                 largeMotor[player] = largeHold[player];

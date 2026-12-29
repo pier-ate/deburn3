@@ -68,7 +68,7 @@ PIN_FUNC(RwSoundSetWave);
 
 extern "C" int __cdecl _purecall() { return 0; }
 // Callees of UpdateLoadState (0xC0230, now real source): SetCar 0x18E670 (this=ESI, id on the stack, ret 8),
-// PlayStart 0x142020 (this on the stack, ret 4), CCarouselView::SlotColour 0xBEB10 (this=ECX, slot=EAX).
+// PlayStart 0x142020 (this on the stack, ret 4), CB3CarouselComponent::SlotColour 0xBEB10 (this=ECX, slot=EAX).
 #include "vehicle/vehiclemodel.h"
 #include "audio/ambientaudio.h"
 #include "frontend/carpictures.h"
@@ -87,7 +87,7 @@ void CB3PlayerCar::SetCar(CgsID id)       // the real body (src/vehicle/vehiclem
 }
 void CSfxVoiceOwner::PlayStart() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
 // Game: a leaf (MMX select + idiv), this=ECX, slot=EAX, caller-pop; `this` as a shift count keeps ECX.
-int CCarouselView::SlotColour(int slot)
+int CB3CarouselComponent::SlotColour(int slot)
 {
     g_feSink[14] = slot;
     g_feSink[16] = g_feSink[16] << (int)this;

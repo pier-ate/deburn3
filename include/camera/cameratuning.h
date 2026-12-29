@@ -44,7 +44,7 @@ public:
     char m_pad09[3];
     const CVec4 *m_shotPoints;                          // +0x0C [0] where the camera stands, [1] what it looks at (not for CARVIEW_BUMPER, _REAR)
     char m_pad10[0x20 - 0x10];
-    unsigned __int64 m_replaySlot;              // +0x20 id of the replay camera slot it holds
+    unsigned __int64 m_tuningCar;              // +0x20 id of the car whose camera tuning it holds
     int  m_racer;                              // +0x28
     int  m_slot;                                // +0x2C ECarView
     const CMatrix *m_carMatrix;                // +0x30
@@ -92,31 +92,40 @@ struct CCamId
     unsigned lo, hi;
 };
 
-// A replay camera slot (0x1B0 bytes each at g_cameraBuffer+0x28D0): its id is a CgsID.
-struct CReplaySlot
+// Where the race cameras sit on one kind of car (0x1B0 bytes): the values of Camera/<car>.cfg. There is one slot for each of the
+// two players (CRaceCamData), taken by the car's id.
+struct CCarCameraTuning
 {
     // The names in quotes are those InitSlot registers the values with.
     float    m_lookBack[4];     // +0x00 "Camera/Look Back/", Camera Offset
     float    m_pad10[8];        // +0x10
     float    m_bumper[4];       // +0x30 "Camera/Bumper/", Camera Offset
     float    m_pad40[8];        // +0x40
-    float    m_follow[4];       // +0x60 "Camera/Follow/", Camera Offset (the start of what CFlowReplayShot calls its placement)
+    float    m_follow[4];       // +0x60 "Camera/Follow/", Camera Offset
     float    m_followFocus[4];  // +0x70 .., Focus Offset
     float    m_followSpring[4]; // +0x80 .., Spring Coeff
     float    m_followAngle;     // +0x90 .., Down Angle
     float    m_pad94[3];
-    unsigned __int64 m_id;      // +0xA0 (a CgsID)
+    unsigned __int64 m_id;      // +0xA0 the car (a CgsID), 0 = the slot is free
     char     m_path[0x1B0 - 0xA8];      // +0xA8 the file the values are kept in
 };
-typedef char CheckSize_CReplaySlot[sizeof(CReplaySlot) == 0x1B0 ? 1 : -1];
+typedef char CheckSize_CReplaySlot[sizeof(CCarCameraTuning) == 0x1B0 ? 1 : -1];
 
-// The object the two slots lie in.
-struct CReplayCam
+// The race camera data block (g_cameraBuffer 0x47A134 points at it; a CLock-managed buffer): the camera points of the after
+// clip, then the two .kfs clip buffers and the camera tuning.
+struct CRaceCamData
 {
-    char        pad00[0x28D0];
-    CReplaySlot m_slots[2];     // +0x28D0, +0x2A80
+    int           m_count;            // +0x0 number of the after clip's points, copied to m_points when it is loaded
+    char          pad04[0xC];
+    CVec4         m_points[0x32];     // +0x10
+    int           m_introClip[400];   // +0x330 Data\Intro.kfs clip
+    char          pad970[0x10];
+    int           m_afterClip[2000];  // +0x980 Data\After.kfs clip (+4 count, +0x14 points stride 0x20)
+    char          pad28C0[0x10];
+    CCarCameraTuning   m_slots[2];         // +0x28D0, +0x2A80 the tuning of the players' cars
+    char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
 };
-
+typedef char CheckOffset_CRaceCamData_slots[offsetof(CRaceCamData, m_slots) == 0x28D0 ? 1 : -1];
 
 // ---- keeping a camera out of the scenery (0x162A30, 0x162EF0) ----
 
@@ -172,14 +181,14 @@ unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx);           
 void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx);
 bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx);
 
-// Replay camera slots (0x160690, 0x160710; they call 0x160840 and 0x160AD0).
-CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690
+// The camera tuning of the players' cars: takes and gives back a slot, by the car's id (they call 0x160840 and 0x160AD0).
+CCarCameraTuning *AcquireSlot(unsigned __int64 id);                                // 0x160690
 void         ReleaseSlot(unsigned __int64 id);                                // 0x160710
-void         BuildSlotPath(CReplaySlot *s);            // 0x160790 (s=EAX)
-void         InitSlot(CReplaySlot *s);                 // 0x160840
+void         BuildSlotPath(CCarCameraTuning *s);            // 0x160790 (s=EAX)
+void         InitSlot(CCarCameraTuning *s);                 // 0x160840
 void         InitCamTuning(char *p);                   // 0x160B90 (p=EAX; the tuning block, caller 0x167220)
 void         UnregisterCamTuning(char *p);             // 0x161990 (p=EAX)
-void         ClearSlot(CReplaySlot *s);                             // 0x160AD0
+void         ClearSlot(CCarCameraTuning *s);                             // 0x160AD0
 
 // Pose helpers.
 CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float t);   // 0x163440

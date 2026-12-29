@@ -66,30 +66,30 @@ void CB3MyBurnoutRewardsCarPage::Update()
     ShowHowEarned();
     // Up and down go to the next car, left and right to the next class of cars.
     int sel = -1;
-    if (g_game.input.MenuUp(0) && g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_selected > 0) {
-        ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
-        sel = g_carousel.m_selected;
+    if (g_game.input.MenuUp(0) && g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_pos > 0) {
+        g_carousel.BeginStepBack();
+        sel = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuDown(0) && ((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
-        ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
-        sel = g_carousel.m_selected;
+    if (g_game.input.MenuDown(0) && g_carousel.CanStepForward()) {
+        g_carousel.BeginStepForward();
+        sel = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuLeft(0) && ((CB3CarouselComponent *)&g_carousel)->CanPageBack()) {
-        ((CB3CarouselComponent *)&g_carousel)->BeginPageBack();
-        sel = g_carousel.m_selected;
+    if (g_game.input.MenuLeft(0) && g_carousel.CanPageBack()) {
+        g_carousel.BeginPageBack();
+        sel = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuRight(0) && ((CB3CarouselComponent *)&g_carousel)->CanPageForward()) {
-        ((CB3CarouselComponent *)&g_carousel)->BeginPageForward();
-        sel = g_carousel.m_selected;
+    if (g_game.input.MenuRight(0) && g_carousel.CanPageForward()) {
+        g_carousel.BeginPageForward();
+        sel = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
     if (sel < 0)
         return;
     unsigned __int64 car = g_carousel.SlotCar(sel);
-    if (car != 0 && ((CB3CarouselComponent *)&g_carousel)->IsUnlocked(sel))
+    if (car != 0 && g_carousel.IsUnlocked(sel))
         g_widgetMgr.m_carView.SetSelection(car, g_carousel.SlotColour(sel));
     else
         g_widgetMgr.m_carView.SetSelection(0, 0);
@@ -106,7 +106,7 @@ void CB3MyBurnoutRewardsCarPage::ShowHowEarned()
     }
     if (m_showHowEarned) {
         g_widgetMgr.m_helpBar.Release();
-        int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
+        int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_pos));
         int textId = car > -1 ? g_carEarnedTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
         g_singleHelp.text = g_textBank->strings[textId];
         g_singleHelp.list.pos = 0;

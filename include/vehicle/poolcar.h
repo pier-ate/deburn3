@@ -6,7 +6,6 @@
 #include "physics/cardamage.h"
 #include "vehicle/carfields.h"
 
-struct CPartVec3;                       // vehicle/crashprops.h
 struct CPoolCar : public CBodyFieldsAfter<CCarVtbl>     // m_crashed: this one is in use
 {
     SCarDefinition m_ownDef;            // +0x1360 the car's m_def points here
@@ -19,7 +18,7 @@ struct CPoolCar : public CBodyFieldsAfter<CCarVtbl>     // m_crashed: this one i
     signed char    m_racerSlot;         // +0x242B slot of the racer that hit it
     char           m_sectionLoaded;              // +0x242C it is in the loaded part of the world (m_streamSection is not -1)
 
-    void ExplodeVehicle(const CPartVec3 *boxMax, int unused, float hitZ, bool noNet);    // 0x0010EC10 (src/vehicle/crashprops.cpp)
+    void ExplodeVehicle(const CVec4 *boxMax, int unused, float hitZ, bool noNet);    // 0x0010EC10 (src/vehicle/crashprops.cpp)
 };
 CARDAMAGE_OFFSET_CHECK(CPoolCar, m_ownDef, 0x1360);
 CARDAMAGE_OFFSET_CHECK(CPoolCar, m_ownDamage, 0x13E0);

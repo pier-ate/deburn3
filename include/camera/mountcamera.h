@@ -13,7 +13,7 @@ extern float g_camMountFovHigh;         // 0x003F7210 (110.0) Update: fov at ful
 extern float g_camMountPull;            // 0x003F7218 (2.3) Update: metres the camera stands behind the car's middle, probably; how far it moves forward when the fov grows
 extern float g_camMountSpeedMax;        // 0x003F721C (50.0) Update: speed (mph) below which the shot is placed
 
-// The camera of normal driving. Where it sits comes from the tuning of the car (CReplaySlot, camera/cameratuning.h), of which it
+// The camera of normal driving. Where it sits comes from the tuning of the car (CCarCameraTuning, camera/cameratuning.h), of which it
 // holds one as long as it follows that car.
 class CB3BehaviourRaceCarFollow : public CCameraBase
 {
@@ -26,7 +26,7 @@ public:
     char           m_pad04[4];
     const CMatrix *m_mount;     // +0x08 the mount point (row 0 = position, row 1 = offset on the car, row 2 x and y = rates of pitch and yaw, row 3 x = tilt, degrees)
     char           m_pad0C[4];
-    unsigned __int64 m_replaySlot;  // +0x10 id of the replay camera slot it holds
+    unsigned __int64 m_tuningCar;  // +0x10 id of the car whose camera tuning it holds
     float          m_yaw;        // +0x18 accumulated yaw (degrees)
     float          m_pitch;        // +0x1C pitch of the car (degrees)
     int            m_slot;      // +0x20 racer slot

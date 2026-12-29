@@ -151,7 +151,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
 }
 
 // ---- the driver of screens_005.cpp until q2x (tools/filemerge.py) ----
-bool __stdcall PrepareCrashAftermathPage(void *screen);
+bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen);
 
 void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_loading };   // the flag is written by other screens too
 

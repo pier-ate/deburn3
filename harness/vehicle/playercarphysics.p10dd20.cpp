@@ -15,9 +15,10 @@ static void (*volatile g_p10fp)() = P10Sink;
 static int g_p10Arr[8];
 static volatile int g_p10N;
 static int g_p10k1, g_p10k2;
-void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo)
+void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotContact *pair, int slot, const CRaceResult *info)
 {
-    CONV_STACK(table); CONV_STACK(contactPair);
+    CONV_STACK(table); CONV_STACK(pair);
+    int contactPair = (int)pair, crashInfo = (int)info;
     // esc609: comes out this-on-stack (EBX home, re-homed: esc456/esc498). An aligned (CVec4-local) stand-in
     // gets `this` direct (ESI/EDI) but then pushes zeroA/slot to the stack (263-267 vs 247): not kept.
     int t0 = *(int *)this;

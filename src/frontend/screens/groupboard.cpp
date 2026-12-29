@@ -102,10 +102,10 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb);
 
 // FUNCTION: 0x0008b300
 // Slot 2: adds the row, sorts the board and refreshes the screen.
-void CB3RoadRageResultsPage::AddRow(int arg)
+void CB3RoadRageResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
     CONV_ALIGN_OBJ();
-    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(newRow);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     bool flag;
     if (g_widgetMgr.m_table.m_active) {
@@ -326,7 +326,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
         CVec2 size(x2, y2);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(x0, y0);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, g_feBoardBars);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
     }
     g_widgetMgr.m_table.FitToText();
     BoardApply(true);

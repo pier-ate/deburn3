@@ -1,7 +1,7 @@
 // PC port: emulation of legacy SSE instructions that fault on a misaligned 16-byte memory operand.
 //
 // The matched source keeps the original's hand-written SSE (`__asm movaps xmm0, [esi]; minps xmm0, [edi]` in
-// partdamage.cpp's CPhysicsDebug::GetBox, core/matrix.h, intersection.cpp's FrustumTest, ..). VC 7.1's frames put those
+// partdamage.cpp's SCarPartFx::GetBox, core/matrix.h, intersection.cpp's FrustumTest, ..). VC 7.1's frames put those
 // operands on 16-byte boundaries (`and esp, -16`, the original's object layouts); the port's compiler lays frames
 // out differently, so some of them land on 8 / 4 byte boundaries and the instruction raises #GP (Windows reports an
 // access violation reading 0xFFFFFFFF). Compiler-generated code does not have the problem: portbuild compiles with

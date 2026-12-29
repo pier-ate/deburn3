@@ -61,7 +61,7 @@ extern float g_takedownContactMin;
 #define g_scoreNumSplits IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188
 void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreNumRacers, &g_worldTime, &g_scoreNumSplits };
 // 0x17ABB0: result = EDI, effect = ESI (never written, used twice after the call).
-void FxBeginResult(const CRaceResult *result, void *effect)
+void FxBeginResult(const CRaceResult *result, SFxObj *effect)
 {
     g_fp();
     *(volatile int *)effect = 1;

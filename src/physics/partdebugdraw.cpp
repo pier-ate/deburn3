@@ -46,7 +46,7 @@ void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, 
 // FUNCTION: 0x00131a80
 // Draws, as light green wire frames (12 edges, 24 vertices each), the boxes of the seven points that a hit can push
 // (physics/partfx.h).
-void CPhysicsDebug::DrawBoxes()
+void SCarPartFx::DrawBoxes()
 {
     CVec4 colour;
     colour.x = 0.6f;
@@ -87,14 +87,14 @@ void CPhysicsDebug::DrawBoxes()
         v[23].x = lo.x; v[23].y = lo.y; v[23].z = hi.z;
         BeginDebugDraw();
         SetDebugUntextured();
-        DrawDebugLines(m_matrix, v, 24);
+        DrawDebugLines(&def->m, v, 24);
         ResetAlphaBlend();
     }
 }
 
 // FUNCTION: 0x00131e30
 // Draws a filled upright rectangle between two opposite corners.
-void CPhysicsDebug::DrawRect(float x0, float y0, float z0, float x1, float y1, float z1, const CVec4 *colour)
+void SCarPartFx::DrawRect(float x0, float y0, float z0, float x1, float y1, float z1, const CVec4 *colour)
 {
     CDebugVertex v[4];
     for (int i = 0; i < 4; i++)
@@ -113,68 +113,60 @@ void CPhysicsDebug::DrawRect(float x0, float y0, float z0, float x1, float y1, f
     v[3].z = z1;
     BeginDebugDraw();
     SetDebugUntextured();
-    DrawDebugTriStrip(m_matrix, v, 4);
+    DrawDebugTriStrip(&def->m, v, 4);
     ResetAlphaBlend();
 }
 
-// The same two helpers as below; not used.
-static inline CVec4 &OwnerVec(void *base, int off) { return *(CVec4 *)((char *)base + off); }
-static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *)base + off); }
-
-// The two blocks 0x131F60 reads: m_owner (the car's damage record) and m_model (the car's model). Both are void* in
-// CPhysicsDebug.
-static inline SCarDamage *PoseOf(void *owner) { return (SCarDamage *)owner; }
-static inline SCarPartModel *ModelOf(void *model) { return (SCarPartModel *)model; }
 // A small mark on one side of the car: where the line from its rear corner to its front corner (the rest places of the bones
 // `lo` and `hi`) passes the bone in the middle of the front.
 // `r` and `d` must be vectors of the caller, the same ones for both ticks.
-static __forceinline void DrawSideMark(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
+static __forceinline void DrawSideMark(SCarPartFx *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
 {
-    void *m = dbg->m_model;
+    const SCarPartModel *m = dbg->model;
     CVec4 L;
-    L = ModelOf(m)->inputRest[lo].row[3];
-    d = Vec4Sub(ModelOf(m)->inputRest[hi].row[3], L);
+    L = m->inputRest[lo].row[3];
+    d = Vec4Sub(m->inputRest[hi].row[3], L);
     d.x = 0.0f;
     d.Normalise();
-    float t = Vec4Sub(ModelOf(m)->inputRest[3].row[3], L).Dot(d);
-    void *o = dbg->m_owner;
+    float t = Vec4Sub(m->inputRest[BONE_FRONT].row[3], L).Dot(d);
+    const SCarDamage *o = dbg->damage;
     d = Vec4Add(L, d * t);              // the direction's vector now holds the point on the segment
-    float len = PoseOf(o)->partInput[3].row[0].Length();
-    d.x = (d.x - PoseOf(o)->partInput[3].row[3].x) * len + PoseOf(o)->partInput[3].row[3].x;
-    CVec4 half = ((CPartFxEnd *)dbg)->PartAnchor(false, 0) * 0.5f;
-    r.v = _mm_add_ps(_mm_sub_ps(d.v, PoseOf(o)->partInput[3].row[3].v), half.v);
+    float len = o->partInput[BONE_FRONT].row[0].Length();       // the bone's scale along x
+    d.x = (d.x - o->partInput[BONE_FRONT].row[3].x) * len + o->partInput[BONE_FRONT].row[3].x;
+    CVec4 half = dbg->PartAnchor(false, 0) * 0.5f;
+    r.v = _mm_add_ps(_mm_sub_ps(d.v, o->partInput[BONE_FRONT].row[3].v), half.v);
     dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);
 }
 
-// The body of CPartFxEnd::PartAnchor (0x128C30), which must be expanded for the two box anchors but called by the ticks.
+// The body of SCarPartFx::PartAnchor (0x128C30), which must be expanded for the two box anchors but called by the ticks.
 // `v` must be the caller's vector that later holds the ticks' centres, and the result must be returned by value.
-static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bool wide, CVec4 &v)
+static __forceinline CVec4 PartAnchorAt(const SCarDamage *o, const SCarPartModel *m, int idx, int other, bool wide, CVec4 &v)
 {
-    v = Vec4Add(PoseOf(o)->partInput[idx].row[3], PoseOf(o)->partInput[idx].row[2] * ModelOf(m)->partScale[idx]);
-    v.y += (ModelOf(m)->inputRest[other].row[3].y - ModelOf(m)->inputRest[idx].row[3].y) * (wide ? 0.4f : 0.5f);
+    v = Vec4Add(o->partInput[idx].row[3], o->partInput[idx].row[2] * m->partScale[idx]);
+    v.y += (m->inputRest[other].row[3].y - m->inputRest[idx].row[3].y) * (wide ? 0.4f : 0.5f);
     return v;
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@
-// Draws the damage model of a car placed by `matrix`: a red arrow for each of the eight bones, two green rectangles
-// where the front and the rear end begin (bones 3 and 0), two red marks on the model's sides, a yellow arrow for each of
+// FUNCTION: 0x00131f60 ?DrawOverlay@SCarDamage@@
+// Draws the damage model of the car placed by `carDef`: a red arrow for each of the eight bones, two green rectangles
+// where the front and the rear end begin, two red marks on the model's sides, a yellow arrow for each of
 // the two pieces of every part, then the boxes of DrawBoxes. The vectors at the top must be shared as they are.
-void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
+void SCarDamage::DrawOverlay(SCarPartFx *dbg, SCarDefinition *carDef)
 {
     // These make no code, but must stay: the compiler numbers what follows differently without them.
     DEAD_LOCALS_64()
     DEAD_LOCALS_64()
     DEAD_LOCALS_64()
-    dbg->m_owner = this;
+    dbg->damage = this;
     if (this == 0)
         return;
-    dbg->m_matrix = matrix;
-    if (matrix == 0)
+    dbg->def = carDef;
+    if (carDef == 0)
         return;
-    dbg->m_model = ((const SCarDefinition *)matrix)->model;
-    if (dbg->m_model == 0)
+    dbg->model = carDef->model;
+    if (dbg->model == 0)
         return;
-    if (ModelOf(dbg->m_model)->canDeform == 0)
+    if (dbg->model->canDeform == 0)
         return;
 
     CVec4 red, yellow, green, red2;
@@ -190,8 +182,8 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     CVec4 centre;                           // scratch point: where the two ends begin, then the middles of the two side marks
     CVec4 dir;                              // scratch: the way from corner to corner, then the point on that line
     for (int i = 0; i < 8; i++) {
-        float s = ModelOf(dbg->m_model)->partScale[i];
-        const SCarDamage *poses = (const SCarDamage *)dbg->m_owner;
+        float s = dbg->model->partScale[i];
+        const SCarDamage *poses = dbg->damage;
         p = poses->partInput[i].row[3];
         d = poses->partInput[i].row[2] * s;
         d = Vec4Add(p, d);
@@ -204,29 +196,30 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         lines->Set(red, p, d, h1, h2);
         BeginDebugDraw();
         BindDrawTexture(0);
-        DrawDebugLines(dbg->m_matrix, lines->v, 6);
+        DrawDebugLines(&dbg->def->m, lines->v, 6);
         ResetAlphaBlend();
     }
 
     {
-        void *m = dbg->m_model;
-        void *o = dbg->m_owner;
-        CVec4 a = PartAnchorAt(o, m, 3, 7, true, centre);
-        CVec4 b = PartAnchorAt(o, m, 0, 6, false, centre);
-        dbg->DrawRect(ModelOf(m)->boxMin.x, ModelOf(m)->boxMin.y, a.z, ModelOf(m)->boxMax.x, ModelOf(m)->boxMax.y, a.z, &green);
-        m = dbg->m_model;
-        dbg->DrawRect(ModelOf(m)->boxMin.x, ModelOf(m)->boxMin.y, b.z, ModelOf(m)->boxMax.x, ModelOf(m)->boxMax.y, b.z, &green);
+        const SCarPartModel *m = dbg->model;
+        const SCarDamage *o = dbg->damage;
+        CVec4 a = PartAnchorAt(o, m, BONE_FRONT, BONE_ROOF_FRONT, true, centre);
+        CVec4 b = PartAnchorAt(o, m, BONE_REAR, BONE_ROOF_REAR, false, centre);
+        dbg->DrawRect(m->boxMin.x, m->boxMin.y, a.z, m->boxMax.x, m->boxMax.y, a.z, &green);
+        m = dbg->model;
+        dbg->DrawRect(m->boxMin.x, m->boxMin.y, b.z, m->boxMax.x, m->boxMax.y, b.z, &green);
     }
 
-    DrawSideMark(dbg, 1, 4, &red2, centre, dir);
-    DrawSideMark(dbg, 2, 5, &red2, centre, dir);
+    DrawSideMark(dbg, BONE_REAR_PLUS_X, BONE_FRONT_PLUS_X, &red2, centre, dir);
+    DrawSideMark(dbg, BONE_REAR_MINUS_X, BONE_FRONT_MINUS_X, &red2, centre, dir);
 
-    for (int i = 0; i < ((const SCarDefinition *)dbg->m_matrix)->model->numParts; i++) {
+    // The arrow of a part's piece: as for the bones above, but yellow, and the piece's place must be worked out.
+    for (int i = 0; i < dbg->def->model->numParts; i++) {
         for (int k = 0; k < 2; k++) {
-            CMatrix r = PoseOf(dbg->m_owner)->partPairB[i * 2 + k] * PoseOf(dbg->m_owner)->partBase[i];
+            CMatrix r = dbg->damage->partPairB[i * 2 + k] * dbg->damage->partBase[i];
             CMatrix m;
             m = r;
-            float s = PoseOf(dbg->m_owner)->pairLength[i * 2 + k];
+            float s = dbg->damage->pairLength[i * 2 + k];
             p = m.row[3];
             d = m.row[2] * s;
             d = Vec4Add(p, d);
@@ -239,7 +232,7 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
             lines->Set(yellow, p, d, h1, h2);
             BeginDebugDraw();
             SetDebugUntextured();
-            DrawDebugLines(dbg->m_matrix, lines->v, 6);
+            DrawDebugLines(&dbg->def->m, lines->v, 6);
             ResetAlphaBlend();
         }
     }

@@ -32,16 +32,16 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0 / 0x8A2F0: `this` unused, the argument on the stack (ret 4).
-void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
-void CB3RoadRageResultsPage::ReplaceRow(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_sink[2] = (int)arg; g_clob(); }
+void CB3RoadRageResultsPage::ReplaceRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_sink[3] = (int)arg; g_clob(); }
 void CB3OnlineCrashResultsPage::Release() {}
 CB3OnlineCrashResultsPage g_screenBF84;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreenItemI14 *s = &g_screenBF84;
-    s->AddRow(1);
-    s->ReplaceRow(2);
+    s->AddRow((const SOnlineBoardRow *)1);
+    s->ReplaceRow((const SOnlineBoardRow *)2);
 }
 
 // ---- the driver of C_vt_003AC084.cpp before the merge (tools/filemerge.py) ----

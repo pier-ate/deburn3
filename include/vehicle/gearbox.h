@@ -4,6 +4,8 @@
 #ifndef VEHICLE_GEARBOX_H
 #define VEHICLE_GEARBOX_H
 
+#include "core/random.h"
+
 struct CCarView;
 
 // It turns the pedal into the force on the driven wheels, and changes gear by itself unless the player chose to do it (m_manual).
@@ -23,26 +25,25 @@ struct CGearbox
     float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
     float m_boost, m_boostRange;        // +0x4C / +0x50 the kick when a boost starts: extra torque, and seconds until it is gone
     float m_engineSpeed;                // +0x54 engine speed, rad/s
-    float m_shiftTime;                         // +0x58
-    int   m_shifting;                         // +0x5C
+    float m_shiftTime;                         // +0x58 seconds until the gear change is done
+    int   m_shifting;                         // +0x5C a gear change is under way
     int   m_wheelsSlipping;                         // +0x60 wheels slipping or in the air
     char  pad64[4];
-    unsigned m_randomA;                      // +0x68 state of the random numbers for the engine's jitter (a CRandom)
-    unsigned m_randomB;                      // +0x6C
+    CRandom m_random;                   // +0x68 the random numbers for the engine's jitter
     int   m_manual;                         // +0x70 manual box
     int   m_74;                         // +0x74 no reader found
     int   m_shiftUpHeld;                         // +0x78
     int   m_shiftDownHeld;                         // +0x7C
-    int   m_gear;                         // +0x80 -1 = reverse
-    int   m_count;                      // +0x84
-    float m_shiftUpDelay;                         // +0x88
-    float m_shiftDownDelay;                         // +0x8C
+    int   m_gear;                         // +0x80 -1 = reverse, 0 = neutral, 1 = first
+    int   m_count;                      // +0x84 number of forward gears
+    float m_shiftUpDelay;                         // +0x88 seconds until it may change up again by itself
+    float m_shiftDownDelay;                         // +0x8C the same for a change down
     CCarView *m_owner;                     // +0x90 owning car
     // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
     bool Init(CCarView *owner);
     // 0x00121560 (this=ESI, boost=EDI, three stack dwords, ret 0xC; result in ST0): the drive force.
     // Must keep boost behind wheel, for the calls at 0x11F38C and 0x11F3B4.
-    float Step(float pedal, float wheel, int boost, int autoBox);
+    float Step(float pedal, float wheel, int boost, int onGrid);
     void ClearState()
     {
         m_engineSpeed = 0.0f;
@@ -50,8 +51,8 @@ struct CGearbox
         m_shifting = 0;
         m_wheelsSlipping = 0;
         m_currentMaxRpm = m_maxRpm;
-        m_randomB = 0x02B9D6F8;
-        m_randomA = 0xFD462907;
+        m_random.b = 0x02B9D6F8;        // a fixed seed
+        m_random.a = 0xFD462907;
         int *z = &m_74;                 // must write the four zeros through a pointer (0x1214A0)
         z[0] = 0;
         z[1] = 0;

@@ -233,7 +233,7 @@ static __forceinline void ShowBoardAgain(CB3OnlineCrashResultsPage *screen)
     CVec2 *anchor = &screen->m_anchor;
     CVec2 *pivot = &screen->m_pivot;
     CVec2 *size = &screen->m_size;
-    g_widgetMgr.m_table.PrepareRowBackgrounds(anchor, size, 0, pivot, false, &g_feBoardGrid, g_feBoardBars);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(anchor, size, 0, pivot, false, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
     g_widgetMgr.m_table.FitToText();
     screen->SetMask(saved);
     screen->m_state = CResultBoardPage::STATE_BOARD;

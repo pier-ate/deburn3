@@ -111,12 +111,13 @@ static __forceinline void SetMusicMode6()
 
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is the screen flash)
-#define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
+class CB3CrashAftermathPage;                                // frontend/screenmgr.h
+#define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, CB3CrashAftermathPage *)  // 0x0055A120 (g_screenMgr.m_crashAftermath)
 int  NoIntroRunning();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void StartAftermathCamera();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
-bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
+bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen);   // 0x00072A30
 
 // FUNCTION: 0x00026050 ?Update@CB3OfflineSingleCrashLogic@@UAEXXZ
 // Slot 2 of the crash modes, once per frame: the intro of the junction, then the track loads
@@ -249,7 +250,7 @@ void CB3OfflineSingleCrashLogic::Update()
                         g_hudManager.hudLayout = HUDTYPE_NONE;
                         g_hudManager.Setup();
                         m_state = CRASHMODE_AFTERMATH;
-                        PrepareCrashAftermathPage(g_crashAftermathPage);
+                        PrepareCrashAftermathPage(&g_crashAftermathPage);
                         StartAftermathCamera();
                         BreakerRefresh(&g_breakerState);
                         g_timeScaleMode = 1;

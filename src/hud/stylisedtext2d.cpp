@@ -49,10 +49,12 @@ const float krStrikeSlideShare     = -0.5f;
 const float krStrikeSlideTotal     = 2.0f;
 
 extern const float krPromptSizeTable[3] = { krPromptScaleSmall, krPromptScaleMiddle, krPromptScaleLarge }; // 0x0054FE20 1 1.25 1.5
-const float krStrikeSlideGrowthPixels = krStrikeSlideShare / 0.15f;     // 0x0054FE10 -3.33333
+// A letter that leaves is moved by (krStrikeShiftFadePart * fade + krStrikeShiftByFadeSquaredPart * fade^2) of the line's height: first
+// a little up, then down. At fade 1 it is krStrikeSlideTotal.
+const float krStrikeShiftFadePart = krStrikeSlideShare / 0.15f;         // 0x0054FE10 -3.33333
 const CVec4F kInfoColourLeft(0.5f, 0.9f, 0.9f, 1.0f);                   // 0x003FFA60
 const CVec4F kInfoColourRight(0.0f, 0.55f, 0.9f, 1.0f);                 // 0x003FFA70
-const float krStrikeSlideStart = krStrikeSlideTotal - krStrikeSlideGrowthPixels; // 0x0054FE0C 5.33333
+const float krStrikeShiftByFadeSquaredPart = krStrikeSlideTotal - krStrikeShiftFadePart; // 0x0054FE0C 5.33333
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants120(float r) { return r * krPromptShearShare + r * krPromptHalfA + r * krPromptSpaceShare + r * krPromptShadowDistance + r * krPromptFarShadow + r * krPromptHalfB + r * krPromptGlyphScaleA + r * krPromptGlyphScaleB + r * krPromptGlyphScaleC + r * krPromptGlyphScaleD + r * krPromptGlyphRaiseA + r * krPromptGlyphRaiseB + r * krPromptGlyphRaiseC + r * krPromptGlyphRaiseD + r * krPromptHalfC + r * krGradientBand1 + r * krPromptSwellRadius + r * krPromptSwellScale + r * krPromptHalfD + r * krPromptQuarter; }
@@ -214,8 +216,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
                 col.w *= alpha;
                 shadowA.w *= alpha;
                 shadowB.w = shadowA.w * alpha;
-                float slide = fadeSquared * krStrikeSlideStart;
-                slide += fade * krStrikeSlideGrowthPixels;
+                float slide = fadeSquared * krStrikeShiftByFadeSquaredPart;
+                slide += fade * krStrikeShiftFadePart;
                 pos.y += slide * spr->size.y;
             }
             StripAt(&shadowA, pos + farShadow, quad, quad + 508);

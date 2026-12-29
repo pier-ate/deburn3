@@ -1,6 +1,6 @@
 // The two bars under the car on SELECT CAR, TOP SPEED and WEIGHT (g_widgetMgr+0x6428): each has a label, a dark "CarArrow"
 // picture of ten arrows and a white one over it that grows or shrinks to the value of the shown car.
-// CCarouselView::SlotColour at the top belongs to the list of cars (0x5560F0).
+// CB3CarouselComponent::SlotColour at the top belongs to the list of cars (0x5560F0).
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -77,14 +77,13 @@ inline float UnplacedConstants288(float r) { return r * krFastestTopSpeed + r * 
 // FUNCTION: 0x000beb10
 // The colour chosen for entry `slot` of the list of cars, kept below the car's number of colours; 0 while the list changes
 // to another class.
-int CCarouselView::SlotColour(int slot)
+int CB3CarouselComponent::SlotColour(int slot)
 {
-    if (m_state != CB3CarouselComponent::STATE_PAGE_FORWARD && m_state != CB3CarouselComponent::STATE_PAGE_BACK) {
-        CCarouselRow *e = (CCarouselRow *)((char *)this + slot * 12);     // ONLY-MATCHING: not &m_entries[slot]
+    if (m_state != STATE_PAGE_FORWARD && m_state != STATE_PAGE_BACK) {
         int n = 0;
-        if (e->tex)
-            n = e->tex->numColours;
-        return e->colour % Max(n, 1);
+        if (m_entriesA[slot].tex)
+            n = m_entriesA[slot].tex->numSurfaces;
+        return m_entriesA[slot].colour % Max(n, 1);
     }
     return 0;
 }
@@ -309,9 +308,9 @@ void CB3CarStatsComponent::RefreshTargets()
     unsigned char unlocked;
     if (g_carousel.m_kind == FEICONKIND_CAR &&
         (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
-        unlocked = g_carousel.m_entries[g_carousel.m_selected + 20].unlocked;
+        unlocked = g_carousel.m_entriesB[g_carousel.m_pos].unlocked;
     else
-        unlocked = g_carousel.m_entries[g_carousel.m_selected].unlocked;
+        unlocked = g_carousel.m_entriesA[g_carousel.m_pos].unlocked;
     m_wantHidden = (unlocked == 0);
     if (slot > -1 && g_widgetMgr.m_carView.m_loadStep != CB3CarViewComponent::LOAD_CHANGE) {
         m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[slot][1] - krSlowestTopSpeed) * (1.0f / 65.0f), kTenth, 1.0f);

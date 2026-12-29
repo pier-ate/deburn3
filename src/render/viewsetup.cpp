@@ -79,7 +79,7 @@ static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         //
 #include "game/b3game.h"
 #include "render/graphicsmgr.h"
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
-bool ResetModelDrawState(void *table);
+bool ResetModelDrawState(SModelDrawState *state);
 
 // FUNCTION: 0x0002ebe0
 // Resets a blur view to its defaults and looks up its mask texture.
@@ -325,7 +325,7 @@ bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm)
     gm->m_undersideTexture = g_hudTextures->Find("VehicleUnderside");
     InitBlurView((SBlurView *)gm->m_blurViews[0]);
     InitBlurView((SBlurView *)gm->m_blurViews[1]);
-    ResetModelDrawState(g_modelDrawState);
+    ResetModelDrawState((SModelDrawState *)g_modelDrawState);
     gm->m_48 = 0;
     gm->m_4c = 0;
     gm->m_5c = 0;

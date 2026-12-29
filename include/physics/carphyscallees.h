@@ -8,10 +8,11 @@
 // ---- small helpers in src/vehicle/crashprops.cpp (0x17 bytes each, x=EAX, caller-pop) ----
 // 0x0010C550: kind byte 0, 1 or 2. Callers 0x111CD0 (twice, x = a slot byte at +0x242A / an EBX record).
 bool CrashKindIsLow(const unsigned char *kind);
-// 0x0010C570: x[+0x19] && x[+0x18] (bytes). Caller 0x10DD20 (x=EDI).
-bool HitSideOfHeavy(const unsigned char *x);
-// 0x0010C590: x[+0x0C] && x[+0x14] (dwords). Caller 0x10DD20 (x=EDI).
-bool BothHitAtCorners(const int *x);
+struct SCrashRecord;                    // vehicle/crashprops.h
+// 0x0010C570: hard && side. Caller 0x10DD20 (record=EDI).
+bool HitSideOfHeavy(const SCrashRecord *record);
+// 0x0010C590: cornerA && cornerB. Caller 0x10DD20 (record=EDI).
+bool BothHitAtCorners(const SCrashRecord *record);
 
 // ---- src/vehicle/entitytable.cpp ----
 // 0x00114F30: this=EAX, two stack pointers (two stack CVec4 outputs in 0x113960), ret 8.
@@ -19,7 +20,7 @@ bool BothHitAtCorners(const int *x);
 // 0x001121F0 / 0x00112E70: stack only, ret 4 / ret 8.  0x00115130 DoCrashBreakerBlast: four stack dwords, ret 0x10.
 // 0x00113960: (world, CSlotContact *) on the stack, ret 8 (vehicle/entitycontacts.h).
 
-// ---- src/vehicle/playercarphysics.cpp (car = SCarBody / CPlayerCar) ----
+// ---- src/vehicle/playercarphysics.cpp (car = CVehicle / CPlayerCar) ----
 // 0x00121560 (trafficwreck.cpp): this=ESI (the block at car+0x1448), EDI = a flag (0 from 0x11BE50), three
 //   stack dwords, ret 0xC. Callers 0x11BED4, 0x11F3D2.
 // 0x0011AEF0: this=ECX, caller-pop.   0x00117870 / 0x00119D60: this=ECX, one stack dword, ret 4.
@@ -34,9 +35,9 @@ bool BothHitAtCorners(const int *x);
 //   dwords, ret 0xC. Caller 0x11214B (in 0x111CD0).
 
 // ---- src/physics/partdamage.cpp (this = SCarPartFx unless noted) ----
-// 0x0012FEE0 Reset: this=EAX, def and damage on the stack, ret 8 (gamemodes/carparts.h CPartEffects::Reset).
+// 0x0012FEE0 Reset: this=EAX, def and damage on the stack, ret 8 (gamemodes/carparts.h SCarPartFx::Reset).
 // 0x0012D640: this=EBX, caller-pop.         0x0012B390 / 0x0012EBA0: one stack dword, ret 4.
-// 0x0012B590: aligned frame, many registers live from the caller, ret 4.   0x00129770: this=ECX (CPartDyn).
+// 0x0012B590: aligned frame, many registers live from the caller, ret 4.   0x00129770: this=ECX (SCarPartFx).
 // 0x001314D0: ESI, two stack dwords, ret 8 (calls 0x127340 and 0x12E4D0's probes; ESI = SPartMesh owner).
 // 0x00127340: this=ECX, EAX, one stack pointer (four floats), ret 4 (hull of 16 CVec4 rows).
 // 0x0012CDC0: EAX, EDX, EBX, EBP, XMM0/1 and stack, caller-pop (inlined-caller shape; verify at the call).
@@ -49,6 +50,6 @@ bool BothHitAtCorners(const int *x);
 // 0x00182920 FxSpawnImpact: EAX, seven stack dwords, ret 0x1C.        0x0017F7E0: two stack dwords, ret 8.
 // 0x00182AB0: many registers + stack, ret 0x1C (aligned frame).
 // 0x00183140 SpawnBits (corona.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
-// 0x00187E40 SFxHitCar::SpawnBodyScrapeSparks (corona.h): this=EAX, two stack dwords, ret 8.
+// 0x00187E40 CCollidingBody::SpawnBodyScrapeSparks (vehicle/looseobjects.h): this=EAX, two stack dwords, ret 8.
 
 #endif

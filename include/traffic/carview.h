@@ -9,8 +9,9 @@
 #include "core/conv.h"                  // MATCH_VOLATILE
 
 struct CCarMgr;
-struct CCarDef;
-class CPlayerCar;                       // vehicle/playercar.h
+struct SCarDefinition;                  // physics/cardamage.h
+struct SCarDamage;                      // physics/cardamage.h
+class CPlayerCar;                     // vehicle/playercar.h
 // Three floats without the alignment of a CVec4.
 struct CVec3 { float x, y, z; CVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 
@@ -22,18 +23,6 @@ struct CWheelFlags
     char          pad61[2];
     char          m_onGround;           // +0x63
     char          pad64[0xC0 - 0x64];
-};
-
-// Damage state at car+0xCC4: the part state bytes and the "detach pending" record.
-struct CCarDamageView
-{
-    char          pad000[0x4AC];
-    unsigned char m_wheelState[0x20];          // +0x4AC per-wheel state byte (3 = gone)
-    char          pad4CC[0xF78 - 0x4CC];
-    float         m_wheelWear[16];            // +0xF78 per-wheel (6) then per-part float
-    char          padFB8[0x1023 - 0xFB8];
-    unsigned char m_payloadDropped;     // +0x1023
-    signed char  *m_payload;            // +0x1024 a SCarPayload (first byte = the number of loose bodies)
 };
 
 // The car, here mostly a traffic car that has been hit and is a wreck now.
@@ -61,8 +50,8 @@ struct CCarView
     char          pad213[0x870 - 0x213];
     CWheelFlags   m_wheels[4];          // +0x870
     char          padB70[0xCC0 - 0xB70];
-    CCarDef *m_def;                     // +0xCC0 vehicle definition (gamemodes/carparts.h)
-    CCarDamageView *m_damage;           // +0xCC4
+    SCarDefinition *m_def;              // +0xCC0
+    SCarDamage *m_damage;           // +0xCC4
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A[0x1353 - 0x116A];
@@ -99,7 +88,7 @@ struct CCarView
     void ReleasePayload();
     // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): lights out and load off, for this
     // car and the one it is coupled to.
-    void ReleasePayloads(bool hit, CCarDamageView *damage, char *player);
+    void ReleasePayloads(bool hit, SCarDamage *damage, char *player);
     };
 // 0x00125D70 (stdcall, car, withWheels, limit): does the car or (with withWheels) a wheel touch a surface tilted by less than
 // `limit` degrees?

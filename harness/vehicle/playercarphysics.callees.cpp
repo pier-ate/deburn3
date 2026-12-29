@@ -62,7 +62,7 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
                     do {
                         i--;
                         if (m_wheels[i].m_onGround) {
-                            if (m_damage->m_wheelState[i] != 3) {
+                            if (m_damage->wheelState[i] != 3) {
                                 char tmp9 = m_wheels[i].m_surface;
                                 unsigned long tmp8 = tmp9;
                                 w = tmp8 & 0xFF;
@@ -110,7 +110,7 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 // w48b: the part-damage callees of 0x123FD0's landing block (partdamage.cpp has the real bodies; the game's conventions
 // are what matter to the caller's register allocation).
 // 0x12C670: this=EAX, a on the stack, ret 4, aligned.
-void CPartDyn::WearByHit(float a)
+void SCarPartFx::WearByHit(float a)
 {
     CONV_STACK(a);
     ALIGN_NEED();
@@ -121,32 +121,32 @@ void CPartDyn::WearByHit(float a)
 // c1x: the real body, over a read-only stand-in of its one callee 0x129770 (the game's writes nothing outside its frame either). The
 // old opaque body made 0x123FD0 reload after the call: 332 with it, 475 with the real one and 479 in the whole-program link, the same
 // instructions but one. Including all of partdamage.cpp gives 475 too, but costs 0x109EA0, 0x11A330 and 0x11A490 their MATCH.
-__declspec(noinline) bool CPartDyn::IsRoofDown()
+__declspec(noinline) bool SCarPartFx::IsRoofDown()
 {
     CLOB_EDX();                         // m43x: the real one writes EDX, so 0x12E450 keeps `this` in ESI (0x123FD0 82 -> 31)
-    CMatrix pose = *(const CMatrix *)((char *)m_pose + 64 * 35);
+    CMatrix pose = *(const CMatrix *)((char *)damage + 64 * 35);
     CVec4 position;
     position = pose.row[3];
-    if (position.y > ((const float *)m_model)[5])
+    if (position.y > ((const float *)model)[5])
         return false;
     return true;
 }
-bool CPartDyn::IsRoofHit()
+bool SCarPartFx::IsRoofHit()
 {
     if (IsRoofDown())
         return false;
-    else if (m_hitDir[1] >= -0.5f)
+    else if (hitDir[1] >= -0.5f)
         return false;
-    const SCarPartModel *model = (const SCarPartModel *)m_model;
-    float quarter = model->inputRest[1].row[3].z * 0.25f;
-    if (m_hitPos.z > model->inputRest[4].row[3].z * 0.75f + quarter)
+    const SCarPartModel *undamaged = model;
+    float quarter = undamaged->inputRest[1].row[3].z * 0.25f;
+    if (hitPos.z > undamaged->inputRest[4].row[3].z * 0.75f + quarter)
         return false;
-    if (0.75f * model->inputRest[1].row[3].z + model->inputRest[4].row[3].z * 0.25f > m_hitPos.z)
+    if (0.75f * undamaged->inputRest[1].row[3].z + undamaged->inputRest[4].row[3].z * 0.25f > hitPos.z)
         return false;
     return true;
 }
 // 0x128A20: this=EDI, four stack arguments, ret 0x10, aligned.
-void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
+void SCarPartFx::NearestParts(CVec4 *pos, signed char *nearA, signed char *nearB, float *t)
 {
     CONV_STACK(pos); CONV_STACK(nearA); CONV_STACK(nearB); CONV_STACK(t);
     ALIGN_NEED();
@@ -159,28 +159,28 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 // 0x12F8E0: type=EAX, this=ECX, aligned. m2v: the real body (src/physics/partdamage.cpp); it keeps ECX, so 0x123FD0 does not
 // load `this` again for its second call (345 -> 338). The slot table is a stand-in for 0x003EBFAC.
 extern "C" __declspec(selectany) int g_partSlots12F8E0[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-bool CPartDyn::ClearOpposedHit(int type)
+bool SCarPartFx::ClearOpposedHit(int type)
 {
     if (type == 0 || type == 1 || type == 4 || type == 5) {
         int off = g_partSlots12F8E0[type] << 6;
-        float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
+        float d = *(float *)((char *)damage + off + 0x730) - *(float *)((char *)model + off + 0xA0);
         if (0.01f > Abs(d))
             return false;
         MATCH_VOLATILE union { float f; unsigned int u; } s;
         s.f = d;
         s.u = (s.u & 0xbf800000) | 0x3f800000;
         float sd = s.f;
-        s.f = m_hitDir[0];
+        s.f = hitDir[0];
         s.u = (s.u & 0xbf800000) | 0x3f800000;
         if (!(sd == s.f)) {
-            ((CVec4 *)m_hitDir)->v = _mm_setzero_ps();
+            ((CVec4 *)hitDir)->v = _mm_setzero_ps();
             return true;
         }
     }
     return false;
 }
 // 0x12F9B0: dir=EDI, hits=ESI, pos and t on the stack, ret 8, aligned.
-void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float t)
+void __stdcall AddHit(const float *dir, SCarPartFx *hits, const CVec4 *pos, float t)
 {
     CONV_STACK(pos); CONV_STACK(t);
     ALIGN_NEED();
@@ -196,7 +196,7 @@ void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float 
 #include "render/water.h"
 #include "../render/normaliselook_real.h"      // h18v: the real body (the stand-in stored m)
 // 0x12E4D0: this=EAX, no stack arguments, aligned.
-void CPartDyn::WorkInHit()
+void SCarPartFx::WorkInHit()
 {
     ALIGN_NEED();
     g_pcrCalleeInt = (int)this;

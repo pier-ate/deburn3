@@ -394,12 +394,12 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
     case HUDTYPE_ONLINE_CRASH_COOP:
     case HUDTYPE_ONLINE_CRASH_COMP:
         g_countdownWidget.Init(0, 0, 3, false);
-        g_strikeWidget0.Init(0, 8, 3, (int)&g_barWidget0);
+        g_strikeWidget0.Init(0, 8, 3, &g_barWidget0);
         break;
     case HUDTYPE_SPLIT_CRASH:
         g_countdownWidget.Init(0, 0, 3, true);
-        g_strikeWidget0.Init(0, 8, 3, (int)&g_barWidget0);
-        g_strikeWidget1.Init(1, 8, 3, (int)&g_barWidget1);
+        g_strikeWidget0.Init(0, 8, 3, &g_barWidget0);
+        g_strikeWidget1.Init(1, 8, 3, &g_barWidget1);
         break;
     case HUDTYPE_RACE:
     case HUDTYPE_ONLINE_RACE:
@@ -408,7 +408,7 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
     case HUDTYPE_ELIMINATOR:
     case HUDTYPE_ROAD_RAGE:
     case HUDTYPE_ONLINE_ROAD_RAGE:
-        g_strikeWidget0.Init(0, 8, 7, (int)&g_barWidget0);
+        g_strikeWidget0.Init(0, 8, 7, &g_barWidget0);
         break;
     }
 }

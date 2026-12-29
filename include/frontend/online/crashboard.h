@@ -59,17 +59,16 @@ class CB3OnlineCrashResultsPage : public CResultBoardPage
 public:
     void Update();                       // 0x96A90 (crashboard.cpp)
     void Release();                       // 0x20CD0 (the shared empty function)
-    void AddRow(int arg);                // 0x96B00
-    void ReplaceRow(int arg);                // 0x96B30
+    void AddRow(const SOnlineBoardRow *newRow);         // 0x96B00
+    void ReplaceRow(const SOnlineBoardRow *newRow);     // 0x96B30
     void Refresh();                     // 0x97520 (this EAX): lays the sorted table out
     // Shared by the results screens (src/frontend/screens/boardinput.cpp).
     bool Open(unsigned flags);          // 0x89FE0 (this EAX, flags on the stack, ret 4): becomes the current screen
     void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the widget mask
     void UpdateInput(const struct CPad *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
     void UpdateWaitOthers(const struct CPad *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
-    // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
-    void StoreRow(int arg);
-    void ApplyIncrease(int arg);
+    // Shared with the sibling screens (0x8A2B0; `this` is unused, ret 4): copies the row to the first free place of g_onlineBoard.
+    void StoreRow(const SOnlineBoardRow *newRow);
     void PollLeaveEarlyPrompt();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
     void PollCountdown();               // 0x8AB50 (this EAX): "leaving in ... seconds"; answer 1 cancels it
     void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): leaves by itself 115 s after all have finished

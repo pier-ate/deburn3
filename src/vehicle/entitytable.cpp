@@ -91,49 +91,7 @@ inline bool CEntitySlot::CanCollide(const CEntitySlot *other) const
 }
 
 // ---- 0x110280: reset of the entity table with its pools of cars, loose props and loose car parts ----
-// The cars of the AI racers and of the players over the network: a CVehicle up to +0x1550. The two differ in what follows.
-struct CBankCarA { char m_car[0x1580]; };
-struct CBankCarB { char m_car[0x1560]; };
-
-// One end of a slot's extent on an axis: the bank's three lists have a min and a max entry for each slot.
-struct SAxisEnd
-{
-    float          value;               // +0x00 where it is on the axis (the sort key)
-    unsigned short id;                  // +0x04 the slot
-    char           isMin;               // +0x06
-    char           pad07;
-};
-
-// The whole of the entity bank at 0x64B310 (g_world+0x3C910). CEntityTable is its beginning, up to m_numSlots.
-struct CVehicleBank
-{
-    unsigned char m_near[6][0x10];      // +0x00 per racer: the crashed cars near it (BuildNearLists)
-    unsigned char m_numNear[0x10];      // +0x60
-    CEntitySlot m_slots[0x4C8];         // +0x70
-    SAxisEnd    m_sweep[3][0x990];      // +0xE5F0 one list for x, y and z (only the one for x is sorted and searched)
-    int         m_numSlots;             // +0x1CB70
-    int         m_numSweep;             // +0x1CB74 entries in each list
-    char        pad1CB78[0x1CB80 - 0x1CB78];
-    char        m_localCars[2][0x4AD0];   // +0x1CB80 the local players' cars
-    CBankCarA   m_aiCars[5];            // +0x26120 the AI racers' cars
-    CBankCarB   m_networkCars[5];            // +0x2CCA0 the network players' cars
-    CPoolCar    m_trafficWrecks[0x40];          // +0x33780 crashed traffic cars
-    CCrashObj   m_looseProps[0x20];     // +0xC4380 props knocked loose; DynamisePropBody uses only the first 16
-    CLooseBodyPart m_bodyParts[0x40];   // +0xD3380 loose car parts
-    CPoolCar   *m_crashed[0x40];        // +0xE6B80 the cars of m_trafficWrecks in use
-    int         m_numCars[4];           // +0xE6C80 used records of m_localCars, m_aiCars, m_networkCars; [3]: of m_crashed
-    CSlotContact m_contacts[0x100];     // +0xE6C90
-    int         m_numContacts;          // +0xE9C90
-    char        padE9C94[4];
-    union {
-        struct {
-            unsigned __int64 m_usedParts;   // +0xE9C98 a bit per record of m_bodyParts in use
-            unsigned __int64 m_usedProps;   // +0xE9CA0 the same for m_looseProps
-        };
-        int     m_usedBits[4];
-    };
-    unsigned char m_blastIds[4];        // +0xE9CA8 the traffic cars that have already made a shock wave (0xFF = free)
-};
+#include "vehicle/vehiclebank.h"
 
 static __forceinline float DotXY(const CVec2 &a, const CVec2 &b) { return a.x * b.x + a.y * b.y; }
 static __forceinline float LenSq(const CVec2 &a) { return a.x * a.x + a.y * a.y; }
@@ -695,8 +653,6 @@ void UnlinkSlot(CEntityTable *table, int index)
     }
 }
 
-typedef char CheckOff_BankParts[offsetof(CVehicleBank, m_usedParts) == 0xE9C98 && offsetof(CVehicleBank, m_bodyParts) == 0xD3380 ? 1 : -1];
-
 // FUNCTION: 0x00111340 AddBodyPart
 // Makes a part that came off `car` a loose object with an entity slot of type 7. When all 64 objects are taken, the one that
 // has been loose longest is taken over: the car it came from counts that part as gone (state 4). Returns the object, or 0.
@@ -891,22 +847,22 @@ int __stdcall CollideKind(const CEntitySlot *other, const CEntitySlot *self)
     return g_collideKind[a][b];
 }
 
-// FUNCTION: 0x00112170 ?ReleasePayloads@CCarView@@QAEX_NPAUCCarDamageView@@PAD@Z
+// FUNCTION: 0x00112170 ?ReleasePayloads@CCarView@@QAEX_NPAUSCarDamage@@PAD@Z
 // A crashed traffic car is hit: its lights go out and its load drops, and the same for the truck or trailer it is coupled
 // to (which stays coupled, despite the name). In the crash modes (`hit`) the crashbreaker's counting is told, with the
 // racer's car `player` that hit it, if any.
-void CCarView::ReleasePayloads(bool hit, CCarDamageView *damage, char *player)
+void CCarView::ReleasePayloads(bool hit, SCarDamage *damage, char *player)
 {
     CONV_STACK(player);
     if (hit)
         BreakerHit(player, (char *)this, &g_breakerState);
     ((CPoolCar *)this)->m_ownDef.lights = 0;
-    if (m_sectionLoaded && !damage->m_payloadDropped && damage->m_payload)
+    if (m_sectionLoaded && !damage->payloadDropped && damage->payload)
         ReleasePayload();
     CCarView *towed = m_towed;
     if (towed) {
         ((CPoolCar *)towed)->m_ownDef.lights = 0;
-        if (towed->m_sectionLoaded && !towed->m_damage->m_payloadDropped && towed->m_damage->m_payload)
+        if (towed->m_sectionLoaded && !towed->m_damage->payloadDropped && towed->m_damage->payload)
             towed->ReleasePayload();
     }
 }
@@ -1298,10 +1254,10 @@ check:
         info.kind = 0;
         info.other = objB;
         info.zero = 0;
-        CrashStartCall(g_crashActionDirector, (CSlotCar *)car, car->m_racer->progress.slot,
-                    (int)*(CSlotContact *MATCH_VOLATILE *)&pair, (int)&info);
+        CrashStartCall(&g_crashActionDirector, (CSlotCar *)car, car->m_racer->progress.slot,
+                    *(CSlotContact *MATCH_VOLATILE *)&pair, (const CRaceResult *)&info);
     } else {
-        StartTrafficCrashing((CRecordTable *)g_crashActionDirector, (ICrashSlotOwner *)car, car->m_racerIndex);
+        StartTrafficCrashing(&g_crashActionDirector, (CPoolCar *)car, car->m_racerIndex);
     }
     ((CEntityTable *)world)->CrashTrafficBody(slotB, playerSlot, car->m_racerIndex, 1, 1, 1);
     ((CVehicle *)objRef)->m_touchingCar = 1;
@@ -1476,7 +1432,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     if (mph > g_carCarCrashMph) {
         int slot;
         if (g_collideTable[pair->a->Category()][pair->b->Category()]) {
-            CrashStartCall(g_crashActionDirector, (CSlotCar *)carA, carA->m_racer->progress.slot, (int)pair, 0);
+            CrashStartCall(&g_crashActionDirector, (CSlotCar *)carA, carA->m_racer->progress.slot, pair, 0);
             slot = carA->m_racer->progress.slot;
         } else {
             slot = carB->m_racer->progress.slot;
@@ -1489,7 +1445,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
             rev.b = pair->a;
             rev.point = pair->point;
             rev.depth = MaxF(0.0f, j);
-            CrashStartCall(g_crashActionDirector, (CSlotCar *)carB, slot, (int)&rev, 0);
+            CrashStartCall(&g_crashActionDirector, (CSlotCar *)carB, slot, &rev, 0);
         }
     } else {
         mode->OnRaceCarCollision(RACECONTACT_TOUCHING, (CCarEntity *)carA, (CCarEntity *)carB, 1.0f);
@@ -1755,7 +1711,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
         if (sb->type == SLOTTYPE_TRAFFIC && (((CB3TrafficVehicle *)sb->obj)->m_flags & TRAFFICFLAG_SCRIPTED))
             crash = false;
         if (!(sb->type == SLOTTYPE_WRECK && (OBJ(pair->a)->m_collisionOff & 0x10)) && crash == true)
-            CrashStartCall(g_crashActionDirector, (CSlotCar *)pair->a->obj, OBJ(sb)->m_racerIndex, (int)pair, (int)infoPtr);
+            CrashStartCall(&g_crashActionDirector, (CSlotCar *)pair->a->obj, OBJ(sb)->m_racerIndex, pair, (const CRaceResult *)infoPtr);
     }
     if (pair->a->type == SLOTTYPE_LOOSE_PROP) {
         CCrashPairType6 *wa = (CCrashPairType6 *)pair->a->obj;
@@ -2024,7 +1980,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     t->m_crashed[t->m_numCars[3]] = &t->m_trafficWrecks[i];
     other->obj = (CCarObject *)t->m_crashed[t->m_numCars[3]];
     InitCrashRecord(t->m_crashed[t->m_numCars[3]], old, racerPoolSlot);
-    StartTrafficCrashing((CRecordTable *)g_crashActionDirector, (ICrashSlotOwner *)t->m_crashed[t->m_numCars[3]], racerSlot);
+    StartTrafficCrashing(&g_crashActionDirector, t->m_crashed[t->m_numCars[3]], racerSlot);
     other->model = t->m_crashed[t->m_numCars[3]]->m_matrix;
     other->box = &t->m_crashed[t->m_numCars[3]]->m_boxMax;
     t->m_numCars[3]++;
@@ -2270,7 +2226,7 @@ static __forceinline void BlastObject(CB3CollidingBody *o, const CVec4 &myPos, f
         float f = o->m_mass * fall;
         f *= g_blastDebrisScale;
         d *= f;
-        CRandom *rng = (CRandom *)g_crashActionDirector;
+        CRandom *rng = &g_crashActionDirector.m_rng;
         float rx = (float)(unsigned)rng->Int() * g_breakerRandScale;
         rx -= 0.5f;
         rv.x = rx;
@@ -2503,13 +2459,13 @@ static __forceinline void SwapSlots(CSlotContact *c)
 }
 
 // 0x0012FA40 (physics/partdamage.cpp): applies one hit to a car's body.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float strength, bool atOnce);
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 
 // 0x111CD0 must call these two functions through wrappers.
-static __forceinline void CallReleasePayloads(CCarView *car, bool hit, CCarDamageView *dmg, char *player)
+static __forceinline void CallReleasePayloads(CCarView *car, bool hit, SCarDamage *dmg, char *player)
 {
     car->ReleasePayloads(hit, dmg, player);
 }
@@ -2579,8 +2535,8 @@ void CSlotContact::CollideAndRespond(void *world)
     int trafficType;
     CgsID owner;
     CCarView *carA = (CCarView *)a->obj;
-    CCarDef *def = carA->m_def;
-    CCarDamageView *dmgA = carA->m_damage;
+    SCarDefinition *def = carA->m_def;
+    SCarDamage *dmgA = carA->m_damage;
     if (a->type == SLOTTYPE_WRECK) {
         owner = g_trafficCarIds[((CPoolCar *)carA)->m_modelIndex];
         trafficType = ((CPoolCar *)carA)->m_type;
@@ -2593,15 +2549,15 @@ void CSlotContact::CollideAndRespond(void *world)
         trafficType = TRAFFICTYPE_CAR;
     }
     if (shareDamage)
-        wearBefore = ((SCarDamage *)dmgA)->fx.totalWear;
-    ImpactVehicleDeform(dmgA, trafficType, &((SCarDamage *)dmgA)->fx, carA, def, owner, a->type, 0, &point, &dir, depth, 0);
+        wearBefore = dmgA->fx.totalWear;
+    ImpactVehicleDeform(dmgA, trafficType, &dmgA->fx, carA, def, owner, a->type, 0, &point, &dir, depth, 0);
     if (shareDamage) {
-        addedA = ((SCarDamage *)dmgA)->fx.totalWear - wearBefore;
+        addedA = dmgA->fx.totalWear - wearBefore;
         if (addedA < 0.0f)
             addedA = 0.0f;
     }
     CCarView *carB = (CCarView *)b->obj;
-    CCarDamageView *dmgB = carB->m_damage;
+    SCarDamage *dmgB = carB->m_damage;
     def = carB->m_def;
     if (b->type == SLOTTYPE_WRECK) {
         owner = g_trafficCarIds[((CPoolCar *)carB)->m_modelIndex];
@@ -2615,15 +2571,15 @@ void CSlotContact::CollideAndRespond(void *world)
         trafficType = TRAFFICTYPE_CAR;
     }
     if (shareDamage)
-        wearBefore = ((SCarDamage *)dmgB)->fx.totalWear;
-    ImpactVehicleDeform(dmgB, trafficType, &((SCarDamage *)dmgB)->fx, carB, def, owner, b->type, 0, &point, &-dir, depth, 0);
+        wearBefore = dmgB->fx.totalWear;
+    ImpactVehicleDeform(dmgB, trafficType, &dmgB->fx, carB, def, owner, b->type, 0, &point, &-dir, depth, 0);
     if (shareDamage) {
-        addedB = ((SCarDamage *)dmgB)->fx.totalWear - wearBefore;
+        addedB = dmgB->fx.totalWear - wearBefore;
         if (addedB < 0.0f)
             addedB = 0.0f;
         g_breakerState.ShareContact((char *)carA, addedA, addedB, (char *)carB);
     }
-    HandleCrashingVehicleVehicleCollision((CRandom *)g_crashActionDirector, (SCrashHit *)this);
+    HandleCrashingVehicleVehicleCollision(&g_crashActionDirector.m_rng, this);
 }
 #pragma inline_depth()
 
@@ -2635,10 +2591,10 @@ void CSlotContact::CollideAndRespond(void *world)
 // and the damage of racers' wrecks that lie against a wall.
 #include <stdlib.h>
 #include "core/maths.h"
-struct CCarDamageView;
+struct SCarDamage;
 struct CCarView;
-struct CCarDef;
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void *block, CCarView *car, CCarDef *def,
+struct SCarDefinition;
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float strength, bool atOnce);     // 0x12FA40
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);     // 0x114610
@@ -2735,7 +2691,7 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
     for (int i = 0; i < BANK->m_numCars[3]; i++)
         ((CVehicle *)BANK->m_crashed[i])->m_collisionOff = 0;
     BuildNearLists(BANK);
-    UpdateCrashDirector((CRecordTable *)g_crashActionDirector, dt);
+    UpdateCrashDirector(&g_crashActionDirector, dt);
     for (int i = 0; i < BANK->m_numCars[0]; i++)
         ((CBodySlots *)BANK->m_localCars[i])->Update(dt);
     for (int i = 0; i < BANK->m_numCars[1]; i++)
@@ -2763,7 +2719,7 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
             float strength = car->m_hitStrength;
             int kind = RacerSlotType(racer->progress.kind);
             SCarDamage *damage = car->m_damage;
-            ImpactVehicleDeform((CCarDamageView *)damage, 0xC, &damage->fx, (CCarView *)car, (CCarDef *)car->m_def,
+            ImpactVehicleDeform(damage, 0xC, &damage->fx, (CCarView *)car, car->m_def,
                              RACER_CAR_ID(racer), kind, 1,
                              &car->m_contactPoint, &car->m_contactNormal, strength, 0);
             car->m_damage->fx.wreckOnWall = 1;

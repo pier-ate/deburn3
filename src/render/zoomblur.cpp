@@ -17,6 +17,7 @@
 #include "render/graphicsmgr.h"
 #include "core/maths.h"
 #include "core/vec2.h"
+#include "render/blurview.h"
 
 // FUNCTION: 0x00045ee0
 // States for the blur quads: opaque, no z, no culling, all four stages clamped, pre-transformed
@@ -89,10 +90,11 @@ static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const C
 }
 
 // FUNCTION: 0x000461c0
-// First blur pass (p = the view's blur block: +0x10 centre, +0x18 scale, +0x20 alpha): the back buffer -> the half-size
-// target gm+0x8A8, pixel shader gm+0x474 (average of the four taps: lerps by c0.a/c1.a/c2.a = 1/2, 0.66, 3/4). Taps: the
-// scale, then pow(s, -1.25) three times; each zoomed rectangle is clamped to the safe area.
-void DrawScreenBlur(const float *p)
+// First pass: the back buffer -> the half-size target m_blurSurfaces[1]. The pixel shader m_screenBlurPS (g_psScreenBlurDef)
+// averages the four taps: half of 0 and 1, then 0.66 of that and 0.34 of 2, then 3/4 of that and 1/4 of 3; the shares are the
+// last numbers of c0, c1 and c2. Taps: the scale, then pow(s, -1.25) three times, so that they zoom in and out in turn and
+// a little more each time; each zoomed rectangle is clamped to the safe area.
+void DrawScreenBlur(const SBlurParams *blur)
 {
     int hw = g_graphicsManager.m_blurSourceWidth / 2, hh = g_graphicsManager.m_blurSourceHeight / 2;
     // the safe area; right must stay first
@@ -102,10 +104,10 @@ void DrawScreenBlur(const float *p)
     float top = (float)g_graphicsManager.m_viewport[1] + ym;
     float bottom = (float)g_graphicsManager.m_viewport[3] - ym;
     BLOCK_BORDER(safeArea);             // ONLY-MATCHING: keeps the arithmetic of the taps from moving up
-    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
+    DWORD diffuse = (DWORD)(int)(blur->strength * 255.0f) << 24;
     CVec2 size((float)g_graphicsManager.m_blurSourceWidth, (float)g_graphicsManager.m_blurSourceHeight);
-    CVec2 c(p[4], p[5]);
-    CVec2 s(p[6], p[7]);
+    CVec2 c(blur->centre.x, blur->centre.y);
+    CVec2 s(blur->scaleX, blur->scaleY);
     c.x *= size.x;
     c.y *= size.y;
     SScreenBlurVertex v[4];
@@ -136,7 +138,7 @@ void DrawScreenBlur(const float *p)
     D3DDevice_SetRenderTarget((D3DSurface *)g_graphicsManager.m_blurSurfaces[1], NULL);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;
-    RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)v, sizeof(SScreenBlurVertex));
 #pragma inline_depth(0)                 // must stay: the game calls the library's function here, it does not expand it
     D3DResource_Release(src);
 #pragma inline_depth()
@@ -160,16 +162,18 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
 }
 
 // FUNCTION: 0x000474d0
-// Second blur pass (called at 0x1AE693, with the same block): the
-// half-size target gm+0x8A8 -> the back buffer, SRCALPHA / INVSRCALPHA, PS gm+0x478. Taps: pow(s, K)
-// four times with K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle.
-void DrawScreenBlur2(const float *p)
+// Second pass (called at 0x1AE693, with the same settings): the half-size picture of the first pass -> over the back buffer,
+// blended by the strength. The pixel shader m_screenBlurPS2 (g_psScreenBlur2Def) mixes the colours of taps 0 to 2: half of 0
+// and 1, then 3/4 of that and 1/4 of 2 (the last numbers of c0 and c1). Of tap 3 it takes only the alpha, times the diffuse alpha
+// (in the other speed blur, FeViewPassB in water.cpp, stage 3 is a mask).
+// Taps: pow(s, k) four times, k = pow(-1.1, 3) = -1.331, not clamped, over the 320x240 texel rectangle.
+void DrawScreenBlur2(const SBlurParams *blur)
 {
     double k = powf(-1.1f, 3.0f);
     float hw = (float)(g_graphicsManager.m_blurSourceWidth / 2), hh = (float)(g_graphicsManager.m_blurSourceHeight / 2);
-    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    CVec2 c(p[4], p[5]);
-    CVec2 s(p[6], p[7]);
+    DWORD diffuse = (DWORD)(int)(blur->strength * 255.0f) << 24;    // black, the strength in the alpha
+    CVec2 c(blur->centre.x, blur->centre.y);
+    CVec2 s(blur->scaleX, blur->scaleY);
     c.x *= hw;
     c.y *= hh;
     SScreenBlurVertex v[4];
@@ -210,7 +214,7 @@ void DrawScreenBlur2(const float *p)
     RestoreBackBuffer(&g_graphicsManager);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = g_graphicsManager.m_blurSurfaces[1];
-    RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)v, sizeof(SScreenBlurVertex));
     SetPlainTexturedPassStates();
 }
 

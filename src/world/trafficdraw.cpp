@@ -76,7 +76,6 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #include "vehicle/poolcar.h"
 #include "vehicle/carfields.h"
 struct SModelDrawState;
-struct SModelBlurLights;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_viewRacerSlots IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
 extern char g_modelDrawState[];  // 0x004D6C90
@@ -90,9 +89,9 @@ extern SVec4Init g_axisYData;  // 0x00417600 (0, 1, 0, 0)
 extern CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
 #define g_glowVecs ((CVec4 *)g_glowVecsData)
-void BeginVehicleRendering(SModelBlurLights *s);                // 0x31690
+void BeginVehicleRendering(SModelDrawState *state);     // 0x31690
 void EndVehicleRendering();                             // 0x31800
-void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod);   // 0x303D0
+void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarDamage *damage, int lod);   // 0x303D0
 
 // A drawn traffic car: sorted by distance (CompareByFloat4), then by model (CompareByKeyByte9).
 struct STrafficDraw
@@ -174,8 +173,8 @@ static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b, float &t)
 // ONLY-MATCHING: RenderTraffic has aligned locals, so it must call this function through a wrapper.
 static __forceinline void RenderTraffic_CarFx(SCarDefinition *car) { DrawCarLightGlow(&g_effectsManager, car, 0); }
 
-// The frustum test of a car (view = its SCarDefinition), and whether a part or a wheel of it is gone (flags = its SCarDamage).
-void __stdcall PrepareTrafficView(char *view, char *flags);   // 0x314F0 (src/render/radialblur.cpp)
+// The frustum test of a car, and whether a part or a wheel of it is gone.
+void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *damage);   // 0x314F0 (src/render/radialblur.cpp)
 
 // The definition of a traffic driver's car lies in the driver itself, at its matrix.
 #define DRIVER_DEF(d) ((SCarDefinition *)&(d)->m_matrix)
@@ -428,7 +427,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         car->m_ownDef.streamSection = s;
         if (!BatchShows(sb, s))
             continue;
-        PrepareTrafficView((char *)&car->m_ownDef, (char *)&car->m_ownDamage);
+        PrepareTrafficView(&car->m_ownDef, &car->m_ownDamage);
         if (car->m_ownDef.visible || car->m_ownDamage.somethingGone) {
             if (flow.n < 64) {
                 flow.e[flow.n].lod = lod;
@@ -479,9 +478,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         } while (f < nf);
     }
 
-    BeginVehicleRendering((SModelBlurLights *)&g_modelBlurState);
-    char *block = traffic->m_drawPose;
-    memset(block, 0, 0x410 * 4);
+    BeginVehicleRendering(&g_modelBlurState);
+    SCarDamage *pose = DRAW_POSE;
+    memset(pose, 0, 0x410 * 4);
     for (i = n - 1; i >= 0; i--) {
         CB3TrafficVehicle *d = cars[i];
         const SCarPartModel *model = (const SCarPartModel *)traffic->m_models[d->m_modelIndex];
@@ -519,10 +518,10 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             DRAW_POSE->payload = &model->payloads[d->m_payload];
         else
             DRAW_POSE->payload = 0;
-        DrawModelAtLod(&g_modelBlurState, &d->m_matrix, block, lods[i]);
+        DrawModelAtLod(&g_modelBlurState, DRIVER_DEF(d), pose, lods[i]);
     }
     for (int i = nf - 1; i >= 0; i--)
-        DrawModelAtLod(&g_modelBlurState, &flowCars[i]->m_ownDef.m, &flowCars[i]->m_ownDamage, flowLods[i]);
+        DrawModelAtLod(&g_modelBlurState, &flowCars[i]->m_ownDef, &flowCars[i]->m_ownDamage, flowLods[i]);
     EndVehicleRendering();
 
     for (i = 0; i < n; i++) {

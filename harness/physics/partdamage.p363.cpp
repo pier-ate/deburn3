@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x12A210 (CPartFx::SolvePairBend), batch p363_phys.
+// Stand-ins for the callees of 0x12A210 (SCarPartFx::SolvePairBend), batch p363_phys.
 #include "../../src/net/acosdeg.cpp"            // 0xFEFD0 ACosDeg (matching)
 #include "common/conv.h"
 #include "audio/trackaudio.h"

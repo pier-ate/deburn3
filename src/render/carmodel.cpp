@@ -66,6 +66,8 @@ inline float UnplacedConstants62(float r)
 #include "game/b3game.h"
 #include "render/graphicsmgr.h"
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
+#include "vehicle/vehiclebank.h"            // CVehicleBank, the pool of loose car parts
+#include "vehicle/carentity.h"              // CCarEntity
 void SetPartMode(SCarMesh *s, int mode);
 
 // 0x45BB20..0x45BB8C: one object, SBlurTuneTab (render/radialblur.h): the levels of the reflection on a car's paint.
@@ -76,15 +78,15 @@ extern float g_blurLevelMid[8];                         // 0x0045BB48
 extern float g_blurLevelHi[8];                          // 0x0045BB68
 extern float g_blurTabC;                                // 0x0045BB88
 extern float g_blurTabD;                                // 0x0045BB8C
-void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SCarMesh *set, float unused2, unsigned short mask, unsigned short lampsOn);
-void __stdcall DrawMeshPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int matrixCount, SCarMesh *set, float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices);
+void __stdcall DrawMeshParts(SModelDrawState *state, int unused1, const CMatrix *placement, SCarMesh *set, float unused2, unsigned short mask, unsigned short lampsOn);
+void __stdcall DrawMeshPartsSkinned(SModelDrawState *state, int unused1, const CMatrix *placement, int matrixCount, SCarMesh *set, float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices);
 
 // FUNCTION: 0x00030150
-// Sets up what the draws of all cars share: `table` is the SModelDrawState (its slots of -1 become 0), and the levels of the
-// reflection on the paint get their defaults. It has nothing to do with blur.
-bool ResetModelDrawState(void *table)
+// Sets up what the draws of all cars share: the state's slots of -1 become 0, and the levels of the reflection on the paint
+// get their defaults. It has nothing to do with blur.
+bool ResetModelDrawState(SModelDrawState *state)
 {
-    int *slots = (int *)table;
+    int *slots = state->m_slots;
     for (int slot = 0; slot < 6; slot++)
         if (slots[slot] == -1)
             slots[slot] = 0;
@@ -97,7 +99,7 @@ bool ResetModelDrawState(void *table)
         g_blurLevelMid[level] = kPoint35;
         g_blurLevelHi[level] = 0.7f;
     }
-    ((SModelDrawState *)table)->m_blur = false;
+    state->m_blur = false;
     return true;
 }
 
@@ -141,40 +143,17 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
 
 static __forceinline void Mvp_DrawParts(const CMatrix *placement, SCarMesh *set, SModelDrawState *state, int pass, unsigned short mask, unsigned short lampsOn)
 {
-    DrawMeshParts((CGraphicsManager *)state, (pass == 1) ? 2 : 0, placement, set, 1.0f, mask, lampsOn);   // ((p != 1) - 1) & 2
+    DrawMeshParts(state, (pass == 1) ? 2 : 0, placement, set, 1.0f, mask, lampsOn);
 }
 
 // Must stay a wrapper: a direct call from DrawModelAtLod changes how DrawMeshPartsSkinned 0x31E70 takes its matrix.
 static __forceinline void SkinnedDraw(const CMatrix *placement, int count, SModelDrawState *state, int unused1, SCarMesh *set,
                                       float unused2, unsigned short mask, unsigned short lampsOn, const CMatrix *matrices)
 {
-    DrawMeshPartsSkinned((CGraphicsManager *)state, unused1, placement, count, set, unused2, mask, lampsOn, matrices);
+    DrawMeshPartsSkinned(state, unused1, placement, count, set, unused2, mask, lampsOn, matrices);
 }
 
-// The entity table's pool of loose car parts (vehicle/entitytable.h; +0xD3380, 64 x 0x4E0, with in-use bits at 0x734FA8).
-struct SPartOwner { char pad000[0xCC4]; void *m_damage; };      // +0xCC4: the block the part came from
-// A part that came off a car and flies or lies about by itself (vehicle/looseobjects.h); it is still drawn with its car's model.
-struct SPartPoolEntry
-{
-    char          pad000[0x204];
-    CMatrix      *m_matrix;             // +0x204
-    char          pad208[0x2B0 - 0x208];
-    SPartOwner   *m_owner;              // +0x2B0
-    char          pad2B4[4];
-    short         m_part;               // +0x2B8 for a piece of load: which one of the payload
-    unsigned char m_state;              // +0x2BA the kind: 0 a wheel, 1 a body part, 2 a piece of load
-    char          tail[0x4E0 - 0x2BB];
-};
-// The entity table (g_carMgr), of which only that pool is used here.
-struct SPartPoolMgr
-{
-    char             pad0000[0xD3380];
-    SPartPoolEntry   m_parts[64];       // +0xD3380
-    char             padE6B80[0xE9C98 - 0xE6B80];
-    unsigned __int64 m_used;            // +0xE9C98
-};
-struct CCarMgr;
-#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CVehicleBank *)  // 0x0064B310
 
 // Must stay a wrapper: the results are then read from where the game reads them.
 static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
@@ -184,29 +163,26 @@ static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
 
 // A skinned panel's two matrices.
 struct SMatrixPair { CMatrix m[2]; };
-void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
+void __stdcall SetMeshLightAndStreams(const SCarDefinition *car, SCarModelLod *lod, float shine, float lightScale);
 
 // FUNCTION: 0x000303d0
 // Draws a car model at level of detail `lod`, or the next higher number it has, else the next lower: the body, the panels
 // (farthest first) and the glass, the wheels (three meshes, chosen by the spin) and the load, on the car or lying about.
-// placement is the car's SCarDefinition, block its SCarDamage: wheelMatrix[] = the wheels' matrices, partBase[] = the
-// panels', partResult[] the skin matrices of a dented body, partPairA[] those of a dented panel.
+// Of `damage`: wheelMatrix[] = the wheels' matrices, partBase[] = the panels', partResult[] the skin matrices of a dented body,
+// partPairA[] those of a dented panel.
 // visible: 0 = outside the view, 1 = wholly in it, else partly. An undamaged car is one mesh, body and panels together (set60).
 // Must stay: fields and loop limits read again at each use, one counter `i` for all loops, products assigned to locals.
-void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod)
+void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarDamage *damage, int lod)
 {
-#define blk ((SCarDamage *)block)
-#define pl ((SCarDefinition *)placement)
-#define anyPartOff (blk->partFlags[6])                              // +0x1022 PrepareTrafficView's result
     // model must stay in front of i
-    SLoadedModel *model = (SLoadedModel *)pl->model;
+    SLoadedModel *model = (SLoadedModel *)car->model;
     int i = 0;
-    unsigned short lampsOn = (unsigned char)(pl->lights & 0xFC);
+    unsigned short lampsOn = (unsigned char)(car->lights & 0xFC);
     state->tune = (SBlurTuneTab *)&g_blurTabA;
-    state->palette = pl->colour;
+    state->palette = car->colour;
     CMatrix M;
-    M = *placement;
-    if (!pl->visible && !anyPartOff)
+    M = car->m;
+    if (!car->visible && !damage->somethingGone)
         return;
     SCarModelLod **lods = model->blur;                            // find a level of detail that the model has
     SCarModelLod **slot = &lods[lod];
@@ -227,10 +203,10 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     // The paint: the more a car is worn the less it reflects, and one that has exploded turns dark within 0.4 s.
     {
         float shine = 1.0f, scale = 1.0f;
-        if (blk->deformed)
-            shine = 1.0f - blk->fx.totalWear * 0.6f;
-        if (blk->pending & 0x10) {
-            float sinceExplosion = g_worldTime - blk->explosionTime;
+        if (damage->deformed)
+            shine = 1.0f - damage->fx.totalWear * 0.6f;
+        if (damage->pending & DAMAGEFX_BURNT) {
+            float sinceExplosion = g_worldTime - damage->explosionTime;
             if (sinceExplosion > 0.4f) {
                 scale = 0.25f;
                 shine *= 0.1f;
@@ -239,10 +215,10 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
                 shine = (1.0f - sinceExplosion * 2.25f) * shine;
             }
         }
-        SetMeshLightAndStreams((const SBlurGeometrySrc *)pl, (SBlurGeometry *)lo, shine, scale);
+        SetMeshLightAndStreams(car, lo, shine, scale);
     }
     CPackedTexture *pal = model->tex;                               // a car's texture has its paints in place of the surfaces
-    int idx = pl->colour;
+    int idx = car->colour;
     if (pal) {
         state->textures[0] = (CTexture *)pal;
         if (idx < pal->m_numSurfaces)
@@ -252,16 +228,16 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     } else {
         state->textures[0] = 0;
     }
-    SetPartMode(lo->mainSet, blk->level);                           // whole, cracked or smashed glass
+    SetPartMode(lo->mainSet, damage->level);                           // whole, cracked or smashed glass
     // The body leans on its suspension: roll, then pitch.
     CMatrix rot;
-    rot = BuildAxisRotation((const CVec4 *)&kTiltAxisZ, pl->rollSin, pl->rollCos);
+    rot = BuildAxisRotation((const CVec4 *)&kTiltAxisZ, car->rollSin, car->rollCos);
     CMatrix T;
     T = MatMul(rot, M);
-    rot = BuildAxisRotation((const CVec4 *)&kTiltAxisX, pl->pitchSin, pl->pitchCos);
+    rot = BuildAxisRotation((const CVec4 *)&kTiltAxisX, car->pitchSin, car->pitchCos);
     T = MatMul(rot, T);
     M = T;
-    if (pl->visible) {
+    if (car->visible) {
 #ifdef B3_MVP_CAR_CULL_WORKAROUND
         RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 #else
@@ -270,25 +246,25 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
         else
             SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_CW);
 #endif
-        if (blk->deformed)
-            SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, lampsOn, blk->partResult);
+        if (damage->deformed)
+            SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, lampsOn, damage->partResult);
         else
-            Mvp_DrawParts(&M, &lo->set60, state, pl->visible, 0x3FF, lampsOn);
+            Mvp_DrawParts(&M, &lo->set60, state, car->visible, 0x3FF, lampsOn);
     }
     if (state->cullCCW)                                             // (cull off either way round: the game tests the flag again)
         SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
     else
         SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
     // The panels of a damaged car, farthest first. State 3 = came off: its matrix is its place in the world; 4 = gone.
-    if (blk->deformed) {
+    if (damage->deformed) {
         const CMatrix *cameraMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;
         const CVec4 cam = cameraMatrix->row[3];
         CMatrix parts[6];
         float dist[6];
         signed char order[6];
         for (i = 0; i < model->numPanels; i++) {
-            const CMatrix *src = &blk->partBase[i];
-            if ((signed char)blk->partState[i] >= 3)
+            const CMatrix *src = &damage->partBase[i];
+            if ((signed char)damage->partState[i] >= 3)
                 parts[i] = *src;
             else
                 parts[i] = MatMul(*src, M);
@@ -311,46 +287,46 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
         for (i = 0; i < model->numPanels; i++) {
             int idx = order[i];
             int pass;
-            switch ((signed char)blk->partState[idx]) {
+            switch ((signed char)damage->partState[idx]) {
             case 3:                     // came off and lies about: drawn even where the car itself is out of the view
                 pass = 1;
                 break;
             case 4:                     // gone
                 continue;
             default:
-                pass = pl->visible;
+                pass = car->visible;
                 break;
             }
-            SetPartMode(sets->setsA[idx], blk->level);
+            SetPartMode(sets->setsA[idx], damage->level);
             if (!pass)
                 continue;
-            if (blk->partFlags[idx])
+            if (damage->partFlags[idx])
                 SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->setsA[idx], 1.0f, 0x3FF, lampsOn,
-                            ((const SMatrixPair *)blk->partPairA)[idx].m);
+                            ((const SMatrixPair *)damage->partPairA)[idx].m);
             else
                 Mvp_DrawParts(&parts[idx], sets->setsA[idx], state, pass, 0x3FF, lampsOn);
         }
         // The body's glass last (pass mask 0x300; the body itself was 0xFF).
-        if (pl->visible) {
+        if (car->visible) {
             M = T;
-            if (blk->deformed)
-                SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0x300, lampsOn, blk->partResult);
+            if (damage->deformed)
+                SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0x300, lampsOn, damage->partResult);
             else
-                Mvp_DrawParts(&M, lo->mainSet, state, pl->visible, 0x300, lampsOn);
+                Mvp_DrawParts(&M, lo->mainSet, state, car->visible, 0x300, lampsOn);
         }
     }
     // The wheels, which do not lean with the body; above 25 and 50 rad/s a wheel has a mesh that looks blurred.
-    M = *placement;
+    M = car->m;
     for (i = 0; i < model->numWheels; i++) {
         int sel = 0;
-        int pass = pl->visible;
+        int pass = car->visible;
         CMatrix W;
-        W = blk->wheelMatrix[i];
-        if (blk->wheelState[i] == 3)
+        W = damage->wheelMatrix[i];
+        if (damage->wheelState[i] == 3)
             pass = 1;
         else
             W = MatMul(W, M);
-        const float *spin = &blk->wheelSpinRate[i];
+        const float *spin = &damage->wheelSpinRate[i];
         if (Abs(*spin) > 50.0f && lo->setsB[2])
             sel = 2;
         else if (Abs(*spin) > 25.0f && lo->setsB[1])
@@ -361,28 +337,26 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     // The load: on the car, or once it has dropped the pieces of it in the pool of loose parts.
     if (!model->attachedParts)
         return;
-    int attPass = pl->visible;
+    int attPass = car->visible;
     CMatrix W;
-    if (blk->payloadDropped != 1 && !anyPartOff) {
+    if (damage->payloadDropped != 1 && !damage->somethingGone) {
         if (!attPass)
             return;
-        for (i = 0; i < blk->payload->count; i++) {
-            W = MatMul(blk->payload->parts[i].matrix, M);
-            Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[i].box], state, attPass, 0x3FF, lampsOn);
+        for (i = 0; i < damage->payload->count; i++) {
+            W = MatMul(damage->payload->parts[i].matrix, M);
+            Mvp_DrawParts(&W, sets->setsC[damage->payload->parts[i].box], state, attPass, 0x3FF, lampsOn);
         }
     } else {
-        SPartPoolMgr *pool = (SPartPoolMgr *)&g_carMgr;
+        CVehicleBank *bank = &g_carMgr;
         for (i = 0; i < 64; i++) {
-            SPartPoolEntry *p = &pool->m_parts[i];
-            if (((1ULL << i) & pool->m_used) != 0 && p && p->m_owner->m_damage == block && p->m_state == 2) {   // LOOSEPART_PAYLOAD
-                W = *p->m_matrix;
-                Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[p->m_part].box], state, 1, 0x3FF, lampsOn);
+            CLooseBodyPart *part = &bank->m_bodyParts[i];
+            if (((1ULL << i) & bank->m_usedParts) != 0 && part && part->m_ownerCar->m_damage == damage
+                && part->m_partKind == LOOSEPART_PAYLOAD) {
+                W = *part->m_matrix;
+                Mvp_DrawParts(&W, sets->setsC[damage->payload->parts[part->m_partIndex].box], state, 1, 0x3FF, lampsOn);
             }
         }
     }
-#undef blk
-#undef pl
-#undef anyPartOff
 }
 
 // SCarMesh::Relocate's body for one table entry, inlined three times by RelocateModelLod.

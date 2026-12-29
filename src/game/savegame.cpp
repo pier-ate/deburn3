@@ -265,7 +265,7 @@ void StartBootCheck()
 void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
 {
     g_saveGame.Save(slot, name, 1, resetProfile);
-    m_blocksEnd = &m_blocksEnd;
+    m_blocksEnd = &m_current + 1;       // only the one block
     m_block = &m_current;
     m_slot = slot;
     ChangeState(&g_memCardMaster, kStateMasterSaving, 1);

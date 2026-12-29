@@ -12,7 +12,7 @@ struct CScoreMessage;
 struct CPopupBarCtx
 {
     float  timer;               // 0x00 seconds left of the newest message's entry
-    struct CFxSlot *owner;      // 0x04 the recorder of the racer's crash (fx/fxtypes.h)
+    struct SFxObj *owner;       // 0x04 the recorder of the racer's crash (fx/fxtypes.h)
     int    last;                // 0x08 its m_count last seen (-1 = none)
 };
 

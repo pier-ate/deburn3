@@ -104,15 +104,17 @@ int CB3HUDPrimaryMessageHandler::IsDone()
     return 0;
 }
 
-// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHH@Z
-bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
+// Puts the widget into the player's HUD, with no award posted. `scoreWidget` is the player's score counter, which shows itself when
+// an award brings points, or 0 if the game mode has none.
+// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHPAVCB3HUDScore@@@Z
+bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *scoreWidget)
 {
-    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);     // two pools (the second one for the icon's texts), 3 sprites, no text
+    if (m_owner->layoutMode == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
     AdjustScalingForSplitScreen();
     m_player = player;
-    m_scoreWidget = arg;
+    m_scoreWidget = scoreWidget;
     m_progress = &g_raceState.racerPool[player].progress;
     m_2c = 0;
     m_award = 0;
@@ -197,7 +199,7 @@ void CB3HUDPrimaryMessage::Refresh()
             pos = m_owner->players[m_player].PivotPos(pos);
         }
     }
-    int textId = *(unsigned short *)&row->textLow;
+    int textId = *(unsigned short *)&row->textLow;  // the two bytes as one number
     int mode;
     // Its look. A boost skill also has its level, and GREAT BOOSTING a text for each.
     switch (row->kind) {
@@ -232,8 +234,8 @@ void CB3HUDPrimaryMessage::Refresh()
     // is cleared.
     int points = m_progress->combo.m_awardValue;
     if (m_scoreWidget && points) {
-        SetHeldPoints(1, points, (CB3HUDScore *)m_scoreWidget);
-        SetHeldPoints(1, 0, (CB3HUDScore *)m_scoreWidget);
+        SetHeldPoints(1, points, m_scoreWidget);
+        SetHeldPoints(1, 0, m_scoreWidget);
     } else
         points = 0;
     CHudSprite *root = m_root;

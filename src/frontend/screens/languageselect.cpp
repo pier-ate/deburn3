@@ -37,14 +37,7 @@ inline float UnplacedConstants203(float r) { return r * krPopupWidth; }
 #include "input/options.h"
 #include "gamemodes/memorytable.h"
 #include "frontend/flow.h"              // LANGUAGE_
-
-// A text bank file as loaded: a count and a table of string offsets, relocated in place.
-struct CTextBankFile
-{
-    char                   pad[8];
-    int                    count;       // +0x08
-    const unsigned short **strings;     // +0x0C (file offsets until relocated)
-};
+#include "core/textbank.h"              // CTextBank; in the loaded file `strings` and what it points to are offsets, until relocated here
 
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C (g_game+0x2E1FC) buffer for Data/Global??.bin
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
@@ -54,7 +47,7 @@ struct CTextBankFile
 // Takes a loaded text bank into use: the offsets in it become pointers.
 bool CB3Game::SetTextBank(void *data)
 {
-    CTextBankFile *bank = (CTextBankFile *)data;
+    CTextBank *bank = (CTextBank *)data;
     textBank = bank;
     bank->strings = (const unsigned short **)((char *)bank->strings + (int)bank);
     for (int i = 0; i < bank->count; i++) {
@@ -67,7 +60,7 @@ bool CB3Game::SetTextBank(void *data)
 // FUNCTION: 0x00077470
 bool CB3Game::SetHeadBank(void *data)
 {
-    CTextBankFile *bank = (CTextBankFile *)data;
+    CTextBank *bank = (CTextBank *)data;
     headBank = bank;
     bank->strings = (const unsigned short **)((char *)bank->strings + (int)bank);
     for (int i = 0; i < bank->count; i++) {

@@ -174,11 +174,11 @@ public:
     void                Tick(float dt);             // 0x00054B50 (this=EAX, dt on the stack, ret 4)
     const SAwardRow    *FindAward();                // 0x00054BF0 (this=EAX)
     void                Refresh();                  // 0x00054700 (this=EDI)
-    bool                Init(int player, int anchor, int flags, int arg);   // 0x00054630 (this=ESI, player=EDX, anchor=ECX, flags=EAX, arg on the stack, ret 4)
+    bool                Init(int player, int anchor, int flags, class CB3HUDScore *scoreWidget);   // 0x00054630 (this=ESI, player=EDX, anchor=ECX, flags=EAX, scoreWidget on the stack, ret 4)
 
     int            m_player;            // +0x20
     CRaceProgress   *m_progress;        // +0x24
-    int            m_scoreWidget;               // +0x28 (Init's last parameter)
+    class CB3HUDScore *m_scoreWidget;   // +0x28 the player's score counter, or 0
     int            m_2c;                // +0x2C no reader found
     int            m_30;                // +0x30 (-1 until the first award) no reader found
     float          m_timer;             // +0x34

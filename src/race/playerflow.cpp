@@ -88,20 +88,6 @@ extern int g_cameraBuffer;  // 0x0047A134
 enum ECameraLoadStep { CAMLOAD_INTRO_CLIP = 0, CAMLOAD_AFTER_CLIP = 1, CAMLOAD_DONE = 2, CAMLOAD_IDLE = 3 };
 extern int g_cameraLoadStep;               // 0x0047A12C ECameraLoadStep
 
-// The race camera data block (0x47A134 points at it; a CLock-managed buffer): the camera points of the after
-// clip, then the two .kfs clip buffers and the camera tuning block.
-struct CRaceCamData
-{
-    int           m_count;            // +0x0 number of the after clip's points, copied to m_points when it is loaded
-    char          pad04[0xC];
-    CVec4         m_points[0x32];     // +0x10
-    int           m_introClip[400];   // +0x330 Data\Intro.kfs clip
-    char          pad970[0x10];
-    int           m_afterClip[2000];  // +0x980 Data\After.kfs clip (+4 count, +0x14 points stride 0x20)
-    char          pad28C0[0x10];
-    CReplaySlot   m_slots[2];         // +0x28D0, +0x2A80
-    char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
-};
 #define g_raceCamData IN_OBJECT(g_cameraBuffer, 0, CRaceCamData **)  // 0x0047A134
 extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
 extern bool          g_replayClipLoaded; // 0x0047A131
@@ -239,7 +225,7 @@ static inline unsigned __int64 MvpRacerId(int racer)
 // The chase shots at CB3PlayerCameraManager+0x370 and +0x398 (0x28 bytes each).
 struct CFlowChaseShot : CFlowState
 {
-    char            *m_placement;       // +0x08 the third placement (0x30 bytes each) in the racer's replay slot
+    char            *m_placement;       // +0x08 the Follow values in the tuning of the racer's car
     unsigned __int64 m_id;              // +0x10
     char             m_pad18[8];
     int              m_racer;           // +0x20
@@ -252,7 +238,7 @@ struct CFlowChaseShot : CFlowState
         m_posed = false;
         m_racer = racer;
         m_id = MvpRacerId(racer);
-        CReplaySlot *slot = AcquireSlot(m_id);
+        CCarCameraTuning *slot = AcquireSlot(m_id);
         m_25 = false;
         m_second = second;
         m_placement = (char *)slot->m_follow;
@@ -260,8 +246,8 @@ struct CFlowChaseShot : CFlowState
 };
 
 // The cameras with a fixed place on the car (CB3BehaviourOffset), at +0x3C0, +0x4C0, +0x400, +0x440 and +0x480: kind 0 on the
-// bumper, kind 1 looking back, both placed by the car's tuning (CReplaySlot); 5 to 7 the shots of the rolling start.
-struct CFlowReplayShot : CFlowState
+// bumper, kind 1 looking back, both placed by the car's tuning (CCarCameraTuning); 5 to 7 the shots of the rolling start.
+struct CFlowCarView : CFlowState
 {
     char             m_pad08[4];
     char            *m_placement;              // +0x0C
@@ -361,15 +347,15 @@ struct CPlayerFlowMembers : CStateMachine
     char             m_pad2F8[0x370 - 0x2F8];
     CFlowChaseShot   m_chaseA;          // +0x370 state 2
     CFlowChaseShot   m_chaseB;          // +0x398 state 3
-    CFlowReplayShot  m_replay0;         // +0x3C0 state 5
+    CFlowCarView  m_bumperView;         // +0x3C0 state 5
     char             m_pad3F0[0x10];
-    CFlowReplayShot  m_replay5;         // +0x400 state 17
+    CFlowCarView  m_startShot1;         // +0x400 state 17
     char             m_pad430[0x10];
-    CFlowReplayShot  m_replay6;         // +0x440 state 18
+    CFlowCarView  m_startShot2;         // +0x440 state 18
     char             m_pad470[0x10];
-    CFlowReplayShot  m_replay7;         // +0x480 state 19
+    CFlowCarView  m_startShot3;         // +0x480 state 19
     char             m_pad4B0[0x10];
-    CFlowReplayShot  m_replay1;         // +0x4C0 state 4
+    CFlowCarView  m_rearView;         // +0x4C0 state 4
     char             m_pad4F0[0x10];
     CFlowOwnedState  m_shake;             // +0x500 state 15
     char             m_pad50C[0x520 - 0x50C];
@@ -446,24 +432,24 @@ bool PreparePlayerCamera(void *flowp)
     chaseA->Setup(flow->m_racer, false);
     CFlowChaseShot *chaseB = &flow->m_chaseB;
     chaseB->Setup(flow->m_racer, true);
-    CFlowReplayShot *replay0 = &flow->m_replay0;
-    replay0->Setup(flow->m_racer, CARVIEW_BUMPER);
-    flow->m_replay1.Setup(flow->m_racer, CARVIEW_REAR);
+    CFlowCarView *bumperView = &flow->m_bumperView;
+    bumperView->Setup(flow->m_racer, CARVIEW_BUMPER);
+    flow->m_rearView.Setup(flow->m_racer, CARVIEW_REAR);
 
     flow->m_playerCam.Init(flow->m_index, 0);
     flow->m_playerCam2.Init(flow->m_index, 1);
 
-    flow->m_replay5.Setup(flow->m_racer, CARVIEW_START_1);
-    flow->m_replay6.Setup(flow->m_racer, CARVIEW_START_2);
-    CFlowReplayShot *replay7 = &flow->m_replay7;
-    replay7->Setup(flow->m_racer, CARVIEW_START_3);
+    flow->m_startShot1.Setup(flow->m_racer, CARVIEW_START_1);
+    flow->m_startShot2.Setup(flow->m_racer, CARVIEW_START_2);
+    CFlowCarView *startShot3 = &flow->m_startShot3;
+    startShot3->Setup(flow->m_racer, CARVIEW_START_3);
 
     // The sub-state table. Must be filled in this order.
     flow->m_states[CAMVIEW_TAKEDOWN] = &flow->m_rotate;
     flow->m_states[CAMVIEW_SHAKE] = &flow->m_shake;
     flow->m_states[16] = &flow->m_secondShake;
-    flow->m_states[CAMVIEW_BUMPER] = replay0;
-    flow->m_states[CAMVIEW_LOOK_BACK] = &flow->m_replay1;
+    flow->m_states[CAMVIEW_BUMPER] = bumperView;
+    flow->m_states[CAMVIEW_LOOK_BACK] = &flow->m_rearView;
     flow->m_states[3] = chaseB;
     flow->m_states[CAMVIEW_BEHIND] = chaseA;
     flow->m_states[CAMVIEW_FREE] = (CFlowState *)&flow->m_playerCam;
@@ -476,9 +462,9 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_states[9] = &flow->m_emptyState;
     flow->m_states[CAMVIEW_AFTERMATH] = &flow->m_aftermath;
     flow->m_states[CAMVIEW_ROADSIDE] = &flow->m_trackSide;
-    flow->m_states[CAMVIEW_START_1] = &flow->m_replay5;
-    flow->m_states[CAMVIEW_START_2] = &flow->m_replay6;
-    flow->m_states[CAMVIEW_START_3] = replay7;
+    flow->m_states[CAMVIEW_START_1] = &flow->m_startShot1;
+    flow->m_states[CAMVIEW_START_2] = &flow->m_startShot2;
+    flow->m_states[CAMVIEW_START_3] = startShot3;
 
     CMvpFlowContext *ctx = &flow->m_context;
     (&flow->m_context)->Start();

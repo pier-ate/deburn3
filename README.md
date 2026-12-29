@@ -44,14 +44,14 @@ for which no matching version is available), and our build tool, not the linker,
 <!-- quality: written by tools/readmestatus.py -->
 | Check | Files where it finds nothing |
 |---|---|
-| The file is named after what is in it | 1,280 of 1,280 (100.0%) |
-| No functions, classes or globals named by address | 1,257 of 1,280 (98.2%) |
-| No fields named by offset | 1,063 of 1,280 (83.0%) |
-| No memory read through a cast and a number | 1,273 of 1,280 (99.4%) |
-| No bare number for a state, a `case` or a text | 1,134 of 1,280 (88.5%) |
-| No function with five or more names of one letter | 1,210 of 1,280 (94.5%) |
-| No matching diary in the comments | 1,279 of 1,280 (99.9%) |
-| **All of them** | **922 of 1,280 (72.0%)** |
+| The file is named after what is in it | 1,281 of 1,281 (100.0%) |
+| No functions, classes or globals named by address | 1,258 of 1,281 (98.2%) |
+| No fields named by offset | 1,064 of 1,281 (83.0%) |
+| No memory read through a cast and a number | 1,274 of 1,281 (99.4%) |
+| No bare number for a state, a `case` or a text | 1,136 of 1,281 (88.6%) |
+| No function with five or more names of one letter | 1,211 of 1,281 (94.5%) |
+| No matching diary in the comments | 1,280 of 1,281 (99.9%) |
+| **All of them** | **924 of 1,281 (72.1%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

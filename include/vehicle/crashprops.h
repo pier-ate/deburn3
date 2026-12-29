@@ -1,6 +1,5 @@
-// Crashes in play: what breaks off or gives way when cars touch, and the "air ram" that pushes crashed cars
-// (the "CAD Properties" of cad.cfg). src/vehicle/crashprops.cpp, 0x10C3B0-0x10EDF0. The cars are seen through
-// partial views.
+// Crashes in play: how a crash starts and ends, what gives way when cars touch, and the "air ram" that pushes crashed cars
+// (the "CAD Properties" of cad.cfg). src/vehicle/crashprops.cpp, 0x10C3B0-0x10EDF0.
 #ifndef VEHICLE_CRASHPROPS_H
 #define VEHICLE_CRASHPROPS_H
 
@@ -8,22 +7,27 @@
 #include "core/matrix.h"
 #include "core/random.h"
 
-// 0x60-byte state block at +0x160 of the crash object.
+struct CVehicle;
+struct CPoolCar;                        // vehicle/poolcar.h
+struct CSlotContact;                    // vehicle/entitycontacts.h
+struct CCarView;                        // traffic/carview.h
+
+// A body's last contact: the 0x60 bytes from CRigidBodyFields::m_contactPoint (+0x160) on, to copy them at once.
 struct CCrashState
 {
-    CVec4          a;                   // +0x00
-    CVec4          b;                   // +0x10
-    CVec4          c;                   // +0x20
-    short          s30;                 // +0x30
-    int            i34;                 // +0x34
-    int            i38;                 // +0x38
-    CVec4          d;                   // +0x40
-    CVec4          e;                   // +0x50
+    CVec4          point;               // +0x00 m_contactPoint
+    CVec4          normal;              // +0x10 m_contactNormal
+    CVec4          push;                // +0x20 m_contactPush
+    short          surface;             // +0x30 m_contactSurface
+    int            hitStrength;         // +0x34 m_hitStrength, a float; copied as a whole number
+    int            kind;                // +0x38 m_contactKind
+    CVec4          endA;                // +0x40 m_contactEnds
+    CVec4          endB;                // +0x50
 
     void CopyTo(CCrashState *out) const;    // 0x10E510 (this=ECX, out=EAX)
 };
 
-// A crashed car or loose object: its crash state.
+// The class name under which GetDirection is written: any body (CRigidBodyFields, vehicle/carfields.h).
 struct CCrashProp
 {
     char           pad00[0xC0];
@@ -34,125 +38,72 @@ struct CCrashProp
     CVec4 GetDirection() const;               // 0x10C520 (this=ECX, result in EAX)
 };
 
-struct CEntityTable;
-// 0x10E550 (index=EAX, table base=EDX): sets the 0x3C-byte record's float at +0x130 to -1, then calls 0x114D10.
-struct CCrashRecord { float f[0x3C / 4]; };
-// g_crashActionDirector up to these records, one per racer (CRecordTable below shows more of it).
-struct CCrashRecords { char pad00[0x130]; CCrashRecord rec[1]; };
-void StopRaceCarCrashing(int index, CCrashRecords *records);
+// SCrashRecord::ends: which end of this car hit which end of the other.
+enum ECrashEnds { ENDS_NOSE_TO_NOSE = 0, ENDS_NOSE_TO_TAIL = 1, ENDS_TAIL_TO_NOSE = 2, ENDS_TAIL_TO_TAIL = 3 };
 
-
-// Three floats, copied as whole numbers.
-struct CPartVec3 { int x, y, z; };
-struct CVehicle;
-struct CPoolCar;                        // vehicle/poolcar.h
-// 0x10E610 (target=ECX, car=EDX): blows the car up; `target` is only where it was then.
-void IgniteVehicle(const CPartVec3 *target, CVehicle *car);
-
-// A car as 0x10E580 sees it, for its virtual slot 2 (+8: a crash starts), called with (index, 0).
-struct ICrashSlotOwner
+// SCrashRecord::kind: why StartRaceCarCrashing pushed the car as it did. No reader is known.
+enum ECrashKind
 {
-    virtual void Update();
-    virtual void Release();
-    virtual void StartCrashing(int index, int zero);        // slot 2
+    CRASHKIND_NONE            = 0,      // no push, a forced one (DebugCrashEffect), or the slow car's by chance
+    CRASHKIND_HEAVY_SIDE      = 1,      // its nose hit the side of a heavy vehicle: up at the rear corner
+    CRASHKIND_RAMP            = 2,      // over 130 mph, one time in five: the other car becomes a ramp
+    CRASHKIND_CORNERS         = 3,      // corner against corner: up at the side
+    CRASHKIND_SAME_ENDS_SIDE  = 4,      // nose to nose or tail to tail, up at the side (by chance, not with a heavy one)
+    CRASHKIND_SAME_ENDS_FAST  = 5,      // the same over 130 mph: up at the rear corner
+    CRASHKIND_SAME_ENDS       = 6,      // the same otherwise: up at the front
+    CRASHKIND_NOSE_TAIL_FRONT = 7,      // nose to tail, up at the front corner (by chance, not with a heavy one)
+    CRASHKIND_NOSE_TAIL_FAST  = 8,      // the same push, for over 130 mph
+    CRASHKIND_NOSE_TAIL       = 9,      // nose to tail otherwise: up at the rear corner
+    CRASHKIND_TAIL_NOSE       = 10,     // hit from behind: up at the rear corner
+    CRASHKIND_NO_CAR          = 11,     // no other car: a wall, or a crash that the game mode starts
+    CRASHKIND_OTHER_SLOT      = 12      // a player's car that crashes in the slot of another racer
 };
-// The mark of a crashed traffic car in the record table (12 bytes at +0x278 + 12 * g_numCrashedTraffic).
+
+// The crash of one racer (0x3C bytes).
+struct SCrashRecord
+{
+    int   ends;                         // +0x00 ECrashEnds
+    int   kind;                         // +0x04 ECrashKind
+    int   sideA;                        // +0x08 where the car was hit, from FindBoxSide: the side
+    int   cornerA;                      // +0x0C ... and the corner, 0 = none
+    int   sideB;                        // +0x10 the same of the other car
+    int   cornerB;                      // +0x14
+    bool  side;                         // +0x18 the nose hit at 45..135 degrees to the other's heading
+    bool  hard;                         // +0x19 the other is a truck, a big rig, a bus, a tram or a trailer
+    bool  fast;                         // +0x1A over 130 mph
+    int   otherType;                    // +0x1C the other's TRAFFICTYPE_; TRAFFICTYPE_CAR for a racer's car
+    float time;                         // +0x20 seconds of the crash that are left, -1 = no crash
+    float addedTime;                    // +0x24 seconds that were added to it so far (at most 2)
+    float holdTime;                     // +0x28 seconds for which the crash may not end yet
+    float f2c;                          // +0x2C 0.25; no reader found
+    int   spun;                         // +0x30 1 = it had the extra kick along or round its up axis (UpdateCrashingRaceCar)
+    int   rolled;                       // +0x34 1 = it had the extra roll
+    float slideTime;                    // +0x38 how long no more than two wheels have been off the ground
+};
+typedef char CheckSize_SCrashRecord[sizeof(SCrashRecord) == 0x3C ? 1 : -1];
+
+// The mark of a crashed traffic car (12 bytes, in the order of g_crashedTraffic). vehicle/entitycontacts.h's CSlotPair is the same.
 struct SCrashedTrafficMark
 {
     float slideTime;                           // +0x00 how long all its wheels have been on the ground
-    int   target;                           // +0x04 the racer's car it steers into, 0 = none
+    CPoolCar *target;                       // +0x04 the car it steers into, a racer's, 0 = none
     bool  rolled;                           // +0x08 it had its roll; also set at the start for half of the cars, by chance
     bool  thrown;                           // +0x09 it was thrown into a spin
     bool  bA;                           // +0x0A
     char  padB;
 };
-// The record table at 0x64ACE8 as 0x10E580 sees it: a generator (a, b) at +0, the 0x3C-byte records from +0x130,
-// the flow marks from +0x278.
-struct CRecordTable
+
+// The crash director, g_crashActionDirector (0x0064ACE8, CB3World+0x3C2E8): a random generator that many crash effects share,
+// a record per racer, a mark per crashed traffic car, and the strengths of the kicks, registered as "CAD Properties".
+struct CB3CrashActionDirector
 {
-    CRandom       m_rng;                // +0x00
-    char          pad08[0x130 - 0x08];
-    CCrashRecord  rec[1];               // +0x130
-    char          pad16C[0x278 - 0x16C];
-    SCrashedTrafficMark     marks[1];             // +0x278
-};
-// 0x10E580 (index=EAX, owner=ECX, table=ESI): starts the crash of a traffic car that racer `index` caused.
-void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index);
-
-// 0x0010ED30 (table=ECX, car=EDX): a car that lands after a fall of over 30 m may blow up.
-void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car);
-
-// 0x0010CD10 (index=EAX, table, unused and dt on the stack, ret 0xC; caller 0x10D1C0): extra kicks for a racer's sliding wreck.
-void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused, float dt);
-
-// 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4): where a point lies in a two-corner box.
-void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
-
-// 0x0010C3B0 (a=EAX, b=ECX, axis on the stack): angle in degrees from a to b about axis, 0..360.
-float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis);
-
-// The object 0x10DAC0 dispatches on: +8 the mode (1..6), +0x57C..+0x58C one float per mode.
-struct SCrashModeObj
-{
-    char          pad000[8];
-    int           m_mode;               // +0x008
-    char          pad00C[0x57C - 0x0C];
-    float         m_ramFrontCorner;               // +0x57C
-    float         m_ramBackCorner;               // +0x580
-    float         m_ramSide;               // +0x584
-    float         m_ramFront;               // +0x588
-    float         m_ramBack;               // +0x58C
-    float         m_ramWorld;               // +0x590 no mode's: head-on into a wall (0x10DD20)
-    float         m_ramLowSpeed;          // +0x594 factor for a crash below 100 mph (0x10DD20)
-};
-struct CCarView;
-struct CMatrix;
-// 0x0010DAC0 (flags=ECX, otherBox=EDX, three stack arguments, ret 0xC): kicks the car as the mode says, or (mode 6) gives
-// it a ramp.
-bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, SCrashModeObj *obj, CCarView *car, CMatrix *m);
-
-// 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the flow cars):
-// steers a crashed traffic car towards its target car and throws it into a spin when it is close; or rolls one that slides.
-void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt);
-
-// What an entity slot (CEntitySlot) is here: type its type, SLOTTYPE_.
-struct SCrashPartRef { char type; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
-// The contact (CSlotContact) as 0x10E690 reads it: the point, the strength of the hit at +0x20 and the two slots that touched.
-struct SCrashHit
-{
-    CPartVec3      m_pos;               // +0x00
-    char           pad0C[0x20 - 0x0C];
-    float          m_energy;            // +0x20
-    SCrashPartRef *m_a;                 // +0x24
-    SCrashPartRef *m_b;                 // +0x28
-};
-// 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes g_crashActionDirector): may set the touching cars
-// smoking or burning, or blow one of them up (IgniteVehicle, CPoolCar::ExplodeVehicle).
-void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit);
-
-// ---- the crash-record table (CB3World+0x3C2E8) as 0x10C5F0 sees it ----
-// One 0x3C-byte record (the table's +0x110 array; +0x20 is the float ClearRecordSpeed/0x10DD20 call f[0]).
-struct CCrashSlotRec
-{
-    int   ends, kind, sideA, cornerA, sideB, cornerB;   // what each is: SMvpCrashRec in src/vehicle/crashprops.cpp
-    bool  side, hard, fast;
-    int   otherType;
-    float time, f24, f28, f2c;          // time left, seconds added to it, time it must still wait, 0.25
-    int   i30, i34;                     // the two extra kicks were given (UpdateCrashingRaceCar)
-    float f38;                          // how long it has stood on its wheels
-};
-// The whole table as the 0x10C5F0 initialiser sees it: the generator seed, 6 records, 64 flow marks, then
-// the registered "CAD Properties" air-ram floats.
-struct SCrashTableInit
-{
-    int           m_seedA;              // +0x00
-    int           m_seedB;              // +0x04
-    int           m_startValue08;       // +0x08 set to 0 at the start of the game, like the next; no reader known
-    bool          m_startValue0C;       // +0x0C
-    bool          m_crashStreamHeld;                 // +0x0D
-    bool          m_0e;                 // +0x0E no reader found
-    char          pad0F[0x110 - 0x0F];
-    CCrashSlotRec slots[6];             // +0x110
+    CRandom       m_rng;                // +0x000
+    int           m_debugEffect;        // +0x008 the crash that DebugCrashEffect forces, 0 = none; nothing sets another value
+    bool          m_startValue0C;       // +0x00C 0 at the start of the game; no reader known
+    bool          m_crashStreamHeld;                 // +0x00D
+    bool          m_0e;                 // +0x00E no reader found
+    char          pad00F[0x110 - 0x0F];
+    SCrashRecord  slots[6];             // +0x110
     SCrashedTrafficMark     marks[64];            // +0x278
     bool          m_registered;         // +0x578
     char          pad579[3];
@@ -161,18 +112,54 @@ struct SCrashTableInit
     float         m_ramSide;            // +0x584
     float         m_ramFront;           // +0x588
     float         m_ramBack;            // +0x58C
-    float         m_ramWorld;           // +0x590 head-on into a wall (SCrashModeObj::m_ramWorld)
-    float         m_ramLowSpeed;        // +0x594 factor below 100 mph (SCrashModeObj::m_ramLowSpeed)
+    float         m_ramWorld;           // +0x590 head-on into a wall
+    float         m_ramLowSpeed;        // +0x594 factor for a crash below 100 mph
     int           m_prepared;           // +0x598 0 at the start of the game, 1 from the first Prepare on
 };
-typedef char CheckSize_SCrashTableInit598[offsetof(SCrashTableInit, m_prepared) == 0x598 ? 1 : -1];
-typedef char CheckSize_SCrashTableInitMarks[offsetof(SCrashTableInit, marks) == 0x278 ? 1 : -1];
-// 0x0010C5F0 (table on the stack, ret 4; caller 0x1AA33C CB3World::Prepare): clears the records and flow marks,
+typedef char CheckSize_CB3CrashActionDirector598[offsetof(CB3CrashActionDirector, m_prepared) == 0x598 ? 1 : -1];
+typedef char CheckSize_CB3CrashActionDirectorMarks[offsetof(CB3CrashActionDirector, marks) == 0x278 ? 1 : -1];
+
+// 0x10E550 (index=EAX, director=EDX): ends the crash of a racer (its time becomes -1) and clears its crashing bodies (0x114D10).
+void StopRaceCarCrashing(int index, CB3CrashActionDirector *director);
+
+// Three floats, copied as whole numbers.
+struct CPartVec3 { int x, y, z; };
+// 0x10E610 (target=ECX, car=EDX): blows the car up; `target` is only where it was then.
+void IgniteVehicle(const CPartVec3 *target, CVehicle *car);
+
+// 0x10E580 (index=EAX, car=ECX, director=ESI): starts the crash of a traffic car that racer `index` caused.
+void StartTrafficCrashing(CB3CrashActionDirector *director, CPoolCar *car, int index);
+
+// 0x0010ED30 (director=ECX, car=EDX): a car that lands after a fall of over 30 m may blow up.
+void HandleCrashingVehicleWorldCollision(CB3CrashActionDirector *director, CVehicle *car);
+
+// 0x0010CD10 (index=EAX, director, unused and dt on the stack, ret 0xC; caller 0x10D1C0): extra kicks for a racer's sliding wreck.
+void __stdcall UpdateCrashingRaceCar(int index, CB3CrashActionDirector *director, int unused, float dt);
+
+// 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4): where a point lies in a two-corner box.
+void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
+
+// 0x0010C3B0 (a=EAX, b=ECX, axis on the stack): angle in degrees from a to b about axis, 0..360.
+float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis);
+
+// 0x0010DAC0 (flags=ECX, otherBox=EDX, three stack arguments, ret 0xC): kicks the car as m_debugEffect says, or (6) gives
+// it a ramp.
+bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, CB3CrashActionDirector *director, CCarView *car, CMatrix *m);
+
+// 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the crashed traffic cars):
+// steers a crashed traffic car towards its target car and throws it into a spin when it is close; or rolls one that slides.
+void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt);
+
+// 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes the crash director's): may set the touching cars
+// smoking or burning, or blow one of them up (IgniteVehicle, CPoolCar::ExplodeVehicle).
+void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, CSlotContact *hit);
+
+// 0x0010C5F0 (director on the stack, ret 4; caller 0x1AA33C CB3World::Prepare): clears the records and marks,
 // registers the air-ram tuning floats with the ValueDB and seeds the generator. Always true.
-bool __stdcall PrepareCrashDirector(SCrashTableInit *table);
+bool __stdcall PrepareCrashDirector(CB3CrashActionDirector *director);
 extern const char *g_cadCfgPath;        // 0x003EBDC8 ("../Export/ValueDB/Physics/cad.cfg")
 
-// 0x0010D1C0 (two stack arguments, ret 8; caller 0x110ECB with the table at 0x64ACE8): per-frame update of all crashes.
-void __stdcall UpdateCrashDirector(CRecordTable *table, float dt);
+// 0x0010D1C0 (two stack arguments, ret 8; caller 0x110ECB with the director at 0x64ACE8): per-frame update of all crashes.
+void __stdcall UpdateCrashDirector(CB3CrashActionDirector *director, float dt);
 
 #endif

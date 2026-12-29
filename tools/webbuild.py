@@ -146,7 +146,7 @@ WEB_LAYOUT = [
     ("include/app/carviewer.h", "    char     pad1c4[0x1D0 - 0x1C4];", 4),                 # CBootTask
     ("include/audio/vehicleaudiomgr.h", "    char m_data[0xC8 - 0x60];", 4),               # CVehicleSoundBank
     ("include/audio/vehicleaudiomgr.h", "    char m_pad60[0xC8 - 0x60];", 4),              # CVehicleSoundSlot
-    ("src/race/playerflow.cpp", "    char             m_pad08[4];", 4),                    # CFlowReplayShot
+    ("src/race/playerflow.cpp", "    char             m_pad08[4];", 4),                    # CFlowCarView
     ("src/race/playerflow.cpp", "    char         m_pad08[0x150 - 8];", 4),                # CFlowTimerState
     ("src/race/playerflow.cpp", "    char  m_pad08[0x14 - 8];", 4),                        # CFlowIndexState
     ("src/frontend/screens/groupboard.cpp", "    int  count;                                 // +0x40", 16),  # SBoardIconCtx

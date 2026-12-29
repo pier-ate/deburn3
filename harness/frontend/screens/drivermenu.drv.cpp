@@ -146,7 +146,7 @@ void FeGetCellTextSize(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
 void DrawFeIcon(CVec2 *, const CVec2 *, int, int, CFeIconRow *) { g_ee4Sink2[0] = 3; }
 void FeGetIconSize(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
 // 0xECB60 (this and five on the stack, a=EAX, size=ECX, ret 0x18).
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();

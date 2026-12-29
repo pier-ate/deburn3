@@ -171,8 +171,8 @@ enum ESlotStatus
 // One block of a save file: where it comes from and how big it is (laid out by 0x21C20).
 struct SSaveBlock
 {
-    int      name;                      // +0x00
-    void    *data;                      // +0x04
+    const char *name;                   // +0x00 g_slotNames: "Profile 1" ..
+    void    *data;                      // +0x04 the SSaveSlot in memory
     unsigned size;                      // +0x08
     int      index;                     // +0x0C
     int      status;                    // +0x10 ESlotStatus
@@ -192,8 +192,8 @@ public:
     unsigned   m_bytes;                 // +0x08 what a save takes on the disk: whole clusters (Setup; Init first sets whole KB)
     SSaveBlock m_blocks[3];             // +0x0C (sizes at +0x14, +0x28, +0x3C)
     SSaveBlock m_current;               // +0x48
-    void      *m_blocksEnd;                    // +0x5C
-    void      *m_block;                    // +0x60
+    SSaveBlock *m_blocksEnd;            // +0x5C behind the last block that the flow has to go through
+    SSaveBlock *m_block;                // +0x60 the block it is at
     int        m_maxSize;                    // +0x64
     int        m_68;                    // +0x68 no reader found
     int        m_clustersNeeded;        // +0x6C disk clusters a save needs; the prompts tell how many are missing

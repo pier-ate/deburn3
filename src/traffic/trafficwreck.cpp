@@ -328,24 +328,28 @@ static __forceinline float RandStep(CRandom *r)
 // rev limiter, and some jitter when idling), and returns the drive force. `pedal` is the throttle, `wheel` the wheels'
 // speed of rotation; boost gives more revs, and a kick that is strongest when the boost starts and is gone after
 // m_boostRange seconds (while the boost bar is locked it stays at full strength).
-// `w`, the engine speed that goes with the wheels', must be made in two statements, products must have the parameter first, and the cases must keep their order.
-float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
+// Speeds of rotation are in rad/s; 0.10471976 turns rpm into that, 2.2369363 m/s into mph.
+// `target`, the engine speed that goes with the wheels', must be made in two statements, products must have the parameter first,
+// and the cases must keep their order.
+float CGearbox::Step(float pedal, float wheel, int boost, int onGrid)
 {
     float &revCur = m_currentMaxRpm;
     const float &revMax = m_maxRpm;
-    if (boost && pedal < 0.9f)
+    if (boost && pedal < 0.9f)          // boost drives the car even without the throttle
         pedal = 0.9f;
     int gear = m_gear;
-    if (gear == 1 && wheel < 0.0f)
+    if (gear == 1 && wheel < 0.0f)      // wheels that turn backwards in first gear pull the engine down at once
         wheel *= 100.0f;
-    float w = wheel;
-    w *= (m_final * m_ratio[gear - 1]);
+    float target = wheel;
+    target *= (m_final * m_ratio[gear - 1]);
     float idle = m_idle * 0.10471976f;
     float down = m_down * 0.10471976f;
     float shiftUp = m_limit * 0.10471976f;
-    if (gear == 0)
-        w = pedal * (revCur * 0.10471976f);
-    // Change gear (0.10471976 turns revolutions per minute into radians per second).
+    if (gear == 0)                      // neutral: the pedal alone sets it
+        target = pedal * (revCur * 0.10471976f);
+    // Change gear. A change takes 0.35 s (0.1 s with boost), and until it is done the engine pulls with a tenth of the pedal.
+    // Down: below the lower speed with less than half throttle, or below 3/4 of it in any case. Up: above the upper one while
+    // the wheels grip. After a change up it waits 1 s (0.1 s with boost) before one down, and after one down 1 s before one up.
     if (m_shifting != 0) {
         float t = m_shiftTime - g_frameTime;
         m_shiftTime = t;
@@ -358,15 +362,15 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             m_shiftDownDelay -= g_frameTime;
             float hold = m_shiftUpDelay - g_frameTime;
             m_shiftUpDelay = hold;
-            if ((w < down && gear > 1 && pedal < 0.5f) || (w < down * 0.75f && gear > 1)) {
+            if ((target < down && gear > 1 && pedal < 0.5f) || (target < down * 0.75f && gear > 1)) {
                 if (m_shiftDownDelay <= 0.0f) {
                     m_gear = gear - 1;
                     m_shiftTime = 0.35f;
                     m_shifting = 1;
                     m_shiftUpDelay = 1.0f;
                 }
-            } else if (shiftUp < w && gear > 0 && gear < m_count && m_wheelsSlipping == 0 && hold <= 0.0f) {
-                w = wheel * (m_final * m_ratio[gear - 1]);
+            } else if (shiftUp < target && gear > 0 && gear < m_count && m_wheelsSlipping == 0 && hold <= 0.0f) {
+                target = wheel * (m_final * m_ratio[gear - 1]);     // still the old gear: the value it already has
                 m_gear = gear + 1;
                 m_shifting = 1;
                 if (boost) {
@@ -379,8 +383,8 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             }
         }
     }
-#define rng (*(CRandom *)&m_randomA)             // must be worked out at each use
     gear = m_gear;
+    // The rev limit: lower in reverse, 10% higher with boost, 5% higher with a manual gearbox.
     float limit = revCur * 0.10471976f;
     if (gear == -1)
         limit *= 0.8f;
@@ -391,46 +395,51 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             limit *= 1.05f;
     }
     float load;
-    // The engine speed: at the limit it is cut back and the pedal brakes; else it follows `w` by at most `up` and `dn`.
+    // The engine speed: at the limit it is cut back and the engine brakes (a negative pedal); else it follows `target` by at most
+    // `maxRise` and `maxFall` a frame.
     if (m_engineSpeed >= limit - 0.001f) {
+        // For as long as it stays there the limit itself lies lower by a random amount: up to 10% in neutral, else 70 to 120
+        // rpm. This makes the revs flutter at the limiter.
         if (revCur == revMax && !boost) {
             if (gear == 0)
-                revCur = revMax - rng.Float() * revMax * 0.1f;
+                revCur = revMax - m_random.Float() * revMax * 0.1f;
             else
-                revCur = (revMax - rng.Float() * 50.0f) - 70.0f;
+                revCur = (revMax - m_random.Float() * 50.0f) - 70.0f;
         }
         m_engineSpeed -= 20.0f;
-        pedal = (w / limit) * -1.0f;
+        pedal = (target / limit) * -1.0f;
         if (pedal > 0.0f)
             pedal = 0.0f;
     } else {
         revCur = revMax;
-        float up, dn;
+        float maxRise, maxFall;
         if (gear == 0) {
+            // In neutral a high-revving engine answers about twice as fast, and the revs waver by 3% to either side.
             if (revMax < 6000.0f) {
-                up = 22.5f;
-                dn = 9.6f;
+                maxRise = 22.5f;
+                maxFall = 9.6f;
             } else {
-                up = 45.0f;
-                dn = 16.0f;
+                maxRise = 45.0f;
+                maxFall = 16.0f;
             }
-            float r = RandStep(&rng);
-            w = (r * 0.06f + 0.97f) * w;
+            float r = RandStep(&m_random);
+            target = (r * 0.06f + 0.97f) * target;
         } else {
-            dn = 8.0f;
-            up = boost ? 45.0f : 15.0f;
+            maxFall = 8.0f;
+            maxRise = boost ? 45.0f : 15.0f;
         }
-        if (up + m_engineSpeed < w)
-            m_engineSpeed = up + m_engineSpeed;
-        else if (w < m_engineSpeed - dn)
-            m_engineSpeed = m_engineSpeed - dn;
+        if (maxRise + m_engineSpeed < target)
+            m_engineSpeed = maxRise + m_engineSpeed;
+        else if (target < m_engineSpeed - maxFall)
+            m_engineSpeed = m_engineSpeed - maxFall;
         else
-            m_engineSpeed = w;
+            m_engineSpeed = target;
+        // Idling, or almost standing: the revs waver above the idle speed, and without the throttle the gear is taken out.
         float mph = m_owner->m_speed * 2.2369363f;
         if (m_engineSpeed < idle || mph < 1.0f) {
             static float g_engineIdleTune[2] = { 16.0f, 0.1f };     // 0x0041A4F8 (.data): idle jitter, idle margin
             if (m_engineSpeed <= idle + g_engineIdleTune[1]) {
-                float r = RandStep(&rng);
+                float r = RandStep(&m_random);
                 m_engineSpeed = r * g_engineIdleTune[0] + idle;
             }
             if (pedal <= 0.0f && (m_gear == 1 || m_gear == -1 || m_manual != 0)) {
@@ -440,14 +449,15 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             }
         }
     }
-    // How much of its torque the engine gives at this speed.
+    // How much of its torque the engine gives at this speed: from 1/2 at rest up to all of it at the first knee, all of it to
+    // the second, then down to 3/4 at the limit.
     if (m_engineSpeed < m_knee1)
         load = (m_engineSpeed / m_knee1 + 1.0f) * 0.5f;
     else if (m_knee2 < m_engineSpeed)
         load = ((limit - m_engineSpeed) / (limit - m_knee2)) * 0.25f + 0.75f;
     else
         load = 1.0f;
-    if (autoBox)
+    if (onGrid)                         // the race has not started yet
         load = 2.0f;
     if (m_gear == -1)
         load = (limit - m_engineSpeed) / limit;
@@ -462,9 +472,9 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
                 load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;
         }
     }
-    float r = RandStep(&rng);
+    // The force, with 5% of jitter to either side.
+    float r = RandStep(&m_random);
     return (r * 0.1f + 0.95f) * m_ratio[m_gear - 1] * m_torque * m_final * load * pedal;
-#undef rng
 }
 
 // FUNCTION: 0x00121b50

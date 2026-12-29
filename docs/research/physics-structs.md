@@ -23,12 +23,12 @@ So the part-effects object is embedded in the damage block, and its +0x14 points
 
 | struct | where | size | evidence (VAs) |
 |---|---|---|---|
-| `SCarBody` | the car (CPlayerCar, CVehicle, CCarEntity, CCollisionBody, the SFx*Car views) | >= 0x1584 (only physics fields) | car-chain scan over all decomp; 0x10A9D0 (+0x70/+0x204/+0x208), 0x1066A0 (VelocityAt), corona views |
+| `CVehicle` (vehicle/vehiclesim.h) | the car (also CPlayerCar, CCarEntity, CCollisionBody) | >= 0x1584 (only physics fields) | car-chain scan over all decomp; 0x10A9D0 (+0x70/+0x204/+0x208), 0x1066A0 (VelocityAt), corona views |
 | `SCarDefinition` | car+0xCC0, SCarPartFx+0x10 | >= 0x60 | 0x181610, 0x181780, 0x186D50 (matrix rows), 0x11C720 (+0x54) |
 | `SCarPartModel` | definition+0x40, SCarPartFx+0x18 | >= 0x16B8 | 0x12FEE0 (copies +0xB80..+0xD00 and +0xD00..+0xE80 into damage +0x000 and +0x180), 0x128C30/0x12AD60 (anchors, scales), 0x12B280 (+0xAC4), 0x12B590/0x126D40 (+0xADC bytes, +0xAFC floats), 0x130B40 (+0xE80/+0xE90), 0x181610/0x181780 (+0x168C/+0x1690, +0x16B6/+0x16B7) |
 | `SCarDamage` | car+0xCC4, SCarPartFx+0x14 | >= 0x1034 | 0x12FEE0 (reset loops: 6 wheels at +0x4AC/+0x4B8/+0xF78, parts at +0x4B2/+0xF90, matrices at +0x500/+0x700/+0x900/+0xC00, random fills +0xFA8/+0xFC0/+0xFD8), 0x122830 (+0x490..+0x1024), 0x11C720 (+0x1028..+0x1033), 0x10E610 (+0x1000..+0x1016) |
 | `SCarPartFx` | damage+0x300 | 0x190 (checked) | 0x12FEE0 writes +0x00..+0x18C; damage's next field is at +0x490; hits at +0x80 (0x12F9B0) |
-| `SCarWheel` | car+0x820, stride 0xC0, 4 | 0xC0 | 0x1807C0 (`lea ebx,[ecx+eax+0x820]`, the fx record), car-scan `lea` at +0x820; loops at +0x870 point at `&radius` |
+| `CWheelRec` (vehicle/carfields.h) | car+0x820, stride 0xC0, 6 | 0xC0 | 0x1807C0 (`lea ebx,[ecx+eax+0x820]`, the fx record), car-scan `lea` at +0x820; loops at +0x870 point at `&radius` |
 | `CSlotContact` (vehicle/entitycontacts.h) | contact between two entity slots | >= 0x30 | 0x1135E0 (point/normal/depth/hit through the same pointer), 0x113890 (+0x24/+0x28) |
 
 ### Notes and open questions
@@ -53,7 +53,11 @@ So the part-effects object is embedded in the damage block, and its +0x14 points
   - The two headers now coexist in one TU. playercarphysics.cpp's `#define CCollisionPair` workaround is
     removed.
 
-## View merge map (for header owners; not converted yet)
+## View merge map
+
+Done for the rows of physics/partfx.h, gamemodes/carparts.h and physics/corona.h: only the right-hand classes are left there.
+`SCarBody` in the table is now `CVehicle` (its members at +0x290..+0x2BB were those of a loose part, `CLooseBodyPart`), and
+`SCarWheel` is `CWheelRec`.
 
 | view | header | canonical |
 |---|---|---|

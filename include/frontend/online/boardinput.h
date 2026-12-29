@@ -45,7 +45,9 @@ struct SFeGrid : STable {};
 enum { BOARD_MAX_ROWS = 9, BOARD_COLS = 5 };            // row 0 is the captions
 extern SFeGrid g_feBoardGrid;                           // 0x0056D810
 #define g_feBoardGridBytes ((char *)&g_feBoardGrid)            // the same address, for the harness
-extern char g_feBoardBars[16];                            // 0x00467738
+// 0x00467738 The sprites behind the rows, by row: CFeSpriteDef *, with room for ten (the next object starts 0x28 on). `char` and
+// 16 are only its link name, which must not change.
+extern char g_feBoardBars[16];
 extern SFeBoardCell g_feBoardCells[BOARD_MAX_ROWS][BOARD_COLS]; // 0x00467760 the cells
 extern SFeBoardTrack g_feBoardTracks[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467980 the rows' heights, then the columns' widths
 #define BOARD_COLUMN(i) g_feBoardTracks[BOARD_MAX_ROWS + (i)]

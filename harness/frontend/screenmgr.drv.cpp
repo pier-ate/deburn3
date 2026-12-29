@@ -9,8 +9,8 @@ extern "C" int __cdecl _purecall() { return 0; }
 #define SLOT0(C) void C::Update() {}
 #define SLOT1(C) void C::Release() {}
 #define SLOT2(C) void C::UpdateCrashScore() {}
-#define SLOT2A(C) void C::AddRow(int arg) {}
-#define SLOT3A(C) void C::ReplaceRow(int arg) {}
+#define SLOT2A(C) void C::AddRow(const SOnlineBoardRow *row) {}
+#define SLOT3A(C) void C::ReplaceRow(const SOnlineBoardRow *row) {}
 // The entries of the debug menu: their four virtuals are other functions than the screens'.
 #define ENTRY0(C) void C::Decrease() {}
 #define ENTRY1(C) void C::Increase() {}

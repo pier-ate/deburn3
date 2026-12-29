@@ -18,7 +18,7 @@ const int g_carEarnedTextIds[NUM_CARS] = { 11, 12, 13, 14, 15, 16, 17, 18, 19, 2
 void *volatile g_p19Escape[] = { &g_carousel, &g_singleHelp, &g_textBank };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CCarouselView::SlotCar(int slot)
+unsigned __int64 CB3CarouselComponent::SlotCar(int slot)
 {
     ALIGN_NEED();
     g_ssSink[0] = slot;
@@ -70,7 +70,7 @@ static void __fastcall EfSink(int a, int b) { g_ssSink[29] = a + b; g_ssClob(); 
 PIN_FUNC(EfSink);
 unsigned char CB3CarouselComponent::IsUnlocked(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
 // 0xBEB10 SlotColour: this=ECX, slot=EAX.
-int CCarouselView::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
+int CB3CarouselComponent::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
 // 0x141400 (this=EAX).

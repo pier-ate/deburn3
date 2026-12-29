@@ -56,7 +56,7 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     CONV_STACK_THIS();
     CPopupBarCtx *c = (CPopupBarCtx *)&u;
     c->timer = 0.0f;
-    c->owner = (CFxSlot *)ctx;
+    c->owner = (SFxObj *)ctx;
     c->last = -1;
     CVec2 offset = *extent * *scale;
     CVec2 p = *origin - offset;
@@ -77,7 +77,7 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr);
 
 // FUNCTION: 0x0004e450 HudDrawCrashComboLine
-// Draws the messages of the crash's ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
+// Draws the messages of the crash's ring (SFxObj ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
 // light blue. The timer (ctx +0) runs down from 0.6 s for a new message: for the first 0.1 s it slides in from the
@@ -117,10 +117,10 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     Set2DTexture((C2DTexture *)g_graphicsManager.m_font->texture);
     // ctx->owner must be read again at each use
     void *msg;
-    if (((char *)ctx->owner)[0x11B]) {
+    if (ctx->owner->m_takenDown) {
         msg = 0;
     } else {
-        CFxSlot *owner = ctx->owner;
+        SFxObj *owner = ctx->owner;
         owner->m_readIndex = (short)((owner->m_tail + 15) % 16);
         owner->m_readBackwards = true;
         msg = owner->NextEntry();

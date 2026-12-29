@@ -6,12 +6,12 @@
 #include "render/eatrax.h"             // CFont (as sprites.cpp)
 
 // 0x17AE50: this=ECX, leaf.
-void *CFxSlot::NextEntry()
+CFxRecord *SFxObj::NextEntry()
 {
     if (!m_count)
         return 0;
     int cur = m_readIndex;
-    char *entry = (char *)this + cur * 16;
+    CFxRecord *entry = &m_records[cur];
     int next;
     if (m_readBackwards) {
         if (cur == (m_head + 15) % 16)

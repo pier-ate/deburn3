@@ -55,13 +55,6 @@ extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stri
 // The button prompt "Next Round", with the HINT_ bits of frontend/widgetmgr.h; it does not fit into an enum.
 #define HINT_NEXT_ROUND 0x8000000000ui64
 
-// A row of the results, as the screens take it: the packed peer message (a session slot keeps one at +0x14), 14 words. These
-// are filled in here.
-enum { ROW_SCORE = 11, ROW_TOTAL = 12, ROW_NAME = 13, ROW_WORDS = 14 };
-struct SPeerMsgWords
-{
-    int w[ROW_WORDS];
-};
 class CB3OnlineTurnBasedCrashLogic;
 #define g_onlineTurnCrash IN_OBJECT(g_game, 0x2df44, CB3OnlineTurnBasedCrashLogic *)    // 0x004D50E4
 
@@ -112,7 +105,7 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
     int &playerIdx = *(int *)&turnBased;
     CB3StageLogic *mode = g_game.current->mode;
     const CB3FinishedScore *lastScore;
-    int row[ROW_WORDS];
+    SOnlineBoardRow row;
     if (turnBased) {
         // This console's player, then the players of the other consoles.
         int local = g_raceState.racerPool[0].progress.slot;
@@ -137,20 +130,20 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
                 int playerScore;
                 if (peer->bestLapTime > 10000.0f)
                     *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
-                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                PackResult((SResultMsg *)&row, (const SResultRec *)peer);
                 mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &playerScore);
-                row[ROW_NAME] = (int)&g_localPlayerKey;
-                row[ROW_SCORE] = playerScore;
-                row[ROW_TOTAL] = mode->GetTotalScore();
+                row.m_player = &g_localPlayerKey;
+                row.m_score = playerScore;
+                row.m_eventScore = mode->GetTotalScore();
                 ResetResultWidgets();
                 m_sent[i] = 1;
             } else if (racer->progress.kind == RACERKIND_AI && has && !m_sent[i]) {
                 int aiScore;
-                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                PackResult((SResultMsg *)&row, (const SResultRec *)peer);
                 mode->GetGameModeScore(0, peer, &aiScore);
-                row[ROW_NAME] = (int)g_cpuNames[i - 1];
-                row[ROW_SCORE] = aiScore;
-                row[ROW_TOTAL] = mode->GetTotalScore();
+                row.m_player = (const CPlayerKey *)g_cpuNames[i - 1];   // a key starts with the name, all that the table reads
+                row.m_score = aiScore;
+                row.m_eventScore = mode->GetTotalScore();
                 ResetResultWidgets();
                 m_sent[i] = 1;
             }
@@ -168,7 +161,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     CB3StageLogic *mode = g_game.current->mode;
-    int row[ROW_WORDS];
+    SOnlineBoardRow row;
     int score;
     const CB3FinishedScore *lastScore;
     if (turnBased) {
@@ -176,12 +169,12 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
         int local = g_raceState.racerPool[0].progress.slot;
         if (g_localFinishState && !m_sent[local]) {
             int localScore;
-            PackResult((SResultMsg *)row, (const SResultRec *)&g_localFinishedScore);
+            PackResult((SResultMsg *)&row, (const SResultRec *)&g_localFinishedScore);
             mode->GetGameModeScore(g_netSession.m_localPlayerId, LOCAL_SCORE, &localScore);
-            row[ROW_NAME] = (int)&g_localPlayerKey;
-            row[ROW_SCORE] = localScore;
-            row[ROW_TOTAL] = mode->GetTotalScore();
-            screen->AddRow((int)row);
+            row.m_player = &g_localPlayerKey;
+            row.m_score = localScore;
+            row.m_eventScore = mode->GetTotalScore();
+            screen->AddRow(&row);
             m_sent[local] = 1;
         }
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -190,10 +183,10 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
                 continue;
             SNetSlot *slot = FindSlotOf(player);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)row = *(SPeerMsgWords *)&slot->m_tag;
-                row[ROW_NAME] = (int)(&slot->id + 1);
+                row = *(const SOnlineBoardRow *)&slot->m_tag;   // the slot keeps the player's result message
+                row.m_player = (const CPlayerKey *)slot->name;
                 mode->GetGameModeScore(slot->id, LOCAL_SCORE, &score);
-                screen->AddRow((int)row);
+                screen->AddRow(&row);
                 slot->resultShown = 1;
             }
         }
@@ -209,21 +202,21 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
             if (kind == RACERKIND_PLAYER && has && m_sent[i] == 0) {
                 if (peer->bestLapTime > 10000.0f)
                     *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
-                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                PackResult((SResultMsg *)&row, (const SResultRec *)peer);
                 mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &score);
-                row[ROW_NAME] = (int)&g_localPlayerKey;
-                row[ROW_SCORE] = score;
-                row[ROW_TOTAL] = mode->GetTotalScore();
-                screen->AddRow((int)row);
+                row.m_player = &g_localPlayerKey;
+                row.m_score = score;
+                row.m_eventScore = mode->GetTotalScore();
+                screen->AddRow(&row);
                 m_sent[i] = 1;
             } else if (racer->progress.kind == RACERKIND_AI && has && m_sent[i] == 0) {
                 int aiScore;
-                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                PackResult((SResultMsg *)&row, (const SResultRec *)peer);
                 mode->GetGameModeScore(0, peer, &aiScore);
-                row[ROW_NAME] = (int)g_cpuNames[i - 1];
-                row[ROW_SCORE] = aiScore;
-                row[ROW_TOTAL] = mode->GetTotalScore();
-                screen->AddRow((int)row);
+                row.m_player = (const CPlayerKey *)g_cpuNames[i - 1];   // a key starts with the name, all that the table reads
+                row.m_score = aiScore;
+                row.m_eventScore = mode->GetTotalScore();
+                screen->AddRow(&row);
                 m_sent[i] = 1;
             }
         }
@@ -234,10 +227,10 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
                 continue;
             SNetSlot *slot = FindSlotOf(player);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)row = *(SPeerMsgWords *)&slot->m_tag;
-                row[ROW_NAME] = (int)(&slot->id + 1);
+                row = *(const SOnlineBoardRow *)&slot->m_tag;   // the slot keeps the player's result message
+                row.m_player = (const CPlayerKey *)slot->name;
                 mode->GetGameModeScore(slot->id, lastScore, &score);
-                screen->AddRow((int)row);
+                screen->AddRow(&row);
                 slot->resultShown = 1;
             }
         }

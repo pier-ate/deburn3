@@ -380,8 +380,9 @@ struct CVehicleAudioSet
 // The first part of CAudioGame (audio/audiogame.h) under a name of its own: the sounds of the racers' cars.
 struct CVehicleAudioMgr
 {
-    char              m_pad0[8];
-    int               m_numListeners;                         // +0x08 (app/racetask.h's g_audioNumPlayers)
+    unsigned int      m_groupMask;      // +0x00 (CAudioGame::m_groupMask)
+    int               m_prepareStage;   // +0x04 (CAudioGame::m_prepareStage) LOADSTEP_READY once the sounds are loaded
+    int               m_numListeners;                       // +0x08 (app/racetask.h's g_audioNumPlayers)
     float             m_engineDuckTime;             // +0x0C the engines are quieter until this time (g_engineDuckTime)
     CVehicleAudioSet  m_set;                      // +0x10
     CVehicleSoundBank m_bank;                       // +0xC70

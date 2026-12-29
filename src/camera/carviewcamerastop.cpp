@@ -60,8 +60,8 @@ inline float UnplacedConstants439(float r) { return r * krShotStep; }
 void ReleaseSlot(unsigned __int64 id);
 
 // FUNCTION: 0x0015e040
-// Releases the shot's replay camera slot.
+// Gives the camera tuning of the car back.
 void CB3BehaviourOffset::Destruct()
 {
-    ReleaseSlot(m_replaySlot);
+    ReleaseSlot(m_tuningCar);
 }

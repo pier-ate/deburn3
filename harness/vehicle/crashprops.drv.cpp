@@ -46,35 +46,35 @@ static CCrashState g_stateOut;
 void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numCrashedTraffic, &g_breakerRandScale };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
-static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
+static __declspec(noinline) void VecCalls(CCrashProp *p, CB3CrashActionDirector *recs, int idx)
 {
     CVec4 v = p->GetDirection();
     g_vecOut = v;
     p->m_state.CopyTo(&g_stateOut);
 }
 
-static __declspec(noinline) void BoxCall(CCrashRecords *recs)
+static __declspec(noinline) void BoxCall(CB3CrashActionDirector *recs)
 {
     CVec4 pt = g_vecOut;
     FindBoxSide(&pt, (const CVec4 *)recs, &g_zeroB, &g_zeroA);
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)
+extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CB3CrashActionDirector *recs, int idx, unsigned char b, CPoolCar *owner, CB3CrashActionDirector *tbl)
 {
     BoxCall(recs);
     StartTrafficCrashing(tbl, owner, idx);
     VecCalls(p, recs, idx);
-    StartCrashOfRaceCar(recs, g_car, idx, g_zeroB, g_zeroA);
+    StartCrashOfRaceCar(recs, g_car, idx, (const CSlotContact *)g_zeroB, (const CRaceResult *)g_zeroA);
     g_netSession.SendExplodedTraffic(b);
     StopRaceCarCrashing(idx, recs);
     IgniteVehicle(g_target, g_vehicle);
-    HandleCrashingVehicleWorldCollision((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
+    HandleCrashingVehicleWorldCollision((CB3CrashActionDirector *)&g_netSessionStorage[0], g_vehicle);
 }
 
 // 0x10EC10: vel=EAX, car=EBX; callers 0x10EB18 / 0x101790.
 #include "core/vec4init.h"
 static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);  // 0x0040ADF0
-CPartVec3 *volatile g_velArg;
+CVec4 *volatile g_velArg;
 float g_limitArg;
 extern "C" __declspec(dllexport) void HarnessEntry2(CPoolCar *car, int u, bool noNet)
 {
@@ -94,7 +94,7 @@ extern "C" __declspec(dllexport) void HarnessEntry3()
 }
 
 // 0x10DAC0: flags=ECX, pts=EDX, obj/car/m on the stack; its caller 0x10DD20 holds an aligned frame.
-static SCrashModeObj *volatile g_modeObj;
+static CB3CrashActionDirector *volatile g_modeObj;
 static CCarView *volatile g_carView;
 static CMatrix *volatile g_modeMat;
 static const CVec4 *volatile g_modePts;
@@ -113,7 +113,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
 // ---- p301_vehi: 0x10CD10 (caller 0x10D1C0: eax=index, push dt, push table, push edi) ----
 float g_dt10CD10;
 int g_idx10CD10;
-extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
+extern "C" __declspec(dllexport) void HarnessEntry5(CB3CrashActionDirector *tbl)
 {
     UpdateCrashingRaceCar(g_idx10CD10, tbl, 0, g_dt10CD10);
 }
@@ -130,7 +130,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6()
 {
     UpdateCrashingTraffic(g_flowCar, g_flowMark, g_flowRng, g_flowDt);
 }
-static SCrashHit *volatile g_crashHit;
+static CSlotContact *volatile g_crashHit;
 extern "C" __declspec(dllexport) void HarnessEntry7()
 {
     HandleCrashingVehicleVehicleCollision((CRandom *)g_netSessionStorage, g_crashHit);
@@ -152,7 +152,7 @@ unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
 }
 // g_valueDB not escaped (esc644): the game never takes its address; the escape had covered a per-call tag[16].
 void *volatile harness_escape_p349[] = { &g_cadCfgPath };
-static SCrashTableInit *volatile g_crashTable;
+static CB3CrashActionDirector *volatile g_crashTable;
 extern "C" __declspec(dllexport) void HarnessEntry8()
 {
     if (PrepareCrashDirector(g_crashTable))
@@ -166,15 +166,15 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
 {
     if (CrashKindIsLow(g_crashBytes))
         g_sink = 1;
-    if (HitSideOfHeavy(g_crashBytes))
+    if (HitSideOfHeavy((const SCrashRecord *)g_crashBytes))
         g_sink = 2;
-    if (BothHitAtCorners((const int *)g_crashBytes))
+    if (BothHitAtCorners((const SCrashRecord *)g_crashBytes))
         g_sink = 3;
 }
 
 // ---- p409_vehi: 0x10D1C0 (caller 0x110ECB: push dt, push g_crashActionDirector) ----
 static volatile float g_dt10D1C0;
-extern "C" __declspec(dllexport) void HarnessEntry10(CRecordTable *tbl)
+extern "C" __declspec(dllexport) void HarnessEntry10(CB3CrashActionDirector *tbl)
 {
     UpdateCrashDirector(tbl, g_dt10D1C0);
 }

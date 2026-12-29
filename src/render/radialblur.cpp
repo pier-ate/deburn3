@@ -55,7 +55,7 @@ const float krRefractionNone    = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants63(float r) { return r * krRefractionVacuum + r * krRefractionAir + r * krRefractionDiamond + r * krRefractionGlass + r * krRefractionWater + r * krRefractionNone; }
 
-void __stdcall DrawPart(CGraphicsManager *gm, SCarMeshPart *part, unsigned short lampsOn);   // 0x31AB0
+void __stdcall DrawPart(SModelDrawState *state, SCarMeshPart *part, unsigned short lampsOn);   // 0x31AB0
 float g_carShine = 0.0f;                                                       // 0x004A1CF4
 void Flush2D();                                                                 // 0x1C69C0
 
@@ -144,7 +144,7 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
     }
     g_rwXbRenderState[state] = value;
 }
-void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
+void __stdcall SetMeshLightAndStreams(const SCarDefinition *car, SCarModelLod *lod, float shine, float lightScale);
 
 // FUNCTION: 0x00031330
 HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
@@ -194,13 +194,12 @@ CMatrix *BuildIrradianceMatrix(CMatrix *out, const void *shCoefficients)
 }
 
 // FUNCTION: 0x000314f0
-// Prepares a traffic car for drawing (car = its SCarDefinition at car+0x1360, carDamage = its SCarDamage at car+0x13E0): works out
-// whether its bounding sphere is in the view, and whether any of its panels or wheels has come off (state 3).
-// Callers: CB3TrafficSystem::Render 0x1A4D16, 0x1AB02A.
-void __stdcall PrepareTrafficView(char *car, char *carDamage)
+// Prepares a car for drawing: works out whether its bounding sphere is in the view, and whether any of its panels or wheels has
+// come off (state 3). Callers: CB3TrafficSystem::Render 0x1A4D16 (crashed traffic cars), 0x1AB02A (the racers' cars).
+void __stdcall PrepareTrafficView(SCarDefinition *car, SCarDamage *carDamage)
 {
-    SCarDefinition *placement = (SCarDefinition *)car;
-    SCarDamage *damage = (SCarDamage *)carDamage;
+    SCarDefinition *placement = car;
+    SCarDamage *damage = carDamage;
     SLoadedModel *model = (SLoadedModel *)placement->model;
     CVec4 sphere;
     sphere.x = placement->m.row[3].x;
@@ -222,39 +221,39 @@ void __stdcall PrepareTrafficView(char *car, char *carDamage)
         }
     }
     placement->visible = vis;
-    damage->partFlags[6] = any;         // +0x1022 read by DrawModelAtLod 0x303D0
+    damage->somethingGone = any;
 }
 
 // FUNCTION: 0x000315c0
-// Prepares a mesh for drawing: its light (the matrix from the source's nine coefficients, scaled by `scale`) goes to shader
-// constant 0x60, and the object's two vertex buffers are bound to streams 0 and 1.
+// Prepares a car's meshes for drawing: its light (the matrix from the car's nine coefficients, scaled by `lightScale`) goes to
+// shader constant 0x60, and the model's two vertex buffers are bound to streams 0 and 1. `shine` is kept for DrawPart.
 // The copy t and the rows scaled from the last to the first must stay.
-void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale)
+void __stdcall SetMeshLightAndStreams(const SCarDefinition *car, SCarModelLod *lod, float shine, float lightScale)
 {
     CMatrix m;
-    g_carShine = constant;
-    const CMatrix *p = BuildIrradianceMatrix(&m, ((const SCarDefinition *)src)->light);
+    g_carShine = shine;
+    const CMatrix *p = BuildIrradianceMatrix(&m, car->light);
     CMatrix t;
     t = *p;
-    CVec4 r3 = t.row[3] * scale;
-    CVec4 r2 = t.row[2] * scale;
-    CVec4 r1 = t.row[1] * scale;
-    CVec4 r0 = t.row[0] * scale;
+    CVec4 r3 = t.row[3] * lightScale;
+    CVec4 r2 = t.row[2] * lightScale;
+    CVec4 r1 = t.row[1] * lightScale;
+    CVec4 r0 = t.row[0] * lightScale;
     m.row[0].v = r0.v;
     m.row[1].v = r1.v;
     m.row[2].v = r2.v;
     m.row[3].v = r3.v;
     D3DDevice_SetVertexShaderConstant4(0x60, &m);
-    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&((SCarModelLod *)geo)->blob[0], 0x18);
-    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&((SCarModelLod *)geo)->blob[1], 8);
+    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&lod->blob[0], 0x18);
+    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&lod->blob[1], 8);
 }
 
 extern void *g_blurStageTex;                            // 0x004D6C00
 
 // FUNCTION: 0x00031690
 // Prepares the drawing of cars: the render and texture-stage states, the eye in vertex shader constant 0x6C, and the textures of
-// the underside and the glass in the draw state (blurLights is the SModelDrawState).
-void BeginVehicleRendering(SModelBlurLights *blurLights)
+// the underside and the glass in the draw state.
+void BeginVehicleRendering(SModelDrawState *drawState)
 {
     CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
@@ -264,7 +263,7 @@ void BeginVehicleRendering(SModelBlurLights *blurLights)
     D3DDevice_SetVertexShaderConstant1(0x6C, &eye);
     RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-    SModelDrawState *state = (SModelDrawState *)blurLights;
+    SModelDrawState *state = drawState;
     state->textures[1] = g_graphicsManager.m_undersideTexture;
     state->textures[2] = g_graphicsManager.m_glassTextures[0];
     state->textures[3] = g_graphicsManager.m_glassTextures[1];
@@ -326,9 +325,9 @@ void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     
 // car's lamps that are on (SCarDefinition::lights without its two low bits): a part with one of these bits in its mask is a
 // lamp that is lit now. Parts with a bit of 0x300 are drawn twice: first with the opacity part->f4 (the glass itself), then
 // with a reflection.
-void __stdcall DrawPart(CGraphicsManager *gmObj, SCarMeshPart *part, unsigned short lampsOn)
+void __stdcall DrawPart(SModelDrawState *drawState, SCarMeshPart *part, unsigned short lampsOn)
 {
-    SModelDrawState *state = (SModelDrawState *)gmObj;
+    SModelDrawState *state = drawState;
     CTexture *tex = state->textures[part->mode];
     if (tex)
         g_2dBoundTexture = tex;
@@ -410,7 +409,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SCarMeshPart *part, unsigned sh
 
 // FUNCTION: 0x00031e10
 // Draws every part of the set whose pass mask intersects `mask`.
-void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SCarMesh *set,
+void __stdcall DrawMeshParts(SModelDrawState *state, int unused1, const CMatrix *placement, SCarMesh *set,
                              float unused2, unsigned short mask, unsigned short lampsOn)
 {
     CONV_STACK(unused1);
@@ -419,7 +418,7 @@ void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *p
     RwXbSetVertexShader(g_graphicsManager.m_carVS);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & mask) != 0)
-            DrawPart(gm, &set->parts[i], lampsOn);
+            DrawPart(state, &set->parts[i], lampsOn);
     }
 }
 
@@ -427,7 +426,7 @@ void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *p
 // Draws the parts of a set that intersect `partMask` with a palette of `matrixCount` matrices: each matrix is transposed and its
 // first three rows go to vertex constants 0xA7.., then constants 0xA4..0xA6 get an identity 3x4. (The library adds 0x60 to
 // the numbers below.)
-void __stdcall DrawMeshPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int matrixCount, SCarMesh *set,
+void __stdcall DrawMeshPartsSkinned(SModelDrawState *state, int unused1, const CMatrix *placement, int matrixCount, SCarMesh *set,
                                     float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices)
 {
     CONV_STACK(unused1);
@@ -454,7 +453,7 @@ void __stdcall DrawMeshPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
     D3DDevice_SetVertexShaderConstant(0x44, identity, 3);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & partMask) != 0)
-            DrawPart(gm, &set->parts[i], lampsOn);
+            DrawPart(state, &set->parts[i], lampsOn);
     }
 }
 

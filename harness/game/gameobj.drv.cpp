@@ -113,7 +113,7 @@ void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsMana
     &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_trafficActive,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
     &g_memoryManager.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
-    &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the RaceField stores (0x16503, 0x1656C) */,
+    &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the BY_ADDRESS stores (0x16503, 0x1656C) */,
     &g_netConnecting /* esc482: 0x165F0 loads it after the fe2E1E0/resumeRequest stores (0x16789) */,
     &g_audioTime /* esc482: re-read per store in 0x15F10 (0x164F3, 0x1655C) and 0x165F0 (0x16B30, 0x16B4F) */ };
 

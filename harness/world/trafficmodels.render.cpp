@@ -15,7 +15,6 @@
 
 class CViewCamera;
 struct SModelDrawState { char pad00[0x18]; bool m_blur; };
-struct SModelBlurLights;
 
 static void (*volatile g_fpR)();
 static volatile int g_sR;
@@ -88,8 +87,9 @@ int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
 
 // 0x314F0: view=EDI, flags pushed (ret 4); a copy of the matched body in src/render/radialblur.cpp (the game calls it
 // from the flow-car loop, 0x1A4D16: the draft had it inlined, w8c).
-void __stdcall PrepareTrafficView(char *view, char *flags)
+void __stdcall PrepareTrafficView(struct SCarDefinition *car, struct SCarDamage *damage)
 {
+    char *view = (char *)car, *flags = (char *)damage;
     char *model = *(char **)(view + 0x40);
     CVec4 sphere;
     sphere.x = *(float *)(view + 0x30);
@@ -115,7 +115,7 @@ void __stdcall PrepareTrafficView(char *view, char *flags)
 }
 
 // 0x31690: this=EDI.
-void BeginVehicleRendering(SModelBlurLights *s)
+void BeginVehicleRendering(SModelDrawState *s)
 {
     char *loc = (char *)g_pR;
     g_fpR();
@@ -130,7 +130,7 @@ void BeginVehicleRendering(SModelBlurLights *s)
 void EndVehicleRendering() { g_fpR(); }
 
 // 0x303D0: lod=EAX, three stack args, ret 0xC.
-void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod)
+void __stdcall DrawModelAtLod(SModelDrawState *state, struct SCarDefinition *placement, struct SCarDamage *block, int lod)
 {
     ALIGN_NEED();
     g_sR = lod;

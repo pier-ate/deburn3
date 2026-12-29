@@ -113,7 +113,7 @@ bool CLoadQueue::Cancel(int id)
     return m_finished;
 }
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
-void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
+void SCarPartFx::Reset(SCarDefinition *def, SCarDamage *damage)
 {
     CONV_STACK(def); CONV_STACK(damage);
     g_sink = (int)this;
@@ -175,8 +175,9 @@ extern "C" char g_carMgrStorage[0xE6C90];
 char g_carMgrStorage[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage")
 // 0x17AF50 (fx=EDI)
-void UpdateCrashCombo(char *fx)
+void UpdateCrashCombo(SFxObj *recorder)
 {
+    char *fx = (char *)recorder;
     int t = g_sink;
     g_fp();
     g_sink = t + fx[0x11A];

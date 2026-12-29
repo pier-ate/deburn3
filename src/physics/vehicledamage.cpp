@@ -37,7 +37,7 @@ CgsID VehicleIdOf(const CCarEntity *car)
 }
 
 // 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool atOnce);
 
@@ -60,7 +60,7 @@ void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
     d = TransformDirection(*m_matrix, *(const CVec4 *)dir);
     CgsID owner = VehicleIdOf((const CCarEntity *)this);
     if (owner != 0)
-        ImpactVehicleDeform(m_damage, 0xC, &((SCarDamage *)m_damage)->fx, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
+        ImpactVehicleDeform(m_damage, 0xC, &m_damage->fx, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
 }
 
 // FUNCTION: 0x00127180

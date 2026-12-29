@@ -8,6 +8,7 @@
 #include "physics/corona.h"
 #include "race/flowrecord.h"
 #include "vehicle/raceposition.h"
+#include "vehicle/vehiclesim.h"
 #include "world/eventdata.h"
 #include "core/conv.h"
 
@@ -40,13 +41,13 @@ void UpdateTrafficSystem(void *traffic)                    // 0x1A20F0 (EBX)
 void CB3GameData::Update() { USE_ESI(this, 3); }            // 0x18BC90 (ESI)
 void CB3EffectsManager::EndUpdate() { USE_ESI(this, 4); }   // 0x17F290 (ESI)
 void CB3EffectsManager::Update() { USE_ESI(this, 5); } // 0x17F360 (ESI)
-void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)    // 0x1803C0 (ESI, manager on the stack)
+void CVehicle::UpdateEffects(CB3EffectsManager *fx)    // 0x1803C0 (ESI, manager on the stack)
 {
     CONV_STACK(fx);
     USE_ESI(this, 6);
     g_uc[7] = (int)fx;
 }
-void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCarEx *car) // 0x180520 (EAX, ESI)
+void FxCrashUpdate(CB3EffectsManager *fx, CVehicle *car) // 0x180520 (EAX, ESI)
 {
     g_uc[7] = (int)fx;
     USE_ESI(car, 8);

@@ -236,7 +236,7 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
     CVec2 box(560.0f, 240.0f);
     CVec2 origin(0.0f, 0.0f);
     CVec2 corner(40.0f, 128.0f);
-    g_widgetMgr.m_table.PrepareRowBackgrounds(&corner, &box, 0, &origin, true, &v->m_grid, v->m_rowSprites);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&corner, &box, 0, &origin, true, &v->m_grid, (CFeSpriteDef **)v->m_rowSprites);
     FillSongRows(s);
 }
 

@@ -7,14 +7,14 @@
 
 static void (*volatile g_r3fp)();
 static volatile int g_r3sink[4];
-CReplaySlot *volatile g_r3slots[2];
+CCarCameraTuning *volatile g_r3slots[2];
 void CB3BehaviourFlyAround::Init(int player, int arg)
 {
     g_r3sink[0] = (int)this + player;
     g_r3fp();
     g_r3sink[1] = arg + player;
 }
-CReplaySlot *AcquireSlot(unsigned __int64 id)
+CCarCameraTuning *AcquireSlot(unsigned __int64 id)
 {
     // esc372: the game's AcquireSlot writes the slot it takes (+0xA0/+0xA4) and calls 0x160840, so it is not
     // read-only (tools/rocallee.py WRITES-READONLY!): one store (0x1674B0 494 -> 493)

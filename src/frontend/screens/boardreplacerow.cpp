@@ -48,10 +48,10 @@ const float krBoardColumnWidth = 140.0f;
 inline float UnplacedConstants240(float r) { return r * krBoardColumnWidth + r * krPopupWidth; }
 
 // FUNCTION: 0x0008a2f0
-// Replaces the board row that has the same player as the row `arg` points to.
-void CB3RoadRageResultsPage::ReplaceRow(int arg)
+// Replaces the board row that has the same player as `newRow`.
+void CB3RoadRageResultsPage::ReplaceRow(const SOnlineBoardRow *newRow)
 {
-    const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
+    const SOnlineBoardRow *row = newRow;
     for (int i = 0; i < 8; i++) {
         if (g_onlineBoard[i].m_used && g_onlineBoard[i].m_player == row->m_player) {
             g_onlineBoard[i] = *row;

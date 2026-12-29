@@ -1275,12 +1275,12 @@
 "?Update@CB3RoadRageResultsPage@@UAEXXZ"
 ],
 [
-"?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z",
-"?ReplaceRow@CB3CrashResultsPage@@UAEXH@Z"
+"?ReplaceRow@CB3RoadRageResultsPage@@UAEXPBUSOnlineBoardRow@@@Z",
+"?ReplaceRow@CB3CrashResultsPage@@UAEXPBUSOnlineBoardRow@@@Z"
 ],
 [
-"?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z",
-"?ReplaceRow@CB3RaceResultsPage@@UAEXH@Z"
+"?ReplaceRow@CB3RoadRageResultsPage@@UAEXPBUSOnlineBoardRow@@@Z",
+"?ReplaceRow@CB3RaceResultsPage@@UAEXPBUSOnlineBoardRow@@@Z"
 ],
 [
 "?ShowBurningLapMenu@CB3SingleEventGameOptionsPage@@QAEXG@Z",

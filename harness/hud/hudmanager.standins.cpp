@@ -194,9 +194,9 @@ void CB3HUDCrashCombo::Update(float dt) { g_sink[6] = (int)dt + 7; }
 void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 8; }
 
 // 0x54630: this=ESI, flags=EAX, anchor=ECX, player=EDX, arg on the stack (ret 4); 8-aligned frame.
-bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
+bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *scoreWidget)
 {
-    CONV_STACK(arg);
+    CONV_STACK(scoreWidget);
     g_sink[6] = flags;
     g_sink[5] = anchor;
     g_sink[4] = player;

@@ -105,7 +105,7 @@ bool CB3PlayerCar::Prepare()
 // 0x10A960 (src/vehicle/rigidbody.cpp): stops the car where it is.
 extern void StopImmediately(CPlayerCar *car);
 #include "hud/racestate.h"              // g_carMgr, GetPlayerCar (0x1A8F0)
-extern void UpdateCrashCombo(char *fx);                          // 0x17AF50 (crashrecorder.cpp)
+extern void UpdateCrashCombo(SFxObj *fx);                        // 0x17AF50 (crashrecorder.cpp)
 extern void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool roadDirection);   // 0x18C940
 
 // Must be a helper, not written in Update: it would change functions Update calls (0x172BC0, 0x172D20).
@@ -124,7 +124,7 @@ void CB3PlayerCar::Update()
     SFxObj *fx = &r->progress.CrashRecorder();
     if (fx->m_active) {
         fx->m_hasNewRecord = 0;
-        UpdateCrashCombo((char *)fx);
+        UpdateCrashCombo(fx);
         fx->m_itemsLeft = 0;
     }
     if (r->progress.aiControlled) {
@@ -805,7 +805,7 @@ void CB3RaceCar::Update()
             CPlayerCar *car = (CPlayerCar *)g_slotCars[r->progress.slot].car;
             if (r->progress.kind != RACERKIND_NETWORK) {
                 if (r->progress.crashing) {
-                    StopRaceCarCrashing(car->m_racerIndex, (CCrashRecords *)g_crashActionDirector);
+                    StopRaceCarCrashing(car->m_racerIndex, &g_crashActionDirector);
                 } else {
                     bool controlsOn = true; // must stay an `if`, not `!= 0`
                     if (!r->progress.controlsOn)
@@ -939,7 +939,7 @@ void CB3RaceCar::Release()
                 g_memoryManager.m_raceCarModels[slot].busy = 2;
         }
         if (r->Definition().model) {
-            ((CPartEffects *)&r->Damage().fx)->Reset((CCarDef *)r->matrix, (CCarDamage *)r->damage);
+            r->Damage().fx.Reset((SCarDefinition *)r->matrix, (SCarDamage *)r->damage);
             r->Definition().model = 0;
         }
         if (g_raceState.trackIdHi | g_raceState.trackIdLo) {     // a track is loaded; trackIdHi must stay first
@@ -959,8 +959,8 @@ void CB3RaceCar::Release()
 extern char g_modelDrawState[];  // 0x004D6C90
 #define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
-// 0x303D0 (radialblur.cpp)
-void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod);
+// 0x303D0 (render/carmodel.cpp)
+void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarDamage *damage, int lod);
 // DrawModel must call the effects manager through this wrapper, or 0x187C70 further down changes.
 static __forceinline void DrawModelCarEffects(CRacer *racer)
 {
@@ -1007,7 +1007,7 @@ void DrawModel(CRacer *r)
         prevBlur = g_modelBlurState.m_blur;
         g_modelBlurState.m_blur = true;
     }
-    DrawModelAtLod(&g_modelBlurState, &r->Matrix(), r->damage, lod);
+    DrawModelAtLod(&g_modelBlurState, &r->Definition(), &r->Damage(), lod);
     if (r->progress.keepBlur)
         g_modelBlurState.m_blur = prevBlur;
     if (!r->progress.crashing)

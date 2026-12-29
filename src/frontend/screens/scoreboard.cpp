@@ -107,13 +107,13 @@ static __forceinline void BoardScoreDigits(UTF16 *p, unsigned n)
 int CompareResultEntries(const void *pa, const void *pb);
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);
 
-// FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXH@Z
+// FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXPBUSOnlineBoardRow@@@Z
 // Takes in a change of the board (StoreRow), re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score, or "OUT" when it is negative) with the board's text styles.
 // All three tables must be indexed with the same `[n]`.
-void CB3CrashResultsPage::AddRow(int arg)
+void CB3CrashResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
-    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(newRow);
     qsort(g_onlineBoard, 8, 0x38, CompareResultEntries);
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
@@ -311,7 +311,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
         CVec2 size(krTableTotalWidth, krTableHeight);
         CVec2 zero(0.0f, 0.0f);
         CVec2 box(krPanelX, krBoardAnchorY);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&box, &size, 0, &zero, false, &g_feBoardGrid, g_feBoardBars);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&box, &size, 0, &zero, false, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
     }
     g_widgetMgr.m_table.FitToText();
 }

@@ -765,6 +765,13 @@ enum
     TEXT_HUD_TD                         = 0x7E6,
     TEXT_BEST                           = 0x7E7,
     TEXT_FINAL_LAP                      = 0x7F1,
+    TEXT_BOOST_AIR                      = 0x83B,    // the messages over the boost bar (EBoostMessage, render/boostwidget.h)
+    TEXT_BOOST_ONCOMING                 = 0x83C,
+    TEXT_BOOST_DRIFT                    = 0x83D,
+    TEXT_BOOST_NEAR_MISS                = 0x83E,
+    TEXT_BOOST_TAILGATING               = 0x83F,
+    TEXT_BOOST_GRINDING                 = 0x840,
+    TEXT_BOOST_RUBBING                  = 0x841,
     TEXT_SECONDS_AHEAD                  = 0x879,
     TEXT_SECONDS_BEHIND                 = 0x87A,
     TEXT_A_SECOND_AHEAD                 = 0x87B,

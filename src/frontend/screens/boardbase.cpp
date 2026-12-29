@@ -132,9 +132,9 @@ void InitBoardLayout()
 
 // FUNCTION: 0x0008a2b0
 // Adds a row to the first free place of the board.
-void CB3OnlineCrashResultsPage::StoreRow(int arg)
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *newRow)
 {
-    const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
+    const SOnlineBoardRow *row = newRow;
     for (int i = 0; i < 8; i++) {       // the rows of g_onlineBoard
         if (!g_onlineBoard[i].m_used) {
             g_onlineBoard[i] = *row;

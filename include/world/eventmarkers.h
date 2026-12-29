@@ -17,7 +17,7 @@ class CEventDataReader;                 // world/eventdata.h
 
 #include "core/loadsteps.h"
 
-// CEventMarkers::m_mode, the steps of CB3GameData::Prepare between LOADSTEP_BEGIN and LOADSTEP_READY. Each reads one part of
+// CEventMarkers::m_loadStep, the steps of CB3GameData::Prepare between LOADSTEP_BEGIN and LOADSTEP_READY. Each reads one part of
 // the file, and most of them first set up the part that the step before has read.
 enum EEventStep
 {
@@ -214,7 +214,7 @@ struct CEventMarkers
     CEventDataReader *m_file;           // +0x578
     int             m_kind;             // +0x57C 0..5 (see CB3GameData::Configure)
     int             m_value;            // +0x580
-    int             m_mode;             // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
+    int             m_loadStep;         // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
     bool            m_588;              // +0x588 written, never read
     bool            m_trackSet;         // +0x589
     bool            m_eventSet;         // +0x58A

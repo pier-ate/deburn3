@@ -47,9 +47,15 @@ public:
     CVec2 GetEntryPosition(int index);        // 0xBDD90 (this=ECX, hidden result pointer=EAX, index=EDX): position of list row `index`
     void Init();                        // 0xBCB10 (this=EAX)
 
-    struct Entry                        // 12 bytes (CCarouselEntry in carpictures.h is another view of it)
+    // The colours of the cars. All this=ECX.
+    int  SlotColour(int slot);          // 0xBEB10 (slot=EAX; carstatbars.cpp): the colour of an entry's car, 0 while the class changes
+    unsigned __int64 SlotCar(int slot); // 0xBEA70 (slot=EAX): the car id of an entry (0 when out of range)
+    void NextColour();                  // 0xBE140: gives the selected car the next of its colours (at most 6)
+    void SetColour(int colour);         // 0xBE1B0 (ret 4): sets the colour of the selected car
+
+    struct Entry                        // 12 bytes
     {
-        CTexture     *tex;              // +0x00 the picture; for a car its +0x69 is the number of colours
+        CTexture     *tex;              // +0x00 the picture; a car's has one surface per colour of the car
         signed char   idx;              // +0x04 number in the class, -1 for the other kinds
         signed char   cls;              // +0x05 the class, VCLASS_NONE for the other kinds
         unsigned char drawUnlocked;     // +0x06

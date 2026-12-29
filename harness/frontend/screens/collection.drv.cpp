@@ -251,7 +251,7 @@ CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }
 #include "frontend/widgets/fe_setimage.h"
 void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
-// CCarouselView::SetColour (0xBE1B0): the real body, from src/frontend/widgets/carousel.cpp.
+// CB3CarouselComponent::SetColour (0xBE1B0): the real body, from src/frontend/widgets/carousel.cpp.
 int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }
 int CIdList::CountOfClass(int cls) { g_ac03cSink = cls + (int)this; g_ac03cFp(); return g_ac03cSink; }
 CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(); return g_ac03cSink; }

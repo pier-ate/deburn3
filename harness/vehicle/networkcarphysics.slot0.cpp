@@ -32,9 +32,10 @@ void *volatile harness_escape_slot0[] = { g_racerTimers, g_crashActionDirector, 
 static int g_rdArr[8];
 static volatile int g_rdN;
 static int g_sk1, g_sk2;
-void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo)
+void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotContact *pair, int slot, const CRaceResult *info)
 {
-    CONV_STACK(table); CONV_STACK(contactPair);
+    CONV_STACK(table); CONV_STACK(pair);
+    int contactPair = (int)pair, crashInfo = (int)info;
     g_sk1 = crashInfo;
     g_sk2 = slot;
     g_s0fp();

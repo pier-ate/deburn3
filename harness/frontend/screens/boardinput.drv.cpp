@@ -123,7 +123,7 @@ void CB3MessageBoxComponent::SetText(const unsigned short *text) { SsSinkText(*(
 void CB3MessageBoxComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 void CB3TableComponent::DoRelease() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = (int)m_panel; g_ssClob(); }
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;
@@ -192,9 +192,9 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     AlignedCallerA(&g_screen, n);
     AlignedCallerB(&g_screen, n);
     CScreenItemI14 *item = &g_screen;
-    item->AddRow(n);
-    item->ReplaceRow((int)row);
-    s->StoreRow((int)row);
+    item->AddRow((const SOnlineBoardRow *)n);
+    item->ReplaceRow(row);
+    s->StoreRow(row);
     s->Open(n);
     s->PollQuitPrompt();
     s->PollLeaveEarlyPrompt();

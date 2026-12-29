@@ -212,6 +212,8 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
         g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
+        // Black counts on the active player's pad only. White is looked for as MenuAccept(0) looks for A: on the pad of player
+        // 0, or on every free pad while that player has none. No reason for the difference is known. (`in` is never 0.)
         bool symbols = false;
         if (in)
             symbols = in->menu.rep[kMenuBlack].pressed != 0;
@@ -319,7 +321,8 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    // The entries that fit this player.
+    // The entries that fit this player. AddItem, AddItemInline and AddItemWhenOffline all append one entry; which of them stands
+    // where is for the bytes only.
     bool isFriend = RosterFlag<BuddyRosterIsFriend>(m_name);
     bool muted = RosterFlag<BuddyRosterIsMuted>(m_name);
     bool askedUs = RosterFlag<BuddyRosterAskedUs>(m_name);
@@ -495,8 +498,10 @@ void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
         int error = 1;
         bool asked = false;
+        // Taken back only if the library still knows the request; every other way ends in "not revoked", which is written
+        // out twice below.
         if (entry) {
-            asked = BuddyRosterIsAsked(entry) == 1;
+            asked =BuddyRosterIsAsked(entry) == 1;
             if (asked) {
                 g_buddyClient.m_askDone = (BuddyDoneT)FriendRevokedCallback;
                 g_buddyClient.m_askUser = this;

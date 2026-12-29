@@ -197,7 +197,7 @@ static __declspec(noinline) void CallPip(int n, int a, bool b)
 static __declspec(noinline) void CallInit(int player, int anchor, int flags, int arg)
 {
     ALIGN_PROVIDER();
-    g_sink = g_strike.Init(player, anchor, flags, arg);
+    g_sink = g_strike.Init(player, anchor, flags, (CB3HUDScore *)arg);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)

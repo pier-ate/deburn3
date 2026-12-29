@@ -499,7 +499,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotP
     g_sink = KfsLoadStep((CB3CameraEditor *)ko, kc, n);     // 0x167220
     UnregisterCamTuning((char *)ko);         // 0x1AAA69 (CB3World::Release)
     InitCamTuning((char *)ko);               // 0x167291 (KfsLoadStep path)
-    BuildSlotPath(&((CReplayCam *)g_cameraBuffer)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
+    BuildSlotPath(&((CRaceCamData *)g_cameraBuffer)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }
 
 // ---- 0x160080 (CB3BehaviourTrackSide slot 4) ----

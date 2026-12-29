@@ -28,7 +28,7 @@ static volatile int g_pv1, g_pv2, g_pv3, g_pv4, g_pv5, g_pv6, g_pv7, g_pv8, g_pv
 void *volatile harness_escape_prep[] = { g_carViewerStage, g_localOnlineName, &g_textBank,
                                          g_racerNameTexts, &g_currentTask, &g_feFade.m_carSlotsWait };
 
-struct SCrashTableInit;
+struct CB3CrashActionDirector;
 struct CTrafficWorldView;
 struct CVehicleBank;
 struct CB3EffectsManager;
@@ -72,7 +72,7 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *bloom) { CONV_STACK(bloom); g_
 PIN_FUNC(PrepareStaticTrack);
 
 // 0x10C5F0: table pushed, ret 4.
-bool __stdcall PrepareCrashDirector(SCrashTableInit *table) { CONV_STACK(table); g_pv9 = (int)table; g_pvFp(); return g_pv9 != 0; }
+bool __stdcall PrepareCrashDirector(CB3CrashActionDirector *table) { CONV_STACK(table); g_pv9 = (int)table; g_pvFp(); return g_pv9 != 0; }
 PIN_FUNC(PrepareCrashDirector);
 
 // 0x1A13F0: traffic=EAX.

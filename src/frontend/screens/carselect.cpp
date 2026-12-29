@@ -49,9 +49,8 @@ struct SWStrArg
     const UTF16 *text;
 };
 
-// g_carousel 0x5560F0 is g_widgetMgr.m_carousel (0x54FF30 + 0x61C0), the carousel, under another type. It must be reached
-// through the widget manager here.
-#define g_carousel (*(CCarouselView *)&g_widgetMgr.m_carousel)
+// g_carousel 0x5560F0 is g_widgetMgr.m_carousel (0x54FF30 + 0x61C0). It must be reached through the widget manager here.
+#define g_carousel g_widgetMgr.m_carousel
 
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
 #define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
@@ -172,7 +171,7 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, boo
     // The selected car on its stage, and its stats.
     g_widgetMgr.m_carStats.Open(s->m_onlyCar != 0);
     s->m_numCars = CarShowNumCars();
-    int sel = g_carousel.m_selected;
+    int sel = g_carousel.m_pos;
     CgsID slotCar = g_carousel.SlotCar(sel);
     if (slotCar != 0) {
         CarShowSetCar(slotCar, g_carousel.SlotColour(sel));
@@ -214,9 +213,9 @@ void CB3CarSelectPage::Update()
         player = -1;
     // Back; the next time the list begins at the car that was selected.
     if (m_canGoBack && g_game.input.MenuBack((char)player)) {
-        if (g_widgetMgr.m_carousel.IsUnlocked(g_carousel.m_selected)) {
+        if (g_widgetMgr.m_carousel.IsUnlocked(g_carousel.m_pos)) {
             m_shownClass = g_widgetMgr.m_carousel.m_page;
-            m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
+            m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_pos);
         }
         g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
@@ -238,14 +237,14 @@ void CB3CarSelectPage::Update()
         RefreshPrompts();
         // Accept takes the car, unless it is locked.
         if (g_game.input.MenuAccept((char)m_player)) {
-            m_car = g_carousel.SlotCar(g_carousel.m_selected);
-            m_colour = g_carousel.SlotColour(g_carousel.m_selected);
+            m_car = g_carousel.SlotCar(g_carousel.m_pos);
+            m_colour = g_carousel.SlotColour(g_carousel.m_pos);
             if (m_car != 0) {
-                int sel = g_carousel.m_selected;
+                int sel = g_carousel.m_pos;
                 if (m_onlyCar != 0 || g_widgetMgr.m_carousel.IsUnlocked(sel)) {
                     if (g_widgetMgr.m_carousel.IsUnlocked(sel)) {
                         m_shownClass = g_widgetMgr.m_carousel.m_page;
-                        m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
+                        m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_pos);
                     }
                     g_feFade.m_result = CFeFade::RESULT_DONE_0;
                     g_feFade.m_startFlag = false;
@@ -269,26 +268,26 @@ void CB3CarSelectPage::Update()
     int moved = -1;
     if (g_game.input.MenuUp((char)m_player) && g_widgetMgr.m_carousel.CanStepBack()) {
         g_widgetMgr.m_carousel.BeginStepBack();
-        moved = g_carousel.m_selected;
+        moved = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
     if (g_game.input.MenuDown((char)m_player) && g_widgetMgr.m_carousel.CanStepForward()) {
         g_widgetMgr.m_carousel.BeginStepForward();
-        moved = g_carousel.m_selected;
+        moved = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
     if (g_game.input.MenuLeft((char)m_player) && g_widgetMgr.m_carousel.CanPageBack()) {
         CarShowPageBack();
-        moved = g_carousel.m_selected;
+        moved = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
     if (g_game.input.MenuRight((char)m_player) && g_widgetMgr.m_carousel.CanPageForward()) {
         CarShowPageForward();
-        moved = g_carousel.m_selected;
+        moved = g_carousel.m_pos;
         g_sfx.PlayVertical();
     }
     if (g_game.input.MenuPressedX((char)m_player) && CarouselCarHasColours()) {
-        int sel = g_carousel.m_selected;
+        int sel = g_carousel.m_pos;
         g_carousel.NextColour();
         g_widgetMgr.m_carView.SetCarColour(g_carousel.SlotColour(sel));
         g_sfx.PlayPaint();
@@ -380,7 +379,7 @@ void CB3CarSelectPage::RefreshPrompts()
             g_widgetMgr.m_helpBar.Release();
             int sel = g_widgetMgr.m_carousel.m_pos;
             if (!g_widgetMgr.m_carousel.IsUnlocked(sel)) {
-                int car = FindCarIndex(((CCarouselView *)&g_widgetMgr.m_carousel)->SlotCar(sel));
+                int car = FindCarIndex(g_widgetMgr.m_carousel.SlotCar(sel));
                 int textId = car > -1 ? g_carEarnedTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
                 g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[textId], 0, krPopupTop);
             } else {

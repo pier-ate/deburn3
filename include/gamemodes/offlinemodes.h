@@ -29,7 +29,8 @@ struct SModeSlot
 };
 
 #define g_timeScaleMode IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
-#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (passed to 0x10DCA0)
+struct CB3CrashActionDirector;                           // vehicle/crashprops.h
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, CB3CrashActionDirector *)  // 0x0064ACE8
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
 #define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
 struct CSlotCar;
@@ -54,13 +55,18 @@ enum ECrashModeState
     CRASHMODE_PAUSE     = 5,            // a few seconds before the menus
     CRASHMODE_OVER      = 6
 };
-// 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo);   // crashInfo=ESI, contactPair=EDI
+struct CSlotContact;                    // vehicle/entitycontacts.h
+struct CRaceResult;                     // gamemodes/racestats.h
+// 0x0010DCA0 (crashInfo=ESI, pair=EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp): `slot` is that of the racer that
+// causes the crash, `pair` the contact with another car and `crashInfo` what is remembered as the cause; both may be 0.
+void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *director, CSlotCar *car, int slot, const CSlotContact *pair,
+                                   const CRaceResult *crashInfo);
 // StartCrashOfRaceCar for callers that have CVec4 or CMatrix locals. They must use this wrapper: one direct call from such a
 // function changes how the arguments are passed for all callers.
-static __forceinline void CrashStartCall(void *table, void *car, int slot, int contactPair, int crashInfo)
+static __forceinline void CrashStartCall(CB3CrashActionDirector *director, void *car, int slot, const CSlotContact *pair,
+                                         const CRaceResult *crashInfo)
 {
-    StartCrashOfRaceCar(table, (CSlotCar *)car, slot, contactPair, crashInfo);
+    StartCrashOfRaceCar(director, (CSlotCar *)car, slot, pair, crashInfo);
 }
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall OnRaceFinished(const void *request);

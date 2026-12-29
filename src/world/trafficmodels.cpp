@@ -783,18 +783,6 @@ void CB3TrafficSystem::SetModelCrashValues()
 #undef DATA
 }
 
-// One point of a traffic path's lane table (0x12 bytes, CDistanceTable::lanePoints): per side (0..3) the
-// offset into the next path and which path it leads to.
-struct CLanePoint
-{
-    unsigned short offset[4];           // +0x00
-    char           m_pad08[4];
-    unsigned char  link[4];             // +0x0C index into g_trafficPaths, 0xFF = none
-    char           m_pad10[2];
-};
-typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
-
-
 // ---------------------------------------------------------------------------------------------
 // Which stretch of the track has traffic: filled at the start of the race (UpdateTrafficSections, called from
 // CB3World::Prepare, 0x1AA5C1), then moved on with each local player (UpdateRacerSection).

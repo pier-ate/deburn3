@@ -20,7 +20,7 @@ extern CVec2 g_lobbyListPivot;
 
 
 // 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.
-bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
+bool CB3TableComponent::PrepareSplitBackground(const CVec2 *a, const CVec2 *b, const CVec2 *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     ROWS_ALIGNED_FRAME();

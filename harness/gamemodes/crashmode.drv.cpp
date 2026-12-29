@@ -216,8 +216,9 @@ bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float d)
     return g_sink != 0;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
+void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *pair, const CRaceResult *info)
 {
+    int contactPair = (int)pair, crashInfo = (int)info;
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp();
     g_sink = crashInfo;
@@ -325,7 +326,7 @@ void SetAIControlled(CB3AICar *self, bool on)
 // 0x179760: this=EAX. Only referenced from the dead `on` arm of Release's SetAIControlled twin.
 void CAIPlanner::Reset() { g_sink = (int)this; g_fp(); }
 // 0x17ACE0: effect=EAX.
-void UpdateComboCollidingPairs(void *effect) { g_sink = (int)effect; g_fp(); }
+void UpdateComboCollidingPairs(SFxObj *effect) { g_sink = (int)effect; g_fp(); }
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {

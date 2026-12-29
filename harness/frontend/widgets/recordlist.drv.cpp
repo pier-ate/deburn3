@@ -98,7 +98,7 @@ __declspec(noinline) void BoxCaller1(int flag)
     CVec2 anchor(g_ssF[0], g_ssF[1]);
     CVec2 pivot(g_ssF[2], g_ssF[3]);
     CVec2 size(g_ssF[4], g_ssF[5]);
-    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &g_table, flag != 0);
+    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, (const CFeGrid *)&g_table, flag != 0);
 }
 __declspec(noinline) void BoxCaller2(int flag)
 {
@@ -106,7 +106,7 @@ __declspec(noinline) void BoxCaller2(int flag)
     CVec2 anchor(g_ssF[6], g_ssF[7]);
     CVec2 pivot(g_ssF[8], g_ssF[9]);
     CVec2 size(g_ssF[10], g_ssF[11]);
-    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &g_text, flag != 0);
+    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, (const CFeGrid *)&g_text, flag != 0);
 }
 
 // The original callers (0x9FC20, 0xABD70, 0xB08A0) pass four pointers on the stack.
@@ -114,13 +114,13 @@ static CVec2 g_ecaA, g_ecaB, g_ecaC;
 __declspec(noinline) void EcaCaller()
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_table.PrepareSplitBackground(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
+    g_widgetMgr.m_table.PrepareSplitBackground(&g_ecaA, &g_ecaB, &g_ecaC, (const CFeGrid *)&g_table);
 }
 
 // 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
 // DrawSplitBar 0x48430 (address only) and g_hudGridTop / Right: recordlist.splitbar.cpp (the real hudbar.cpp)
 static CFeSpriteDef *g_eceSprites[8];
-static const void *volatile g_eceList = g_table;
+static CFeGrid *volatile g_eceList = (CFeGrid *)g_table;
 __declspec(noinline) void EceCaller(int a, int b)
 {
     SS_ALIGNED_FRAME();

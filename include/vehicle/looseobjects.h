@@ -95,11 +95,17 @@ typedef char CheckOff_CCrashObj[offsetof(CCrashObj, m_prop) == 0x220 && offsetof
 void ConstructProp(CCrashObj *prop);
 
 // Any CB3CollidingBody as the contact sounds and effects see it (audio/trackaudio.cpp, physics/corona.cpp). It adds no data;
-// the name is part of FxSlidingCar's symbol. Which of the two it is says the type of its entity slot (6 a prop, 7 a part).
+// the name is part of FxSlidingCar's symbol. Which of the two it is says the type of its entity slot (6 a prop, 7 a part). A car
+// that touches the world goes under this name too.
+struct CB3EffectsManager;               // physics/corona.h
 struct CCollidingBody : public CB3CollidingBody
 {
     const CCrashObj      *Prop() const { return (const CCrashObj *)(const CB3CollidingBody *)this; }
     const CLooseBodyPart *Part() const { return (const CLooseBodyPart *)(const CB3CollidingBody *)this; }
+
+    // src/physics/corona.cpp
+    void HitSound(CB3EffectsManager *fx, int type);         // 0x186BB0 (this=EDI, type=ESI, fx on the stack, ret 4)
+    void SpawnBodyScrapeSparks(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8)
 };
 
 #endif

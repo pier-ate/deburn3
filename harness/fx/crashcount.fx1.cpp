@@ -27,7 +27,7 @@ void CP3Touch::Touch() { g_p3Sink = this; g_p3Fp(); }
 typedef void (CP3Touch::*PFN_CP3Touch)();
 PFN_CP3Touch volatile g_pinP3Touch = &CP3Touch::Touch;
 
-void CPhysicsDebug::GetBox(int part, CDebugBox *out)
+void SCarPartFx::GetBox(int part, CDebugBox *out)
 {
     CONV_STACK(out);
     g_p3Int = part;

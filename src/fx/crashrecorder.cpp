@@ -150,16 +150,11 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 struct CCarView;
 struct CRaceResult;
 bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
-void CalculateCrashDescription(char *fx);                                         // 0x17BBC0 (end-of-crash score event)
-
-enum { kRacerCrashRecorder = 0x2480 };      // a racer's SFxObj (inside CRacer, game/racers.h)
-
-static inline CFxRecord *FxNewRecord(char *fx) { return ((CFxSlot *)fx)->NewRecord(); }
 
 // Adds one record. Must stay a helper: the arguments are read before the NewRecord call.
-static inline void FxAddRecord(char *fx, int car, int type, int count, float amount)
+static inline void FxAddRecord(SFxObj *fx, SFxCar *car, int type, int count, float amount)
 {
-    CFxRecord *r = FxNewRecord(fx);
+    CFxRecord *r = fx->NewRecord();
     r->car = car;
     r->type = type;
     r->count = count;
@@ -188,16 +183,13 @@ static inline bool FxSignsDiffer(float a, float b)
 }
 
 // ---- the recorder ----
-struct CCarView;
-bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
-void CalculateCrashDescription(char *fx);             // 0x17BBC0 (end-of-crash score event)
 
 // FUNCTION: 0x0017a8b0
 // Resets the crash-summary recorder: the 16-record ring (type 0x1F = empty), the counters, the
 // timers (-1 = not started) and the per-axis/landing statistics.
 void ResetCrashCombo(SFxObj *o)
 {
-    CFxRecord *ring = (CFxRecord *)o;
+    CFxRecord *ring = o->m_records;
     for (int i = 0; i < 16; i++) {
         ring[i].type = CRASHREC_EMPTY;
         ring[i].count = 0;
@@ -257,7 +249,7 @@ void ResetCrashCombo(SFxObj *o)
     o->m_slideStart.v = _mm_setzero_ps();
     for (int i = 0; i < 10; i++)
         (&o->m_slideLength)[i] = 0.0f;          // m_slideLength .. m_slideLying[6]
-    o->m_readBackwards = 0;
+    o->m_readBackwards = false;
     o->m_itemCount = 0;
     o->m_itemsLeft = 0;
     o->m_slotAll = 0;
@@ -290,9 +282,9 @@ void FxContactsAddAll()
                         CCarEntity *car0 = (CCarEntity *)entity0->owner;
                         car1 = (CCarEntity *)entities[1]->owner;
                         if (entity0->type == SLOTTYPE_PLAYER_CAR)
-                            FxListAdd((CFxList *)((char *)car0->m_racer + kRacerCrashRecorder), (int) car1);
+                            FxListAdd(&car0->m_racer->progress.CrashRecorder(), (SFxCar *)car1);
                         if (c->e[1]->type == SLOTTYPE_PLAYER_CAR)
-                            FxListAdd((CFxList *)((char *)car1->m_racer + kRacerCrashRecorder), (int) car0);
+                            FxListAdd(&car1->m_racer->progress.CrashRecorder(), (SFxCar *)car0);
                     }
                 }
             }
@@ -303,18 +295,19 @@ void FxContactsAddAll()
 }
 
 // FUNCTION: 0x0017ab50
-void FxListAdd(CFxList *l, int v)
+// Enters a car in the list of those hit in this crash, each only once.
+void FxListAdd(SFxObj *recorder, SFxCar *car)
 {
-    if (l->m_enabled) {
-        int n = l->m_count;
-        if (n != 0x40) {
-            for (int i = 0; i < l->m_count; i++) {
-                if (l->m_items[i] == v)
+    if (recorder->m_active) {
+        int n = recorder->m_itemCount;
+        if (n != 0x40) {        // the list is full
+            for (int i = 0; i < recorder->m_itemCount; i++) {
+                if (recorder->m_items[i] == car)
                     return;
             }
-            l->m_items[n] = v;
-            l->m_count++;
-            l->m_itemsLeft++;
+            recorder->m_items[n] = car;
+            recorder->m_itemCount++;
+            recorder->m_itemsLeft++;
         }
     }
 }
@@ -323,10 +316,9 @@ void FxListAdd(CFxList *l, int v)
 // Starts the crash summary: reset, the car and its start position, the crash time;
 // a first record of type 2, "Hit A Ramp", for a car that used a ramp (no slide is tested for the first 0.1 s); else one of
 // type 0, "Into The Wall", when the result says so, and the type of the traffic car hit, if any.
-void FxBeginResult(const CRaceResult *result, void *effect)
+void FxBeginResult(const CRaceResult *result, SFxObj *fx)
 {
-    char *fx = (char *)effect;
-    SFxObj *o = (SFxObj *)fx;
+    SFxObj *o = fx;
     ResetCrashCombo(o);
     CRacer *owner = o->m_racer;
     // m_car must stay read through the field, not through a local.
@@ -342,7 +334,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     o->m_hitWall = false;
     o->m_otherModel = 0;
     if (o->m_car->m_usedRamp) {
-        CFxRecord *r = FxNewRecord(fx);
+        CFxRecord *r = fx->NewRecord();
         r->amount = 0.0f;
         r->car = 0;
         r->type = CRASHREC_HIT_RAMP;
@@ -354,7 +346,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
         const CAwardTracker *hit = (const CAwardTracker *)result;
         if (hit->m_hitWall) {
             o->m_hitWall = true;
-            CFxRecord *r = FxNewRecord(fx);
+            CFxRecord *r = fx->NewRecord();
             r->car = 0;
             r->type = CRASHREC_INTO_WALL;
             r->count = 0;
@@ -367,10 +359,10 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 }
 
 // FUNCTION: 0x0017ace0
-// Counts the cars that share the owner's slot: all of them, the traffic by its kinds 1, 4 and 5, and the racers' cars.
-void UpdateComboCollidingPairs(void *effect)
+// Counts the cars that share the owner's slot: all of them, the cars, big rigs and buses of the traffic, and the racers' cars.
+void UpdateComboCollidingPairs(SFxObj *recorder)
 {
-    SFxObj *fx = (SFxObj *)effect;
+    SFxObj *fx = recorder;
     SFxCar *owner = fx->m_car;
     if (owner == 0 || !fx->m_active)
         return;
@@ -407,12 +399,12 @@ void UpdateComboCollidingPairs(void *effect)
     }
 }
 
-// FUNCTION: 0x0017add0 ?NewRecord@CFxSlot@@QAEPAUCFxRecord@@XZ
+// FUNCTION: 0x0017add0 ?NewRecord@SFxObj@@QAEPAUCFxRecord@@XZ
 // The next record of the ring. A full ring loses its oldest record.
-CFxRecord *CFxSlot::NewRecord()
+CFxRecord *SFxObj::NewRecord()
 {
-    SFxObj *o = (SFxObj *)this;
-    CFxRecord *rec = (CFxRecord *)((char *)o + o->m_tail * 16);
+    SFxObj *o = this;
+    CFxRecord *rec = &o->m_records[o->m_tail];
     o->m_count++;
     o->m_tail = (o->m_tail + 1) % 16;
     if (o->m_tail == o->m_head)
@@ -428,17 +420,17 @@ CFxRecord *CFxSlot::NewRecord()
 
 // FUNCTION: 0x0017ae50
 // Reads the ring one record at a time, backwards when m_readBackwards is set; 0 at the end.
-void *CFxSlot::NextEntry()
+CFxRecord *SFxObj::NextEntry()
 {
     if (!m_count)
         return 0;
     int cur = m_readIndex;
-    char *entry = (char *)this + cur * 16;
+    CFxRecord *entry = &m_records[cur];
     int next;
     if (m_readBackwards) {
         if (cur == (m_head + 15) % 16)
             return 0;
-        next = cur + 15;
+        next = cur + 15;        // one back in the ring of 16
     } else {
         if (cur == m_tail)
             return 0;
@@ -449,46 +441,46 @@ void *CFxSlot::NextEntry()
 }
 
 // FUNCTION: 0x0017aec0
-// How a car lies (ECarLies), from the matrix it is called on (row 0 points to the car's left).
-int SFxObj::ClassifyOrientation()
+// How a car lies (ECarLies), from its matrix (row 0 points to the car's left): the axis that is within 40 degrees of straight up
+// or straight down decides, first the up axis, then the car's length, then its width.
+int ClassifyOrientation(const CMatrix *matrix)
 {
-    float fromUp = AngleBetween(&g_vecUp, &m_axes[1]);
+    float fromUp = AngleBetween(&g_vecUp, &matrix->row[1]);
     if (fromUp < krCrashFxNearAngle)
         return LIES_ON_WHEELS;
     if (fromUp > 140.0f)
         return LIES_ON_ROOF;
-    fromUp = AngleBetween(&g_vecUp, &m_axes[2]);
+    fromUp = AngleBetween(&g_vecUp, &matrix->row[2]);
     if (fromUp < krCrashFxNearAngle)
         return LIES_NOSE_UP;
     if (fromUp > 140.0f)
         return LIES_NOSE_DOWN;
-    fromUp = AngleBetween(&g_vecUp, &m_axes[0]);
+    fromUp = AngleBetween(&g_vecUp, &matrix->row[0]);
     if (fromUp < krCrashFxNearAngle)
         return LIES_ON_RIGHT_SIDE;
     if (fromUp > 140.0f)
         return LIES_ON_LEFT_SIDE;
     return LIES_BETWEEN;
 }
-void UpdateComboSpins(char *fx);                // 0x17B0A0 (rolls/spins/flips counters)
-void UpdateComboSkids(char *fx);                // 0x17B690 (slide distance)
-void UpdateComboSpins(char *fx);
-void FxTrackAir(char *fx);
+void UpdateComboSpins(SFxObj *fx);              // 0x17B0A0 (rolls/spins/flips counters)
+void UpdateComboSkids(SFxObj *fx);              // 0x17B690 (slide distance)
+void FxTrackAir(SFxObj *fx);                    // 0x17B980
 
 // FUNCTION: 0x0017af50
-// Per-frame step while the crash summary is active (+0x11A): classifies the car's orientation
-// from its matrix (car+0x204), runs the trackers, adds records for the vehicles hit (FlushItems), "Exploded" (0x1B)
-// once and a landing, and on +0x119 ends the summary. Keeps the car's position at +0x140.
-void UpdateCrashCombo(char *fx)
+// Per-frame step while the crash summary is active: finds how the car lies, runs the trackers, adds records for the vehicles hit
+// (FlushItems), "Exploded" once and a landing, and ends the summary when that is asked for. Keeps the car's position for the
+// next frame.
+void UpdateCrashCombo(SFxObj *fx)
 {
-    SFxObj *o = (SFxObj *)fx;
-    o->m_orientation = ((SFxObj *)o->m_car->m_matrix)->ClassifyOrientation();
+    SFxObj *o = fx;
+    o->m_orientation = ClassifyOrientation(o->m_car->m_matrix);
     FxTrackAir(fx);
     o->UpdateSlideState();
     UpdateComboSpins(fx);
     UpdateComboSkids(fx);
     o->FlushItems();
     o->UpdateAirTime();
-    if ((o->m_car->m_damage->pending & 0x10) && !o->m_wreckRecorded) {
+    if ((o->m_car->m_damage->pending & DAMAGEFX_BURNT) && !o->m_wreckRecorded) {
         CFxRecord *r = o->NewRecord();
         r->car = 0;
         r->type = CRASHREC_EXPLODED;
@@ -497,7 +489,7 @@ void UpdateCrashCombo(char *fx)
         o->m_wreckRecorded = 1;
     }
     if (o->m_landed)
-        ((CFxSlot *)fx)->AddLandingRecord();
+        fx->AddLandingRecord();
     if (o->m_endRequested) {
         o->m_active = false;
         o->m_endTime = g_worldTime;
@@ -507,13 +499,13 @@ void UpdateCrashCombo(char *fx)
 }
 
 // FUNCTION: 0x0017b030 ?FlushItems@SFxObj@@QAEXXZ
-// Adds a record (type 1) for each car hit since the last call, and one more (type 0x18) if the car carried a load.
+// Adds a record for each car hit since the last call, and one more, "Payload Spill", if the car carried a load.
 void SFxObj::FlushItems()
 {
     for (; m_itemsLeft != 0;) {
         SFxCar *car = m_items[m_itemCount - m_itemsLeft];
         CFxRecord *r = NewRecord();
-        r->car = (int) car;
+        r->car = car;
         r->type = CRASHREC_INTO_VEHICLE;
         r->count = 0;
         if (car->m_damage->payload != 0) {
@@ -534,16 +526,16 @@ static __forceinline float FxSum(const float &a, const float &b)
     return sum + b;
 }
 
-// FUNCTION: 0x0017b0a0 ?UpdateComboSpins@@YAXPAD@Z
+// FUNCTION: 0x0017b0a0 ?UpdateComboSpins@@YAXPAUSFxObj@@@Z
 // Counts half turns about the car's own axes: the turn rate is added up per axis until it reaches pi. When the rate changes
 // its sign, another car is hit or the crash ends, three quarters of a half turn count as one, and the axis' count becomes a
 // record: end over end a front or back flip; a spin a cartwheel or a helicopter; a roll a barrel roll with the number of full
 // ones, or for a half one rollover or rightsided. A spin on the roof is a cartwheel too: the test for that asks for more than 130
 // degrees from upright and comes first, so a head spin, and a helicopter of a car on its roof, never comes (as in the game).
-void UpdateComboSpins(char *fx)
+void UpdateComboSpins(SFxObj *fx)
 {
     const float kPi = 3.1415927f;
-    SFxObj *o = (SFxObj *)fx;
+    SFxObj *o = fx;
     CVec4 w;
     {
         // the turn rate in the car's own axes; must stay a block of its own
@@ -602,7 +594,7 @@ void UpdateComboSpins(char *fx)
                 // prev and the count must be read before NewRecord
                 float prev = o->m_turn.x;
                 int count = halfTurns[0];
-                CFxRecord *r = FxNewRecord(fx);
+                CFxRecord *r = fx->NewRecord();
                 r->amount = 0.0f;
                 r->count = count;
                 r->car = 0;
@@ -652,9 +644,9 @@ void UpdateComboSpins(char *fx)
 // FUNCTION: 0x0017b690
 // Slide distance per orientation ("42ft Skid"): from 10 m on a slide is a record (type by orientation), which grows
 // while the slide goes on. Must stay: the car's position read again at each use, dt behind diff, and `x = x + d` for m_allSlides.
-void UpdateComboSkids(char *fx)
+void UpdateComboSkids(SFxObj *fx)
 {
-    SFxObj *o = (SFxObj *)fx;
+    SFxObj *o = fx;
 #define FX_CARPOS (o->m_car->m_matrix->row[3])
     if (o->m_sliding) {
     if (o->m_endRequested || o->m_slideEnded || o->m_orientation != o->m_slideOrientation || o->m_itemsLeft != 0) {
@@ -665,7 +657,7 @@ void UpdateComboSkids(char *fx)
     }
     CVec4 diff;
     float dt = g_frameTime;
-    ((SFxObj *)fx)->m_slideTime = dt + ((SFxObj *)fx)->m_slideTime;     // ONLY-MATCHING: through `fx`, not `o`
+    fx->m_slideTime = dt + fx->m_slideTime;    // ONLY-MATCHING: through `fx`, not `o`
     diff.v = _mm_sub_ps(o->m_lastPos.v, FX_CARPOS.v);
     float d = diff.Length();
     o->m_slideLying[o->m_orientation] += d;
@@ -686,7 +678,7 @@ void UpdateComboSkids(char *fx)
     if (run >= kTen) {
         CFxRecord *last;
         if (o->m_orientation != o->m_slideOrientation || !(last = o->m_slideRecord) || last->type != kind) {
-            CFxRecord *r = FxNewRecord(fx);
+            CFxRecord *r = fx->NewRecord();
             r->car = 0;
             r->type = kind;
             r->count = 0;
@@ -729,9 +721,9 @@ void SFxObj::UpdateAirTime()
 
 // FUNCTION: 0x0017b980
 // Times the car's jumps; at a landing the fall speed (-velocity.y) updates m_bestDrop and m_landingSpeed.
-void FxTrackAir(char *fx)
+void FxTrackAir(SFxObj *fx)
 {
-    SFxObj *o = (SFxObj *)fx;
+    SFxObj *o = fx;
     bool air = !IsTouchingLevelSurface((CCarView *)o->m_car, true, 30.0f);
     o->m_airborne = air;
     if (air) {
@@ -797,7 +789,7 @@ void SFxObj::UpdateSlideState()
 // FUNCTION: 0x0017bb60
 // Called at a landing: a fall speed of krHardLandingSpeed (2 m/s) or more gives a record named after the way
 // the car came down.
-void CFxSlot::AddLandingRecord()
+void SFxObj::AddLandingRecord()
 {
     static const int s_messages[7] = { CRASHREC_EMPTY, CRASHREC_SOFT_LANDING, CRASHREC_ROOF_WRECK, CRASHREC_EXHAUST_STAND,
         CRASHREC_NOSE_DIVE, CRASHREC_WING_MIRROR, CRASHREC_WING_MIRROR };    // 0x003B03C0, by ECarLies
@@ -816,15 +808,14 @@ void CFxSlot::AddLandingRecord()
 
 // FUNCTION: 0x0017bbc0
 // The end of the crash (called once by the summary step 0x17AF50 when m_endRequested ends it). Picks the
-// one score event that names the whole crash and posts it to the owner's combo (racer+0x11F4); only for
-// human racers (CRaceProgress::kind == 0).
-void CalculateCrashDescription(char *fx)
+// one score event that names the whole crash and posts it to the owner's combo; only for human racers.
+void CalculateCrashDescription(SFxObj *fx)
 {
-    SFxObj *o = (SFxObj *)fx;
+    SFxObj *o = fx;
     CRacer *owner = o->m_racer;
     if (owner->progress.kind != RACERKIND_PLAYER)
         return;
-    o->m_allHalfTurns[2] /= 2;
+    o->m_allHalfTurns[TURN_ROLL] /= 2;      // rolls count whole, flips and spins half
 
     // The orientation with the longest slide and the one with the most half spins on the ground.
     const float *slide = o->m_slideLying;
@@ -890,7 +881,7 @@ void CalculateCrashDescription(char *fx)
         case LIES_ON_LEFT_SIDE:
         case LIES_ON_RIGHT_SIDE: ev = CRASHNAME_WING_WALK; break;
         }
-    } else if (turnDir == LIES_ON_ROOF && turns[2] * 180 >= 540)
+    } else if (turnDir == LIES_ON_ROOF && turns[LIES_ON_ROOF] * 180 >= 540)     // half spins in degrees: one and a half turns
         ev = CRASHNAME_DIZZY;
     else if (o->m_allAirTime > 3.5f)
         ev = CRASHNAME_FLY_BOY;

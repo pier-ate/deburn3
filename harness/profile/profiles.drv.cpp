@@ -44,7 +44,7 @@ void CSaveJob::Init()
     m_slot = 3;
     g_fpS();
     m_block = 0;
-    m_blocksEnd = (void *)m_bytes;
+    m_blocksEnd = (SSaveBlock *)m_bytes;
     m_maxSize = 0;
 }
 

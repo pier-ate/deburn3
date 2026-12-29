@@ -72,16 +72,16 @@ static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 
 // FUNCTION: 0x00160690
 // The camera tuning slot of car `id`: the one it has, else a free one with default values, else 0 (there are two).
-CReplaySlot *AcquireSlot(unsigned __int64 id)
+CCarCameraTuning *AcquireSlot(unsigned __int64 id)
 {
-    CReplayCam *cam = (CReplayCam *)g_cameraBuffer;
-    CReplaySlot *a = &cam->m_slots[0];
-    CReplaySlot *b = &cam->m_slots[1];
+    CRaceCamData *cam = (CRaceCamData *)g_cameraBuffer;
+    CCarCameraTuning *a = &cam->m_slots[0];
+    CCarCameraTuning *b = &cam->m_slots[1];
     if (a->m_id == id)
         return a;
     if (b->m_id == id)
         return b;
-    CReplaySlot *s;
+    CCarCameraTuning *s;
     if (a->m_id == 0)
         s = a;
     else if (b->m_id == 0)
@@ -96,9 +96,9 @@ CReplaySlot *AcquireSlot(unsigned __int64 id)
 // FUNCTION: 0x00160710
 void ReleaseSlot(unsigned __int64 id)
 {
-    CReplayCam *cam = (CReplayCam *)g_cameraBuffer;
-    CReplaySlot *a = &cam->m_slots[0];
-    CReplaySlot *b = &cam->m_slots[1];
+    CRaceCamData *cam = (CRaceCamData *)g_cameraBuffer;
+    CCarCameraTuning *a = &cam->m_slots[0];
+    CCarCameraTuning *b = &cam->m_slots[1];
     if (a->m_id == id) {
         a->m_id = 0;
         ClearSlot(a);
@@ -113,7 +113,7 @@ void ReleaseSlot(unsigned __int64 id)
 
 // FUNCTION: 0x00160790
 // Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot.
-void BuildSlotPath(CReplaySlot *s)
+void BuildSlotPath(CCarCameraTuning *s)
 {
     char name[CGSID_MAX_CHARS + 1];
     CgsIDToString(s->m_id, name);
@@ -148,7 +148,7 @@ static __forceinline CValueEntry *RegisterVector(const char *name, const char *g
 
 // FUNCTION: 0x00160840
 // Sets the slot's default camera offsets and registers them with the ValueDB (cfg = the slot's path).
-void InitSlot(CReplaySlot *s)
+void InitSlot(CCarCameraTuning *s)
 {
     BuildSlotPath(s);
     float *f = (float *)s;
@@ -183,7 +183,7 @@ void InitSlot(CReplaySlot *s)
 
 // FUNCTION: 0x00160ad0
 // Drops the slot's six registered values.
-void ClearSlot(CReplaySlot *s)
+void ClearSlot(CCarCameraTuning *s)
 {
     UnregisterValue(s->m_bumper);
     UnregisterValue(s->m_lookBack);

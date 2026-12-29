@@ -11,6 +11,7 @@
 #include "assets/idlist.h"              // CIdList (trackList)
 #include "game/eventrequest.h"
 #include "app/feloader.h"
+#include "cg1/raceclock.h"              // CRaceClock (clock)
 #include "game/input.h"
 #include "gamemodes/task.h"
 #include "track/crashtournament.h"
@@ -60,51 +61,48 @@ enum EGameLoadStep
 struct CB3Game
 {
     CB3Game() {}                      // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructGame
-    char        pad0[0x702C];
-    // CGameOptions (input/options.h) is 0x7000..0x7040; padRumble is its rumble[4] (+0x2C) and the
-    // bytes after it (CB3MyBurnoutProfileState reads [0x13]).
-    bool        padRumble[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
-    // The frame clock (Init 0x15A60, Update 0x165F0). Must be members: accesses through a cast store in another order.
-    int         clock7040[5];           // 0x7040 cleared by Init / Update
-    int         frameCount7054;         // 0x7054 copy of g_frameCount
-    int         clock7058;              // 0x7058 = 1
-    float       frameStep705C;          // 0x705C g_frameStep
-    float       clock7060;              // 0x7060
-    int         clock7064;              // 0x7064 = 1
-    bool        clock7068;              // 0x7068
-    char        pad7069[3];
+    char        pad0[0x7000];
+    char        options[0x2C];          // 0x7000 CGameOptions (input/options.h), to 0x7040; padRumble is its rumble[4] and what follows
+    bool        padRumble[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end); CB3MyBurnoutProfileState reads [0x13]
+    // The clock of the program: it also runs in the menus and in a pause, unlike g_raceClock. g_timeStep and g_timeNow (g_audioTime)
+    // are its m_tickTime and m_time.
+    CRaceClock  clock;                  // 0x7040 (0x004AE1E0)
     CInput      input;                  // 0x706C (0x004AE20C)
-    // Also inside this object, but not declared as members here:
-    //   0x28980 the two CB3PlayerCameraManager objects, g_playerFlows (race/playerflow.h);
-    //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h; its m_error is 0x4D1FC0), whose header
-    //           needs <xtl.h>, which clashes with the HUD's D3D declarations.
-    char        pad1[0x28930 - 0x706C - sizeof(CInput)];
-    // The two local players' name slots (Init 0x15A60, LoadStep 0x15F10, Update 0x165F0).
-    char       *slot0Entry;             // 0x28930 g_onlinePlayersTable entry
+    class CFileDevice *fileDevice;      // 0x7BFC (0x004AED9C) g_fileDevice (core/loadqueue.h)
+    char        pad7C00[0x7C3C - 0x7C00];
+    // Parts of which only the place is declared, because their headers need others that clash here: cast the member's address.
+    char        loadQueue[0x794];       // 0x7C3C CLoadQueue (core/loadqueue.h), g_loadQueue
+    char        pad83D0[0x10];
+    char        valueDB[0x28930 - 0x83E0];  // 0x83E0 CValueDB (core/valuedb.h) with the file Data/vdb.xml behind it
+    // The two local players: twice gameobj.h's CViewSlot (Init 0x15A60, LoadStep 0x15F10, Update 0x165F0).
+    CPad       *slot0Entry;             // 0x28930 the controller of the player, in input.pads
     short       slot0Name[10];          // 0x28934
-    int         slot0Pad;               // 0x28948 pad index
+    int         slot0Player;            // 0x28948 the player's number, an index into input.padOfPlayer
     float       slot0Time;              // 0x2894C g_audioTime
     bool        slot0Active;            // 0x28950
     char        pad28951[3];
-    char       *slot1Entry;             // 0x28954
+    CPad       *slot1Entry;             // 0x28954
     short       slot1Name[10];          // 0x28958
-    int         slot1Pad;               // 0x2896C
+    int         slot1Player;             // 0x2896C
     float       slot1Time;              // 0x28970
     bool        slot1Active;            // 0x28974
-    char        pad28975[0x2AE38 - 0x28975];
+    char        pad28975[0x28980 - 0x28975];
+    char        playerFlows[2][0xC50];  // 0x28980 CB3PlayerCameraManager (race/playerflow.h) and its states, g_playerFlows
+    char        saveDevice[0x2AE38 - 0x2A220];  // 0x2A220 CSaveDevice (cg1/savedevice.h), g_saveDevice; its end is not known
     // The start-up load buffers and flags (LoadStep 0x15F10).
     int         idLo;                   // 0x2AE38 state of a random generator, a CRandom (Init 0x02B9D6F8FD462907)
     int         idHi;                   // 0x2AE3C
-    int         globalTxdBuf;           // 0x2AE40 Data/Global.txd lock
+    struct CTexDict *globalTxdBuf;      // 0x2AE40 the loaded Data/Global.txd (g_hudTextures)
     bool        globalTxdLoaded;        // 0x2AE44
     char        pad2AE45[3];
-    int         prgData;                // 0x2AE48 the relocated Data/PrgData.bin
+    struct CB3ProgressionDataStruct *prgData;   // 0x2AE48 the relocated Data/PrgData.bin (g_progressionData)
     bool        textBankLoaded;         // 0x2AE4C
     bool        headBankLoaded;         // 0x2AE4D
     bool        prgDataLoaded;          // 0x2AE4E
     bool        icoLoaded;              // 0x2AE4F Data/EALogin.ico
     char        pad2AE50[0x10];
-    char        vehicleList[0x1000];    // 0x2AE60 pveh/vlist.bin
+    CIdList     vehicleList;            // 0x2AE60 (0x004D2000) pveh/vlist.bin, g_vehicleList; 0x1000 bytes are read
+    char        pad2BA68[0x1000 - sizeof(CIdList)];
     // The list of tracks. It must be a member here (0x5FB20).
     CIdList     trackList;              // 0x2BE60 (0x004D3000) Tracks/tlist.bin
     char        pad2CA68[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
@@ -143,11 +141,13 @@ struct CB3Game
     char        pad4[0x2e188 - 0x2e0d0 - sizeof(CCrashTournamentTurn)];
     bool        b2E188;                 // 0x2e188 set by Init
     char        pad2E189[3];
-    void       *textBank;               // 0x2e18c g_textBank's file (Data/Global??.bin)
-    void       *headBank;               // 0x2e190 Data/Head??.bin
-    char        pad2E194[0x2e1c8 - 0x2e194];
-    int         netStampJumped;         // 0x2e1c8 set to 1 when a network player's stamp jumps by more than 4; no reader known
-    char        pad2E1CC[4];
+    struct CTextBank *textBank;         // 0x2e18c g_textBank's file (Data/Global??.bin)
+    struct CTextBank *headBank;         // 0x2e190 Data/Head??.bin
+    char        pad2E194[4];
+    // 0x2e198 the frame timer, a CFrameTimer (cg1/frametimer.h), to 0x2e1d0.
+    char        frameTimer[0x30];
+    int         timerBonusFrames;       // 0x2e1c8 its m_bonusFrames: 1 when a network player's clock is more than 4 steps ahead, to catch up
+    char        frameTimerEnd[4];       // 0x2e1cc its m_paused
     CStageBase *current;                // 0x2e1d0 (0x004D5370) the stage that runs, or 0; g_session is the same variable
     CStageBase *nextTask;               // 0x2e1d4 the stage that comes next (`state` 6), or 0
     bool        quit;                   // 0x2e1d8 (0x004D5378; main() ends when it is set)
@@ -161,12 +161,13 @@ struct CB3Game
     bool        halfRateRequest;           // 0x2e1ed (0x004D538D) asks for 30 pictures a second (split screen, crash); not a screen saver
     bool        halfRateOn;                // 0x2e1ee (0x004D538E) the same once done: a picture every second vertical blank (render state 0x7F)
     char        pad2E1EF;
-    int         stepSaver;              // 0x2e1f0 (0x004D5390) the frame timer's m_mode that the stage wants (g_frameTimerMode)
-    int         stepNormal;             // 0x2e1f4 (0x004D5394) overrides stepSaver unless it is 3
+    int         timerMode;              // 0x2e1f0 (0x004D5390) the frame timer's m_mode that the stage wants, TIMERMODE_ (g_frameTimerMode)
+    int         timerModeOverride;      // 0x2e1f4 (0x004D5394) is used in its place unless it is 3 (always is)
     int         bootState;              // 0x2e1f8 (0x004D5398)
-    int         textBankBuf;            // 0x2e1fc (0x004D539C) Data/Global??.bin lock
-    int         headBankBuf;            // 0x2e200 (0x004D53A0) Data/Head??.bin lock
-    int         prgDataBuf;             // 0x2e204 (0x004D53A4) Data/PrgData.bin lock
+    // Memory for three files (g_memoryManager's blocks); while a file is not relocated yet only these point at it.
+    struct CTextBank *textBankBuf;      // 0x2e1fc (0x004D539C) Data/Global??.bin
+    struct CTextBank *headBankBuf;      // 0x2e200 (0x004D53A0) Data/Head??.bin
+    struct CB3ProgressionDataStruct *prgDataBuf;    // 0x2e204 (0x004D53A4) Data/PrgData.bin
     bool        b2E208;                 // 0x2e208
     bool        b2E209;                 // 0x2e209
     bool        b2E20A;                 // 0x2e20a
@@ -212,6 +213,10 @@ struct CB3Game
 
 // Layout checks (compile-time; a wrong offset gives a negative array size).
 typedef char CRaceObj_check_input[((unsigned)&((CB3Game *)0)->input == 0x706C) ? 1 : -1];
+typedef char CRaceObj_check_fileDevice[((unsigned)&((CB3Game *)0)->fileDevice == 0x7BFC) ? 1 : -1];
+typedef char CRaceObj_check_valueDB[((unsigned)&((CB3Game *)0)->valueDB == 0x83E0) ? 1 : -1];
+typedef char CRaceObj_check_playerFlows[((unsigned)&((CB3Game *)0)->playerFlows == 0x28980) ? 1 : -1];
+typedef char CRaceObj_check_frameTimer[((unsigned)&((CB3Game *)0)->frameTimer == 0x2E198) ? 1 : -1];
 typedef char CRaceObj_check_slot1[((unsigned)&((CB3Game *)0)->slot1Active == 0x28974) ? 1 : -1];
 typedef char CRaceObj_check_trackList[((unsigned)&((CB3Game *)0)->trackList == 0x2BE60) ? 1 : -1];
 typedef char CRaceObj_check_singleRaceLogic[((unsigned)&((CB3Game *)0)->singleRaceLogic == 0x2D9A0) ? 1 : -1];

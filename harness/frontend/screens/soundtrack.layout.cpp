@@ -16,7 +16,7 @@ void *volatile g_lyEsc[] = { &g_graphicsManager.m_fontSmall, &g_graphicsManager.
                              &g_feFade.m_selected, &g_feFade.m_white };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)

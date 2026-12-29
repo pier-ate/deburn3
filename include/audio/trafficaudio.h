@@ -168,7 +168,7 @@ struct CAmbientSlot
     void Retire();                      // 0x00147CE0 (this=EDI): Release plus the count of trains (g_activeTrains)
     bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void InitTuning();                  // 0x00146A70 (this=EAX): registers the train/rails squeak tuning values once
-    void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
+    void UpdateVoice(float boostLevel);     // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
     void UpdateHornDoppler(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
@@ -236,8 +236,9 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
 // 0x00148080 (slot on the stack, ret 4): starts the horn voice of the slot.
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot);
 
-// 0x00146530 (all seven on the stack, ret 0x1C): per-slot voice update; `arg` is the closing speed, a float passed as an int.
-void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPos, const CVec4 *vel, void *pos, void *trafficDir, int arg);
+// 0x00146530 (all seven on the stack, ret 0x1C): the whoosh of one passing traffic car. `velocity` is normalised in place.
+void __stdcall AmbientSlotUpdate(CAmbientVoice *whoosh, float boostLevel, const CVec4 *playerPos, CVec4 *velocity,
+                                 const CVec4 *trafficPos, const CVec4 *trafficDir, float closingSpeed);
 
 // 0x001490E0 (cdecl): "<vehicle path><.h|.l>" of a vehicle's model file.
 void GetVehicleModelPath(CgsID id, bool high, char *out);

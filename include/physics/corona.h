@@ -18,8 +18,10 @@
 #include "render/sparks.h"
 #include "render/sparkpool.h"
 #include "render/trails.h"
-#include "physics/cardamage.h"          // the car: SCarBody, its SCarDefinition and SCarDamage
+#include "physics/cardamage.h"          // the car's SCarDefinition and SCarDamage
 struct CRacer;                          // game/racers.h
+struct CVehicle;                        // vehicle/vehiclesim.h
+struct CLooseBodyPart;                  // vehicle/looseobjects.h
 
 // One glow sprite (CGlowSprite, render/glowpool.h), or a CStreakSegment (render/trails.h), as the set-up code clears it: m_time
 // is the range of the first and the start time of the second.
@@ -86,12 +88,8 @@ struct CB3EffectsManager
     void Update();                 // 0x17F360 (this in ESI)
 };
 
-// A car, loose prop or loose car part that has touched something, with the functions for its hits.
-struct SFxHitCar : public SCarBody
-{
-    void HitSound(CB3EffectsManager *fx, int type);   // 0x186BB0 (this=EDI, type=ESI, fx on the stack, ret 4)
-    void SpawnBodyScrapeSparks(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8)
-};
+// (CVehicle::UpdateEffects and the like are in vehicle/vehiclesim.h, CCollidingBody::HitSound and SpawnBodyScrapeSparks in
+// vehicle/looseobjects.h.)
 // Speed ramp of a spark/scrape effect: no effect below minSpeed (m/s), the rate goes from minRate to
 // maxRate over minSpeed..maxSpeed (0x187E40, 0x188600). The three tables are filled at start-up.
 struct SFxSpeedRamp
@@ -124,19 +122,18 @@ struct SFxPoints { float a, b; };
 // 0x180650 (src=EAX, out=ECX). src: SCarDefinition::light.
 void ReadFxPoints(const float *src, SFxPoints *out);
 // 0x1807C0 (all on the stack, ret 0x1C).
-void __stdcall FxWheelEffect(CB3EffectsManager *fx, SCarBody *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool crashed, signed char player);
+void __stdcall FxWheelEffect(CB3EffectsManager *fx, CVehicle *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool crashed, signed char player);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints).
 // Must take car before pts.
-struct SFxCrashCarEx;
-void __stdcall FxUpdatePoints(CB3EffectsManager *fx, SFxCrashCarEx *car, SFxPoints *pts);
+void __stdcall FxUpdatePoints(CB3EffectsManager *fx, CVehicle *car, SFxPoints *pts);
 // 0x1462B0 (snd=EBX, car=EDI; audio/trafficaudio).
-void FxSoundSub(char *snd, SCarBody *car);
+void FxSoundSub(char *snd, CVehicle *car);
 // 0x180520 (fx=EAX, car=ESI): the effects of a crashed traffic car.
-void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void FxCrashUpdate(CB3EffectsManager *fx, CVehicle *car);
 
 // 0x17E7F0 (car=EDI, pos=ESI, return slot on the stack, caller-pop): pos, moved one unit back
 // along the car when its player looks from the front of the car (flag 0x20) and pos lies in the front half (z > 0).
-CVec4 FxPlacePos(SCarBody *car, const CVec4 *pos);
+CVec4 FxPlacePos(CVehicle *car, const CVec4 *pos);
 
 #include "core/random.h"
 // A box for a random point: base + scale * (three random numbers in [0,1)).
@@ -169,7 +166,7 @@ void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SCarDe
 void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
 // 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC). kind must be the last
 // parameter (FxHitContact 0x183CEA).
-void __stdcall FxImpact(SCarBody *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
+void __stdcall FxImpact(CVehicle *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
 
 
 // ---- 0x186D50 (the trail of fire and smoke) ----
@@ -181,7 +178,7 @@ void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 
                                     const CVec4 *vel, float length, float more, const CVec2 *uv,
                                     float opacity, char *carry, bool force, bool secondRing);   // bools (callers push the raw dwords: 0x180CBB, 0x185775)
 // 0x186D50 (car=EAX, fx and uv on the stack, ret 8): fire and smoke along the car's way for 5 s.
-void __stdcall FxBurntCarSmoke(SCarBody *car, CB3EffectsManager *fx, const CVec2 *uv);
+void __stdcall FxBurntCarSmoke(CVehicle *car, CB3EffectsManager *fx, const CVec2 *uv);
 
 
 // 0x187AC0 (index=EDX with ECX unused, six stack dwords, ret 0x18): FxGlowStreak for every point of one slot, velBack for points with z < 0.
@@ -190,25 +187,15 @@ void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, S
 
 
 // ---- 0x186C20 (the smoke behind a part that came off a car) ----
-// 0x186C20 (car=EAX, fx=EDI, caller-pop). fx must be the first parameter.
-void FxLoosePartSmoke(CB3EffectsManager *fx, SCarBody *car);
+// 0x186C20 (part=EAX, fx=EDI, caller-pop). fx must be the first parameter.
+void FxLoosePartSmoke(CB3EffectsManager *fx, CLooseBodyPart *part);
 
-// ---- 0x1803C0 (the effects of a racer's car) ----
-// The car with the functions for its effects.
-struct SFxCrashCarEx : public SCarBody
-{
-    void UpdateEffects(CB3EffectsManager *fx);                     // 0x1803C0 (this=ESI, ret 4)
-    void DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting);   // 0x181610 (this=ECX, ret 0xC)
-    void DoVehicleFire(CB3EffectsManager *fx, float intensity);    // 0x181780 (this=ECX, ret 8)
-    void DoRamSmoke(CB3EffectsManager *fx, SFxPoints pts); // 0x184BE0 (this=ECX, ret 0xC)
-};
-typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->playerRacer - (char *)0) == 0x1580 ? 1 : -1];
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
 void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8): the smoke, and the sparks, of a car that is almost wrecked but still
 // drives.
-void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fx, SFxCrashCarEx *car);
-void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fx, CVehicle *car);
+void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fx, CVehicle *car);
 
 // ---- 0x181610 (vehicle steam, per-point effect) ----
 #include "core/vec4init.h"
@@ -242,12 +229,12 @@ extern SFxFireSys g_fxFireSys;          // 0x0060E200
 
 // ---- 0x181900 (per-car crash effect points) ----
 struct CCarEntity;
-// The two corners of a car's box (SCarBody::boxMax and boxMin).
+// The two corners of a car's box (CVehicle::m_boxMax and m_boxMin).
 // 0x18A170 (this=ECX, three stack dwords, ret 0xC; world/vehiclefire).
 struct SFxCarRows { CVec4 a, b; void StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *v); };
 // 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass). `car` must have the type
 // the body reads; do not cast it there.
-void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SCarBody *car, const SFxPoints *pts);
+void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, CVehicle *car, const SFxPoints *pts);
 
 // ---- 0x1820D0 / 0x1824C0 (steam and glass particle spawners) ----
 // One kind of smoke, steam, dust, fire or flying bits: the type of particle and the ranges its random values come from.
@@ -296,7 +283,7 @@ extern CRandom g_trailRng;              // 0x0045D1A0
 // ---- 0x184590 (a racer's car hits traffic) ----
 struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // CCollidingPair: +0x00 contact position, +0x20 strength of the hit
 // 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1). Must take car first.
-void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
+void __stdcall FxHitEffects(CVehicle *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
 extern SFxSpeedRamp g_fxHitSparkRange;  // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
 extern int g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large;  // 0x004A1CB8
 #define g_fxJoltModeA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large, 0, int *)  // 0x004A1CB8 (0 small motor, 1 large)
@@ -338,7 +325,7 @@ extern float g_rumbleCarVCarCarVCarJoltTimeS;  // 0x003C8470
 extern CVec4F g_fxHitShift;             // 0x00416190
 
 // 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
-void __stdcall FxHitCars(const SFxHitSrcB *src, SCarBody *carA, CB3EffectsManager *fx, SCarBody *carB);
+void __stdcall FxHitCars(const SFxHitSrcB *src, CVehicle *carA, CB3EffectsManager *fx, CVehicle *carB);
 
 // What one kind of ground gives (stride 0x10): how much tyre smoke, light dust and dirt a wheel makes, and a fourth kind of
 // particle (sel, an index of g_fxSteamKinds; 26 = none). The bytes behind it: SFxSurface in corona.cpp.
@@ -371,8 +358,8 @@ struct SFxFlameTune
 // 0x0060DF78, the base of the fire segments' times, is the effects manager's own clock (EndUpdate's m_time).
 extern CB3EffectsManager g_effectsManager;
 #define g_fxEpoch (g_effectsManager.m_time)
-// 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): a loose car part touches the world.
-void __stdcall FxScrapeSparks(CB3EffectsManager *fx, SCarBody *car);
+// 0x1868A0 (fx=EBX, part on the stack, ret 4; caller 0x183B4C in 0x1839E0): a loose car part touches the world.
+void __stdcall FxScrapeSparks(CB3EffectsManager *fx, CLooseBodyPart *part);
 struct CCollidingBody;
 // 0x186030 (fx=EBX, car on the stack, ret 4): the body of a crashed traffic car touches the world.
 void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCollidingBody *car);

@@ -121,18 +121,18 @@ void CB3OnlineCrashResultsPage::Update()
 
 // FUNCTION: 0x00096b00 ?AddRow@CB3OnlineCrashResultsPage@@
 // Takes in a player's result and sorts the table again.
-void CB3OnlineCrashResultsPage::AddRow(int arg)
+void CB3OnlineCrashResultsPage::AddRow(const SOnlineBoardRow *newRow)
 {
-    StoreRow(arg);
+    StoreRow(newRow);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }
 
 // FUNCTION: 0x00096b30 ?ReplaceRow@CB3OnlineCrashResultsPage@@
 // A new result of a player who is in the table already.
-void CB3OnlineCrashResultsPage::ReplaceRow(int arg)
+void CB3OnlineCrashResultsPage::ReplaceRow(const SOnlineBoardRow *newRow)
 {
-    ((CB3RoadRageResultsPage *)this)->CB3RoadRageResultsPage::ReplaceRow(arg);     // 0x8A2F0: another class's slot 3, which does not use `this`
+    ((CB3RoadRageResultsPage *)this)->CB3RoadRageResultsPage::ReplaceRow(newRow);    // 0x8A2F0: another class's slot 3, which does not use `this`
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }
@@ -277,7 +277,7 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         CVec2 size(width, height);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(left, top);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_feBoardBars);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
         g_widgetMgr.m_table.FitToText();
     } else {
         float left = krRankStatsX, top = krStatsTopY, width = krTotalsPanelWidthInPixels, height = krStatsHeight;
@@ -287,7 +287,7 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         CVec2 size(width, height);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(left, top);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_feBoardBars);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, (CFeSpriteDef **)g_feBoardBars);
         g_widgetMgr.m_table.FitToText();
     }
 }

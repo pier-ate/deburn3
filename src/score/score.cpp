@@ -588,7 +588,7 @@ void CheckNextGate(CRaceProgress *s)
 }
 
 void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record);   // 0x197430 (below)
-void FxBeginResult(const CRaceResult *result, void *effect);                        // 0x17ABB0 (crashrecorder.cpp)
+void FxBeginResult(const CRaceResult *result, SFxObj *fx);                          // 0x17ABB0 (crashrecorder.cpp)
 
 // FUNCTION: 0x00197750
 // The racer's car starts to crash: remembers what caused it, credits the rivals and counts the crash. The boost ends, the lap
@@ -612,7 +612,7 @@ void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progre
     UpdateTakeDownStats(progress, (CRaceResult *)hit);
     int lapCrashes = progress->lapCrashes;
     int total = progress->crashes;
-    void *recorder = progress->crashRecorder;
+    SFxObj *recorder = progress->crashRecorder;
     progress->lapCrashes = lapCrashes + 1;
     progress->crashes = total + 1;
     progress->crashTime = progress->time;
@@ -1374,7 +1374,7 @@ void UpdateGrinding(CRaceProgress *p)
                 car->FireAirRamWithDirection(RAM_LEFT, 0.25f, &((CCarEntity *)car)->m_matrix->row[1]);
             else
                 car->FireAirRamWithDirection(RAM_RIGHT, 0.25f, &((CCarEntity *)car)->m_matrix->row[1]);
-            CrashStartCall(g_crashActionDirector, car, p->grindRacer->progress.slot, 0, 0);
+            CrashStartCall(&g_crashActionDirector, car, p->grindRacer->progress.slot, 0, 0);
         }
     } else if (p->grinding.active) {
         int s = p->grinding.level;
@@ -1589,8 +1589,10 @@ static __forceinline int ScaleInline(int a, int mode, int b)
 }
 
 // FUNCTION: 0x00198390 ?FillCrashScore@@YAXPAUCRaceProgress@@@Z
-// Fills the crash part of the racer's score (damage, cash, pickups, multiplier, total) and, where two racers share an event,
-// of the other racer's, then swaps the two via SwapStolenScores. The gotos must stay.
+// Fills the crash part of the racer's score (damage, cash, pickups, multiplier, total). When two racers crash for one common
+// score (IsCooperative) the total waits until the other has finished, and then the other's multiplier and total are set too.
+// In a crash battle SwapStolenScores exchanges the two scores if one of them took a score stealer; it returns at once in any
+// other mode, so the call behind `swap` does nothing for a common score. The gotos must stay.
 void FillCrashScore(CRaceProgress *p)
 {
     CRacerEndBlock *e = (CRacerEndBlock *)p;

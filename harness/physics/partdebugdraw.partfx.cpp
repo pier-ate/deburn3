@@ -1,4 +1,4 @@
-// Stand-in for CPartFxEnd::PartAnchor (0x128C30; this=EDX, fromModel=AL, wide + return slot on the stack, ret 8)
+// Stand-in for SCarPartFx::PartAnchor (0x128C30; this=EDX, fromModel=AL, wide + return slot on the stack, ret 8)
 // and the out-of-line header inlines 0x11570 / 0x11640 / 0x116E0, and CQuatPos::ToMatrix (0x13E50).
 #include "physics/partfx.h"
 #include "common/conv.h"
@@ -16,7 +16,7 @@ static CVec4 g_paVec;
 static void __fastcall PartAnchorRegs(int a, int b) { g_paSink = a + b; }
 void *volatile harness_pin_PartAnchorRegs = (void *)&PartAnchorRegs;
 #pragma inline_depth(8)
-CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
+CVec4 SCarPartFx::PartAnchor(bool wide, unsigned char fromModel)
 {
     CONV_STACK(wide);
     int idx, other;
@@ -29,13 +29,13 @@ CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
     }
     CVec4 v;
     if (fromModel) {
-        CVec4 t = m_model->inputRest[idx].row[2] * m_model->partScale[idx];
-        v.v = _mm_add_ps(m_model->inputRest[idx].row[3].v, t.v);
+        CVec4 t = model->inputRest[idx].row[2] * model->partScale[idx];
+        v.v = _mm_add_ps(model->inputRest[idx].row[3].v, t.v);
     } else {
-        CVec4 t = m_pose->partInput[idx].row[2] * m_model->partScale[idx];
-        v.v = _mm_add_ps(m_pose->partInput[idx].row[3].v, t.v);
+        CVec4 t = damage->partInput[idx].row[2] * model->partScale[idx];
+        v.v = _mm_add_ps(damage->partInput[idx].row[3].v, t.v);
     }
-    float d = m_model->inputRest[other].row[3].y - m_model->inputRest[idx].row[3].y;
+    float d = model->inputRest[other].row[3].y - model->inputRest[idx].row[3].y;
     v.y += wide ? d * 0.4f : d * 0.5f;
     return v;
 }

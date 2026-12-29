@@ -37,7 +37,7 @@ void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[
 // 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
 void InitBoardLayout() { ASM_OPAQUE(); ALIGN_NEED(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
 // 0xECB60 CB3TableComponent::PrepareRowBackgrounds: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, int a, const CVec2 *d, bool flag, const void *e, CFeSpriteDef **f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -64,7 +64,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0: `this` unused, the argument on the stack (ret 4).
-void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
+void CB3OnlineCrashResultsPage::StoreRow(const SOnlineBoardRow *arg) { CONV_STACK(arg); g_a4Sink[3] = (int)arg; g_a4Clob(); }
 
 // 0xED140 CB3TableComponent::DoRelease: this=ECX.
 void CB3TableComponent::DoRelease() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }

@@ -148,7 +148,7 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicleBank *bank)
 }
 void __stdcall ClearCrashingBodies(CEntityTable *mgr, int index);
 #pragma inline_depth(0)
-extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CCrashCar *car, CCarView *cv, CCarDamageView *dmg, char *player, bool hit)
+extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CCrashCar *car, CCarView *cv, SCarDamage *dmg, char *player, bool hit)
 {
     cv->ReleasePayloads(hit, dmg, player);
     if (s->IsPlainCar())
@@ -319,7 +319,7 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 }
 
 // ---- callees of 0x114910 ----
-void *volatile harness_escape_114910[] = { &g_trafficTimedSections, &g_trafficSystem, g_crashActionDirector, &g_breakerState, &g_session };
+void *volatile harness_escape_114910[] = { &g_trafficTimedSections, &g_trafficSystem, &g_crashActionDirector, &g_breakerState, &g_session };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/entitytable.cpp, p552); its callees:
 // 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).
@@ -381,10 +381,10 @@ void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
 #define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 void *volatile harness_escape_flow[] = { &g_numCrashedTraffic };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
-void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index)
+void StartTrafficCrashing(CB3CrashActionDirector *table, CPoolCar *owner, int index)
 {
     g_s *= index;
-    owner->StartCrashing(index, 0);     // owner is the virtual call's this (ECX); only table lives across calls
+    ((CBodySlots *)owner)->StartCrashing(index, 0);    // owner is the virtual call's this (ECX); only table lives across calls
     ((int *)table)[0] = 1;
     g_clob(2);
     ((int *)table)[1] = 2;

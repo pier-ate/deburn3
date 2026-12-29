@@ -146,8 +146,8 @@ void *volatile g_escape4A33 = &g_keyNotSelectedColour;
 struct CFeStyledCell;
 extern const char g_feKbCursor[];
 extern const char g_feKbCursor[];         // 0x003AC6C8
-void FeKeyCellMeasure(CVec2 *out, int arg, void *data);
-void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data);
+void FeKeyCellMeasure(CVec2 *out, int unused, CFeKeyCell *key);
+void FeKeyCellDraw(CVec2 *pos, CVec2 *size, unsigned short *buf, CFeIconXform *xf, CFeKeyCell *key);
 // 0x1C3750 DrawFeCellFitB: cdecl, five stack args; realigns to 16.
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
 { ASM_OPAQUE();
@@ -171,7 +171,7 @@ CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 // The key cells' callbacks are reached only through the grid's cell table.
 void *volatile g_keyCellFns[] = { (void *)FeKeyCellMeasure, (void *)FeKeyCellDraw };
 PIN_FUNC(FeDrawArrowCell);
-extern "C" __declspec(dllexport) void HarnessEntry2(const SFeKeyBox *t, const SFeTextStyle *st)
+extern "C" __declspec(dllexport) void HarnessEntry2(const CFeImageBox *t, const CFeIconXform *st)
 {
     FeDrawKeyBox(g_scaleArg + 1, st, g_scaleArg, t);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
 }

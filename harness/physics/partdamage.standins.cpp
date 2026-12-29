@@ -47,12 +47,12 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float t)
 #include "common/align.h"
 // 0x12E4D0: this=EAX, no stack arguments; realigns the stack.
 #if 0   // p569: harness-visible draft in src/physics/partdamage.cpp
-void CPartDyn::WorkInHit()
+void SCarPartFx::WorkInHit()
 {
     ALIGN_NEED();
-    g_p2a = (int)m_owner;
+    g_p2a = (int)def;
     g_fp();
-    g_p2b = (int)m_pose;
+    g_p2b = (int)damage;
 }
 #endif
 

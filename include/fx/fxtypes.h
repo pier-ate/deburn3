@@ -51,17 +51,17 @@ int CrashedCarValue(CBreakerState *state, int car);       // 0x0017DF50 (state=E
 void NetSendCrashbreaker(CNetSession *s);            // 0x0017C0F0 (s=ESI)
 void NetSendScoreStealer(CNetSession *s);            // 0x0017C130 (s=ESI)
 
-// 0x17AB50 owner: a list of up to 0x40 distinct values at +0x230.
-struct CFxList
-{
-    char  pad000[0x11a];
-    bool  m_enabled;                // +0x11A
-    char  pad11b[0x230 - 0x11b];
-    int   m_items[0x40];            // +0x230
-    int   m_count;                  // +0x330
-    int   m_itemsLeft;                  // +0x334
-};
-void FxListAdd(CFxList *l, int v);                  // 0x0017AB50 (l=EAX, v=EDI)
+struct SFxObj;
+struct SFxCar;
+struct CMatrix;
+struct CRaceResult;
+void ResetCrashCombo(SFxObj *o);                                // 0x0017A8B0
+void FxListAdd(SFxObj *recorder, SFxCar *car);                  // 0x0017AB50 (recorder=EAX, car=EDI)
+void FxBeginResult(const CRaceResult *result, SFxObj *fx);      // 0x0017ABB0 (result=EDI, fx=ESI)
+void UpdateComboCollidingPairs(SFxObj *recorder);               // 0x0017ACE0 (recorder=EAX)
+int  ClassifyOrientation(const CMatrix *matrix);                // 0x0017AEC0 (matrix=ESI)
+void UpdateCrashCombo(SFxObj *fx);                              // 0x0017AF50 (fx=EDI)
+void CalculateCrashDescription(SFxObj *fx);                     // 0x0017BBC0
 
 // CFxRecord::type and CScoreMessage::type: one thing that happened in a crash; rows of g_scoreMessageTypes, named after its texts.
 enum ECrashRecord
@@ -148,38 +148,13 @@ enum ECrashName
 // (score/scoremessage.h). 0x10 bytes handed out by 0x17ADD0.
 struct CFxRecord
 {
-    int   car;                          // +0x00 the car hit (a pointer), or 0
+    SFxCar *car;                        // +0x00 the car hit, or 0
     int   type;                         // +0x04 ECrashRecord
     int   count;                        // +0x08
     float amount;                       // +0x0C metres or seconds
 };
 
-// The record of a car's crash (SFxObj below, one per racer) as the code that writes and reads its ring sees it: the last 15 things
-// that happened, from which the HUD makes the lines about the crash.
-struct CFxSlot
-{
-    char    pad000[0x100];
-    int     m_count;                  // +0x100
-    int     m_head;                  // +0x104
-    int     m_tail;                  // +0x108
-    char    pad10c[0x114 - 0x10c];
-    int     m_airRecord;                  // +0x114
-    char    pad118[0x198 - 0x118];
-    int     m_orientation;                  // +0x198 (index into g_fxMsgTable)
-    char    pad19c[0x1d8 - 0x19c];
-    float   m_landingSpeed;                  // +0x1D8
-    char    pad1dc[0x22c - 0x1dc];
-    short   m_readIndex;                  // +0x22C
-    bool    m_readBackwards;                  // +0x22E
-
-    void       AddLandingRecord();            // 0x0017BB60 (this=ECX)
-    CFxRecord *NewRecord();         // 0x0017ADD0 (this=ECX)
-    void      *NextEntry();         // 0x0017AE50 (this=ECX)
-};
-extern const int g_fxMsgTable[];    // 0x003B03C0
-
-
-// ---- the whole effects object of a car, of which CFxSlot and CFxList are views (0x17A8B0 on) ----
+// ---- the recorder of a car's crash (0x17A8B0 on) ----
 #include <stddef.h>
 #include "core/vec4.h"
 #include "core/matrix.h"
@@ -222,17 +197,15 @@ struct SFxCar                                   // the car an effects object fol
 // CalculateCrashDescription (0x17BBC0) picks the name of the whole crash.
 struct SFxObj
 {
-    CVec4   m_axes[3];              // +0x00 really the ring of records, CFxRecord[16]; ClassifyOrientation is called on a car's
-                                    // matrix instead, and these are its rows
-    char    pad030[0x100 - 0x30];
-    int         m_count;            // +0x100
-    int         m_head;             // +0x104
-    int         m_tail;             // +0x108
+    CFxRecord   m_records[16];      // +0x00 a ring: the last 15 things that happened, from which the HUD makes its line about the crash
+    int         m_count;            // +0x100 all records ever made
+    int         m_head;             // +0x104 the oldest record,
+    int         m_tail;             // +0x108 and the place for the next one
     CFxRecord  *m_last;             // +0x10C
-    CFxRecord  *m_slideRecord;              // +0x110
-    CFxRecord  *m_airRecord;              // +0x114
-    bool        m_hasNewRecord;              // +0x118
-    bool        m_endRequested;              // +0x119
+    CFxRecord  *m_slideRecord;      // +0x110 the slide or the jump that is still going on, whose record grows
+    CFxRecord  *m_airRecord;        // +0x114
+    bool        m_hasNewRecord;     // +0x118
+    bool        m_endRequested;     // +0x119
     bool        m_active;           // +0x11A a crash is being recorded
     char        m_takenDown;        // +0x11B the crash is a rival's takedown (racer+0x15D6)
     bool        m_hitWall;   // +0x11C began with a hit into a wall, not a takedown (record 0, "Into The Wall")
@@ -278,7 +251,7 @@ struct SFxObj
     struct CRacer *m_racer;         // +0x224
     SFxCar     *m_car;              // +0x228
     short       m_readIndex;        // +0x22C
-    char        m_readBackwards;    // +0x22E
+    bool        m_readBackwards;    // +0x22E
     SFxCar     *m_items[0x40];      // +0x230 the cars hit
     int         m_itemCount;        // +0x330
     int         m_itemsLeft;        // +0x334 of them without a record
@@ -289,12 +262,14 @@ struct SFxObj
     int         m_slotBigRigs;        // +0x344 traffic of kind 4
     int         m_slotRacers;       // +0x348
 
-    CFxRecord *NewRecord() { return ((CFxSlot *)this)->NewRecord(); }
+    CFxRecord *NewRecord();         // 0x0017ADD0 (this=ECX)
+    CFxRecord *NextEntry();         // 0x0017AE50 (this=ECX)
     void FlushItems();              // 0x0017B030 (this=ECX)
-    int  ClassifyOrientation();            // 0x0017AEC0 (this=ESI)
-    void UpdateSlideState();              // 0x0017BAA0 (this=ESI)
-    void UpdateAirTime();             // 0x0017B8B0 (this=ECX)
+    void UpdateAirTime();           // 0x0017B8B0 (this=ECX)
+    void UpdateSlideState();        // 0x0017BAA0 (this=ESI)
+    void AddLandingRecord();        // 0x0017BB60 (this=ECX)
 };
+typedef char CheckOffset_SFxObj0[offsetof(SFxObj, m_count) == 0x100 ? 1 : -1];
 typedef char CheckOffset_SFxObj1[offsetof(SFxObj, m_orientation) == 0x198 ? 1 : -1];
 typedef char CheckOffset_SFxObj2[offsetof(SFxObj, m_slideOrientation) == 0x220 ? 1 : -1];
 typedef char CheckOffset_SFxObj3[offsetof(SFxObj, m_slotRacers) == 0x348 ? 1 : -1];

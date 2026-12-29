@@ -367,10 +367,10 @@ void *volatile harness_keep_gather = (void *)&CarGatherContacts;   // pin (ECX);
 
 // 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashprops.h).
 // esc218: forwarded to a __fastcall sink so table/car arrive in ECX/EDX (the plain body took EAX/ECX); the game's calls.
-struct CRecordTable;
+struct CB3CrashActionDirector;
 static void __fastcall Sink10ED30(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_sink10ED30)(int, int) = Sink10ED30;
-void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car)
+void HandleCrashingVehicleWorldCollision(CB3CrashActionDirector *table, CVehicle *car)
 {
     g_sink10ED30((int)table, (int)car);
 }

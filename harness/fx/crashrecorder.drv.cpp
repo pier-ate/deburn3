@@ -19,10 +19,6 @@ extern const float g_k395D54 = 140.0f;  // 0x00395D54 (rdataconst.h)
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
-void UpdateComboCollidingPairs(void *effect);
-void UpdateCrashCombo(char *fx);             // 0x17AF50 (fx=EDI)
-
-extern const int g_fxMsgTable[];
 
 // 0x17FF160 stand-in: a=EAX, b=ECX, result in XMM0.
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
@@ -32,44 +28,40 @@ __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return 
 CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);
 
 char g_obj[0x400];
-CFxSlot g_slot;
+SFxObj g_slot;
 SFxObj g_fxobj;
 void *volatile harness_escape[] = { g_crashedTraffic, &g_numCrashedTraffic, &g_raceState, g_slotCars, &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)
 {
     // 0x17AB1A / 0x17AB34: eax = car + 0x2480, edi = the value, kept across both calls
-    CFxList *l = (CFxList *)g_obj;
-    FxListAdd(l, v);
+    SFxObj *l = (SFxObj *)g_obj;
+    FxListAdd(l, (SFxCar *)v);
     g_opaque();
-    FxListAdd(l + 1, v);
+    FxListAdd(l + 1, (SFxCar *)v);
     g_slot.AddLandingRecord();
     g_sink = (int)g_slot.NextEntry();
     SFxObj *o = &g_fxobj;
     o->FlushItems();
     FxContactsAddAll();
-    g_sink = o->ClassifyOrientation();
+    g_sink = ClassifyOrientation((const CMatrix *)o);
     o->UpdateAirTime();
     o->UpdateSlideState();
     FormatStrUnit(str, dst, fmt, unit);
-    UpdateComboCollidingPairs(g_obj);
+    UpdateComboCollidingPairs((SFxObj *)g_obj);
     // 0x18C52B (vehiclemodel 0x18C510): mov byte ptr [edi+0x118],0; call 0x17AF50 (fx=EDI)
     char *fx = (char *)&g_fxobj;
     fx[0x118] = 0;
-    UpdateCrashCombo(fx);
+    UpdateCrashCombo((SFxObj *)fx);
     fx[0x11A] = 1;
 }
 
 // Round M8: 0x197803 (HandleCrashStart, score.cpp): esi = effect, edi = result; 0x18C4F0 (vehiclemodel):
 // eax = racer + 0x2480.
-struct SFxObj;
-struct CRaceResult;
-void ResetCrashCombo(SFxObj *obj);
-void FxBeginResult(const CRaceResult *result, void *effect);
 extern "C" __declspec(dllexport) void HarnessEntryM8(const CRaceResult *result, char *racer, int k)
 {
     if (k)
-        FxBeginResult(result, racer + 0x2480);
+        FxBeginResult(result, (SFxObj *)(racer + 0x2480));
     g_opaque();
     ResetCrashCombo((SFxObj *)(racer + 0x2480));
     g_opaque();
@@ -85,15 +77,13 @@ __declspec(noinline) void CScoreCombo::ScoreEvent(int event)
     g_opaque();
 }
 
-void CalculateCrashDescription(char *fx);
-
 char g_effectsManager[0x400];
 
 // 0x17AFFD: mov ecx, edi; movss [edi+0x124], xmm0; call 0x17BBC0 (fx kept in EDI across it).
 extern "C" __declspec(dllexport) void HarnessEntry_fxcrashend(char *fx)
 {
     fx[0x11A] = 0;
-    CalculateCrashDescription(fx);
+    CalculateCrashDescription((SFxObj *)fx);
     g_sink = fx[0x140];
 }
 

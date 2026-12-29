@@ -350,7 +350,7 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
     racer = car->m_racer;
     if (racer->progress.kind == RACERKIND_PLAYER && !racer->progress.isPursuer && racer->progress.carHealth == 0.0f)
         OnPlayerCarDeath(racer);
-    void *recorder = car->m_racer->progress.crashRecorder;
+    SFxObj *recorder = car->m_racer->progress.crashRecorder;
     if (recorder)
         UpdateComboCollidingPairs(recorder);
 }

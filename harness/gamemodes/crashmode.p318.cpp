@@ -50,7 +50,8 @@ void BreakerRefresh(CBreakerState *state)
     state->m_recentHead = 0;
 }
 // 0x72A30: one stack argument, ret 4, realigns.
-bool __stdcall PrepareCrashAftermathPage(void *screen)
+class CB3CrashAftermathPage;
+bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen)
 {
     CONV_STACK(screen);
     ALIGN_NEED();
