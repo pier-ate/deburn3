@@ -64,6 +64,7 @@ extern int   g_skyDomeLowerIndexData;                  // 0x004A1D00 (second ind
 // FUNCTION: 0x00032020
 // Builds one half of the sky dome (pass 0: the lower one, mirrored by k; pass 1: the upper one): 33 rings of 8 vertices
 // into the locked vertex buffer, and 1344 indices into the index memory. The angle round the dome gives u, the height v.
+// Nothing draws the lower half: only this function reads g_skyDomeLowerIndexData.
 // Must stay: the vertices as one flat array with one running index, the order of the stores, and the sine, the cosine
 // and u written out at each use (the compiler computes them once).
 void BuildSkyDome(int pass)

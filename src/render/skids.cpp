@@ -285,7 +285,8 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             unsigned char c2 = (unsigned char)FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
             unsigned char c3 = (unsigned char)FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
             float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
-            D3DCOLOR colour = (((c3 << 8 | c1) << 8 | c2) << 8) | c0;   // byte order as in the game
+            // The game's order: alpha, then [1] as red, [2] as green and [0] as blue. All marks are grey, so it does not show.
+            D3DCOLOR colour = (((c3 << 8 | c1) << 8 | c2) << 8) | c0;
             offset = offset * halfWidth;
             CVec4 v = Vec4Sub(pos, offset);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
@@ -304,6 +305,7 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
 const char *g_vehicleMaterialDir = "../export/ValueDB/VehicleMaterial/"; // 0x003E7BBC (nothing reads these three)
 const char *g_vehicleMaterialCfg = "../export/ValueDB/VehicleMaterial/default.cfg"; // 0x003E7BC0
 int g_3E7BC4 = 60;                                       // 0x003E7BC4
+// The kinds of skid mark: the usual one is 1 (black at a quarter of full opacity, gone after 15 s). render/skids.h says what the others are for.
 CSkidType g_skidTypes[SKID_NUM_TYPES] = {                // 0x003E7BC8
     { "fxskid", MARKBLEND_ADD, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
     { "fxskid", MARKBLEND_ALPHA, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },

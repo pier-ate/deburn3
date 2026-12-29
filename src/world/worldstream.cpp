@@ -104,8 +104,9 @@ void CWorldStream::Reset()
 }
 
 // FUNCTION: 0x0019c740 ?Start@CWorldStream@@
-// Run the start-up states: claim the slots, queue the first blocks, then stream until the ring
-// is full. Returns true once streaming (or when there is nothing to do).
+// Fills the ring, a step per call: gives back old blocks, gets the memory for new ones, then reads until the ring is full (true).
+// The ring begins 4 (geometry) and 8 (lighting) sections behind the first player's place on the grid, so that this place is
+// in the middle. If the race starts again and no ring has moved since the last start, all of that is left out.
 bool CWorldStream::Start(bool splitScreen, int owner)
 {
     int i;
@@ -460,9 +461,10 @@ static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, 
 
 // FUNCTION: 0x0019cf20
 // Keeps the streamer's ring following its racer: queues the next blocks while the racer is one to eight
-// sections ahead, moves the ring on by one once they are loaded, and picks
-// the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section.
-// Returns false, so that the game waits, when the racer is more than four sections ahead of a block that still loads.
+// sections ahead of the ring's middle, moves the middle on by one once they are loaded, and picks
+// the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section. The ring never moves back.
+// `section` is the racer's slot in m_blocksB, and so is m_curB; the ends of the ring meet, hence the sums with m_numB.
+// Returns false, so that the game waits, when the racer is more than four sections ahead of the middle and the next block still loads.
 bool CWorldStream::Follow()
 {
     if (*(unsigned __int64 *) & g_raceState.trackIdLo == 0) {
@@ -557,9 +559,9 @@ inline int AbsIntCopy(int x)
 }
 
 // FUNCTION: 0x0019d100 ?Link@CWorldStream@@
-// Links the ring around the current block: for each of the current geometry block's 17 neighbour
-// records, finds the matching record of the block at m_geometrySlot, then fills the near-block tables
-// (geometry, lighting, lighting table) with the blocks that neighbour maps to.
+// Collects what is drawn from here. The block of each track section lists the 17 sections that can be seen from it. A section
+// that both the ring's middle and the racer's own section list goes into the tables m_near: up to four sections away with its
+// geometry block, further away with the simple meshes of its lighting block; then its lighting block, and its table of scenery.
 // Must stay: the two blocks are read through `links`, not as m_curGeometry / m_wantedGeometry, and `distant` is set in each arm.
 void CWorldStream::Link()
 {
@@ -715,7 +717,8 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 }
 
 // FUNCTION: 0x0019d710 ?ForEachB@CWorldStream@@
-// Call fn on the nine lighting slots around the current one.
+// Calls fn on the nine lighting slots around the racer's. All nine are loaded: the ring reaches eight sections to both sides of its
+// middle, and the racer's slot is at most four away from that (Follow).
 void CWorldStream::ForEachB(BlockFn fn, void *context)
 {
     int i = m_lightSection - 4;
@@ -728,6 +731,7 @@ void CWorldStream::ForEachB(BlockFn fn, void *context)
     }
 }
 
+// Turns the offsets of a lighting block's m_table into pointers. `count`: how many kinds of scenery the track has.
 // FUNCTION: 0x0019d760
 void FixupTable(int *table, int count)
 {
@@ -743,7 +747,7 @@ void FixupTable(int *table, int count)
 }
 
 // FUNCTION: 0x0019d7a0 ?Fixup@SStreamBlock@@
-// Turn the block's offsets into pointers once it has been read.
+// Turns the offsets of a lighting block into pointers once it has been read (a geometry block needs only the first line).
 void SStreamBlock::Fixup(int count)
 {
     ((CMeshBatch *)geometry)->Relocate();
@@ -771,7 +775,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 }
 
 // FUNCTION: 0x0019d870
-// Opens "<track>streamed.dat" the first time, then reports success.
+// Opens "<track>streamed.dat" the first time, then reports success. Split screen has two streams and so nearly twice the blocks.
 bool CStreamPool::Open(CgsID track)
 {
     if (g_game.current == &g_special) {

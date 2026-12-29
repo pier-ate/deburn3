@@ -1,5 +1,5 @@
 // The road network the traffic appears on. A node is a piece of road (0x118-byte records at 0x006137E4) and decides when
-// traffic cars start on its lanes; junctions list the nodes (and the point on each node's spline) that meet there.
+// traffic cars start on its lanes; each traffic path lists the nodes that lie along it.
 #ifndef WORLD_ROADNET_H
 #define WORLD_ROADNET_H
 
@@ -92,7 +92,8 @@ typedef char CheckSize_CRoadNode[sizeof(CRoadNode) == 0x118 ? 1 : -1];
 enum { kMaxJunctionLinks = 24 };
 enum { LINK_NODE, LINK_POINT };
 
-// The road pieces that meet at one junction.
+// Not a junction but a traffic path seen as the list of its road nodes: the same record as CTrafficPath (world/trafficlight.h: `nodes`,
+// `nodeLinks` and `numNodes`), as which the callers have it.
 struct CJunction
 {
     char          m_pad00[6];

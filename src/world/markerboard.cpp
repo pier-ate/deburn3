@@ -1,4 +1,5 @@
-// Draws one marker over the road: a finish or a checkpoint; those of the start line are never drawn (world/eventmarkers.h).
+// Draws one marker as a banner over the road. In the finished game only those of the finish line are drawn (before the last lap with
+// the "check" texture); no event asks for those of the start line and the checkpoints (vehicle/eventmarkers.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,7 +56,7 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 
 // FUNCTION: 0x0019aac0
 // Draws the marker: an upright banner across the road, 20 m wide and 10 m high, its middle 11 m above the place, with the
-// texture `material` in the colour `colour`.
+// texture `material` (a CTexture *) in the colour `colour`. Texels with less than a quarter of full alpha are left out.
 // Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CMarkerBoard::Draw(int material, const CVec4 *colour)
 {
@@ -121,8 +122,8 @@ void CMarkerBoard::Draw(int material, const CVec4 *colour)
     BeginDebugDraw();
     BindDrawTexture((void *)material);
     g_debugQuadAlpha = 0.25f;
-    RwXbSetRenderState(0x3D, 0x3F);
+    RwXbSetRenderState(0x3D, 0x3F);         // D3DRS_ALPHAREF, the 0.25 above out of 255
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-    RwXbDrawWithState(6, 4, (int)verts, 0x20);
+    RwXbDrawWithState(6, 4, (int)verts, 0x20);      // 6 = a triangle strip
     ResetAlphaBlend();
 }

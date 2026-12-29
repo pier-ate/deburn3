@@ -17,12 +17,12 @@ enum ESparkBlend
 struct SFxSparkDef
 {
     const char *name;               // +0x00 the texture
-    int         count;              // +0x04
+    int         count;              // +0x04 300 or 900, but nothing uses it: every pool holds kMaxSparks
     int         blendMode;          // +0x08 ESparkBlend
     float       life;               // +0x0C seconds a spark is drawn for
     float       size;               // +0x10
     float       colA[4];            // +0x14 colour at the start and
-    float       colB[4];            // +0x24 at the end, 0 to 1
+    float       colB[4];            // +0x24 at the end; 1 = full, but the red of the sparks starts at 1.9
     float       m_34[4];            // +0x34 never used
     float       fadeDistance;         // +0x44 the z at which a spark has faded away: meant as a distance, but the world's z is taken
     float       gravity;            // +0x48 (negative: y up)
@@ -46,11 +46,13 @@ struct CSparkBlock                  // 0x90 bytes
     CSpark spark[4];                // +0x10
 };
 
-// The ring that is filled has 400 sparks (100 blocks); the pool has room for 400 blocks, and all of them are drawn.
+// The ring that is filled has 400 sparks (100 blocks); the pool has room for 400 blocks, and DrawSparkList goes through all of them.
+// (It looks as if one 400 should have been the other. The start times of the 300 blocks that are never filled stay 0, so in the first
+// seconds of a race those sparks count as alive, at the world's origin.)
 enum { kMaxSparks = 400, kSparkBlocks = 400 };
 
-// All sparks of one kind. A spark is written once, when it is made: the graphics chip works out from its start where it is now. When
-// the ring is full, the oldest spark is written over.
+// All sparks of one kind. A spark is written once, when it is made: DrawSparkList works out from its start, each time it draws,
+// where it is now. When the ring is full, the oldest spark is written over.
 struct CSparkPool
 {
     char          _pad0[0x10];
@@ -61,10 +63,10 @@ struct CSparkPool
     float         fadeDistance;               // +0xE11C the four from its settings
     DWORD         pointSize;                // +0xE120 (float bits, for D3DRS_POINTSIZE)
     int           next;                     // +0xE124 the next spark to write
-    int           count;                    // +0xE128 from its settings
+    int           count;                    // +0xE128 from its settings, not used
     int           blendMode;                // +0xE12C: ESparkBlend
     CVec4         colourA;                  // +0xE130 colour at the start and
-    CVec4         colourB;                  // +0xE140 at the end of a spark's life, 0 to 255
+    CVec4         colourB;                  // +0xE140 at the end of a spark's life: the settings' times 255, not limited
 
     // 0x43FC0: pos EAX, vel EDI, height XMM5; this and time on the stack (ret 8).
     void Add(const RwV3d &pos, const RwV3d &vel, float height, float time);

@@ -26,6 +26,9 @@
 // Inverse of DistanceAt: the parameter at which the path has covered `distance`. Guesses an
 // entry from the average spacing, walks to the right one, then interpolates. Callers 0x1A5CEE,
 // 0x1A62AE, 0x1A6AD6. The walks must stay do-while loops with these steps.
+// It is not exact, in the original either. After the walk down, `d` is the distance at the point before the place and not after it, so
+// the part of the segment comes from the length of the segment before; for a place in the second segment that reads an entry in front
+// of the table. Every place in the first segment gives 0.
 float CDistancePath::ParamAt(float distance) const
 {
     const CDistanceTable *table = m_table;
@@ -68,7 +71,7 @@ float CDistancePath::ParamAt(float distance) const
 }
 
 // FUNCTION: 0x0019e210
-// Callers 0x19BFB1, 0x19C437, 0x1A0BDF, 0x1A0E1B.
+// Metres from parameter b to parameter a, negative if a lies before b. Callers 0x19BFB1, 0x19C437, 0x1A0BDF, 0x1A0E1B.
 float CDistancePath::DistanceBetween(float a, float b) const
 {
     return DistanceAt(a) - DistanceAt(b);

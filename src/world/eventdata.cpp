@@ -69,12 +69,13 @@ struct CEventIndex
     char    pad264[0x800 - 0x264];
 };
 typedef char CheckSize_CEventIndex[sizeof(CEventIndex) == 0x800 ? 1 : -1];
-// Behind it in the file: the traffic that the crash events of the track share, picked by CB3GameData::m_kind and m_value.
+// Behind it in the file: what the single races and the multiplayer races of the track share, which have no such data of their own: the
+// rivals for each class of the player's car (CB3GameData::m_kind) and the traffic (by m_value, which is always 0).
 struct CEventShared
 {
-    char profiles[9][0x390];            // +0x0000 per kind: as CEventHeader::profiles
+    char profiles[9][0x390];            // +0x0000 per class, 0 to 5 used: as CEventHeader::profiles
     int  numProfiles[9];                // +0x2010
-    int  trafficSize[3];                // +0x2034 per value
+    int  trafficSize[3];                // +0x2034 per m_value
     int  trafficOffset[3];              // +0x2040
     char pad204C[0x2800 - 0x204C];
 };
@@ -104,7 +105,8 @@ static __forceinline void AddSlot(CB3GameData *e, CB3CrashModePickupStruct *rec)
 // FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@
 // One step of loading the event's data; true once everything is there (or nothing is to be loaded). The file starts with a table
 // of event ids and offsets; the event's own header then gives the size and offset of each part. Each case waits until the read
-// before it is done. m_sharedTraffic selects the traffic by m_kind and m_value from the shared table instead of the event's own.
+// before it is done. With m_sharedTraffic the AI rivals' profiles (by m_kind) and the traffic (by m_value) come from the shared table
+// instead of the event's own.
 // The last step hands out the grid, the checkpoint and finish markers, the pickups of this mode and the ramps.
 bool CB3GameData::Prepare()
 {
@@ -410,8 +412,9 @@ void CB3GameData::Shutdown()
         g_memoryManager.m_racePickups.busy = kStatusDone;
 }
 
-// Which traffic the next event gets: `flag` takes it from the shared table, by m_kind and `value` (see Prepare). `kind` is the
-// class of the player's car (g_vehicleCategory); the shared table has the classes in another order.
+// Which rivals and traffic the next event gets: `flag` (single races and multiplayer races, src/game/eventrecords.cpp) takes them from the
+// shared table, by m_kind and `value` (see Prepare). `kind` is the class of the player's car (EVehicleClass, assets/idlist.h: 0 compact,
+// 1 muscle, 2 coupe, 3 sports, 4 super); the shared table has them as 1 compact, 2 sports, 3 coupe, 4 muscle, 5 super and 0 any other.
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
 {

@@ -1,5 +1,5 @@
-// The world object at 0x0060EA00 (constructed by 0x1A9930), which the game calls the entity manager: it owns the cars, the effects and
-// the loaded track. Here are its clock and the functions of b3world.cpp and entitymgr.cpp that work on it; the class itself is CB3World.
+// The world object at 0x0060EA00 (constructed by 0x1A9930), which the game calls the entity manager: it owns the cars, the traffic,
+// the event and the loaded track. Here are its clock and the functions of b3world.cpp and entitymgr.cpp that work on it; the class itself is CB3World.
 #ifndef WORLD_ENTITYMGR_H
 #define WORLD_ENTITYMGR_H
 
@@ -19,13 +19,13 @@ struct SVehicleFlags
     char m_streamSection;
     char pad217[0x1352 - 0x217];
     char m_wheelsCollided;
-    int  IsCarOutsideStream();              // 0x1A98D0 (the cars' classes: also true before the wheels were first collided)
+    int  IsCarOutsideStream();              // 0x1A98D0 (the cars' classes; it also asks for m_wheelsCollided, but that is always 1)
     bool IsOutsideStream();                 // 0x1A98C0 (the loose parts and props, vtables 0x3B1108 and 0x3B1120)
-    SVehicleFlags *EmptyConstructor();       // 0x1A9C40 (returns this; a virtual, class unknown)
+    SVehicleFlags *EmptyConstructor();       // 0x1A9C40 (returns this): the empty constructor that the arrays of records in the cars and the network players are built with
 };
 struct CRacer;
 void  SetRacerName(CRacer *racer, const short *src);        // 0x1A98F0 (racer=EAX, src=ECX) 15-char wide name copy
-void  UpdateWorldTrack(CB3World *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
+void  UpdateWorldTrack(CB3World *mgr);                            // 0x1AA920 (mgr=ESI) moves the streamed track along with the players; the race's clock waits for it
 void  RetireLateRacers(CB3World *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
 void  RenderBlurredSection(void *task);                          // 0x1AE200 (task=ESI)
 void  __stdcall SetWorldTrackID(CB3World *mgr, CgsID track);  // 0x1AAE30
@@ -37,8 +37,8 @@ void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 
 // ---- drawing the track and the cars ----
 class CWorldStream;
-void __stdcall DrawMeshPartsA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
-void __stdcall DrawMeshPartsB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
+void __stdcall DrawMeshPartsA(CWorldStream *ws, int link, int material, bool all);   // 0x1AD510
+void __stdcall DrawMeshPartsB(CWorldStream *ws, int link, int material, bool all);   // 0x1AD5E0
 struct CB3WrongWayWall;
 void RenderWrongWayWall(CB3WrongWayWall *walls);                // 0x1ACD20 (walls=EAX)
 void DestructWorld(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)

@@ -199,6 +199,7 @@ bool CEnvironment::LoadStep()
             g_sunTexC = m_sunTexC;
             g_sunTexB = texB;
             const CgsID &track = *(CgsID *)&g_raceState.trackIdLo;
+            // No lens flare on US_P2_V1, US_P2_V2, EU_M2_V1 and EU_M2_V2.
             if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
                 track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64) {
                 m_hasFlare = false;

@@ -17,10 +17,10 @@ enum EStaticTrackStep
 // drawing the track and for moving its textures.
 struct CB3StaticTrack
 {
-    bool  m_loaded;             // +0x00 cleared on reset
+    bool  m_loaded;             // +0x00 the load queue sets it when the file is in
     bool  m_relocated;          // +0x01 the offsets in m_data are pointers now
     char  pad02[2];
-    int   m_data;               // +0x04 cleared on reset
+    int   m_data;               // +0x04 the memory with the file in it (a CStaticWorld *), 0 = none
     int   m_state;          // +0x08 ELoadStep, EStaticTrackStep
     unsigned m_loadId;        // +0x0C pending CLoadQueue request id (0 = none)
     float m_bloomThreshold;         // +0x10 registered in the value database

@@ -1,5 +1,5 @@
-// Draws the spark pools (render/sparkpool.h) as point sprites. The caller at 0x17F83A runs BeginSparks, DrawSparks for each
-// of the 4 pools, then EndSparks. The points go straight into the GPU's push buffer (Xbox only).
+// Draws the spark pools (render/sparkpool.h) as point sprites. CoronaFxDraw 0x17F7E0 runs BeginSparks, DrawSparks for each
+// of the 4 pools, then EndSparks, only while the view's player is crashing. The points go straight into the GPU's push buffer (Xbox only).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +33,8 @@
 
 // FUNCTION: 0x00044170 DrawSparkList
 // Writes every live spark as a point (x y z, packed ARGB) straight into the push buffer, in four
-// chunks of 100 blocks.
+// chunks of 100 blocks. The numbers are commands of the graphics chip: 0x417FC begins (1 = points) and ends (0) the drawing, 0x40001818
+// with the number of dwords in the upper bits starts a run of vertex data; it is filled in once the chunk's sparks are counted.
 // Must stay: the point copied before its colour is made, the tests written as !(a >= b), startTime and gravity read twice, np
 // built in place, the blocks reached by index, and the mask at the end.
 void DrawSparkList(CSparkPool *poolIn)

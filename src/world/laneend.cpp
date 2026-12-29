@@ -1,4 +1,4 @@
-// Which way a traffic car goes at a lane's end (0x1A1000).
+// Which way a traffic car goes where its lane has a way off (0x1A1000): straight on, to the left or to the right.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

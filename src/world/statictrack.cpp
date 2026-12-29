@@ -25,7 +25,7 @@
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
 char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 
-// The three per-owner lock/buffer slots (g_memoryManager.m_menuStaticTrack, g_memoryManager.m_splitStaticTrack, g_memoryManager.m_raceStaticTrack are their first words).
+// The memory for the track's fixed part in the memory plan of now: the menus', the split screen's or the race's.
 static inline CLock *BloomLock()
 {
     return g_memoryManager.mode == MEMMODE_FRONT_END ? &g_memoryManager.m_menuStaticTrack
@@ -66,7 +66,7 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *staticTrack)
             staticTrack->m_data = g_memoryManager.m_raceStaticTrack.TryAcquire(g_memoryManager.mode);
         if (!staticTrack->m_data)
             return false;
-        if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
+        if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)       // no track chosen: US_C5_V1
             g_game.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.trackIdLo)]);

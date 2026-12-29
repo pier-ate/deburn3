@@ -1,6 +1,6 @@
 // The data of the event about to be played (CB3GameData): the start grid, checkpoints, pickups, ramps, traffic, road splines and
 // track data, read from the track's file in steps (src/world/eventdata.cpp). The object lives at +0x1265C0 inside the world
-// object, which 0x1A99F0 constructs. Its members are in world/eventmarkers.h.
+// object (its constructor: 0x1A9930). Its members are in world/eventmarkers.h.
 #ifndef WORLD_EVENTDATA_H
 #define WORLD_EVENTDATA_H
 

@@ -23,7 +23,7 @@ enum EEventStep
 {
     EVENTSTEP_OPEN         = 2,
     EVENTSTEP_READ_INDEX   = 3,
-    EVENTSTEP_READ_SHARED  = 4,         // what the crash events of the track share
+    EVENTSTEP_READ_SHARED  = 4,         // the rivals and traffic that the single races of the track share
     EVENTSTEP_FIND_EVENT   = 5,
     EVENTSTEP_READ_HEADER  = 6,
     EVENTSTEP_SEEK_PLACES  = 7,
@@ -204,7 +204,7 @@ struct CEventMarkers
     CTexture       *m_pickupTextures[9];    // +0x430 by EPickupKind
     CTexture       *m_rampTexture;      // +0x454
     char            m_filePath[0x100];  // +0x458 "tracks/US/C1_V1/Gamedata.bgd"
-    int             m_crashEvent[2];    // +0x558 a CgsID
+    int             m_crashEvent[2];    // +0x558 the event's CgsID, of any kind of event
     CEventIndex    *m_index;            // +0x560 the memory for all of the file, 0 = none; its index is read to the start
     CEventHeader   *m_header;           // +0x564
     CEventShared   *m_shared;           // +0x568

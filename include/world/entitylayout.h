@@ -104,7 +104,7 @@ struct SEntityLayout
     int              m_numSplits;       // +0x12B788
     int              m_numFinished;     // +0x12B78C racers that came to the end of the race
     CgsID            m_trackId;         // +0x12B790 the loaded track, 0 for none
-    bool             m_pointToPoint;    // +0x12B798 probably
+    bool             m_pointToPoint;    // +0x12B798 the track runs from a start to an end, without laps (from the track list, SetWorldTrackID)
     bool             m_trackNameHasM;   // +0x12B799 the fourth letter of the track's name is an M
     bool             m_roadDirection;   // +0x12B79A the way the road is driven
     char             pad12B79B;
@@ -116,20 +116,20 @@ struct SEntityLayout
     int              m_numAICars;       // +0x12B7C4 of m_aiCars
     int              m_numNetworkCars;  // +0x12B7C8 and of m_networkCars
     char             pad12B7CC[4];
-    CB3PlayerCar     m_playerCars[2];   // +0x12B7D0 (two single members share one register for the table's address)
+    CB3PlayerCar     m_playerCars[2];   // +0x12B7D0 (must stay an array: with two single members the constructor compiles to other code)
     CB3AICar         m_aiCars[5];       // +0x130790
     SEntNetworkRacer m_networkCars[5];  // +0x13BDC0
-    bool             m_clockHeld;       // +0x144330 (g_raceClockHeld)
+    bool             m_clockHeld;       // +0x144330 the mode has stopped the race's clock: during the event's info screen, or before the winning replay of an online crash event (g_raceClockHeld)
     bool             m_waitsForTrack;   // +0x144331 the blocks of the track around a player are not loaded yet (g_waitsForTrack)
-    bool             m_replayRunning;        // +0x144332 (g_replayRunning)
-    bool             m_replayPlaying;    // +0x144333 a race that does not go back to the front end
+    bool             m_replayRunning;        // +0x144332 a replay was asked for (StartReplay, src/app/oneplayerstage.cpp; g_replayRunning)
+    bool             m_replayPlaying;    // +0x144333 this race is a replay: a copy of m_replayRunning that PrepareWorld takes
     int              m_unread[5];       // +0x144334 -1, and 0 once the world is loaded; nothing reads them
     char             pad144348[8];
     CVec4            m_trackCentre;     // +0x144350 of the road's points,
     CVec4            m_trackMin;        // +0x144360 and the box round them
     CVec4            m_trackMax;        // +0x144370
-    bool             m_crashSceneActive;    // +0x144380
-    bool             m_aftermathTint;   // +0x144381
+    bool             m_crashSceneActive;    // +0x144380 the opening flight or the aftermath of a crash event is on: the ear is at the camera and the traffic is heard from farther away
+    bool             m_aftermathTint;   // +0x144381 the picture is tinted blue, in the aftermath of a crash event
     char             pad144382[2];
     int              m_loadStep;        // +0x144384 PrepareWorld's: ELoadStep, EWorldLoadStep
 

@@ -1,5 +1,5 @@
-// The zoom blur over the whole screen, drawn behind a view (called at 0x1AE68E): the picture goes into a half-size target
-// as the average of four zoomed copies, and from there, zoomed four times more, back over the screen.
+// The zoom blur over the whole screen, drawn last, over the finished picture of a view (called at 0x1AE68E): the picture goes into a half-size target
+// as the average of four zoomed copies, and from there, as a mix of three more zooms of that, back over the screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

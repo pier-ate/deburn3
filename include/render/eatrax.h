@@ -1,5 +1,5 @@
 // The "EA Trax" now-playing panel (src/render/eatrax.cpp): a 2D sprite view at
-// 0x0045BAD0 holding one sprite that slides in with the artist, title and album of the song that
+// 0x0045BAD0 holding one sprite that opens with the artist, title and album of the song that
 // just started, drawn with the bitmap font of g_graphicsManager (+0x10).
 #ifndef RENDER_EATRAX_H
 #define RENDER_EATRAX_H
@@ -46,7 +46,7 @@ struct CEATraxSprite
 #include "cg1/spriteview.h"
 
 // There is one panel, which lives as long as the game. The music player hands it the three texts when a song starts; when they have been
-// shown for long enough it slides out by itself.
+// shown for long enough it closes by itself.
 class CB3EATraxDisplay : public CSpriteView
 {
 public:

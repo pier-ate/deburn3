@@ -14,7 +14,7 @@ struct CTrafficFrame;
 // deals them out in turn.
 struct CLaneLimits
 {
-    float *limit;                       // +0x00 gap to the car in front
+    float *limit;                       // +0x00 gap to the nearest car on its own lane, in front or behind
     float *sideLimitA;                      // +0x04 gap to a car on the lane to its left (CTrafficCar::sidePathA)
     float *sideLimitB;                       // +0x08 gap to a car on the lane to its right (sidePathB)
     float  sideRange;                   // +0x0C a car on a neighbouring lane counts only when it is nearer than this
@@ -46,7 +46,7 @@ struct CTrafficCar
     unsigned short sidePointA;                // +0x3C the point beside it on the lane to its left (0xFFFF = none)
     unsigned short sidePointB;                // +0x3E and to its right
     unsigned char m_leavingVehicle;              // +0x40 the vehicle that has turned off in front of it and that it gives way to, 0xFF = none
-    unsigned char path;                 // +0x41 index into g_paths
+    unsigned char path;                 // +0x41 index into g_trafficPaths
     unsigned char sidePathA;                 // +0x42 the lane to its left,
     unsigned char sidePathB;                 // +0x43 to its right; 0xFF = none
     unsigned char carInFront;               // +0x44 the car in FRONT on the lane (further along it), 0xFF = none
@@ -101,7 +101,7 @@ struct CTrafficPath
     unsigned char  nodeLinks[24];       // +0x1E and which link of each node it is
     unsigned char  lanes[16];           // +0x36 its lane entries (CPathLanes)
     unsigned char  firstCar;           // +0x46 car nearest the end, 0xFF = none
-    unsigned char  ownIndex;                // +0x47 a path index (the axles switch to it on a hit)
+    unsigned char  ownIndex;                // +0x47 this path's own index in g_trafficPaths
     unsigned char  numNodes;            // +0x48
     unsigned char  numLanes;            // +0x49
     char           m_pad4A[0x4C - 0x4A];
@@ -124,7 +124,7 @@ inline CTrafficPath *GetTrafficPath(unsigned char index)
         return 0;
     return &g_trafficPaths[index];
 }
-#define g_laneCars IN_OBJECT(g_world, 0x3b17c, unsigned char **)  // 0x00649B7C: car at each path point, 0xFF = none
+#define g_laneCars IN_OBJECT(g_world, 0x3b17c, unsigned char **)  // 0x00649B7C: per path point the car at it or the next one ahead of it, 0xFF = none
 
 // Lanes controlled by one light.
 struct CLightLanes
@@ -132,7 +132,7 @@ struct CLightLanes
     int          *approachParam;            // +0x00 per lane: path parameter where the way up to the line begins
     int          *stopParam;        // +0x04 per lane: path parameter of the stop line (QueueCars measures the distance to it)
     int           m_08;                 // +0x08 never used
-    int          *path;                 // +0x0C per lane: index into g_paths
+    int          *path;                 // +0x0C per lane: index into g_trafficPaths
     unsigned char glows[4];             // +0x10 its lamps: index into CB3TrafficSystem's glow points
     unsigned char numGlows;             // +0x14
     unsigned char numLanes;             // +0x15

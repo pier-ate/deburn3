@@ -4,7 +4,7 @@
 // points to one and draws the other, and they swap every frame.
 //
 // The manager lives inside the effects object at +0x5B9B0 (built by 0x17E8A0, initialised by
-// 0x17F110, updated by 0x17F290, drawn by 0x17F770); points are added from the car-contact code
+// 0x17EE00, updated by 0x17F290, drawn by 0x17F770); points are added from the car-contact code
 // (0x185360, 0x185E70, 0x1866F0).
 #ifndef RENDER_SPARKS_H
 #define RENDER_SPARKS_H

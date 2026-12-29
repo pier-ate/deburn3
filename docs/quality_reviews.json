@@ -271,6 +271,22 @@
     "sha256": "28fec3aa281bdfbeefaaf5bccdfae93dcd111254caa4bfeb203835585ae857a9",
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names, which rn2 changed; second reader (rvk): compared the caster with SCarDefinition (physics/cardamage.h). Corrected: DrawBlobShadows draws the crashed traffic cars, not HUD cars; explained `strength`: it is light[1], the vertical term of BuildIrradianceMatrix (radialblur.cpp)."
   },
+  "include/render/eatrax.h": {
+    "sha256": "89ae89fd574115749357b358297e7c96283d0808f3879e24650090181730c540",
+    "evidence": "Members compared with eatrax.cpp and their writer in musicplayer.cpp. Second reader (rvn): the order of the three texts was compared with Update and UpdateSongText. Corrected two places that said the panel slides: it opens and closes."
+  },
+  "include/render/shapeparticles.h": {
+    "sha256": "85c16deb77eb3961c71f20e3aae3c153b758a379a5adb085781bd806b11af93b",
+    "evidence": "Members compared with shapeparticles.cpp, createshape.cpp and addshape.cpp; the constructor's address and the true size of the pool corrected. Second reader (rvn): compared the members again with the draw and with AddParticle; nothing to correct."
+  },
+  "include/render/skids.h": {
+    "sha256": "9b9ef4c8a3fc269ce1a2982ccf6786f2a661ea3a084b1fd4e68cd39a1bf8e730",
+    "evidence": "Owner and life cycle checked in corona.cpp (Construct, Prepare, EndUpdate, Render) and corrected, also who lays the points and which types are used. Second reader (rvn): the address given for Prepare, 0x17F110, lies inside PrepareEffectsManager 0x17EE00 (its call of Init is at 0x17F24B); corrected here and in render/sparks.h."
+  },
+  "include/render/sparkpool.h": {
+    "sha256": "1ffd1be0e691dcf2cb4fcb11d7ba7557091fdbaac185dd67f6bffc109f3b9c05",
+    "evidence": "Members compared with addspark.cpp and sparkpool.cpp. m_34 stays: nothing uses it. Second reader (rvn): corrected that the graphics chip moves the sparks (DrawSparkList works out their places each time), and that the colours lie in 0 to 1 and 0 to 255: the red of the sparks starts at 1.9 (0x3EADFC) and nothing limits it."
+  },
   "include/score/boostbar.h": {
     "sha256": "ef4faae0c11c0d67b26f545f85c80e7333c805735112c1f54439cdd69d936050",
     "evidence": "Nine members had no comment or only half of one; each was traced to its writers and readers (boostfx.cpp, blursetup.cpp, mountcamera.cpp, raceslots.cpp, UpdateRacerGaps in vehiclemodel.cpp). Noted that no code was found that sets m_locked or m_infinite. m_2c and m_54 stay: no reader was found. Second reader (rve): searched the writers of m_full: not only the online takedown at the highest level (onlinemode.cpp 237) but also the crash events' boost pickup (crashpickups.cpp 183) and the red team's option (onlineroadrage.cpp); corrected, and m_flame's course completed."
@@ -342,6 +358,26 @@
   "include/vehicle/slottables.h": {
     "sha256": "7d61e903cf5f1ddf95bdcc486610babeb47f69422f6a4e907d72f5087d1c532f",
     "evidence": "Followed one rev through GetPreRaceDrivingControls (aicarphysics.cpp): the pattern chosen, the record started and eased, its level used as the throttle. Added what g_revPattern, g_revsUntilNewPattern and g_slotRand are for, and that nothing depends on g_slotValue: it is counted down, then overwritten. Second reader (rvd): StepRevEase starts the fall in the frame in which the rise ends, so the level does not stay up; corrected that, the end of the address range (0x478A30), and that only cars in odd slots rev."
+  },
+  "include/world/distancetable.h": {
+    "sha256": "da18aba0f63c978cdeff60a2367665cb6f9a63d84d1abb4b45f50ed105a6449a",
+    "evidence": "The lane fields were compared with distancepath.cpp, the traffic's axles (edges) and trafficcars.cpp (width and the 28% rule); names and units agree. Second reader (rvn): read the uses of width (trafficcars.cpp:405) and of the edges (trafficaxle.cpp Advance) again; nothing to correct."
+  },
+  "include/world/skytexture.h": {
+    "sha256": "b410ee686dd95d761209221bc2b7f15024a8c71f289ac065794d58c6e091cf42",
+    "evidence": "The heights in the sky texture were checked against the v range that skydome.cpp builds, the reads in lensflare.cpp and the writes in environment.cpp. Second reader (rvn): compared the values with environment.cpp:50-56 and skydome.cpp:91-99; they agree."
+  },
+  "include/world/statictrack.h": {
+    "sha256": "19e0460f38dbd21db7d79532c4e29a3a664b9c10385a2250cf06ed491905ba68",
+    "evidence": "Members compared with statictrack.cpp's loading and release and with the two callers. Second reader (rvn): two members were explained only as 'cleared on reset'; now m_loaded is what the load queue sets when the file is in (statictrack.cpp:81) and m_data the memory with the file (lines 62-66, 94)."
+  },
+  "include/world/trafficjunction.h": {
+    "sha256": "66aa82fd9102e69b629170e9147668cf7a9fd92ad9247fc3f6e0acd2b0dcfdc9",
+    "evidence": "Every member compared with its writers and readers in trafficjunction.cpp; names agree. Second reader (rvn): corrected m_lastReleaseTime (when the crossing car was let go; the return to the main lanes does not set it) and explained m_crossing, which is written and never read."
+  },
+  "include/world/trafficlight.h": {
+    "sha256": "c615d36baec2d307a5da7fb1e07c2108ef8020941839cd9d8c36113a72190d53",
+    "evidence": "The light's phases were compared with the junction code (StepLane, UpdateLane), the lane lists with CarNear and NearestNeighbour; the claim on g_laneCars was corrected. m_08 stays: nothing uses it; m_00 stays: its comment says what it holds. Second reader (rvn): corrected g_paths (now g_trafficPaths, twice), the gap `limit` (to the nearest car on the lane, in front or behind: trafficcars.cpp:1041) and ownIndex, which is the path's own index (set at b3world.cpp:413)."
   },
   "src/ai/aiarbitrator.cpp": {
     "sha256": "a19ab7aa74558fae44ae414bf97e0be2222ec87925a0cda9ab9a234e9401ce02",
@@ -723,9 +759,49 @@
     "sha256": "9b7b84a4ccb65aa5fa03ca91d4cf58674beec6dbaa5ffe2e74f39a35c98c38ad",
     "evidence": "Followed CAMEVENT_INTRO from the modes' Prepare to the CAMEVENT_WORLD_READY that PreparePlayerCamera (playerflow.cpp) sends. Constants named after event numbers (kNext0F ..) gave way to the CAMSTATE_ names, and the file comment now says when the state is used. Second reader (rvc): read whole and compared with the code the evidence names; it holds."
   },
+  "src/render/addshape.cpp": {
+    "sha256": "03984336b6e462f5df2a1c71b2c978494bf260dcadc8e92a40068594d2c6e138",
+    "evidence": "Followed from FxBodyPartBurst 0x1834E0 to AddParticle; the start values agree with what the update and the draw read. Second reader (rvn): compared the w lanes that it fills with DrawShapePool, which takes the greater of the two heights; the comments hold."
+  },
+  "src/render/addspark.cpp": {
+    "sha256": "6cf4b65a4337d0af638ca4289fa2e95e6c1d7727abeb3da5ea2a8ff17d3676a0",
+    "evidence": "Followed from FxAddSpark to the block that DrawSparkList reads; names and units agree. Second reader (rvn): read Add in the disassembly too (0x43FC0): the ring wraps after 400 sparks, as the file says."
+  },
+  "src/render/blursetup.cpp": {
+    "sha256": "25a4574516fa216fa7fb809f974b39560fd7a669a5412bfc52b32dc039a278ed",
+    "evidence": "The two flags and two views it asks for were identified in race/playerflow.h and now stand by name; the comment said only 'a bit of the flow'. Also added how far the centre swings after an explosion. All 3 functions still match. Second reader (rvn): looked up all writers of m_lastExplosionTime; not only the crashbreaker sets it, also a big vehicle that blows up when it is hit in a crash event (crashdirector.cpp:1086); added."
+  },
   "src/render/carshadow.cpp": {
     "sha256": "41071b1c4763fd8036d5ec73a8a19e7b2f71599d61291629f7ba672f0e26eb0b",
     "evidence": "First reader rv5 (report): read whole, OPEN only for the names of the file and its classes, which rn2 changed; second reader (rvk): compared the three functions with ShadowDrawSegments (shadow.cpp), IsPlayerVisible (playerflow.cpp) and the two callers in entitymgr.cpp. Corrected: DrawCarShadow is the garage's; added when a player's car gets no shadow and what the two traffic flags are. All functions match."
+  },
+  "src/render/createshape.cpp": {
+    "sha256": "cee3fa8ac6cf6d578658160996b3e18444b27a2a570295574ae852a526906495",
+    "evidence": "Read with the pool's draw, which uses the shapes made here; comments corrected. Second reader (rvn): read again beside DrawShapePool (vertex size, stream source); the comments hold."
+  },
+  "src/render/eatrax.cpp": {
+    "sha256": "389c7bf32ba6046f9ee910746f748bce785aa004112c9e2284ab3af077f29e48",
+    "evidence": "The panel was followed from UpdateSongText (musicplayer.cpp), which gives the three texts and 5 seconds, through its slide to the draw; the callers in gameobj.cpp agree. Second reader (rvn): the panel does not slide in and out, as three comments said; it opens and closes in steps (DrawEATrax); corrected. Also said what happens at krTextInFull, and what `scale` of DrawFontText is."
+  },
+  "src/render/pushrendertarget.cpp": {
+    "sha256": "6f20847b4508fb87cc59702dfeeef2739a61e6238fde6f16e0575929ff4c675c",
+    "evidence": "Both callers were looked up: the mirrored sky for the water and the picture of the car selection, not the blur as the comment said. Second reader (rvn): looked up both calls again (entitymgr.cpp:1324 and 1489); the comments hold."
+  },
+  "src/render/shapeparticles.cpp": {
+    "sha256": "472ec4bd1a6aa3f330f204c5c32a8738cc4190f820fec36d321fd17a89c2f028",
+    "evidence": "Followed from the burst of a body part to the drawing of the pool; the comment now says that all debris of a pool is drawn in the first particle's colour. Second reader (rvn): confirmed that in the disassembly (0x3C3AA-0x3C3B0). Corrected: y is not floored at landY, the greater of the heights before and after the first bounce counts, and g is half the gravity."
+  },
+  "src/render/skids.cpp": {
+    "sha256": "61c941a7b4afb9df989676768383ea9d651da1fd97916fcd77dab791ff8414ff",
+    "evidence": "A skid mark was followed from FxWheelEffect 0x1807C0, which lays its points, through the manager's update to the draw; the used types (1 to 3) and the colour order were corrected. g_3E7BC4 stays: nothing reads it. Second reader (rvn): compared the comment on the usual mark with the table: its colour is black at an alpha of 64, not 'nearly black'; corrected."
+  },
+  "src/render/sparkpool.cpp": {
+    "sha256": "ebe60dddcc0d3bcb79aa8eca0ff76f2b2e1945c0345446df18b275aa2a39179f",
+    "evidence": "Followed from the pool's start values to CoronaFxDraw 0x17F7E0, which draws it only while the player crashes; the odd drift, the fade by the world's z and the 300 blocks without start time are the game's own and are named. Second reader (rvn): confirmed all three in the disassembly (0x44249-0x44270, 0x4430D, 0x441BD-0x441E9); the comments hold."
+  },
+  "src/render/zoomblur.cpp": {
+    "sha256": "828b511692f75eb93e80c02a5190c66d5fd81de09819b29b1144061769a9b3ed",
+    "evidence": "Both passes followed from RenderWorldView with the settings of blursetup.cpp; the shares of the taps were worked out and the head corrected (the second pass mixes three zooms, the fourth gives only alpha). The short names flagged are corners and the scale, explained above each helper. Second reader (rvn): corrected the head: the blur is not drawn behind a view but last, over its finished picture (entitymgr.cpp, RenderWorldView)."
   },
   "src/score/boostbar.cpp": {
     "sha256": "cddf5c8e1d10a937183b0df73ed8cd11d95adc08e0e086467f1a1febdc3cece9",
@@ -842,5 +918,45 @@
   "src/vehicle/vehicleflags.cpp": {
     "sha256": "6968ed7b4bc0955450e881554cbc066ea42698a49ee1ad6e42b6dda318d5b261",
     "evidence": "Looked up the tables that hold the two functions (b3world.cpp 143-154, the AI, network and local car tables) and searched for callers of slot 5: only CB3CrashAnalyser::UpdateAnalysis (race/flowrecord.cpp), which drops a car that has left the loaded track. Second reader (rvd): checked the corrected comment about m_wheelsCollided: a scan of the game's code for +0x1352 finds three stores (0x122672, 0x123FA0, 0x123FB3), all of 1, and one read, here. It holds."
+  },
+  "src/world/distancepath.cpp": {
+    "sha256": "33993a4e2799b539b5499ddf9cdb77cf4616ad33ddc60df7ff7ab981f7ca278c",
+    "evidence": "Read with distancetable.h and the users of the lanes' edges (world/trafficaxle.cpp) and widths (trafficcars.cpp); the comments on the table's walk were corrected. The odd length used after walking down is the game's own and is named. Second reader (rvn): checked ParamAt in the disassembly (0x19E1A0-0x19E1DF). Corrected: it reads a whole entry in front of the table, not a word, and every place in the first segment gives 0, with or without a walk."
+  },
+  "src/world/firesparks.cpp": {
+    "sha256": "9b1a4915ed3db8e1acdcaafa20cc6c23be86ab3c545fd08d8564bb3d83a15a16",
+    "evidence": "The sparks were followed from StartExplosionFire, which throws them, to UpdateSparks, called by CB3EffectsManager::Update (corona.cpp); the wrong caller in the comment was corrected. Second reader (rvn): the start of `life` at 1 was looked up in vehiclefire.cpp. Corrected: the vehicle explodes, it does not only crash; fewer and fainter puffs, not thinner; the parameters of SpawnSmokeAlongLine have the names of physics/corona.h. The file still matches."
+  },
+  "src/world/gamedatareset.cpp": {
+    "sha256": "23e0ed9068649acd257029d0054e064d89a1693b697b9ca840b4dbbd131b1a4a",
+    "evidence": "The fields it resets were compared with their users. m_588 stays: nothing reads it, so its meaning is not known. Second reader (rvn): compared again; m_588 is written in eventdata.cpp:119 too, and nothing reads it there either."
+  },
+  "src/world/markerboard.cpp": {
+    "sha256": "a438529ea8815a8b52c8008c8983609b9fd7229e3128a9710c86df2476ab6226",
+    "evidence": "Followed from DrawMarkers in vehicle/eventmarkers.cpp through Draw to the strip drawing in render/shadow.cpp; comments corrected to what is drawn when. Second reader (rvn): compared the flags that the modes return with the bits DrawMarkers tests. Corrected the head: checkpoint markers are never drawn in the finished game, only those of the finish line."
+  },
+  "src/world/meshbatch.cpp": {
+    "sha256": "886f1f7f59f13517efb9fedadaaf97ec2fd506f40d9baffaf42748ffe4df16d0",
+    "evidence": "Followed with meshrenderer.cpp from filling a batch to drawing it; names and comments agree with the draw calls. Second reader (rvn): read with the batches' users in entitymgr.cpp; nothing to correct."
+  },
+  "src/world/meshrenderer.cpp": {
+    "sha256": "28c9f47e51709dd3665b25bdf911336b804083903c78862c3941e7f72ff5f623",
+    "evidence": "Followed from its caller RenderBlurredSection (entitymgr.cpp) through RenderList to the batches. Second reader (rvn): looked up the call (entitymgr.cpp:1229) and compared the arguments with the parameters; nothing to correct."
+  },
+  "src/world/nearestneighbour.cpp": {
+    "sha256": "6bcfe6cd8ff72cc915f356641a5f68ea2f423a97134aee1b4bdfcc50bad4c878",
+    "evidence": "Followed from its one caller (0x1A0BC3, trafficcars.cpp); the order of the cars it relies on was checked against SettleOnLane, which makes it. Second reader (rvn): read the caller CalcFormationSpeedChange and the links carInFront and carFollowing again; the comments hold."
+  },
+  "src/world/statictrack.cpp": {
+    "sha256": "d15e669b8d9f620b174705ee2334ae503172fabf1601c9538fa58070e3ac6446",
+    "evidence": "The bloom settings were followed from registration to removal, the callers are the preparation of the world and the front end's load task; comments corrected. Second reader (rvn): followed the load step by step and the release with its three locks; the comments hold."
+  },
+  "src/world/trafficjunction.cpp": {
+    "sha256": "af26aed0208303439b6aea0920917d88259922dc4ab9f0016ab64377f08d0fe3",
+    "evidence": "Read whole with its header; the change of phases followed through StepLane, UpdateLane and JunctionAllClear, from the caller in trafficmodels.cpp. The state that reads the empty m_lane3Car is the game's own slip and is noted there. Second reader (rvn): checked that slip in the disassembly (0x19B8DD-0x19B8F6): it reads address 0x4B, now said. Corrected: on lanes 2 and 3 only cars that turn to crossingSide wait, what krLeastHold does, and that FirstCar leaves out a car on the line's own point."
+  },
+  "src/world/trafficpath.cpp": {
+    "sha256": "7e18411fb4c7394b9de60e8f03f6054b551427c17197aaaa14dc86078ed222fd",
+    "evidence": "Followed from its caller 0x1A0E02 (trafficcars.cpp); arguments and result compared with what the caller does with them. Second reader (rvn): compared CarNear with the meaning of g_laneCars and of firstCar (writers trafficcars.cpp:822 and 844); the comments hold."
   }
 }

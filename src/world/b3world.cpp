@@ -153,7 +153,7 @@ extern const SPoolCarTable g_vtPoolCar = {                                      
     CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::ReleaseCrashed), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::StopCrashing),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream) };
 
-// ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xEE950 bytes at +0x3C910) ----
+// ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xE9CB0 bytes at +0x3C910) ----
 // Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing
 // base class (vtable 0x3B1188 while its arrays are built), then 0x20 + 0x40 plain vtable-only records.
 // 0x1A9C40 (return this) is the element constructor handed to the vector constructor iterator.
@@ -451,7 +451,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
     case WORLDSTEP_STREAM_2:
         if (g_numLocalRacers == 2 && !w->m_streams[1].Start(true, 1))
             return false;
-        w->m_streamPool.m_open = false;
+        w->m_streamPool.m_open = false;         // from here on it tells whether a stream has moved on
         state = WORLDSTEP_CRASH_PROPS;
     case WORLDSTEP_CRASH_PROPS:
         if (!CopyWorldStreamIndex(&w->m_crashProps))
@@ -501,7 +501,7 @@ finish:
         case RACERKIND_NETWORK:
             SetViewName(racer, ((IViewOwner *)((SEntNetworkRacer *)racer)->m_player)->Name());
             break;
-        case 3:
+        case 3:                                     // a kind of racer that no car has
             SetViewName(racer, "Ghost car");            // 0x003B1268
             break;
         }

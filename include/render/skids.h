@@ -1,8 +1,9 @@
 // Skid marks: strips of up to 16 points laid behind the wheels, drawn as immediate-mode triangle
 // strips through the D3D push buffer (src/render/skids.cpp).
 //
-// The manager lives inside the effects object at +0x3A370 (built by 0x17F110, updated by
-// 0x17F2E0, drawn by 0x17F770). Each skid owns one 16-point slot in each of two point buffers;
+// The manager is CB3EffectsManager::skidMgr (physics/corona.h, +0x3A370), whose Construct 0x17E8A0, PrepareEffectsManager 0x17EE00,
+// EndUpdate 0x17F290 and Render 0x17F770 set it up, empty it for a race, update it and draw it. FxWheelEffect 0x1807C0 (corona.cpp)
+// lays the points. Each skid owns one 16-point slot in each of two point buffers;
 // after drawing, every skid swaps its two slot pointers and the whole live buffer is copied over
 // the other (the GPU may still read the one just drawn).
 #ifndef RENDER_SKIDS_H
@@ -28,15 +29,16 @@ enum EMarkBlend
     MARKBLEND_SUBTRACT = 3
 };
 
-// One skid type (table at 0x003E7BC8, 0x50 bytes each, all named "fxskid"; the fifth is empty).
+// One skid type (table at 0x003E7BC8, 0x50 bytes each, all named "fxskid"). 1 is the usual mark, 2 the one in dirt, 3 the one in
+// snow; nothing asks for 0, and 4 is empty.
 struct CSkidType
 {
     char  texName[0x20];        // +0x00
     int   blend;                // +0x20: EMarkBlend
-    float width;                // +0x24: width when new
+    float width;                // +0x24: width when new, metres
     float endWidth;             // +0x28: width when faded
-    float colour[4];            // +0x2C: RGBA (0-255) when new
-    float endColour[4];         // +0x3C: RGBA when faded
+    float colour[4];            // +0x2C: when new, 0-255. The last is alpha; the other three are always the same grey
+    float endColour[4];         // +0x3C: when faded
     float fadeTime;             // +0x4C: seconds from the last point until the skid is freed
 };
 
@@ -63,7 +65,7 @@ enum
     SKID_CONTINUED = 0x02,      // the first point was copied from a full skid
 };
 
-// One skid (0x14 bytes): the black strip that one tyre leaves on the road. A strip that is full goes on in a new one.
+// One skid (0x14 bytes): the strip that one tyre leaves on the road. A strip that is full goes on in a new one.
 struct CSkid
 {
     float            time;          // +0x00: time of the last point (-1 when new)
@@ -133,7 +135,7 @@ struct CSkidMgr
     void  Render();                                 // 0x3B2B0 (this on the stack, ret 4)
 };
 
-// Per-wheel skid state.
+// Per-wheel skid state: CWheelRec::m_skidTrail and what follows it (vehicle/carfields.h).
 struct CSkidTrail
 {
     char   _pad00[0x10];

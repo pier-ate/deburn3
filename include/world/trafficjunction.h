@@ -32,7 +32,7 @@ public:
     CJunctionLaneSet *m_lanes;            // +0x00
     float          m_lane2WaitStart;                // +0x04 time lane 2 started waiting
     float          m_lane3WaitStart;                // +0x08 time lane 3 started waiting
-    float          m_lastReleaseTime;                // +0x0C time of the last state change
+    float          m_lastReleaseTime;                // +0x0C when the crossing car was let go
     unsigned char  m_queued[4];         // +0x10 per lane: car held at the line, 0xFF = none
     unsigned char  m_state;             // +0x14 EJunctionState
     unsigned char  m_lane2Car;                // +0x15 lane 2 candidate car
@@ -41,7 +41,7 @@ public:
     unsigned char  m_secondCrossingCar;                // +0x18 a car of lane 0 that turns off meanwhile, 0xFF = none
     unsigned char  m_lane2Waiting;                // +0x19 lane 2 waiting
     unsigned char  m_lane3Waiting;                // +0x1A lane 3 waiting
-    unsigned char  m_crossing;                // +0x1B
+    unsigned char  m_crossing;                // +0x1B 1 while a car from lane 2 or 3 crosses; nothing reads it
     bool           m_hasSecondEntry;                // +0x1C
 
     void Update(bool crossingSide, float now);          // 0x0019B890 (this=EDI, crossingSide and now on the stack, ret 8)

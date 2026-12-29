@@ -1,5 +1,5 @@
-// The debris of a crash: four pools of small pieces that fly about, each drawn with one of four built-in shapes.
-// The pool set is built by 0x17E970 (a loop over 4 pools, stride 0x18).
+// The solid debris of a crash: four pools of small pieces that fly about, each drawn with one of four built-in shapes
+// (CB3EffectsManager::pools, physics/corona.h; set up by its Construct 0x17E8A0). FxBodyPartBurst 0x1834E0 throws the pieces.
 #ifndef RENDER_SHAPEPARTICLES_H
 #define RENDER_SHAPEPARTICLES_H
 
@@ -29,8 +29,8 @@ struct __declspec(align(16)) CShapeParticle
     float    startTime;             // +0x30
     float    endTime;               // +0x34 = start + 4 seconds
     char     _pad38[8];
-    CVec4    colour;                // +0x40
-    float    alpha;                 // +0x50
+    CVec4    colour;                // +0x40 DrawShapePool draws all pieces of a pool in the colour of the first one
+    float    alpha;                 // +0x50 always 1, never read
     char     _pad54[0xC];
 };
 

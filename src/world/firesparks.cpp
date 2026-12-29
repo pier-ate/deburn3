@@ -1,4 +1,4 @@
-// The sparks that fly out of a crashing vehicle and trail smoke or fire (thrown by SFxCarRows::StartExplosionFire).
+// The sparks that fly out of an exploding vehicle and trail smoke or fire (thrown by SFxCarRows::StartExplosionFire).
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/vec2.h"
@@ -11,10 +11,10 @@ extern CB3EffectsManager g_effectsManager;                          // 0x005A9A0
 // A flying spark (SSparkParticle) leaves trails with SpawnSmokeAlongLine while it is alive.
 #include "physics/corona.h"
 
-// 0x00181A80 (physics/corona.cpp). kind = the kind of trail.
-void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
-                                    const CVec4 *vel, float length, float fade, const CVec2 *uv,
-                                    float width, char *flag, bool a, bool b);
+// 0x00181A80 (physics/corona.cpp; what the parameters mean: physics/corona.h). kind = the kind of trail.
+void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
+                                    const CVec4 *vel, float length, float more, const CVec2 *uv,
+                                    float opacity, char *carry, bool force, bool secondRing);
 
 // The pull on a spark, straight down (-9.8 metres per second, each second).
 struct SGravity
@@ -29,8 +29,9 @@ struct SGravity
 };
 
 // FUNCTION: 0x0018af90
-// Moves the sparks (gravity applied after the step), leaving a fading trail for each live one.
-// `vel *= dt` must stay a step of its own.
+// Moves the five sparks (SFxFireSys::m_sparks) for one frame (gravity applied after the step). Each one that is alive leaves trails of
+// the three kinds in g_sparkKinds (they index g_fxSteamKinds, physics/corona.h). `life` is in seconds left and starts at 1; the trails
+// have fewer and fainter puffs in the last 0.8 s. The road does not stop them. `vel *= dt` must stay a step of its own.
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {
     CONV_STACK(dt);

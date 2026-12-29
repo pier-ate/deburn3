@@ -1,4 +1,4 @@
-// Works out a player's radial blur for the frame: its centre, scale and strength. zoomblur in zoomblur.cpp draws it.
+// Works out a player's zoom blur for the frame: its centre, scale and strength. DrawScreenBlur (zoomblur.cpp) draws it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -93,8 +93,10 @@ struct SMatrixRows
 
 // FUNCTION: 0x000459c0
 // Fills the blur block of one player (called from RenderWorldView 0x1AE620); false = no blur. In the first 0.3 s after
-// the player's car last exploded (its crashbreaker) the centre swings about the middle of the screen. Otherwise, while a bit of the
-// player's flow asks for it or the car boosts, the centre is the point the camera moves towards, and the strength grows with its speed.
+// the player's car last exploded (its crashbreaker, or in a crash event a big vehicle that blew up when the car hit it) the centre
+// swings about the middle of the screen, up to five screens away, so that the picture smears to the sides like a shake; not in the
+// aftermath flight. Otherwise, while the camera moves over from one view to another or the car boosts, the centre is the point the
+// camera moves towards, and the strength grows with its speed.
 bool BlurSetup(int player, SBlurParams *p)
 {
 #define racer (g_raceState.racerPool[player].progress)
@@ -112,7 +114,7 @@ bool BlurSetup(int player, SBlurParams *p)
     {
         CVec4 q;                                // the early branch's cosine, then the old position in view space (must stay one local)
         float last = ((CVehicle *)racer.car)->m_lastExplosionTime;
-        if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
+        if (last > 0.0f && !(g_playerFlows[player].m_flags & PLAYERFLOW_AFTERMATH))
         {
             // The explosion: strongest at once, gone after 0.3 s.
             float since = g_worldTime - ((CVehicle *)racer.car)->m_lastExplosionTime;  // must be read again, not `last`
@@ -134,8 +136,8 @@ bool BlurSetup(int player, SBlurParams *p)
                 return true;
             }
         }
-        bool strong = (g_playerFlows[player].m_flags & 0x400) != 0;
-        if (!strong)
+        bool blending = (g_playerFlows[player].m_flags & PLAYERFLOW_BLENDING) != 0;
+        if (!blending)
         {
             if (!racer.boostBar.m_boosting || !(BoostBlend(racer.boostBar.m_carried, racer.boostBar.m_onsetPulse) > 0.0f))
                 return false;
@@ -181,7 +183,7 @@ bool BlurSetup(int player, SBlurParams *p)
                 p->scaleX = scale;
                 p->scaleY = scale;
                 p->strength = amount;
-                if (racer.boostBar.m_boosting && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
+                if (racer.boostBar.m_boosting && (g_playerFlows[player].TestFlag(CAMVIEW_BEHIND) || g_playerFlows[player].TestFlag(CAMVIEW_BUMPER)))
                 {
                     float b2 = racer.boostBar.m_onsetPulse - 1.0f;      // must come before a2, see BoostBlend
                     float a2 = racer.boostBar.m_carried - 1.0f;

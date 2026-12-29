@@ -1,4 +1,4 @@
-// The simple shadow under a car (one texture on a strip), and the drawing of debug lines and triangles.
+// The simple shadow under a car (one texture on a strip), and the drawing of plain lines and triangles.
 // The other files read this file's copy of the header's -3 (0x003879E4) under the name kMinusThree.
 #define krMinusThree g_k3879E4
 extern const float g_k3879E4;
@@ -41,8 +41,8 @@ unsigned char g_texturedFlag = 0;                        // 0x004A1D2A
 // The next two are set by DrawGlobe (frontend/render/fe3d.cpp) around its textured and its grid pass.
 unsigned char g_globeTexturedPass = 0;                           // 0x004A1D2B
 unsigned char g_globeGridPass = 0;                           // 0x004A1D2C
-int g_blendMode = 0;                                     // 0x004A1D30
-float g_debugQuadAlpha = 0.0f;                           // 0x004A1D34
+int g_blendMode = 0;                                     // 0x004A1D30 SetBlendMode's last mode; nothing reads it
+float g_debugQuadAlpha = 0.0f;                           // 0x004A1D34 set before the markers are drawn; nothing reads it
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)
 
 struct RwMatrixTag;
@@ -129,7 +129,9 @@ void SetAlphaBlendStages()
 }
 
 // FUNCTION: 0x00043920
-// Render states for debug lines and triangles: no texture, alpha blending.
+// Render states for the lines and triangles of DrawDebugLines and DrawDebugTriStrip: alpha blending; BindDrawTexture then says
+// whether they have a texture. In spite of its name the finished game draws with it too: the markers, the pickups and ramps of
+// the crash events, the globe.
 void BeginDebugDraw()
 {
     float one;

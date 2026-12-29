@@ -1,5 +1,5 @@
-// Traffic junctions without lights: which traffic car may go next. Lanes 0 and 1 have the right of way; cars on lanes 2 and 3
-// wait at the line until the way is clear or they have waited too long.
+// Traffic junctions without lights: which traffic car may go next. Lanes 0 and 1 have the right of way; the cars on lanes 2 and 3
+// that turn off across the oncoming lanes wait at the line until the way is clear or they have waited too long. The others drive on.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "world/trafficnode.h"
 
 // The file's own constants, in the game's order. krLongestWait2 is the longest wait of the car on lane 2, krLongestWait3 that of
-// the car on lane 3, krLeastHold the least time the other lanes are held.
+// the car on lane 3. After krLeastHold a crossing may end although its lane is not clear yet, if a car waits on a main lane.
 const float krStoppedSpeed  = 0.1f;
 const float krLongestWait2 = 19.0f;
 const float krLongestWait3  = 12.0f;
@@ -78,8 +78,8 @@ static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneS
 }
 
 // FUNCTION: 0x0019b890
-// The main lanes 0 and 1 drive, the first car of lane 2 and of lane 3 waits; when the junction is clear or it has stood for too
-// long, it goes. While the car from lane 2 crosses, lanes 0 and 1 are held; while one from lane 3 does, lanes 0 to 2.
+// The main lanes 0 and 1 drive, the first car of lane 2 and of lane 3 that turns to `crossingSide` waits; when the junction is clear
+// or it has stood for too long, it goes. While the car from lane 2 crosses, lanes 0 and 1 are held; while one from lane 3 does, lanes 0 to 2.
 // Once the crossing car is through, the main lanes drive again. `crossingSide`: the exitSide of a turn across the oncoming lanes.
 // `dt` must stay declared once for both cases.
 void CTrafficJunction::Update(bool crossingSide, float now)
@@ -176,7 +176,8 @@ void CTrafficJunction::Update(bool crossingSide, float now)
                 m_secondCrossingCar = NextCar(0, crossingSide);
         }
         if (m_secondCrossingCar != TRAFFICCAR_NONE) {
-            // m_lane3Car is empty in this state (lane3go), so `c` is 0 here: probably a mistake of the original for m_crossingCar.
+            // A mistake of the original, probably for m_secondCrossingCar: m_lane3Car is empty in this state (lane3go), so `c` is 0 and
+            // the next line reads address 0x4B, which crashes the game.
             CTrafficCar *c = GetTrafficCar(m_lane3Car);
             if (c->m_flags & CARFLAG_PENDING_LINK) {
                 // ONLY-MATCHING: both arms do the same.
@@ -295,7 +296,7 @@ bool CTrafficJunction::LaneClear(int lane)
 }
 
 // FUNCTION: 0x0019c250
-// The first car at or behind the lane's line that is past its start mark, or 0.
+// The first car behind the lane's line that is past its start mark, or 0. A car on the line's own path point is left out.
 // GetTrafficCar must stay called in each arm.
 CTrafficCar *CTrafficJunction::FirstCar(int lane)
 {
