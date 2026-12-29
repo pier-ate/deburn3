@@ -602,7 +602,7 @@ same game step, and five of the seven are real comparisons.
    g_aiRandom, g_trafficRandom, g_fxRng, g_trailRng, g_random64ACE8, the music / DSP ones; g_soundRandom (seeded from
    GetSystemTime: the music shuffle and the sound player's jitter) and g_random40FBB8 (g_soundMgr) differ, audio
    only. B3_RNGLOG's `scrape` column reads 0 in the port: the port's g_scrapeRandom is not at the Xbox address
-   0x460768 (deburn3.map: .bss 0xA3EE70, sparks.cpp's own), a column of the log, not a game difference.
+   0x460768 (deburn3.map: .bss 0xA3EE70, scrapes.cpp's own), a column of the log, not a game difference.
 4. **The inputs**: RT is held from before the race clock starts on both sides (the port's `hold rt 0` right after
    the car select's A; xemu: the keyboard's RT during the training video, or a pad write at `r0`), so every race step
    sees it whatever the wall clock. The presses that matter after that (the pause's START, the intro cards' A, the
@@ -897,6 +897,11 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   - `--owner-waits` pins the others' `m_dropped` to 0 on A's console from the order on. In this mode the game leaves it at 1,
     so that A's STATE_WAIT_ORDER_SENT ends at once; with the pin and three players A waits for ever, so this run must fail.
   - `--after-order LINES`: extra script lines of A after the order.
+- **cp2 options `--double-impact`, `--team-crush`** (two players): these modes up to the results of round 2. The player limit is
+  set to 2 in CREATE GAME, without which both modes are grey. Milestone `race` = both instances have the results of round 2.
+  - `--kill-b round1|before-order|after-order` (`--kill-delay S`) ends B's process, so that no "leave" message goes out; the
+    milestones then look at A alone. `--order-delay FRAMES`: how long A stays at the results before the order.
+  - `--force LINES`: extra script lines of A just before the order, for forced runs. Results: batches/cp2.md.
 - Limit of the test:
   - Never run two onlinetests at once: both bind the same UDP ports (41000, 41010, ...), and the second's instances
     fail to bind (`bind FAILED` in err.log).

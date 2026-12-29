@@ -283,9 +283,10 @@ def port_command(exe, env, rundir):
     return [node, os.path.abspath(exe)], env
 
 
-def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=False, script_extra=None, files=None):
+def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=False, script_extra=None, files=None,
+             on_start=None):
     """One scene run of the port. Returns the result dict (also written to result.json). `files`: {name: source}
-    copied into the run directory (the port's working directory) before the start."""
+    copied into the run directory (the port's working directory) before the start. `on_start`: called with the Popen."""
     st = cfg["settings"]
     if os.path.exists(rundir):
         shutil.rmtree(rundir)
@@ -310,6 +311,8 @@ def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=F
         cmd, env = port_command(exe, env, rundir)
         p = subprocess.Popen(cmd, cwd=rundir, env=env, stdout=out, stderr=err,
                              creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
+        if on_start:
+            on_start(p)
         last_size, last_grow = 0, time.time()
         while True:
             try:
