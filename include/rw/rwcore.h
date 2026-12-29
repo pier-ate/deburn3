@@ -62,7 +62,7 @@ RwCamera *RwCameraBeginUpdate(RwCamera *camera);                            // 0
 RwCamera *RwCameraEndUpdate(RwCamera *camera);                              // 0x001D9280
 }
 
-// Raster/frame/camera teardown and sub-rasters (radialblur 0x2EE70 / 0x2F380).
+// Freeing them, and rasters that are a part of another: CGraphicsManager::FreeViewTargets and SetView (render/viewsetup.cpp).
 struct RwRect { RwInt32 x, y, w, h; };
 extern "C" {
 RwRaster *RwRasterSubRaster(RwRaster *subRaster, RwRaster *raster, RwRect *rect);   // 0x001DE810
@@ -71,6 +71,7 @@ RwInt32   RwFrameDestroy(RwFrame *frame);                                   // 0
 RwInt32   RwCameraDestroy(RwCamera *camera);                                // 0x001D94D0
 }
 
+// A statement only: in RenderWare the function returns nothing, so the macro's value means nothing.
 #define RwCameraSetFrame(camera, frame) ((RwCamera *)_rwObjectHasFrameSetFrame((camera), (frame)))
 
 // Camera view window and frame matrices (from the view camera, cg1/viewcamera.h).
@@ -123,8 +124,8 @@ RwReal RwV3dLength(const RwV3d *in);
 void RwXbSetVertexShader(RwUInt32 handle);
 void RwXbSetPixelShader(RwUInt32 handle);
 
-// 0x001D7040: applies the dirty render states (list 0x0075DE20) that differ from D3D's own copy
-// (0x0035FB58) through D3DDevice_SetRenderState. RW name unknown.
+// 0x001D7040: gives D3D the dirty render states (list 0x0075DE20) and texture stage states that differ from its own copies
+// (0x0035FB58, 0x0035D498), then each stage's texture if it is another than last time. RW name unknown.
 void RwXbFlushRenderStates();
 
 }

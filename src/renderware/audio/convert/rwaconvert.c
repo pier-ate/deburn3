@@ -969,7 +969,8 @@ static RwUInt32 ConvertFloat(RwaWaveFormat *format, const void *data, RwUInt32 p
     return size;
 }
 
-/* PCM to PCM: first depth and sign, then the sample rate; temp holds the data between the two */
+/* PCM to PCM: first depth and sign, then the sample rate; temp holds the data between the two. The second part never runs: no row of converters
+   with this function has rwaCONVERTERFLAGRESAMPLES, so both formats always come with the same rate */
 // FUNCTION: 0x00205AD0
 static RwUInt32 ConvertDepthAndRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                     RwUInt32 *targetPosition)

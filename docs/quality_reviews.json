@@ -1471,6 +1471,10 @@
     "sha256": "ccc1f86a0096d7c71e84914ea1b36ff03881cfb33891694a3b8799f6b2d1bd18",
     "evidence": "Compared the helpers with their code and callers. Corrected _rwaMultiply64 (a 64-bit product, not two halves of 31 bits; calculated on 20,000 pairs), said what _rwaSwapEndian takes, and that the timer keeps only the low 32 bits of the clock. Second reader (rwd): compared the claims on the product and the timer with rwamul64.c and rwatimer.c; both agree."
   },
+  "include/renderware/audio/rwaconvert.h": {
+    "sha256": "0e163fd0273a7c4bddd57afb0f07a494393ee3cc4dc25e745f22d8ab3190e295",
+    "evidence": "FIRST. Compared the declarations with rwaconvert.c and the callers in rwawave.c. Corrected what a converter returns (ConvertSampleRate leaves out the front only without a new rate or without a target), and added that the inner calls of _rwaConvertFindSteps count one step less. Second reader (tb6): followed the return values in the converters, the count of _rwaConvertFindSteps, and the only caller, which asks for position 0 only (rwawave.c:285-292); the statements hold."
+  },
   "include/renderware/audio/rwacore.h": {
     "sha256": "82c819e40cb16fda55fb942fa3fc1bbec716f5ce421a453f557ac2caf74a7f02",
     "evidence": "Followed the start from InitEngine through rwacore.c and the file callbacks that src/app/discerror.cpp sets. Added the states of the file-is-ready callback after EFileState (cg1/hddfile.h) and what RwaRegisterClasses does. Second reader (rwd): followed the callback from discerror.cpp to FileUpdate and the states that CDvdFile::DoRead leaves; the states agree. sd4 corrected the first sentence afterwards: the function that closes the library is not in the game."
@@ -1511,9 +1515,17 @@
     "sha256": "064df21556ca563a82cc919950f2d9a2c9ec5c7a35bf46a811d21ad20d615c3b",
     "evidence": "Compared with rwathread.c and both users of semaphores and threads: the ring of rwaringbuffer.c and WmaThreadOpen, the only place that starts a thread. The statements agree."
   },
+  "include/renderware/audio/rwauuid.h": {
+    "sha256": "8996d08d694b265f4b14eac72bbfcb08141bf26ccf25c0af0b561bfbe11bdf2b",
+    "evidence": "FIRST. Compared the ids with the files that define them (rwatype.c, rwaiflistener.c, rwaifphyslistener.c, rwaifnode.c and the two listener classes). Added where the ids of the other interfaces and classes are declared. Second reader (tb6): searched the headers for the other ids; the list left out rwaxboxwave.h, which declares rwaUUIDXboxWaveClass. Added it."
+  },
   "include/renderware/audio/rwavoice.h": {
     "sha256": "4eda1b6523fbd3999e4d0b7b32394da708d8bcab7d178c8c29901b79a207ef40",
     "evidence": "Followed every setter in xbox/rwavoice.c to what VoiceEndFrame sends to DirectSound. Corrected the bits of what has changed, the mix bins, the levels and what is sent every frame. Second reader (rwd): compared the parameters with the values CSoundMgr::LoadEffects gives (reverb and encodedPan are set, 4 is Dolby Surround) and the flags with the four places that make voices; nothing to correct. Names changed since (rn4): rwaUUIDDeviceSet5 -> rwaUUIDDeviceSet4, nothing else."
+  },
+  "include/renderware/audio/rwavoiceid.h": {
+    "sha256": "c095654b86e363d7f9d4618151c0c22eda40d62514e1aaca09ed62570a5858c3",
+    "evidence": "FIRST. Compared the ids with their definitions in rwaif3dvoice.c and rwaifvoice.c and with the tables in rwasound.c and rwavoice.c that use them; every one has the type that the tables give it. Second reader (tb6): compared the attribute tables of rwaif3dvoice.c and rwaifvoice.c; the 3D voice's table does contain all attributes of the plain voice, as the header says."
   },
   "include/renderware/audio/rwawave.h": {
     "sha256": "3a06351b9ab54beb0f1edfdebc758130a4911bab9f5a53e47bb29e721998935b",
@@ -1522,6 +1534,10 @@
   "include/renderware/audio/rwawavesource.h": {
     "sha256": "c28ee819ec26ae114793429c446870e1d7fafc62ea798d5c3a90822bd7ac88c3",
     "evidence": "Compared with rwawavesource.c and rwawavequeue.c: how many samples the ring holds and has, when silence is put in, what the flags mean. Added that the silence is 64 KB and its size is not checked. Second reader (rwd): read it against both files and searched for readers of voiceEnded, of which there are none, as it says; nothing to correct."
+  },
+  "include/renderware/audio/rwaxboxwave.h": {
+    "sha256": "447b53677f27b16bed3af6a8efaccb989a174cdf97cf007fea37facc841bd83d",
+    "evidence": "FIRST. Compared with rwaxboxwave.c (the class, its formats, its buffers) and the users rwadevice.c, rwavoice.c and rwawave.c. The statements agree. Second reader (tb6): checked the three users by line: the default class (rwawave.c:117), the release (rwadevice.c:526) and the buffer's address (rwavoice.c:777); the statements hold."
   },
   "include/renderware/palquant.h": {
     "sha256": "cabba3dc976002a2956ff65fe24d5d4908823b56d9bcedfa1cedc5ebee6f5bd1",
@@ -1582,6 +1598,10 @@
   "include/renderware/xbdriver.h": {
     "sha256": "f18538a8a62e7797e33ab80dd4bb31132078e3150e82cad78f54add91cc64674",
     "evidence": "rv16 left it for the parts on images and 2D drawing. Compared these with xbconvrt.c, xbsprite.c, xb2drend.c and xbtexdic.c: RwIm2DVertex against the three vertex declarations, RwXbColor against the palette loop, the prototypes against the table in xbdevice.c. Nothing to correct. Second reader (sc4): Read it with rwxbox.h and the four driver files on images and 2D drawing; the prototypes agree with the table in getStandards (xbdevice.c)."
+  },
+  "include/rw/rwcore.h": {
+    "sha256": "a8823d926f0364781f2a30010af1bf7d47a414a5ed556e1067feb5438561ce93",
+    "evidence": "FIRST. Compared the offsets with include/renderware/rwcore.h and every address with the FUNCTION lines of src/renderware. Corrected the library's range, which took in the audio half, and a raster's parent (itself, or the one it is a part of); added that the driver's state arrays have 166 and 32 entries, not what is declared here. Second reader (tb6): checked the addresses, offsets and array sizes again; true. Corrected the users of the functions that free rasters (viewsetup.cpp:191 and 382; no file radialblur exists) and what RwXbFlushRenderStates sends (render states and texture stage states, xbcache.c:30-72); added that the value of the macro RwCameraSetFrame means nothing."
   },
   "include/score/boostbar.h": {
     "sha256": "c57ce4ef44cc51b39ccfb16c5a91349172899e8be1ca1eb9b501aa852737ac57",
@@ -4166,6 +4186,10 @@
   "src/render/zoomblur.cpp": {
     "sha256": "2e1f57819b91777e506b56d624ab314cad58780de40edbd2c03056ba2618070c",
     "evidence": "Both passes followed from RenderWorldView with the settings of blursetup.cpp; the shares of the taps were worked out and the head corrected (the second pass mixes three zooms, the fourth gives only alpha). The short names flagged are corners and the scale, explained above each helper. Second reader (rvn): corrected the head: the blur is not drawn behind a view but last, over its finished picture (entitymgr.cpp, RenderWorldView). Names changed since (rn3): FeViewPassA -> SpeedBlurPassA, FeViewPassB -> SpeedBlurPassB, SetPlainTexturedPassStates -> EndScreenBlurStates, nothing else. Names changed since (rn4): water -> viewrender, names of moved files, nothing else."
+  },
+  "src/renderware/audio/convert/rwaconvert.c": {
+    "sha256": "da1e5b59cf8a9c9f331879adf2d31f2df9e353b4ca673d17cb1d1a44960c49d4",
+    "evidence": "FIRST from line 420 on (rv17 read what is above). Followed RwaWaveConvert (rwawave.c) through _rwaConvertGetSizeAndOffset and _rwaConvert into every converter and compared the block sizes with RwaWaveFormatGetBlockSize. Added: the resampler interpolates only the first of several new samples between two old ones, the GameCube encoder leaves its first two samples to the header, the IMA encoder's spare last place. Second reader (tb6): checked the converter tables, the resampler's one interpolated sample, the GameCube header, the IMA spare place, the block sizes and the VAG filters against the code; all true. Added that the second part of ConvertDepthAndRate never runs, because no table row with that function has rwaCONVERTERFLAGRESAMPLES. rwmatch: 28 of 28."
   },
   "src/renderware/audio/core/rwaclass.c": {
     "sha256": "9f420b7338305cd9481edc0bd0fdcc27d5f4075873a490b8d4e6c5b68f9bfd08",
