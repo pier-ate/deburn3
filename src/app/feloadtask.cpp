@@ -156,7 +156,7 @@ void CB3FrontEnd::Construct()
     d->m_texturesLoaded = false;
     d->m_loadState = LOADSTEP_BEGIN;
     d->m_movieState = MOVIESTATE_CLOSED;
-    g_menuFlow.m_968 = 0;
+    g_menuFlow.m_menuFlowType = 0;
     d->m_firstMenuState[0] = 0x5E03E9D1;        // the two halves of kMenuStateLogoVideos (frontend/menustates.h)
     d->m_firstMenuState[1] = 0x94413FA7;
     d->m_movieNumber = 0;

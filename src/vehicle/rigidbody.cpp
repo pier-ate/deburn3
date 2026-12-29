@@ -132,7 +132,7 @@ void ConstructBodyPart(CLooseBodyPart *slot)
     table->m_tris = table->m_triStore;
     table->m_verts = table->m_vertStore;
     table->m_edges = table->m_edgeStore;
-    table->m_10 = table->m_store10;
+    table->m_weights = table->m_weightStore;
 }
 
 static __forceinline CVec4 BoxSum(const CVec4 &a, const CVec4 &b)
@@ -149,7 +149,7 @@ static __forceinline void InitBoxHull(CLooseBodyPart *o)
     hull->m_tris = hull->m_triStore;
     hull->m_verts = hull->m_vertStore;
     hull->m_edges = hull->m_edgeStore;
-    hull->m_10 = hull->m_store10;
+    hull->m_weights = hull->m_weightStore;
     ((CHull *)hull)->MakeBox(*(const CHullVec *)&o->m_boxMin, *(const CHullVec *)&o->m_boxMax);
 }
 

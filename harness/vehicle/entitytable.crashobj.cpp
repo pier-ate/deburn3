@@ -69,7 +69,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *prop)
     hullBuf->m_tris = hullBuf->m_triStore;
     hullBuf->m_verts = hullBuf->m_vertStore;
     hullBuf->m_edges = hullBuf->m_edgeStore;
-    hullBuf->m_10 = hullBuf->m_store10;
+    hullBuf->m_weights = hullBuf->m_weightStore;
     obj->m_hullKind = 1;
     CrashMakeBox((CHull *)hullBuf, box);
     obj->m_mass = MaxF((obj->m_boxMax.x - obj->m_boxMin.x) * (obj->m_boxMax.z - obj->m_boxMin.z) * 200.0f, 100.0f);

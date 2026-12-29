@@ -170,7 +170,7 @@ struct SLobbyGameParams
 {
     int         m_gameId;               // +0x00 (out of slot 44)
     const char *m_name;                 // +0x04
-    int         m_08;                   // +0x08 (written 0 by slot 44), no reader found
+    int         m_password;                   // +0x08 (written 0 by slot 44), no reader found
     int         m_params[3];            // +0x0C three integers ("USERPARAMS")
     LobbyListenerT m_playersCb;         // +0x18
     int         m_playersArg;           // +0x1C
@@ -386,7 +386,7 @@ public:
     char        m_gamePassword[0x20];   // +0x368
     char        m_loginName[0x20];      // +0x388 the name the login was sent with
     char        m_userName[0x20];       // +0x3A8
-    char        m_3C8;                  // +0x3C8 the fourth parameter of the game we made; written, never read
+    char        m_gameFlags;                  // +0x3C8 the fourth parameter of the game we made; written, never read
     char        m_pad3c9[0x3d4 - 0x3c9];
     LobbyListenerT m_playersCb;         // +0x3D4 the game's players changed
     int         m_playersArg;           // +0x3D8

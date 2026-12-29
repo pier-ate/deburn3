@@ -36,7 +36,7 @@ void CGameOptions::Reset()
     sfxVolume = 90;
     musicVolume = 90;
     unusedVolume = 90;
-    m_37 = 0;
+    songNumber = 0;
     m_38 = 0;
     djOn = true;
     playAtRandom = true;

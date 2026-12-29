@@ -549,7 +549,7 @@ void CB3Game::Init()
     g_eaTraxDisplay.m_title = 0;
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;
-    g_menuFlow.m_968 = 0;
+    g_menuFlow.m_menuFlowType = 0;
     g_menuFlow.CStateMachine::Init((int)this, CB3MenuFlowFSM::ms_states, &g_stateClock);
     g_profileResets = 0;
     g_profile = reinterpret_cast<SProfileRecord *>(g_profileStorage);

@@ -849,11 +849,11 @@ public:
     CB3OnlineOpenLobbyState  m_onlineOpenLobby;
     CB3ServerDisconnectState  m_serverDisconnect;
 public:
-    int            m_968;               // +0x968 cleared by CB3FrontEnd::Construct too; written, never read
+    int            m_menuFlowType;               // +0x968 cleared by CB3FrontEnd::Construct too; written, never read
 };
 
 typedef char CheckLayout_CMenuFlow_state630[offsetof(CB3MenuFlowFSM, m_onlineLoginToLobby) == 0x630 ? 1 : -1];
-typedef char CheckLayout_CMenuFlow_968[offsetof(CB3MenuFlowFSM, m_serverDisconnect) == 0x948 && offsetof(CB3MenuFlowFSM, m_968) == 0x968 ? 1 : -1];
+typedef char CheckLayout_CMenuFlow_968[offsetof(CB3MenuFlowFSM, m_serverDisconnect) == 0x948 && offsetof(CB3MenuFlowFSM, m_menuFlowType) == 0x968 ? 1 : -1];
 
 extern CB3MenuFlowFSM g_menuFlow;            // 0x00567170
 

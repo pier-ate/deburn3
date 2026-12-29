@@ -1294,7 +1294,7 @@ void CBoostFlames::Reset()
     m_dueParticles = 0.0f;
     m_level = 0.0f;
     m_frontIndex = 0;
-    m_52c = 0;
+    m_backIndex = 0;
 }
 
 // One pop-up message slot at construction: its text string, no sprite, not linked, no level yet.

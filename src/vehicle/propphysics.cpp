@@ -120,7 +120,7 @@ void ConstructProp(CCrashObj *s)
     b->m_tris = b->m_triStore;
     b->m_verts = b->m_vertStore;
     b->m_edges = b->m_edgeStore;
-    b->m_10 = b->m_store10;
+    b->m_weights = b->m_weightStore;
     a->m_count = 0;
     a->m_triList = a->m_tris[0];
     a->m_idList = a->m_ids;
@@ -160,7 +160,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     hull->m_tris = hull->m_triStore;
     hull->m_verts = hull->m_vertStore;
     hull->m_edges = hull->m_edgeStore;
-    hull->m_10 = hull->m_store10;
+    hull->m_weights = hull->m_weightStore;
     object->m_hullKind = HULLKIND_BOX;
     CrashMakeBox((CHull *)hull, corners);
     object->m_mass = MaxF((object->m_boxMax.x - object->m_boxMin.x) * (object->m_boxMax.z - object->m_boxMin.z) * krPropMassPerArea, 100.0f);

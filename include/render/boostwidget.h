@@ -43,7 +43,7 @@ struct CBoostFlames
     float       m_dueParticles;                 // +0x520 front particles that are due (16 a second)
     float       m_level;                // +0x524 only cleared
     int         m_frontIndex;                  // +0x528
-    int         m_52c;                  // +0x52C written, never read
+    int         m_backIndex;                  // +0x52C written, never read
 
     void Reset();                       // 0x4BF10 (this=EAX)
 };

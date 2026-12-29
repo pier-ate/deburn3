@@ -155,7 +155,7 @@ struct CLightLanes
 // How long each phase of a light lasts.
 struct CLightTiming
 {
-    int   m_00;                         // +0x00 really a float: seconds of the red phase that the light begins with when these times are set
+    int   firstRedTime;                         // +0x00 really a float: seconds of the red phase that the light begins with when these times are set
     float phaseTime[3];                 // +0x04 red, +0x08 green, +0x0C amber: seconds, 0 = the light leaves the phase out
 };
 

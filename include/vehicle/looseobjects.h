@@ -15,13 +15,13 @@ struct CBoxHull
     char *m_planes;                     // +0x04 = m_planeStore
     char *m_verts;                      // +0x08 = m_vertStore
     char *m_edges;                      // +0x0C = m_edgeStore
-    char *m_10;                         // +0x10 = m_store10, no reader found
+    char *m_weights;                         // +0x10 = m_weightStore, no reader found
     char  m_counts[8];                  // +0x14
     char  m_triStore[0x40 - 0x1C];      // +0x1C
     char  m_planeStore[0x100 - 0x40];   // +0x40
     char  m_vertStore[0x180 - 0x100];   // +0x100
     char  m_edgeStore[0x1A4 - 0x180];   // +0x180
-    char  m_store10[0x210 - 0x1A4];     // +0x1A4
+    char  m_weightStore[0x210 - 0x1A4];     // +0x1A4
 };
 typedef char CheckSize_CBoxHull[sizeof(CBoxHull) == 0x210 ? 1 : -1];
 

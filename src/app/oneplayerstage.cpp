@@ -75,7 +75,7 @@ const char *g_praiseTexts[4][4] = {                      // 0x003C8390
     { "GOOD ONCOMING!", "GREAT ONCOMING!", "FANTASTIC ONCOMING!", "AWESOME ONCOMING!" },
     { "GOOD NEAR MISS!", "GREAT NEAR MISS!", "FANTASTIC NEAR MISS!", "AWESOME NEAR MISS!" },
 };
-int g_3C83D0 = 1;                                        // 0x003C83D0 nothing reads it
+int g_showCrashText = 1;                                 // 0x003C83D0 nothing reads it (the PS2 prototype's name)
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))

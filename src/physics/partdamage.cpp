@@ -267,7 +267,7 @@ struct SHullBlock
     CVec4         *pts;                     // +0x08
     unsigned char *edges;                   // +0x0C: index pairs, low index first
     char           pad10[4];                // +0x10
-    int            m_14;                    // +0x14 no reader found
+    int            flags;                    // +0x14 no reader found
     char           count;                   // +0x18: points in use
     unsigned char  numTris;                 // +0x19
     char           m_numEdges;                    // +0x1A
@@ -288,7 +288,7 @@ void BuildPartHull(CPartHull *hull, const CVec4 *src)
     HULL_BLK->count = 12;
     HULL_BLK->numTris = (char)((HULL_BLK->count - 2) * 2);
     HULL_BLK->m_numEdges = (char)((HULL_BLK->count - 2) * 3);
-    HULL_BLK->m_14 = 0;
+    HULL_BLK->flags = 0;
     unsigned char *t;
     HULL_TRI(0, 0, 1, 2);
     { t = HULL_BLK->idx; t += 3; t[0] = 8; t[2] = 9; t[1] = 10; }

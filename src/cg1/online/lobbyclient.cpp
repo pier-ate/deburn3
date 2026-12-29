@@ -1091,7 +1091,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ROOM", *(int *)m_room);
     strcpy(m_gameName, params->m_name);
     strcpy(m_gameName + 0x20, params->m_password);      // m_gamePassword
-    m_3C8 = (char)params->m_params[3];
+    m_gameFlags = (char)params->m_params[3];
     m_playersCb = params->m_playersCb;
     m_playersArg = params->m_playersArg;
     LobbyListenerT leaveCb = params->m_leaveCb;
@@ -1934,7 +1934,7 @@ int CLobbyClient::GetGameParams(SLobbyGameParams *out)
     LobbyParseInts3(params, own + 0x40);
     out->m_gameId = GetGameID();
     out->m_name = m_game->m_name;
-    out->m_08 = 0;
+    out->m_password = 0;
     out->m_params[0] = params[0];
     out->m_params[1] = params[1];
     out->m_params[2] = params[2];

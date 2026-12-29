@@ -504,7 +504,7 @@ void CTrackAudioPlace::Init()
     t->m_heartbeatVoice = 0;
     LoadTuningDefaults();
     t->m_tuningRegistered = false;
-    t->m_93e = false;
+    t->m_musicOn = false;
     t->m_prepareState = LOADSTEP_BEGIN;
     if (-1 == g_crashSoundMonitorId) {
         g_crashSoundMonitorId = 0;
@@ -686,7 +686,7 @@ bool CTrackAudioPlace::Prepare()
         t->m_crashStreamOpen = false;
         t->m_crash3StreamPending = false;
         t->m_8e3 = false;
-        t->m_93e = false;
+        t->m_musicOn = false;
         t->m_clockNotNormal = false;
         t->m_crashStreamCount = n + 1;
         t->m_loadTime = g_worldTime;

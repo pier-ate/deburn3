@@ -122,12 +122,12 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         if (m_phase == PHASE_SIGNATURE) {
             float t = (float)g_lastStepFrames * g_timeStep + m_time;
             m_time = t;
-            if (!flow->TestFlag(CAMVIEW_BLEND) && m_step == 0) {
-                m_step = 1;
+            if (!flow->TestFlag(CAMVIEW_BLEND) && m_numPictures == 0) {
+                m_numPictures = 1;
                 g_stopWorldRequest = true;
                 TakePicture(flow);
-            } else if (t > 1.5f && m_step == 1) {
-                m_step = 2;
+            } else if (t > 1.5f && m_numPictures == 1) {
+                m_numPictures = 2;
                 ChaseCameraOf(flow)->Setup(m_slot, CHASE_FROM_SIDE);
                 flow->SetActiveBehaviour(CAMVIEW_TAKEDOWN);
                 TakePicture(flow);
@@ -175,7 +175,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         case CAMEVENT_SHOW_SIGNATURE:
             GlideToTakedown(this, flow, b, CHASE_FROM_BEHIND);
             m_phase = PHASE_SIGNATURE;      // only this copy has the two pictures (game 0x168526)
-            m_step = 0;
+            m_numPictures = 0;
             m_time = 0.0f;
             return;
         case CAMEVENT_BOOST:

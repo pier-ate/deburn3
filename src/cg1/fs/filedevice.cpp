@@ -125,7 +125,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
             m_status = file->Open((int)this, path, flags);
             if (m_status != 0)
                 return NULL;
-            file->m_2C = 2;
+            file->m_priority = 2;
             return file;
         }
     }

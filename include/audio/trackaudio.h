@@ -259,7 +259,7 @@ struct CTrackAudio
     CCarEntity   *m_alarmCars[kMaxCarAlarms];       // +0x92C
     unsigned char m_alarmTick;              // +0x93C
     unsigned char m_numAlarms;              // +0x93D
-    bool          m_93e;                    // +0x93E written, never read
+    bool          m_musicOn;                    // +0x93E written, never read
     char          pad93F;
 
     float Jitter(float amount);             // 0x0014A6B0 (this=EAX, amount on the stack, ret 4)

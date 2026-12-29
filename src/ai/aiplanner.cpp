@@ -1400,7 +1400,7 @@ struct SCornerEntry
     unsigned short m_endNode;                 // +0x04
     unsigned short m_radius;                // +0x06 metres (a float for the caller)
     unsigned char  m_seg;               // +0x08
-    unsigned char  m_09;                // +0x09 about 255 - m_radius / 20; never used
+    unsigned char  m_tightness;                // +0x09 about 255 - m_radius / 20; never used
     unsigned char  m_flags;             // +0x0A CORNERFLAG_
     unsigned char  m_pad0b;
 };

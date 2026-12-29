@@ -16,7 +16,7 @@ struct CGameOptions
     signed char    sfxVolume;         // 0x34 0..100 (default 90)
     signed char    musicVolume;           // 0x35 0..100 (default 90)
     char           unusedVolume;        // 0x36 probably a third volume (default 90), no reader found
-    char           m_37;                // 0x37 the number of the song that plays (CMusicPlayer::ChooseNextSong); no reader found
+    char           songNumber;                // 0x37 the number of the song that plays (CMusicPlayer::ChooseNextSong); no reader found
     char           m_38;                // 0x38 no reader found
     bool           djOn;                // 0x39 the DJ talks; off sets g_djOff: the songs follow each other without a break
     bool           playAtRandom;        // 0x3A the songs at random, else in order

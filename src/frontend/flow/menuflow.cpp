@@ -108,10 +108,10 @@ CB3MenuFlowFSM::CB3MenuFlowFSM()
 }
 
 // FUNCTION: 0x00064470
-// Slot 0 override: clears m_968, then the base.
+// Slot 0 override: clears m_menuFlowType, then the base.
 void CB3MenuFlowFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
-    m_968 = 0;
+    m_menuFlowType = 0;
     CStateMachine::Init(context, table, clock);
 }
 

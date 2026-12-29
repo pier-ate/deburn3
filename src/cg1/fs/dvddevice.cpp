@@ -105,7 +105,7 @@ CFile *CDvdDevice::OpenSong(DWORD soundtrack, UINT song)
             file->m_request = DVDREQ_SONG_INFO;
             SetEvent(file->m_device->m_wakeEvent);
             m_status = 0;
-            file->m_2C = 2;
+            file->m_priority = 2;
             return file;
         }
     }
