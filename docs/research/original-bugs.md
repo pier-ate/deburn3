@@ -229,6 +229,10 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x114910 | Traffic | No check that one of the 64 places for wrecks is free | Not known; not shown that 65 can happen | 1 |
 | 0x19B890 | Traffic | In the state with two crossing cars it reads the empty m_lane3Car (0xFF) and then address 0x4B (also listed under Traffic) | A crash of the game, if a car that turns across comes up while another crosses | 2 |
 | 0x19E160 | Traffic | After walking down the path it takes the length of the segment before; for the second one, the word before the table | Not known | 2 |
+| 0x1A62FD | Traffic | A new car is moved at random by 30 % of its whole place on the path, not of the space between cars | Far along a path many cars start at the edges of the stretch; how it looks was not tried | 1 |
+| 0x1A0404 | Traffic | A car that is put into its lane's list again while it turns or crosses gets the mode "stopping", without a light that would release it | It might stand still for good; how often it happens is not known | 1 |
+| 0x1A41F0 | Traffic, online | The ring of waiting times has 32 places and is not checked | A 33rd vehicle removed within 120 frames overwrites one; not known whether so many go at once | 1 |
+| 0x4D130 | HUD | The boost messages' time is compared the wrong way round, so they never grow (UpdateBoostMessage, render/hudboostbar.cpp) | They stay at one size | 1 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
