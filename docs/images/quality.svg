@@ -42,8 +42,8 @@
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="818" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#3fb96b"/>
 <text x="831.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Readability review</text>
-<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">12.3%</text>
-<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">158 reviewed</text>
+<text x="831.5" y="274" font-size="26" fill="#3fb96b" font-weight="700" text-anchor="start">15.0%</text>
+<text x="1053.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">192 reviewed</text>
 <text x="831.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">files read in full by somebody who</text>
 <text x="831.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">recorded what they followed</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#3fb96b"/>
@@ -561,17 +561,17 @@
 <rect x="564" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/renderware/world/pipe/p2/xbox/xbvtxfmt.c: nothing found</title></rect>
 <rect x="732" y="370" width="335" height="132" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Criterion engine</text>
-<text x="1053.0" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">92 of 114 clear, 0 reviewed</text>
+<text x="1053.0" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">92 of 114 clear, 9 reviewed</text>
 <rect x="746" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/audioengine.h: nothing found</title></rect>
 <rect x="760" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/audiostream.h: nothing found</title></rect>
 <rect x="774" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/buddyclient.h: nothing found</title></rect>
-<rect x="788" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/cgsid.h: nothing found</title></rect>
+<rect x="788" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/cgsid.h (reviewed): nothing found</title></rect>
 <rect x="802" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/childgroup.h: nothing found</title></rect>
 <rect x="816" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/feicondata.h: nothing found</title></rect>
 <rect x="830" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/fenode.h: nothing found</title></rect>
 <rect x="844" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/filedevice.h: nothing found</title></rect>
 <rect x="858" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/font.h: nothing found</title></rect>
-<rect x="872" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/frametimer.h: nothing found</title></rect>
+<rect x="872" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/frametimer.h (reviewed): nothing found</title></rect>
 <rect x="886" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/frustum.h: nothing found</title></rect>
 <rect x="900" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/groupchild.h: nothing found</title></rect>
 <rect x="914" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/hddfile.h: 1 members</title></rect>
@@ -583,12 +583,12 @@
 <rect x="998" y="406" width="11" height="11" rx="2" fill="#d98a3b"><title>include/cg1/netpeers.h: 21 members</title></rect>
 <rect x="1012" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/packedtexture.h: nothing found</title></rect>
 <rect x="1026" y="406" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/peerjoin.h: 8 members</title></rect>
-<rect x="1040" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/raceclock.h: nothing found</title></rect>
+<rect x="1040" y="406" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/raceclock.h (reviewed): nothing found</title></rect>
 <rect x="746" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/rendertarget.h: nothing found</title></rect>
 <rect x="760" y="420" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/cg1/savedevice.h: 1 members</title></rect>
 <rect x="774" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/spheretree.h: nothing found</title></rect>
 <rect x="788" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/spriteview.h: nothing found</title></rect>
-<rect x="802" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/statemachine.h: nothing found</title></rect>
+<rect x="802" y="420" width="11" height="11" rx="2" fill="#3fb96b"><title>include/cg1/statemachine.h (reviewed): nothing found</title></rect>
 <rect x="816" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/streambuffer.h: nothing found</title></rect>
 <rect x="830" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/twod.h: nothing found</title></rect>
 <rect x="844" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/twodtext.h: nothing found</title></rect>
@@ -616,7 +616,7 @@
 <rect x="844" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/fs/filedevice.cpp: 1 members</title></rect>
 <rect x="858" y="434" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/fs/hddfile.cpp: nothing found</title></rect>
 <rect x="872" y="434" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/cg1/fs/savedevice.cpp: 2 members</title></rect>
-<rect x="886" y="434" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/fs/statemachine.cpp: nothing found</title></rect>
+<rect x="886" y="434" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/fs/statemachine.cpp (reviewed): nothing found</title></rect>
 <rect x="900" y="434" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/input/pad.cpp: nothing found</title></rect>
 <rect x="914" y="434" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/math/geometry.cpp: nothing found</title></rect>
 <rect x="928" y="434" width="11" height="11" rx="2" fill="#d98a3b"><title>src/cg1/math/intersection.cpp: 12 short names</title></rect>
@@ -672,10 +672,10 @@
 <rect x="1012" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/string/wstrnappend.cpp: nothing found</title></rect>
 <rect x="1026" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/string/wstrncopy.cpp: nothing found</title></rect>
 <rect x="1040" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/timer/datetime.cpp: nothing found</title></rect>
-<rect x="746" y="476" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/timer/raceclock.cpp: nothing found</title></rect>
-<rect x="760" y="476" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/timer/timer.cpp: nothing found</title></rect>
-<rect x="774" y="476" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/valuedb/cgsid.cpp: nothing found</title></rect>
-<rect x="788" y="476" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/valuedb/valuedb.cpp: nothing found</title></rect>
+<rect x="746" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/timer/raceclock.cpp (reviewed): nothing found</title></rect>
+<rect x="760" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/timer/timer.cpp (reviewed): nothing found</title></rect>
+<rect x="774" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/valuedb/cgsid.cpp (reviewed): nothing found</title></rect>
+<rect x="788" y="476" width="11" height="11" rx="2" fill="#3fb96b"><title>src/cg1/valuedb/valuedb.cpp (reviewed): nothing found</title></rect>
 <rect x="732" y="514" width="335" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="538" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Rendering</text>
 <text x="1053.0" y="538" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">44 of 69 clear, 2 reviewed</text>
@@ -816,13 +816,13 @@
 <rect x="648" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/vehiclesoundslots.cpp: nothing found</title></rect>
 <rect x="732" y="630" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="654" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Core</text>
-<text x="1053.0" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">58 of 61 clear, 0 reviewed</text>
+<text x="1053.0" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">58 of 61 clear, 18 reviewed</text>
 <rect x="746" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/anglebetween.h: nothing found</title></rect>
 <rect x="760" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/anglesdeg.h: nothing found</title></rect>
 <rect x="774" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/assign.h: nothing found</title></rect>
-<rect x="788" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/basis.h: nothing found</title></rect>
+<rect x="788" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/basis.h (reviewed): nothing found</title></rect>
 <rect x="802" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/byval.h: nothing found</title></rect>
-<rect x="816" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/colour.h: nothing found</title></rect>
+<rect x="816" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/colour.h (reviewed): nothing found</title></rect>
 <rect x="830" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/allmaths.h: nothing found</title></rect>
 <rect x="844" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/barrier.h: nothing found</title></rect>
 <rect x="858" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/constvector.h: nothing found</title></rect>
@@ -830,7 +830,7 @@
 <rect x="886" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/fadelevel.h: nothing found</title></rect>
 <rect x="900" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/fardistance.h: nothing found</title></rect>
 <rect x="914" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/fifty.h: nothing found</title></rect>
-<rect x="928" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/frametime.h: nothing found</title></rect>
+<rect x="928" y="666" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/consts/frametime.h (reviewed): nothing found</title></rect>
 <rect x="942" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/halves.h: nothing found</title></rect>
 <rect x="956" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/heightrange.h: nothing found</title></rect>
 <rect x="970" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/highlightfade.h: nothing found</title></rect>
@@ -851,31 +851,31 @@
 <rect x="872" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/units.h: nothing found</title></rect>
 <rect x="886" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/unitscale.h: nothing found</title></rect>
 <rect x="900" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/consts/worldaxes.h: nothing found</title></rect>
-<rect x="914" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/conv.h: nothing found</title></rect>
+<rect x="914" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/conv.h (reviewed): nothing found</title></rect>
 <rect x="928" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/deadlocals.h: nothing found</title></rect>
-<rect x="942" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/defs.h: nothing found</title></rect>
+<rect x="942" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/defs.h (reviewed): nothing found</title></rect>
 <rect x="956" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/ftoi.h: nothing found</title></rect>
-<rect x="970" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/inobject.h: nothing found</title></rect>
-<rect x="984" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/loadqueue.h: nothing found</title></rect>
+<rect x="970" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/inobject.h (reviewed): nothing found</title></rect>
+<rect x="984" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/loadqueue.h (reviewed): nothing found</title></rect>
 <rect x="998" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/loadsteps.h: nothing found</title></rect>
-<rect x="1012" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/mat3.h: nothing found</title></rect>
-<rect x="1026" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/maths.h: nothing found</title></rect>
-<rect x="1040" y="680" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/core/matrix.h: 6 bare numbers</title></rect>
+<rect x="1012" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/mat3.h (reviewed): nothing found</title></rect>
+<rect x="1026" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/maths.h (reviewed): nothing found</title></rect>
+<rect x="1040" y="680" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/matrix.h (reviewed): 6 bare numbers</title></rect>
 <rect x="746" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/normaliseone.h: nothing found</title></rect>
-<rect x="760" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/random.h: nothing found</title></rect>
-<rect x="774" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/rdataconst.h: nothing found</title></rect>
+<rect x="760" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/random.h (reviewed): nothing found</title></rect>
+<rect x="774" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/rdataconst.h (reviewed): nothing found</title></rect>
 <rect x="788" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/startvalue.h: nothing found</title></rect>
-<rect x="802" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/textbank.h: nothing found</title></rect>
+<rect x="802" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/textbank.h (reviewed): nothing found</title></rect>
 <rect x="816" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/textids.h: nothing found</title></rect>
-<rect x="830" y="694" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/core/valuedb.h: 3 members</title></rect>
-<rect x="844" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/vec2.h: nothing found</title></rect>
+<rect x="830" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/valuedb.h (reviewed): 3 members</title></rect>
+<rect x="844" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/vec2.h (reviewed): nothing found</title></rect>
 <rect x="858" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/vec2init.h: nothing found</title></rect>
-<rect x="872" y="694" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/core/vec4.h: 1 short names</title></rect>
+<rect x="872" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>include/core/vec4.h (reviewed): 1 short names</title></rect>
 <rect x="886" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/core/vec4init.h: nothing found</title></rect>
 <rect x="900" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/core/gamedata.cpp: nothing found</title></rect>
-<rect x="914" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/core/loadqueue.cpp: nothing found</title></rect>
+<rect x="914" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>src/core/loadqueue.cpp (reviewed): nothing found</title></rect>
 <rect x="928" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/core/pooldata.cpp: nothing found</title></rect>
-<rect x="942" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/core/vec4.cpp: nothing found</title></rect>
+<rect x="942" y="694" width="11" height="11" rx="2" fill="#3fb96b"><title>src/core/vec4.cpp (reviewed): nothing found</title></rect>
 <rect x="956" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/core/vectorconstructor.cpp: nothing found</title></rect>
 <rect x="970" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/core/zerodata.cpp: nothing found</title></rect>
 <rect x="33" y="640" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
@@ -1223,7 +1223,7 @@
 <rect x="47" y="894" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/ai/headerconstants.cpp: nothing found</title></rect>
 <rect x="382" y="922" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="946" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Application</text>
-<text x="703.6666666666666" y="946" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">14 of 23 clear, 0 reviewed</text>
+<text x="703.6666666666666" y="946" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">14 of 23 clear, 6 reviewed</text>
 <rect x="396" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/app/appstate.h: 5 members</title></rect>
 <rect x="410" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/app/carviewer.h: nothing found</title></rect>
 <rect x="424" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>include/app/feloader.h: 1 members</title></rect>
@@ -1236,16 +1236,16 @@
 <rect x="522" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/feloadtask.cpp: 1 names, 2 members</title></rect>
 <rect x="536" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/invalidids.cpp: nothing found</title></rect>
 <rect x="550" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/loadtextbank.cpp: nothing found</title></rect>
-<rect x="564" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/mathcopies.cpp: nothing found</title></rect>
+<rect x="564" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/mathcopies.cpp (reviewed): nothing found</title></rect>
 <rect x="578" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/nullfunction.cpp: nothing found</title></rect>
 <rect x="592" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/oneplayerstage.cpp: 1 names</title></rect>
 <rect x="606" y="958" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/app/onlinestage.cpp: 1 members, 7 bare numbers</title></rect>
 <rect x="620" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/padanybutton.cpp: nothing found</title></rect>
-<rect x="634" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/padaxis.cpp: nothing found</title></rect>
-<rect x="648" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/padbuttons.cpp: nothing found</title></rect>
-<rect x="662" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/padcombo.cpp: nothing found</title></rect>
-<rect x="676" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/paddriving.cpp: nothing found</title></rect>
-<rect x="690" y="958" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/setstate.cpp: nothing found</title></rect>
+<rect x="634" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/padaxis.cpp (reviewed): nothing found</title></rect>
+<rect x="648" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/padbuttons.cpp (reviewed): nothing found</title></rect>
+<rect x="662" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/padcombo.cpp (reviewed): nothing found</title></rect>
+<rect x="676" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/paddriving.cpp (reviewed): nothing found</title></rect>
+<rect x="690" y="958" width="11" height="11" rx="2" fill="#3fb96b"><title>src/app/setstate.cpp (reviewed): nothing found</title></rect>
 <rect x="396" y="972" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/app/splitscreenstage.cpp: nothing found</title></rect>
 <rect x="732" y="922" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="946" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Race</text>
@@ -1275,7 +1275,7 @@
 <rect x="746" y="972" width="11" height="11" rx="2" fill="#3fb96b"><title>src/race/waitcamerastate.cpp (reviewed): nothing found</title></rect>
 <rect x="33" y="932" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="956" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Assets</text>
-<text x="354.3333333333333" y="956" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">16 of 17 clear, 0 reviewed</text>
+<text x="354.3333333333333" y="956" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">16 of 17 clear, 1 reviewed</text>
 <rect x="47" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/assets/events.h: nothing found</title></rect>
 <rect x="61" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/assets/hull.h: nothing found</title></rect>
 <rect x="75" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/assets/hulldebug.h: nothing found</title></rect>
@@ -1289,7 +1289,7 @@
 <rect x="187" y="968" width="11" height="11" rx="2" fill="#cdbb6a"><title>src/assets/headlines.cpp: 6 bare numbers</title></rect>
 <rect x="201" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/assets/hull.cpp: nothing found</title></rect>
 <rect x="215" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/assets/hulldebug.cpp: nothing found</title></rect>
-<rect x="229" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/assets/main.cpp: nothing found</title></rect>
+<rect x="229" y="968" width="11" height="11" rx="2" fill="#3fb96b"><title>src/assets/main.cpp (reviewed): nothing found</title></rect>
 <rect x="243" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/assets/meshdebug.cpp: nothing found</title></rect>
 <rect x="257" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/assets/skin.cpp: nothing found</title></rect>
 <rect x="271" y="968" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/assets/vehiclelist.cpp: nothing found</title></rect>

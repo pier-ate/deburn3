@@ -1,4 +1,5 @@
-// The base class of objects that own a state machine.
+// CStateMachine, a set of states of which one is current (cg1/statemachine.h explains it). Two of its functions stand elsewhere:
+// Update (0x15570) in game/gameobj.cpp and SetState (0x146E0) in app/setstate.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
@@ -39,6 +40,7 @@ void CStateMachine::Notify(int a, int b)
 }
 
 // FUNCTION: 0x001b4260
+// The state with that id, 0 if the table has none.
 CState *CStateMachine::FindState(CgsID id)
 {
     for (const CStateEntry *e = m_table; e->m_id != 0; e++) {

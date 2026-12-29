@@ -76,8 +76,9 @@ static __forceinline float DiscErrorCentreX(const wchar_t *text)
 
 // FUNCTION: 0x000214b0
 // Draws two lines of text (the game's language: DVD problem / dirty or damaged) over a cleared screen, forever.
-// The file system calls it on a read error; it never returns, the player has to switch off.
-void ShowDiscError(int drive, int arg)
+// The DVD device calls it on a read error (as its error callback) and CLoadQueue::Update when the device reports one; it never
+// returns, the player has to switch off.
+void ShowDiscError(int error, int user)
 {
     CVec4 colour;
     colour.x = 0.7f;
@@ -165,8 +166,8 @@ struct CDefaultDvdDevice : public CDvdDevice
 };
 
 // FUNCTION: 0x00021790
-// Start-up step, by the boot state at +0x2E1F8: 1 or 0x18 resets the input object first; then
-// (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
+// Start-up step; in spite of its name it waits for nothing. By the boot state at +0x2E1F8: 1 or 0x18 resets the input
+// object first; then (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
 // the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
 bool WaitDiscReady(CB3Game *race)
 {

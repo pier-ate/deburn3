@@ -1,12 +1,17 @@
-// State machines: an owner (CStateMachine) with a table of states (CState), one of them current. The menus and the course
-// of a game are built from them. Code: src/cg1/fs/statemachine.cpp.
+// State machines: an owner (CStateMachine) with a table of states (CState), one of them current. The menus, the
+// cameras of a race, and loading and saving are built from them. Code: src/cg1/fs/statemachine.cpp.
 //
 // Owners in the game:
-//   - g_menuFlow 0x567170 (vtable 0x3AC188, 57 states, table 0x38A8F0);
-//   - two per-player objects at g_game+0x28980 (vtable 0x3AA0E0);
-//   - static .data owners 0x3F9A30 (0x3AAE00) and 0x3F9BA0 (0x3AAE28);
-//   - the app owner around 0x167400 (CStateMachine::Init called directly).
-// Every owner seen passes the global clock 0x4AE1E0 to Init.
+//   - g_menuFlow 0x567170, the menus (CB3MenuFlowFSM, vtable 0x3AC188, table 0x38A8F0 with 58 rows for 57 states: one stands
+//     there twice);
+//   - a camera manager for each of the two players, at g_game+0x28980 (CB3PlayerCameraManager, race/playerflow.h, vtable 0x3AA0E0;
+//     Setup 0x1673E0 calls CStateMachine::Init);
+//   - g_memCardSlave 0x3F9A30 (vtable 0x3AAE00) and g_memCardMaster 0x3F9BA0 (0x3AAE28), loading and saving (gamemodes/saveflow.h).
+// The menus and the memory card pass the clock of the game object to Init, CB3Game::clock (0x4AE1E0); the camera managers pass
+// g_raceClock (0x60EA00), which stops with the race and runs slower in slow motion (cg1/raceclock.h).
+//
+// How a change goes: SetState sends LEAVE to the old state, makes the new one current, and sends it ENTER. An id that the owner's
+// table does not have leaves the machine without a state (m_current = 0); the state that is current already gets no message.
 #ifndef CG1_STATEMACHINE_H
 #define CG1_STATEMACHINE_H
 
@@ -23,11 +28,11 @@ enum EStateMsg
     STATEMSG_NOTIFY   = 5               // Notify(a, b): to the current state (e.g. a screen result)
 };
 
-// The clock handed to Init (in practice the global timer 0x4AE1E0); only its time is read.
+// The clock handed to Init: a CRaceClock (cg1/raceclock.h), of which only the time is read here.
 struct CStateClock
 {
     char  m_pad[0x20];
-    float m_time;                       // +0x20 (0x4AE200, also the pad activity clock)
+    float m_time;                       // +0x20 seconds (in CB3Game::clock it is 0x4AE200, also the pad activity clock)
 };
 
 // A state. One virtual slot (ret 0x10).
@@ -44,8 +49,8 @@ public:
 };
 typedef char CheckSize_CState[sizeof(CState) == 0x18 ? 1 : -1];
 
-// A state that ignores every message (vtable 0x3AAE18). Instances: the static
-// owner 0x3F9A30's state at 0x3F9A48 (owner+0x18) and the per-player flows' member at +0x1C8
+// A state that ignores every message (vtable 0x3AAE18). Instances: the idle
+// state of g_memCardSlave at 0x3F9A48 (owner+0x18), and the state at +0x1C8 of each camera manager
 // (game/gameobj.cpp).
 class CNullState : public CState
 {
@@ -99,8 +104,8 @@ inline CgsID CurrentStateId(const CStateMachine *sm)
     return sm->m_current->m_id;
 }
 
-// CStateMachine::SetState (0x146E0) as an inline function. savegame, eventrecords and the two task modules
-// (track/championshipchallenge.cpp, track/tournament.cpp) must use this one, everything else SetState. Must stay __forceinline.
+// CStateMachine::SetState (0x146E0) as an inline function, for the places where the game has it expanded; the others call SetState.
+// The two do the same but give other code, so do not change one for the other. Must stay __forceinline.
 __forceinline void ChangeState(CStateMachine *sm, CgsID id, int arg)
 {
     CState *next = sm->FindState(id);

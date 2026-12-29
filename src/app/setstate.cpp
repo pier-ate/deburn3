@@ -64,6 +64,8 @@ const float krStateMachineValue250 = 250.0f;                            // no re
 inline float UnplacedConstants6(float r) { return r * krStateMachineValue250 + r * krHalfFrame; }
 
 // FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
+// Leaves the current state and enters the one with the id `id`. `arg` goes to both; what it means is up to the states. Nothing happens
+// if that state is current already. If the table has no such id (STATEID_NONE), no state is current afterwards.
 void CStateMachine::SetState(CgsID id, int arg)
 {
     CONV_STACK_THIS();
@@ -82,7 +84,8 @@ void CStateMachine::SetState(CgsID id, int arg)
     OnEnter(prev, arg);
 }
 
-// The unit axes of core/vec4.h. They must be CVec4F here: a CVec4 with four numbers would be start-up code (core/vec4init.h).
+// The origin and the unit axes of core/vec4.h, and a grey. The two that are defined here must be CVec4F: a CVec4 with four numbers
+// would be start-up code (core/vec4init.h).
 #include "core/vec4init.h"
 // g_vecX, g_vecY and g_vecZ are other names of kXAxis, kYAxis and kZAxis (0x3F8110-0x3F813F, core/consts/worldaxes.h) in this
 // file, so these three must be visible to the linker (the `extern` line at the top).

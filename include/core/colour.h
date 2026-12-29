@@ -1,5 +1,5 @@
 // CRGBA: packed 8-bit colour. Float colours are CVec4s with 1.0 = 128 (PS2-style scale; 2.0 is
-// full brightness), clamped to 255 when packed.
+// full brightness), clamped to 255 when packed. There is no lower clamp: a negative value wraps round to a bright one.
 #ifndef CORE_COLOUR_H
 #define CORE_COLOUR_H
 

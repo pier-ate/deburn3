@@ -23,6 +23,7 @@
 #include "game/input.h"
 
 // FUNCTION: 0x00020f50
+// 1 is up, -1 down. A racing car does not use it; a crashed one does (m_stickY, vehicle/localplayercar.cpp).
 float CPad::SteerY()
 {
     float v = Value(kPadUp) - Value(kPadDown);

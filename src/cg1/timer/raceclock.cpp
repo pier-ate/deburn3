@@ -35,6 +35,8 @@ bool CRaceClock::Init()
 }
 
 // FUNCTION: 0x001b5ac0
+// Counts the frames that went by since the last call; a second call in the same frame changes nothing. While the clock is stopped
+// they go to m_stoppedFrames, not to the time.
 void CRaceClock::Update()
 {
     int frame = g_frameCount;
@@ -87,8 +89,8 @@ void CRaceClock::ApplyRate()
 
 // The frame clock's globals (game/gameobj.cpp sets them). In memory they stand here, between the data of cg1/fs and
 // cg1/online.
-int g_frameInterval;                                     // 0x0049C11C
-float g_frameStep;                                       // 0x0049C120
-int g_frameCount = 0;                                    // 0x004A1EB4
+int g_frameInterval;                                     // 0x0049C11C the same in whole milliseconds, 16 or 20
+float g_frameStep;                                       // 0x0049C120 seconds: 1/60, or 1/50 for a PAL console
+int g_frameCount = 0;                                    // 0x004A1EB4 the frame steps so far
 extern int g_frameCountNext;
 int g_frameCountNext = 0;                                // 0x004A1EB8

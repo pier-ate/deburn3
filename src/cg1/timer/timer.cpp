@@ -77,6 +77,8 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
 done:
     if (m_mode == TIMERMODE_FIXED)
         frames = minFrames;
+    // ORIGINAL BUG: the time of the bonus steps is added below, but the steps are not counted (m_lastFrames is set already). Except in
+    // TIMERMODE_FIXED the game then seems to be that much behind and makes the same number of steps once more.
     if (m_bonusFrames > 0 && frames == minFrames) {
         int extra = Min(m_bonusFrames, maxFrames - minFrames);
         m_bonusFrames = extra;

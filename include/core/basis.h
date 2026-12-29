@@ -8,9 +8,12 @@
 
 #include "core/matrix.h"
 
-// 0x000BFB50 (dir=EAX, up=ECX, slot=EBX): row 2 = dir, row 0 = normalise(up x dir), row 1 = dir x row 0.
+// 0x000BFB50 (dir=EAX, up=ECX, slot=EBX): row 2 = dir (of length 1, and not along `up`), row 0 = normalise(up x dir),
+// row 1 = dir x row 0.
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);
-// 0x00121C00 (a=EAX, b=ECX, slot=EBX): the three rows of a basis from two vectors.
+// 0x00121C00 (a=EAX, b=ECX, slot=EBX): row 0 = a (of length 1), row 2 = normalise(a x b), row 1 = row 2 x a: b
+// made square to a.
+// Both leave row 3, the place, unset.
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b);
 
 static __forceinline CMatrix LookBasisCall(const CVec4 &dir, const CVec4 &up)

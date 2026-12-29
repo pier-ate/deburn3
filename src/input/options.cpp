@@ -64,7 +64,7 @@ void CGameOptions::Apply()
 }
 
 // FUNCTION: 0x00020860
-// The volumes, the rumble switches and the DJ: without him the song that plays repeats.
+// The volumes, the rumble switches and the DJ: without him the songs follow each other without a break.
 void CGameOptions::ApplySound()
 {
     g_soundMgr.SetSfxVolume(sfxVolume * kHundredth);

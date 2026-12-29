@@ -25,7 +25,8 @@
 #include <string.h>
 
 #ifdef B3_WHOLE_PROGRAM
-// Only RenderWare and the C runtime call it. The export must stay: it keeps the function __stdcall.
+// The compiler's helper for arrays of objects (core/vectorconstructor.cpp); only code that the compiler writes itself calls it. The
+// export must stay: it keeps the function __stdcall.
 #pragma comment(linker, "/EXPORT:?VectorConstructorIterator@@YGXPAXIHP6IPAX0@Z@Z")
 #endif
 
@@ -63,8 +64,9 @@ void CLoadQueue::Abort()
 }
 
 // FUNCTION: 0x000110e0
-// One step per frame: shows the disc error screen if there is one to show, starts the read of the first file in the queue, sets
-// its flag when the read is over, and goes on to the next file.
+// One step, once per frame and at the end of each Load: shows the disc error screen if there is one to show, opens the first file
+// in the queue, starts its read, sets its flag when the read is over, and goes on to the next file. The flag is set after a
+// failed read too: the asker cannot tell the difference. For a file that Cancel stopped, m_finished is already set and the flag stays false.
 void CLoadQueue::Update()
 {
     if (g_fileDevice && g_fileDevice->GetStatus() == CFileDevice::STATUS_DISC_ERROR)
@@ -107,8 +109,11 @@ void CLoadQueue::Update()
 }
 
 // FUNCTION: 0x00011240
-// Puts a file at the end of the queue; if the end is taken it first closes the gaps between the waiting files. Returns the
-// request's number for Cancel, 0 if the queue is full.
+// Puts a file at the end of the queue; if no place is free behind the end it first closes the gaps that Cancel left between the
+// waiting files. Returns the request's number for Cancel, 0 if the queue is full.
+// ORIGINAL BUG: when it is full, m_tail is left standing on m_head. Update then takes the queue for empty once the first file is
+// done. The files behind it are not loaded any more: a later Load puts its file in the free place at m_head, and that one alone is
+// loaded. (No case of 24 waiting files is known.)
 int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 {
     CONV_STACK_THIS();

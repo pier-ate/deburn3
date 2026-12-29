@@ -1,11 +1,12 @@
-// The language text bank loaded from Data/Global??.bin (0x3AC034 loader): one UTF-16 string per
-// text id. g_textBank (0x4D532C, CB3Game+0x2E18C) is shared by the front end and the HUD.
+// The language text bank loaded from Data/Global??.bin (by CB3Game::LoadStep 0x15F10 at the start, and by the language
+// screen, frontend/screens/languageselect.cpp): one UTF-16 string per text id. g_textBank (0x4D532C, CB3Game+0x2E18C) is shared by the front end and the HUD.
 #ifndef CORE_TEXTBANK_H
 #define CORE_TEXTBANK_H
 
 #include "core/textids.h"
 
-// All texts of the game in the language of the console. A text id (TEXT_ in core/textids.h) is an index into `strings`.
+// All texts of the game in one language: at the start always American English (GlobalUs.bin, CB3Game::SetUsLanguage), another one if
+// the language screen has loaded it. A text id (TEXT_ in core/textids.h) is an index into `strings`.
 struct CTextBank
 {
     char                    pad[8];

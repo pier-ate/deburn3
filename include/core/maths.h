@@ -1,9 +1,11 @@
 // Scalar maths helpers and constants.
 //
 // HAND-ASM: these are Criterion's own inline-asm helpers, not compiler output: x87 for the float
-// functions (fabs, fsin, fcos, fpatan, fist), MMX for the integer Min and Max. The library functions
-// or intrinsics in their place give other code (docs/research/ltcg-matching.md, "Inline asm: when and
+// functions (fabs, fsin, fcos, fptan, fpatan, fist), SSE for Sqrt, MinF, MaxF and ClampF, MMX for the integer Min and Max. The
+// library functions or intrinsics in their place give other code (docs/research/ltcg-matching.md, "Inline asm: when and
 // how"). Each helper has a plain C body for non-x86 builds (#else of _M_IX86).
+//
+// Angles are in radians, except in the functions with Deg in their name.
 //
 // Each __asm statement runs to the end of its line, so one-line asm statements can't share a line
 // with the closing brace.

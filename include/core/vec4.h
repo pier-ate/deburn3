@@ -1,8 +1,13 @@
 // CVec4: the game's 16-byte-aligned SSE vector (x, y, z, w), also used for positions,
-// directions, colours and quaternions.
+// directions, colours and quaternions. For a position or a direction w means nothing: the lengths, the dot product and
+// TransformPoint (core/matrix.h) use x, y and z only, while +, - and * work on all four.
+// How the sums of three are made: _mm_shuffle_ps(a, a, 0x39) turns the lanes by one (x y z w becomes y z w x), so that y and then
+// z come to the front, where the _ss instructions add them up.
 //
-// Every method is a header inline. Callers normally expand them; a few big callers call the game's
-// separate copies, which sit at 0x11540-0x116D5 (see src/core/vec4.cpp).
+// Most methods are header inlines. Some callers expand them, others call the game's separate copies (Normalise is called from 168
+// places), which sit at 0x11540-0x116D5 (src/core/vec4.cpp) and where the address beside a method says. NormaliseLength,
+// NormaliseFast and operator/= are functions to call; the files in which the game expands NormaliseFast (net/networkplayer,
+// audio/trackaudio, vehicle/crashdirector, world/markerboard) have it written out.
 // What must stay as it is, because the game's code shows it (docs/research/pilot-core.md):
 // - the union of __m128 and four floats: `return *this;` copies four integers, `r.v = ...; return r;`
 //   one SSE register;
@@ -15,7 +20,7 @@
 #include <xmmintrin.h>
 #include "core/maths.h"
 
-// The 1.0f that Normalise divides by. It is a constant with an address, so every file that uses Normalise gets
+// The 1.0f that Normalise divides by the length. It is a constant with an address, so every file that uses Normalise gets
 // its own copy; the separate copy of Normalise reads 0x003832AC.
 #if defined(CORE_CONSTS_MATHCONSTS_H) && !defined(CORE_CONSTS_UNITSCALE_H)
 // Thirteen files of cg1/ have no krUnitScale in the game; they must not get one from here.
@@ -85,7 +90,8 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 
-    // 0x00011640: scales all four lanes by 1/|xyz|.
+    // 0x00011640: scales all four lanes by 1/|xyz|. A vector of length zero gives NaN, and nothing here tests for
+    // it: where one is possible the caller has to (IsNearZero below).
     void Normalise()
     {
         __m128 sq = _mm_mul_ps(v, v);
@@ -272,8 +278,8 @@ inline bool IsNearZero(const CVec4 &v)
 
 // a + (b - a) * t in SSE inline asm, for the places where the game expands it; the places that call the separate
 // copy 0x340E0 use LerpCall below. The pointer locals must stay: naming the parameters in the asm gives other
-// code. Some files need another form of the same asm: LerpDirect (both operands named; math/intersection, hud/stylisedtext2d)
-// and LerpSpillA (only `a` through a pointer local; frontend/widgets/postevent).
+// code. Some files need another form of the same asm and have it themselves: LerpDirect (both operands named; for example
+// math/intersection) and LerpSpillA (only `a` through a pointer local; for example frontend/widgets/postevent).
 __forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)

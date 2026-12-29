@@ -36,7 +36,9 @@ typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g
 extern CAppState g_app;                 // 0x004A4B90
 
 // Requests for the flags above, consumed once per frame by ApplyPauseRequests (0x13F10): PauseOn holds the game and the picture,
-// Pause only the game, PauseHold lets a held game run for one frame, PauseOff and Show release them.
+// Pause only the game, PauseHold lets a held game run for one frame, PauseOff and Show release them. PauseState is no request but
+// ApplyPauseRequests's own note that a held game runs in this frame. They are developers' controls: nothing in the retail
+// game sets one, so `running` and `showA` stay true.
 extern bool g_reqPauseOn;               // 0x004A1C74
 extern bool g_reqPause;                 // 0x004A1C75
 extern bool g_reqPauseHold;             // 0x004A1C76

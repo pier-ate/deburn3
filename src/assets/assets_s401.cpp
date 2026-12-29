@@ -4,5 +4,5 @@
 #include "core/consts/barrier.h"
 #include "core/startvalue.h"
 
-const float krShortMovieSeconds = StartValue(98.4985046f);      // 2952 frames of 1 / 29.97 s
-const float krLongMovieLength   = StartValue(123.72373f);       // 3708 frames
+const float krShortMovieSeconds = StartValue(98.4985046f);      // the Crash Training film, 2952 frames of 1 / 29.97 s
+const float krLongMovieLength   = StartValue(123.72373f);       // the Race Training film, 3708 frames

@@ -1,10 +1,16 @@
 // CMatrix: 4x4 row-major affine matrix of four CVec4 rows (side, up, at, pos), 64 bytes,
 // 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Row 0 of a car or a camera points to its LEFT
-// (row 1 x row 2). Vectors are row vectors (v' = v * M), so `a * b` applies a first, then b.
+// (row 1 x row 2). Vectors are row vectors (v' = v * M), so `a * b` applies a first, then b. A car's matrix takes a point from
+// the car's own space to the world's: TransformPoint(m, p) with p = (1, 0, 2) is the place 1 to the left and 2 in front of the car.
+// The layout is RenderWare's RwMatrix. The w of a row never gets into an x, y or z, but the products carry it on into the w of
+// their result. Rotation, QuatLeft, QuatUp and ToMatrix leave it unset, so do not rely on it (RenderWare has its flags and
+// padding there).
 //
-// All methods are header inlines; the game's separate copies sit at 0x116E0-0x11E4F (see src/core/vec4.cpp).
+// The methods are header inlines except Orthonormalise and CQuatPos::ToMatrix; the game's separate copies sit at
+// 0x116E0-0x11F0F (see src/core/vec4.cpp), a few more in src/app/mathcopies.cpp.
 // operator* and operator*= are SSE inline asm in the original too; operator*= repeats the asm instead of
-// calling operator*.
+// calling operator*. In the asm `r.row[16]` is not row 16: the number is a byte offset there, so it is row 1, [32] row 2
+// and [48] row 3. Outside the asm row[1] is row 1 as usual.
 #ifndef CORE_MATRIX_H
 #define CORE_MATRIX_H
 
@@ -24,7 +30,7 @@ struct __declspec(align(16)) CMatrix
 
     CMatrix() {}
 
-    // 0x000116E0: affine product; the translation row of `this` picks up b's translation.
+    // 0x000116E0: affine product. Rows 0-2 of `this` are turned by b as directions, row 3 as a point: turned, plus b's row 3.
     CMatrix operator*(const CMatrix &b) const
     {
 #if defined(_M_IX86)
@@ -221,6 +227,8 @@ struct __declspec(align(16)) CMatrix
     }
 
     // 0x00011B10: rotation part to a unit quaternion (x, y, z, w), Shoemake's method.
+    // With a positive trace w is large enough to divide by; otherwise it starts from the largest of x, y and z, whose
+    // number is `i` (that of the largest element on the diagonal).
     // The elements must be read through GetX() .. GetW(): that keeps the written order of the sums.
     void GetQuat(CVec4 &q) const
     {
@@ -397,7 +405,8 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 #endif
 }
 
-// dst[i] = src[i].xyz * m (with translation) for i < count; dst may be src. The body of TransformPointsSSE
+// dst[i] = src[i].xyz * m (with translation) for i < count; dst may be src. `count` must be at least 1: the loop tests at its
+// end, and 0 would run through all memory. The body of TransformPointsSSE
 // 0x38C00 (render/trailend), which the game also expands in 0x1170B0, 0x156F20, 0x3AAD0, 0x107950, 0x11AC30 and
 // twice in 0x1239C0.
 // HAND-ASM: Criterion's own inline asm, not compiler output.

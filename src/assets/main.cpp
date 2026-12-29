@@ -32,7 +32,8 @@
 
 // main() sets the game object up (CB3Game::Init 0x15A60), loads what is always in memory while the screen shows a loading
 // frame (LoadStep 0x15F10), and then runs Update (0x165F0) once per frame until something sets `quit`. All of these are in
-// game/gameobj.cpp.
+// game/gameobj.cpp. Only three menu states set `quit` (frontend/flow/connect.cpp, signin.cpp and yesno.cpp); normally the
+// player just switches the console off.
 
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
 extern "C" int RwCameraShowRaster(void *camera, void *dev, unsigned int flags); // 0x001D9420
@@ -71,14 +72,15 @@ int main()
     g_memoryManager.m_globalText.busy = 2;
     game->textBankBuf = 0;
     game->headBankBuf = 0;
-    game->mode = 2;
+    game->mode = 2;                     // the end of the program, not one of GAMESTATE_: no Update comes any more to read them
     game->state = 2;
     g_game.ShutDownGame();
     return 0;
 }
 
-// The event ids of the race types outside a series, a forward and a reversed one each; game/eventrecords.cpp reads them. They
-// stand here because of their address only; which of the files between the audio and vehiclelist.cpp had them is not known.
+// The event ids of the race types outside a series, a forward and a reversed one each; the online ones are the single race's for all six
+// types. game/eventrecords.cpp only reads the forward ones, and online only the first. They stand here because of their
+// address only; which of the files between the audio and vehiclelist.cpp had them is not known.
 extern char g_offlineEvents[14][9], g_onlineEvents[12][9];
 char g_offlineEvents[14][9] = {         // 0x003EC978
     "OffSgRcF", "OffSgRcR", "OffLpElF", "OffLpElR", "OffBtRcF", "OffBtRcR", "OffRRgeF", "OffRRgeR", "OffBrLpF", "OffBrLpR",

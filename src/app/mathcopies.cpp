@@ -1,5 +1,6 @@
 // Small maths functions of the headers in include/core that the game also has as functions of their own (0x13B80-0x13EB0).
-// A HEADER_INLINE line only names the address; the code is in the header. src/core/vec4.cpp has more of them.
+// A HEADER_INLINE line only names the address; the code is in the header. src/core/vec4.cpp has more of them. ResetCpuMonitors has
+// nothing to do with maths; it only lies in front of them in the game (0x13B20).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -13,8 +14,9 @@
 #include "core/matrix.h"
 
 // FUNCTION: 0x00013b20
-// Sets 30 of the first 31 dwords of a block to -1 (index 2 is left alone); called once, from the
-// CB3Game constructor (0x15BDF). What the block is, is not known.
+// Sets 30 of the first 31 numbers of g_cpuMonitors (0x420BE0) to -1, "none"; index 2 is left alone. They are probably the ids of
+// a developers' performance display: of them all only [14] is read again (g_raceUpdateMessageMonitorId, net/networkplayer.cpp).
+// Called once, by CB3Game::Init (0x15BDF), which then sets the first eleven to 0.
 void ResetCpuMonitors(int *p)
 {
     p[0] = -1;

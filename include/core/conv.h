@@ -1,11 +1,13 @@
-// Macros that make the compiler treat a function, a variable or a block as the game's compiler run did. None of them emits
-// an instruction, and none changes what the game does; other compilers can define them all empty.
+// Macros that make the compiler treat a function, a variable or a block as the game's compiler run did (CONV: calling
+// convention). None of them changes what the game does, only which registers, stack places and order of reads and stores the
+// compiler chooses. Somebody who only reads the code can skip them; other compilers can define them all empty.
 //
 // Why they exist: the game was built with whole-program optimisation (/GL, /LTCG). The compiler then chooses for every
 // function in which registers its parameters arrive, and that choice depends on things that leave no other trace in the
 // code, such as a local variable that was optimised away. Where our source gives another choice, one of these macros
-// supplies the missing trace. The rules behind them are in docs/research/ltcg-conventions.md.
-// Put the CONV_ macros at the top of the function body.
+// supplies the missing trace: it takes the variable's address and throws it away, or names the variable in an assembler line
+// behind `if (0)`. Nothing of it is executed, but the compiler has seen it. The rules are in docs/research/ltcg-conventions.md.
+// A CONV_ macro stands at the top of the function body, or for a local right behind its declaration.
 //
 // Where a parameter or a local lives:
 //   CONV_STACK(param)   the parameter is passed on the stack instead of in a register (its address is taken once).

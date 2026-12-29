@@ -59,6 +59,86 @@
     "sha256": "9cc4225168c30af5ab287545469ad4aaa4907210f6aa8148e53fc3b80636c2f1",
     "evidence": "Compared members, modes and addresses with roadsidecamera.cpp and its two callers; nothing to correct. Second reader (rvh): compared m_lane and the two modes with Prepare and with the values that replaycamerastate.cpp and outrocamerastate.cpp put into m_trackSideMode; nothing to correct."
   },
+  "include/cg1/cgsid.h": {
+    "sha256": "eb4caa4d4e23cebadd9a2e4328ca851f09ce5dec353c88ae5c04fbd446e5812d",
+    "evidence": "The digits compared with both conversion functions, and STATEID_NONE decoded with numbernames.py (FSM_NOSTATE_). Second reader (rvm): the digit table compared with cgsid.cpp in both directions; nothing to correct."
+  },
+  "include/cg1/frametimer.h": {
+    "sha256": "a0aae65fdde509ad00db92133cdf6f5bb3e0120043f022410a34e710452fb967",
+    "evidence": "Read with timer.cpp and its use in CB3Game::Update; Init's two callers looked up in the XBE; bonus steps are lost when the next Update already has steps to add. Second reader (rvm): the arithmetic compared with 0x1B58E0. Corrected m_ticksPassed (the bonus steps' time is added to it) and added the only place that asks for a bonus step (0x1013BF, net/networkplayer.cpp:1294)."
+  },
+  "include/cg1/raceclock.h": {
+    "sha256": "6e645182b8b4f511528a40b2d902a3038864f2171de260c9202f4e53021963ff",
+    "evidence": "Callers of Init and Update and every write of g_raceClock's m_newRate (0x60EA24) looked up in the XBE: the second clock is g_raceClock at the start of g_world, Init has one caller. Second reader (rvm): Corrected: g_frameCount counts the steps of the game, of which one picture can have several (gameobj.cpp, GAMESTATE_RUN), not game frames; the cameras' state machines run on the race's clock; gamemodes/roadrage.cpp:497 also sets the slow motion. Added which clock goes on in a pause."
+  },
+  "include/cg1/statemachine.h": {
+    "sha256": "c346c5ce655f8460484a298a6408cbd757bbcc04f4ecf01bc85a07e4650adbd7",
+    "evidence": "All callers of Init found in the XBE and the owners named from the classes that derive from CStateMachine; how a change of state goes compared with SetState. Second reader (rvm): Corrected: not every owner passes CB3Game::clock, the camera managers pass g_raceClock (push 0x60EA00 at 0x1673E5); the menu table has 58 rows but 57 states (menuflow.cpp, one twice); 'the course of a game' is no state machine; ChangeState is used by twelve files, not by the four that were named."
+  },
+  "include/core/basis.h": {
+    "sha256": "6b620cb0c627cf329521b780aeda9a79f73b28637e5a5af1e20856a071cac326",
+    "evidence": "Both functions read (carstats.cpp:115, carbody.cpp:70) and the cross products worked out; MakeBasis's rows are stated, and that both leave row 3 unset. Second reader (rvm): both bodies followed again. Corrected: MakeBasis normalises row 2, and only then makes row 1 from it. Added what LookBasis needs of dir and up."
+  },
+  "include/core/colour.h": {
+    "sha256": "659ffc38c05708b913bce02660d5f4ecf9ddf4b810fa98fbca38d0b903f08367",
+    "evidence": "CRGBA::Set followed from CLine3D::Draw (app/appstate.cpp): 1.0 gives 128, 2.0 gives 256 and is clamped to 255. Added that nothing catches a negative value. Second reader (rvm): the users of CRGBA looked up, they are the colours at +0x18 of RenderWare's 3D vertices, as stated; nothing to correct."
+  },
+  "include/core/consts/frametime.h": {
+    "sha256": "a916d2c8fda5e17ce346328e692806c7fdb199b9a8717edd59537d77ddbfb090",
+    "evidence": "Readers of the two lengths found (frontend/flow/preeventvideos.cpp, training.cpp): they are the Crash Training and the Race Training film. Second reader (rvm): both readers opened (crash = 2952 frames, race = 3708) and the seconds worked out. 'NTSC frame time' could be taken for the game's step; now says that it is the films' and where the game's own (1/60 s) is."
+  },
+  "include/core/conv.h": {
+    "sha256": "29d5d321208b83810e5b68e313bc9b0c37fad3029baf376635cd7ee4ef2848f8",
+    "evidence": "Each macro's text compared with what the comment says it does, and the uses of every macro counted over src/ and include/ (CONV_STACK 463, MATCH_VOLATILE 240 and so on); the documents it names exist. Second reader (rvm): compared the head with the uses. Corrected: a macro for a local cannot stand at the top of the body (aiplanner.cpp:2242, trafficaudio.cpp:267), and 'none emits an instruction' was too much (MATCH_VOLATILE gives extra reads, CONV_ALIGN_OBJ an `and esp`). Added what CONV means and how the macros work."
+  },
+  "include/core/defs.h": {
+    "sha256": "aa2e098a9b3cde88b58361c2fb5e7424a10870a77952cce6d8ce7d38e60bc421",
+    "evidence": "HEADER_INLINE compared with its uses in core/vec4.cpp and app/mathcopies.cpp; the base-40 statement checked against CgsIDFromString. Added where the pack and unpack functions are. Second reader (rvm): 'a few big callers call a copy' is false, the copies have up to 168 callers (Normalise; the matrix product 82, Dot 55); corrected."
+  },
+  "include/core/inobject.h": {
+    "sha256": "84998584ea2b5c1c97f6b79af4191527135a89a62cc6e81228608fd91a2f0bca",
+    "evidence": "The macro read against its uses in b3game.h, loadqueue.h and racetask.h; the comment says what pointerType means, with an example for a member that is itself a pointer. Second reader (rvm): 'the game has ONE object' could be read as the only one, while the file declares eight; now said as it is. The example (world + 0x20) checked: it is m_time of the race's clock, g_worldTime. Added that nothing checks the offset or the type."
+  },
+  "include/core/loadqueue.h": {
+    "sha256": "f4816d9a957c2b0de18446c59be161051247a537e1ec6ec47455784ccc260a81",
+    "evidence": "Read with src/core/loadqueue.cpp, the DVD device and discerror.cpp. Corrected: `done` is also set after a failed read and not after Cancel; the parameters of ShowDiscError are the callback's error and user word, not a drive. Second reader (rvm): Load, Update and Cancel compared with the disassembly. Added what m_head, m_tail (the last request, not the place behind it) and m_nextId are."
+  },
+  "include/core/mat3.h": {
+    "sha256": "141a3a7c65dd771ba2f35d5cbff6f3aaa402508d73a7794857e6760b4254bc63",
+    "evidence": "Three rows and an operator=; read together with its use for inertia in traffic/carbody.cpp (CInertiaView). Second reader (rvm): the uses in carbody.cpp are all rotations and inertia, as the comment says; nothing to correct."
+  },
+  "include/core/maths.h": {
+    "sha256": "608302ba5b1d3be68737dbfd52b6b21f5ed1de4ce3246ee37bea0bda570aa5a2",
+    "evidence": "Every asm body followed by hand, the callers of ACosDeg and IsNearZero(float) counted in the XBE (2 and 3, as stated). Corrected: the head named only x87 and MMX, Sqrt, MinF, MaxF and ClampF are SSE; added that angles are radians unless the name says Deg. Second reader (rvm): worked through Min, Max, Floor and the constants again, compared Clamp with 0x13B80 and counted the same callers; nothing to correct."
+  },
+  "include/core/matrix.h": {
+    "sha256": "47dadbc7d8046736491b1acc955d40d25251e577245d2a751ae74d9b92aadc2b",
+    "evidence": "Product order, handedness and the quaternion formulas worked out by hand and compared with LookBasis (carstats.cpp), MakeBasis (carbody.cpp) and CViewCamera::Update; ToMatrix's 17 callers counted. The flagged case 0 to 2 are the element numbers x, y, z, explained above GetQuat. Second reader (rvm): product, GetQuat, QuatLeft, QuatUp and ToMatrix worked through again, row 0 = left compared with racers.h, aispline.h and b3aidriver.cpp. Corrected: the w of a row does take part, but only in the w of the result; the product's comment said unclearly what becomes of row 3. Added an example of the convention with a car's matrix."
+  },
+  "include/core/random.h": {
+    "sha256": "35641f783bceb5da9d4e85ebc6e6592c26bea252b1da48e429f56dae90ca8457",
+    "evidence": "The step and the scale worked out by hand; callers of Float and RandPointInRange counted in the XBE (37 and 25, as stated). Corrected: the signed shift is no pure rotation for a negative a, and Float can give exactly 1.0. Second reader (rvm): step compared with 0x48760. Two other lines of the file still said [0,1) against its own statement about 1.0; corrected, and added that z comes from the first step (corona.cpp:239)."
+  },
+  "include/core/rdataconst.h": {
+    "sha256": "455daad01597d1649d271a0a0dcedf0b5880230e181cdbf9a019063cc2aae63c",
+    "evidence": "The value of every constant compared with the XBE at its address by a script (build/coord/rv8_check.py): all agree. Second reader (rvm): script run again, no difference; the readable names at the end compared with the values beside them; nothing to correct."
+  },
+  "include/core/textbank.h": {
+    "sha256": "905eecb041d8566e10a8756bc6e828687bd0c970679629c5b378dce0b0ab014f",
+    "evidence": "The two calls of LoadTextBank found in the XBE (0x1609C, 0x160AD). Corrected: 0x3AC034 is no loader but an address in .rdata; the files are loaded by CB3Game::LoadStep and the language screen. Second reader (rvm): 'in the language of the console' was false: CB3Game::SetUsLanguage always takes GlobalUs.bin at the start, and the language screen loads the one that is chosen; corrected."
+  },
+  "include/core/valuedb.h": {
+    "sha256": "c3771031f6079246e5883505ef505d0bbcf6ae61428bd8a5b1e16c751a7ee397",
+    "evidence": "Read with valuedb.cpp and CB3Game::Init, which sets g_valueDB and the capacity of 1736; the address of the registry inside g_game worked out (+0x83F0). The three flagged members are cleared by Init and no reader is known. Second reader (rvm): members and records compared with Register, Apply, ReapplyAll and IsFileEnabled in valuedb.cpp, the capacity with gameobj.cpp's Init; nothing to correct."
+  },
+  "include/core/vec2.h": {
+    "sha256": "b8cf91f51506a75e1c2609908535a5e66179e4c07a58d53c6ac42bb0cf907873",
+    "evidence": "Operators read and followed into uilist.cpp (SUiPanel::Init) and viewcamera.cpp, which use them as described. Second reader (rvm): read whole, the callers of the two separate copies looked up (0x2DD80 one, 0x2DDC0 two); nothing to correct."
+  },
+  "include/core/vec4.h": {
+    "sha256": "5d6219c7d8adf3a5bd6af213d4542ccc267243dffbb422b6eeae274613e2c578",
+    "evidence": "All shuffles worked out by hand (the sums use x, y, z only; Vec4Cross gives w = 0); callers of NormaliseLength, IsNearZero and LerpCall counted in the XBE (54, 19, 19). Added what w means, how 0x39 turns the lanes and that a zero vector gives NaN. The flagged line is the cross product, whose a and b are the usual names. Second reader (rvm): shuffles and counts done again. Corrected: not 'a few big callers' use the copies (Normalise has 168 calls, Dot 55), four files, not two, have NormaliseFast written out, 1.0 is divided by the length and not the other way round, and callers do not always test for a zero vector (CamLookAt)."
+  },
   "include/fx/crashtags.h": {
     "sha256": "6a6ea8acf516f03c1b980ffb261828fd523c8179ce95255a392e02e7eac4a4af",
     "evidence": "The sort record compared with its one writer and reader, CB3CrashScore::Draw, and with CompareTagDistance. Second reader (rvi): compared again with Draw, where index is the place in the ring and age the time since BreakerAddWreck. Nothing corrected."
@@ -283,6 +363,34 @@
     "sha256": "1c7a3587dd0769941d1aa0cf00b067f6019b8cfe97e0cf6e6ee022e08c28fc61",
     "evidence": "First reader rv6 (report): followed the time table, the catching up and the drift; found that the boost for a growing gap never comes and that only right drifts start. Second reader (rvl): read the whole file and tested both mistakes, the steering's gains and limits, the time table and the catch-up share against racers.h, aigaps.cpp, aituning.cpp and score.cpp. Corrected where the planner lies (it is the first part of this object, not at driver+0x1A00), the lowest speed in road rage (0), the 50 mph (before a rolling start, not on the grid), and noted that m_steerDist holds seconds. Flagged: m_94 and m_a16 are never read."
   },
+  "src/app/mathcopies.cpp": {
+    "sha256": "d09a7cbe0c9022d102f924da86a6bdcec0a161970276e5cf4f66b5478202946b",
+    "evidence": "The HEADER_INLINE lines compared with the headers; ResetCpuMonitors followed to its one call and all uses of g_cpuMonitors: the caller is CB3Game::Init and the block is g_cpuMonitors. Second reader (rvm): added that this function has nothing to do with the maths of the file's name, and that Init sets the first eleven numbers to 0 directly afterwards (gameobj.cpp:527-537)."
+  },
+  "src/app/padaxis.cpp": {
+    "sha256": "be5a81bb1f002b66e1a7ca0b8100353bdbfc367991f8fcc3aa784d8b06f90ff3",
+    "evidence": "The sign taken from CXInputPad::Update; the only caller is the crashed car's reader (localplayercar.cpp:679). Added both. Second reader (rvm): one call in the XBE (0x1185D3) and the reader opened; nothing to correct."
+  },
+  "src/app/padbuttons.cpp": {
+    "sha256": "343934270b7703abf4637234393408106ec51a47a3098fd1cafd358423f7a0bd",
+    "evidence": "PressValue read in game/input.h and the callers of ButtonYPress found (onlineroadrage, onlineturncrash, takedownslots); it is true only in the frame of the press. The dead zone compared with the XBE (0.15). Second reader (rvm): the dead zone holds for every input, not only the sticks (CPad::Value, CPadDevice::Down); corrected."
+  },
+  "src/app/padcombo.cpp": {
+    "sha256": "fa877c19c44d221f832e3fdfb88ef68c01aaf830f8864248a9ab05a7280b4092",
+    "evidence": "The combination compared button by button with the comment and followed through CInput::AnyComboHeld to PrepareVideosPage (filmmenu.cpp), which opens the credits. Second reader (rvm): the nine tests and filmmenu.cpp:78 compared again; nothing to correct."
+  },
+  "src/app/paddriving.cpp": {
+    "sha256": "280f3ad8f1c7f40137f1e335e400bb884d4682eab5ed412d2073873c626ffce5",
+    "evidence": "The values followed from CXInputPad::Update to CVehicle's reader in vehicle/localplayercar.cpp. Added the ranges and signs, the edge parameter of StartButton, and where a mirrored track turns the steering. Second reader (rvm): callers looked up in the XBE; added that AnyButton looks at all 28 inputs, so the sticks and triggers count too."
+  },
+  "src/app/setstate.cpp": {
+    "sha256": "d8a47f6efb839783e27a8e1a156f494d055d562857e106c56c4f24b04c4c16f4",
+    "evidence": "SetState compared with FindState, OnLeave and OnEnter in cg1/fs/statemachine.cpp and with ChangeState in the header. The unexplained 250 says itself that no reader is known. Second reader (rvm): the comment said that the unit axes must be CVec4F here, but the two CVec4F are the grey and the origin, the axes are CConstVectors of worldaxes.h; corrected."
+  },
+  "src/assets/main.cpp": {
+    "sha256": "16a48421df3e4e0da2cf107bbea832b56146383ceab4d1c4b7e9ffd3a0dc731b",
+    "evidence": "Followed from the start-up code (call at 0x1D27EF) into Init, LoadStep, Update and ShutDownGame; all places that set g_game.quit found and named, the readers of the event ids checked (eventrecords.cpp). Second reader (rvm): the three places that set quit found again. Corrected: the online ids are not one pair for each race type but six times the single race's, and only the forward ones are read (online only the first)."
+  },
   "src/camera/blendcamera.cpp": {
     "sha256": "83e6efc77b1ee2b10fcce4e1805060d3b1df5f1eee749f758bebd92f956e1481",
     "evidence": "Followed a blend from its callers (crashcamera.cpp, incamerastate.cpp, playerflow.cpp) to the end. m_14, m_44, m_48, m_4c of CCamOut are only copied here; Dot4 is a small helper. Second reader (rvh): searched all writers of CFlowTimer::curve. The head's statement that SMOOTH is never used was false: rollingstartcamerastate.cpp:111, 128 and 165 set it without calling Start. Corrected; the spring curve is indeed never asked for."
@@ -314,6 +422,34 @@
   "src/camera/roadsidecamera.cpp": {
     "sha256": "c9ec585045c13effa408d1e208c76b93a7fefe8d8dec1d53019e7d8ac9a0637f",
     "evidence": "Followed a shot through Prepare and Update for both callers (replaycamerastate.cpp mode 0, outrocamerastate.cpp mode 1) and worked FovFromDist through: nearly always 25 degrees. Corrected the constants, the aim shares, FovFromDist and Prepare. The flagged signatures are the usual ones of a camera behaviour. Second reader (rvh): worked both modes through with RoadFind, RoadWalk and GetPositionAtParam; corrected where the ALONG_ROAD camera stands. g_camAimLimit and g_camAimStep have poor names, but are explained where they are declared. Names changed since (rn2): g_camAimLimit -> g_camDeadZoneSide, g_camAimStep -> g_camDeadZoneUp, nothing else."
+  },
+  "src/cg1/fs/statemachine.cpp": {
+    "sha256": "2243b851361fef1989324b10e45624054980e95b7717d23127f4fabea66a1c85",
+    "evidence": "The messages of Init, Notify, OnLeave and OnEnter compared with EStateMsg and followed through SetState (app/setstate.cpp). Corrected the first line: CStateMachine is the machine itself, not a base of its owners; added where its other two functions stand. Second reader (rvm): read with the six callers of Init and their tables; nothing to correct."
+  },
+  "src/cg1/timer/raceclock.cpp": {
+    "sha256": "23391ebd978e2a89b7c46861acf064e59fd2a84573d815a592cae8bd0e781c15",
+    "evidence": "Update and ApplyRate worked through for a rate of 1 and of 5; g_frameStep's two values taken from CB3Game::Init. Added what Update does with a stopped clock and a second call in one frame. Second reader (rvm): the rounding in ApplyRate and the sum of m_time worked through again; added what g_frameInterval is (16 or 20 ms, gameobj.cpp:505)."
+  },
+  "src/cg1/timer/timer.cpp": {
+    "sha256": "e9988939e3280139a990eb93c51568410a90bf0da324dbfe5dcf335308b8fc6b",
+    "evidence": "Update worked through for the three modes, for a paused timer and with bonus steps, together with CB3Game::Update, which lowers m_lastFrames. Second reader (rvm): compared with the disassembly to its end (0x1B5A6C) and played through in a model: one bonus step gives two steps more in the catch-up mode, one in the fixed mode. Added that as an original mistake where it happens."
+  },
+  "src/cg1/valuedb/cgsid.cpp": {
+    "sha256": "f9e99270429d6c5d3cd3bac89c51492ccb165fca36be0352339b9c054f6890ea",
+    "evidence": "Both directions of the conversion worked through against the digit table in cgsid.h, also for lower case and a short name. Second reader (rvm): the same worked through again and the callers of CgsIDToTrimmedString looked at; no comment is wrong."
+  },
+  "src/cg1/valuedb/valuedb.cpp": {
+    "sha256": "f3bb5967e5bd537a531ee9c7c69a4ffa1875941a8b7f1496c874a6a87388da20",
+    "evidence": "A variable followed from RegisterFloat through the key, FindValue and Apply, and through ReapplyAll after the load. Added what Apply does and that FindFreeSlot does not end when the table is full. Second reader (rvm): FindFreeSlot compared with 0x1AED70 (its loop leaves only at a free entry), key and searches worked through; nothing to correct."
+  },
+  "src/core/loadqueue.cpp": {
+    "sha256": "d3d64a12ad3e1292bf2c5ee5ecd01e73e75aac72e6c53ee7965e2211172d42d6",
+    "evidence": "A request followed from Load through Update to the flag, with the cases of a failed read, a cancelled first file and a full queue worked through on the code. Second reader (rvm): Load, Update and the end of Cancel compared with the disassembly and played through in a small model (build/coord/rvm_queue.py). Corrected: after a full queue the waiting files are not saved by the next Load, which only loads its own file; Load also calls Update; the array constructor helper is called by the game's own compiled code too (0x135FA to 0x1A9BDB), not only by RenderWare and the C runtime."
+  },
+  "src/core/vec4.cpp": {
+    "sha256": "655feb2d2dfb6f4f85eb8016b1576d7e7c1980b64734945fafe3c0864f043330",
+    "evidence": "Only HEADER_INLINE lines; each compared with the declaration in maths.h, vec4.h, matrix.h or colour.h and its address there. Second reader (rvm): all 19 lines compared with the addresses and signatures in the headers again; nothing to correct."
   },
   "src/fx/crashramps.cpp": {
     "sha256": "8a749c79b224383a2c1395e92803dd7979b28b35536db3859696dce5e5d2c14f",

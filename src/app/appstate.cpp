@@ -24,7 +24,7 @@
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle/debugdisplay)
 void DrawStreamDebug(CDebugDisplay *d);                         // 0x00116CB0 (vehicle/debugdisplay; d in EAX)
 void DrawRoadDebug();                                   // 0x0002C640 (track/roaddebug)
-extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
+extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);    // 0x001D7D50 (cdecl); mode 2 = a list of lines
 // One entry of the debug line buffer (stride 0x20; the colour is the packed RGBA at +0x18).
 struct SDebugVertex
 {
@@ -100,7 +100,7 @@ void ApplyPauseRequests(CAppState *app)
 
 // FUNCTION: 0x00013fb0
 // Per-frame debug overlays (this = the app object): the debug display's passes, the traffic
-// bounds and, while the fade counter runs, the queued debug geometry.
+// bounds and the lines that CLine3D::Draw has queued. A vertex without a partner is dropped.
 void CAppState::DrawDebug()
 {
     CDebugDisplay *d = &debug;
@@ -168,13 +168,13 @@ void CLine3D::Draw(const CColourF *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x00014170
-// Debug text: converts a UTF-8 string and draws it in g_graphicsManager.m_font (the arguments after the string are
-// forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
-void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos)
+// Debug text: converts a UTF-8 string and draws it in g_graphicsManager.m_font at (x, y); `colour` is four floats, r g b a.
+// The only caller is DebugReadout.
+void __fastcall DrawDebugString(int unused, const char *text, float x, float y, float size, const float *colour)
 {
     wchar_t buf[256];
     Utf8ToUnicode(text, (UTF16 *)buf, 256);
-    DrawFontString(g_graphicsManager.m_font, buf, a, b, size, pos);
+    DrawFontString(g_graphicsManager.m_font, buf, x, y, size, colour);
 }
 
 // The texts of the debug menu. Its code is not in the retail game, so nothing reads them.
@@ -312,9 +312,9 @@ advance:
 }
 
 // ONLY-MATCHING: 0x14470 must call DrawDebugString through a function of its own.
-static __forceinline void DbgBar(const char *buf, float a, float b, float s, const float *c)
+static __forceinline void DbgBar(const char *stars, float x, float y, float size, const float *colour)
 {
-    DrawDebugString(0, buf, a, b, s, c);
+    DrawDebugString(0, stars, x, y, size, colour);
 }
 
 // ONLY-MATCHING: gives 0x14470 its 16-byte aligned stack. Must be a function of its own, not a CVec4 in the body.
@@ -325,8 +325,9 @@ static __forceinline void AppDebugAlign16()
 }
 
 // FUNCTION: 0x00014470 ?DebugReadout@@YAXPBDMMM_N@Z
-// Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
-// of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
+// Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar of '*' for how far `b` is below
+// `c`: one star when they are equal, ten when b is 0. `flag` makes it red. The cursor moves down 16 per call.
+// Nothing in the retail game calls it: it is only stored in g_appCallback, which nothing reads.
 #define APP_DEBUG_X g_app.m_textX
 #define APP_DEBUG_Y g_app.m_textY
 #pragma inline_depth(0)

@@ -1,4 +1,6 @@
-// NTSC frame time and two movie lengths in seconds. 2952 and 3708 frames: which movies is unknown.
+// The time of one picture of a film (NTSC, 29.97 a second; the game's own step is g_frameStep, cg1/raceclock.h) and the
+// lengths of the two training films in seconds: Crash Training has 2952 frames, Race Training 3708
+// (read by frontend/flow/preeventvideos.cpp and training.cpp).
 #ifndef CORE_CONSTS_FRAMETIME_H
 #define CORE_CONSTS_FRAMETIME_H
 

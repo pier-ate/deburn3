@@ -59,7 +59,7 @@ int g_valueDBCrcTable[256] = {                           // 0x003F7700 (must not
 
 
 // FUNCTION: 0x001aed70
-// Ring search for a free slot, starting at the cursor.
+// Ring search for a free slot, starting at the cursor. It never ends when all VALUEDB_CAPACITY slots are taken.
 int CValueRegistry::FindFreeSlot()
 {
     int i = m_cursor;
@@ -171,6 +171,7 @@ CValueRec *CValueRegistry::FindValue(int hash)
 }
 
 // FUNCTION: 0x001af040
+// Gives a registered variable the value from the disc, if the disc has one for its key.
 void CValueRegistry::Apply(CValueEntry *e)
 {
     CValueRec *r = FindValue(e->hash);
