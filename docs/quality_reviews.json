@@ -51,6 +51,10 @@
     "sha256": "51209ca4785ff81344672c684da6220d8fd15d0513627471bb676df56a25f246",
     "evidence": "Read whole; the slots of the class compared with the game's tables (the viewer's 0x3A9154 has seven slots, the front end's 0x3A9E7C and the race stages' have slot 7), and CStageBase::Prepare followed in game/gameobj.cpp. Nothing to correct. Second reader (rvx): read whole and compared with the three race stages and their use in game/gameobj.cpp. Holds. Names changed since (rn3): CTask -> CChallenge, task -> challenge, nothing else."
   },
+  "include/assets/events.h": {
+    "sha256": "a90557b87b9c41ebe293afb0dce518be3a6c203f86e52f09f84f919302980787",
+    "evidence": "Compared each declaration with its definition in assets/events.cpp and decoded the event ids of the tables from base 40 to check what each letter group of an id means. The head now shows the layout of an id with an example; corrected the comments on g_eventRank, g_courseEventCount and the powers of 40. Second reader (se1): decoded the ids again. Corrected: the example was no event of the game (now g_events[39]), the race of a Grand Prix counts from 0, the number of a crash event runs from 00 to 0J, series 05 also has two Grand Prix, and what is marked NEW (IsNewRace, profile.cpp)."
+  },
   "include/assets/hull.h": {
     "sha256": "001dfcd6246fa16ea94f010d0aad0b2147eab3c4a49969038c6095a3d1e59e87",
     "evidence": "The first lines were wrong about whose hulls these are; now from the callers of MakeBox (loose parts in rigidbody.cpp, props in propphysics.cpp), the model's hull and the car's own copy (CVehicleTables). Members compared with CSkinData and CDebugMesh, which see the same bytes. Second reader (rvx): the five calls of MakeBox and the users of the hull (skin.cpp, hulldebug.cpp, meshdebug.cpp) compared with its first lines. Holds."
@@ -63,9 +67,17 @@
     "sha256": "47513fc24db2aa649b1b27e284e927017a3aa2c825b01c1f99679fc99ab3e7f6",
     "evidence": "Compared the layout and what the flags mean with vehiclelist.cpp, carousel.cpp and the two lists on the disc (107 vehicles, 36 tracks: eight are flagged, the 28 of the USA and Europe have flags2 = 1). Nothing corrected."
   },
+  "include/assets/progressiondata.h": {
+    "sha256": "5b42f1b8199595dbb93b8c5544f1686b01f72bc3176cc7d9f40d995f959ab7df",
+    "evidence": "Compared the layout with a dump of the real PrgData.bin from the disc and with the loader in game/gameobj.cpp. Corrected the head, which spoke of cars and the file's name, the two sets, m_carToWin (a car id, COMPCAR4 in the file), and that CChallengeStage is only the first half of a stage's 0x20 bytes. Second reader (se1): decoded the file again and compared the flags with EvaluateChallengeUnlocking (profile.cpp). Corrected: set 0 has seven groups, the last with five races whose events are not in g_events."
+  },
   "include/assets/skin.h": {
     "sha256": "f0a83b35aec25260f48239ae8841ab4c9fe2a355e7a6f6ccfc3a2907dffde3f6",
     "evidence": "Each member compared with CHull (assets/hull.h), the same bytes under other names, and with the loop in skin.cpp; model+0x1060 seen in the disassembly at 0x12EB32. Nothing to correct. Second reader (rvx): the members compared with skin.cpp and with CHull (assets/hull.h), model+0x1060 seen at 0x12EB32. Holds."
+  },
+  "include/assets/trackregion.h": {
+    "sha256": "2c36524ac57923b38ebda35950733275ab5703cee3bdaa16509b6f0f64b8fb11",
+    "evidence": "Compared the inline helpers one by one with the called functions in assets/events.cpp that they repeat. Corrected the comment on why they exist twice: that holds for the first five only, the last two have no called function beside them. Second reader (se1): found the five called twins (0x1575F0, 0x158640, 0x157630, 0x1586A0, 0x1582D0) and compared them. Holds."
   },
   "include/audio/dspfilter.h": {
     "sha256": "754699a0c9f9772abbba411e1981c68707c9bb94ad13c83a486d1a8aa3616a07",
@@ -127,6 +139,14 @@
     "sha256": "99a34fa781967d2ca90ac1e56f79ade32bdb78ef1cca7f24b0028658459920b4",
     "evidence": "Compared the slot, whoosh, loop and tuning members with trafficaudio.cpp and soundcurve.cpp, read whole, and CWaveBank's offsets with CVehicleSoundSet. Corrected: the unit of m_maxSpeed differs between traffic and engines, the large skid curve is for trucks and not vans, who keeps a wreck's loop going, m_pos of the whoosh; m_numNearCars has no reader. Second reader (rvs): corrected when a wreck gets no loop (sixteen different places of the pool, not the seventeenth wreck), that the crash sound needs a crashing local player, and how m_racerLevels rises and falls. Names changed since (rn3): AccumulateVoiceJitter -> ShakeEngineAfterShift, AmbientLoopStart -> WreckLoopStartCrash, AmbientLoopStartSkid -> WreckLoopStartSkid, AmbientSlotUpdate -> UpdateWhoosh, CAudioGame1A90 -> CAmbientSlotsPlace, CheckSize_CAmbientLoop -> CheckSize_CWreckLoop, FxSoundSub -> KeepWreckNoise, VehicleSlotEngineStep -> ShakeEngineOffRoad, nothing else."
   },
+  "include/audio/vehiclesoundpool.h": {
+    "sha256": "bcce7111eeaf11caaec33c8581587c6b39e945e5d3bc1c02c35064fb5e09fd48",
+    "evidence": "Worked out the addresses (0x40ED88, slots from 0x40EE58) from the manager's and the members' offsets and followed both users, playerengine.cpp:79 (0x135F40) and vehicleaudioai.cpp:51 (0x1357E0), which look for a free slot through it as the comment says. Second reader (se1): added up the addresses again from 0x40E120 and read both users. Holds."
+  },
+  "include/camera/enginedsp.h": {
+    "sha256": "5d30a442013067bdc4f06619fe5611d70a068d63f37dfe38a3a9062efc60d53d",
+    "evidence": "Compared the members with SDspFilterSlot::Create and Commit in audio/dspfilter.cpp, CEngineDsp::Init and Update, their owner in audiogame.cpp:398-414 and UpdateEngineDsp. Corrected SDspSettings: it is one LAYER_FILTER's 20 curve outputs, the last parameter lies behind them, and SetParam uses only the first three. Second reader (se1): compared the offsets with Init 0x1526A0 and m_active with audiogame.cpp:398-414; 20 outputs end at 0x50. Holds."
+  },
   "include/camera/flowblend.h": {
     "sha256": "ce74bd12d661a99fb03f60e379be2806c6d93576def2a0a434910fc9df68298d",
     "evidence": "Compared the kinds of shake and the clocks with the callers in race/crashmodecamerastate.cpp and race/incamerastate.cpp and the members with camerashake.cpp. m_04 stays a number: no reader was found, and the comment says so. Second reader (rvg): SHAKE_TREMBLE fits waves 3 to 5, read from the game at 0x3F7188; only Reset sets it. Compared the class with CFlowState (race/playerflow.h) and the calls in playerflow.cpp: m_04 is m_posed there, and Begin is Enter, whose argument is the address of the pose and not a time; both are now said. Names changed since (rn2): m_04 -> m_posed, nothing else."
@@ -166,6 +186,10 @@
   "include/camera/trackdata.h": {
     "sha256": "f45019c3db9fdc0505c30984780e8df79e05b920c21217ea1243815868516e4d",
     "evidence": "Compared with CTrackData::Relocate, the loading steps in eventdata.cpp and the use of the checkpoints and their two times in b3aidriver.cpp. Made clear that the pointers are relative only in the file."
+  },
+  "include/camera/trackpointslot.h": {
+    "sha256": "b55bdf0219b19386d78a4300e79cba6370e815278f430ed7990de8daf6481d56",
+    "evidence": "Disassembled GetTrackPoint 0x158790: the point is at 0x7547F0 and its guard at 0x7547F8, as written. Both users go through this function: camera/tracktables.cpp:100 and BuildEventSlots 0xE0740 in widgets/satnav.cpp:3826, which repeats GetTrackPoint's body. Second reader (se1): saw the read of the guard at 0x1587A5 and opened both users. Holds."
   },
   "include/camera/trackscene.h": {
     "sha256": "34520404f36a49c1a9441fa71fb545d063c14cc5abee498e8cb154ccf5a47979",
@@ -483,6 +507,10 @@
     "sha256": "c5ac53c488a6ec818d9b93d236fe7b312e17722404682fcac9a32b1bbcfbb31d",
     "evidence": "The flags and arguments were compared with panelexdraw.cpp, listbar.cpp, barsprite.cpp and medalpilesprite.cpp. Second reader (sc2): FEPANEL_PLAIN fills the panel with black (m_black), not with a colour of lists; corrected. The flags of all calls of SetupPanelEx were listed: none has it."
   },
+  "include/frontend/buddydisplay.h": {
+    "sha256": "96bc9e974c22d613eeedd2086354293a6eb32ea680380cf76ce2726554bf8418",
+    "evidence": "Compared with buddydisplay.cpp, read whole, and with its users friendslist.cpp and messagereply.cpp. m_textEnd is not only the end of the text buffers but the place where the table shortens long texts (CFeGrid::textBuffer); corrected. Second reader (se1): compared the members with buddydisplay.cpp and with friendslist.cpp, which makes the cursor bar. Corrected the first line: the table shows all friends, offline and blocked ones too (RefreshPage), not only those online."
+  },
   "include/frontend/carousel.h": {
     "sha256": "a79dbeb078b8d451d216391bb62325634ec9026fc04825263a7d88906e6bce8a",
     "evidence": "The members and states were compared with carousel.cpp, read whole beside it. Second reader (sc2): the same comparison, and carstatbars.cpp as a reader of the states and of both lists of entries."
@@ -490,6 +518,10 @@
   "include/frontend/carpictures.h": {
     "sha256": "dc610aa8b58d4290965c0e347e75eab74b4b87fbe3d4c9c8735d10571c6ef2cd",
     "evidence": "The place of the carousel in g_widgetMgr was calculated (0x5560F0), and the three fields in front of it were compared with carview.h: two had names that no longer exist (now m_visibleSlot, m_loadStep); corrected. Second reader (sd2): calculated 0x54FF30 + 0x61C0 and the three fields (+0xAE, +0xA4, +0x10) again and looked up the screens that use g_carousel; nothing to correct."
+  },
+  "include/frontend/carview.h": {
+    "sha256": "66716accc65bcc6f15d7f9501c5eff7ce194f655550ab48d5dac7845cd59fe43",
+    "evidence": "Compared with carstats.cpp, read whole: the steps of the loading, the noise and the shots, and which of the two show cars each slot names. The address and the size of the show cars were compared with aiDrivers in game/racers.h. The flagged m_c4 is only cleared, as its comment says. Second reader (se1): read carstats.cpp whole; m_phys (weight, top speed) agrees with its reader carstatbars.cpp:316-317, m_introDone with moviegains.cpp:226. Holds."
   },
   "include/frontend/chatdisplay.h": {
     "sha256": "3bf8b80ab66cc335a36b9a28becab0daa03938ee20d0d3488e6366b93586f73a",
@@ -499,9 +531,17 @@
     "sha256": "4a1dbead8e6a113d4cd1352ee5842c063fc7f89ef235e2ffb95d483233e5c6d6",
     "evidence": "Read with widgets/controllerremoved.cpp and its users in fefade.cpp and loadingscreen.cpp. m_disabled had no comment: it is cleared by Init and set by no code, now said. Second reader (rvy): searched the sources and the game's file for the address of m_disabled (0x555FA0): no direct reference, so no code sets it as far as can be seen; the layers and sizes agree with CreateEntry and MakeBackdrop."
   },
+  "include/frontend/crashtally.h": {
+    "sha256": "c794ad4f3c68399ad577ea9284bd30ea458d97380412b8c761d241405cf37537",
+    "evidence": "Every step and award was compared with TallyStartRow in crashtally.cpp, read whole, and with the page that queues them (screens/resulttally.cpp); the members with Open, AddTallyRow and Release. Second reader (se1): compared the steps, their times (0x3953C8) and the queue again. Corrected the last comment: TallyStartRow stands in crashtally.cpp, not in crashtallysprites.cpp, and its numbers are ETallyStep and ETallyAward."
+  },
   "include/frontend/drivermenu.h": {
     "sha256": "270da5615771b2b7f9ce070cf1b627891ea874201962671392cf73b153e58f85",
     "evidence": "Compared with FormatTextArgs and FormatCountOf in screens/drivermenu.cpp and the call in online/playerstats.cpp; text 0x3B5 is `%1/%2` (tools/gametext.py). The old comment described neither the two numbers nor the text. Second reader (sc1): compared `args` and `rest` with the use in screens/posteventpage.cpp (MaskCaptionText); nothing to correct."
+  },
+  "include/frontend/eventsummary.h": {
+    "sha256": "4fdb349f9107bbe71ec92ec3cac5e8cdec90def84b1f5d56d4b4412f90cb5a95",
+    "evidence": "Compared with eventsummary.cpp, read whole: the kinds of titles, the order of the targets (bronze first) and the sprites on their layers are as the header says. Second reader (se1): read eventsummary.cpp whole: m_rows is only ever 0 or 3, m_singleMedal is only set to false, and three layers are used. Holds."
   },
   "include/frontend/fe3d.h": {
     "sha256": "ae8c6133647e8ce63169012c45006496c3c4b0e98ad9b181d5adc4effd1732a0",
@@ -583,6 +623,10 @@
     "sha256": "11c8a46d79401155fb0a4b23be74e2840254a30ff8089e5771e61285318c2e40",
     "evidence": "Checked each member against its writers in frontend/loadscreen.cpp and its readers in flow/ and widgets/postevent.cpp. Corrected m_used, m_carColour, m_recordResult and m_titleStyle; described m_canReplay, m_roundOver, m_dirty and the three takedown totals. Second reader (sc1): read these eight again in OnRaceFinished, FindNewAwards, ResetAwardState and FillCrashPartyResults, and the order of m_totals[4..6] in PrepareSummary (widgets/postevent.cpp 2096-2099); they hold."
   },
+  "include/frontend/helpbar.h": {
+    "sha256": "63224e1b5d96ca09ed45796eb0e99418f41f8d50544c859fad169aa8d5aa99e3",
+    "evidence": "Compared with helpbar.cpp, read whole: the four modes, the sprites that each uses, the two amounts and the times of their pulse and of their change of places. The crash tally (crashtally.cpp, SetAmount and SwapAmounts) uses it as described. Second reader (se1): read helpbar.cpp whole and the calls of SetAmount in crashtally.cpp and resulttally.cpp. Holds."
+  },
   "include/frontend/medalprogress.h": {
     "sha256": "a248d99085cbafa8c6ec9a48bd2876133a2dd9c9463024a09e4fe17d96676d7b",
     "evidence": "Read with widgets/medalprogress.cpp, its only definition, and screens/progress.cpp, which sets m_current; the members' comments hold. Second reader (rvv): the head gave a bare address as the source of the counts; it now names g_calculatedData, which medalprogress.cpp reads."
@@ -623,6 +667,10 @@
     "sha256": "ab93e24ca82cf1a2500cfa54f9ce32582541ec8f8c712ba2194b9c50c9054395",
     "evidence": "The states of the 'creating game' screen were compared with creatinggame.cpp; the one that said it joins with the password is corrected. The other classes were compared with their files onlinemenu.cpp, rankingsmenu.cpp and crashrankings.cpp. Second reader (sc3): read the header beside those four files; the claims hold."
   },
+  "include/frontend/online/playerlist.h": {
+    "sha256": "0e60368ceb059ea7d1d011e0baff0d0a039f21f890c97bff215c543507697458",
+    "evidence": "Members and states were compared with their uses in playerlist.cpp. The page is at g_screenMgr+0xD020, not +0x5000: 0x6E7F1 loads 0x5663B0 and g_screenMgr is 0x559390; corrected. Second reader (se1): compared the states, actions and columns with playerlist.cpp, read whole; the cells of the last column have texts but no drawing function, as the header says. Holds."
+  },
   "include/frontend/online/rankings.h": {
     "sha256": "a4d1600609c100f038ea7e9330d61973b3b8cd907adae13a3b6099810d359663",
     "evidence": "Boards, phases, pages and columns compared with every switch in rankings.cpp and with the tables flow/rankings.cpp opens; m_start, m_first and m_total with the scroll bar's arithmetic in UpdateBrowsing. Second reader (sd3): read against rankings.cpp and the start of the cursor at 0xB0E50; nothing to correct."
@@ -642,6 +690,10 @@
   "include/frontend/pictures.h": {
     "sha256": "b77369d31e6205b78b2c7f98099607872ffc07f2367dd287d994e71f137a2aa8",
     "evidence": "Read with widgets/pictures.cpp and its callers. The head said 'a row of icons', but every picture has a place of its own; and what the tables hold per picture is now said as types, not as strides. Corrected. Second reader (rvy): four sprites are the most that any caller asks for (driverdetails.cpp:543), and the types of the tables agree with Setup; holds."
+  },
+  "include/frontend/postevent.h": {
+    "sha256": "7ec98a8330d918787dfb40c6937ef98818e411749eabdb9a19130dd13f9bb32a",
+    "evidence": "Compared with postevent.cpp: the pages with UpdateFrame, the widths of the bars with SetRowType, the counters with UpdateStandings and UpdateSummary. Added what the four single members of a row are (one comment named a member that no longer exists) and what the three shared constants mean; the bars end at x = 600, not at the screen's side. Second reader (se1): compared the bars with SetRowType and looked up the places in postevent.cpp that write and read m_page, m_places, m_scanPos, m_playerRow, m_nextCarRow, m_introDone and m_finished. Holds."
   },
   "include/frontend/randomunlock.h": {
     "sha256": "8b3f2f348ee54e6ef1cf1af277b04d6f50e0ab2ac5167bc10be737fde6dbd8cd",
@@ -686,6 +738,10 @@
   "include/frontend/vlist.h": {
     "sha256": "dd1f09e6bb3cf89c4989d01b23b4944db153f277a0638e5f490468bd3e93eea6",
     "evidence": "Read with widgets/vlist.cpp and the set-up in frontend/loadscreen.cpp:214. m_10 is set to 0 there and has no reader, as its comment says. Second reader (rvy): checked the members against Release and the set-up in loadscreen.cpp:214-217; holds."
+  },
+  "include/frontend/voptionsselect.h": {
+    "sha256": "dde0d8d23d84af1279cda5999d8219fa2c6613804e452dee0f0e6d616335d8d7",
+    "evidence": "Compared with voptionsselect.cpp, read whole: the members, their sizes and what each function says it does agree with the code that fills and draws the rows; the kinds of rows were compared with menuoption.h. Second reader (se1): compared the layers of the five sprite lists with Release, the times of the flash and the arrows with UpdateFrame, and SetItemValue and SetYesNo with their bodies. Holds."
   },
   "include/fx/breakerstate.h": {
     "sha256": "1c6e7dd0508f948c9890a48d1c6783737bc266559a5ed2d2d0a849f1c1087103",
@@ -1315,6 +1371,10 @@
     "sha256": "9b0a5618a0eaba3a937226290636314624e4c2cb50615d2f06fc78ce014b1137",
     "evidence": "Only constants; 0x13B20 (ResetCpuMonitors) looked up in mathcopies.cpp. Nothing corrected."
   },
+  "src/app/loadtextbank.cpp": {
+    "sha256": "2fe9c56a7254c14daff0ee5e4dc87a0e8fb144f09c2c9b72d19b7ab6d5121b49",
+    "evidence": "The file holds only constants of headers. Disassembled its first start-up function 0x258B00, which works out such a constant, and checked that 0x20930 is LoadTextBank and stands in app/splitscreenstage.cpp:43 as the comment says. Second reader (se1): searched the exe for the addresses of these copies: only their own start-up functions refer to them. The comment now says so, what the file is for, and the name of the function."
+  },
   "src/app/mathcopies.cpp": {
     "sha256": "d09a7cbe0c9022d102f924da86a6bdcec0a161970276e5cf4f66b5478202946b",
     "evidence": "The HEADER_INLINE lines compared with the headers; ResetCpuMonitors followed to its one call and all uses of g_cpuMonitors: the caller is CB3Game::Init and the block is g_cpuMonitors. Second reader (rvm): added that this function has nothing to do with the maths of the file's name, and that Init sets the first eleven numbers to 0 directly afterwards (gameobj.cpp:527-537)."
@@ -1322,6 +1382,14 @@
   "src/app/nullfunction.cpp": {
     "sha256": "c55dd22160a7c93bfe76e3cad67ff1500bce8890b8d90bfa3c1d8689491110a9",
     "evidence": "The 11 direct calls listed from the executable: two in the game's code (0xFD8C2, 0x1B9245), nine in RenderWare's address range; the uses as a callback found in lobbyclient.cpp, netpeers.cpp and textsprites.cpp, and in the tables near 0x3A9060. Second reader (rvx): the calls and jumps to it listed again from the executable: they fit the comment, two in the game's code (0xFD8C2, 0x1B9245). Holds."
+  },
+  "src/app/oneplayerstage.cpp": {
+    "sha256": "06baafdbcc9d75b04992259bbf64d4d44e4c5902e6c15ef254f66a7a19c90a4d",
+    "evidence": "Followed g_halfRateRequest and g_replayRunning to all writers and readers (game/gameobj.cpp, world/b3world.cpp), m_modeHold to the memory manager, HasRollingStart to all its users, and CStageBase::Prepare, which always returns true, so the two frames are the only wait. No code refers to the praise texts (searched the exe). All comments hold. Flagged g_3C83D0 stays: nothing reads it. Second reader (se1): compared m_modeHold with memorymanager.cpp:88 and 162, CStageBase::Prepare, the times of the messages and the branches of Render. Holds."
+  },
+  "src/app/padanybutton.cpp": {
+    "sha256": "4f99ead0d61d04cee173c2123f6ac388ad5190362e51491d2fdbd0ace5d78bfb",
+    "evidence": "The file holds only constants of headers. Disassembled its first start-up function 0x258DE0, which works out such a constant, and checked that 0x20CE0 is CPad::AnyButton and stands in app/paddriving.cpp:12 as the comment says. Second reader (se1): searched the exe for the addresses of these copies: only their own start-up functions refer to them. The comment now says so, what the file is for, and the name of the function."
   },
   "src/app/padaxis.cpp": {
     "sha256": "be5a81bb1f002b66e1a7ca0b8100353bdbfc367991f8fcc3aa784d8b06f90ff3",
@@ -1342,6 +1410,10 @@
   "src/app/setstate.cpp": {
     "sha256": "e3a1eac3e6a006193945060687c568f6f7bf741f86dc0cc7a62b287dc0fc4521",
     "evidence": "SetState compared with FindState, OnLeave and OnEnter in cg1/fs/statemachine.cpp and with ChangeState in the header. The unexplained 250 says itself that no reader is known. Second reader (rvm): the comment said that the unit axes must be CVec4F here, but the two CVec4F are the grey and the origin, the axes are CConstVectors of worldaxes.h; corrected. Names changed since (rn3): locks -> memoryblock, memorytable -> memorymanagerxbox, netsession_min -> netsession, statustable -> memorymanager, nothing else."
+  },
+  "src/app/splitscreenstage.cpp": {
+    "sha256": "a0855525c6dc5909cbcbd03c30e0ca7a8ca5644029445ad2d0b2be2978d88fac",
+    "evidence": "Compared Prepare and Release with the one-player stage, IsCrashIntroPlaying with its definition in game/gameobj.cpp (intro and aftermath), the state id with frontend/menustates.h, and the half rate that Release leaves on with the front end's Prepare, which clears it (feloadtask.cpp:337). All comments hold, nothing changed. Second reader (se1): read these three places again (gameobj.cpp:240, menustates.h, feloadtask.cpp:337). Holds."
   },
   "src/assets/headlines.cpp": {
     "sha256": "40539f813992f088c675ac2d49bd71e6c040d14091435ab535e2bbbe4d46fd23",
@@ -1507,9 +1579,17 @@
     "sha256": "d0ebe62415007537531acce3736e7311c5a8886af2328eb9970e8140d83ad329",
     "evidence": "Read whole. Followed who takes a slot (playerengine.cpp AllocSoundSet, vehicleaudioai.cpp Init) and who gives it back (Stop): the cars of the race keep theirs however far away they are, so \"cars near the player\" in the heading was wrong; corrected here and in audiogame.h. The voices, their second set for a player's car and Unload against Stop (flags 0 or bit 0 kept) agree with the comments. Second reader (rvw): read AllocSoundSet, Init and CVehicleAudio::Stop again; nothing in them looks at a distance, and the comments hold. Names changed since (rn3): AccumulateVoiceJitter -> ShakeEngineAfterShift, VehicleSlotEngineStep -> ShakeEngineOffRoad, ambientaudio -> carscrape, modec -> onlinemodeglobals, nothing else."
   },
+  "src/audio/wreckloops.cpp": {
+    "sha256": "36d411c64678ebaed211f3979f06c6d28f58df0c8b6647e8e082cdb7db5aa239",
+    "evidence": "The file holds only constants of headers. Disassembled its first start-up function 0x2BC820 and checked that the functions 0x142550 to 0x142E70 (loops of crashed traffic) stand in audio/trafficaudio.cpp, lines 108 to 372, as the comment says. Second reader (se1): searched the exe for the addresses of these copies: only their own start-up functions refer to them. The comment now says so, what the file is for, and what its functions do."
+  },
   "src/camera/blendcamera.cpp": {
     "sha256": "83e6efc77b1ee2b10fcce4e1805060d3b1df5f1eee749f758bebd92f956e1481",
     "evidence": "Followed a blend from its callers (crashcamera.cpp, incamerastate.cpp, playerflow.cpp) to the end. m_14, m_44, m_48, m_4c of CCamOut are only copied here; Dot4 is a small helper. Second reader (rvh): searched all writers of CFlowTimer::curve. The head's statement that SMOOTH is never used was false: rollingstartcamerastate.cpp:111, 128 and 165 set it without calling Start. Corrected; the spring curve is indeed never asked for."
+  },
+  "src/camera/camerakey.cpp": {
+    "sha256": "43f72d3a3c6c29baa9288ef3597e95ec3fb3edd5e7e6f58e79bcc1db3ef1ebb8",
+    "evidence": "The file holds only constants of headers. Disassembled its first start-up function 0x2C3180 and checked that 0x163D60 is CKey::Tangent and stands in camera/cameratuning.cpp:1099, which explains the file's name. Second reader (se1): searched the exe for the addresses of these copies: only their own start-up functions refer to them. The comment now says so, what the file is for, and what CKey::Tangent does."
   },
   "src/camera/camerarig.cpp": {
     "sha256": "fd8d1dda153a6a214701eb0c1e558ba5c9e697e19fc4d3698808863f04841b59",
@@ -1519,6 +1599,10 @@
     "sha256": "78332e133d9471a6a901df0b46c08c70184135e1232d011342e29ef455e280e6",
     "evidence": "Followed the starts in race/crashmodecamerastate.cpp and race/incamerastate.cpp, where m_strength is set from the boost, through Start and Begin to the waves that Update adds up. The comments say who starts which shake and the use of each wave, and that the three waves of the second table are zero. m_04 stays: no reader was found. Second reader (rvg): compared the table with the game's data at 0x3F7140-0x3F7200, the use of each wave with Update, and BlendWaveValue's comment with its formula; the strength of a boost stays within 0 to 1 because m_carried is at most 1 (score/boostbar.cpp). SHAKE_TREMBLE is in every place, the words about swaying are gone. Names changed since (rn2): m_04 -> m_posed, nothing else."
   },
+  "src/camera/campath.cpp": {
+    "sha256": "877fd8fe896e5002a4f64e6bb217a3446e25f635e5e82a4146c626d276b33c3c",
+    "evidence": "The file holds only constants of headers. Checked that 0x163870 to 0x163C90, the functions of a camera's path, stand in camera/cameratuning.cpp (988 to 1080). That they were one file with these constants is a guess, so the comment now says probably. Second reader (se1): searched the exe for the addresses of these copies and found no code that refers to them. The comment now says so, what the file is for, and names CCamPathObj."
+  },
   "src/camera/cartables.cpp": {
     "sha256": "9ef8aa48a2a26eee66511717b4b2ff101235b2ae7b0e79e1ce97b7660fddd537",
     "evidence": "Compared with the readers in carslots.cpp, profile.cpp, postevent.cpp and with trackscene.h. FindNextCar's comment now says that it returns the number that a car needs, not a car. No reader was found for the flagged table."
@@ -1526,6 +1610,10 @@
   "src/camera/carviewcamera.cpp": {
     "sha256": "adf9496a44ba4422f9c595425265fd2ffe9ec1f9f05b50e7c98d36ad05806c19",
     "evidence": "Followed the choice of the view (ECarView) into the eye and aim point tables and the sum of both; nothing to correct. The g_unread tables have no code reference in the game. Second reader (rvh): compared the views with ECarView in cameratuning.h and the three shots of the rolling start, whose set of 12 places rollingstartcamerastate.cpp chooses; nothing to correct. Names changed since (rn3): trafficnet -> trafficsystem, nothing else."
+  },
+  "src/camera/carviewcamerastop.cpp": {
+    "sha256": "29277b0bbef9e28d27e449772ef289899b64d15aa8cf819bcabf7916f0eb4fe8",
+    "evidence": "Followed 0x15E040 to ReleaseSlot 0x160710 and to CB3BehaviourOffset in camera/cameratuning.h. Corrected the first line: the function belongs to the camera with a fixed place on a car and gives one of the two tuning slots back, it does not release anything that was loaded. Second reader (se1): disassembled 0x15E040 and compared the two slots with cameratuning.cpp:97. Holds."
   },
   "src/camera/flyaroundcamera.cpp": {
     "sha256": "c0acbb49accd3711b40a7bbb0da23c5ad5f200de6382415fe1edf71fc7860068",
@@ -2007,6 +2095,10 @@
     "sha256": "b8e557e240b2fe25812719fca3f0774a0611e1c1fa45860ee4f3070aa92c06eb",
     "evidence": "Constants only. A search shows no reader of the panel vectors, as the comment says of the extern ones; krPanelSpan of other files is their own constant. Second reader (sc3): read whole; nothing in it contradicts the other online files."
   },
+  "src/frontend/online/playerlist.cpp": {
+    "sha256": "b950c8e6e0c50cb8bf6ebf7ad715a80d85dae51efe2a834d0206dfd2d43d97c1",
+    "evidence": "Every state was followed from the list to the menu, its prompts and results; nothing sets STATE_LEAVE and nothing fills m_extra. White is not read from any pad but as MenuAccept(0) reads (GetPads, 0x17BB0), corrected. The flagged m_0B is a member of a widget whose use is not known. Second reader (se1): read whole; each state with its handler, each entry of the menu with its action. PollMutePrompt and CloseWidgets, which misled, have been renamed since (PollBlockMailPrompt, ShowPlayers); corrected the comment at the call of ShowPlayers."
+  },
   "src/frontend/online/rankings.cpp": {
     "sha256": "b09b0cc07d5d26dcb60c2cefc5ba0b85963f08af8694be0d6f903b4c4f6048fb",
     "evidence": "The six phases were followed from the menu to the table and on to flow/rankings.cpp, and the nine boards compared with FillOwnRow and FormatRankField. ShowResultPrompt does not wait for 'back' but for OK (PollBack), corrected; the cursor's odd start (0xB0E50, 0xB22DB) was checked in the disassembly. Second reader (sd3): SetupRankingData does not clamp the cursor, it takes off one at most (0xB22D2-0xB22DB), corrected; UpdateBrowsing and FormatRankField compared with their comments."
@@ -2299,6 +2391,10 @@
     "sha256": "948e1c2bd3ff867c04025d75bf30602091d2bdd178ba56c73ee92797b82ca4ee",
     "evidence": "Worked the places out from the constants: both panels begin at 416, and while the help bar is active the upper one is moved 32 pixels up (0xD3D00), as the comments say; the slide of -96 + 96 ends at 0 once the screen is shown. Nothing to correct. Second reader (rvy): worked the places out again (512 - 96 = 480 - 64 = 416) and followed m_progress through the phases in fefade.cpp:255-325; the copy exists only outside the menus. Holds. Names changed since (rn3): CFeFade -> CFrontEndShared, g_feFade -> g_frontEndShared, m_texDict -> m_spritePool, nothing else."
   },
+  "src/frontend/widgets/buddydisplay.cpp": {
+    "sha256": "984b4c55fd99edc474aea08ae1cfefb87f27b2cc24dbf5d0d93ab3dfb72cb424",
+    "evidence": "Followed RefreshPage from the friend's flags to his picture: the picture numbers 124 to 131 were compared with the names in carslots.cpp, the flags with eaonline/buddyapi.h (now named beside the numbers). The panel's 0x1F is now FEPANEL_SMALL_BOX and the local 'kicked' is 'changed'. The flagged m_0B is a flag that nobody can explain yet. Second reader (se1): read whole; compared the order of the pictures and the three sounds with the comments, and the cursor bar with friendslist.cpp:104-129. Holds."
+  },
   "src/frontend/widgets/connectionanimation.cpp": {
     "sha256": "6a37c6315d3f117e48af28879ed74265290c5a88713905369600d8ecf7f7627b",
     "evidence": "One round of the four blocks was followed through all states, also why all four flash together; it agrees with BLOCK_ in widgetmgr.h. The flagged m_0B is a byte that nothing reads. Second reader (sc2): the source names the widget only in its registration, so that nothing opens it holds; the nine and eight sprites of the two layers were counted."
@@ -2314,6 +2410,10 @@
   "src/frontend/widgets/gradientbar.cpp": {
     "sha256": "f9a6716b79900ecc5a4abad4aa4faaf6cf08923c0617a3ebf5da49d94fdd58ff",
     "evidence": "Read whole with febar.h; the middle and the two fading ends agree with the comments, and loadingstrip.cpp was read as a caller. Second reader (sc2): the call in loadingstrip.cpp hands over a solid share of 0 (the lines fade from their middle on), which the drawing takes as described."
+  },
+  "src/frontend/widgets/helpbar.cpp": {
+    "sha256": "3c33437083601a7122e2f8887cba0b583ac2a209da9d7d216d25847d63fe82d9",
+    "evidence": "Followed from SetHelp and SetAmount through UpdateFrame, and from its callers mainmenu.cpp and crashtally.cpp. Corrected: SetHelp keeps an array of texts (the main menu passes five pointers). The flagged m_0B is a flag of all widgets that nobody can explain yet. Second reader (se1): looked up who sets g_crashSceneActive, the condition of the pulse: it is set in the opening flight of a crash event too (crashmode.cpp:89), not only in the aftermath (:264); corrected in the comment of UpdateFrame."
   },
   "src/frontend/widgets/listpos.cpp": {
     "sha256": "90187f8dccaafb35840527653a3b9a6aff80d9de01b1ceecacf316f158f07a4f",
@@ -2623,6 +2723,10 @@
     "sha256": "f058950443901c49d504f419d675f5d097c007c7bd796682da27a38d5aaef747",
     "evidence": "Read whole; the formula is 90 degrees less the arc tangent of c over the root of 1 - c*c, thus the arc cosine in degrees. The heading says rightly that this is no network code and why it stands here. Second reader (rvz): its calls in the original are 0x118BA8 and 0x12A60D, both outside the network code; holds."
   },
+  "src/net/eventhandlers.cpp": {
+    "sha256": "bb4ad803a831444636620a35281cfcb4bd13ab06822574d89856c6f555166195",
+    "evidence": "Read whole; compared the handlers with RegisterMessages and PackResult / UnpackResult (networkplayer.cpp), the greeting with UpdateWaitInitCountdownHost, and the multiplier with MultiplierKind and CrashScoreScale. Removed a stale remark on the file's name and corrected the comment on the two result types. Second reader (se1): read whole; compared the message types with net/netmsg.h and the three reasons to ignore a start with the loop over m_rankOrder. Holds."
+  },
   "src/net/ipaddress.cpp": {
     "sha256": "d1eb1d385ebb54f8f5aabaec04ba1775f5742e34714709059ff65acef53ccfc4",
     "evidence": "Read whole; both directions put the first number into the top byte, and the callers in the session and the link pass and expect that order. Nothing changed. Second reader (rvz): read both functions again against ipoctets.h, which takes the numbers out in the same order; holds."
@@ -2630,6 +2734,14 @@
   "src/net/netmsggamemodestatus.cpp": {
     "sha256": "a31a273f7aa3d238c7fb942ca1ac00dd47794813cef2c7ab299150610205063f",
     "evidence": "Read whole; compared the record at +0x1640 with CNetPlayer, the four posting places with the game modes, and followed the byte through its handler to SetGameModeStatusMessageArrived. Nothing changed. Second reader (rvz): listed the calls in the original: 0x27FF2, 0x280B2, 0x286D2 and 0x2B7A2, four as said; holds."
+  },
+  "src/net/netmsgpeers.cpp": {
+    "sha256": "76cce51348951135ad50fc3db219bc0fb0fadc95ded296ec3852695a9bc84dda",
+    "evidence": "Read whole; compared the message with its handler 0xFE2C0 (snapshothandlers.cpp), its type and size in RegisterMessages, and the two lists it fills with +0x580 and +0x5A0 of CNetPlayer (netsession.h). Second reader (se1): the message does not only list players who can be reached: each has a state, which can be NATSTATE_FAILED (read in lobbypage.cpp) or still on the way; corrected both comments and named ENatState. The type has been renamed since to CNetMsgPeers."
+  },
+  "src/net/netmsgsnapshot.cpp": {
+    "sha256": "205a098b6a826b8fc240ad7f484deaba062fca1cf18b3268f493d242210f50ac",
+    "evidence": "Read whole; compared the message and Receive with the handler that calls it (HandleSnapBlock, snapshothandlers.cpp) and with its type and size in RegisterMessages. Nothing had to change. Second reader (se1): compared the comment on the replay with UpdateSyncReplay (onlinemode.cpp), where the player with the best crash sends it to all others, and the pieces with SendSnapshotStep (networkplayer.cpp). Holds."
   },
   "src/net/netmsgvoicestate.cpp": {
     "sha256": "b17461b396d75da091497058504d64aeaeb7d2ab4c13aae1939d1a29de626849",
@@ -3451,6 +3563,14 @@
     "sha256": "06033b14a6ec0f7285738c647623c6ad2acfd695d447a4391be94636b2887ad1",
     "evidence": "Followed a turn from Prepare through OnChallengeFinishDriving and OnEndOfChallenge to the next player, the next round and the front end, and the set-up in SetupCrashParty (game/eventrecords.cpp). Corrected the head: this is Crash Party, what follows is a turn and not a race, and a restart begins the whole tournament again. Second reader (rvf): found the caller of Prepare (game/gameobj.cpp, with each stage's set-up) and of Release (the stages' own Release), and compared the order of the totals with its reader in frontend/widgets/postevent.cpp. Nothing to correct. Names changed since (rn3): g_special -> g_splitScreenStage, nothing else."
   },
+  "src/track/vec2multiply.cpp": {
+    "sha256": "3e479243f2f9640de788c0a725573a96900314021db95bf62132b0f75b6ff0f4",
+    "evidence": "Disassembled 0x2DDC0: both members times the number in XMM0, which is CVec2::operator* of core/vec2.h. It lies directly between 0x2DD80 (vec2subtract.cpp) and 0x2DDF0 (texdict.cpp), on which the comment's guess about one file rests. Second reader (se1): disassembled 0x2DDC0 too and compared it with the comment. Holds."
+  },
+  "src/track/vec2subtract.cpp": {
+    "sha256": "caff53ea38679998efbc0929e746ccd3e905ade8abae51fed3c8d1f0b5d99e5f",
+    "evidence": "Disassembled 0x2DD80: takes the second vector's members from the first's, which is CVec2::operator- of core/vec2.h. It lies directly in front of 0x2DDC0 (vec2multiply.cpp) and 0x2DDF0 (texdict.cpp), on which the comment's guess about one file rests. Second reader (se1): disassembled 0x2DD80 too: the vector on the stack minus the one in ECX, as the comment says. Holds."
+  },
   "src/traffic/carbody.cpp": {
     "sha256": "d9f005099772740c2b81acd14c672c5a321b5afcb98372f73e2e66746f873266",
     "evidence": "Followed the set-up and reset of a car body, its definition, damage and box contacts through poolcar.h, carfields.h and cardamage.h; header and all function comments corrected; 15/15 match. Flagged lines left: m_68, m_BC and m_1170 have no reader. Second reader (rvj): compared the tuning values at the end with their readers in wreckparts.cpp and playercarphysics.cpp; corrected g_crashWheelLever (only the sideways force acts at the wheel's contact point, the other at the car's origin) and a lost space; 15/15 match again. Names changed since (rn2): ResetNetState -> SetUpLocalCar, crashprops -> crashdirector, m_hullReady -> m_hullKind, nothing else."
@@ -3622,6 +3742,10 @@
   "src/world/statictrack.cpp": {
     "sha256": "243c3e28aa3431e72272e4b1fbcb7970f29189468fb0c8073b3dc9da22a2463c",
     "evidence": "The bloom settings were followed from registration to removal, the callers are the preparation of the world and the front end's load task; comments corrected. Second reader (rvn): followed the load step by step and the release with its three locks; the comments hold. Names changed since (rn3): CLock -> CMemoryBlock, locks -> memoryblock, memorytable -> memorymanagerxbox, nothing else."
+  },
+  "src/world/texanim.cpp": {
+    "sha256": "71137736db849dfe0b5a8f0b641b59ad67d8c05161593083310a4b9879eec79d",
+    "evidence": "Read whole with texanim.h; compared the start of 0x19B1E0 with the disassembly (the water's bump map changes every second frame, 17 of them) and the use of that number with trackmesh.cpp. Second reader (se1): m_texAnimTick and m_texAnimPhase are read only for the water (trackmesh.cpp, SetWaterPassStates), which the file did not say; added to its first line and to the comment of Update."
   },
   "src/world/trafficaxle.cpp": {
     "sha256": "a8573ab98c26a12f500ac400aa0203547666321e0f099ecc5315b157ea4e6933",
