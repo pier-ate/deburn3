@@ -1620,15 +1620,15 @@
     "evidence": "FIRST. Compared with rwaxboxwave.c (the class, its formats, its buffers) and the users rwadevice.c, rwavoice.c and rwawave.c. The statements agree. Second reader (tb6): checked the three users by line: the default class (rwawave.c:117), the release (rwadevice.c:526) and the buffer's address (rwavoice.c:777); the statements hold."
   },
   "include/renderware/palquant.h": {
-    "sha256": "cabba3dc976002a2956ff65fe24d5d4908823b56d9bcedfa1cedc5ebee6f5bd1",
+    "sha256": "bb3704e93c984efc286032c607c203244981ecb135b0b8dee60e9c7b01b0085d",
     "evidence": "The offsets of rwPalQuant were added up from the sizes of box, LeafNode and OctNode, and the meaning of the members compared with palquant.c. All right."
   },
   "include/renderware/rprights.h": {
-    "sha256": "618b6afd029b73d19b0c00ee06c598f7a2dc3c8a3b6af405c59626b90cd2142a",
+    "sha256": "a502f58acd80b06a64d6213081dc92e282f5b6da4d4d647734947915de8db205",
     "evidence": "Compared the three macros with their users in babinwor.c, baclump.c and bamateri.c. Searched for readers of the lastSeen variables: only the macro writes them; added that and why. Second reader (sc4): Read the macros against the three rights functions that use them; the statement that nothing reads the lastSeen variables fits them."
   },
   "include/renderware/rpworld.h": {
-    "sha256": "93a494dea4e80f60d332436633a1eda2d86b461c7d0f6170c15cd3e506019e6d",
+    "sha256": "8cd9733f4bebd14e7f608c5b99a82b30216d509e7692226b577d372ce2cf39a1",
     "evidence": "Compared the layouts and types with all files of src/renderware/world. minusCosAngle is of half the cone (RpLightGetConeAngle in balight.c takes the arc cosine, xblights.c doubles it for D3D); rwID_WORLDPLUGIN also marks errors (native.c, baworobj.c). Both corrected. Second reader (sc4): Read the layouts beside all 21 sources of src/renderware/world; the cone (half the angle), the two lists of lights and the sizes of the mesh records agree with the code."
   },
   "include/renderware/rpxbox.h": {
@@ -1636,43 +1636,43 @@
     "evidence": "Compared the callbacks and the shared functions with nodeXBoxAtomicAllInOne.c, nodeXBoxWorldSectorAllInOne.c, xblights.c and xbrender.c. Added what the render callback's type is, that the directional lights depend on a parameter, and what FALSE means for a local light. Second reader (sc4): Read the callbacks' descriptions against the two all-in-one nodes, xblights.c and xbrender.c, the writers and the readers of the entry; they hold."
   },
   "include/renderware/rwcore.h": {
-    "sha256": "2d70ca28396cae175da863770aab1f6a2f98130f031c8bb6186b266d725baa66",
+    "sha256": "0f7ea39e0bf1c025e0bb8e3a2815ecab9da1a15946525b06c8bca985a43fcec4",
     "evidence": "Compared the structures and their notes with the code: the frame flags with baframe.c and basync.c, closestX with bacamera.c, the parent of a raster with baraster.c, the two lists of entries with _rwResourcesPurge in baresour.c, the engine's block with badevice.c. Credits untouched."
   },
   "include/renderware/rwmath.h": {
-    "sha256": "6c8df6d8b8ca0cb07337e303abb842ebb19ed75732a7e4d9822f82d56b531468",
+    "sha256": "bb5e2174d125bfc9d509a34548a907dcbfb343269804bbda1c3bf7c5ece8fe89",
     "evidence": "Compared the constants and branches of the arc cosine with fdlibm's __ieee754_acosf (values of 1 and more give 0 or pi here), and the SSE functions with their users in bavector.c and bacamera.c. Corrected: rwInvSqrt gives 0 for negative numbers too. Second reader (rwa): the mask of rwInvSqrt is 'greater than 0', so the correction is right; the series includes the factor z, so 'divided by x' in the comment above rwAcosP is right as well."
   },
   "include/renderware/rwmodule.h": {
-    "sha256": "4791287065b6c2f98c86427caa14d91666e57fcb8bb35887849060b2c3a82866",
+    "sha256": "31e4cf2f4da1e609ea94c94ebe881b6d2569e13116c09804a3174114e8a35787",
     "evidence": "Compared the list with the calls in _rwRegisterCorePlugins (badevice.c) and the folded addresses with the XBE: _rwPipeAttach shares 0x1E8760 with _rwResHeapClose, which returns TRUE. All true; nothing changed. Second reader (rwa): agrees; all 14 pairs of open and close are registered, and _rwPipeAttach's TRUE does not disturb the test for a negative offset."
   },
   "include/renderware/rwplcore.h": {
-    "sha256": "dd76aa83889e84a50e401f214c37c14175b231474316fbc7e84a5b5adf97b404",
+    "sha256": "4b2e71c671bf1c69ea54870e45fc9d0d53b6459d0d0a9c993fad321bcc112e2a",
     "evidence": "Read with every file of src/plcore that it serves. Corrected two false comments: maxSizeOfStruct does not make objects static blocks (batkreg.c), and what the top bit of an error code does (RwErrorSet in baerr.c stores plugin 0). Second reader (rwa): compared the free list's members, the registry's and the two tables of functions with the code that fills them; the notes hold."
   },
   "include/renderware/rwrender.h": {
-    "sha256": "af9868bf7677406b6f84255c5ea24e8402f72e5a854650991ed2d745a102252f",
+    "sha256": "d92ed9cd9761ed60f89fd0225d97db351f9040ccee489e4805f5de75887ed96e",
     "evidence": "Compared every list of values with the driver's tables in xbrendst.c (shading, fog, addresses, blending, filters, culling, stencil, comparisons), the fog density with its case (a pointer), and the raster flags with xbraster.c. Credits untouched."
   },
   "include/renderware/rwresmem.h": {
-    "sha256": "fcdad0007b89260e35c1c48c54e5b938eab937a3905b70a0740a66a8dac010c0",
+    "sha256": "584f0e23547ef3d5a178fc1d5d0f32dacba3f4014c4d9e03e9431de961024bab",
     "evidence": "Four declarations, compared with resmem.c and their only user baresour.c. True; nothing changed. Second reader (rwa): agrees; the four signatures are those of resmem.c, and the header's sentence says where the heap lies."
   },
   "include/renderware/rwstream.h": {
-    "sha256": "e9395517945f6fd8efae6bc72ba255d96896dceb385460d04b560a328be7c881",
+    "sha256": "b9ecf7234841935fbfe2ec4d510d0bb763e5f8bad1c011e2cb1dc52e0e1a20c7",
     "evidence": "Compared the structure with its uses in bastream.c and the callers of the stream functions in the XBE. Added that the game never opens a stream and that `position` of the stream itself has no user left. Second reader (rwa): followed every caller of read, write and skip upwards by script; none leads to a function that the game calls, so the header's statement holds."
   },
   "include/renderware/rwxbox.h": {
-    "sha256": "1b663530f2b4cf56fd9fde1104ae91f325d65d9b54aadcb2db359672a6f5b0ae",
+    "sha256": "851bc509e63737ff98948576881b417171d839210feea695e94731de530fef90",
     "evidence": "Compared the macros with the flush in xbcache.c and the names of the caches with include/rw/rwcore.h, which uses the same ones. Added the exception that RwXbSetRenderStateNow sets without comparing. Second reader (rwa): checked the list's indices in the queueing macros against the flush: [place][stage] on both sides, and one entry for each state because of the dirty flag."
   },
   "include/renderware/rxheap.h": {
-    "sha256": "db76dd7631e8f62df5853348f94382431de3d21e7ace758596bf74dea9ca0c50",
+    "sha256": "8dba8a221aff4e3ed0a589d783d9757a09c00f9164b3a16a97863091dae96fca",
     "evidence": "Compared the block, super block and heap with p2heap.c, among them that freeEntry is NULL for a block in use. Nothing changed. Second reader (sc4): Read with p2heap.c, its only user; the comments hold."
   },
   "include/renderware/rxpipe.h": {
-    "sha256": "6af1e17354ce0ac642a9d0f127b1177268bbd887679cc61199deb44e1b6a814a",
+    "sha256": "4cc961d3d9f70280a62240dfb52d924c53eeac868a6d98267accd05b8ae132bf",
     "evidence": "Compared the node, pipeline, packet and globals with p2core.c, p2define.c and p2dep.c, and InputPipesCnt with where it is counted (up at unlocking, down when the nodes are torn down). The comments hold; nothing changed. Second reader (sc4): Read with all pipeline sources; the members' descriptions agree with who sets and who reads them."
   },
   "include/renderware/xbdriver.h": {
@@ -4580,7 +4580,7 @@
     "evidence": "Followed a wave's data from the file into the heap. Calculated the heap: its bits have room for four times as many units as fit. Second reader (rwd): the first review's claim that a failed read goes unnoticed was wrong for the game. CDvdFile::DoRead leaves the file in FILESTATE_ERROR, and the dictionary's reader goes on only in state 1 (0x1F70FB). Corrected the comment above XboxWaveReadBlock."
   },
   "src/renderware/driver/common/palquant.c": {
-    "sha256": "6ab7a82a5bdfb7f7599a7fd62e9185b29309b426c8c9d779345952b879d3fd75",
+    "sha256": "75362d716c1e4bf9b613efdd417e6429fff6d27392394ec3bf3138578cebfb6e",
     "evidence": "One colour was followed from RwPalQuantAddImage through GetOctAdr and the tree to the cuts, the palette and RwPalQuantMatchImage; the order of the bits in splice agrees with SubOrigin. The comments are right (what they say of RenderWare 3.7 was not checked). The flagged cases 4, 8 and 32 are bits per pixel."
   },
   "src/renderware/driver/xbox/xb2drend.c": {
@@ -4620,195 +4620,195 @@
     "evidence": "Compared size, writing and reading field by field, and the palettes with the allocation in xbraster.c (32 or 256 places). Corrected 'which this address does not cache': 0x80000000 is only the program's view of the physical address (xbmemory.c). Only the driver's table names the functions. Second reader (sc4): Read writing against reading and size field by field; no direct call of the two exported functions in the executable, as said. The comments hold."
   },
   "src/renderware/os/xbox/osintf.c": {
-    "sha256": "bee95cfc44338c0f39e3d5e3cf0fd033d84ca6b7d40157fac407f8d14dff6167",
+    "sha256": "c4a8cdfad3b9c90cb299f67a87c5ca5ad8486fc2d385a5d3220d36a0150de8bf",
     "evidence": "The only caller is baimage.c (0x1DF425), which searches the image path for relative names; compared with the device prefixes of the game in filedevice.cpp. Added what counts as absolute and that \"dvd:\" does not. Second reader (rwa): confirmed the caller in the XBE and the prefix \"dvd:\" in InitPadsFilesAndSound (discerror.cpp); its second character is a letter, so the test fails as the comment says."
   },
   "src/renderware/src/babbox.c": {
-    "sha256": "b1d40bc515c2917af7708157a6fbe96e0e9841cb4662bc2838ed359278f74494",
+    "sha256": "e4aeac6ac4ad048983472e9d262b43b796dda06fc4618e5c3afde47b3eb9e961",
     "evidence": "Its only caller in the game is CameraSync (call at 0x1D9165) with the 8 corners of the frustum. Added that there must be at least one point, because the loop counts down to zero. Second reader (rwa): confirmed the single caller in the XBE and the loop's end; the order sup, inf of RwBBox agrees with rwplcore.h."
   },
   "src/renderware/src/bacamera.c": {
-    "sha256": "7f17e049046c0c2dfa2715d5e5e9fc95adb93cc609c0918c4719fe6de6688d58",
+    "sha256": "ba14d4fcf6c35e061613a981ffdba99c5515ba8907245e9b672e4f9559ea5393",
     "evidence": "Worked the corners, planes, view matrices and the z scale through against the comments and followed a sync from the setters through baframe.c and basync.c to CameraSync. Corrected 'the frame moved' (the view window and the clip planes cause it too) and said what the parallel view matrix gives. The bracket notes stay: they are there for the bytes. Second reader (rwa): worked out the six normals by the cross products: all point out, as the comment says; the window's edge comes out at 0 and 1 in both view matrices; closest corner 0 and 1 agree with sup and inf in rwcore.h."
   },
   "src/renderware/src/badevice.c": {
-    "sha256": "b8b765e15fde94aa12d9f37f9336113692b245d41833edefbb1c8298f6bfd0ce",
+    "sha256": "df7a14107faea0b67a17872f75cecfa7e0234ae226fa0f6ce45f4e2f4f3cd878",
     "evidence": "Followed the start from graphicsmgr.cpp (RwEngineInit(NULL, 1, 0x4000), open, start, and close and term on failure) through the registry, xbdevice.c and the audio's own start. Added what a module is, that the game runs without free lists, that the sizes are those of the modules' globals, and that init changes the allocation functions even when it then returns FALSE. Second reader (rwa): read RwEngineInit at 0x1DB200 in the disassembly: the functions and the arena's size are stored before the test of the status at 0x1DB24E. Compared the order of the modules with rwmodule.h."
   },
   "src/renderware/src/baframe.c": {
-    "sha256": "90b3cbb1b4072727f0e070d3a9d464216f2519e97d1b09dcae599a977e4bfccb",
+    "sha256": "0462eed9bee14352b630b00140cc0d5d86db6c156ae2ff549b1339f5ebd6bb77",
     "evidence": "Read with basync.c and batkreg.c; followed the dirty list and the game's call RwFrameSetStaticPluginsSize(0) at the start. Added that RwFrameDirty speaks of the whole hierarchy, what the plugin limit does, and that the children of a destroyed frame keep the old root (a known row of original-bugs.md). Second reader (rwa): followed _rwFrameDeInit into RwFrameRemoveChild, which makes the frame the root of its own tree first: the root that the children keep is therefore always the frame itself, which RwFrameDestroy frees. The comment said only 'this hierarchy's' and now says that."
   },
   "src/renderware/src/baimage.c": {
-    "sha256": "db1d037f6069e12f762640b7c31e680379ef2e2d703c578cbc10dc41578b93d4",
+    "sha256": "a18ad56646c6311a28175eac65ee175242a0a4a44ab6539afe702a01b4ccceac",
     "evidence": "Followed RwImageReadMaskedImage from batextur.c down to the search along the path, and the pixel layout into the conversions of xbconvrt.c. Added that an image of 4 bits has a byte per pixel. The flagged numbers are depths in bits. Second reader (sc4): Read the search along the path, the copy between depths and the gamma functions against their callers in batextur.c and baimras.c; the comments hold."
   },
   "src/renderware/src/baimras.c": {
-    "sha256": "a787a3891b92f56daa6043c8bef20ae9c57a4375994c9da128c09e1b66b679ef",
+    "sha256": "0ae44c77b4e1ec659a448440bcb2984f7152b9aa512fe7c384ace2d485984d35",
     "evidence": "Compared the three functions with the standard table in xbdevice.c, which leads to _rwXbImageGetFromRaster, _rwXbRasterSetFromImage and _rwXbImageFindRasterFormat, and the packing of format and type with what the last one fills in (xbconvrt.c). The comments were true; nothing changed. Second reader (rwa): checked the order of result and argument in each call against the table's functions, and both gamma flags against rwrender.h and rwcore.h."
   },
   "src/renderware/src/baraster.c": {
-    "sha256": "15ccaaa1625b7baad07c41cfba95929b4a18e95eebc8cd176499e53ff6affd49",
+    "sha256": "e10ffee06926e5bb95994e3d31db853a66a7f9e62d4b31bc237e0145df964c4a",
     "evidence": "Followed create, lock, unlock, show and destroy through the table of standard functions (getStandards in xbdevice.c) into xbraster.c, and the end of a frame into _rwResourcesPurge. Added that only the bottom entry of the context stack is ever set: no function that pushes one is linked. Second reader (rwa): compared the palette flags 0x18 with rwrender.h, and followed the game's own rasters (graphicsmgr.cpp 248, rendertarget.cpp 30) and sub rasters (viewsetup.cpp 399-476) through create and RwRasterSubRaster."
   },
   "src/renderware/src/baresamp.c": {
-    "sha256": "215a65126cf8b1524eee74ea751fba3f7ca08f577727d2a7caf59cdb3ab1cbc0",
+    "sha256": "53c6d537bde3721226b7d687fe81d1c3b0e140521ce7905ace53a82f2b19018c",
     "evidence": "Worked a span through by hand (first part, whole pixels, last part, divided by the length) and followed the two callers in batextur.c, one of which converts to 32 bits first. The comments hold; nothing changed. Second reader (sc4): Worked one span through again, with the widths of the first and the last part; the comments hold."
   },
   "src/renderware/src/basync.c": {
-    "sha256": "3b62cb84936951648382e42795e253c0906c13af1d744fc8d806e932a7ce1332",
+    "sha256": "37b988b20dd5ca7e791585607a04f6a946c099f48fcb1e4f7c555a3276a1237b",
     "evidence": "Followed a moved frame from RwFrameUpdateObjects through _rwFrameSyncDirty and RwFrameGetLTM into the three walks and compared each flag that is set, tested and cleared. Added that every object of a dirty hierarchy is told, that rwFRAMEPRIVATESUBTREESYNCOBJ is never tested (searched in src and include), and that a walk for the matrices alone leaves the hierarchy on the list. Second reader (rwa): worked the case through where RwFrameGetLTM comes between two moves: the walk clears only the two LTM flags, so the root stays queued once and the next sync tells the objects."
   },
   "src/renderware/src/batextur.c": {
-    "sha256": "5c8f7fb8d1938a95cb337edd6dc6ffa2779e1ef069215a89e506b33e15439280",
+    "sha256": "f2220f710ba0ba87e3a8c6544290abeca4e0d7488a9675a38c9e9e04296665e9",
     "evidence": "Followed the automatic mipmaps: unlocking level 0 in xbraster.c calls RwTextureRasterGenerateMipmaps, which leads to TextureRasterDefaultBuildMipmaps, and that locks and fills the other levels without the flag; the comment on this holds. Compared the shared palette with palquant.h. Second reader (sc4): 'Averages of the largest one' was wrong: 0x1E2930 makes each level from the one before it (RwImageCreateResample of mipmaps[i - 1]); corrected. The comment on the automatic flag was tested in _rwXbRasterUnlock (xbraster.c) and holds. 22 of 22 functions match."
   },
   "src/renderware/src/batypehf.c": {
-    "sha256": "e8424783b9e95f5e321df9f3e8bd4cd1fa153fa7f6b93c97aa64ff6a5e0d2896",
+    "sha256": "4e755b288fed209612111c888825cb0d9043af65067761975b7d2fc207cd7b09",
     "evidence": "Followed an object from SetFrame through RwFrameUpdateObjects (baframe.c) to its sync function (basync.c), and ReleaseFrame from the functions that destroy cameras, atomics and lights. Added that the new frame counts as moved and that the pointer to the frame stays when it is released. Second reader (rwa): listed all four callers of ReleaseFrame (0x1D94D0, 0x1ED8A0, 0x1F0E10, 0x1F0EA0): each destroys its object, as the comment says; the lights were missing in the first evidence."
   },
   "src/renderware/src/pipe/p2/baim3d.c": {
-    "sha256": "66c0b4a1fe02d508a4ee0e707b5c924cbbe6426ae0135bf917c3f4934bcbcfb4",
+    "sha256": "20b93ef01ccac1166daef9cf0a49beb71f5f5f5bfe34b75d0d076df747316fc7",
     "evidence": "Followed the module's open and close into im3dpipe.c and compared the setters' results and the pool's layout with the node in nodeXBoxSubmitNoLight.c. The comments hold; nothing changed. Second reader (sc4): Read the pool's fields where they are set and where the node reads them; the comments hold."
   },
   "src/renderware/src/pipe/p2/bapipe.c": {
-    "sha256": "7a39ce96f60cbd579502a3ecb30556a33b16c9813a68b1146dd5e8d4e8651dda",
+    "sha256": "c735caf584d5bdb819c950e8d420ca980af55e87773ca2a24f30a78b8cd2dee1",
     "evidence": "Two functions that open and close p2core.c and keep the offset that RXPIPELINEGLOBAL (rxpipe.h) uses in all pipeline files. The head says this; nothing changed. Second reader (sc4): Read the two functions with p2core.c and rxpipe.h; the head says what they do."
   },
   "src/renderware/src/pipe/p2/p2core.c": {
-    "sha256": "c5fffcfde380e3df7db8abf39f28fe1ea85f10bf35c7a2cc36b097db4b59e307",
+    "sha256": "71e997f37cccf0f87c4fdd2824d05ca1d226e01b4d61fd4d83c15cc799e75c53",
     "evidence": "Followed a pipeline from RxPipelineCreate to _rxPipelineDestroy with the two files that make some (im3dpipe.c, wrldpipe.c), and the node count of a definition against p2define.c. The odd loops are marked and are rows of original-bugs.md. Nothing changed. Second reader (sc4): Read the marked loops against the rows of original-bugs.md for 0x1E83A0, 0x1E8640 and 0x1EAE60; text and code agree."
   },
   "src/renderware/src/pipe/p2/p2define.c": {
-    "sha256": "239801446c57c093713074110aafb62f8d976b0f217a772dfd6746892060b98d",
+    "sha256": "434aebc4bfeab777eb7a11aec82e58c181d73fc742939f7bafb7025cc12e60fb",
     "evidence": "Followed the one node pipelines of im3dpipe.c and wrldpipe.c through lock, add and unlock; compared the sizes computed for the block with what p2dep.c takes from both ends (0x14, 0x24 and 0x10 bytes are its three records). The comments hold; nothing changed. Second reader (sc4): Compared the size of the block with what p2dep.c puts into it, and the failed test at unlocking with its row; the comments hold."
   },
   "src/renderware/src/pipe/p2/p2dep.c": {
-    "sha256": "be236b69853e545a89488454fe1b6ed0def6774ecc34bf7e3c8c1594c4ba800a",
+    "sha256": "98417a15922fb2a012646e258c6ba233ae1dd27c6e90b454eed288eed0ecc227",
     "evidence": "Followed _rxChaseDependencies from RxLockedPipeUnlock through the lists, scopes and slots to what is written into the block, against the size computed in p2define.c and the fields in rxpipe.h. The skipped entry when deleting is a row of original-bugs.md. The ONLY-MATCHING branch stays. Second reader (sc4): Followed the slots and scopes from the first node to the last; the skipped list entry (0x1EC0B0) is as its comment says. The ONLY-MATCHING note was left alone."
   },
   "src/renderware/src/pipe/p2/p2heap.c": {
-    "sha256": "6a0e895effe84db720d074684e2d7779f1529e3d0ebf4924c8ee666bc36023e0",
+    "sha256": "ee729e4fff3ed4e8520dfbe9301b6fbf18f864e629acd9fc92b7a140bd2f4345",
     "evidence": "Followed the heap from _rxPipelineOpen to _rxPipelineClose (p2core.c), its only users, and compared the blocks with rxheap.h. The list that grows and the links set right after it hold; nothing changed. Second reader (sc4): Read the splitting and joining of blocks against rxheap.h; the comments hold."
   },
   "src/renderware/src/pipe/p2/p2renderstate.c": {
-    "sha256": "c204e1de5a46c996820156a0b87869fad4c3c194bd1f3c24d3f7b7ec823ebff8",
+    "sha256": "b5433fcec394fab5695afe6a8dd47991b9338d147a80ceda631165b56d8f25e9",
     "evidence": "Its only caller is _rxPipelineOpen (p2core.c), which hands it the default vector while the engine is not started yet: the second case of the comment. The values agree with rxpipe.h and with the driver's start values for blending, addressing and filter (xbrendst.c). Second reader (sc4): Read the default vector and its two cases with the caller in p2core.c; the comment holds."
   },
   "src/renderware/src/pipe/p2/p2resort.c": {
-    "sha256": "0e2e3f9472f883122239547b0b5abdb624be8e2f2dd30ed15e54f62bb415293e",
+    "sha256": "c9671d26d256ef6c8ba1ed7ddf84d098a1005fef62640b745edb94303143e313",
     "evidence": "Worked the partition through: a part is put on the stack only from six records on, so groups of five or fewer stay, as MINPARTITION says, and the smallest key is then among the first five, which the last sort needs. Nothing changed. Second reader (sc4): Went through the bounds of the partition and the last sort again; the claim that the smallest key is among the first five holds."
   },
   "src/renderware/src/pipe/p2/xbox/im3dpipe.c": {
-    "sha256": "cb431c4aef96847e4a51492132ba41ee5262e541111a314ef1dff178fadebbb9",
+    "sha256": "11bee5b509d8c88f504c68df8f306d00bec55485cb727b65d584020743f41212",
     "evidence": "Followed the making of both pipelines through create, lock, add and unlock (p2core.c, p2define.c) and the setters in baim3d.c. Added that the point list gets no pipeline. Second reader (sc4): Read against p2core.c and p2define.c; that the point list gets no pipeline is so in the code."
   },
   "src/renderware/src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c": {
-    "sha256": "59f37ab6799aacbdd6fbb61d914779c2730cd86e0fd2c6057ef451162430c317",
+    "sha256": "9b469f42bd969385e53a4af4395b7ecda8bca77848d8dac26b227fed94d2ecdd",
     "evidence": "Compared the vertex written to the push buffer with the two strides, the state with RwIm3DPool in baim3d.c, and the node definitions with im3dpipe.c. A comment on the vertex stood alone above an unrelated constant; it is now at the function that writes it. Second reader (sc4): Read the vertex, its two strides and the state against baim3d.c; the comment that was moved stands at the right function."
   },
   "src/renderware/src/plcore/babinary.c": {
-    "sha256": "970c4481da92b413a9f0a1679d9ad8f42c8a479d078eb0c755084806549463bb",
+    "sha256": "89bb5ddaf7391012f6a1cd2ce6155a6f0e7b8e773b2c055d597582a0dcc70d04",
     "evidence": "Packed and unpacked a version by hand (0x36003) and followed the callers in xbtexdic.c, which read and write such heads. Added where RwStreamFindChunk leaves the stream and when it fails, and that RwStreamReadInt32 takes a short read for success. Second reader (rwa): repeated the packing (0x36003 and the older 0x310) with the same results, and read RwStreamRead for the short read: it returns the bytes it got, so only 0 fails."
   },
   "src/renderware/src/plcore/bacolor.c": {
-    "sha256": "8cfd7b72bd76f22eca7deda8c29554b9a050e22e61d9d99d63c046df29b96f7d",
+    "sha256": "446e4913e17551474068cfe244e938ce241598636dde91c4dc436d86665a3eb4",
     "evidence": "Two functions that count the module's instances, registered with no globals in _rwRegisterCorePlugins (badevice.c); nothing reads the count. The header is true; nothing changed. Second reader (rwa): agrees; the module is registered with size 0 and does not even keep its offset."
   },
   "src/renderware/src/plcore/baerr.c": {
-    "sha256": "65e2c9e1a555806bcaf00c5340fcb323dadb8e98c780fe413b7ccdb132312e1c",
+    "sha256": "e9d86e2d3dcca8f3c492da1eeabfcb70631b78360fef42f3bb44456504dbfd58",
     "evidence": "Followed RWERROR (rwplcore.h) into RwErrorSet and looked for a reader of the stored error: RwErrorGet is not linked, so the first error stays until the engine starts again. Added that; the header alone suggested that somebody fetches it. Second reader (rwa): the module's offset (0x41AC64) is named only at 0x1E16E6 and 0x1E1712 in the XBE, in _rwErrorOpen and RwErrorSet, so nobody else reads the error."
   },
   "src/renderware/src/plcore/bafsys.c": {
-    "sha256": "22ae855d4faa9aa894b4e2262e18b7c218b0a7fdc71dc78c81b387cdd1eb7564",
+    "sha256": "e727ed820f59d0ad8c6107e821c7278cdce97c3d278c0b2c98bf3b07185a0b09",
     "evidence": "Followed the table to the game's InstallRwFileSystem (0x1B3190, src/cg1/fs/filedevice.cpp), which replaces all eleven functions, and compared their order with RwFileFunctions. The comment now says that the game does so. Second reader (rwa): checked the order in time, on which 'then' depends: the engine starts in CB3Game::Init (0x15C4C), the game's functions go in at the first LoadStep (0x21801), so they are not overwritten."
   },
   "src/renderware/src/plcore/bamatrix.c": {
-    "sha256": "54e6170a8377c88336884db5a274e0370cafa5b4fe22e65448ef8d74d149bb90",
+    "sha256": "266cb5c2a2d61792c01638963cff9b7f0f839ea18a7b10c4a710e23c9d6a7464",
     "evidence": "Went through _rwMatrixMultiply register by register: the claim about XMM4, XMM3 and XMM1 holds, but all three matrices must be aligned, not two, and the target may be one of the factors. Also said that RwMatrixOptimize clears flags and what RwMatrixUpdate is for. The notes about brackets stay for the bytes. Second reader (rwa): repeated the walk: matB's last row is read before the target's row 0x20 is finished, so the target may be matB too; followed RwMatrixUpdate from CViewCamera::Update (0x1C8A60), which writes the elements by hand first."
   },
   "src/renderware/src/plcore/bamemory.c": {
-    "sha256": "82a983cda65317f1cf4f4ff396712236c2c7deefee7fd09db481eb6cad154af5",
+    "sha256": "9ecd520cf65b8a62b33146f515e268136544ce1a596f1986f4984349017ad4f9",
     "evidence": "Worked the block's layout, the bitmap and the alignment through for allocating and freeing, and followed RwFreeListAlloc to the wrappers in badevice.c that the game uses. Added that no list ever gets a block in the game, why the missing alignment in _rwFreeListFreeReal is harmless, and that RwFreeListPurge's result is not the bytes freed. Second reader (rwa): _rwFreeListAllocReal is named only at 0x1DB228 (free lists on), 0x1E1815 and 0x1E1939 (comparisons), and the only init that runs passes flag 1, so no list gets a block; the range test of the free function covers the last entry with every alignment."
   },
   "src/renderware/src/plcore/baresour.c": {
-    "sha256": "b56db191e6eb8962acec6a38b9972d5deebaf688320167577de56f4fef581320",
+    "sha256": "3442bf84fca4843533b97ea443d7f4fc33644f3460cf1eb53d354fe91f71530b",
     "evidence": "Followed an entry from its making (xbpipe.c, native.c) over the lists to its end, and the change of the lists from the main loop through RwRasterShowRaster. Added that entries on the free list are still valid, that entries of the running frame go when nothing else is left, and that entries on no list are blocks of the heap. Second reader (rwa): checked 'the oldest first' over two changes of the lists, with RwResourcesUseResEntryMacro moving used entries to the front, and the entries with cleared links at native.c 93-95 and xbpipe.c 137-140."
   },
   "src/renderware/src/plcore/bastream.c": {
-    "sha256": "47363a58e177a937724d3b0aaa8c5e5e68fc3ac28cf092c1e6afc1fb473bc95c",
+    "sha256": "a0ebd926f6076d082df4dbea3c0bf27c7dcc897c44bb5973b9def202a520fd31",
     "evidence": "Listed the callers of read, write, skip and find chunk with xbedis.py --callers: only RenderWare's own reader and writer functions, which nobody calls. Checked the growth of a memory stream. Added that no stream is ever opened and the free list never gives one out. Second reader (rwa): followed the callers up to their ends with a script: all end in callbacks that are only registered (0x1F0570 to 0x1F06A1, 0x1F38BA to 0x1F3902) or in the table of standard functions (0x1DE35A, 0x1DE370)."
   },
   "src/renderware/src/plcore/batkbin.c": {
-    "sha256": "55a977f0f8a8c771b6cb33377ec0fcd10fa2462941ab06a7ae18f86864406da2",
+    "sha256": "6aeac0313a17ba6c23341682bcaae1217edb3dd869364587ebdfc0d2e42f83fb",
     "evidence": "Followed the callers in baworobj.c and baworld.c and looked for readers of readCB, writeCB and getSizeCB: there are none in the game. Added that. Second reader (rwa): found the five calls in the XBE (atomic, geometry, material, world, sector) and no reader of the three members in src or include."
   },
   "src/renderware/src/plcore/batkreg.c": {
-    "sha256": "a441b0237e24fbff6647d6b1c754645b794695210744fdccae181800527e56e4",
+    "sha256": "d0e1287b3e7cf3bfeb7836ccd7b4a14d9d7bee755683c54016d8b1ae0c1647ff",
     "evidence": "Followed the engine's and the frames' registries from badevice.c and baframe.c through adding, initialising and closing, and looked for every use of staticAlloc and maxSizeOfStruct. Corrected the false claim that a limit makes the objects static blocks (staticAlloc is written and never read), the reasons for -1, and why the list of registries exists. Second reader (rwa): checked each return of -1 against the comment and walked the closing with the game's wrappers: no block in the free list, so the entries are freed through the list of registries, as it says."
   },
   "src/renderware/src/plcore/bavector.c": {
-    "sha256": "7b4f73987f3ca47d74486fa878297921a367eb2ee8366a399d650e61458cf195",
+    "sha256": "bb9b0aa12e445e09fb1e7176bbc8ccd1df32e2d351945f5f253f3a9321769228",
     "evidence": "Looked for the users of the four pointers in the module's globals: only RwV3dTransformPoints, called by the camera (0x1D8BB1). The header's sentence about public functions for vectors was false and is corrected; RwV3dNormalize got its result and the case of no length. Second reader (rwa): the module's offset (0x41AAD0) is named only at 0x1DBC53 and 0x1DBCA3 in the XBE, in RwV3dTransformPoints and _rwVectorOpen, and none of the four functions has a direct call."
   },
   "src/renderware/src/plcore/resmem.c": {
-    "sha256": "5649aed0a6892733dc7b95cb6e7374eb9c424d940013b9ab70046fca911fab35",
+    "sha256": "c2331e8ce7e46928b01e35145fc2dfd1332c4e6010a83c6eacd9f8322a7248f8",
     "evidence": "Worked allocating, cutting, freeing and joining blocks through with the sizes, together with baresour.c, its only user. Added which block is taken and when it is cut. The RWMATCH-FLAGS line stays: a tool reads it. Second reader (rwa): recomputed the rest of a cut block in both cases (free neighbour or not) and the limit of 64 bytes: more than 32 stay behind the new head, as the comment says."
   },
   "src/renderware/src/plcore/rwgrp.c": {
-    "sha256": "e2130796c4e045954638b5cf7f117d03cc364956f9580c9f9dab74dfaf95f450",
+    "sha256": "522e497f7fb8c2036b06a4c09c4dc9c8fd64bb0f2fb703b56a0261ebbb2c166c",
     "evidence": "Only the module's open and close are there; both are called through the entry with 4 bytes of globals in _rwRegisterCorePlugins (badevice.c), and nothing takes an entry from the list. The header says this; nothing changed. Second reader (rwa): agrees; the module's number and size are those that badevice.c registers."
   },
   "src/renderware/src/plcore/rwstring.c": {
-    "sha256": "7a89a18ce65e05a7983b34f2cb9c877bdf4fdb41780bf315340422f718a4a8da",
+    "sha256": "a00df7df0a756f9cdb9eef7f784cce3a04ec2b19e4134cdb14624c1219c7720a",
     "evidence": "Compared the 17 entries with RwStringFunctions (rwplcore.h) and followed vecStricmp to its users in the audio library (rwafilestream.c). Added that StrICmp compares only the letters A to Z without case and calls a NULL string equal. Second reader (rwa): repeated the comparison of the entries and followed vecStrchr and vecStrrchr into the image path of baimage.c; both also find the closing 0, like the C library's."
   },
   "src/renderware/world/babinwor.c": {
-    "sha256": "74bcd008c1a95b0c63de3c6b257146b137bd0d90ecda70f0ede6fea6ccc08152",
+    "sha256": "5612516b4d9686dbeedd33beb7b00f079ad9e0e7340e2a30e699e3a2ed771d79",
     "evidence": "Compared the rights functions with rprights.h and with their registration in baworobj.c; the values that they read are used by nothing. Nothing changed. Second reader (sc4): Read the three rights functions against rprights.h and baworobj.c, where they are registered; the comments hold."
   },
   "src/renderware/world/baclump.c": {
-    "sha256": "0f1f67eaedb8db4f77bf5d7f0720864fbd0d9737b92d8f998c65f635b243d293",
+    "sha256": "39ad3001fc96690a27ef3626d284be3efc2a809fe41376c52e5e59eb55013ec0",
     "evidence": "Followed an atomic's bounding sphere to its users in baworobj.c and nodeXBoxAtomicAllInOne.c, and the destructors into the world's lists. The comments hold; nothing changed. Second reader (sc4): Read the bounding sphere's cache and the destructors against baworobj.c; the comments hold."
   },
   "src/renderware/world/bageomet.c": {
-    "sha256": "819bca7e13805ff295f529c15c6c731252254914b47fe57109d72c6554284a99",
+    "sha256": "0992ff0a66c3725d0fb23d18c4413b4548c49461a5a5de0011330f883fe90ce5",
     "evidence": "Followed RpAtomicDestroy (baclump.c) into RpGeometryDestroy and on into bamatlst.c and bamateri.c, and the raised count while the parts are destroyed. The comments hold; nothing changed. Second reader (sc4): Read the raised count around the destruction of the parts, and who clears the 'changed' flags (nodeXBoxAtomicAllInOne.c); the comments hold."
   },
   "src/renderware/world/balight.c": {
-    "sha256": "e5b487d059cabf6e4ce51fe4998b64b987ea8ede140db786e63f033d82b47bf2",
+    "sha256": "cdbc9c700b9a9c66d09ef73ab7fcc28e4eb72a0ac915fd5b60ca2560a1629c91",
     "evidence": "Followed the cone angle to xblights.c, which doubles it for D3D, and the destruction of a light through the callback at close. The comments hold; what the angle is was missing in rpworld.h and is there now. Second reader (sc4): Worked the cone's cosine through against RpLightGetConeAngle and xblights.c; the comments hold."
   },
   "src/renderware/world/bamateri.c": {
-    "sha256": "63faf12869078b2af4a354c06208b46b4f3c8e675cbb0e944a3c0cb71e7069f8",
+    "sha256": "c6f077dba1fc490ad3fa5e24199e528c0cd3ac0ef7ece39667b2c555d7a4ec17",
     "evidence": "Followed RpMaterialDestroy from the material list of a geometry, the rights functions against rprights.h, and the registration from xbpixelshader.c. The comments hold; nothing changed. Second reader (sc4): Read the count of references and the rights functions with their registration; the comments hold."
   },
   "src/renderware/world/bamatlst.c": {
-    "sha256": "02bdbe146a1c7c7b7cf2ed6329123d727fd149441f417d73020e3ac9b1500947",
+    "sha256": "5d1b4f2d72404db723a95b8230abb518ed55a83817cf99a6834f4b52ba4fc7d1",
     "evidence": "Followed the three functions from bageomet.c (freeing the list) and bamesh.c (a material's place in the list, which goes into the stream and back). The -1 of the search holds; nothing changed. Second reader (sc4): Read the three functions with their callers in bageomet.c and bamesh.c; the comments hold."
   },
   "src/renderware/world/bamesh.c": {
-    "sha256": "b79b2b71be5c0bc1422b63eccc9c8601adf17d2aee2cb6be6825683a1cdee516",
+    "sha256": "88848a8fc92e48d0c08180c0230cb7649e9ac83113cb244df83b134d388b61eb",
     "evidence": "Compared writing, size and reading of the mesh chunk with each other and with the callers in baworobj.c; an RpMesh is 12 bytes, so 'a mesh and four more bytes' for 16 holds. Nothing changed. Second reader (sc4): Counted the bytes of writing, size and reading against each other; they agree, and so do the comments."
   },
   "src/renderware/world/bameshop.c": {
-    "sha256": "56e47363b00cb25aae8521da92ab0c0aec5961191f24c3bab13c821e0461e36c",
+    "sha256": "db17c352fee9ab3f5270167ee316234a9d21dddf2d94fc6439658f1af34fd6d9",
     "evidence": "Read the tries, the joining and the winding against the comments. Searched the original for the address of MeshopStatic (0x3C0E30) and of its members: no reference, and the default method is only named there; so the head now says that no strips are built in the game. Second reader (sc4): Followed the counter through the tries (it is raised inside the switch), the final try and the winding; the comments hold. That nothing calls the method was sb4's search, not repeated."
   },
   "src/renderware/world/basector.c": {
-    "sha256": "34d27f4ab300600f160755866fe4488033a9fcf959916c50bfecc1cafeb36ea6",
+    "sha256": "95b8dece9c04a83e81c823ffe1ab2cc8fb1dd7f31c84436549e30714be2cf350",
     "evidence": "Only the module's open and close and the two registrations; compared these with their users in baworobj.c, which registers the sectors' extra data and stream chunks through them. Nothing changed. Second reader (sc4): Read the open and close and the registrations against baworobj.c; nothing to correct."
   },
   "src/renderware/world/baworld.c": {
-    "sha256": "b642188aa7a53318feb7e92af18fe821ddbe8c548296f99884eb3928acf71d3b",
+    "sha256": "0ced5ef6454e1ddf8d4b7799f78aa7c5b7955d15369967bcba547361ebcded3e",
     "evidence": "Followed the plugin's attach from graphicsmgr.cpp and the walk over the sectors. Added why the walk may read stack[0], which is never filled. Second reader (sc4): Compared the walk's use of stack[0] with its comment, and found the attach's only call at 0x3D703; both hold."
   },
   "src/renderware/world/baworobj.c": {
-    "sha256": "d3cc7b8f80a55f3c428992bbe363734ddd3d19575441be72284746d5faa27054",
+    "sha256": "788aa9e1d25b80b633dd67ec604e927b6e3597bb2427ec7e200dc14b9197fdfc",
     "evidence": "Followed a moved camera from its sync to the list of sectors and the hint F2B, for which the table in xbdevice.c has no function. Added that, that clumpsInFrustumID stays 0 (searched), and how the walks end. The second reading of a sign is ONLY-MATCHING and stays. Second reader (sc4): The comment above 0x1F01B0 said that only a light without a place goes on a list of the world; both kinds do, on two lists; corrected. The hint's function does not 'note an error' either: getStandards fills the place with 0x24B90 (0x1DE38F), which only returns 0; corrected. 40 of 40 functions match."
   },
   "src/renderware/world/pipe/p2/bapipew.c": {
-    "sha256": "5416be225c118a5766165126214ee267761f622fb35f901a65e6decfbc625056",
+    "sha256": "f3c42991a3566beff04a97c5a87ed8aa88d5cd4fa7d09ee07fae5f93ea671b30",
     "evidence": "Followed the opening of the world's pipelines into wrldpipe.c and the default pipelines to the globals in rxpipe.h. 'NULL: the platform's' holds; nothing changed. Second reader (sc4): Read the opening and the default pipelines with wrldpipe.c; the comments hold."
   },
   "src/renderware/world/pipe/p2/xbox/native.c": {
@@ -4824,7 +4824,7 @@
     "evidence": "Compared it with the atomics' node and followed the sector through xbpipe.c, which tests for its type 0xFF, xblights.c and xbrender.c. The comments hold; nothing changed. Second reader (sc4): Read it beside the atomics' node; the differences that the comments name (no test of a frame for lights, own type) are the ones in the code."
   },
   "src/renderware/world/pipe/p2/xbox/wrldpipe.c": {
-    "sha256": "e1be985e2dfc470aba298155f5c85ce6077e8b578fd02d76385baad1ce77286f",
+    "sha256": "a508be66feb813f02a5fe483016ea9241029d83f5b581113f9f80d2c164c6143",
     "evidence": "Followed the calls from bapipew.c, the two node definitions and the attach functions in xbpixelshader.c and xbvtxfmt.c. Added that the attach reports TRUE even when one of these fails. Second reader (sc4): Compared the added remark on TRUE with the code: the two attach functions' results are not looked at; it holds."
   },
   "src/renderware/world/pipe/p2/xbox/xblights.c": {
