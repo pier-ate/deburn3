@@ -142,7 +142,7 @@ functions are listed with sizes, and there is a first file split.
 
 ## Side track: the MVP playable build (2026-10-06 → maintenance 2026-10-11)
 
-This wasn't in the original plan. `tools/mvplink.py` links everything in `src/` with the extracted RenderWare, EA and data blobs, aliases into the original data, and trap stubs for functions not written yet, into an XBE that boots in xemu (docs/research/mvp-link.md).
+This wasn't in the original plan. `tools/mvplink.py` links everything in `src/` with the extracted RenderWare, EA and data blobs, aliases into the original data, and trap stubs for functions not written yet, into an XBE that boots in xemu.
 - **Test loop:** `tools/xemurun`, `tools/smoketest.py` (boot, race and loop profiles), seeded RNG, and user macros (docs/research/emulator.md, docs/PLAYING.md).
 - **Rounds:** about 94 MVP rounds wrote the functions on the race path and fixed the bugs the user reported.
 - **Result:** the build now plays a whole Single Event race and the post-race loop.

@@ -20,10 +20,11 @@ What is built from what:
 
 - `docs/CONTRIBUTING.md`: **read first** before changing source: set-up, what the odd-looking parts mean, style, comments, names, what to check before a commit.
 - `docs/README.md` indexes all documents and explains the project's words. `docs/DECOMP_WORKFLOW.md`: how to rework a function so that it still matches.
-- `PROGRESS.md` is the status and the latest work. **Update it as work lands**, not only at the end of a session, and cut what is no longer news: git keeps it.
-- **No report files per round** in the tree (`docs/research/batches/` and the like are gone): what is worth keeping goes into the page it belongs to, the rest into the commit message or `build/`. The old reports, matching notes, experiments and tools are in the git tag `decomp-archive-2`; `docs/README.md`, last section, says how to read them.
+- `PROGRESS.md` is the status and the latest work. **Update it as work lands**, not only at the end of a session, and cut what is no longer news.
+- **No report files per round** in the tree: what is worth keeping goes into the page it belongs to, the rest into the commit message or `build/`.
+- **Documents and comments describe the repository as it is now.** When a file goes, its mentions go too; no notes on what was removed or where git's history has it.
 - **Write down what you learn**, with evidence (addresses, test cases):
-  - matching and compiler behaviour → `docs/research/ltcg-matching.md` (append at its end, then run `python tools/docsplit.py` for the index; a cited `ltcg-matching.md "<section>"` that is not in it is in the archive tag: `git grep -n "<section>" decomp-archive-2 -- docs/research`);
+  - matching and compiler behaviour → `docs/research/ltcg-matching.md` (append at its end, then run `python tools/docsplit.py` for the index);
   - XBE, XDK and Xbox facts → `docs/research/xbox-platform.md`;
   - game structure → `docs/research/game-architecture.md`;
   - every identified address → `config/symbols.csv`.
@@ -93,7 +94,7 @@ python tools/docrefs.py                            # addresses and names that th
 python tools/docsplit.py                           # index of ltcg-matching.md
 ```
 
-**A function that no longer matches after a change:** go back to the last form that did and change less at a time. For the hard cases there are more tools (`permuter.py`, `lookalike.py`, `regswap.py`, `escprune.py`, `standinaudit.py`, `relink.py`, `ebxhunt.py`, `fullgap.py` ..), made while functions were still missing. Their list with one line each is in this file as it was before 2026-12-28: `git show b983958c1:CLAUDE.md`. Those that `tools/` no longer has come back with `git checkout decomp-archive-2 -- tools/<name>.py`.
+**A function that no longer matches after a change:** go back to the last form that did and change less at a time. For the hard cases there are more tools (`permuter.py`, `lookalike.py`, `regswap.py`, `escprune.py`, `standinaudit.py`, `relink.py`, `ebxhunt.py`, `fullgap.py`); each explains itself at the top of its file.
 
 `harness.py` is what the checks are built on: a driver in `harness/` lists `// TARGET 0x<va> <map-symbol-substring>` lines and calls the targets *the way the original call sites do*; under LTCG, call sites affect the callee's code. A label is a substring match, so an ambiguous name needs the full decorated name.
 

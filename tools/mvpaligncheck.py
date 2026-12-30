@@ -3,11 +3,11 @@ byte aligned but our link does not.
 
 usage: python tools/mvpaligncheck.py [--link DIR] [--out FILE] [--list N] [--quiet] [--rescan]
 
-Why (docs/research/mvp-link.md, Rounds 35, 57 and 60): the original code reads some globals with aligned SSE
+Why: the original code reads some globals with aligned SSE
 instructions (movaps through a CVec4 cast, addps xmm, m128, ...). Those fault with #GP when the address is not
 16-byte aligned. The blobs (mvplink) keep the original's address mod 32, so blob-carried data is safe; but every
 global our src DEFINES is placed by our linker, at its type's natural alignment (4 for a float array). LTCG drops
-__declspec(align(16)) on a /GL variable's definition; it is kept on the type (docs/RULES.md, round 57).
+__declspec(align(16)) on a /GL variable's definition; it is kept on the type.
 
 What it does:
 1. Our src-defined data symbols: every symbol of the link map (DIR/default.map) that comes from a src object and

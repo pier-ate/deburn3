@@ -1,6 +1,6 @@
 # Running builds in an emulator
 
-Used for the first playable build (docs/research/mvp-link.md): boot our XBE, see where it traps or crashes, fix, repeat.
+Used for the first playable build (`tools/mvplink.py`): boot our XBE, see where it traps or crashes, fix, repeat.
 
 ## Cxbx-Reloaded (works, no BIOS needed)
 

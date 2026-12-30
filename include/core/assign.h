@@ -1,8 +1,7 @@
 // AssignRef(dst, v) is exactly `dst = v`. It is there for the order of the instructions only.
 //
-// The reference it returns is never used, but the compiler still counts it when it orders the instructions around it
-// (docs/research/ltcg-matching-4.md, "push/pop placement follows dead inlining tuples" and the two later sections on the
-// "dead-tuple lever"). Use it only where nothing else gives the game's order, and say so at the use.
+// The reference it returns is never used, but the compiler still counts it when it orders the instructions around it.
+// Use it only where nothing else gives the game's order, and say so at the use.
 #ifndef CORE_ASSIGN_H
 #define CORE_ASSIGN_H
 

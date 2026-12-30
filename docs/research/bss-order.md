@@ -6,7 +6,7 @@ Zero-initialised globals walk that table one way. Dynamically initialised global
 header-constant copies) walk it the other way, with a twist that involves the initialiser's own
 compiler-generated name.
 
-The reference implementation is `tools/bsspredict.py`; the experiments are in the git tag `decomp-archive`, `research/phase1/bsshash/`.
+The reference implementation is `tools/bsspredict.py`.
 
 ## 1. The hash
 
@@ -176,14 +176,7 @@ Use `tools/bsspredict.py`:
 - In the other direction, a source name that reproduces the layout can be found by brute force:
   search identifier variants until `bucket()` falls in the needed range.
 
-## Files
+## The hashes in `C2.Dll`
 
-- `objbss.py`: compile declarations and read the COFF `.bss` order.
-- `predict.py`: the reference implementation.
-- `validate.py`, `validate_dyn.py`, `ltcg_check.py`: predictive checks.
-- `exp_*.py`: single-question experiments (collisions, insertion, numbering, mixing).
-- `findhash.py`, `findloops.py`: capstone scans of `C1xx.Dll` and `C2.Dll`. The `C2` symbol table
-  uses `id & 0x3FF` at `0x108807B8`, and a second hash `h = (h<<9) ^ ((h>>14)&0x3FE00) ^ c`,
-  `% 16001`, at `0x107D925E`. The second hash doesn't affect `.bss` order.
-- `orig_*.py`: the original-binary analysis.
-- `data6*.jsonl`: recorded LTCG orders.
+The `C2` symbol table uses `id & 0x3FF` at `0x108807B8`, and a second hash
+`h = (h<<9) ^ ((h>>14)&0x3FE00) ^ c`, `% 16001`, at `0x107D925E`. The second hash doesn't affect `.bss` order.

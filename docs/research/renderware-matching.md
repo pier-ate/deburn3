@@ -535,7 +535,7 @@ x, y and z written out: three pairs of brackets in four of them, none in two. No
 something else there that counts the same. The function is marked `ONLY-MATCHING`; whoever finds the ordinary form should put it there.
 
 **6. How far is a call from being inlined?** `python tools/rwmatch.py batextur --flags "/O2 /G6 /arch:SSE /d2inlT64"` compiles with another
-threshold for CL's own inlining (`ltcg-matching-1.md`, "Inliner thresholds scale with whole-program size (esc27; replaces the esc9 "global budget")").
+threshold for CL's own inlining.
 The default lies between 71 and 75. So the lowest number with which CL expands a call says how far the call is from the limit, and whether a
 change of the source moves it the right way, long before anything matches. CL weighs a call by the size of the callee and by how often it thinks
 the call runs. `0x1E3140` calls `RwTextureCreate` behind three loops, and the game does not expand it:

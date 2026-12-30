@@ -19,23 +19,12 @@ something we don't control directly is `.bss`, which is ordered by a hash of the
 
 ## Experiments
 
-Sources: `research/phase1/dataorder2/` in the git tag `decomp-archive`. Runner: `run.py` there.
-
-```sh
-python research/phase1/dataorder2/run.py                       # all 51 experiments, /GL and plain
-python research/phase1/dataorder2/run.py strord_s3:gl --sections .rdata
-python research/phase1/dataorder2/run.py --list
-```
-
-How the runner works:
-- Each experiment is compiled with `/O2 /Ob1 /G6 /GF /Gy /arch:SSE`, with `/GL` added in `gl` mode.
+The rules come from 51 small programs, each built with `/GL` and plain:
+- Each is compiled with `/O2 /Ob1 /G6 /GF /Gy /arch:SSE`, with `/GL` added in `gl` mode.
 - It links `/DLL /NOENTRY /NODEFAULTLIB /OPT:REF`, plus `/LTCG` in `gl` mode.
 - A non-`/GL` `support.c` supplies `_fltused` and an `atexit` stub.
-- Build output goes to `build/agent_dataorder/<exp>/<mode>/`. A full run's output is saved in
-  `build/agent_dataorder/all.txt`.
 
-The runner reads the map file and the PE, then prints every symbol and every unlabelled byte run in each
-section. Each function line also lists what that function references.
+The order was read from the map file and the PE: every symbol and every unlabelled byte run in each section.
 
 **LTCG map files list no static symbols**, so statics are identified in three ways:
 - marker values (`0xA1`, `0xB2` …) for initialised data;

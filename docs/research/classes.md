@@ -416,8 +416,7 @@ text loader (`Data/Global??.bin`), `0x3AAD58` the file-system device.
 
 55 classes, 9 globals and the unique-identifier methods below were renamed tree-wide to the class names of the
 PS2 prototype build (src/, include/, harness/, config/symbols.csv, config/vtables.csv notes, config/tu_split.csv
-evidence, the smoke goldens, tools/xemurun.py anchors and the docs outside `docs/research/batches/`). Batch reports
-and `config/waves/` keep the old names: use this table to read them. File names and include paths did not change
+evidence, the smoke goldens, tools/xemurun.py anchors and the docs). File names and include paths did not change
 (for example `include/hud/hudwidget.h`, `src/frontend/widgets/carousel.cpp`, `src/ai/b3aicar.cpp`).
 
 - Evidence: `build/rename/class_map.csv` (one row per name: evidence, conflicts, counts; section `rename` was

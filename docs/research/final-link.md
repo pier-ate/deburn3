@@ -1,7 +1,7 @@
 # The final link: building the game's file
 
 **Where it stands: the result has the original's SHA-1** since 2026-12-27. This file is a diary, oldest entry first; what an entry says about the state of
-the link was true on its date only. The entries before "f41d" are in the git tag (`git show decomp-archive-2:docs/research/final-link.md`). What you need today:
+the link was true on its date only. What you need today:
 
 - **How to do it.** On a machine that can build single files (docs/CONTRIBUTING.md "Setting up"):
 

@@ -1,8 +1,7 @@
 # Matching MSVC 7.1 LTCG code (`/GL` + `/LTCG`)
 
 Practical notes on byte-matching code that was compiled with whole-program optimisation, learned on
-Burnout 3. They should carry over to any XDK title built with VC 7.1 LTCG. Each claim cites a harness
-case in `research/phase1/harness/` that demonstrates it.
+Burnout 3. They should carry over to any XDK title built with VC 7.1 LTCG.
 
 <!-- docsplit:index-begin -->
 ## Section index

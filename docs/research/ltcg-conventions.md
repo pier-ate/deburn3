@@ -6,7 +6,6 @@ get exactly the convention the game shows. Flags throughout: `/O2 /Ob1 /G6 /GF /
 
 - Probe tool: `tools/convprobe.py` (see [convprobe](#convprobe)); where this page says `research/phase4/convprobe.py`, use that one.
 - Pin macros: `include/core/conv.h`.
-- Experiments (`eNN_*.cpp`, `run.py`) and `validate.py`: in the git tag `decomp-archive`, `research/phase4/conventions/`.
 
 ## The model in one paragraph
 

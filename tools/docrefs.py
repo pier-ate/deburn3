@@ -34,7 +34,6 @@ import fnmatch
 import glob
 import os
 import re
-import subprocess
 import sys
 from collections import defaultdict
 
@@ -303,27 +302,24 @@ CITE_RE = re.compile(r"\b([A-Za-z0-9_.-]+)\.md\)?[,:]?[ \t]*((?:\"[^\"\n]{2,120}
 CITE_KEY = re.compile(r"\"([^\"\n]{2,120})\"")
 CITE_DIRS = ("docs", "src", "include", "harness", "tools", "config", "research")
 CITE_EXT = (".md", ".cpp", ".h", ".hpp", ".c", ".py", ".txt", ".csv", ".inl")
-ARCHIVE_TAG = "decomp-archive-2"
 
 
 def doc_headings(stem):
-    """Headings (any level) of docs/research/<stem>.md and its docsplit parts <stem>-<n>.md, lower-cased, with those
-    that the archive tag has of them (tools/docarchive.py takes old sections out); None if the doc is in neither."""
-    texts = []
-    for name in [stem] + [f"{stem}-{n}" for n in range(1, 10)]:
-        rel = f"docs/research/{name}.md"
-        path = os.path.join(ROOT, rel)
-        if os.path.exists(path):
-            with open(path, encoding="utf-8", errors="replace") as fh:
-                texts.append(fh.read())
-        old = subprocess.run(["git", "show", f"{ARCHIVE_TAG}:{rel}"], cwd=ROOT, capture_output=True)
-        if old.returncode == 0:
-            texts.append(old.stdout.decode("utf-8", "replace"))
-        elif not os.path.exists(path):
-            break
-    if not texts:
+    """Headings (any level) of docs/research/<stem>.md and its docsplit parts <stem>-<n>.md, lower-cased; None if
+    the doc does not exist."""
+    base = os.path.join(ROOT, "docs", "research", stem + ".md")
+    if not os.path.exists(base):
         return None
-    return [ln.lstrip("#").strip().lower() for t in texts for ln in t.splitlines() if ln.startswith("#")]
+    files = [base]
+    n = 1
+    while os.path.exists(os.path.join(ROOT, "docs", "research", f"{stem}-{n}.md")):
+        files.append(os.path.join(ROOT, "docs", "research", f"{stem}-{n}.md"))
+        n += 1
+    heads = []
+    for f in files:
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            heads += [ln.lstrip("#").strip().lower() for ln in fh if ln.startswith("#")]
+    return heads
 
 
 def check_cites(only_stem=None):

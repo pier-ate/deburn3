@@ -34,7 +34,7 @@ compiler x87 for unsigned conversions, `double` maths and `_ftol2`. See
 
 ## Functions matched in this investigation
 
-The case files are in the git tag `decomp-archive`, `research/phase1/harness/flags/`. Names are placeholders. "Convention"
+Names are placeholders. "Convention"
 is what LTCG chose, as reproduced by the harness.
 
 | VA | Placeholder name | What it does / why it was chosen | Convention | Case | Match |

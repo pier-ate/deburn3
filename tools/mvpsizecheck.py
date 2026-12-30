@@ -4,7 +4,7 @@ leaves without an initialiser.
 
 usage: python tools/mvpsizecheck.py [--link DIR] [--out FILE] [--no-probe] [--rescan] [--list N] [--quiet]
 
-Why (build/reports/mvp_loop60.txt, docs/research/mvp-link.md Rounds 60/62): datadefs writes a `char g_xxx;`
+Why: datadefs writes a `char g_xxx;`
 placeholder for a global whose type it doesn't know. g_fxTable60DFD0 was one byte in our link while 0x187E40 reads
 four floats from the address it is passed (the spark speed ramp, set by XCU 0x2C75B0), so the sparks read their
 thresholds from unrelated neighbours. Neither the harness (stand-ins) nor the link (any size links) can see this.

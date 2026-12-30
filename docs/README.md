@@ -54,7 +54,7 @@ When you need them:
 |---|---|
 | [RULES.md](RULES.md) | The matching rules by topic, one line each. Dense, written for agents; a place to search, not to read |
 | [research/ltcg-conventions.md](research/ltcg-conventions.md) | **How LTCG picks calling conventions**, stand-in recipes, `tools/convprobe.py` and `include/core/conv.h` |
-| [research/ltcg-matching.md](research/ltcg-matching.md) | *Diary.* How to match VC 7.1 `/GL` + `/LTCG` code, with the evidence: the sections since 2026-11-17; the 544 older ones are in the archive tag (below). After adding a section at its end run `python tools/docsplit.py` |
+| [research/ltcg-matching.md](research/ltcg-matching.md) | *Diary.* How to match VC 7.1 `/GL` + `/LTCG` code, with the evidence. After adding a section at its end run `python tools/docsplit.py` |
 | [research/flags-investigation.md](research/flags-investigation.md) | How the compiler flags were found; floating point, inline assembler and other rules |
 | [research/renderware-matching.md](research/renderware-matching.md) | RenderWare 3.6 in `src/renderware/` (plain C without `/GL`): files, flags, the loop (`tools/rwmatch.py`), differences from 3.7 |
 | [research/permuter.md](research/permuter.md) | `tools/permuter.py`, which searches for a matching form by itself |
@@ -83,31 +83,6 @@ When you need them:
 | [research/port-testing.md](research/port-testing.md) | `tools/porttest.py`: comparing the PC version with the original |
 | [PLAYING.md](PLAYING.md), [research/emulator.md](research/emulator.md) | Running an Xbox build in the emulator xemu, by hand and from scripts |
 
-## What was removed, and how to read it
+## Writing here
 
-The working papers of the decompilation are no longer in the tree (taken out on 2026-12-28 and 2026-12-30). The git tag `decomp-archive-2` has them, and pages
-and comments still name some. A report named without a folder (`rvc.md`, `pa3.md`) was in `docs/research/batches/`. The older tag `decomp-archive` has four more
-reports (`hk2_07`, `mvploop82`, `sv15_04`, `w26c`) and the owner's answers about the menus (`docs/research/frontend-widgets-questions.md`).
-
-| Was | What it was |
-|---|---|
-| `docs/research/batches/` | one report per work round (`esc676.md`, `gm1.md` ..) |
-| `docs/research/wave*.md`, `pilot-*.md`, `*consolidation*.md`, `r1-cg1.md` | the first rounds, and how doubled types were merged |
-| `docs/research/ltcg-matching-1.md` .. `-4.md` | the matching diary before 2026-11-17: 544 sections, which rules and comments cite as `ltcg-matching.md "<section>"` |
-| `docs/research/final-link.md` before "f41d" | the first 54 sections of the final link's diary (`p5_link1`, `esc53` .. `f41c`) |
-| `docs/RULES.md` "More findings", "Promoting MVP drafts" | about 900 rules in the order they were found, not by topic: search them when a function stops matching and the sheet has no answer |
-| `docs/research/mvp-link.md`, `equiv-levels.md` | the first playable build; how near a function that did not match was (`tools/equiv.py`) |
-| `docs/matching-notes/` | the matching diary that once stood in the source comments, one file per source file |
-| `docs/progress-history/*.svg` | dated copies of the progress map (`history.json` with the numbers is still here) |
-| `docs/research/` `inference-cost.md`, `supervisor.md`, `decomp-wtf.md`, `spikes/` .. | running AI agents on this; comparison with other projects and tools |
-| `research/` | compiler experiments; `bsshash/predict.py` is now `tools/bsspredict.py` |
-| `skills/` | general write-ups of methods, for other projects |
-| `tools/` | about 155 scripts that looked for reasons why a function did not match yet, and those that ran the rounds |
-
-```sh
-git show decomp-archive-2:docs/research/batches/esc676.md     # read one
-git grep -n 0x185360 decomp-archive-2 -- docs/                # search them all, by address or by a cited section ("esc631")
-git checkout decomp-archive-2 -- tools/slotmap.py             # bring one back
-```
-
-When you write here: give evidence (addresses, file names), say how sure you are, and mark a guess as one.
+Pages describe the repository as it is now: when something goes, its mentions go too. Give evidence (addresses, file names), say how sure you are, and mark a guess as one.

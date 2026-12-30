@@ -140,8 +140,7 @@ Write for someone who knows C++ but not this game and not how it was matched.
 
 - **Say what the code does for the player, why, and what is surprising.** Units, ranges, who calls it, what a state means.
 - **Do not repeat the code**, and do not write a comment only to have one. No comment is fine.
-- **No matching diary.** No batch names (`esc123`, `f19a`), no scores (`74 -> 33`), no "tried and worse", no dates, no names of tools. That history is in
-  the git tag `decomp-archive-2` ([README.md](README.md#what-was-removed-and-how-to-read-it)), one file per source file, word for word.
+- **No matching diary.** No batch names (`esc123`, `f19a`), no scores (`74 -> 33`), no "tried and worse", no dates, no names of tools.
 - **A form that must stay gets one short line that says so:** `// Must be read twice: one read gives other code.` or
   `// Kept as a pointer: the compiler orders the stores differently otherwise.` The next reader needs the warning, not the story.
 - **Keep addresses and offsets**, and say so when something is a guess: "probably", "seems to".

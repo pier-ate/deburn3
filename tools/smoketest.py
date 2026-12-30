@@ -46,7 +46,7 @@ KEYS_FILE = os.path.join(HERE, "macros", "race_start.keys")
 ORIG_XISO = "C:/Tools/b3.xiso"
 DEFAULT_XISO = "C:/Tools/b3_mvp_22.xiso"
 DEFAULT_HDD = "C:/Tools/xemu/hdd_macro_base.qcow2"
-POKE_LAP_OURS = "?g_raceState@@3UCRaceState@@A+0x13e0=1"     # the player's numLaps (docs/research/mvp-link.md)
+POKE_LAP_OURS = "?g_raceState@@3UCRaceState@@A+0x13e0=1"     # the player's numLaps
 POKE_LAP_ORIG = "0x73B564=1"
 TITLEBAR_ROWS = 60                  # xemu window title + menu bar in a PrintWindow shot
 GOLDEN_SIZE = (64, 48)

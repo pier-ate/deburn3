@@ -1,9 +1,6 @@
 # Matching rules sheet (read this instead of the long docs)
 
-Dense digest of DECOMP_WORKFLOW.md, research/ltcg-conventions.md, research/ltcg-matching.md
-and the reports of the work rounds. One line per rule; the evidence (addresses, cases) is in those docs, the reports in the git tag `decomp-archive-2`,
-and so are the tools named here that `tools/` no longer has (`git checkout decomp-archive-2 -- tools/<name>.py` brings one back). About 900 more rules, not sorted
-by topic, are in that tag's copy of this file: `git grep -n "inline_depth" decomp-archive-2 -- docs/RULES.md` searches them. Flags are fixed:
+Dense digest of DECOMP_WORKFLOW.md, research/ltcg-conventions.md and research/ltcg-matching.md. One line per rule. Flags are fixed:
 `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (game code is /GL + /LTCG, so a function's bytes depend on its callers and callees).
 
 ## Workflow

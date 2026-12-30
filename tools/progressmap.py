@@ -921,8 +921,7 @@ HISTORY = os.path.join(ROOT, "docs", "progress-history")
 
 
 def keep_history(b, today, quiet=False):
-    """Add the totals to docs/progress-history/history.json when they differ from its last entry. (Entries before
-    2026-12-28 also name a dated copy of the map; those pictures are in the git tag decomp-archive.)"""
+    """Add the totals to docs/progress-history/history.json when they differ from its last entry."""
     os.makedirs(HISTORY, exist_ok=True)
     jpath = os.path.join(HISTORY, "history.json")
     try:

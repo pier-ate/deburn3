@@ -5,7 +5,7 @@ usage: python tools/mvplink.py [--jobs N] [--relink] [--passes N] [--zero-data] 
   --out DIR     write everything below to DIR instead of build/mvp (parallel agents: build/mvp_<round>); every
                 "build/mvp" below then means DIR. xcu_snapshot.bin falls back to build/mvp/xcu_snapshot.bin.
 
-Pipeline (docs/research/mvp-link.md):
+Pipeline:
  1. Compile every src/**/*.cpp with the game flags (/GL; same compile step as tools/ltcgfull.py) into
     build/mvp/obj (--relink reuses them).
  2. Extract the code that has no source and no library from the XBE as relocatable COFF blobs, the way
