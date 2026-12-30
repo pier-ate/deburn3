@@ -6,7 +6,7 @@ usage:
   python tools/docsplit.py --check [--orig FILE]
 
 The doc is a list of `## ` sections (fence-aware: a `## ` line inside ``` / ~~~ is body text). Citations across
-the repo name a section by its heading, e.g. `ltcg-matching.md "esc631"`, so the main file keeps:
+the repo name a section by its heading, e.g. `ltcg-matching.md "i56"`, so the main file keeps:
   1. its preamble (everything before the first `## `), byte for byte;
   2. an index between `<!-- docsplit:index-begin -->` and `<!-- docsplit:index-end -->`: every section heading in
      file order mapped to the file that holds it;

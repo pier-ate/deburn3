@@ -4,7 +4,8 @@ How MSVC 7.1 (13.10.3077, XDK 5849) under `/GL` + `/LTCG` decides a function's c
 convention, measured by controlled experiment, with recipes to make a harness stand-in (or a target)
 get exactly the convention the game shows. Flags throughout: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`.
 
-- Probe tool: `tools/convprobe.py` (see [convprobe](#convprobe)); where this page says `research/phase4/convprobe.py`, use that one.
+- Probe tool: `tools/convprobe.py` (see [convprobe](#convprobe)).
+- Names such as `e01` are the experiments; the [index](#experiments-index) at the end says what each one asked.
 - Pin macros: `include/core/conv.h`.
 
 ## The model in one paragraph
@@ -31,7 +32,7 @@ out to be a body or stand-in difference, not a property of the game's link.
 | Situation | Convention | Evidence |
 |---|---|---|
 | All callers visible to LTCG | custom (allocation-driven) | e01 |
-| Address taken (`&f` anywhere, including `pin.h`) | declared, unchanged | `research/phase4/pin_convention.cpp` |
+| Address taken (`&f` anywhere, including `pin.h`) | declared, unchanged | a test program of its own |
 | `dllexport`, virtual, called from non-`/GL` code | declared | `HarnessEntry`; ltcg-matching.md |
 | Member of a recursive cycle | **one** function per cycle keeps the plain declared convention; the others get custom ones | e04, e07, e09 |
 
@@ -473,7 +474,7 @@ loses is the one R2/R3 rank lowest (usually the one first used latest), and it g
 by 4 and the callee reloads it (`mov eax,[ebp+8]`). Callee-saved homes (ESI/EDI) are not affected; e43's EBX
 re-homing under 16-class callers is probably the same mechanism (untested).
 
-What does **not** trigger it (all e44 toys, `research/phase4/conventions/e44*.cpp`, `research/phase4/conventions/e44x_*.cpp` (t2-t10 = e44x_t2..t10)):
+What does **not** trigger it (all e44 toys):
 - `double` locals and unions holding a double (8-aligned but not forced): no realign, no restriction (e44b LIVED/UD, t3 TD/TP);
 - a provider that realigns without a forced-alignment local (`and esp,-8` from four W callees): the ltcgfull build has
   `ClearRow -> SetRowBars` and `PollExitPrompt -> FeStartScreenBack` keeping three scratch parameters;
@@ -533,7 +534,7 @@ too. Its exceptions are the NONMATCHING cluster of esc19: 0x487A0, 0x4B1C0, 0xB6
 
 ### Reading the original
 
-Run `python research/phase4/convprobe.py xbe 0x<va> --callers 3 --dis x` and read:
+Run `python tools/convprobe.py xbe 0x<va> --callers 3 --dis x` and read:
 
 - `regs[...]`: argument registers;
 - `stack[+4,...]`: stack arguments;
@@ -599,9 +600,7 @@ Write the stand-in in this order, then check with `convprobe match ... --target 
   and the entry follows the allocation.
 - Check the stand-ins first (`--target` lines). A target can't match while a callee's convention or
   clobber set is wrong.
-- Proposed home for the macros: `include/core/conv.h` (usable from `src/`), plus a note in
-  `DECOMP_WORKFLOW.md`. They're in `research/phase4/conventions/conv.h` until someone who owns
-  `include/` moves them.
+- The macros are in `include/core/conv.h` (usable from `src/`). In short:
 
 ```cpp
 #define CONV_STACK(x)      { const void *conv_pin_##x = (const void *)&(x); (void)conv_pin_##x; }
@@ -611,7 +610,7 @@ Write the stand-in in this order, then check with `convprobe match ... --target 
 
 ## convprobe
 
-`research/phase4/convprobe.py` reads a convention off machine code. It reports:
+`tools/convprobe.py` reads a convention off machine code. It reports:
 
 - `regs[...]`: registers read before written, with pushes of popped callee-saved registers excluded and
   registers forwarded to direct callees included;
@@ -623,13 +622,13 @@ It follows jump tables and treats `lea r,[r]` / `mov r,r` padding as no-ops.
 
 ```sh
 # the original: convention, 3 call sites with their argument set-up, disassembly
-python research/phase4/convprobe.py xbe 0x146E0 --callers 3 --dis x
+python tools/convprobe.py xbe 0x146E0 --callers 3 --dis x
 
 # a scratch build: conventions of chosen symbols, the original next to it
-python research/phase4/convprobe.py build my.cpp --sym WStrNCpy --target 0x1b2e20=WStrNCpy --callers 2
+python tools/convprobe.py build my.cpp --sym WStrNCpy --target 0x1b2e20=WStrNCpy --callers 2
 
 # harness.py's comparison (into build/agent_conv/match/), with per-target conventions and stand-in checks
-python research/phase4/convprobe.py match src/gamemodes/gamemodes_002.cpp \
+python tools/convprobe.py match src/gamemodes/gamemodes_002.cpp \
     harness/gamemodes/gamemodes_002.drv.cpp harness/gamemodes/gamemodes_002.statemachine.cpp \
     --target 0x146e0=?SetState --target 0x61fc0=SetupFrontEnd
 ```
@@ -645,20 +644,9 @@ Limits:
   argument area;
 - a function with no `ret` shows `no ret (noreturn?)`.
 
-Helpers in `research/phase4/conventions/`:
-
-| Script | Does |
-|---|---|
-| `run.py` | Builds experiment files (`-D`, per-file flags `file.cpp@/Os`) and prints conventions |
-| `scan_game.py` | Tallies the whole game |
-| `nested.py` | Finds stack arguments pushed before a nested call |
-| `scan_livescratch.py` | Counts scratch values kept live across calls |
-| `validate.py` | Runs the validations below |
-
 ## Validation
 
-`python research/phase4/conventions/validate.py` copies the current `src/` and `harness/` files, runs
-the match, applies the recipe as scripted edits, and matches again. Results on 2026-10-02:
+Each recipe applied to a function that did not match yet, and the match before and after (2026-10-02):
 
 | Case | Recipe | Before → after |
 |---|---|---|
@@ -723,9 +711,9 @@ is a body or allocation difference, not an unexplained convention.
   helper makes the call (t9). Candidates: a second, non-forced 8-aligned 2D vector type in the front end (union with a
   double: t10 keeps three registers), or a condition in the pre-pass not found yet. Also 0x1834E0 -> 0x3C0D0, 0xC8F10 -> 0xC7F10.
 
-## Experiments index (`research/phase4/conventions/`)
+## Experiments index
 
-| File | Question |
+| Name | Question |
 |---|---|
 | e01_argcount | How many ints go in registers (3, EAX/ECX/EDX) |
 | e02/e03_ncpy_callers | WStrNCpy alone; caller populations |

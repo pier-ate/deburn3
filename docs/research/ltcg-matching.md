@@ -8,7 +8,7 @@ Burnout 3. They should carry over to any XDK title built with VC 7.1 LTCG.
 
 A citation `ltcg-matching.md "<name>"` names a section heading: search the table for it. **New sections are appended at the end of this file**; run `python tools/docsplit.py` afterwards to refresh the table.
 
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-30; 119 sections, 331 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-30; 119 sections, 329 KB
 
 | # | Section | File |
 |---|---|---|
@@ -136,8 +136,7 @@ A citation `ltcg-matching.md "<name>"` names a section heading: search the table
 
 ## esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17)
 
-Harness 3440 -> 3442 (0x5A640, 0x4F520), 0 lost; ltcgfull (libraries) 3314 unchanged. Report:
-docs/research/batches/esc689.md. Of the 70 near misses (score <= 12) exactly three are FULL-MATCH in
+Harness 3440 -> 3442 (0x5A640, 0x4F520), 0 lost; ltcgfull (libraries) 3314 unchanged. Of the 70 near misses (score <= 12) exactly three are FULL-MATCH in
 `tools/fullscore.py` (0x5A640, 0x4F520, 0xCB040): harness faults, not source work.
 
 1. **A CRT stand-in written as a /GL leaf is transparent** (0x5A640, 6 -> MATCH). hud_text_standins.h's `_snprintf`
@@ -166,7 +165,7 @@ build; 13 of 64 TUs fail to link in ALL mode: use `--skip`).
 
 ## esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17)
 
-Harness 3442 -> 3443 (0xCB040), 0 lost; ltcgfull (libraries) 3314 unchanged. Report: docs/research/batches/esc690.md.
+Harness 3442 -> 3443 (0xCB040), 0 lost; ltcgfull (libraries) 3314 unchanged.
 
 1. **A stand-in for a callee that takes the addresses of the caller's locals must be the real body when the caller
    is FULL-MATCH** (0xCB040, 9 -> MATCH in one build). C_vt_003AB568::Refresh passes `&pos`, `&pivot`, colours and
@@ -191,7 +190,7 @@ aliases that fail to link (NOLINK rows). Don't edit a TU's driver during its `--
 
 ## esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17)
 
-Harness 3443 unchanged, 0 lost; ltcgfull 3314 unchanged; harness-only batch. Report: docs/research/batches/esc691.md.
+Harness 3443 unchanged, 0 lost; ltcgfull 3314 unchanged; harness-only batch.
 fullscore.py had no FULL-MATCH row left, so a faithful harness only brings a function to its ltcgfull score.
 
 1. **The esc690 lever is reliable for FULL-BETTER rows that have a `tools/ptrescape.py` ESCAPES-OURS row**: 6 of 8
@@ -216,8 +215,7 @@ body. 0xCF2E0 (286; 141) and 0x57FA0 (245; 220): another stand-in.
 
 ## esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)
 
-ltcgfull (libraries) 3314 -> 3333 (+19 incl. the 0xB4B10 flipper, 0 lost); harness 3443 unchanged. Report:
-docs/research/batches/esc692.md. No behaviour change.
+ltcgfull (libraries) 3314 -> 3333 (+19 incl. the 0xB4B10 flipper, 0 lost); harness 3443 unchanged. No behaviour change.
 
 1. **Cut a hub inside its forwarder, not in every aligned caller.** AddHint 0xD3F30 and Func_D45E0 (this=EBX) are
    only called by Func_D4700 0xD4700, a plain frame with ~190 callers. hubscan (`--depth 2 --with` the callee
@@ -248,8 +246,7 @@ docs/research/batches/esc692.md. No behaviour change.
 
 ## esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17)
 
-ltcgfull (libraries) 3333 -> 3347 (+15, -1 = the 0xB4B10 flipper); harness 3443 unchanged. Report:
-docs/research/batches/esc693.md. No behaviour change.
+ltcgfull (libraries) 3333 -> 3347 (+15, -1 = the 0xB4B10 flipper); harness 3443 unchanged. No behaviour change.
 
 1. **Library globals that the game's native code references must escape in the whole-program link.** RenderWare's
    native objects use the XDK's inline state setters, so they reference `D3D__DirtyFlags` 0x35FB50 (99 references),
@@ -278,7 +275,7 @@ Not fixed: 0x175360 (22 -> 18, seg/node registers), library-internal conventions
 ## esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17)
 
 ltcgfull (libraries) 3347 -> 3351 (+4, 0 lost); with `B3_LTCGFULL_NATIVE_CALLED=1` 3357 (+12, -2), opt-in. Harness
-3443 unchanged. Report: docs/research/batches/esc694.md.
+3443 unchanged.
 
 1. **Read the diff of every harness-MATCH / ltcgfull-differs function first** (`tools/fullwhy.py`, ~1 min, no
    compile). fullgap / convroots hide the cheapest class, `instructions agree but addresses map inconsistently`
@@ -304,7 +301,7 @@ ltcgfull (libraries) 3347 -> 3351 (+4, 0 lost); with `B3_LTCGFULL_NATIVE_CALLED=
 
 ltcgfull default now references main: 3358 (vs the main-referenced esc694 run 3357: +1 0x1C8C10, 0 lost; vs the old
 default 3351: +8, -1 = 0x1AA990, a lowprio debug function that matched only in the unfaithful link). Harness 3443.
-Report: docs/research/batches/esc695.md. No behaviour change.
+No behaviour change.
 
 1. **Who aligns for an 8-aligned (W) function is decided on the call graph as written, before inlining, by its
    number of call sites.** ONE call site: the W function realigns itself (`push ebp; mov ebp,esp; and esp,-8`) and
@@ -314,7 +311,6 @@ Report: docs/research/batches/esc695.md. No behaviour change.
    Calls through one inline helper count as the helper's single call site. This replaces ltcg-conventions.md R7b's
    "depth 1 only". Toys (chain Entry -> A0 -> A1 -> B2 -> C3, C3 with a live align(8) local): B2 calls C3 once -> C3
    `and esp,-8`, no pads; twice -> C3 no `and`, A0 and B2 padded; members, explicit __stdcall, dead locals alike.
-   Toy source in docs/research/batches/esc695.md.
 2. **Lever:** an aligned-entry W function in our link that realigns in the game (lost `and esp,-8`, harness MATCH):
    give its callers ONE call site, a TU-local `static inline` wrapper around the call. 0x2ECC0 CreateEffectTargets
    calls CRenderTarget::Create 0x1C8C10 three times; through `CreateTarget()` Create realigns: MATCH. The reverse (ours
@@ -333,7 +329,7 @@ link nothing below main was aligned at all.
 
 ltcgfull (default) 3358 -> 3361 (+3, 0 lost); `--order addr` 3366 (+7 -2 against path order: +0x1633F0 +0x174960
 +0xFF160 +0x118E30 +0x1C0790 and the flippers 0x5F4A0 / 0xB4B10, -0x76010 -0x8A730), build/esc696_ltcgfull_libs_addr.json.
-Harness 3443. Report: docs/research/batches/esc696.md. No behaviour change.
+Harness 3443. No behaviour change.
 
 1. **Alignment pads in a whole-program link depend on the order of the objects on the link line.** Whether a function
    is aligned-entry can flip when an object holding another caller of a shared W callee moves in front of or behind
@@ -362,7 +358,7 @@ VAs died with a TypeError (line 402; fixed in esc697).
 ## esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17)
 
 ltcgfull default order is now `addr` (3366; `--order path` / `B3_LTCGFULL_ORDER=path` = 3361, another baseline; the
-json carries `"order"`). Harness 3443. No source change. Report: docs/research/batches/esc697.md.
+json carries `"order"`). Harness 3443. No source change.
 
 1. **A function with one aligned and one unaligned caller in two different objects is aligned-entry only when the
    aligned caller's object comes BEFORE the unaligned caller's on the link line**; the callee's own position does not
@@ -392,7 +388,7 @@ tools/mvplink.py still links in path order.
 ## esc698: the alignment walk and the provider threshold; address order kept (2026-11-18)
 
 ltcgfull (default, address order) 3366 -> 3369 on the current tree (+0x76010; +0x118E60 / +0x12D460 are wave w1's),
-0 lost; harness 3445. Report: docs/research/batches/esc698.md (toys under build/agent_esc698/toy).
+0 lost; harness 3445.
 
 1. **Order matters only for a provider-capable callee.** A callee with one aligned and one unaligned caller is
    aligned-entry in every object order unless it has >= 4 W call sites below it (the provider threshold: 2 W callees
@@ -422,8 +418,7 @@ ltcgfull (default, address order) 3366 -> 3369 on the current tree (+0x76010; +0
 
 Corrected by "s1x: how C2.Dll orders stack slots": rules 1, 2, 4 and 5.
 
-Toy-proven rules for where VC 7.1 (harness flags) places address-taken aggregate locals in the frame. Report:
-docs/research/batches/w6a.md (probe table and spec labels). Tool: `tools/slotrefs.py` (per-slot reference table of a
+Toy-proven rules for where VC 7.1 (harness flags) places address-taken aggregate locals in the frame. Tool: `tools/slotrefs.py` (per-slot reference table of a
 game or harness listing).
 
 1. **Order = reference count: the highest count gets the lowest address.** Declaration order, init order, first-use
@@ -450,7 +445,7 @@ game or harness listing).
 ## w13a: a variable index inside one expression moves the frame (2026-11-18)
 
 0x5CA10 DrawGradientQuads (stylisedtext2d.cpp) 863 -> 735, frame 0x454 as the game (ours was 0x464), 823 insns vs 825.
-Report: docs/research/batches/w13a.md. **Correction (w14b, docs/research/batches/w14b.md): the variable-index result is a
+**Correction (w14b): the variable-index result is a
 value-numbering accident, not a re-read lever** — the same five sites give 735 or 859 depending on the exact mix of
 `c[1]` and `c[k]`, a uniform index gives 850, and only w13a's exact variant reaches 735; do not build on it. The kept
 source is a `CutPoint(a, b, f)` forceinline helper (the game's inlined CVec2 Lerp 0x485F0 body) at all 12 cut sites:
@@ -485,7 +480,7 @@ member re-read, a helper taking the element by reference).
 
 ## w16a: register allocation order (2026-11-18)
 
-Toy-proven (build/agent_w16a, about 190 toy functions in 13 batteries; report docs/research/batches/w16a.md). Tool:
+Toy-proven (build/agent_w16a, about 190 toy functions in 13 batteries). Tool:
 tools/regwebs.py (webs per callee-saved register, game vs ours; --scan = pure home swaps among the near misses).
 
 1. Inside a block: most uses -> ESI, then EDI, EBX, EBP; ties to the value defined first. A definition counts +1,
@@ -508,7 +503,7 @@ tools/regwebs.py (webs per callee-saved register, game vs ours; --scan = pure ho
 ## w17: limits of the register-allocation rules
 
 Wave w17 (2026-11-18) applied the w16a rules to 12 `regwebs.py --scan` near misses (scores 17-70) and found no
-MATCH (reports docs/research/batches/w17a.md .. w17d.md). Counter-examples to rule 1 (most uses -> ESI first):
+MATCH. Counter-examples to rule 1 (most uses -> ESI first):
 - 0x59D20 CB3HUDTakedowns::Init: the game gives EDI to the player/pool group (2+2+4 uses, pool spilled and
   reloaded) over `view` (5 uses + definition); ours follows the rule.
 - 0xBCBA0: the game gives ESI to idx (37) over the entry-pointer reload web (56).
@@ -528,7 +523,7 @@ registers.
 ## r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21)
 
 Question (f31a / f32a): the game reads a float array as `[eax+ebx]` (pointer, stepped offset) where every draft gives
-`[ebx+eax]`. Toys: build/agent_r1/lab1..lab12.cpp (docs/research/batches/r1.md has the table).
+`[ebx+eax]`. Toys: build/agent_r1/lab1..lab12.cpp.
 
 1. A compiler-made strength-reduction temp T for `K + i*4` is the BASE against any pointer held in a register
    (`[T+X]`): named local, CSE'd member re-read, loop-carried variable, inline accessor, any spelling of the sum, any
@@ -705,7 +700,7 @@ game's register / push order against the callee's own entry code: which register
 
 ## f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27)
 
-Report: docs/research/batches/f41a.md. Snapshot build/ltcgfull_f41 (3533), relink f41a_final 3536, 0 lost.
+Snapshot build/ltcgfull_f41 (3533), relink f41a_final 3536, 0 lost.
 
 1. **A link-only frame pad of 4 can come from a NONMATCHING callee's vector type.** DetectAndScoreNearMiss 0x194EE0
    matched in its harness and differed in the link by 17 stack-slot rows (`sub esp,0x10`, every local 4 higher; the
@@ -747,7 +742,7 @@ Report: docs/research/batches/f41a.md. Snapshot build/ltcgfull_f41 (3533), relin
 
 ## f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27)
 
-Batch docs/research/batches/f42a.md. Nine functions, no MATCH; one score gain (CStreak::Update 0x35A80 23 -> 19).
+Nine functions, no MATCH; one score gain (CStreak::Update 0x35A80 23 -> 19).
 The findings are mostly negative and are here so the same leads are not followed again.
 
 1. **Stack packing follows scope, and a copy does not keep two locals apart** (0x35A80). The game's frame has
@@ -776,7 +771,7 @@ The findings are mostly negative and are here so the same leads are not followed
 
 ## f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27)
 
-Batch docs/research/batches/f42b.md. Eight functions looked at, two MATCH (ClipPolyPlane 0x1B0C80 51 -> 0,
+Eight functions looked at, two MATCH (ClipPolyPlane 0x1B0C80 51 -> 0,
 SetBlurGeometry 0x315C0 54 -> 0), both from reading where the game's loads sit rather than from more variants of
 the form already in the file.
 
@@ -814,7 +809,7 @@ the form already in the file.
 
 ## f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27)
 
-Batch docs/research/batches/f42c.md. Seven functions looked at: one MATCH (CTrailPool::Init 0x36250 55 -> 0),
+Seven functions looked at: one MATCH (CTrailPool::Init 0x36250 55 -> 0),
 one large drop (DetectAndScoreTailgating 0x1959A0 47 -> 25), five unchanged.
 
 1. **An allocation cursor is the global itself, inside an inlined allocator.** CTrailPool::Init 0x36250 carves
@@ -859,7 +854,7 @@ one large drop (DetectAndScoreTailgating 0x1959A0 47 -> 25), five unchanged.
 
 ## f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27)
 
-Batch f42d (front-end near misses 31-80; docs/research/batches/f42d.md). Three findings, all measured with
+Batch f42d (front-end near misses 31-80). Three findings, all measured with
 tools/variants.py (build/agent_f42d/v_*.txt).
 
 1. **How a global is DECLARED decides the loop's induction values.** C_vt_003AB580::LayoutTexts 0xCD5E0 reads
@@ -901,7 +896,7 @@ tools/variants.py (build/agent_f42d/v_*.txt).
 
 ## f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28)
 
-Batch f42h (f42d's follow-ups in the front end; docs/research/batches/f42h.md). No new MATCH; four measured
+Batch f42h (f42d's follow-ups in the front end). No new MATCH; four measured
 facts, each from a 2 s `tools/progress.py --no-map <tu>.cpp` + `tools/tuscore.py --cmp` build.
 
 1. **The same field stored twice in a row (template value, then the real value) = scalar stores followed by an
@@ -938,7 +933,7 @@ Every user compiles the same code as before (harness scores unchanged in the fiv
 
 ## f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28)
 
-Batch report: docs/research/batches/f42g.md. Scratch: build/agent_f42g/ (mkvar.py turns "old text / replacement
+Scratch: build/agent_f42g/ (mkvar.py turns "old text / replacement
 blocks" into a tools/variants.py file; several regions with `|||`, file-scope lines with `@@top`).
 
 1. **A run of "read, modify, store" statements where the game does all the loads first is a set of locals read
@@ -995,7 +990,7 @@ blocks" into a tools/variants.py file; several regions with `|||`, file-scope li
 
 ## f42i: per-arm loads, per-arm tail calls, int flag arguments, CVec2 globals (2026-11-28)
 
-Front-end near misses, harness scores 31-150 (docs/research/batches/f42i.md). Two MATCHes and one large drop,
+Front-end near misses, harness scores 31-150. Two MATCHes and one large drop,
 each from reading where the game LOADS a value, not from allocation levers.
 
 1. **A value the game loads inside each arm is not a local.** Func_720B0 0x720B0 (frontend/screens/
@@ -1048,7 +1043,6 @@ each from reading where the game LOADS a value, not from allocation levers.
 
 ## f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28)
 
-Batch report: docs/research/batches/f42j.md.
 
 1. **Access path of a "read first" local.** SlamImpl 0x1989A0 (score/score.cpp) was left by f42g at one
    moved row: the game loads the victim's race time (`mov ecx,[esi+0xC]`, pM + 0xC) right after the tally
@@ -1085,7 +1079,6 @@ Batch report: docs/research/batches/f42j.md.
 
 ## f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28)
 
-Batch report: docs/research/batches/f42l.md.
 
 1. **A harness MATCH that misses the link by a store's position is a source-order problem.**
    C_vt_003AC0D0::Slot0 0x83270 matched in its harness since f42i but scored 26 in the whole-program link:
@@ -1148,7 +1141,7 @@ Batch report: docs/research/batches/f42l.md.
 
 ## f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28)
 
-Batch report: docs/research/batches/f42k.md. Scratch: build/agent_f42k/ (sweep*.sh, *.py variant specs).
+Scratch: build/agent_f42k/ (sweep*.sh, *.py variant specs).
 
 1. **tools/stmtsweep.py pays off above its old score cap.** Its only tree-wide run (2026-11-18, `--near
    --max-score 12`) found nothing; run per function on 23 gameplay near misses of score 32-176 it gave two
@@ -1242,7 +1235,7 @@ moved it (all the same 179).
 
 ## f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28)
 
-Front-end near misses (docs/research/batches/f43b.md). Evidence: harness builds of the named functions.
+Front-end near misses. Evidence: harness builds of the named functions.
 
 1. **A pick written out per arm, the known arm without its tests.** C_vt_003AB5A0::SetPromptTexts 0xCBE40
    saves the overlay widget's parameters when it is open (`cmp byte [0x550CBA],bl`) or zeroes its three
@@ -1288,7 +1281,7 @@ Front-end near misses (docs/research/batches/f43b.md). Evidence: harness builds 
 
 ## f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28)
 
-Batch report: docs/research/batches/f43c.md. One landed case, AILanePoint 0x175390 (ai/aiplanner, 108 -> 73).
+One landed case, AILanePoint 0x175390 (ai/aiplanner, 108 -> 73).
 
 1. **Reloads of `p->member` with no store between = `p` itself is the loop variable.** The game's listing
    reads `lane->m_track` three separate times at entry (`mov edx,[ecx+4]` in each side arm, again in front
@@ -1339,7 +1332,7 @@ Batch report: docs/research/batches/f43c.md. One landed case, AILanePoint 0x1753
 
 ## f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28)
 
-Batch report: docs/research/batches/f43d.md. Front-end near misses; two new harness MATCHes.
+Front-end near misses; two new harness MATCHes.
 
 1. **`mov esi,eax` .. `lea eax,[esi-1]` where ours has `dec eax` = the value was read twice in the source.**
    C_vt_003AC06C::Slot0 0x871D0 (43) and C_vt_003ABEFC::Slot0 0x787C0 (67) inline CMusicPlayer::SetMode with
@@ -1378,7 +1371,7 @@ Batch report: docs/research/batches/f43d.md. Front-end near misses; two new harn
 
 ## f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28)
 
-Batch report: docs/research/batches/f43f.md; the link side is in final-link.md "f43f".
+The link side is in final-link.md "f43f".
 
 1. **Stores between a compare and its jump = the head of both arms.** C_vt_003AC06C::Slot0 0x871D0 and
    C_vt_003ABEFC::Slot0 0x787C0 end their close arm with `cmp [ebx+4],esi; xorps; four global stores; jne`. Written
@@ -1402,7 +1395,7 @@ Batch report: docs/research/batches/f43f.md; the link side is in final-link.md "
 
 ## f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28)
 
-Batch report: docs/research/batches/f43h.md. Pair: BuildFeTextRects 0xF6B40 (render/textsprites) and its twin
+Pair: BuildFeTextRects 0xF6B40 (render/textsprites) and its twin
 FeTextRectsB 0x1C4FA0 (render2d/sprites).
 
 1. **One character variable.** 0xF6B40's loop reads the next character with `movzx edi,word [edi]`, tests
@@ -1434,7 +1427,6 @@ FeTextRectsB 0x1C4FA0 (render2d/sprites).
 
 ## f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28)
 
-Batch report: docs/research/batches/f43g.md.
 
 1. **The signature.** A game loop that re-reads `p->member` through a parameter (`mov edx,[esp+0x1c]; mov
    eax,[edx+4]`) at several places, with no visible store through a pointer between the reads, while ONE
@@ -1503,7 +1495,7 @@ param_0..2.log. Scores.tsv is stale for many rows: a hit counts only against the
 
 ## f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28)
 
-Batch report: docs/research/batches/f43j.md. Scripts: build/agent_f43j/localsweep.py (one variant per simple
+Scripts: build/agent_f43j/localsweep.py (one variant per simple
 local declaration of a NONMATCHING function, `CONV_EXPOSE(name);` after the declaration line; `--min / --max`
 score window, `--run k/M` slices by TU), hits.py (rows below the base score), selfcopy.py (game scan below).
 
@@ -1553,7 +1545,7 @@ score window, `--run k/M` slices by TU), hits.py (rows below the base score), se
 
 ## f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28)
 
-Batch reports: docs/research/batches/f43k.md, f43l.md. Scripts: build/agent_f43j/localsweep.py (`--skip-logs`
+Scripts: build/agent_f43j/localsweep.py (`--skip-logs`
 skips functions already in the local2 / b3 logs), build/agent_f43l/chk0.sh + chk.sh (tuscore save / progress /
 cmp for one TU).
 
@@ -1811,7 +1803,7 @@ drafts), 0x211500 16 / 0x2114B0 2 (pure register ties).
 
 ## ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention
 
-src/eaonline/buddyclient.cpp 50 / 59 -> 57 / 72 (docs/research/batches/ea14e.md). Evidence from the buddy client
+src/eaonline/buddyclient.cpp 50 / 59 -> 57 / 72. Evidence from the buddy client
 (non-/GL `/O2 /Ob1`):
 
 - **One helper, called and expanded.** The game calls BuddyNameStrip 0x21CAB0 (ESI = name) and BuddyClientSetState
@@ -1850,7 +1842,7 @@ ESI).
 
 ## ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default
 
-src/eaonline/buddyapi.cpp, buddyclient.cpp (non-/GL `/O2 /Ob1`; docs/research/batches/ea17e.md).
+src/eaonline/buddyapi.cpp, buddyclient.cpp (non-/GL `/O2 /Ob1`).
 
 - **Bodies follow source order, and a leading default falls through.** BuddyApiConnectCb 0x212B00 tests the type
   'auth' (`je` far), then 'conn' (`je`), and falls into the unknown-type sprintf, then lays out the conn switch and
@@ -1876,7 +1868,7 @@ src/eaonline/buddyapi.cpp, buddyclient.cpp (non-/GL `/O2 /Ob1`; docs/research/ba
 
 ## ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local
 
-Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield 14 / 27 -> 21 / 28, eaonline/protoping
+Batch ea16e (2026-11-28), src/eaonline: tagfield 14 / 27 -> 21 / 28, eaonline/protoping
 8 / 10 -> 10 / 10, dirtynetxbox 5 / 10 -> 6 / 10; tuscore --cmp per TU: 10 gained, 0 lost. Plain `/O2 /Ob1` evidence:
 
 - **A stepped pointer is a local copy of the parameter, unless the game's code says otherwise.** When the game
@@ -1915,7 +1907,7 @@ SocketLookupPoll 0x214910 (10). (ea19e answered the SslRecBuild question: see th
 
 ## ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields
 
-Batch ea19e (2026-11-28, docs/research/batches/ea19e.md), src/eaonline/protossl.cpp (plain `/O2 /Ob1`): SslUpdate
+Batch ea19e (2026-11-28), src/eaonline/protossl.cpp (plain `/O2 /Ob1`): SslUpdate
 0x224400 written (0x6C0 bytes, scored 7), SslSend 0x224AC0 77 -> 1, SslRecBuild 0x223070 229 -> 162; tuscore --cmp 0 lost.
 
 - **Which parameters of a static arrive in registers is decided by the static's own code, not by its callers.** VC
@@ -1950,7 +1942,7 @@ Batch ea19e (2026-11-28, docs/research/batches/ea19e.md), src/eaonline/protossl.
 
 ## ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer
 
-Batch ea20e (2026-11-29, docs/research/batches/ea20e.md), src/eaonline (plain `/O2 /Ob1`): 8 new MATCH, 0 lost
+Batch ea20e (2026-11-29), src/eaonline (plain `/O2 /Ob1`): 8 new MATCH, 0 lost
 (tuscore --cmp per TU): protossl 10 -> 13 / 16, cryptrsa 12 -> 14 / 16, cryptarc4 3 -> 4 / 5, eaonline/hashtable 16 -> 18 / 20.
 
 - **A register that holds one value and later another is one variable stepped in place, with a copy taken
@@ -1997,7 +1989,7 @@ no change). EaSha1Final 0x226E70 24: 240-s permuter, no gain.
 
 ## ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test
 
-Batch ea22e (2026-11-29, docs/research/batches/ea22e.md), src/eaonline (plain `/O2 /Ob1`): 2 new MATCH, 0 lost
+Batch ea22e (2026-11-29), src/eaonline (plain `/O2 /Ob1`): 2 new MATCH, 0 lost
 (tuscore --cmp per TU); NetMd5Digest 11 -> 9, TagFieldGetString 123 -> 88, TagFieldGetListItem 154 -> 150.
 
 - **Declare XDK structs with the XDK's member types: an 8-byte struct of bytes copies differently from one of two
@@ -2032,7 +2024,7 @@ inline try-lock helper, a lock pointer, `++` forms: all 43).
 
 ## ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles
 
-Batch ea23e (2026-11-29, docs/research/batches/ea23e.md), src/eaonline (plain `/O2 /Ob1`): 5 new MATCH, 0 lost
+Batch ea23e (2026-11-29), src/eaonline (plain `/O2 /Ob1`): 5 new MATCH, 0 lost
 (tuscore --cmp per TU): rankquery 11 -> 15 / 18, xluserxbox 11 -> 12 / 13; ProtoAriesUpdate 0x221630 417 -> 17.
 
 - **`static __inline` is not enough for a helper that calls malloc / free.** ProtoAriesNewRecv (free the old
@@ -2076,7 +2068,7 @@ LobbyTrackerOnView 0x21B860 51: all 120 orders of the switch arms give 51 or wor
 
 ## ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters
 
-Batch ea24e (2026-11-29, docs/research/batches/ea24e.md), src/eaonline (plain `/O2 /Ob1`): buddyapi 70 -> 73 / 76,
+Batch ea24e (2026-11-29), src/eaonline (plain `/O2 /Ob1`): buddyapi 70 -> 73 / 76,
 buddyclient 61 -> 63 / 73; 5 new MATCH, 0 lost (tuscore --cmp per TU).
 
 - **A zero (or -1) that the game keeps in a callee-saved register from the top and returns with `mov eax, esi` is a
@@ -2117,8 +2109,8 @@ it first (worse).
 
 ## wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches)
 
-About 100 batches on functions that already had a draft and earlier attempts. Each batch's evidence and further rules
-are in `docs/research/batches/h<N><x>.md`, cited below as [h1c]; most rules rest on one to three functions, so test them.
+About 100 batches on functions that already had a draft and earlier attempts. A tag such as [h1c]
+names the batch that found a rule; most rules rest on one to three functions, so test them.
 
 **Where to look first**
 - Compare the harness score with the newest whole-program link (`dllcmp.py`). Better in the link = a wrong driver or
@@ -2329,7 +2321,7 @@ the other way round (CTexDictNodes::AllocNode, already in hudscore.cpp).
 
 ## m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25)
 
-Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
+Addresses in C2.Dll, base 0x10700000.
 1. **Order of the pointer steps at the end of a round** (0x4FCA0 7 -> 0, plain C++): the strength reducer walks the uses of the loop variable backwards and puts each new pointer's step
    in front of those it has. The pointer whose last use of `a[k]` is last in the body steps last. An argument `uv[k]` in the final call counts. The number of named locals must stay the
    same, or later temporaries shift and turn products.
@@ -2358,7 +2350,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## n4x: a named copy of a pointer parameter is a write for the callers (2026-12-26)
 
-0x115130 21, 0x105BD0 51, 0x1084E0 56 -> MATCH, all plain C++, also in a relink. Evidence and the state of 0x11D460 in batches/n4x.md.
+0x115130 21, 0x105BD0 51, 0x1084E0 56 -> MATCH, all plain C++, also in a relink.
 1. **A named copy of a pointer parameter makes VC take the pointer as handed on.** Every call of that function, and of every function that passes its own parameter on to it, then counts as a
    write of the object: the callers' values of it die at the call. 0x1084E0: 0x107E90 had `const CBoxView *view = (const CBoxView *)box;`; reading through the parameter took the caller from 56 to 26,
    and to 0 with the plain source. **The callee's own code and MATCH do not change, so nothing there shows it.** Measured, 31 forms in one build:
@@ -2375,7 +2367,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## n2x: rows that only the harness shows (2026-12-26)
 
-0xF31E0 DrawGlobe 110 -> MATCH, also in a relink. Evidence in batches/n2x.md.
+0xF31E0 DrawGlobe 110 -> MATCH, also in a relink.
 1. **Score a near miss in the newest whole-program link before working on it** (dllcmp.py, fullscore.py): 0xF31E0 had 110 in the harness and 16 in the link; two of its four spots came from the driver.
 2. **A stand-in much shorter than the game's callee can leave a constant in a register behind the call**: the real BindShadowTexture body alone took 100 to 0.
 3. One variable for values whose uses do not overlap changes operand order, because it is numbered where it first appears (0xF33F2).
@@ -2386,7 +2378,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26)
 
-0xD4C80 12, 0x32020 40, 0xF9CE0 167 -> MATCH, all plain C++, also in a relink. Evidence and dead ends in batches/n3x.md.
+0xD4C80 12, 0x32020 40, 0xF9CE0 167 -> MATCH, all plain C++, also in a relink.
 1. A pointer the game reloads from its slot at every site can be a plain local whose web is split. Test the plain local first, then a read-again helper (0xD4C80 12 -> 6).
 2. Float compare of two sums: a sum through a pointer that is live already comes before one through a pointer loaded in the same block, whichever side it is written on; both of one kind: the
    left operand first. No symbol number counts there.
@@ -2402,7 +2394,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m65x: pointers read in place, two-memory compares (2026-12-25)
 
-0x171E30 60 -> MATCH (plain C++), 0x175B10 42 -> MATCH (one compiler barrier). Evidence in batches/m65x.md.
+0x171E30 60 -> MATCH (plain C++), 0x175B10 42 -> MATCH (one compiler barrier).
 1. **A pointer read IN PLACE through its owner in every helper and block (`r->m_car->x`, no local) is loaded once per block**; the redundant loads are deleted only AFTER register choice, so they
    are invisible in the finished code and still count twice: each is one more use of the owner (0x171E30: racer EAX, car ECX), and an unnamed one with one use takes a step of the scratch ring.
    Sign: owner in EAX, member in ECX, a scratch rotation one step off without a missing instruction. `r->m_car->IsInDrift()` is a named pointer: no ring step. 130 -> 15 by one helper's form.
@@ -2414,7 +2406,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25)
 
-0x58F80 249 -> MATCH, 0x34130 29 -> MATCH, both plain C++. Evidence in batches/m62x.md.
+0x58F80 249 -> MATCH, 0x34130 29 -> MATCH, both plain C++.
 1. **A named pointer to an array element (`UTF16 *buf = w->m_text[slot];`) carries the whole address calculation in its own web** and is coloured early. Written out at each use the compiler makes a
    common value with ONE definition and a low key, and the other values get the game's homes by themselves (249 -> 56). Sign: `lea edi,[ecx+ebx]` and `mov eax,edi` at each use.
 2. N in the register key counts the values REFERENCED in the block: work out which value must come first and which block could hold one value more (a parameter of an inlined forwarder: 36 -> 0).
@@ -2425,7 +2417,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25)
 
-0xF31E0 DrawGlobe 1287 -> 110, plain C++. Evidence in batches/m67x.md.
+0xF31E0 DrawGlobe 1287 -> 110, plain C++.
 1. **Real two-dimensional arrays and const references to their elements give the game's loop pointers** (1287 -> 1004); a flat index or a pointer never does. `cmp esi,-1; jg` is the compiler's own
    exit test of `for (r = 0; r < 33; r++)` when the body uses `(32 - r)`: do not write the count-down loop by hand.
 2. A constant zero takes the register of a variable that is set to 0 LATER; the place of `int count = 0;` decides.
@@ -2436,7 +2428,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25)
 
-0x8BFF0 30 -> MATCH, 0xD4C80 19 -> 12, 0x32020 80 -> 40 (32 in a relink), all plain C++. Evidence in batches/m59x.md.
+0x8BFF0 30 -> MATCH, 0xD4C80 19 -> 12, 0x32020 80 -> 40 (32 in a relink), all plain C++.
 1. **A short common tail written once behind an if/else is COPIED into both arms.** Signs: two arms end in the same instructions, not merged, in the same statement order; a spilled pointer is
    reloaded once behind a call and stays in its register to the join. Written out in each arm the pointer is loaded twice and the scratch registers turn (0x8BFF0 30 -> 7).
 2. The order of two pointer steps at a loop's end names the array the last statement touches (7 -> 0; rule 285).
@@ -2458,7 +2450,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25)
 
-0x11C7C0 71 -> MATCH (plain C++, also in a relink); 0x11D460 stays 0 alone and 6 in the link, cause known. Evidence in batches/m61x.md.
+0x11C7C0 71 -> MATCH (plain C++, also in a relink); 0x11D460 stays 0 alone and 6 in the link, cause known.
 1. **A loop whose registers flip with every edit BEHIND it hangs on a few operand orders decided by a symbol number modulo 4.** Do not judge forms by the total score: list the decisions
    (tools/opsort.py), build each form with four number pads (0, +1, +2, -1) and take the pad away at the end by natural wording. Shifts measured: expanded helper in a later loop -1; walking
    pointer or unnamed address +1; two scalars without a name +2; a second definition of a named local +2; a named divisor +1; a variable instead of its copy -1; dead locals 0.
@@ -2477,7 +2469,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25)
 
-0x16C4B0 30 -> MATCH (plain C++), 0x176AF0 6 -> MATCH; both also in a relink. Evidence in batches/m60x.md.
+0x16C4B0 30 -> MATCH (plain C++), 0x176AF0 6 -> MATCH; both also in a relink.
 1. **A load's operand class can be counted from the number of new expressions in front of it.** An inlined bool helper with control flow adds exactly one number and no code; three of them
    ("the racer is turning") put all four operand orders of 0x16C4B0 right (30 -> 11).
 2. Values used behind a join: address local first, member copy second, the call last (11 -> 2). An address used only at a join is folded away unless it is a pointer assigned in both arms.
@@ -2488,7 +2480,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25)
 
-0x178E10 34 -> MATCH, plain C++, also in a relink; evidence in batches/m54x.md.
+0x178E10 34 -> MATCH, plain C++, also in a relink.
 1. **A volatile read in a callee's body makes the callee a memory writer for its callers.** 0x174BE0 matched with three volatile reads; without them its caller 0x178E10 keeps the racer in
    one web over the calls, finds no callee-saved register and reads the field again at each use, as the game does. So a near miss can come from a function that is finished.
 2. **"Read again each time" without volatile**: an expanded helper reads the field through its own parameter. The compiler shares a load only through the same base symbol
@@ -2502,7 +2494,7 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 
 ## m56x: functions that match alone and differ in the whole-program link (2026-12-25)
 
-Relink 4,207 -> 4,211, 0 lost: 0xD8530 158, 0x90FC0 64, 0x1E5C0 8, 0x5E8C0 8 -> 0. Evidence in batches/m56x.md.
+Relink 4,207 -> 4,211, 0 lost: 0xD8530 158, 0x90FC0 64, 0x1E5C0 8, 0x5E8C0 8 -> 0.
 1. **A callee can count as a possible writer of any memory although it writes only a local.** LTCG keeps a summary per function (symbol + C3h, C2.Dll 0x10765FEC; bit 08h = no store into
    unknown memory). A store or call effect through a POINTER VARIABLE that names a local buffer (`char buf[16]; char *name = buf; CgsIDToString(id, name);`) clears the bit without changing
    the function's own code; `char name[16];` used directly keeps it. Callers of a function without the bit reload their fields after the call. An opaque harness stand-in hides it.
@@ -2517,7 +2509,7 @@ Relink 4,207 -> 4,211, 0 lost: 0xD8530 158, 0x90FC0 64, 0x1E5C0 8, 0x5E8C0 8 -> 
 
 ## m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25)
 
-0xCF2E0 156 -> MATCH, 0xCE2B0 134 -> MATCH, 0xD4C80 85 -> 19, all plain C++. Evidence in batches/m55x.md.
+0xCF2E0 156 -> MATCH, 0xCE2B0 134 -> MATCH, 0xD4C80 85 -> 19, all plain C++.
 1. **A loop of more than 100 basic blocks is not strength-reduced.** C2.Dll 0x1079A52A counts last block - first block + 1 of each loop (inner loops and inlined code included) against
    [0x108A91C4] = 100 and skips the reducer (0x1079A5BF) above it: no stepped pointer, no second counter. 0xD4C80's plain loop had 111, so every batch had written the loop values by hand.
    `return 0;` in an inlined helper is a jump-only block of its own at every expansion; the test in the loop with `continue` gave 99 and all of the game's values.
@@ -2532,7 +2524,7 @@ Relink 4,207 -> 4,211, 0 lost: 0xD8530 158, 0x90FC0 64, 0x1E5C0 8, 0x5E8C0 8 -> 
 
 ## m52x: equal keys, slot sharing, load operands (2026-12-25)
 
-0x18F060 98 -> MATCH (plain C++), 0x48C00 256 -> 85. Addresses in C2.Dll; evidence in batches/m52x.md.
+0x18F060 98 -> MATCH (plain C++), 0x48C00 256 -> 85. Addresses in C2.Dll.
 1. **Slots**: 4-byte objects are placed first; one that conflicts with every 4-byte slot made so far gets its own, in front of all 8-byte slots, and larger objects without a conflict join
    it later. Two 2-reference values in one slot in front of a 3-reference value are ONE variable.
 2. **Symbol numbers in a sum**: `float halfW = 0.0f, halfBar = 0.0f;` in the head gives them earlier numbers than the values set later; the stores are dead.
@@ -2784,7 +2776,7 @@ Leads
 
 ## m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25)
 
-0x48C00 (85 -> 0, plain C++) and what is known about 0x5CA10 (60) and 0x5B670 (239). Table, forms and numbers: docs/research/batches/m57x.md.
+0x48C00 (85 -> 0, plain C++) and what is known about 0x5CA10 (60) and 0x5B670 (239).
 
 1. **One variable for every random draw.** `ra = (RandReal() - 0.5f) * range; rb = ..`: the x87 steps of the first value may move behind the second draw, a helper's own local does
    not stop that. `f = RandReal(); ra = (f - 0.5f) * range; f = RandReal(); rb = ..` does: the second draw ASSIGNS the variable the first value was made from (0x48C00 rows 142/144).
@@ -2805,7 +2797,7 @@ Leads
 
 ## m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25)
 
-0xF59B0 (31 -> 0), 0xBCBA0 (6 -> 0) and 0x1A3470 (52 -> 0), all plain C++, seven pins gone; 0xBDD90 stays 0 without its equal arms. Batch report: docs/research/batches/m63x.md.
+0xF59B0 (31 -> 0), 0xBCBA0 (6 -> 0) and 0x1A3470 (52 -> 0), all plain C++, seven pins gone; 0xBDD90 stays 0 without its equal arms.
 
 1. **A free function whose second parameter is an object is a member.** The register arguments of a call are set up from the last parameter to the first, `this` last. A value that is
    copied into a register AFTER another argument register has been written cannot live in that other register. RunLink 0x1A6070 as `RunLink(link, node, ..)`: node goes to EDI first, link
@@ -2835,8 +2827,7 @@ Leads
 
 ## m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25)
 
-0xFA840 (88 -> 0, plain C++, also in a whole-program relink) after about 110 forms of earlier rounds that only moved the same stores around. 0x5B670 and 0x5CA10 stay open. Batch report:
-docs/research/batches/m64x.md.
+0xFA840 (88 -> 0, plain C++, also in a whole-program relink) after about 110 forms of earlier rounds that only moved the same stores around. 0x5B670 and 0x5CA10 stay open.
 
 1. **`q.Set(x, y)` is not `q.x = x; q.y = y`.** A component that is stored and read again (`q[4].y = q[0].y; .. q[4].y - q[0].y`) is a value of the memory place: one definition by a move (2), the
    subtraction (4), the store of its result (2); the store into `q[4].y` itself does not count: saving 8. The by-value parameter of an inline setter is a variable of its own and its store
@@ -2918,17 +2909,17 @@ docs/research/batches/m64x.md.
 
 ## p1x: the EA SDK's last function; native objects compared byte by byte (2026-12-26)
 
-0x213280 TagFieldSetRaw 212 -> MATCH, plain C (no /GL): src/eaonline is 433 / 433. Evidence in batches/p1x.md.
+0x213280 TagFieldSetRaw 212 -> MATCH, plain C (no /GL): src/eaonline is 433 / 433.
 1. **Block order decides whether two equal tails are joined.** C2 joins them late, after register allocation (C2.Dll 0x1075C99B), and only where that costs no extra jump. When the game keeps two equal tails
    apart with another arm between them, write the search as ONE `for (;;)` with its ends in source order, each left by `break`: 94; `while (*p) {..}` with the end of the record behind the loop: joined, 386.
 2. **A datum that one file reads and nobody writes is a file-level `static`.** Of a public one a pass (0x1077C08E) makes one early load in front of several uses: 94 -> 0. Neither change is enough alone.
 3. EA's objects are native code and can be compared without address masking: build/agent_p1x/rawcmp.py checks every byte outside the relocation fields, where each relocation points (one symbol = one game
    address) and the data. It sees a wrong constant such as 0x100000, which looks like an address to the harness. Whole folder: 450 functions, 0 code bytes differ.
-4. The buddy functions' names were guesses that say something else ("Block" sends a friend request, "Invite" removes a friend); the game's own texts settle the meanings (table in batches/p1x.md M5).
+4. The buddy functions' names were guesses that say something else ("Block" sends a friend request, "Invite" removes a friend); the game's own texts settle the meanings.
 
 ## o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26)
 
-0xF2010 InitFeGlyphUvs 6 -> MATCH, also in a relink. Evidence in batches/o3x.md; tools in build/agent_o3x/.
+0xF2010 InitFeGlyphUvs 6 -> MATCH, also in a relink. Tools in build/agent_o3x/.
 1. **A callee-saved push at the entry although the register is used only in a loop**, in a function without `and esp` whose first block touches no callee-saved register, = an ALIGNED ENTRY (R7b in
    ltcg-conventions.md) whose 8-aligned local left no code. If its only caller has a plain frame, a second, aligned caller is needed. The alignment pass runs on the call graph AS WRITTEN, before inlining,
    so a call that VC drops counts: `static __forceinline void F(bool b) { if (b) Callee(); }` called with false. The dead local alone: harness 0, whole-program link 49.
@@ -2938,7 +2929,7 @@ docs/research/batches/m64x.md.
 
 ## o2x: a pin in a matched callee keeps its caller open (2026-12-26)
 
-0x1AB820 GatherWalls 183 -> MATCH, plain C++, also in a relink. Evidence in batches/o2x.md; build/agent_o2x/o2.py scores many forms of a MEMBER function in one harness link.
+0x1AB820 GatherWalls 183 -> MATCH, plain C++, also in a relink. Build/agent_o2x/o2.py scores many forms of a MEMBER function in one harness link.
 1. **A CONV_STACK on a POINTER parameter of a matched callee makes that argument's objects escape in every caller.** Look for one before trying source orders when, in the caller, stores to locals stand on the
    wrong side of a load through a pointer, or address-taken locals have wrong slots or registers. Drop the pin in a scratch copy and score callee and caller together: 0x1AB650 matches without it, and 0x1AB820 went
    62 -> 24 by that alone. **Refutations measured with such a pin in place do not hold without it** ("b - a first" had been refuted with 208 and is part of the match).
@@ -2949,7 +2940,7 @@ docs/research/batches/m64x.md.
 
 ## n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26)
 
-0x5B670 PromptDrawB 222 -> MATCH, plain C++, also in a relink. Evidence in batches/n14x.md; tools in build/agent_n14x/.
+0x5B670 PromptDrawB 222 -> MATCH, plain C++, also in a relink. Tools in build/agent_n14x/.
 1. **Whether two like vectors are one struct or two objects can be read from the slot order**: slots are sorted by references * 1000 / size, and an asm block with a memory operand counts 2 for EACH
    address-escaped object in scope, so two vectors get a higher density than the struct of both. Run the slot model with structs split and joined before building any form (7 of 30 slots -> 30 of 30).
 2. `const float &t; float r = t; r *= 2.0f; r -= t * t;` : the copy costs the allocator nothing, which lowers t's key (768 -> 576). `t * 2 - t * t` by reference loads t twice.
@@ -2965,7 +2956,7 @@ docs/research/batches/m64x.md.
 
 ## n15x: named constants fill the globals' chunk; look at the third value (2026-12-26)
 
-0x11D460 6 -> 0 in the whole-program link, 0xB0AC0 32 -> MATCH (harness and link), plain C++. 0xF2010 (6) open. Evidence in batches/n15x.md; it answers the open question about 0x11D460 in m61x, n4x, n10x.
+0x11D460 6 -> 0 in the whole-program link, 0xB0AC0 32 -> MATCH (harness and link), plain C++. 0xF2010 (6) open. It answers the open question about 0x11D460 in m61x, n4x, n10x.
 1. **A pair of reloads "constant against local" exchanged only in the link: count the globals and constants the function names.** Reloads at one place stand in ascending order of live-range numbers, and the
    split pieces take freed numbers, the highest first, in the order of the SYMBOL numbers. Symbol numbers come in chunks of 32 (m41x); the globals a function names and its first literals share 20h..3Fh, every
    later literal is numbered behind all locals. A constant with file scope (`static const float k..`, `extern const`, class static) takes a number in the chunk, a local `const` or a literal does not. In
@@ -2980,7 +2971,7 @@ docs/research/batches/m64x.md.
 
 ## n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26)
 
-0xEFF90 1 -> MATCH, 0x1C340 23 -> MATCH, plain C++, both also in a relink. Evidence in batches/n13x.md.
+0xEFF90 1 -> MATCH, 0x1C340 23 -> MATCH, plain C++, both also in a relink.
 1. **`cmp [a],reg(b)` against `cmp reg(a),[b]` with both variables spilled**: an operand with a reload in front of it in the SAME block keeps a register piece; one without, and dead behind the compare,
    becomes a memory operand at once, and the other one is loaded. So the left operand must have no reload in the compare's own block. In 0xEFF90 the early `return` of an inlined helper in front of the
    compare put the reload there; as a nested `if`, together with `i != keep`, 0. 330 spellings of the compare itself could not do it. Try both forms of every early return in the inlined helpers.
@@ -2989,11 +2980,11 @@ docs/research/batches/m64x.md.
    give memset's code with other symbol numbers; nested `if`s instead of `continue`.
 4. **When a writer names a global as a place in a bigger object, every function that reads that global before and after a call into the writer must name it the same way.** Else LTCG keeps the old value over the
    call: 0x61FC0 lost its match in the relink and would show the wrong number. No harness shows it.
-5. 0x44CFC8..0x44D240 (0x278 bytes, `gCalculatedData` in the PS2 map) is one object in the game; about 24 of its parts are still globals of their own (list in batches/n13x.md).
+5. 0x44CFC8..0x44D240 (0x278 bytes, `gCalculatedData` in the PS2 map) is one object in the game; about 24 of its parts are still globals of their own.
 
 ## n8x: a large gap solved from the game's stack order, without a link (2026-12-26)
 
-0x4A740 BoostFlameDrawA 329 -> MATCH, plain C++, also in a relink. 0xB0AC0 (32) open. Evidence in batches/n8x.md.
+0x4A740 BoostFlameDrawA 329 -> MATCH, plain C++, also in a relink. 0xB0AC0 (32) open.
 1. **Method.** Run the game's stack order backwards (frame slot order = reference count, "w6a") into a list of objects; write the function from that list; check slots, operand orders and register keys
    in a stand-alone compile with the trace hooks of tools/c2dbg.py (build/agent_n8x/pc.py: one function in its own file; pc2.py: inside its source file). 1 s and a few MB per form, no `/GL`, no
    link. 0x4A740 went to 8 at its first link and to 0 at the second. Not covered: prologue push order, argument passing, anything that depends on the callers.
@@ -3005,7 +2996,7 @@ docs/research/batches/m64x.md.
 
 ## n10x: where the save of a callee-saved register stands (2026-12-26)
 
-No match (0xEFF90 1, 0x1C340 23, 0xF2010 6, 0x11D460 6 in the link). Evidence, traces and refuted forms in batches/n10x.md. Extends m50x F.
+No match (0xEFF90 1, 0x1C340 23, 0xF2010 6, 0x11D460 6 in the link). Extends m50x F.
 1. **C2's shrink-wrapping pass (0x107952EF, image base 0x10700000) gives every save to a BLOCK**: the first block that names the register while its predecessors do not. In front of a loop it makes a
    new EMPTY landing block, so a register used only inside the loop is saved there, behind everything of the block before the loop. A save in block 1 goes right behind `sub esp`.
 2. The game has such a save earlier (0xF2010 `xor; push esi; xor`) = its save fell into block 1. That needs an instruction in block 1 that names a callee-saved register and leaves no code, a loop with
@@ -3086,8 +3077,7 @@ Both functions are in src/hud/stylisedtext2d.cpp: 0x5B670 PromptDrawB 239 -> 222
 
 ## n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26)
 
-0x16D420 AIAddSweptBox: 0 in the harness, 141 in the whole-program link -> 0 in both (the link with one line in trafficaudio.cpp; relink n11x_a: gained 1, lost 0). 0x4A470 BoostFlameSide3 106 -> MATCH.
-Evidence in batches/n11x.md, tools in build/agent_n11x/.
+0x16D420 AIAddSweptBox: 0 in the harness, 141 in the whole-program link -> 0 in both (the link with one line in trafficaudio.cpp; relink n11x_a: gained 1, lost 0). 0x4A470 BoostFlameSide3 106 -> MATCH. Tools in build/agent_n11x/.
 1. **Wrong only in the link and no object is guilty: the inliner's thresholds.** Exchanging stand-ins for real bodies led nowhere: the score followed the AMOUNT of code (ai/aiavoidance + ai/aiplanner alone 4, 141 from the 94th object
    on; 8,000 synthetic loop functions do it as well, 128,000 data symbols or 8,000 empty functions do not). The thresholds fall with the size of the program (esc27), and this driver had no `/d2` line. First test for such a
    function: one harness build with `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`. If it shows the link's score, keep the line and repair the source against it.
@@ -3322,7 +3312,7 @@ local copy the original does not have: try the direct read before hiding a globa
 
 ## Core maths types: what the original's code shows (from the core pilot)
 
-Kept from the removed `docs/research/pilot-core.md`, which `include/core/vec4.h` and `defs.h` still name, because `include/core/` rests on it.
+`include/core/` (`vec4.h`, `defs.h`) rests on these.
 
 1. **CVec4 is a union of `__m128` and four floats** (0x115C0, 0x116A0, 0x11570, 0x11610): `return *this;` copies four integers, a named local whose `__m128` was assigned (`CVec4 r; r.v = ..; return r;`) goes into the
    return slot as one `movaps`. Copying a local that inline asm or `_mm_store_ps` wrote goes through integers.

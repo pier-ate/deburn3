@@ -12,7 +12,7 @@ driver's `// HARNESS-LINK: /d2:"-inlT<n>"`, empty = the default T74).
 
 Read a row as a lead, not a verdict: most rows of TUs without a driver threshold are stand-ins or source shape,
 not the inliner. For a row with a drv_inlT, sweep the TU with tools/tsweep.py (keep T56 unless a higher value
-expands the callee with no MATCH lost and no NONMATCHING score worse: ltcg-matching.md "esc419").
+expands the callee with no MATCH lost and no NONMATCHING score worse).
 --counts (esc450) writes build/reports/inlcmp_counts.tsv: every NONMATCHING function's game vs our direct call
 count (diff = ours - game), the inline_depth in force at its body and set inside it, depth0=Y when depth 0 covers
 any of it, our callees the game calls fewer of (operators by name: `??4CVec4` = operator=), and `rep` block copies

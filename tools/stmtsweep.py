@@ -4,7 +4,7 @@ usage: python tools/stmtsweep.py <va> [--src FILE [--tu audio/trackaudio]] [--li
                                  [--alias text|strict|loose] [--top 10] [--apply]
        python tools/stmtsweep.py --near [--max-score 12]      (candidate NONMATCHING functions, closest first)
 
-Why (w8b, docs/research/batches/w8b.md): the SOURCE position of an independent store steers which constants the
+Why (w8b): the SOURCE position of an independent store steers which constants the
 scheduler hoists at entry, and which value is loaded early, even when the emitted order does not change.
 0x14B3D0 went 2 -> MATCH by moving `Fld<float>(this, 0x53C) = 15.0f` three statements; tools/permuter.py only
 swaps neighbours and missed it.

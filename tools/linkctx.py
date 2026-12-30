@@ -7,7 +7,7 @@ Needs a final link with finaldiff output (DIR/finaldiff_funcs.csv, default.map, 
 src_va.csv). By default it looks at every function whose harness result is MATCH but whose final-link state is
 `differs` (finalclass.py's A/B set); --all-differs takes every differing src function, --va a given list.
 
-Kinds (final-link.md "esc227: B0 roots" and "esc229"):
+Kinds:
   1+ COMDAT callee: our link keeps a scratch register (ECX/EDX, XMM1-7) live across `call X` (read after the call
      before any write, on the fall-through path up to the next call/jmp/ret) where the original's copy of the same
      function does not, for the same callee name. The game treats X as an out-of-line COMDAT (a header inline it

@@ -1,6 +1,6 @@
 """Point src-defined data at the original's copy in the final link's data blob (tools/finallink.py --data-redirect).
 
-A measurement step (esc61, docs/research/final-link.md "esc61 data placement"), not a build step. In the hybrid link
+A measurement step (esc61), not a build step. In the hybrid link
 the src objects are /GL, so their data (globals, string and float literals, vtables) is emitted by LTCG after every
 non-LTCG contribution, i.e. after the data blob that already holds the original's copy of the same objects at the
 original's offsets. LTCG decides that placement; no object or section order moves an LTCG data item into the blob.

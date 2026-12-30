@@ -20,7 +20,7 @@ lists memory operands (absolute addresses as [abs]) that are G in the game and O
 [P] -> build/reports/sumorder_mem.tsv (43 functions on 2026-11-07). Source operand order alone often does not move
 these (VC canonicalises): try the operand swap first (0x1C3750/0x1C3A80 6 -> MATCH), then a grid of declared-then-
 assigned vs initialised CVec2 temporaries and operand orders with tryfn --variants, then the permuter (0x1C4030,
-0x1C4510 MATCH; ltcg-matching.md "esc596").
+0x1C4510 MATCH).
 """
 import argparse
 import json

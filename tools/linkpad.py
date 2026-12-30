@@ -2,7 +2,7 @@
 
 Some LTCG ties (two independent loads, the operand order of a sum of globals) follow the number of symbols the linker
 has read before the function's own, modulo 64: a pad object with N data symbols behind the first object flips them, and
-the result repeats every 64 (docs/research/batches/i9t.md). 0xB4B10, 0x1B64E0, 0x186030, 0x5F4A0 and 0x66C40 were
+the result repeats every 64. 0xB4B10, 0x1B64E0, 0x186030, 0x5F4A0 and 0x66C40 were
 called "layout flippers" for that reason. A source change that adds or removes symbols shifts everything behind it, so
 the pads have to be chosen again when one of them flips: tools/tiepads.py finds them (docs/research/ltcg-matching.md
 "q23x": what a pad moves depends on its place, so several pads can settle ties that exclude each other).

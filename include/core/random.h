@@ -19,7 +19,7 @@ struct CRandom
     float Float();
 
     // The integer step: a's halves change places (`>>` keeps the sign, so for a negative a it is not a pure rotation), then
-    // two additions. Must be written like this in every copy, each a statement of its own (docs/research/ltcg-matching.md "CRandom step").
+    // two additions. Must be written like this in every copy, each a statement of its own.
     unsigned Int()
     {
         a = (a << 16) + (a >> 16);

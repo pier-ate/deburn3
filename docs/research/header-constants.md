@@ -218,8 +218,7 @@ neighbour: it leaves no trace in the other files, rule 1).
 
 ## q6x: a file's own constants, the recipe (2026-12-26)
 
-Done in frontend/widgets: 22 files, 1,120 of 1,124 start-up functions equal, the .bss order the game's in all 22, 229 of 229 harness matches kept. State per file and what is left:
-docs/research/batches/q6x.md (until it is filed: build/reports/q6x.txt). These numbers are per file (harness + `hdrconsts.py file`); the whole-program link with them is not made yet.
+Done in frontend/widgets: 22 files, 1,120 of 1,124 start-up functions equal, the .bss order the game's in all 22, 229 of 229 harness matches kept. These numbers are per file (harness + `hdrconsts.py file`); the whole-program link with them is not made yet.
 
 **Recipe** (ROW = the file's row in config/xcu/header_profiles.csv):
 
@@ -560,7 +559,7 @@ Rows 281-284 288-291 293 296 303 304 312 316 319 320 323 326 327 are complete (s
 
 ## q18x: the files that were left (2026-12-26)
 
-`hdrconsts.py file` over all 519 files (build/agent_q18x/aud.py; table in docs/research/batches/q18x.md), then the ones that were not equal.
+`hdrconsts.py file` over all 519 files (build/agent_q18x/aud.py), then the ones that were not equal.
 
 1. **A list, not a constructor, for a struct that is filled at start-up.** `SFxSpeedRamp g = { krA, krB, krC, krD }` with named constants is start-up code (0x2C7510, 0x2C7560, 0x2C75B0);
    the same struct with an inline constructor becomes plain data. One named constant among the members is enough (q13x, rule 5).

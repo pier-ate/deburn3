@@ -3,8 +3,7 @@
 //
 // Every entry point has the plain cdecl calling convention.
 //
-// Names follow DirtySock's public API where the evidence supports them; see
-// docs/research/wave1-net.md for the evidence and the confidence of each name.
+// Names follow DirtySock's public API where the evidence supports them.
 #ifndef NET_DIRTYSOCK_H
 #define NET_DIRTYSOCK_H
 

@@ -7,7 +7,7 @@
       --save F.json / --load F.json   keep / print a trace
     exit code 1 if the model disagrees with the compiler.
 
-How the compiler does it (C2.Dll addresses for its base 0x10700000; docs/research/ltcg-matching.md "t4x: scratch registers"):
+How the compiler does it (C2.Dll addresses for its base 0x10700000):
  1. Values that live in more than one instruction pair are webs and get their register from the colouring (tools/regorder.py). A value made for ONE
     use inside a block (the load behind `push [mem]`, `mov [mem],[mem]`, an address, a spilled value read once) is a TEMPORARY. It has no register
     until a last pass over the finished code (0x10775782, before the scheduler), front to back, at its definition (0x10775ACC).

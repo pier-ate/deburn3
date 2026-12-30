@@ -14,7 +14,7 @@ plus the `sub esp,N` frame size and a dead `push ecx` pad (aligned-entry callee,
     python tools/alignaudit.py src/x.cpp --all                     # every target, also equal frames
     python tools/alignaudit.py src/x.cpp --build                   # rebuild the TU harness first
 
-Classes printed (see docs/research/ltcg-matching.md "esc34"):
+Classes printed:
     AND-MISSING   game realigns, ours does not       -> missing aligned local/temporary (W) or provider shape
     AND-EXTRA     ours realigns, game does not       -> an aligned object in our body / a driver context
     AND-WIDTH     both realign, -8 vs -16            -> CVec2 (8) vs CVec4/__m128 (16) object

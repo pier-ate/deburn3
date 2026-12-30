@@ -147,8 +147,7 @@ variant). The 0x160080 own/mix rows were re-run after the `.nogl` fix. Before it
 | 0x148520 | audio/trafficaudio | 6 | 6 | 6 | 6 | 37 / 5 |
 
 - dp variants fail to build at 10-20%, against our mutators' 0-12%.
-- The tidy pass cut the dp match of 0x16F000 down to parentheses around a cast dividend. That is a new matching
-  rule: ltcg-matching.md "perm2".
+- The tidy pass cut the dp match of 0x16F000 down to parentheses around a cast dividend.
 - Turn mode, `--near 0.02 --turn 30 --max-turns 1 --gen mix --jobs 2`: 26 candidates, scores 1-15. None matched
   in one 30 s turn each. That run still alternated whole batches, so it built dp variants only. decomp-permuter read
   24 of 26 functions. online/lobbyroom 0xA76D0 failed because our own renderer breaks an `i64` literal, which is
@@ -333,7 +332,7 @@ codes are unchanged.
 
 `python tools/permuter.py --list-mutations` lists them with their weights. Override weights with
 `--weights name=w,…`, where 0 disables a mutation. Most come from shapes that fixed near-misses in
-`ltcg-matching.md` and `batches/*.md`.
+`ltcg-matching.md`.
 
 | Name | Weight | What it does |
 |---|---|---|

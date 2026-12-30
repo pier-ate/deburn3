@@ -6,7 +6,7 @@
 //
 // Marks where the separate copy of an inline function of a header sits in the game. Some places expand
 // such a function; the others call the one copy, which the linker puts in front of the functions
-// of the first file that uses it (docs/research/pilot-core.md).
+// of the first file that uses it.
 //
 // The function is defined in the header; its address stands in that src/ file, directly above one of
 // these markers (it expands to nothing):

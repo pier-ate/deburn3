@@ -110,6 +110,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     EndTrails();
 }
 
-// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls Normalise 0x11640 out of line in CParticleType::Update 0x35A80;
+// Inlining budget (esc9): the game calls Normalise 0x11640 out of line in CParticleType::Update 0x35A80;
 // the full program exhausts the LTCG inliner budget, this small harness does not.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

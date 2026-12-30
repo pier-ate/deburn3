@@ -136,6 +136,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
     CallGlobe();
 }
 
-// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls TransformPoint out of line in 0xF3000;
+// Inlining budget (esc9): the game calls TransformPoint out of line in 0xF3000;
 // the full program exhausts the LTCG inliner budget, this small harness does not.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

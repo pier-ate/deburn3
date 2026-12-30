@@ -1,7 +1,7 @@
 """deburn3 web build: find code that reads a function's stack arguments as one block through the address of one
 parameter (`(const CFeIdPair *)&type` reads `index` as the next dword). On x86 the arguments are consecutive on
 the stack, so this works in the game and in the native port; on WebAssembly parameters are locals, and the bytes
-after a spilled parameter are something else (docs/research/pc-port-web.md "Arguments as a block").
+after a spilled parameter are something else.
 
 usage: python tools/webparamaddr.py [paths ..]   -> candidate lines (a parameter's address cast to another
 pointer type, indexed, or offset); each needs a look, the fix is a web substitution (tools/webbuild.py WEB_SUBST)

@@ -622,7 +622,7 @@ def data_units():
 def ffmpeg_units():
     """FFmpeg's WMA v2 and WMV2 decoders with the XMV reader (the native build's b3wma.dll / b3xmv.dll: the same
     sources, configuration and glue, tools/portdeps.py WMA_SOURCES / XMV_SOURCES), compiled for wasm and linked in
-    statically (LGPL 2.1+: docs/research/pc-port-web.md "FFmpeg")."""
+    statically (LGPL 2.1+)."""
     deps = portbuild.portdeps
     src = os.path.join(deps.DEPS, "ffmpeg")
     if not os.path.isdir(src):

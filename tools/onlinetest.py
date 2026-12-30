@@ -27,10 +27,10 @@ to its own loopback address 127.0.0.11, .12, ... and wants relay candidates in e
 
 cp1: --crash-party (with --players 2 or 3): a Crash Party instead of the race. Everyone crashes, all go on to the
 winner's replay, A orders round 2; milestone `race`: every instance began round 2. It also prints which players A noted
-as having the order: only the first one, a bug of the original (0x2BE90) without effect in play (batches/cp1.md).
+as having the order: only the first one, a bug of the original (0x2BE90) without effect in play.
 
 cp2: --double-impact, --team-crush: these modes with two players, to the results of round 2. --kill-b round1 | before-order |
-after-order ends the second copy without a "leave" message, and the milestones then look at A alone (batches/cp2.md).
+after-order ends the second copy without a "leave" message, and the milestones then look at A alone.
 
 usage: python tools/onlinetest.py [--exe build/port/deburn3_online.exe] [--out build/onlinetest/<stamp>]
                                   [--race-seconds 30] [--timeout S] [--players 2] [--races 1] [--profile-names]

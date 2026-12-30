@@ -9,8 +9,7 @@ folders below and:
   - tools/progress.py counts their functions per region, never in the game totals;
   - the whole-program links (tools/ltcgfull.py, finallink.py, mvplink.py) leave them out: the final link still takes
     0x210710-0x2276E9 from the XBE as the b3ea.lib code blob (finallink.BLOB_LIBS). Replacing blob functions by src
-    objects needs per-function EA blobs and a non-/GL object at b3ea.lib's library position (not done yet;
-    docs/research/batches/ea1.md "Final link").
+    objects needs per-function EA blobs and a non-/GL object at b3ea.lib's library position (not done yet).
 """
 import os
 

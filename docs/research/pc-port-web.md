@@ -460,7 +460,7 @@ So the .wasm carries the XCU values as the native exe does.
 **Result.** The game runs in a browser tab: boot, the title, a new profile and the main menu, rendered with WebGPU, 60
 frames/s, served from a local packed copy of the user's disc. Headless Chrome 158 and Edge (both with a desktop GPU) run
 the porttest boot script to the main menu; screenshots in build/web/shots/ (`shot_040s.png` is the main menu). Firefox is
-not installed here: not tried. Batch report: batches/wb5.md.
+not installed here: not tried.
 
 ### What the user runs
 
@@ -756,7 +756,7 @@ the other race scenes match until their first sample at 5-13 s. What is left is 
 
 **Result.** XMV movies play in the browser (EA logo, Criterion logo, the Titles movie and the menu backdrop), sound reaches
 Web Audio with no underruns, Firefox 161 renders the game (it was a black screen), saves have an OPFS fallback with Export /
-Import. Batch report: batches/wb6.md. Link into a folder of your own: `python tools/webbuild.py --browser --link --site
+Import. Link into a folder of your own: `python tools/webbuild.py --browser --link --site
 build/web_wb6/site` (`$B3_WEB_SITE` too; `$B3_WEB_OUT=build/web_wb6` moves obj / gen as well, copy `build/web/{obj,gen,xsrc,
 xdata,xinc}` there first with `cp -a` so the compile is up to date: 20 s instead of a full build), then `python
 tools/webpack_game.py <xiso or iso> --out build/web_wb6/site/game --link` (no second copy of the disc).
@@ -946,7 +946,7 @@ internal resolution of 1719x1289: Firefox went from 39 presents/s (89 % of frame
 frames one animation frame late, Chrome from 4-14 % late frames to 0.7 %. The game thread was never the problem (3 ms of
 work per frame in both browsers); the costs were the render thread's per-draw WebGPU calls in Firefox, a too-tight GPU
 back-pressure limit, and the game's frame limiter, whose waitable-timer sleeps woke up to a Windows timer tick (15.6 ms)
-late in a browser worker. Batch report: batches/wb8.md.
+late in a browser worker.
 
 ### How it is measured
 
@@ -1089,7 +1089,6 @@ frame (in one of the two Firefox default runs, in most of the A/B runs); the pre
 tick (the animation-frame task the vertical blank waits for) costs 0.15 ms instead of ~2 ms. The causes were the 59.94 Hz
 schedule on a 180 Hz display (one late frame every ~6 s, by design in wb8), pipeline compiles in Firefox's GPU process
 (~290 ms at the race start, 70-100 ms per new pipeline later), and the draws' execution sharing the present's task.
-Batch report: batches/wb9.md.
 
 ### What nfsu2.xyz does (read, not run: its public page, main.js, gpu/render-worker.js, host/game-worker.js)
 
@@ -1278,7 +1277,7 @@ delivered late, which would hit a main-thread loop the same way.
 ## Opponents vanish when left far behind (wb10, 2026-12-04)
 
 **Report** (the user, browser, the first Riviera race): "go too fast and the opponent cars disappear entirely and never
-reappear; I sat stopped on the road for a minute and no opponents came." Batch report: batches/wb10.md.
+reappear; I sat stopped on the road for a minute and no opponents came."
 
 **Result.** Web only. The AI's off-screen mover read a rotation matrix through a pointer to a temporary that had
 already died; clang reused the slot, the matrix was garbage, and every AI car that took that path became NaN for the

@@ -27,7 +27,7 @@ For every `// FUNCTION: 0x<va>` in src/ that is not a MATCH in build/progress.js
                a live ESI are skipped), i.e. it saves fewer registers before it than it restores. A plain difference
                in register count with nothing late does not count. `pushinfo` shows
                game / ours as `before[+late]`. '-' when our function cannot be located in the DLL.
-  alignfix     esc160's alignment rule (ltcg-matching.md "esc160", "callsiteaudit.py"): for a pushlate=YES function
+  alignfix     esc160's alignment rule: for a pushlate=YES function
                whose own entry pushes are fewer than the game's, alignscan(va).mode is ALIGNED (not realign16/MIS/-)
                and some game caller aligns for it (an `alignscan --callers` row: A at the call and a realign8 /
                realign16 / ebp8 frame, a push-ecx pad, or itself mode ALIGNED; or a code function that takes its
@@ -466,7 +466,7 @@ def sym_names(sym):
 
 
 class AlignFix:
-    """esc160's alignment rule (docs/research/ltcg-matching.md "esc160"): a late callee-saved push where the game's
+    """esc160's alignment rule: a late callee-saved push where the game's
     function is stack-aligned needs two halves in the harness, a NEED callee and an aligned caller. The game side
     comes from alignscan (callers' frames), ours from alignscan's simulation run over the harness DLL's code."""
 

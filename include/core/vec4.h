@@ -8,7 +8,7 @@
 // places), which sit at 0x11540-0x116D5 (src/core/vec4.cpp) and where the address beside a method says. NormaliseLength,
 // NormaliseFast and operator/= are functions to call; the files in which the game expands NormaliseFast (net/networkplayer,
 // audio/trackaudio, vehicle/crashdirector, world/markerboard) have it written out.
-// What must stay as it is, because the game's code shows it (docs/research/pilot-core.md):
+// What must stay as it is, because the game's code shows it:
 // - the union of __m128 and four floats: `return *this;` copies four integers, `r.v = ...; return r;`
 //   one SSE register;
 // - a float scale is copied to a local before its address is taken (`float t = s; _mm_load1_ps(&t)`);

@@ -19,7 +19,7 @@ usage:
   python tools/callset.py --out build/agent_x/callset.tsv
 
 Reads build/progress.json, build/reports/scores.tsv, build/map/calls.csv, config/symbols.csv, the harness DLLs
-(no compile, ~1 min tree-wide). Rows are leads: read both listings before acting (ltcg-matching.md "esc490").
+(no compile, ~1 min tree-wide). Rows are leads: read both listings before acting.
 """
 import argparse, bisect, collections, csv, json, os, re, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))

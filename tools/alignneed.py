@@ -20,7 +20,7 @@ caller's own entry assumption; a NEED callee of aligned callers shows only A), f
 nm = NONMATCHING functions of the TUs that link the stand-in. UNBACKED is a candidate list, not a verdict: a
 deleted double leaves no trace in the callee (the header's W definition), so try each removal on its TU with
 tools/tuscore.py --save/--cmp and keep it only with 0 lost (esc676: of 10 removals tried, 8 were neutral and 2 lost a
-MATCH, 0x2A5D0 and 0xD1440: the stand-in was one of the four W of a provider; docs/research/batches/esc676.md).
+MATCH, 0x2A5D0 and 0xD1440: the stand-in was one of the four W of a provider).
 Lowprio TUs (build/lowprio_tus.txt) are skipped unless --all.
 """
 import argparse

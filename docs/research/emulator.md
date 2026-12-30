@@ -525,7 +525,7 @@ python tools/smoketest.py --profile boot --dry-run           # print the xemurun
 
 ### Comparing a global MVP vs original with `--peek` (esc656, 2026-11-14)
 
-- The recipe that found the red sun (SetupFlareA 0x32DC0, batches/esc656.md) in three 110 s runs: take the
+- The recipe that found the red sun (SetupFlareA 0x32DC0) in three 110 s runs: take the
   smoketest command from `smoketest.py --profile race [--link L | --original] --dry-run`, drop the breaks and the
   1-lap poke, set `--timeout 110`, and add `--peek race+20:<addr>:<dwords>` per global. On the original `<addr>` is
   the VA (`0x4D9220`); on an MVP build it is the map symbol (`"?g_flareSunA@@3UCVec4@@A"`, a member as

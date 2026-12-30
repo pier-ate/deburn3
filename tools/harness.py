@@ -203,8 +203,7 @@ def _build_support_uncached(outdir, pools):
 def link_flags(cases):
     """Extra linker flags from `// HARNESS-LINK: <flags>` lines in the case files, plus $HARNESS_LINKFLAGS.
     Used for `/d2:"-inlT56 -inlfcsw20"`, the game's LTCG inliner thresholds: c2 loosens -inlT/-inlfcsw for small
-    programs (+15/+10 below 50k IL instructions), so a harness passes the game's 71/30 minus that (esc27,
-    ltcg-matching.md "Inliner thresholds scale with whole-program size"). link.exe takes a single /d2:."""
+    programs (+15/+10 below 50k IL instructions), so a harness passes the game's 71/30 minus that. link.exe takes a single /d2:."""
     out = []
     for c in cases:
         for m in re.finditer(r"//\s*HARNESS-LINK:[ \t]*([^\r\n]+)", open(c, encoding="utf-8", errors="replace").read()):

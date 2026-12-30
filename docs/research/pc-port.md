@@ -3376,7 +3376,7 @@ t 0-4 s listed as `[[known_state]]`, now empty).
 ## MULTIPLAYER: LOCAL / ONLINE (the merged main menu) (mm1, 2026-11-29)
 
 User request (pc-port-online.md plan item 6): one MULTIPLAYER row in the main menu that opens a LOCAL / ONLINE choice,
-leading into the game's own split-screen and Xbox Live flows. Report: docs/research/batches/mm1.md.
+leading into the game's own split-screen and Xbox Live flows.
 
 **The main menu in the game.** Screen CB3MainMenuPage = `g_screenMgr.m_s0000` (0x559390, vtable 0x3ABFEC; the "main
 menu" of the screen tables). Its fields sit at the front of CScreenMgr (src/frontend/screens/mainmenu.cpp
@@ -3537,7 +3537,7 @@ evaluates them at start-up from the `default.xbe` bytes xbedata.cpp already load
   `porttest run --full --against baseline`: 13/13 PASS, 109 EXACT (as before). Web (Node, `B3_WEB_OUT=build/web_xcu1`):
   13/13 run, 5 EXACT, race state identical until t = 16.0 s (first differing sample race_hud t16.000: the wb4 / wb8 / wb9
   parity, 15.7 s). Browser link (`--browser --link --site build/web_xcu1/site`) boots in headless Chrome (tools/webbrowser_test.py, 30 s)
-  and presents frames at 60 fps with `.CRT$XCU ... 13950 evaluated, 0 unknown`. batches/xcu1.md.
+  and presents frames at 60 fps with `.CRT$XCU ... 13950 evaluated, 0 unknown`.
 
 ## Pixel shader constants belong to the shader: the mirror windscreens (2026-12-25)
 
@@ -3575,7 +3575,7 @@ rewrite of about 110 functions, is gone. The audio half followed: next section.
   cube textures, the viewport's offset and scale, SetLight / SetMaterial (values kept, no lighting).
 - **No-asm build:** C forms of the matrix product, the point transform and two vertex copies in `tools/portnoasm.py`; the first two are
   equal bit for bit over 75,000 samples each.
-- **Result:** every picture of the 13 test scenes is byte-equal to the build before. Details: `batches/rwp1.md`.
+- **Result:** every picture of the 13 test scenes is byte-equal to the build before.
 
 ## RenderWare Audio from the original source (rwp3, 2026-12-29)
 
@@ -3601,5 +3601,4 @@ the mixer. `port/rw/audio`, `port/audio/headless.cpp` and RenderWare's leaves in
 - **Imitations:** the reverb and the engine filter (the DSP programs are not readable) and the hardware's resampling (linear here).
 - **Null output in scripted runs** (`B3_AUDIO_NULLSYNC`): from the fifth DirectSoundDoWork within one frame each call moves the mixer 256
   samples on, or loops that wait for a sound would hang.
-- Report: `batches/rwp3.md`.
 

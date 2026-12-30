@@ -16,7 +16,7 @@ the link was true on its date only. What you need today:
 
 ## f41d: the CIL module order decides D3D::BlockOnTime; library members as explicit link inputs (2026-11-27)
 
-Snapshot build/ltcgfull_f41 (3533). Report: docs/research/batches/f41d.md. Scratch: build/agent_f41d/ (sub.py =
+Snapshot build/ltcgfull_f41 (3533). Scratch: build/agent_f41d/ (sub.py =
 sublink with explicit members, runb.py = parallel variants, cyc.py = the cycle's entry shapes, libcalls.py =
 library functions a sublink's game code calls, mkrefs.py = nativerefs subsets).
 
@@ -84,7 +84,7 @@ library functions a sublink's game code calls, mkrefs.py = nativerefs subsets).
 ## f41e: the NEED marker belongs in the function the game's callers pad for, not in a callee stand-in (2026-11-27)
 
 Snapshot build/ltcgfull_f41 + HEAD's f41a / f41b / f41c files (null relink f41e_null: 3,538, gained 5, lost 0).
-Report: docs/research/batches/f41e.md. Scratch: build/agent_f41e/.
+Scratch: build/agent_f41e/.
 
 - **Rule (0xD1440 CB3MessageBoxComponent::Release, link 19 -> MATCH).** The game pushes EDI at entry, before the
   first `call 0x1C68C0`, where our link pushed it three calls later (shrink-wrapped): with `push ebx; push esi;
@@ -133,7 +133,7 @@ Report: docs/research/batches/f41e.md. Scratch: build/agent_f41e/.
 ## f42m: virtual roots are visited in the wrong order (0x8A730), an alias of a g_soundMgr field (0x74C60) (2026-11-28)
 
 Snapshot build/ltcgfull_f42 + HEAD copies of the 32 changed src TUs and of the two target TUs (null relink
-f42m_null). Report: docs/research/batches/f42m.md. Scratch: build/agent_f42m/ (relink.sh, v/, t/). Nothing landed.
+f42m_null). Scratch: build/agent_f42m/ (relink.sh, v/, t/). Nothing landed.
 
 - **UpdateOnlineScreen 0x8A730 (harness MATCH, link 80: an `and esp,-8; push ecx` provider frame only in ours).**
   Its two callers are virtuals with no direct caller: C_vt_003ABEA4::Slot0 0x88CC0 (plain, `push edi; call`) and
@@ -171,8 +171,7 @@ f42m_null). Report: docs/research/batches/f42m.md. Scratch: build/agent_f42m/ (r
 
 ## f42o: the game's root order is neither address order nor its reverse; an opt-in root-order object (2026-11-28)
 
-Snapshot build/ltcgfull_f42 + HEAD copies of 38 src TUs (null relink f42o_null). Report:
-docs/research/batches/f42o.md. Scratch: build/agent_f42o/ (toy/ = the walk toys, models.py = order models on the
+Snapshot build/ltcgfull_f42 + HEAD copies of 38 src TUs (null relink f42o_null). Scratch: build/agent_f42o/ (toy/ = the walk toys, models.py = order models on the
 game's call graph, relink.sh, list_*.txt). Tool: tools/rootorder.py, config/ltcgfull_root_order.txt.
 
 - **What moves a root (toys, build/agent_f42o/toy; C = provider-capable callee, PA = `and esp` provider, U = plain
@@ -240,7 +239,7 @@ game's call graph, relink.sh, list_*.txt). Tool: tools/rootorder.py, config/ltcg
 
 ## f43f: a compare three rows early in the game = the stores behind it belong to both arms (2026-11-28)
 
-Batch report: docs/research/batches/f43f.md. Base build/ltcgfull_f42o (`B3_LTCGFULL_ROOT_ORDER=1`), null
+Base build/ltcgfull_f42o (`B3_LTCGFULL_ROOT_ORDER=1`), null
 build/relink/f43f_null (HEAD 8c87a727's copies of the 22 src TUs changed since 2c7f779e: 3948, +0x163A90 /
 -0x160080 against the snapshot, f43c's open cameratuning pair).
 
@@ -265,7 +264,7 @@ build/relink/f43f_null (HEAD 8c87a727's copies of the 22 src TUs changed since 2
 
 ## m9l: sehprolg.obj and swizzler.obj, LoadWaterTextures 0x40820 in the default recipe (2026-12-25)
 
-Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 4063 of 4257.
+New baseline build/ltcgfull_i17: 4063 of 4257.
 
 - **Recipe.** `B3_LTCGFULL_LIBCMT` (default 1; 0 = the recipe up to ltcgfull_i16, another baseline) links libcmt's
   sehprolg.obj first and xgraphicsltcg's swizzler.obj in front of globals.obj (config/ltcgfull_lib_members.txt) and
@@ -409,7 +408,7 @@ reaches, and 0x1ADA40, which viewrender.cpp calls under the name Mvp_RenderStrea
 **p5x (2026-12-26), items 1 (second names), 8 and 9:** 0xA66A0, 0x43EC0, 0x16C370, 0x16C390, 0x1ADA40 and 0x1AD5E0 are emitted in a relink with
 /OPT:REF; only 0xFC3D0, 0x1A9930 and 0x1A99F0 (start-up code calls them) are still missing there. All 342 slots of the screen, widget, camera and
 child-group vtables that build/agent_p5x/vtcheck.py can pair have a function with the game's code. 32 texts are const arrays. 0xA59A0: its two objects
-are defined as in the game now; whether the final link keeps them apart is not measured. No final link was made. Details: batches/p5x.md.
+are defined as in the game now; whether the final link keeps them apart is not measured. No final link was made.
 
 ### Work list, by yield
 
@@ -927,8 +926,7 @@ the file that way. Our own .rdata (352,732) and .data (460,032) stand behind it 
 4. **Unread data has owners too.** Debug-menu names, tuning file names and the texts of UPnP code (0x3A6A6C-0x3A7850, "User-Agent: PS2") stand in the game although nothing reads them: LTCG drops unread `static` data and the literals of
    functions the linker drops (tried on a small DLL: 0 of 5 literals left, an unread `extern const char *` with its text stays), not data with external linkage. So they were data with a name; they are defined in the file their
    neighbours belong to, `extern const` for .rdata, and the comment at each says that nothing reads it. The texts at 0x3B1340-0x3B1378 ("CONTENT-LENGTH", "serviceType", ..) are not of this kind: XONLINE reads them (xonline.lib has them).
-5. **`(global)` rows of data_redirects.csv give the way to the next name as size**: a verdict "wrong value" is only good up to the next address the game's relocations or symbols.csv name. With that rule 8,234 bytes become 284, all explained
-   (docs/research/batches/q27x.md).
+5. **`(global)` rows of data_redirects.csv give the way to the next name as size**: a verdict "wrong value" is only good up to the next address the game's relocations or symbols.csv name. With that rule 8,234 bytes become 284, all explained.
 6. **An end address is not a vote for the neighbour.** FeTextDrawA/B compare a pointer with g_feGlowOffsetsData + 8 = 0x409020; ours is the address of g_feBoxShadesData, so the data step moved that table to 0x409020 ("8 : 4"). An address
    that is the end of the object in front on both sides must not count.
 7. **A body of CVec4::Normalise written out in a file needs the header's 1.0**: include/core/normaliseone.h (one inline function, first used in app/carviewer.cpp, or in roaddebug.cpp for NormaliseLength), after "q24x" 3. Link q27a: 0x367C0, 0x16D420, 0x178E10, 0x1AF280, 0x1B1780, 0x128A20 equal.
@@ -969,7 +967,7 @@ start-up table (55,832 bytes) stands in place by itself; behind the first shift 
 | .bss | 0x41A7AC-0x420AD8, then D to I | libraries, then "p9x"'s blocks | D: key16 & 0x3FF of the name, rising; G: the smaller hash of the name and its `$S<n>`, falling |
 
 - **A library loses a literal that a game file has too.** `__real@` and `??_C@` are COMDATs, and the game's files stand in front of the libraries. So a library's own 0.1f at 0x371118 says that the first
-  reader LTCG compiles has no literal: it reads pad.cpp's named constant 0x3A69C4, and later literals go there too ("q24x"). 22 values are like that (list in batches/q26x.md). The other way round, "\n" at 0x3B12BC is read by D3D alone (0x357156, 0x357439, 0x357522): a game file has it in code the linker dropped.
+  reader LTCG compiles has no literal: it reads pad.cpp's named constant 0x3A69C4, and later literals go there too ("q24x"). 22 values are like that. The other way round, "\n" at 0x3B12BC is read by D3D alone (0x357156, 0x357439, 0x357522): a game file has it in code the linker dropped.
 - **D3D's objects are compiler output like the game's**, so the tables of their header stand in block K (0x3A8088-0x3A8300). XHV's localtalker.obj has equal tables; tools/libplace.py cannot tell them apart.
 
 **3. How the tool finds a place**, strongest first: the object's name and the code that reads it (tools/finaldata.py); the same field of the same instruction in the game; a library section that libplace.py finds unchanged; equal
@@ -1014,7 +1012,7 @@ wrong byte. imagestatus.py counts `linker` and `tool` as done only where the fin
 **6. What only steers**, and says nothing about the original: tools/placerun.py as a whole; the two copy sections; unreferenced one-byte COMDATs that choose between equal functions (.text: linkicf.pads(); XNET 1, XONLINE 64: LIBRARY_PADS);
 the section names .rdata$z / .data$z of core/pooldata.cpp; the reads sent to an equal constant.
 
-**7. Left**, by yield: the merge lists of docs/research/batches/q26x.md (named constants, vtables of the flow states at 0x3A9044-0x3AA344 that game/gameobj.cpp only names, data nobody reads, fourteen start-up sums whose operands stand the other way round although the source has the game's order: cause not known). When the source has them,
+**7. Left**, by yield: objects still to be merged (named constants, vtables of the flow states at 0x3A9044-0x3AA344 that game/gameobj.cpp only names, data nobody reads, fourteen start-up sums whose operands stand the other way round although the source has the game's order: cause not known). When the source has them,
 the next question is the linker's own order: the hash blocks D and G need every name, K and S one file order.
 
 ## q28x: start-up sums, tables that only stood as addresses, and a constant that must stay a number (2026-12-27)
@@ -1683,7 +1681,7 @@ are not in the game (`QFE_WITHOUT`).
 `vecdtor_object()` writes a stand-in for it. That networkqueue.obj, which has the function and both numbers too, is not this file follows from its code, which
 stands in the second round (0x24FC79).
 
-**5. A library keeps its own copy of a number only if no file of the game puts that number into the float pool** (0x36C2B0 0.8, 0x36C2B4 2.5 ..; list in batches/pb1.md).
+**5. A library keeps its own copy of a number only if no file of the game puts that number into the float pool** (0x36C2B0 0.8, 0x36C2B4 2.5 ..).
 These few 4-byte steps stay: which of our functions has a number too many cannot be read from the binary for most of them. (pa3, below: it can.)
 
 ## pa3: the function that owns a float value, and how all sixteen library floats came back (2026-12-30)
@@ -1722,7 +1720,7 @@ The second step, 0x3A4610, was the padding of an 8-byte table behind it.
 
 ## pb2: what decides the place of a .bss object (2026-12-30)
 
-Table, moved definitions and what is left: `batches/pb2_bss.md`. The blocks are those of "q26x".
+The blocks are those of "q26x".
 
 1. **An empty constructor moves an object from D to G**, also one that only a member has (CVec2 in g_2dScratch 0x49FAD0). The definition decides, not the readers: batch2d.cpp sees plain floats
    (`TWOD_PLAIN_SCRATCH`), the other files CVec2. The other way round, g_modelDrawState (0x4D6C90) lies in G in the game and needs `SModelDrawState() {}`.
@@ -1735,8 +1733,6 @@ Table, moved definitions and what is left: `batches/pb2_bss.md`. The blocks are 
    82abee35d matched all 4,257 functions but not the start-up function 0x2BF270, so it was not the original. Every pad has a section name of its own now, which counts as one of its symbols.
 
 ## pb3: class statics, zero vectors of the headers (2026-12-30)
-
-Table, evidence for each name and what is left: `batches/pb3_bss.md`.
 
 1. **A static data member of a class is ordered by the hash of its whole decorated name**, `?name@Class@@<0 private, 1 protected, 2 public><type>A`, a plain global by its plain identifier (this
    corrects bss-order.md). Ten small programs (`build/agent_pb3/exp1.py` to `exp3.py`): the order follows the class's name, the member's type and its access, not the declaration or the definition.
@@ -1752,8 +1748,6 @@ Table, evidence for each name and what is left: `batches/pb3_bss.md`.
 
 ## pb4: which file an object belongs to, and alignments (2026-12-30)
 
-Table, evidence and what is left: `batches/pb4_bss.md`.
-
 1. **A file's start-up constants enclose its other objects of block G.** The derived header constants stand at both ends of a file's part, so an object between two groups of one row belongs to that row. This decided
    g_trailCamHist (0x5492B0, row 71) and g_streakVerts (0x4D9430, row 69) against the files we had them in. Check K (who reads the file's own constants), D (do the sizes add up) and the order of the functions too.
 2. **`__declspec(align(n))` must stand on the first declaration.** After a plain `extern char x[];` in the same file the one at the definition had no effect in the whole-program link, without a warning: the scene
@@ -1763,8 +1757,6 @@ Table, evidence and what is left: `batches/pb4_bss.md`.
 5. **Count the header slots by row** (`build/agent_pb4/slots.py`): in block F the game's 540 zero vectors of worldaxes.h and ours agree row by row, so what is missing there are the files' own objects.
 
 ## pk1: the bytes in front of block K, and texts that nobody seems to read (2026-12-30)
-
-The sum byte by byte, and what is left: `batches/pk1.md`.
 
 1. **A text keeps its place with the first file that names it, also when the compiler has expanded the use.** `strcpy(s, "F")` is one 2-byte store, but the text stays that file's, and a library's use of it then
    goes there. So a text of a library that stands among the texts of a game file says: that file had it. Look there for a store or a comparison of its letters ("F" 0x3AC3EC, accountdetails.cpp).

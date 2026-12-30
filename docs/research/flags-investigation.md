@@ -34,8 +34,8 @@ compiler x87 for unsigned conversions, `double` maths and `_ftol2`. See
 
 ## Functions matched in this investigation
 
-Names are placeholders. "Convention"
-is what LTCG chose, as reproduced by the harness.
+Names are placeholders. "Convention" is what LTCG chose, as reproduced by the harness. "Case" names the small test program, here and
+in the rules below.
 
 | VA | Placeholder name | What it does / why it was chosen | Convention | Case | Match |
 |---|---|---|---|---|---|
@@ -86,9 +86,7 @@ rules below (it is expected to fail on the variants marked "no").
 
 ## Flag matrix
 
-Each column rebuilds every case with one change from the base set. Run
-`python research/phase1/harness/flags/run_matrix.py --per-target` to reproduce it (8 builds run
-in parallel; it takes about 3 minutes).
+Each column rebuilds every case with one change from the base set.
 
 Base = `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `OxBare` = `/Ox /Ob1 /G6 /arch:SSE /GL` (that is,
 without `/GF /Gy`). `Ob2ni`/`Ob1ni` define `NOINL=__declspec(noinline)` on the targets.
@@ -167,7 +165,7 @@ None of these needs `/Op`, and `/Op` actively breaks two of them.
 
 ## New matching rules of thumb
 
-Each rule cites its evidence case (in `research/phase1/harness/flags/` unless stated otherwise).
+Each rule names its evidence case.
 
 ### Floating point
 
@@ -297,40 +295,6 @@ Each rule cites its evidence case (in `research/phase1/harness/flags/` unless st
     `mov eax,1`** when the caller tests AL. This confirms case 01/02 for float compares too
     (scratch `flags_abs_try`, V1 vs V2).
 
-## Harness notes and tool proposals
-
-These are proposals only: `tools/` was left unchanged.
-
-- **Run many flag sets.** `research/phase1/harness/flags/run_matrix.py` copies the case to a temp
-  file named `<case>__<key>.cpp` so builds don't collide in `build/harness/<case>/`. A
-  `--outdir`/`--tag` option on `harness.py` (or folding the matrix into `harness.py --matrix`)
-  would be cleaner.
-- **Dump a non-target function.** To see what LTCG did to a stand-in callee or a caller (for
-  example `and esp` in a caller), we read the DLL with `harness.pe_text`/`map_symbols` by hand.
-  Proposal: `harness.py --dump <symbol-substring>`.
-- **Extra objects.** CRT helpers like `_ftol2` have to be stubbed inside the case
-  (`extern "C" __declspec(naked) void _ftol2() { __asm ret }`), because the harness links with
-  `/NODEFAULTLIB`. A `// LINKOBJ` or `// EXTRA_SOURCE file.c` directive (built without `/GL`)
-  would allow realistic CRT stubs and genuinely separate translation units. That would let us
-  test cross-TU constant folding (rule 5) and per-TU inlining.
-- **Expected failures.** A `// VARIANT` marker, so that variant files like `flags_variants.cpp`
-  can exit 0 when the designated variants match.
-
-## Scratch experiments referenced above
-
-These are in the session scratchpad, not kept. They're easy to recreate from the descriptions.
-
-- `probe.cpp`: `/O2` vs `/Ox` vs `/Gs` vs `/Gs0` stack probes.
-- `corpus.cpp`: 25 small functions compiled with `/FAs` under `/G5 /G6 /GB /G7`, with and
-  without `/arch:SSE`, plus `/O2` vs `/Ox` variants.
-- `cmov.cpp`: `cmov` emission is the same for `/G5` and `/G6`.
-- `icf.cpp`: `/OPT:ICF` folding and function order with and without `/Gy` and `/GF` under `/GL`.
-- `flags_abs_try*.cpp`: about 15 `fabs` shapes (intrinsic, casts, templates, references,
-  `volatile`) plus about 20 extra flags. Only the inline-asm helper matches.
-- `flags_btn_try.cpp`, `flags_cat_try.cpp`, `flags_ftol_try.cpp`, `flags_memcpy_try.cpp`,
-  `flags_loops_try.cpp`, `flags_al*.cpp`, `flags_vec2{b,c,_m64,_dbl}.cpp`: the variant searches
-  summarised in the rules.
-
 ## Open questions
 
 - When does LTCG keep a small argument on the stack rather than in a register? (`0x4E300`;
@@ -341,32 +305,3 @@ These are in the session scratchpad, not kept. They're easy to recreate from the
   caller's state.
 - `/GF`: check the XBE for duplicate string literals.
 - `/Zp`: find a struct with a `double` or `__int64` after a 4-byte member to confirm `/Zp8`.
-
-## Proposed `config/symbols.csv` rows
-
-These weren't added here. All are `matched` via `research/phase1/harness/flags/`, and all
-names are placeholders:
-
-```
-0x00048760,CRandom::Float,func,"this=eax ret=st0",matched,flags_rng,"2-word additive RNG; (float)(unsigned)a * g_randScale(0x54F46C)"
-0x00019FB0,IsNearZero,func,"v=xmm0 ret=al",matched,flags_pad,"Abs(v) <= 1/65536 via inline-asm Abs"
-0x00020DB0,CPad::AxisA0,func,"this=ecx ret=xmm0",matched,flags_pad,"pad axis at dev+0xA0; activity time 0x4AE200; clamp 1"
-0x00020CE0,CPad::AnyButton,func,"this=eax ret=al",matched,flags_pad,"28 buttons at dev+0x44, threshold 0.15 (0x384A80)"
-0x000F3170,CSprite::SetAngles,func,"this=esi stack2 callee-pop",matched,flags_ftol,"deg -> u16 at +0x2C/+0x2E"
-0x000F31B0,CSprite::SetScale,func,"this=esi stack2 callee-pop",matched,flags_ftol,"[0,1] -> u16 at +0x30/+0x32"
-0x000BFAE0,AtanDeg,func,"x=stack ret=xmm0",matched,flags_ftol,"inline-asm fpatan * 180/pi"
-0x0002DDC0,CVec2::operator*,func,"this=ecx s=xmm0 ret=eax",matched,flags_vec2,"align(8) vec2, EBP frame"
-0x0002DD80,CVec2::operator-,func,"this=stack o=ecx ret=eax callee-pop",matched,flags_vec2,
-0x000173D0,UpdateNumberSeparators,func,,matched,flags_switch,"language 0x45B9BC -> separators 0x3F7B00/0x3F7B04"
-0x0010FBC0,CEntity::Category,func,"this=ecx",matched,flags_switch,"indexes 7x7 bool table 0x39AE50"
-0x0005FF80,CreateTracker,func,"desc=edx ret=eax",matched,flags_memset,"returns global 0x4D4290"
-0x0002AEA0,ReceiveSnapshot,func,,guess,flags_memcpy,"near match: src/dst load order"
-0x00190220,CSnapshotBuffer::Prepare,func,"this=esi ret=al",matched,flags_memcpy,"buffer global 0x64B288"
-0x00017750,CInput::ActivePadsConnected,func,"this=edx ret=al",matched,flags_loops,"CInput global 0x4AE20C, pads at +0x518 stride 0x188"
-0x0004E300,CMeshPart::SetHidden,func,"this=edi stack1 callee-pop",guess,flags_loops,"not matched: convention"
-0x0001AF40,FloorF,func,"x=stack ret=xmm0",matched,flags_asmfloor,"whole-body inline asm"
-0x00244DF0,_ftol2,func,"x=st0 ret=edx:eax",likely,disasm,"VC 7.1 CRT; 213 game call sites"
-0x00244C10,_chkstk,func,"size=eax",likely,disasm,"19 game call sites, e.g. 0x134D0"
-0x002574B0,_CIacos,func,"x=st0",likely,disasm,"fld1/fsqrt/fpatan body"
-0x00243373,ceil_or_floor,func,cdecl,guess,disasm,"CRT double rounding; called from 0xA59A0"
-```

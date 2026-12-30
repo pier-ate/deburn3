@@ -430,7 +430,7 @@ def export_names(objs):
     # functions exposed. esc695: DEFAULT ON. CRenderTarget::Create 0x1C8C10 is fixed (its three calls go through an
     # inline helper: one call site on the pre-inlining call graph, so it realigns itself as in the game).
     # EntityMgr_Release 0x1AA990 (world/entitymgr.cpp, low priority) still gains a `push ecx` pad: it pads for
-    # CEnvironment::ResetLighting's CONV_ALIGN_NEED (docs/research/batches/esc695.md).
+    # CEnvironment::ResetLighting's CONV_ALIGN_NEED.
     # $B3_LTCGFULL_NATIVE_CALLED=0 gives the pre-esc695 link (main unreferenced); a json from that link and one
     # from the default are different baselines.
     if os.environ.get("B3_LTCGFULL_NATIVE_CALLED", "1") != "0":

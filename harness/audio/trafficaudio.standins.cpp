@@ -192,7 +192,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
     // esc211: id arrives on the stack here (game: EBX) because of 0x146530's and 0x146FA0's bodies, not
-    // this stand-in (the matched real body 0x1C9E50 gives the same); see ltcg-matching.md "esc211".
+    // this stand-in (the matched real body 0x1C9E50 gives the same).
     for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
         if (node->loaded) {
             CSound *sound = FindBankSound(node->bank, id, flags);

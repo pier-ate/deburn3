@@ -88,7 +88,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x17B0A0 | UpdateComboSpins | Tests `angle > 50 and angle > 130`, so the first half says nothing. A car that spins on its roof always passes the test and gets "Cartwheel", and "Head Spin" is never reached. The time spent turning counts for one direction only | "Between 50 and 130" for the cartwheel; both directions | The award "Head Spin" is never given | read in the code |
 | 0x17DD20 | CB3CrashScore::ShareContact | Shares a wreck between two players by their shares in the other car; if neither has one, divides by zero | A test in front | Not known; perhaps wrong shares in the crash modes for two | probably |
 | 0x17CE70 | CB3CrashRamp::Setup | A ramp of an unknown kind gets sizes that were never set | No unknown kinds | Nothing | read in the code |
-| 0x2BE90 | CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered | Writes the first player who answers into all eight free places of the list, for want of a `break` | One place each | Nothing: in this mode the others always count as dropped, so the owner does not wait for them (0x100440 sets the mark, 0x101C90 clears it only for a player with a car). With that mark forced off the owner waits for ever | tested in the PC version with two and three players (`batches/cp1.md`) |
+| 0x2BE90 | CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered | Writes the first player who answers into all eight free places of the list, for want of a `break` | One place each | Nothing: in this mode the others always count as dropped, so the owner does not wait for them (0x100440 sets the mark, 0x101C90 clears it only for a player with a car). With that mark forced off the owner waits for ever | tested in the PC version with two and three players |
 | 0x29F30 | CB3OnlineStageLogic::OnRaceCarCollision | For a light bump returns a yes or no that was never set | `true` or `false` | Not known; in an online Road Rage the bump may or may not count as damage | read in the code |
 | 0x2BFE0 | COnlineCrashMode::OnCrashStart | Writes the place of the crash into an array of two by the racer's number, which can be higher | One entry for each racer | Not known; the bytes behind the array are overwritten | probably |
 | 0x2C070, 0x28440, 0x28940 | IsAftermathPlaying of the three online crash modes | Each asks for a state that its mode never enters (8, 8 and 9; the modes go from 7 to 9, 9 and 8) | The state in which the results are exchanged | Online, the values over the crashed cars are not shown after the crash (CB3CrashScore::Render) | probably |
@@ -232,7 +232,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 
 ## Found in the readability reviews (since 2026-12-28)
 
-The reports `batches/rv*.md` have the details. **Readers**: 2 means that a second reader found it in the disassembly again; 1 means that one reader saw it in the code. None was tried in play.
+**Readers**: 2 means that a second reader found it in the disassembly again; 1 means that one reader saw it in the code. None was tried in play.
 
 | Address | Area | What the code does | What a player would see | Readers |
 |---|---|---|---|---|
@@ -317,7 +317,7 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x521F0 | HUD | In a later lap, with a medal won and the next one missed, time and picture belong to two medals | The missed target's time beside the medal already won | 1 |
 | 0x5EC40 | Events | Would divide by zero for a class without cars | None with the game's data, as far as known | 1 |
 | 0x66490 | Menus | The class of a special car is looked up by the car chosen last | On a split screen, player 1's special car can give opponents of the wrong class | 2 |
-| 0x70400 | Menus | The autosave screen closes its box after some disk errors and then waits for an answer from it | The player would be stuck, but only "no device" leads there, which a hard disk does not normally give (`batches/rvy.md`) | 2 |
+| 0x70400 | Menus | The autosave screen closes its box after some disk errors and then waits for an answer from it | The player would be stuck, but only "no device" leads there, which a hard disk does not normally give | 2 |
 | 0x707CC (0x36) | Menus | The autosave screen does nothing when a load fails | "Autosaving" stays for ever; only after a read error of the disk | 2 |
 | 0x7DBD0, 0x7FC60 | Menus | New profile and save page: after a device error the box is closed and no other one opens; the autosave flow (0x64580) drops the same report | The player is stuck. From the code, not tried: disk too full, a profile in slot 3, a new profile whose save fails, then CONTINUE | 2 |
 | 0xEDDC0 | Menus | The hints of the loading screen are counted one too few in two groups (14 of 15, 10 of 11) | "BURNOUT CRASH EVENTS?" and "DODGING THE HEARTBREAKER?" never appear | 2 |
@@ -349,7 +349,7 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x86452 | Menus, online | "Leaving ends this session" asks who was host at the start, not who is now | After a change of host the new one gets the plain question | 2 |
 | five online modes | Network | They clear `held` of the accept button when they send the result; probably `pressed` was meant | Not known | 1 |
 | 0x284E0, 0x28840 | Network | Double Impact, online: the wait for the order of the next round takes any delivered message for the order | Only if the order's packet is then lost: the other player stays on the results page | 2 |
-| 0x287F0 | Network | Double Impact and Team Crush, online: with no network car the pointer is 0, and +0x218 is read all the same (0x2882C) | Nothing in the PC version's tests: a player who has dropped out still counts as a car, and the owner plays the next round alone (`batches/cp2.md`). Forced to no car the game crashes; that would need a drop-out in the moment when the race starts | 2 |
+| 0x287F0 | Network | Double Impact and Team Crush, online: with no network car the pointer is 0, and +0x218 is read all the same (0x2882C) | Nothing in the PC version's tests: a player who has dropped out still counts as a car, and the owner plays the next round alone. Forced to no car the game crashes; that would need a drop-out in the moment when the race starts | 2 |
 | Road Rage, online | Network | The time limit is not set for a track that is not in the list | None with the game's tracks, as far as known | 1 |
 
 ## EA's online library
@@ -400,7 +400,7 @@ replaces the console's network functions below it. What decides whether a mistak
 | 0x217010 | LobbyApiCancel | Does not cancel requests whose number has the bit 0x1000 | All requests | Nothing: it needs over 4096 requests in one connection | read in the code |
 | 0x221320 | ProtoAriesBufReserve | A size that came in damaged and is negative makes it read in front of the buffer | A test | Nothing with an honest server | read in the code |
 | 0x220DF0 | the state of a buddy socket | Answers 0 for a connection that has failed | The error | Whoever asks waits for its time limit, 30 s | read in the code |
-| 0x224240, 0x224551 | the start of an SSL connection, SslUpdate | If the name look-up cannot be started, a null pointer is called | A test | Practically nothing: a crash needs a malformed address from the server, or no memory left (`batches/rwc.md`) | read in the code |
+| 0x224240, 0x224551 | the start of an SSL connection, SslUpdate | If the name look-up cannot be started, a null pointer is called | A test | Practically nothing: a crash needs a malformed address from the server, or no memory left | read in the code |
 | 0x225980 | the mute list | Its request is not closed on a stop, and the next start overwrites the handle | Closed | Nothing: a little memory is lost, when a race starts before the list has come | read in the code |
 | 0x21E3A0 | the Xbox friends list | "Appear offline" chosen during an online race does not start the list again, nor does going online later | A new start | No invitations in or out until the end of the next online race, or the next sign-in | read in the code |
 | 0x21B830, 0x21B860 | LobbyTrackerSetCells | Asks for memory for one column of cells, but places the columns only 32 bytes from each other, so they overlap | Rows times columns | Nothing: the game does not show such a table | read in the code |

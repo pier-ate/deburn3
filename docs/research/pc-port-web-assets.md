@@ -83,7 +83,7 @@ someone else, native or web.
 exe and the wasm. The build no longer generates or links `portdata_xcu.cpp`; it carries only the addresses of the table
 (0x3B2390..0x3BFDB0) and the 8 constructor initialisers (xcu.cpp's switch). Runtime result == the old build-time table,
 16,433 entries, 0 differences (`B3_XCU_CHECK`). The other generated files were re-checked: they hold addresses, names
-and sizes, not game values (pc-port.md "XCU at run time (xcu1)", batches/xcu1.md).
+and sizes, not game values (pc-port.md "XCU at run time (xcu1)").
 
 ## Serving
 

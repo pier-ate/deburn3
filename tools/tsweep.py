@@ -13,7 +13,7 @@ functions that got better/worse, then a table of every function that is not the 
 Builds go to build/tsweep/<tu>/ (removed afterwards unless --keep), so the last progress.py build in
 build/harness/ that the audit tools read is left alone. A MATCH here is harness evidence only.
 
-Rule this serves (esc419, docs/research/ltcg-matching.md "esc419"): keep a driver at T56; when a NONMATCHING
+Rule this serves (esc419): keep a driver at T56; when a NONMATCHING
 function's harness build calls a header inline out of line that the game's copy expands (tools/inlcmp.py), try
 T57/T58 (then 60/64) and keep the lowest that expands it, only if no MATCH in the TU is lost and no other
 NONMATCHING score gets worse. The boundary T57/T58 cuts both ways (corona needs >= 58, ai/aiplanner <= 57).

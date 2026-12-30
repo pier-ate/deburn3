@@ -893,7 +893,7 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   - Everyone drives straight on until the crash is over, presses Continue once all results are in, and A presses Next Round
     during the winner's replay. Nothing is forced.
   - Milestone `race` = every instance began round 2. The line `A after the order` lists the players whom A noted as having the
-    order: only the first one, a bug of the original (0x2BE90) that has no effect in play (batches/cp1.md) and is not fixed.
+    order: only the first one, a bug of the original (0x2BE90) that has no effect in play and is not fixed.
   - `--owner-waits` pins the others' `m_dropped` to 0 on A's console from the order on. In this mode the game leaves it at 1,
     so that A's STATE_WAIT_ORDER_SENT ends at once; with the pin and three players A waits for ever, so this run must fail.
   - `--after-order LINES`: extra script lines of A after the order.
@@ -901,7 +901,7 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   set to 2 in CREATE GAME, without which both modes are grey. Milestone `race` = both instances have the results of round 2.
   - `--kill-b round1|before-order|after-order` (`--kill-delay S`) ends B's process, so that no "leave" message goes out; the
     milestones then look at A alone. `--order-delay FRAMES`: how long A stays at the results before the order.
-  - `--force LINES`: extra script lines of A just before the order, for forced runs. Results: batches/cp2.md.
+  - `--force LINES`: extra script lines of A just before the order, for forced runs.
 - Limit of the test:
   - Never run two onlinetests at once: both bind the same UDP ports (41000, 41010, ...), and the second's instances
     fail to bind (`bind FAILED` in err.log).

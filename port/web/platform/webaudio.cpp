@@ -1,4 +1,4 @@
-// Web build: the mixer's output to Web Audio (port/web/shell/webaudio.js; docs/research/pc-port-web.md "Audio, movies").
+// Web build: the mixer's output to Web Audio (port/web/shell/webaudio.js; docs/research/pc-port-web.md "Sound: an AudioWorklet").
 // A thread of its own calls the mixer (port/audio/mixer.cpp Mix) and writes 48 kHz float stereo into a ring in the
 // wasm memory, which an AudioWorkletProcessor on the audio thread reads: no copy through the main thread. While the
 // AudioContext is suspended (no user gesture yet) or the page is not draining the ring, the thread follows the wall
