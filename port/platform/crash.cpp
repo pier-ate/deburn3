@@ -1,11 +1,55 @@
 // PC port: a crash report for the port's own runs. On an unhandled exception it prints the exception, the
 // faulting address and the code addresses found on the stack, as offsets from the executable's base (look them
 // up in the link map: build/port/deburn3.map when linked with /MAP), then exits.
+// Also the log file that stderr goes to when deburn3 is started by a double-click (PortOpenLog).
+#include <port/gamefolder.h>
+
 #include <windows.h>
 
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+#pragma comment(lib, "user32.lib")   // MessageBoxA
+
+static char s_log[1024];  // the log file, "" when stderr is somebody else's (a terminal's redirection, a test's file)
+
+void PortOpenLog()
+{
+    HANDLE h = GetStdHandle(STD_ERROR_HANDLE);
+    if (h && h != INVALID_HANDLE_VALUE && GetFileType(h) != FILE_TYPE_UNKNOWN)
+        return;
+    char log[sizeof s_log], old[sizeof s_log];
+    const char *dir = PortDataFolder();
+    snprintf(log, sizeof log, "%s\\deburn3.log", dir);
+    snprintf(old, sizeof old, "%s\\deburn3.previous.log", dir);
+    MoveFileExA(log, old, MOVEFILE_REPLACE_EXISTING);
+    if (!freopen(log, "w", stderr))
+        return;
+    setvbuf(stderr, NULL, _IONBF, 0);   // complete also when the process ends without closing its files
+    strcpy(s_log, log);
+    fprintf(stderr, "deburn3: game folder %s\ndeburn3: data folder %s\n", PortGameFolder(), dir);
+}
+
+static DWORD WINAPI CrashBox(void *)
+{
+    char text[sizeof s_log + 128];
+    snprintf(text, sizeof text, "deburn3 has stopped because of an error.\n\nThe details are in\n%s", s_log);
+    MessageBoxA(NULL, text, "deburn3", MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
+    return 0;
+}
+
+// Tells a player why the window is gone. From a thread of its own: a message box runs its caller's message loop, and the
+// game's windows must not get messages on a thread that has just crashed.
+static void ShowCrash()
+{
+    const char *no = getenv("B3_NOMESSAGEBOX"), *test = getenv("B3_TESTSCRIPT");
+    if (!s_log[0] || (no && *no) || (test && *test))
+        return;
+    if (HANDLE t = CreateThread(NULL, 0, CrashBox, NULL, 0, NULL))
+        WaitForSingleObject(t, 10 * 60 * 1000);
+}
 
 static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
 {
@@ -70,6 +114,7 @@ static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
     }
     fprintf(stderr, "\n");
     fflush(stderr);
+    ShowCrash();
     ExitProcess(3);
     return EXCEPTION_EXECUTE_HANDLER;
 }

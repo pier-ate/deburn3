@@ -34,7 +34,7 @@ std::string ShaderCacheDir()
 {
     static std::string s_dir;
     if (s_dir.empty()) {
-        s_dir = PortCacheDir();   // $B3_CACHE, else cache/ in the game folder (the exe's) or the working directory
+        s_dir = PortCacheDir();   // port/platform/gamefolder.cpp
         SDL_CreateDirectory(s_dir.c_str());
     }
     return s_dir;
@@ -239,13 +239,36 @@ static bool CompileWithProcess(const char *profile, bool spirv, const std::strin
     args[n++] = tmp.c_str();
     args[n++] = src.c_str();
     args[n] = NULL;
+    int code = -1;
+    bool done = false;
+#ifdef _WIN32
+    // not SDL_CreateProcess: deburn3 has no console, so dxc.exe would open a console window of its own
+    std::string cmd;
+    for (int i = 0; i < n; i++)
+        cmd += std::string(i ? " \"" : "\"") + args[i] + "\"";
+    STARTUPINFOA si = {};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessA(dxc.c_str(), &cmd[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+        fprintf(stderr, "deburn3: cannot run %s (error %lu)\n", dxc.c_str(), GetLastError());
+        return false;
+    }
+    done = WaitForSingleObject(pi.hProcess, 60000) == WAIT_OBJECT_0;
+    if (!done) {
+        TerminateProcess(pi.hProcess, 1);
+        WaitForSingleObject(pi.hProcess, 5000);
+    }
+    DWORD exitCode = 1;
+    GetExitCodeProcess(pi.hProcess, &exitCode);
+    code = (int)exitCode;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+#else
     SDL_Process *p = SDL_CreateProcess(args, false);
     if (!p) {
         fprintf(stderr, "deburn3: cannot run %s: %s\n", dxc.c_str(), SDL_GetError());
         return false;
     }
-    int code = -1;
-    bool done = false;
     for (int i = 0; i < 60000 && !done; i++) {   // 60 s at most
         done = SDL_WaitProcess(p, false, &code);
         if (!done)
@@ -254,9 +277,11 @@ static bool CompileWithProcess(const char *profile, bool spirv, const std::strin
     if (!done) {
         SDL_KillProcess(p, true);
         SDL_WaitProcess(p, true, &code);
-        fprintf(stderr, "deburn3: dxc timed out on %s\n", src.c_str());
     }
     SDL_DestroyProcess(p);
+#endif
+    if (!done)
+        fprintf(stderr, "deburn3: dxc timed out on %s\n", src.c_str());
     if (!done || code != 0) {
         fprintf(stderr, "deburn3: shader %s did not compile (dxc exit %d)\n", src.c_str(), code);
         remove(tmp.c_str());

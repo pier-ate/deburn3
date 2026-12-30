@@ -333,6 +333,9 @@ void *PortXbeAddress(unsigned va)
 
 static void __cdecl PortDataInit()
 {
+#if !defined(__EMSCRIPTEN__)
+    PortOpenLog();
+#endif
     if ((size_t)s_xboxSpace > PORT_IDENT_LO || (size_t)s_xboxSpace + kXboxSpaceSize < PORT_IDENT_HI) {
         fprintf(stderr, "deburn3: the .xbox section %p..%p does not cover the Xbox data range %#x..%#x (the port's "
                 "code outgrew it, or the exe is not based at 0x10000)\n", (void *)s_xboxSpace,

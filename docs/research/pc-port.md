@@ -3463,9 +3463,16 @@ set `B3_XBE`.
   start-up error that lists them). default.xbe: `$B3_XBE`, the image's / folder's, then loose `default.xbe` /
   `disc/default.xbe` / `orig/default.xbe`. Nothing found: a clear message, in an `SDL_ShowSimpleMessageBox` box too
   (skipped with `$B3_NOMESSAGEBOX` or `$B3_TESTSCRIPT`).
-- Saves: `$B3_HDD`, else `<game>/saves`, `<game>/hdd`, `./saves`, `./hdd` (first that exists), else `<game>/saves` is
-  created. Ini: `$B3_INI`, else `<game>/deburn3.ini`, `./deburn3.ini`, (old `b3port.ini`), else `<game>/deburn3.ini`
-  is written on the first save. Cache: `$B3_CACHE`, `<game>/cache`, `./cache`, else `<game>/cache`. Nothing is moved or
+- The *data folder* (`PortDataFolder`): `$B3_DATA`, else `<game>` if it holds `portable.txt`, saves or settings, else the
+  working directory if that holds saves or settings, else the user's `Saved Games\deburn3`.
+- Saves: `$B3_HDD`, else `<game>/saves`, `<game>/hdd`, `<data>/saves`, `./saves`, `./hdd` (first that exists), else
+  `<data>/saves` is created. Ini: `$B3_INI`, else `deburn3.ini` in `<game>`, `<data>`, `.`, (old `b3port.ini`), else
+  `<data>/deburn3.ini` is written on the first save. Cache: `$B3_CACHE`, `<game>/cache`, `./cache`, else
+  `%LOCALAPPDATA%\deburn3\cache` (data folder in Saved Games) or `<data>/cache`.
+- Log: the exe is a window program (`/SUBSYSTEM:WINDOWS`), so no console opens. When stderr leads nowhere, `PortOpenLog`
+  (crash.cpp) makes it `<data>/deburn3.log`; a redirected stderr is left alone, which the test tools rely on. With the log
+  file in use, a crash also shows a message box. `dxc.exe` is started with `CREATE_NO_WINDOW`: a console program started by
+  a program without a console gets a visible console window otherwise. Nothing is moved or
   renamed; the user's `build/port/run` setup (exe in `build/port/`, run from `run/`) picks up the working directory's
   `disc/`, `hdd/`, `cache/`, ini with no variables (checked: boots, SHA-1 verified).
 - `$B3_ISO` / `*.iso`: **a read-only XDVDFS reader** (disc.cpp). Partition at 0x18300000 (Redump) or 0 (XISO), also
@@ -3489,7 +3496,9 @@ EXACT against the baselines. `porttest run --full --against both` with the loc1 
 KNOWN (the previous verdicts plus mp_menu's 10). Race scene wall time, single runs on a busy machine: folder 67.3 / 47.5
 s, image 50.3 / 74.9 / 68.4 s: indistinguishable from the noise. No-disc, two-image and `[game] iso` start-ups give the
 messages in the README. The build already leaves the exe, `SDL3.dll`, `dxc.exe` + DLLs, `b3wma.dll`, `b3xmv.dll`,
-`juice.dll` and the licence files together in `build/port/`; there is no separate dist script.
+`juice.dll` together in `build/port/`; `tools/portpackage.py` makes the zip and the installer of them, with the licences
+(`port/installer/`). `disc.txt` next to the exe, which the installer writes, names an image that lies somewhere else; it comes
+before a `*.iso` in the game folder. Paths are UTF-8 (`port/platform/deburn3.manifest`).
 
 ## XCU at run time (xcu1, 2026-12-04)
 

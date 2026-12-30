@@ -1,0 +1,120 @@
+# Builds the PC version (tools/portbuild.py) and its zip and installer (tools/portpackage.py). No file of the game is needed.
+#
+# A push to main and "Run workflow" keep them for 14 days as the run's artifact. A tag such as v1.2.3 also makes a draft
+# release with them, which nobody else sees until it is published by hand.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:            # not looked at for tags
+      - "src/**"
+      - "include/**"
+      - "port/**"
+      - "!port/web/**"
+      - "config/**"
+      - "tools/*.py"
+      - "tools/portdeps.lock"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+  INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) }
+               else { "0.0.0-dev." + $env:GITHUB_SHA.Substring(0, 8) }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      # the third-party libraries, as tools/portdeps.py downloads (with their SHA-256 checked) and builds them
+      - uses: actions/cache@v6
+        with:
+          path: build/port/deps
+          key: portdeps-${{ hashFiles('tools/portdeps.lock', 'tools/portdeps.py', 'port/audio/ffmpeg/**') }}
+
+      - name: Build
+        shell: pwsh
+        run: |
+          python tools/portbuild.py --link --data --jobs $env:NUMBER_OF_PROCESSORS
+          exit $LASTEXITCODE
+
+      - name: Install Inno Setup
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $f = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest $env:INNO_URL -OutFile $f -TimeoutSec 300
+          if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $env:INNO_SHA256) { throw "Inno Setup: wrong SHA-256" }
+          Start-Process $f -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=$env:RUNNER_TEMP\inno"
+          "ISCC=$env:RUNNER_TEMP\inno\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python tools/portpackage.py --version $env:VERSION
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deburn3-windows
+          path: |
+            build/port_dist/*.zip
+            build/port_dist/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep the logs of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: |
+            build/port/*.log
+            build/reports/*.tsv
+          retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: deburn3-windows
+          path: dist
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: gh release create "v$VERSION" dist/* --draft --verify-tag --title "deburn3 $VERSION" --notes "You need your own disc image of Burnout 3 Takedown (Xbox, USA). README.txt in the zip has the details."

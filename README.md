@@ -82,16 +82,14 @@ There are no prebuilt downloads yet; you build deburn3 from this repository. On 
 ```powershell
 git clone https://github.com/pier-ate/deburn3.git
 cd deburn3
-pip install capstone
-mkdir build\port
-move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port\  # your own disc image; the build and the game both read it here
 python tools/portbuild.py --link --data                     # builds build\port\deburn3.exe (and its DLLs beside it)
+move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port\  # your own disc image, next to deburn3.exe
 build\port\deburn3.exe                                       # or double-click it
 ```
 
-No environment variables and nothing to extract yourself: the build takes the game's program (`default.xbe`) out of the
-`.iso`, and deburn3 reads everything else straight from it. Its saves, settings
-(`deburn3.ini`) and caches are created next to the executable ([details](#setting-up-the-game-files)).
+Only playing needs your disc image, building does not. No extraction and no environment variables: deburn3 reads the game
+straight from the `.iso`. Saves and settings are kept in `Saved Games\deburn3`
+([details](#setting-up-the-game-files)).
 
 The PC options are under Driver Details > Settings > PC Settings. To race other people online, see
 [Playing online](#playing-online).
@@ -145,8 +143,8 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 - Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
 - A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension).
 - To build: Visual Studio 2022 with the "Desktop development with C++" workload, including the x86 tools; and
-  Python 3.12 with `pip install capstone` (version 5).
-- The game: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
+  Python 3.12.
+- To play: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
   `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
 
 ## Building
@@ -157,7 +155,11 @@ cd deburn3
 python tools/portbuild.py --link --data
 ```
 
-This builds `build/port/deburn3.exe`. It needs your `.iso` in `build/port/` or in the repository's root.
+This builds `build/port/deburn3.exe`. No file of the game is needed for it.
+
+`python tools/portpackage.py --version 1.2.3` then makes a zip and an installer in `build/port_dist/` (the installer needs
+[Inno Setup 7](https://jrsoftware.org/isinfo.php); `--no-installer` leaves it out). GitHub Actions does both for every push
+to `main` (`.github/workflows/windows.yml`), and a tag such as `v1.2.3` makes a draft release.
 
 The first build downloads and builds the pinned third-party libraries listed in `tools/portdeps.lock`, each checked
 against its SHA-256:
@@ -176,18 +178,28 @@ PC-specific lives in `port/`, including the few whole-file replacements in `port
 The **game folder** is the folder of `deburn3.exe` (`build/port/` for a build from this repository, or wherever you
 copy the exe and its DLLs to). Put your Burnout 3: Takedown (USA) Xbox disc image (`.iso`, any file name; a Redump
 image or a trimmed XISO) in it. deburn3 reads the game from the image directly; the SHA-1 of its `default.xbe` is
-checked (another dump only gets a warning in the log). Next to the exe it keeps:
+checked (another dump only gets a warning in the log). In this folder can be:
 
 | | |
 |---|---|
 | `*.iso` | your disc image. With several `.iso` files, name the one to use in `deburn3.ini`: `[game]` `iso = file.iso` |
+| `disc.txt` | instead of the image itself: one line with the full path of an image that lies somewhere else. The installer writes it |
+| `portable.txt` | makes this copy portable: your files below stay in the game folder. It is in the zip |
+
+Your own files are in the **data folder**, `Saved Games\deburn3` in your user folder. A copy with `portable.txt`, or with
+saves or settings already next to the exe, keeps them in the game folder instead:
+
+| | |
+|---|---|
 | `saves/` | the save games (the emulated Xbox hard disk), created on first run |
 | `deburn3.ini` | the PC settings (saved from the PC SETTINGS screen) |
-| `cache/` | compiled shaders and pipelines |
+| `deburn3.log` | the log of the last run; `deburn3.previous.log` is the one before |
+
+Compiled shaders and pipelines are in `%LOCALAPPDATA%\deburn3\cache`, or `cache/` in the game folder of a portable copy.
 
 Where deburn3 looks, first match wins: the environment variable (`B3_ISO` image, `B3_DVD` extracted folder, `B3_XBE`,
-`B3_HDD`, `B3_CACHE`, `B3_INI`), then the game folder, then the working directory (so a run folder from an older
-setup keeps working). An existing `hdd/` is used when there is no `saves/`; nothing is ever moved or renamed. If no
+`B3_HDD`, `B3_CACHE`, `B3_INI`; `B3_DATA` for the data folder), then the game folder, the data folder and the working
+directory. An existing `hdd/` is used when there is no `saves/`; nothing is ever moved or renamed. If no
 disc is found, a message box says what to do.
 
 Developers can instead extract the disc once (`python tools/xdvdfs.py extract-all <folder>`, about 2.4 GB) into a
@@ -201,6 +213,8 @@ Double-click `deburn3.exe`, or start it from a terminal in any folder:
 build\port\deburn3.exe
 ```
 
+- Only the game's window opens. The log goes to `deburn3.log` in the data folder; to have it somewhere else, redirect it in
+  a Command Prompt: `deburn3.exe 2> log.txt`.
 - Any setting can be overridden for one run with its `B3_*` environment variable, listed in port/README.md.
 - `build/port/` also holds the DLLs and licence files deburn3 needs (SDL3, the shader compiler, the FFmpeg decoders):
   copy the whole folder's files to move the game.

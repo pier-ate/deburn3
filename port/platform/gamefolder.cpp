@@ -32,8 +32,8 @@ const char *Env(const char *name)
     return v && *v ? v : NULL;
 }
 
-// a folder: the environment, else the first existing candidate, else the default (the first candidate)
-const char *Pick(const char *env, std::initializer_list<std::string> candidates, std::string &store)
+// a folder: the environment, else the first existing candidate, else the default
+const char *Pick(const char *env, std::initializer_list<std::string> candidates, const std::string &def, std::string &store)
 {
     if (const char *e = Env(env))
         return e;
@@ -42,8 +42,15 @@ const char *Pick(const char *env, std::initializer_list<std::string> candidates,
             store = c;
             return store.c_str();
         }
-    store = *candidates.begin();
+    store = def;
     return store.c_str();
+}
+
+// does this folder hold saves or settings already?
+bool HasData(const std::string &dir)
+{
+    return Exists(Join(dir, "saves"), true) || Exists(Join(dir, "hdd"), true) || Exists(Join(dir, "deburn3.ini"), false) ||
+           Exists(Join(dir, "b3port.ini"), false);
 }
 
 } // namespace
@@ -67,6 +74,30 @@ const char *PortGameFolder()
         while (s_dir.size() > 1 && (s_dir.back() == '\\' || s_dir.back() == '/'))
             s_dir.pop_back();
         fprintf(stderr, "deburn3: game folder %s\n", s_dir.c_str());
+    }
+    return s_dir.c_str();
+}
+
+const char *PortDataFolder()
+{
+    static std::string s_dir;
+    if (s_dir.empty()) {
+        std::string g = PortGameFolder();
+        s_dir = g;
+#if !defined(__EMSCRIPTEN__)
+        if (const char *e = Env("B3_DATA")) {
+            SDL_CreateDirectory(e);
+            s_dir = e;
+        } else if (!Exists(Join(g, "portable.txt"), false) && !HasData(g)) {
+            if (HasData(".")) {
+                s_dir = ".";
+            } else if (const char *base = SDL_GetUserFolder(SDL_FOLDER_SAVEDGAMES)) {   // with a trailing separator
+                std::string d = std::string(base) + "deburn3";
+                if (SDL_CreateDirectory(d.c_str()))   // also true when it is there already
+                    s_dir = d;
+            }
+        }
+#endif
     }
     return s_dir.c_str();
 }
@@ -109,6 +140,26 @@ std::string IniGameIso()
     return out;
 }
 
+// disc.txt next to the exe: one line, the full path of a disc image that lies somewhere else (written by the installer,
+// port/installer/deburn3.iss)
+std::string DiscTxt()
+{
+    std::string out;
+    FILE *f = fopen(Join(PortGameFolder(), "disc.txt").c_str(), "r");
+    if (!f)
+        return out;
+    char line[2048];
+    if (fgets(line, sizeof line, f)) {
+        out = strncmp(line, "\xEF\xBB\xBF", 3) == 0 ? line + 3 : line;   // a byte order mark, if an editor wrote one
+        while (!out.empty() && strchr(" \t\r\n\"", out.back()))
+            out.pop_back();
+        while (!out.empty() && strchr(" \t\"", out[0]))
+            out.erase(0, 1);
+    }
+    fclose(f);
+    return out;
+}
+
 std::vector<std::string> ListIso(const std::string &dir)
 {
     std::vector<std::string> r;
@@ -138,12 +189,17 @@ Source Resolve()
         s.path = e;
         return s;
     }
-    std::string g = PortGameFolder();
+    std::string g = PortGameFolder(), named = DiscTxt();
     for (const std::string &dir : {g, std::string(".")}) {
         std::string d = dir == "." ? "disc" : Join(dir, "disc");
         if (Exists(d, true)) {
             s.kind = PORT_DISC_FOLDER;
             s.path = d;
+            return s;
+        }
+        if (dir == g && !named.empty() && Exists(named, false)) {
+            s.kind = PORT_DISC_IMAGE;
+            s.path = named;
             return s;
         }
         std::vector<std::string> isos = ListIso(dir);
@@ -169,6 +225,9 @@ Source Resolve()
             return s;
         }
     }
+    if (!named.empty())
+        s.error = "Your disc image is not where it was:\n    " + named +
+                  "\n\nPut it back, or write its new place into disc.txt, or put the .iso itself into\n    " + g;
     return s;
 }
 
@@ -213,8 +272,8 @@ const char *PortSavesDir()
     static std::string s_store;
     static const char *s_dir;
     if (!s_dir) {
-        std::string g = PortGameFolder();
-        s_dir = Pick("B3_HDD", {Join(g, "saves"), Join(g, "hdd"), "saves", "hdd"}, s_store);
+        std::string g = PortGameFolder(), d = PortDataFolder();
+        s_dir = Pick("B3_HDD", {Join(g, "saves"), Join(g, "hdd"), Join(d, "saves"), "saves", "hdd"}, Join(d, "saves"), s_store);
         if (!Env("B3_HDD") && !Exists(s_store, true))   // only the default (nothing found): say where it will be made
             fprintf(stderr, "deburn3: saves %s (new)\n", s_dir);
         else
@@ -228,8 +287,15 @@ const char *PortCacheDir()
     static std::string s_store;
     static const char *s_dir;
     if (!s_dir) {
-        std::string g = PortGameFolder();
-        s_dir = Pick("B3_CACHE", {Join(g, "cache"), "cache"}, s_store);
+        std::string g = PortGameFolder(), d = PortDataFolder(), def = Join(d, "cache");
+#if !defined(__EMSCRIPTEN__)
+        // beside Saved Games data, the cache goes where Windows programs keep theirs: it can always be made again
+        const char *local = Env("LOCALAPPDATA");
+        if (d != g && d != "." && local)
+            def = std::string(local) + "\\deburn3\\cache";
+#endif
+        s_dir = Pick("B3_CACHE", {Join(g, "cache"), "cache"}, def, s_store);
+        SDL_CreateDirectory(s_dir);
     }
     return s_dir;
 }
@@ -239,10 +305,10 @@ const char *PortFindExisting(const char *name)
     static std::string s_store[8];
     static int s_n;
     std::string &out = s_store[s_n++ & 7];
-    std::string a = Join(PortGameFolder(), name);
-    if (Exists(a, false)) {
-        out = a;
-        return out.c_str();
+    for (const char *dir : {PortGameFolder(), PortDataFolder()}) {
+        out = Join(dir, name);
+        if (Exists(out, false))
+            return out.c_str();
     }
     if (Exists(name, false)) {
         out = name;
@@ -260,7 +326,7 @@ const char *PortSettingsPath(const char *name)
     if (*found)
         return found;
     std::string &out = s_store[s_n++ & 7];
-    out = Join(PortGameFolder(), name);
+    out = Join(PortDataFolder(), name);
     return out.c_str();
 }
 

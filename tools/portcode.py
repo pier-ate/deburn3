@@ -233,15 +233,14 @@ def code_targets(notptr=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import portpointers
     bad_sites, bad_targets = not_pointers()
-    for s, t, certain in portpointers.pointers():
-        # not certain = a value that only looks like a code address (all 2,401 of them: shader microcode
-        # words 0x3E8288.., 0xA000D-style pairs): left as they are
-        if certain and CODE[0] <= t < CODE[1] and not XCU_TABLE[0] <= s < XCU_TABLE[1]:
-            if s in bad_sites or t in bad_targets:
-                if notptr is not None:
-                    notptr.append(s)
-                continue
-            out[t] += 1
+    # the list has the certain ones only: 2,401 values that just look like a code address (shader microcode words
+    # 0x3E8288.., 0xA000D-style pairs) are left as they are
+    for s, t in portpointers.code_pointers():
+        if s in bad_sites or t in bad_targets:
+            if notptr is not None:
+                notptr.append(s)
+            continue
+        out[t] += 1
     return out
 
 
@@ -338,19 +337,18 @@ def main():
     rows = []                                   # (va, symbol, kind)
     traps = []
     leaves = []                                 # (va, length, flags, globals): XBE leaves (C version or kind 6)
-    read = xbe_reader()
+    import portpointers
+    small = portpointers.leaves()
     for va in sorted(targets):
         if va in bound:
             sym, kind = bound[va]
             rows.append((va, sym, kind))
-            n = copyable_leaf(read, va) if read and va in leafc else 0
-            if n:
-                leaves.append((va, n) + leaf_info(read, va, n))
+            if va in leafc and va in small:
+                leaves.append((va,) + small[va])
         else:
-            n = copyable_leaf(read, va) if read else 0
-            if n:
+            if va in small:
                 kind = 6      # a leaf without a C version: start-up refuses to run (port/platform/xbedata.cpp)
-                leaves.append((va, n) + leaf_info(read, va, n))
+                leaves.append((va,) + small[va])
             else:
                 kind = 4 if RW[0] <= va < RW[1] else 3 if va < RW[0] else 5
             traps.append(va)

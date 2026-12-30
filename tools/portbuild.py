@@ -16,8 +16,8 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        reports portbuild_noasm*.tsv; with --link / --data it links build/port/deburn3_noasm.exe (or $B3_PORT_EXE)
        from the default build's generated build/port/data (run a default --data build of the same tree first).
 
-- The game: the user's .iso in the repository's root or in build/port/ (or $B3_ISO); its default.xbe is taken out to orig/
-  the first time (tools/portpointers.py). Nothing else is needed from the game, and no Ghidra export.
+- No game file is needed: what the build has to know about the game's program is in config/ as lists of addresses
+  (tools/portpointers.py). With orig/default.xbe there, tools/portdatacheck.py compares the exe's data with it at the end.
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
   include/, then the Windows SDK. sdk/ is never on the path: the port must build without the XDK.
@@ -44,7 +44,7 @@ import sys
 
 import portdeps
 import portnoasm
-import portpointers
+import repo_paths
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "build", "port", "obj")
@@ -100,6 +100,7 @@ def find_vs():
                               # the no-asm copy of rwmath.h includes its neighbour rwplcore.h by its bare name
                               ([os.path.join(ROOT, "include", "renderware")] if NOASM else []))
     env["PATH"] = ";".join([os.path.join(msvc, "bin", "Hostx64", "x86"), os.path.join(msvc, "bin", "Hostx64", "x64"),
+                            os.path.join(kits, "bin", kver, "x64"),      # mt.exe, for the exe's manifest
                             env.get("PATH", "")])
     cl = os.path.join(msvc, "bin", "Hostx64", "x86", "cl.exe")
     clang = os.path.join(path, "VC", "Tools", "Llvm", "bin", "clang-cl.exe")
@@ -789,7 +790,6 @@ def main():
             os.environ["B3_PORT_NOASM"] = "1"; i += 1
         else:
             filters.append(args[i]); i += 1
-    portpointers.ensure_program()       # orig/default.xbe, taken out of the user's .iso the first time
     if os.environ.get("B3_PORT_NOASM") == "1":
         set_noasm()
         print(f"no-asm configuration: {portnoasm.write_headers()} headers in build/port/xinc_noasm/, objects in "
@@ -886,7 +886,7 @@ def main():
             ok = link(env, results, extra, "link3.log", report=False)
             print(f"traps: {nf} functions, {nd} data symbols; executable: "
                   f"{'build/port/' + os.environ.get('B3_PORT_EXE', 'deburn3.exe') if ok else 'NOT LINKED (build/port/link3.log)'}")
-            if ok:
+            if ok and os.path.exists(repo_paths.orig("default.xbe")):
                 # game globals with port-side storage vs the XBE (agent 16): one summary line, the rows in
                 # build/reports/portdatacheck.tsv (a few seconds once the harness references are cached)
                 try:
@@ -942,8 +942,11 @@ def link(env, results, extra=(), log_name="link.log", report=True):
     # $B3_PORT_EXE: another file name in build/port/ (beside the DLLs), so a build does not fail on, or replace,
     # an exe that another run is using
     out = os.path.join(ROOT, "build", "port", os.environ.get("B3_PORT_EXE", "deburn3.exe"))
-    r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:CONSOLE", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
+    # no console window; the log goes to deburn3.log unless stderr is redirected (port/platform/crash.cpp)
+    r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
                         f"/MAP:{out[:-4]}.map",
+                        # UTF-8 paths (port/platform/deburn3.manifest)
+                        "/MANIFEST:EMBED", f"/MANIFESTINPUT:{os.path.join(ROOT, 'port', 'platform', 'deburn3.manifest')}",
                         # based at 0x10000 with no relocations: the image's .xbox section reserves the Xbox data
                         # range, where the game globals are absolute symbols (port/platform/xbedata.cpp)
                         "/BASE:0x10000", "/FIXED", "/DYNAMICBASE:NO",

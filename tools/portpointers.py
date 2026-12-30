@@ -1,14 +1,19 @@
-"""PC port: which dwords of the XBE's data are pointers (config/port_pointers.csv).
+"""PC port: what the build has to know about the game's program, as lists of addresses, so that it needs no game file.
 
-usage: python tools/portpointers.py [--check]      write the list again from build/map/relocs.csv (--check: only compare)
+usage: python tools/portpointers.py             write both lists again from the user's default.xbe
+       python tools/portpointers.py --check     only compare them with it
+       python tools/portpointers.py --map       also take the pointers' places from build/map/relocs.csv again (a Ghidra export:
+                                                tools/ghidra_export.py, then tools/relocs.py)
 
-The port build needs to know where the game's data holds pointers (tools/portdata.py, tools/portcode.py). Finding them
-takes a Ghidra analysis of the game (tools/ghidra_export.py, then tools/relocs.py), so the result is kept in git: somebody who
-only builds the port needs their disc image and no Ghidra.
+config/port_pointers.csv: which dwords of the game's data are pointers (tools/portdata.py, tools/portcode.py).
+  site_va   the address of the dword
+  certain   1 when its value is the start of a function or of something that the game's code refers to, 0 when it may be a
+            number that only looks like an address
+  code      for a certain pointer to code (outside the .CRT$XCU table) the function's address, else empty
+config/port_leaves.csv: the functions among them that are small and call nothing (tools/portcode.py copyable_leaf, leaf_info):
+  va, size, flags, and globals: `address:size:randomise` of the data they touch.
 
-Columns: site_va, the address of the dword; certain, 1 when its value is the start of a function or of something that the game's
-code refers to, 0 when it may be a number that only looks like an address. The values are not in the list: they are read from
-the user's default.xbe.
+There is no game data in them. The program itself is read by the exe, from the user's disc image, at every start.
 """
 import csv
 import glob
@@ -22,9 +27,32 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_paths  # noqa: E402
 
 ROOT = repo_paths.ROOT
-LIST = os.path.join(ROOT, "config", "port_pointers.csv")
+POINTERS = os.path.join(ROOT, "config", "port_pointers.csv")
+LEAVES = os.path.join(ROOT, "config", "port_leaves.csv")
 XBE_SHA1 = "2b25b18c759f72386917b711291cf2fb79da5d5c"
-DATA = (0x2CC000,0x76C000)     # the Xbox data range that the exe reserves (port/platform/xbedata.cpp)
+DATA = (0x2CC000, 0x76C000)     # the Xbox data range that the exe reserves (port/platform/xbedata.cpp)
+
+
+def sites():
+    """[(site address, certain)], sorted."""
+    with open(POINTERS, newline="") as fh:
+        return [(int(r["site_va"], 16), r["certain"] == "1") for r in csv.DictReader(fh)]
+
+
+def code_pointers():
+    """[(site address, function address)] of the certain pointers to code, sorted."""
+    with open(POINTERS, newline="") as fh:
+        return [(int(r["site_va"], 16), int(r["code"], 16)) for r in csv.DictReader(fh) if r["code"]]
+
+
+def leaves():
+    """{va: (size, flags, [(address, size, randomise)])}."""
+    out = {}
+    with open(LEAVES, newline="") as fh:
+        for r in csv.DictReader(fh):
+            gl = [g.split(":") for g in r["globals"].split()]
+            out[int(r["va"], 16)] = (int(r["size"]), int(r["flags"]), [(int(a, 16), int(s), rnd == "1") for a, s, rnd in gl])
+    return out
 
 
 def ensure_program():
@@ -36,8 +64,8 @@ def ensure_program():
             p for d in (repo_paths.INPUT_ROOT, os.path.join(ROOT, "build", "port"))
             for p in sorted(glob.glob(os.path.join(glob.escape(d), "*.iso")))]
         if not isos:
-            sys.exit("The build needs your disc image of Burnout 3: Takedown (Xbox, USA): put the .iso into\n  " + ROOT
-                     + "\nand run this again.")
+            sys.exit("This needs your disc image of Burnout 3: Takedown (Xbox, USA): put the .iso into\n  " + ROOT
+                     + "\nand run it again.")
         os.makedirs(os.path.dirname(xbe), exist_ok=True)
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "xdvdfs.py"), "extract", "/default.xbe", xbe],
                            env=dict(os.environ, B3_ISO=isos[0]), capture_output=True, text=True, timeout=300)
@@ -52,39 +80,54 @@ def ensure_program():
     return xbe
 
 
-def sites():
-    """[(site address, certain)], sorted."""
-    with open(LIST, newline="") as fh:
-        return [(int(r["site_va"], 16), r["certain"] == "1") for r in csv.DictReader(fh)]
-
-
-def pointers():
-    """[(site address, value in the user's default.xbe, certain)], sorted."""
-    from xbe import Xbe
-    x = Xbe(ensure_program())
-    return [(s, struct.unpack("<I", x.read_va(s, 4))[0], c) for s, c in sites()]
-
-
-def from_relocs():
-    """[(site address, value, certain)] of build/map/relocs.csv."""
+def sites_of_map():
+    """sites() from build/map/relocs.csv."""
     with open(repo_paths.build_map("relocs.csv"), newline="") as fh:
-        rows = [(int(r["site_va"], 16), int(r["target_va"], 16), r["confidence"] == "high") for r in csv.DictReader(fh)
+        rows = [(int(r["site_va"], 16), r["confidence"] == "high") for r in csv.DictReader(fh)
                 if r["type"] == "DIR32" and r["kind"] == "data"]
     return sorted(r for r in rows if DATA[0] <= r[0] < DATA[1])
 
 
+def rows_of_program(places):
+    """(rows of port_pointers.csv, rows of port_leaves.csv) for these sites, from the user's default.xbe."""
+    import portcode
+    ensure_program()
+    read = portcode.xbe_reader()
+    pointers, targets = [], set()
+    for s, certain in places:
+        v = struct.unpack("<I", read(s, 4))[0]
+        code = (certain and portcode.CODE[0] <= v < portcode.CODE[1]
+                and not portcode.XCU_TABLE[0] <= s < portcode.XCU_TABLE[1])
+        if code:
+            targets.add(v)
+        pointers.append([f"{s:#x}", str(int(certain)), f"{v:#x}" if code else ""])
+    small = []
+    for va in sorted(targets):
+        n = portcode.copyable_leaf(read, va)
+        if n:
+            flags, gl = portcode.leaf_info(read, va, n)
+            small.append([f"{va:#x}", str(n), str(flags), " ".join(f"{a:#x}:{s}:{int(rnd)}" for a, s, rnd in gl)])
+    return pointers, small
+
+
 def main():
-    rows = from_relocs()
-    if "--check" in sys.argv[1:]:
-        same = pointers() == rows
-        print(f"port_pointers.csv: {len(rows)} pointers, {'the same as' if same else 'DIFFERENT from'} build/map/relocs.csv")
-        return 0 if same else 1
-    with open(LIST, "w", newline="") as fh:
-        w = csv.writer(fh, lineterminator="\n")
-        w.writerow(["site_va", "certain"])
-        w.writerows((f"{s:#x}", int(c)) for s, _v, c in rows)
-    print(f"wrote {len(rows)} pointers to {os.path.relpath(LIST, ROOT)}")
-    return 0
+    pointers, small = rows_of_program(sites_of_map() if "--map" in sys.argv[1:] else sites())
+    ok = True
+    for path, head, rows in ((POINTERS, ["site_va", "certain", "code"], pointers),
+                             (LEAVES, ["va", "size", "flags", "globals"], small)):
+        name = os.path.relpath(path, ROOT)
+        if "--check" in sys.argv[1:]:
+            with open(path, newline="") as fh:
+                same = list(csv.reader(fh)) == [head] + rows
+            ok = ok and same
+            print(f"{name}: {len(rows)} rows, {'the same as' if same else 'DIFFERENT from'} the game's program")
+            continue
+        with open(path, "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(head)
+            w.writerows(rows)
+        print(f"wrote {len(rows)} rows to {name}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
