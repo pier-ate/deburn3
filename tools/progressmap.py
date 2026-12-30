@@ -387,8 +387,11 @@ def goal(st):
     """The line under the title. An equal SHA-1 is never stated without how much of the file is a copy."""
     if not st["sha1_equal"]:
         return "Goal: our source builds the original default.xbe byte for byte. It does not yet. Four tests, each stricter than the one before:"
-    return (f"Our build is identical to the original default.xbe (same SHA-1), but {st['states'].get('copied', 0) / 1024:,.0f} KB of it "
-            "are still copied from the original. Four tests, each stricter:")
+    copied, moved = st["states"].get("copied", 0), st.get("placed_by_tool", 0)
+    if copied or moved:
+        return (f"Not a full match yet: the SHA-1 is right only after our scripts copy {copied / 1024:,.0f} KB from the original and move "
+                f"{moved / 1024:,.0f} KB into place. Four tests:")
+    return "The compiler and the linker alone build the original default.xbe (same SHA-1). Four tests, each stricter:"
 
 
 def steps(b, st):

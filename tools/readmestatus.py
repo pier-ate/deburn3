@@ -36,7 +36,9 @@ def progress():
         ("The game's file, built from this source", f"{100 * ours / size:.1f}% of {size:,} bytes"),
         ("The game's file, from the real Xbox libraries", f"{100 * lib / size:.1f}%"),
         ("Still copied from the original", f"{copied:,} bytes ({100 * copied / size:.1f}%)"),
-        ("SHA-1 of the result", f"`{SHA1}`, the original's" if st["sha1_equal"] else "not the original's in the last link"),
+        ("Moved to its address by our script after the link", f"{st['placed_by_tool']:,} bytes ({100 * st['placed_by_tool'] / size:.1f}%)"),
+        ("Identical file from the compiler and linker alone", "**not yet**" if copied or st["placed_by_tool"] else "yes"),
+        ("SHA-1 after copying and moving", f"`{SHA1}`, the original's" if st["sha1_equal"] else "not the original's in the last link"),
     ]
     return "| Measure | Burnout 3, Xbox, USA |\n|---|---|\n" + "\n".join(f"| {a} | {b} |" for a, b in rows)
 

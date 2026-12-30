@@ -1,10 +1,10 @@
 # deburn3
 
-**A native PC port of Burnout 3: Takedown, built from a byte-matching decompilation of the original Xbox game.**
+**A native PC port of Burnout 3: Takedown, built from a decompilation of the original Xbox game whose functions all match.**
 
 deburn3 is not an emulator, a static recompilation or a remake. The game's own code has been decompiled function by
-function into C++ that compiles back to the exact bytes of the retail Xbox executable, and that same source is built
-for Windows with a new platform layer under `port/`: Vulkan rendering, SDL3 input and windowing, and a PC audio mixer.
+function into C++ that compiles back to the same machine code as in the retail Xbox executable. The executable as a whole does
+not come out of the compiler and linker identical yet: see [Progress](#progress). That same source is built for Windows with a new platform layer under `port/`: Vulkan rendering, SDL3 input and windowing, and a PC audio mixer.
 The game plays the way it did on the Xbox, with PC options on top.
 
 > **You need your own copy of the game.** This repository contains no game data, no Xbox SDK files and no
@@ -28,16 +28,27 @@ The game plays the way it did on the Xbox, with PC options on top.
 | The game's file, built from this source | 72.4% of 4,308,992 bytes |
 | The game's file, from the real Xbox libraries | 20.6% |
 | Still copied from the original | 258,011 bytes (6.0%) |
-| SHA-1 of the result | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
+| Moved to its address by our script after the link | 197,298 bytes (4.6%) |
+| Identical file from the compiler and linker alone | **not yet** |
+| SHA-1 after copying and moving | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
 
 ![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
 
-The original compiler and linker build the game's executable from this source, and the result is identical to the
-original file. Two things belong to that statement: the bytes in the "still copied" row are taken from the original (a bit more
-than half are artwork, the fonts and the title pictures; most of the rest are parts of Microsoft's network and voice libraries
-for which no matching version is available), and our build tool, not the linker, puts much of the data at its address.
-[How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
+**The functions match; the whole file is not a full match yet.** The original compiler and linker turn this source into the
+game's machine code. The linker does not put all of the data where the original has it, so our scripts finish the file, and they
+do it by looking at the original:
+
+- `tools/placerun.py` moves constants, texts and class tables to their addresses after the link and corrects the addresses in the
+  code. Those bytes come from this source, but their places do not. It also sets most addresses of the memory that starts empty.
+- `tools/finallink.py` copies the bytes that nothing of ours provides. A bit more than half are artwork (the fonts and the
+  title pictures); most of the rest are parts of Microsoft's network and voice libraries for which no matching version is available.
+
+The linker gets help on the way in, too: a list with the order of the library files, and small padding objects that settle a few
+ties between equal choices of the compiler.
+
+So the equal SHA-1 shows that the code is right and that nothing is unaccounted for. It does not show that this source alone builds
+the original. That is the goal, and the last row but one says when it is reached. [How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
 
 ## Source quality
 
