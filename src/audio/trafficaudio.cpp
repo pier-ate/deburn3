@@ -171,7 +171,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
     if (g_crashSceneActive)
-        c->m_maxDistance = k500;                 // 500.0f; must stay the named constant
+        c->m_maxDistance = 500.0f;
     else
         c->m_maxDistance = 50.0f;
     c->m_maxSpeed = 150.0f;
@@ -602,7 +602,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     params.m_looped = true;
     params.m_group = 8;
     if (g_crashSceneActive)
-        params.m_maxDistance = k500;
+        params.m_maxDistance = 500.0f;
     params.m_startSample = slot->m_carId * 100 % 0xFD2;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     slot->m_voiceA = v;
@@ -621,7 +621,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     params.m_group = 8;
     params.m_looped = true;
     if (g_crashSceneActive)
-        params.m_maxDistance = k500;
+        params.m_maxDistance = 500.0f;
     params.m_startSample = slot->m_carId * 100 % 0xF6E;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     slot->m_voiceB = v;
@@ -726,7 +726,7 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     params.m_volume = m_volumeA * volMul;
     params.m_frequency = (float)m_soundA->m_data->m_sampleRate * m_pitchA * rateMul;
     if (g_crashSceneActive)
-        params.m_maxDistance = k500;
+        params.m_maxDistance = 500.0f;
     m_voiceA->SetParams(&params);
 }
 
@@ -786,7 +786,7 @@ void CAmbientSlot::UpdateRailVoice(CSound *sound, float volume, float pitch, CVo
     params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * pitch;
     if (g_game.IsCrashMode())
-        params.m_maxDistance = k500;
+        params.m_maxDistance = 500.0f;
     voice->SetParams(&params);
 }
 
@@ -808,7 +808,7 @@ void CAmbientSlot::UpdateParamsB(float level)
         params.m_frequency = 0.5f;
     params.m_frequency = (float)m_soundB->m_data->m_sampleRate * params.m_frequency;
     if (g_game.IsCrashMode())
-        params.m_maxDistance = k500;
+        params.m_maxDistance = 500.0f;
     m_voiceB->SetParams(&params);
 }
 

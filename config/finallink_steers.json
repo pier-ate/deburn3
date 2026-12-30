@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "15@app/feloadtask,57@gamemodes/onlinemode,43@game/eventrecords"
+"tie_pads": "15@app/feloadtask,57@gamemodes/onlinemode,32@game/eventrecords"
 }

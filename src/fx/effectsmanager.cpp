@@ -1,6 +1,6 @@
 // The effects of driving and crashing (CB3EffectsManager): when a car, a prop or a loose part makes sparks, smoke, steam, fire,
 // flying glass, skid and scrape marks, the sounds of those hits, and the glow of the cars' lamps. The particles themselves are
-// kept and drawn elsewhere: render/streaks.cpp (smoke, fire, glass, debris), render/lensflare.cpp (flying sparks; it also draws
+// kept and drawn elsewhere: render/streaks.cpp (smoke, fire, glass, debris), render/trails.cpp (flying sparks; it also draws
 // all of a view's particles in one pass), render/skids.h and the glow pools. See include/fx/effectsmanager.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

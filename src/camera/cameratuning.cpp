@@ -52,7 +52,7 @@
 #include <stdio.h>
 
 extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC
-extern int g_cameraBuffer;          // 0x0047A134
+#include "race/playerflow.h"            // CB3PlayerCameraManager::mgpCameraBuffer
 #define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 void ReleaseSlot(unsigned __int64 id);
 
@@ -71,7 +71,7 @@ static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 // The camera tuning slot of car `id`: the one it has, else a free one with default values, else 0 (there are two).
 CCarCameraTuning *AcquireSlot(unsigned __int64 id)
 {
-    CRaceCamData *cam = (CRaceCamData *)g_cameraBuffer;
+    CRaceCamData *cam = (CRaceCamData *)CB3PlayerCameraManager::mgpCameraBuffer;
     CCarCameraTuning *a = &cam->m_slots[0];
     CCarCameraTuning *b = &cam->m_slots[1];
     if (a->m_id == id)
@@ -93,7 +93,7 @@ CCarCameraTuning *AcquireSlot(unsigned __int64 id)
 // FUNCTION: 0x00160710
 void ReleaseSlot(unsigned __int64 id)
 {
-    CRaceCamData *cam = (CRaceCamData *)g_cameraBuffer;
+    CRaceCamData *cam = (CRaceCamData *)CB3PlayerCameraManager::mgpCameraBuffer;
     CCarCameraTuning *a = &cam->m_slots[0];
     CCarCameraTuning *b = &cam->m_slots[1];
     if (a->m_id == id) {

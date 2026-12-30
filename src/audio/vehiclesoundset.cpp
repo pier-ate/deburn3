@@ -92,7 +92,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
     if (g_crashSceneActive)
-        c->m_maxDistance = k500;                 // 500.0f; must be the named constant
+        c->m_maxDistance = 500.0f;
     else
         c->m_maxDistance = 50.0f;
     c->m_maxSpeed = 150.0f;
@@ -582,4 +582,3 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
     *gainOut = curve->Eval(Abs(along), Abs(speed));
 #undef SRC
 }
-extern const float g_k3A2808;

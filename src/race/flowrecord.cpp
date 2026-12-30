@@ -236,7 +236,7 @@ float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec)
                 score = 0.0f;
                 if (pb->RacerAhead(pa) && !car->m_crashed) {
                     float d = pb->GetLapProgress() - pa->GetLapProgress();
-                    if (k500 > d) {
+                    if (500.0f > d) {
                         d = d * 0.002f;
                         rec->m_racerClose = true;
                         score = (d * 2.0f - d * d) * k10000;

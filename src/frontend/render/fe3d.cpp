@@ -279,7 +279,7 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
     CONV_EXPOSE(colourArg);             // must stay: the argument is read once, after the texture bind (0xF5D9E)
     float scale;
     CVec2 size;
-    scale = k500 / where->z;
+    scale = 500.0f / where->z;
     size = g_graphicsManager.m_currentView->m_viewWindow;
     BindDrawTexture(g_globeHaloTexture);
     unsigned colour = colourArg;

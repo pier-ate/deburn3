@@ -313,7 +313,7 @@ void CB3CarStatsComponent::RefreshTargets()
     m_wantHidden = (unlocked == 0);
     if (slot > -1 && g_widgetMgr.m_carView.m_loadStep != CB3CarViewComponent::LOAD_CHANGE) {
         m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[slot][1] - krSlowestTopSpeed) * (1.0f / 65.0f), kTenth, 1.0f);
-        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[slot][0] - k500) * 0.0005f, kTenth, 1.0f);
+        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[slot][0] - 500.0f) * 0.0005f, kTenth, 1.0f);
     } else {
         m_target[0] = kTenth;
         m_target[1] = kTenth;

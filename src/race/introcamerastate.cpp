@@ -34,8 +34,6 @@ const float krReplayTimeScale = 0.5f;
 inline float UnplacedConstants458(float r) { return r * krReplayTimeScale; }
 
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-extern bool g_introClipLoaded;             // 0x0047A132
-extern int  g_cameraBuffer;         // 0x0047A134
 
 static const CgsID kCameraStateInactive = CAMSTATE_INACTIVE;
 static const CgsID kCameraStateRollingStart      = CAMSTATE_ROLLING_START;
@@ -78,7 +76,7 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
         }
         break;
     case STATEMSG_UPDATE:
-        if (g_crashSceneActive && g_introClipLoaded)
+        if (g_crashSceneActive && CB3PlayerCameraManager::mbLoadedIntro)
             flow->m_camera.Update();
         break;
     case STATEMSG_LEAVE:
@@ -92,9 +90,9 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 // the move there is no key to end the intro: m_introRunning stays set until another state is entered.
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
-    if (g_crashSceneActive && g_introClipLoaded) {
+    if (g_crashSceneActive && CB3PlayerCameraManager::mbLoadedIntro) {
         CFlowCamera camera;
-        camera.keyTable = g_cameraBuffer + 0x340;
+        camera.keyTable = (int)(CB3PlayerCameraManager::mgpCameraBuffer + 0x340);
         camera.numKeys = 50;
         camera.mode = CAMTRACK_BY_TIME;
         camera.active = true;

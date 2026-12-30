@@ -3,7 +3,6 @@
 #include "core/matrix.h"
 
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);
-void ResetEffectStates();
 
 CVec4   g_v[16];
 CMatrix g_m;
@@ -20,6 +19,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
         g_sink = 1;
     // 0x10AEFA: in-place transform of a vertex list.
     TransformPointsSSE(&g_m, g_v, g_v, n);
-    ResetEffectStates();
 }
 #pragma inline_depth()

@@ -13,7 +13,6 @@ extern const float g_k3A69B4;   // 0x003A69B4  0.2f
 extern const float g_k3A7F34;   // 0x003A7F34  10.0f
 extern const float g_k3A7950;   // 0x003A7950  20.0f
 extern const float g_k3A7964;   // 0x003A7964  30.0f
-extern const float g_k3A2808;   // 0x003A2808  500.0f
 extern const float g_k3A7ED8;   // 0x003A7ED8  0.01f
 extern const float g_k3A5600;   // 0x003A5600  0.8f
 extern const float g_k38994C;   // 0x0038994C  2.2369363f (m/s to mph)
@@ -55,7 +54,6 @@ extern const float g_k3A1234;   // 0x003A1234  115.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f
 extern const float g_k3A3408;   // 0x003A3408  5000.0f
 extern const float g_k3A35E4;   // 0x003A35E4  20000.0f
-extern const float g_k3A292C;   // 0x003A292C  200.0f
 extern const float g_k39C514;   // 0x0039C514  1360.0f
 extern const float g_k39922C;   // 0x0039922C  0.875f
 extern const float g_k3A69D0;   // 0x003A69D0  65535.0f
@@ -124,10 +122,8 @@ extern const float g_k3B174C;   // 0x003B174C  60000.0f (pool; ConstructVehicleP
 #define kHundred            g_k3A2928
 #define k120                g_k3A1A00
 #define k128                g_k395BE0
-#define k200                g_k3A292C
 #define k240                g_k398CC0
 #define k320                g_k396EB0
-#define k500                g_k3A2808
 #define k5000               g_k3A3408
 #define k10000              g_k3A340C
 #define k10240              g_k39A34C

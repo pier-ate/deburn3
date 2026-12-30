@@ -31,7 +31,7 @@ const float krPathSmooth    = 0.1f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants432(float r) { return r * krPathSmooth; }
 
-extern int g_cameraBuffer;          // 0x0047A134
+#include "race/playerflow.h"            // CB3PlayerCameraManager::mgpCameraBuffer
 #include "core/maths.h"
 struct CFlowPathV; struct CFlowRecordV;    // crashcamera.cpp's views of the path and the record
 void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec, float *lo, float *hi);   // 0x165140 (crashcamera.cpp)
@@ -65,7 +65,7 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
     path->m_numKeys = 0;
     path->m_length = 0.0f;
     if (m_fixed) {
-        SReplayCamKey *keys = (SReplayCamKey *)(g_cameraBuffer + 0x994);
+        SReplayCamKey *keys = (SReplayCamKey *)(CB3PlayerCameraManager::mgpCameraBuffer + 0x994);
         if ((keys->flags & 0x80000000) == 0x80000000) {
             // Walks the keys' y members, 0x20 bytes apart, as PrepareCameraBuffer (0x167220) does.
             const float *src = &keys->y;
@@ -80,7 +80,7 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
             } while ((((const unsigned int *)src)[3] & 0x80000000) == 0x80000000);
         }
     } else {
-        SReplayCamData *base = (SReplayCamData *)g_cameraBuffer;
+        SReplayCamData *base = (SReplayCamData *)CB3PlayerCameraManager::mgpCameraBuffer;
         for (int i = 0; i < base->count; i++)
             AddPoint(m_path, &base->pts[i]);
     }

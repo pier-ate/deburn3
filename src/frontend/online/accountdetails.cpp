@@ -249,9 +249,9 @@ static __forceinline void RegisterEaAccount(CB3CreateAccount2MenuPage *s, SLobby
     SEaAccount *entered = s->m_account;
     _snprintf(born, 9, "%4d%02d%02d", entered->year, entered->month, entered->day);
     if (s->m_account->male)
-        *(unsigned short *)gender = 'M';                // the letter and its terminator in one store
+        strcpy(gender, "M");                            // the compiler writes both as one 2-byte store; the text "F" (0x3AC3EC) is this file's
     else
-        *(unsigned short *)gender = 'F';
+        strcpy(gender, "F");
     account.m_name = s->m_account->name;
     account.m_password = s->m_account->password;
     account.m_mail = s->m_account->email;

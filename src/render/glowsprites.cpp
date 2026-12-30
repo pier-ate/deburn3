@@ -34,7 +34,8 @@ const float krGlowShare = 0.53125f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants80(float r) { return r * krGlowShare; }
 
-CGlowSprite g_fxListParticles[270];                      // 0x0045D4C0 the sprites of all pools; CB3EffectsManager::Construct shares them out
+// The alignment is read from the 24 unused bytes in front of the array: 16 would leave 8 there.
+__declspec(align(32)) CGlowSprite g_fxListParticles[270];                      // 0x0045D4C0 the sprites of all pools; CB3EffectsManager::Construct shares them out
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (RenderWare)
 

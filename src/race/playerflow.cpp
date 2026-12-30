@@ -84,14 +84,10 @@ bool CFlowCameraTrack::Advance()
     }
     return true;
 }
-extern int g_cameraBuffer;  // 0x0047A134
 enum ECameraLoadStep { CAMLOAD_INTRO_CLIP = 0, CAMLOAD_AFTER_CLIP = 1, CAMLOAD_DONE = 2, CAMLOAD_IDLE = 3 };
 extern int g_cameraLoadStep;               // 0x0047A12C ECameraLoadStep
 
-#define g_raceCamData IN_OBJECT(g_cameraBuffer, 0, CRaceCamData **)  // 0x0047A134
-extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
-extern bool          g_replayClipLoaded; // 0x0047A131
-extern bool          g_introClipLoaded;  // 0x0047A132 the intro clip loaded
+#define g_raceCamData IN_OBJECT(CB3PlayerCameraManager::mgpCameraBuffer, 0, CRaceCamData **)  // 0x0047A134
 
 // InitCamTuning (0x160B90) must be called through this wrapper, or CValueRegistry::Register (0x1AEDB0) changes.
 static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuning(tuning); }
@@ -114,20 +110,20 @@ bool PrepareCameraBuffer()
     }
     switch (g_cameraLoadStep) {
     case CAMLOAD_INTRO_CLIP: {
-        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_introClip, KFS_INTRO);
+        int r = KfsLoadStep(&CB3PlayerCameraManager::mgCameraEditor, g_raceCamData->m_introClip, KFS_INTRO);
         if (r == KFS_NONE) {
-            g_introClipLoaded = false;
+            CB3PlayerCameraManager::mbLoadedIntro = false;
             g_cameraLoadStep = CAMLOAD_AFTER_CLIP;
         } else if (r == KFS_LOADED) {
-            g_introClipLoaded = true;
+            CB3PlayerCameraManager::mbLoadedIntro = true;
             g_cameraLoadStep = CAMLOAD_AFTER_CLIP;
         }
         return false;
     }
     case CAMLOAD_AFTER_CLIP: {
-        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_afterClip, KFS_AFTER);
+        int r = KfsLoadStep(&CB3PlayerCameraManager::mgCameraEditor, g_raceCamData->m_afterClip, KFS_AFTER);
         if (r == KFS_NONE) {
-            g_afterClipLoaded = false;
+            CB3PlayerCameraManager::mbLoadedAftermath = false;
             g_cameraLoadStep = CAMLOAD_DONE;
             return false;
         }
@@ -151,13 +147,13 @@ bool PrepareCameraBuffer()
             } while (i < d->m_count);
         }
         memset(d->m_afterClip, 0, sizeof(d->m_afterClip));
-        g_afterClipLoaded = true;
+        CB3PlayerCameraManager::mbLoadedAftermath = true;
         g_cameraLoadStep = CAMLOAD_DONE;
         return false;
     }
     case CAMLOAD_DONE:
         g_cameraLoadStep = CAMLOAD_IDLE;
-        g_replayClipLoaded = false;
+        CB3PlayerCameraManager::mbLoadedReplay = false;
         return true;
     }
     return true;
@@ -179,20 +175,20 @@ void CB3PlayerCameraManager::Setup(int index)
     m_introRunning = false;
     m_flags = 0;
     if (m_index == 0) {
-        g_cameraBuffer = 0;
-        g_cameraEditor.m_file = 0;
-        g_cameraEditor.m_state = 0;
-        g_cameraEditor.m_04 = 1;
+        mgpCameraBuffer = 0;
+        mgCameraEditor.m_file = 0;
+        mgCameraEditor.m_state = 0;
+        mgCameraEditor.m_04 = 1;
         g_cameraLoadStep = CAMLOAD_INTRO_CLIP;
     }
     ((CFlowCameraTrack *)&m_camera)->flow = this;
     ChangeState(this, CAMSTATE_INACTIVE, 0);
 }
 
-// A second name for g_cameraBuffer, which PreparePlayerCamera (0x1674B0) must use. The linker line below gives
+// A second name for mgpCameraBuffer, which PreparePlayerCamera (0x1674B0) must use. The linker line below gives
 // it that object's address; without it the camera keys would be read from the wrong place.
 extern char *g_cameraBufferBytes;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
-#pragma comment(linker, "/alternatename:?g_cameraBufferBytes@@3PADA=?g_cameraBuffer@@3HA")
+#pragma comment(linker, "/alternatename:?g_cameraBufferBytes@@3PADA=?mgpCameraBuffer@CB3PlayerCameraManager@@0PADA")
 
 // Slot views for the virtual calls below. The functions must have no bodies, or the calls stop being virtual.
 struct CMvpFlowContext                  // +0x250: slots 0, 2, 4
@@ -398,8 +394,8 @@ typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_aftermat
                                          && offsetof(CPlayerFlowMembers, m_timer) == 0x920
                                          && offsetof(CPlayerFlowMembers, m_states) == 0x2A0 ? 1 : -1];
 
-// Not read by anything, but g_cameraEditor.m_34 must have its address taken, or its store in 0x1674B0 moves.
-__declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_cameraEditor.m_34 };
+// Not read by anything, but mgCameraEditor.m_34 must have its address taken, or its store in 0x1674B0 moves.
+__declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &CB3PlayerCameraManager::mgCameraEditor.m_34 };
 
 // FUNCTION: 0x001674b0
 // Per-player race start (called by PrepareWorld 0x1AA640 for each player): clears the clocks, resets the sub-states, points the
@@ -411,7 +407,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_timeNoSlowMo = 0.0f;
     flow->m_time = 0.0f;
     flow->m_keyCursor = 0;
-    g_cameraEditor.m_34 = false;
+    CB3PlayerCameraManager::mgCameraEditor.m_34 = false;
     g_cameraPausedByKey = false;
     flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
     // Slot 0 (reset) of each plain sub-state. Must be called through the member's address, without a pointer variable, here
@@ -700,10 +696,10 @@ float CB3PlayerCameraManager::ProgressDistance()
 }
 
 // ==== data this file owns ====
-CB3CameraEditor g_cameraEditor;                                  // 0x0047A0D0
+CB3CameraEditor CB3PlayerCameraManager::mgCameraEditor;          // 0x0047A0D0
 int g_cameraLoadStep;                                       // 0x0047A12C
-bool g_afterClipLoaded;                                    // 0x0047A130
-bool g_replayClipLoaded;                                    // 0x0047A131
-bool g_introClipLoaded;                                     // 0x0047A132
-int g_cameraBuffer;                                  // 0x0047A134
+bool CB3PlayerCameraManager::mbLoadedAftermath;             // 0x0047A130
+bool CB3PlayerCameraManager::mbLoadedReplay;                // 0x0047A131
+bool CB3PlayerCameraManager::mbLoadedIntro;                 // 0x0047A132
+char *CB3PlayerCameraManager::mgpCameraBuffer;              // 0x0047A134
 // ==== end of data ====

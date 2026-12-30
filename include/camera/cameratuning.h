@@ -111,7 +111,7 @@ struct CCarCameraTuning
 };
 typedef char CheckSize_CReplaySlot[sizeof(CCarCameraTuning) == 0x1B0 ? 1 : -1];
 
-// The race camera data block (g_cameraBuffer 0x47A134 points at it; a CMemoryBlock-managed buffer): the camera points of the after
+// The race camera data block (CB3PlayerCameraManager::mgpCameraBuffer 0x47A134 points at it; a CMemoryBlock-managed buffer): the camera points of the after
 // clip, then the two .kfs clip buffers and the camera tuning.
 struct CRaceCamData
 {
@@ -284,8 +284,9 @@ class CFile;
 // 0x161DE0: the loader of the recorded camera moves at 0x47A0D0 (a small state machine, one step per call): the tour before an event
 // (Data\Intro.kfs), the flight after a crash (Data\After.kfs) and the replays (Data\Replay.kfs). Its name is that of the
 // developers' camera editor, of which only m_mode and the pause are left.
-struct CB3CameraEditor
+class CB3CameraEditor
 {
+public:
     char    pad00[4];
     int     m_04;               // +0x04 1 after CB3PlayerCameraManager::Setup; no reader known
     char    pad08[0x30 - 0x08];
@@ -298,10 +299,9 @@ struct CB3CameraEditor
     int     m_size;             // +0x44 byte size of the clip's data
     char    pad48[0x5C - 0x48]; // +0x48 nothing touches it; the PS2 version's CB3PlayerCameraManager::mgCameraEditor is as large
 };
-extern CB3CameraEditor g_cameraEditor;          // 0x0047A0D0
-// Names for two of its fields.
-#define g_cameraEditorMode      (g_cameraEditor.m_mode)
-#define g_cameraPausedByKey  (g_cameraEditor.m_pausedByKey)
+// Names for two fields of the only one (race/playerflow.h).
+#define g_cameraEditorMode      (CB3PlayerCameraManager::mgCameraEditor.m_mode)
+#define g_cameraPausedByKey  (CB3PlayerCameraManager::mgCameraEditor.m_pausedByKey)
 // mode (EKfsMode) in EAX, loader and 0x800-byte directory/clip buffer on the stack (ret 8). Returns KFS_NONE when there is none.
 int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode);
 
