@@ -95,8 +95,8 @@ public:
     char        _pad024[4];
     CVec2       m_screenOffset;                 // +0x028 the options screen's TV alignment
     CVec2       m_screenLast;                   // +0x030 its last value
-    struct CTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
-    struct CTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
+    class CGtTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
+    class CGtTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
     unsigned char m_48;                         // +0x048 cleared by InitCarTexturesAndSwitches, no reader found
     unsigned char m_pad49;                         // +0x049 cleared by InitViewsAndFonts
     char        _pad04A[2];
@@ -190,7 +190,7 @@ public:
     DWORD       m_bloomBlurVPS;                 // +0x49C
     DWORD       m_bloomBlurHPS;                 // +0x4A0
     DWORD       m_compositePS;                  // +0x4A4 (CompositeView)
-    struct CTexture *m_waterTextures[18];       // +0x4A8 "WaterFresnel" and the 17 bump maps (LoadWaterTextures 0x40820)
+    class CGtTexture *m_waterTextures[18];       // +0x4A8 "WaterFresnel" and the 17 bump maps (LoadWaterTextures 0x40820)
     int         m_waterFrame;                 // +0x4F0 0..16, the bump map of this moment
     int         m_waterTick;                  // +0x4F4
     int         m_blurSourceWidth;              // +0x4F8 640 (the blur passes draw into half of this)

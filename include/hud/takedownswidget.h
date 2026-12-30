@@ -44,7 +44,7 @@ public:
 
     char  pad20[0x50 - 0x20];
     int   m_50;                         // 0x50 no reader found
-    struct CTexture *m_texture;         // 0x54 g_lobbyIconsTexture
+    class CGtTexture *m_texture;         // 0x54 g_lobbyIconsTexture
 };
 
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture

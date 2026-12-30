@@ -52,17 +52,6 @@ const float krSlideRange = (float)knSlideDistance;                      // 0x005
 // The sign style table and the textures the reset below clears (0x00460770-0x00460944, defined at the end of this file). Most
 // of them belong to the boost bar (render/hudboostbar.cpp).
 SHudSignStyle g_signStyle[3];                   // 0x0054F510 (hud/signstyle.h; the countdown points into it too)
-extern C2DTexture *g_boostGlowTex[20];          // 0x00460770 "boostfireover%02d"
-extern C2DTexture *g_boostSpriteTex;            // 0x004607C4 "boostearnflame"
-extern C2DTexture *g_boostTileTex[30];          // 0x004607C8 "boostfirecore%02d"
-extern CTexture   *g_signHealth;                // 0x00460840 "health_bar"
-extern CTexture   *g_signFlare;                 // 0x00460844 "boostflare"
-extern C2DTexture *g_boostFlameTexTable[41];    // 0x00460848 "boostfireedge%02d"
-extern int         g_hudIconTextures[17];       // 0x004608F0 the icons of the awards, the lap times and the score lists, in the order of g_signNames
-extern CTexture   *g_signHud;                   // 0x00460934 "hud"
-extern C2DTexture *g_boostFlameTex;             // 0x00460938 "boostbits"
-extern C2DTexture *g_hudBarTexture;             // 0x0046093C "hud_element01"
-extern C2DTexture *g_boostPipTex;               // 0x00460940 "hud_boost_stars"
 
 // FUNCTION: 0x0004da90
 // Sets the three sign styles and forgets all textures. The order of the loops and stores must stay.
@@ -85,26 +74,26 @@ void HudResetSigns()
     g_signStyle[2].shadowOffset.x = 4.0f;
     g_signStyle[2].shadowOffset.y = 4.0f;
     for (int i = 0; i < 30; i++)
-        g_boostTileTex[i] = 0;
-    memset(g_boostFlameTexTable, 0, sizeof(g_boostFlameTexTable));
+        CB3HUDComponent::mapBoostFireCoreTextures[i] = 0;
+    memset(CB3HUDComponent::mapBoostFireEdgeTextures, 0, sizeof(CB3HUDComponent::mapBoostFireEdgeTextures));
     for (int i = 0; i < 20; i++)
-        g_boostGlowTex[i] = 0;
-    g_boostFlameTex = 0;
-    g_boostSpriteTex = 0;
+        CB3HUDComponent::mapBoostFireOverTextures[i] = 0;
+    CB3HUDComponent::mpBoostBitsTexture = 0;
+    CB3HUDComponent::mpBoostBlueFlameTexture = 0;
     for (int i = 0; i < 17; i++)
-        g_hudIconTextures[i] = 0;
-    g_signHud = 0;
-    g_signFlare = 0;
-    g_signHealth = 0;
+        CB3HUDComponent::mapIconTextures[i] = 0;
+    CB3HUDComponent::mpHUDTexture = 0;
+    CB3HUDComponent::mpBoostFlareTexture = 0;
+    CB3HUDComponent::mpHealthBarTexture = 0;
 }
 
 extern const char *const g_signNames[17];       // 0x00388560 the 17 sign texture names (.rdata)
 
 // The dictionary lookup CTexDict::Find (0x2DDF0) expanded in place (the game inlines it at most sites).
-static __forceinline CTexture *FindInline(CTexDict *dict, const char *name)
+static __forceinline CGtTexture *FindInline(CTexDict *dict, const char *name)
 {
     for (int i = 0; i < dict->count; i++) {
-        CTexture *t = dict->entries[i].tex;
+        CGtTexture *t = dict->entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }
@@ -112,11 +101,11 @@ static __forceinline CTexture *FindInline(CTexDict *dict, const char *name)
 }
 
 // The same lookup through an entry pointer. ONLY-MATCHING: the 'boostfireover' loop needs this form.
-static __forceinline CTexture *FindInline2(CTexDict *dict, const char *name)
+static __forceinline CGtTexture *FindInline2(CTexDict *dict, const char *name)
 {
     for (int i = 0; i < dict->count; i++) {
         CTexDict::Entry *e = &dict->entries[i];
-        CTexture *t = e->tex;
+        CGtTexture *t = e->tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }
@@ -129,30 +118,30 @@ static __forceinline CTexture *FindInline2(CTexDict *dict, const char *name)
 bool HudLoadSignTextures()
 {
     char name[16];
-    C2DTexture **tex = g_boostTileTex;          // 0x004607C8: 30 core frames
+    C2DTexture **tex = CB3HUDComponent::mapBoostFireCoreTextures;          // 0x004607C8: 30 core frames
     for (int i = 0; i < 30; i++) {
         sprintf(name, "boostfirecore%02d", i + 1);      // the texture names must stay literals here
         tex[i] = (C2DTexture *)g_hudTextures->Find(name);
     }
-    C2DTexture **edge = g_boostFlameTexTable;   // 0x00460848
+    C2DTexture **edge = CB3HUDComponent::mapBoostFireEdgeTextures;   // 0x00460848
     for (int i = 0; i < 41; i++) {
         sprintf(name, "boostfireedge%02d", i + 1);
         edge[i] = (C2DTexture *)g_hudTextures->Find(name);
     }
     for (int i = 0; i < 20; i++) {
         sprintf(name, "boostfireover%02d", i + 1);
-        g_boostGlowTex[i] = (C2DTexture *)FindInline2(g_hudTextures, name);
+        CB3HUDComponent::mapBoostFireOverTextures[i] = (C2DTexture *)FindInline2(g_hudTextures, name);
     }
-    g_boostFlameTex = (C2DTexture *)FindInline(g_hudTextures, "boostbits");
-    g_boostSpriteTex = (C2DTexture *)FindInline(g_hudTextures, "boostearnflame");
+    CB3HUDComponent::mpBoostBitsTexture = (C2DTexture *)FindInline(g_hudTextures, "boostbits");
+    CB3HUDComponent::mpBoostBlueFlameTexture = (C2DTexture *)FindInline(g_hudTextures, "boostearnflame");
     for (int i = 0; i < 17; i++)
-        g_hudIconTextures[i] = (int)g_hudTextures->Find(g_signNames[i]);
-    g_signHud = FindInline(g_hudTextures, "hud");
-    g_signFlare = FindInline(g_hudTextures, "boostflare");
-    g_signHealth = FindInline(g_hudTextures, "health_bar");
-    g_aftertouchTexture = FindInline(g_hudTextures, "Aftertouch");
-    g_hudBarTexture = (C2DTexture *)FindInline(g_hudTextures, "hud_element01");
-    g_boostPipTex = (C2DTexture *)FindInline(g_hudTextures, "hud_boost_stars");
+        CB3HUDComponent::mapIconTextures[i] = g_hudTextures->Find(g_signNames[i]);
+    CB3HUDComponent::mpHUDTexture = FindInline(g_hudTextures, "hud");
+    CB3HUDComponent::mpBoostFlareTexture = FindInline(g_hudTextures, "boostflare");
+    CB3HUDComponent::mpHealthBarTexture = FindInline(g_hudTextures, "health_bar");
+    CB3HUDComponent::mpHUDAftertouchTexture = FindInline(g_hudTextures, "Aftertouch");
+    CB3HUDComponent::mpHUDBackgroundTexture = (C2DTexture *)FindInline(g_hudTextures, "hud_element01");
+    CB3HUDComponent::mpBoostStarsTexture = (C2DTexture *)FindInline(g_hudTextures, "hud_boost_stars");
     return true;
 }
 
@@ -250,16 +239,16 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-C2DTexture *g_boostGlowTex[20];                         // 0x00460770
-CTexture *g_aftertouchTexture;                                // 0x004607C0
-C2DTexture *g_boostSpriteTex;                            // 0x004607C4
-C2DTexture *g_boostTileTex[30];                          // 0x004607C8
-CTexture *g_signHealth;                                  // 0x00460840
-CTexture *g_signFlare;                                   // 0x00460844
-C2DTexture *g_boostFlameTexTable[41];                    // 0x00460848
-int g_hudIconTextures[17];                               // 0x004608F0
-CTexture *g_signHud;                                     // 0x00460934
-C2DTexture *g_boostFlameTex;                             // 0x00460938
-C2DTexture *g_hudBarTexture;                             // 0x0046093C
-C2DTexture *g_boostPipTex;                               // 0x00460940
+C2DTexture *CB3HUDComponent::mapBoostFireOverTextures[20];                         // 0x00460770
+CGtTexture *CB3HUDComponent::mpHUDAftertouchTexture;                                // 0x004607C0
+C2DTexture *CB3HUDComponent::mpBoostBlueFlameTexture;                            // 0x004607C4
+C2DTexture *CB3HUDComponent::mapBoostFireCoreTextures[30];                          // 0x004607C8
+CGtTexture *CB3HUDComponent::mpHealthBarTexture;                                  // 0x00460840
+CGtTexture *CB3HUDComponent::mpBoostFlareTexture;                                   // 0x00460844
+C2DTexture *CB3HUDComponent::mapBoostFireEdgeTextures[41];                    // 0x00460848
+CGtTexture *CB3HUDComponent::mapIconTextures[17];                              // 0x004608F0
+CGtTexture *CB3HUDComponent::mpHUDTexture;                                     // 0x00460934
+C2DTexture *CB3HUDComponent::mpBoostBitsTexture;                             // 0x00460938
+C2DTexture *CB3HUDComponent::mpHUDBackgroundTexture;                             // 0x0046093C
+C2DTexture *CB3HUDComponent::mpBoostStarsTexture;                               // 0x00460940
 // ==== end of data ====

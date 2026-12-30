@@ -49,8 +49,7 @@ float MeasureFeText(const unsigned short *text, unsigned char flags);   // 0xF67
 struct CFeSprite;
 struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
-extern int g_hudIconTextures[17];                                      // 0x004608F0 the HUD's icon textures
-#define g_skullTexture ((void *)g_hudIconTextures[1])                     // 0x004608F4 "hud_sign_skull"
+#define g_skullTexture ((void *)CB3HUDComponent::IconTextures()[1])                     // 0x004608F4 "hud_sign_skull"
 
 // A copy of CFeSpritePool::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)

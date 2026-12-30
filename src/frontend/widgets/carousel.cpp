@@ -156,7 +156,7 @@ void __stdcall LayoutClassName(CB3CarouselComponent *w)
     CB3CarouselComponent *self = w;
     if (self->m_mode == VCLASS_NONE) {
         const UTF16 *text = g_textBank->strings[FeVehicleClassTextId(self->m_page)];
-        CTexture *tex = g_feTextures->Find("CarArrow");
+        CGtTexture *tex = g_feTextures->Find("CarArrow");
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(krArrowLastX, krIconCaptionIconCentreY);
@@ -294,7 +294,7 @@ bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
     if (layout == LAYOUT_CARS) {
         if (m_colour != 0)
             SetColour(m_colour);
-        CTexture *tex = g_feTextures->Find("CarArrow");
+        CGtTexture *tex = g_feTextures->Find("CarArrow");
         if (m_onlyCar == -1) {
             m_upArrow = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texture, m_layer + 3);
             m_downArrow = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(texture, m_layer + 3);
@@ -718,9 +718,9 @@ unsigned char CB3CarouselComponent::IsUnlocked(int index)
 }
 
 // The colour texture of the car in the 3D viewer, which knows how many colours the car has.
-static __forceinline CTexture *ShownCarColours(int slot)
+static __forceinline CGtTexture *ShownCarColours(int slot)
 {
-    return (CTexture *)g_feShowCars[slot].m_model->colourTexture;   // CTexture = CPackedTexture (track/texdict.h)
+    return (CGtTexture *)g_feShowCars[slot].m_model->colourTexture;   // CGtTexture = CPackedTexture (track/texdict.h)
 }
 
 // FUNCTION: 0x000bdf90

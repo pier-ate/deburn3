@@ -5,7 +5,7 @@
 
 #include "core/vec2.h"
 
-struct CTexture;
+class CGtTexture;
 
 // One character of a bitmap font: a texture rectangle in UV space, the offset of the glyph's
 // top-left corner and the advance, all in units of the font's texture size (0x20 bytes).
@@ -24,7 +24,7 @@ struct CFontGlyph
 struct CFont
 {
     int         m_pad00;                   // 0x00
-    CTexture   *texture;                // 0x04
+    CGtTexture   *texture;                // 0x04
     CVec2       texSize;                // 0x08
     float       baseline;               // 0x10 fraction of the line height (HUD text
                                         //      turns about it, slanted text is sheared about it)

@@ -67,9 +67,9 @@ struct CFlowPoseObj
     CQuatPos m_pose;                    // +0x20
 };
 
-// Wave tables Update reads (stride 0x18): 0x003F7140 holds eight, 0x004A1DDC three.
+// The waves Update reads: a table of eight and three single ones.
 extern CBlendWave g_blendWaves[8];      // 0x003F7140
-extern CBlendWave g_blendWavesB[3];     // 0x004A1DDC
+extern CBlendWave g_crashbreakerShiftXWave, g_crashbreakerShiftYWave, g_crashbreakerFovWave;   // 0x004A1DDC, 0x004A1DF4, 0x004A1E0C
 
 // 0x0015BC50 (wave=ESI, t on the stack, caller-pop, returns XMM0).
 float BlendWaveValue(const CBlendWave *wave, float t);

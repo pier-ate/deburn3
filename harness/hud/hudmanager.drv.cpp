@@ -31,7 +31,7 @@ float          g_hudGridBottom, g_hudGridTop;
 extern const int g_hudStateMasks[];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
+CGtTexture      *g_2dTexture, *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 // g_hudManager: defined in src/hud/hudmanager.cpp (tools/datadefs.py)
 CGraphicsManager g_graphicsManager;     // 0x004D6170

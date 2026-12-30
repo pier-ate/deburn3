@@ -171,7 +171,7 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
 }
 
 // FUNCTION: 0x000b6ed0
-// Makes the sprite a tally icon at anchor - pivot * size, white. `texture` is a CTexture, `number` what DrawTallySprite shows.
+// Makes the sprite a tally icon at anchor - pivot * size, white. `texture` is a CGtTexture, `number` what DrawTallySprite shows.
 void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int texture,
                            int number)
 {
@@ -188,7 +188,7 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     draw = DrawTallySprite;
     // must all go through one pointer
     STallyAnim *d = (STallyAnim *)&invSize;
-    d->texture = (CTexture *)texture;
+    d->texture = (CGtTexture *)texture;
     d->number = number;
     d->time = 0.0f;
     d->state = 0;
@@ -319,7 +319,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         }
     }
 
-    CTexture *tex = fx->texture;
+    CGtTexture *tex = fx->texture;
     SDrawRect rc;
     rc.lo = middle - iconHalf;
     rc.hi = middle + iconHalf;
@@ -340,7 +340,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         Set2DMode(0);
     }
     if (ringOn) {
-        CTexture *strike = g_hudTextures->Find(kStrikeTexture);
+        CGtTexture *strike = g_hudTextures->Find(kStrikeTexture);
         rc.lo = middle - ringHalf;
         rc.hi = middle + ringHalf;
         Set2DTexture(strike);

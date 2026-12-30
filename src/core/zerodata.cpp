@@ -8,7 +8,7 @@ struct CVec2 { float x, y; };
 struct CVec2f { float x, y; };
 struct CVec4 { float x, y, z, w; };
 struct CRandom { unsigned int state[2]; };                      // core/random.h
-struct CTexture;
+class CGtTexture;
 struct _D3DGAMMARAMP { unsigned char rgb[3][256]; };            // d3d8types.h
 struct _D3DVIEWPORT8 { unsigned long x, y, w, h; float minZ, maxZ; };
 typedef _D3DGAMMARAMP D3DGAMMARAMP;

@@ -336,8 +336,8 @@ extern int g_fxMemOff[];                         // 0x003F731C
 STrailCamHist g_trailCamHist[2][18];        // 0x005492B0
 CEnvironment g_environment;                 // 0x0060E040
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack, ret 4.
-CTexture *volatile g_findRet;
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *volatile g_findRet;
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_s1 = (int)name;

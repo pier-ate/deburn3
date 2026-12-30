@@ -884,8 +884,8 @@ def standin_lines(addr, text, export=None):
         out.append(f'#pragma comment(linker, "/EXPORT:{export},DATA")')
     m = re.search(r"([\w:]+)\s*\[", text)
     const = re.search(r"\bconst\b[^*]*$", text.split("[")[0].split("=")[0])
-    if addr and " = " not in text and not const and (not m or "sizeof(" in text):
-        return [f'#pragma bss_seg(".bss$x{addr:08x}")', *out, "#pragma bss_seg()"]
+    if " = " not in text and not const and (not addr or not m or "sizeof(" in text):       # (pb3) also without an address: g_trafficLights
+        return [f'#pragma bss_seg(".bss$x{addr or 0:08x}")', *out, "#pragma bss_seg()"]
     if m and addr and " = " not in text and "sizeof(" not in text and not re.search(r"\bconst\b[^*]*$", text.split("[")[0]):
         out.insert(0, f'#pragma bss_seg(".bss$x{addr:08x}")')
         out += [f'#pragma bss_seg(".bss$x{addr:08x}z")',

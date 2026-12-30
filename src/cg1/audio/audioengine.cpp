@@ -2641,7 +2641,10 @@ CRandom g_soundRandom;                                    // 0x004A1BE0
 // 16 groups, as CSoundPlayer::Init sets them (0x1CD490). Group 13 is the music's (g_musicVolumeScale,
 // include/audio/musicstream.h).
 SStreamGroupLevel g_streamGroupLevels[16];               // 0x004A1BE8
+char g_unknown4A1BD0[0x10];                              // 0x004A1BD0 nothing touches these two; they stand between and behind this
+char g_unknown4A1C68[8];                                 // 0x004A1C68 file's variables, so they are its own
 CFeStreamBuffer *g_memHookOwner = 0;                     // 0x004A1ED8
+int g_unknown4A1EDC[3] = { 0 };                          // 0x004A1EDC nothing touches it
 int g_channelSerial = 0;                                 // 0x004A1EE8
 float g_streamBasePitch = 0.0f;                         // 0x004A1EEC
 float g_engineVolumeScale = 0.0f;                              // 0x004A1EF0

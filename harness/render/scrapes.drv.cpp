@@ -24,7 +24,7 @@ void __fastcall DrawSinkTake(int a, int count) { g_sparkSink[1] = a + count; g_f
 PIN_FUNC(DrawSinkTake);
 // The real DrawScrapes body is compiled from src/render/scrapes.cpp (f22a, guard dropped 2026-11-21: ltcgfull
 // +0x44E70); its data and the non-LTCG draw call:
-CTexture *g_2dBoundTexture;                 // 0x0075DB70
+CGtTexture *g_2dBoundTexture;                 // 0x0075DB70
 void *volatile g_scrapeEsc[] = { &g_2dBoundTexture };
 
 struct CEffectsStub

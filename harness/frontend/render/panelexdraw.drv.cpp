@@ -21,7 +21,7 @@ extern const CTexRect kPanelRect(CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f), kPane
 extern const CTexRect kFrameClosedUVs(kPanelCorner[0], CVec2(0.0f, 0.0f), kPanelCorner[0]);
 extern const float krPanelLine = krUnitScale * 1.9f;
 extern const float krPanelRim = krUnitScale;
-struct CTexture *g_feSharedIconTextures[32];
+class CGtTexture *g_feSharedIconTextures[32];
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 void *volatile g_escPanelEx[] = { g_2dCorners, g_feSharedIconTextures };
 

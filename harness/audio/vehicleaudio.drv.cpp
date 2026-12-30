@@ -68,26 +68,26 @@ void CVehicleSoundSlot::Stop() { g_coreSink = 9; g_coreFp(); }
 
 void *volatile harness_escape_slots = &g_playerSlots;
 
-extern CVehicleAudioCfg g_vehicleCfgs[];
-void *volatile harness_escape_cfgs = g_vehicleCfgs;
+extern CVehicleAudioCfg _gRaceCarAttributes[];
+void *volatile harness_escape_cfgs = _gRaceCarAttributes;
 CVehicleAudio g_va;
 void *volatile harness_escape_vaobj = &g_va;
 
 extern bool g_surroundTuned;
 extern bool g_boostVolumesRegistered;
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
-extern float g_boostVolume;  extern float g_boostReadyVolume;  extern float g_boostOutVolume;  extern float g_boostInVolume;  extern float g_boostChainVolume;  extern float g_aiBoostLoopVolume;  extern float g_aiBoostInVolume;
+extern float _grBoostVol;  extern float _grBoostReadyVol;  extern float _grBoostOutVol;  extern float _grBoostInVol;  extern float _grBoostChainVol;  extern float _grAIBoostLoopVol;  extern float _grAIBoostInVol;
 extern const char *g_miscSoundCfgPath;
 extern const char *g_boostGroupA;
 extern const char *g_boostGroupB;
-void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};
+void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegistered, &_grBoostVol, &_grBoostReadyVol, &_grBoostInVol, &_grBoostOutVol, &_grBoostChainVol, &_grAIBoostInVol, &_grAIBoostLoopVol};
 // CSkidLayers::Clear (0x13B480) is the real body in src/audio/vehicleaudio.cpp.
 extern const char *g_skidCfg, *g_skidGroup[7];
 void *volatile harness_escape_skid[] = { &g_skidCfg, g_skidGroup};
-// g_boostLoopVolume: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
+// _grBoostLoopVol: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 extern int g_numVehicleCfgs;
 // g_valueDB is not here: it is a native definition (vehicleaudio.vdbptr.nogl.cpp), opaque to LTCG as in the game (0x137F50; i3a).
-void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_boostLoopVolume, (void *)&g_numVehicleCfgs};
+void *volatile harness_escape_vdb[] = {&g_surroundTuned, &_grBoostLoopVol, (void *)&g_numVehicleCfgs};
 
 // 0x73A184: the race state (racers and counts read by UpdateRacerSounds, 0x13B270).
 void *volatile harness_escape_race[] = {&g_raceState};
@@ -95,9 +95,9 @@ void *volatile harness_escape_race[] = {&g_raceState};
 void CVehicleAudioAI::Update(int a) { g_coreSink = a; g_coreFp(); }
 int g_sink;
 #define g_replayPlaying IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33
-extern float g_aiBoostOutVolume;
+extern float _grAIBoostOutVol;
 float g_boostBarSizes[4];
-void *volatile harness_escape_47A020[] = {&g_aiBoostOutVolume, g_boostBarSizes};
+void *volatile harness_escape_47A020[] = {&_grAIBoostOutVol, g_boostBarSizes};
 void *volatile harness_escape_752D33 = &g_replayPlaying;
 
 // Globals read by CSkidLayers::Update (0x13DCA0): the slot table and two layer scales.

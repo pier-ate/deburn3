@@ -5,11 +5,11 @@
 #define FRONTEND_FETEXTURES_H
 
 #include "core/inobject.h"
-struct CTexture;
+class CGtTexture;
 #ifndef OWN_g_feSharedIconTextures
-#define g_feSharedIconTextures IN_OBJECT(g_carSlots, 0x63c, struct CTexture *(*)[32])  // 0x00464654..0x004646D4
+#define g_feSharedIconTextures IN_OBJECT(g_carSlots, 0x63c, class CGtTexture *(*)[32])  // 0x00464654..0x004646D4
 #else
-extern struct CTexture *g_feSharedIconTextures[32];  // 0x00464654
+extern class CGtTexture *g_feSharedIconTextures[32];  // 0x00464654
 #endif
 
 // [0] is "FE", the sheet of arrows and other small signs whose places are in g_iconRects (scrollbar.h).

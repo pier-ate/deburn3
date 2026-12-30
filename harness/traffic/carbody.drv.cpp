@@ -26,7 +26,7 @@ struct CVehicle;
 #include "vehicle/contactstore.h"
 CContactStore g_contactStore;               // 0x005A3AA0
 #include "core/vec4init.h"
-extern CVec4F g_carVecZero;                 // 0x004A3830
+CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f); // 0x004A3830
 void *volatile harness_escape_m8[] = { &g_contactStore, g_contactStoreTris, g_contactStoreIds, &g_carVecZero };
 int __stdcall ResetPartRecord(CInertiaView *rec);
 void SetPartInertia(CInertiaView *rec, const float *box);

@@ -188,7 +188,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
 
     // the medal
     CFeSpriteDef *icon = (CFeSpriteDef *)item->medal;
-    ((struct CTexture **)icon)[0x30 / 4] = g_feSharedIconTextures[kRowIcon[index]];
+    ((class CGtTexture **)icon)[0x30 / 4] = g_feSharedIconTextures[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
     icon->invSize = g_iconRects[0].uv0;
     *(CVec2 *)&icon->drawData = g_iconRects[0].uv1;

@@ -59,7 +59,6 @@ void HudResetSigns();                   // 0x0004DA90 (hudcomponent.cpp)
 
 void __stdcall UpdateRaceTimeView(CTimeWidget *w);      // 0x521F0 (below)
 
-extern int g_hudIconTextures[];         // 0x004608F0 (the HUD's icon textures, filled at run time)
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
 // FUNCTION: 0x00051c70 ?Init@CTimeWidget@@QAE_NHHH_N0@Z
@@ -99,7 +98,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasTarget, bool i
     }
     int i = 0;
     do {
-        m_icons[i] = g_hudIconTextures[kTimeIcons[i]];
+        m_icons[i] = CB3HUDComponent::IconTextures()[kTimeIcons[i]];
     } while (++i < 3);
 
     CHudSprite *bar2 = m_timeBar;
@@ -275,7 +274,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
         CVec2 size(krTimeMedalSize, krTimeMedalSize);
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, 13.5f);
-        w->m_label->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->m_icons[state], &uv0, &uv1, 0);
+        w->m_label->SetImage(&pos, &pivot, &size, &white, w->m_icons[state], &uv0, &uv1, 0);
     }
 }
 
@@ -356,7 +355,7 @@ extern class CB3HUDImpactTime g_impactTimeWidget;  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
 extern void *g_hudViewMem[2];
-extern char  g_hudViewBlock0[0x1880], g_hudViewBlock1[0x1880];      // defined at the end of this file
+extern char  _gau8SceneBuffer1[0x1880], _gau8SceneBuffer2[0x1880];      // defined at the end of this file
 
 // A player's HUD has room for 47 sprites in 18 pools, and for 18 frames (the widgets' root nodes) beside the root.
 // Must stay a wrapper: a direct call from Construct changes how CPool::Init 0x1BEF30 takes its arguments.
@@ -471,7 +470,7 @@ void CB3HUDManager::Construct()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-void *g_hudViewMem[2] = { g_hudViewBlock0, g_hudViewBlock1 }; // 0x003EAF28
-char g_hudViewBlock1[0x1880];                            // 0x00460950
-char g_hudViewBlock0[0x1880];                            // 0x004621D0
+void *g_hudViewMem[2] = { _gau8SceneBuffer1, _gau8SceneBuffer2 }; // 0x003EAF28
+char _gau8SceneBuffer2[0x1880];                            // 0x00460950
+char _gau8SceneBuffer1[0x1880];                            // 0x004621D0
 // ==== end of data ====

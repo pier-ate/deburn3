@@ -175,7 +175,6 @@ void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);           
 // The board's cell and step tables (same layouts as src/frontend/screens/boardinput.cpp).
 // g_feBoardCells 0x00467760 (SFeBoardCell[9][5]), g_feBoardTracks 0x00467980: frontend/online/boardinput.h
 extern CFeTextRecord g_feBoardRecords[9][5];                         // 0x0056C850
-extern char g_feBoardBars[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
 // FUNCTION: 0x00096ba0 ?LayoutCrashBoard@@YGXPAVCB3OnlineCrashResultsPage@@@Z
@@ -544,7 +543,6 @@ SFeBoardTrack g_feBoardTracks[14];                                 // 0x00467980
 UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28
 extern char g_feBoardWorkText[];
 char g_feBoardWorkText[72];                                    // 0x00468678
-char g_unknown4686AC[0x14];                              // 0x004686AC nothing touches these two
 SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
-char g_unknown468880[0x1C];                              // 0x00468880
+char g_unknown468880[0x1C];                              // 0x00468880 nothing touches it
 // ==== end of data ====

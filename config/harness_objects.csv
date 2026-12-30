@@ -7,12 +7,12 @@ g_scoreWidget0,class CB3HUDScore { public: char m[0x148]; }; CB3HUDScore g_score
 g_scoreWidget1,class CB3HUDScore { public: char m[0x148]; }; CB3HUDScore g_scoreWidget1;
 g_blankWidget,class CBlankWidget { public: char m[0x58]; }; CBlankWidget g_blankWidget;
 g_modelDrawState,char g_modelDrawState[0x350];
-g_boostFlameTex,struct CTexture; CTexture *g_boostFlameTex;
-g_boostFlameTexTable,struct CTexture; CTexture *g_boostFlameTexTable[41];
-g_boostGlowTex,struct CTexture; CTexture *g_boostGlowTex[20];
-g_boostPipTex,struct CTexture; CTexture *g_boostPipTex;
-g_boostSpriteTex,struct CTexture; CTexture *g_boostSpriteTex;
-g_boostTileTex,struct CTexture; CTexture *g_boostTileTex[30];
+CB3HUDComponent::mpBoostBitsTexture,class CB3HUDComponent { static class CGtTexture *mpBoostBitsTexture; }; CGtTexture *CB3HUDComponent::mpBoostBitsTexture;
+CB3HUDComponent::mapBoostFireEdgeTextures,class CB3HUDComponent { static class CGtTexture *mapBoostFireEdgeTextures[41]; }; CGtTexture *CB3HUDComponent::mapBoostFireEdgeTextures[41];
+CB3HUDComponent::mapBoostFireOverTextures,class CB3HUDComponent { static class CGtTexture *mapBoostFireOverTextures[20]; }; CGtTexture *CB3HUDComponent::mapBoostFireOverTextures[20];
+CB3HUDComponent::mpBoostStarsTexture,class CB3HUDComponent { static class CGtTexture *mpBoostStarsTexture; }; CGtTexture *CB3HUDComponent::mpBoostStarsTexture;
+CB3HUDComponent::mpBoostBlueFlameTexture,class CB3HUDComponent { static class CGtTexture *mpBoostBlueFlameTexture; }; CGtTexture *CB3HUDComponent::mpBoostBlueFlameTexture;
+CB3HUDComponent::mapBoostFireCoreTextures,class CB3HUDComponent { static class CGtTexture *mapBoostFireCoreTextures[30]; }; CGtTexture *CB3HUDComponent::mapBoostFireCoreTextures[30];
 g_boostWidget0,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget0;
 g_boostWidget1,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget1;
 g_impactTimeWidget,class CB3HUDImpactTime { public: char m[0x34]; }; CB3HUDImpactTime g_impactTimeWidget;
@@ -34,7 +34,7 @@ g_feBoardStyles,struct SBoardStyle { public: char m[0x140]; }; SBoardStyle g_feB
 g_flareQuad,struct CFlareQuadVertex { public: char m[0x18]; }; CFlareQuadVertex g_flareQuad[4];
 g_frontEndRequest,struct CFrontEndRequest { public: char m[0x3a0]; }; CFrontEndRequest g_frontEndRequest;
 g_graphicsManager,class CGraphicsManager { public: char m[0x9c8]; }; CGraphicsManager g_graphicsManager;
-g_hudBarTexture,struct CTexture; CTexture *g_hudBarTexture;
+CB3HUDComponent::mpHUDBackgroundTexture,class CB3HUDComponent { static class CGtTexture *mpHUDBackgroundTexture; }; CGtTexture *CB3HUDComponent::mpHUDBackgroundTexture;
 g_scoreListWidget,class CB3HUDScoreList { public: char m[0x260]; }; CB3HUDScoreList g_scoreListWidget;
 g_lapWidget0,struct CB3HUDLapTimer { public: char m[0x58]; }; CB3HUDLapTimer g_lapWidget0;
 g_lapWidget1,struct CB3HUDLapTimer { public: char m[0x58]; }; CB3HUDLapTimer g_lapWidget1;

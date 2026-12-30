@@ -19,7 +19,7 @@ struct CFeTitleSprite : CFeSpriteDef
     // 0xC7C60: this and colour on the stack (ret 8), size=ECX, pivot=EDX, anchor=ESI, texture=EDI,
     // angle=XMM0. A textured rect that keeps the texture at +0x20 and the angle at +0x24.
     void SetupMedal(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                    struct CTexture *texture, float angle);
+                    class CGtTexture *texture, float angle);
     // 0xC7F10: this=EAX, pivot=ECX, anchor=EDX; the band, 640 x 128 (1 / size in +0x20).
     void SetupFull(const CVec2 *anchor, const CVec2 *pivot);
 };

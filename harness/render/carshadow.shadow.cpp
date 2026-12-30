@@ -19,7 +19,7 @@ void *volatile g_s7ShadowEscape[] = { g_shadowQuad, g_shadowVerts, &g_debugVerte
 void *volatile g_s7D3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 
 // 0x2DDF0 (track/texdict): opaque here, only SetupBlobShadow calls it.
-CTexture *CTexDict::Find(const char *name) { g_s7Sink = (int)name; g_s7Fp(); return 0; }
+CGtTexture *CTexDict::Find(const char *name) { g_s7Sink = (int)name; g_s7Fp(); return 0; }
 
 // 0x1D7D50 RW draw (cdecl, outside LTCG).
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)

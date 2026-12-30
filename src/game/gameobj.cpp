@@ -811,7 +811,7 @@ bool CB3Game::LoadStep()
     // must stay: the clock's address written at both uses
     InitClockInline(&clock);
     StartClockInline(&clock);
-    g_debugVertexCount = 0;
+    _gnDebugNumPoints = 0;
     g_app.m_2609 = 0;
     g_app.m_260c = 0;
     g_app.pauseLatched = false;

@@ -174,15 +174,15 @@ bool CVehicle::InitRacerSlotBase(void *racer)
     s->m_comparedPlayer = 0;
     s->m_fullPhysics = true;
     s->m_lastFullPhysics = true;
-    g_slotRand.b = 0xDEADF00D;
-    g_slotRand.a = 0x21520FF2;
+    _gRandom.b = 0xDEADF00D;
+    _gRandom.a = 0x21520FF2;
     char *slot = &((CRacer *)racer)->progress.slot;
-    CSlotRecord *r = &g_startRevs[*slot];
+    CSlotRecord *r = &_grSpikeGen[*slot];
     r->m_timeLeft = 0.0f;
     r->m_easingIn = 0;
-    g_revPattern[*slot] = 0;
-    g_revsUntilNewPattern[*slot] = 0;
-    g_revPause[*slot] = 0.0f;
+    _gnPatternIndex[*slot] = 0;
+    _gnRepeatCount[*slot] = 0;
+    _grPatternDelay[*slot] = 0.0f;
     return true;
 }
 
@@ -334,7 +334,7 @@ static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
 // The car does not race (it waits on the start line, or has been stopped). In the last quarter of the countdown a car with a
 // good start gets full throttle and the launch boost; until then the cars in odd slots rev their engines now and then, in one
 // of five random patterns.
-// The pause between two revs has no effect, probably a mistake of the original: g_revPause is counted down and at once set anew,
+// The pause between two revs has no effect, probably a mistake of the original: _grPatternDelay is counted down and at once set anew,
 // and nothing waits for `hold` (m_holdTime) either, so the next rev starts as soon as the last has ended.
 // Case 3 must use its own store order (StartSlotEaseOnFirst).
 void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
@@ -357,15 +357,15 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
     int slot = r->progress.slot;
     if (!(slot & 1))
         return;
-    if (SlotIsIdle(&g_startRevs[slot])) {
-        CSlotRecord *rec = &g_startRevs[slot];
-        if (g_revPause[slot] > 0.0f)
-            g_revPause[slot] -= g_frameTime;
-        CRandom *rnd = &g_slotRand;
-        g_revPause[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
+    if (SlotIsIdle(&_grSpikeGen[slot])) {
+        CSlotRecord *rec = &_grSpikeGen[slot];
+        if (_grPatternDelay[slot] > 0.0f)
+            _grPatternDelay[slot] -= g_frameTime;
+        CRandom *rnd = &_gRandom;
+        _grPatternDelay[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         float hold = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         // Five ways to press the pedal, one at random (below); the numbers mean nothing else. Any other starts nothing (0x105071).
-        switch (g_revPattern[slot]) {
+        switch (_gnPatternIndex[slot]) {
         case 0:
             StartSlotEase(rec, 0.4f, 0.2f, 0.01f, hold);
             break;
@@ -382,15 +382,15 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
             StartSlotEase(rec, 0.4f, 0.75f, 0.175f, hold);
             break;
         }
-        if (g_revsUntilNewPattern[slot] == 0) {
-            g_revsUntilNewPattern[slot] = rnd->Int() % 3;
-            g_revPattern[slot] = rnd->Int() % 5;
+        if (_gnRepeatCount[slot] == 0) {
+            _gnRepeatCount[slot] = rnd->Int() % 3;
+            _gnPatternIndex[slot] = rnd->Int() % 5;
         } else {
-            g_revsUntilNewPattern[slot]--;
+            _gnRepeatCount[slot]--;
         }
     }
-    StepRevEase(&g_startRevs[s->m_driver->progress.slot]);
-    SetSlotLevel(car, g_startRevs[s->m_driver->progress.slot].m_level);
+    StepRevEase(&_grSpikeGen[s->m_driver->progress.slot]);
+    SetSlotLevel(car, _grSpikeGen[s->m_driver->progress.slot].m_level);
 }
 
 // FUNCTION: 0x00105150
@@ -952,9 +952,9 @@ void CPlayerCar::UpdatePlayerPlace()
 
 // ==== data this file owns ====
 #include "core/startvalue.h"
-float g_revPause[7];                                    // 0x00478934
-CSlotRecord g_startRevs[6];                                // 0x00478950
-int g_revsUntilNewPattern[6];                                      // 0x004789F8
-CRandom g_slotRand;                                      // 0x00478A10
-int g_revPattern[6];                                      // 0x00478A18
+float _grPatternDelay[7];                                    // 0x00478934
+CSlotRecord _grSpikeGen[6];                                // 0x00478950
+int _gnRepeatCount[6];                                      // 0x004789F8
+CRandom _gRandom;                                      // 0x00478A10
+int _gnPatternIndex[6];                                      // 0x00478A18
 // ==== end of data ====

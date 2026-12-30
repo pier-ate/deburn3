@@ -84,7 +84,7 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
     g_aeSink[5] = (int)out + (int)format;
 }
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_aeSink[6] = (int)name;

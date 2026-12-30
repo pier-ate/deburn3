@@ -20,8 +20,8 @@ extern const char *const g_hudSlotTexNames[kNumHudSlotTextures];   // 0x0038A4C0
 struct SCarSlotTextures
 {
     char      pad[0x400];
-    CTexture *m_fe[kNumFeSlotTextures];     // +0x400
-    CTexture *m_hud[kNumHudSlotTextures];   // +0x63C
+    CGtTexture *m_fe[kNumFeSlotTextures];     // +0x400
+    CGtTexture *m_hud[kNumHudSlotTextures];   // +0x63C
 };
 
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8). The last two are the two halves of the track's id.

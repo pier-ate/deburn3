@@ -133,7 +133,7 @@ static __forceinline void SetItem(CB3OnlineDupNameMenuPage::SItem *item, const u
 
 // CFeSprite::SetImage with the Draw2DImage callback, expanded in place (as in src/frontend/screens/crashselect.cpp).
 static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
-                                       const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+                                       const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)spr->context;
     ctx->texture = texture;

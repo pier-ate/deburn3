@@ -144,7 +144,7 @@ static inline CFeBlock *FeMoveBlock(CFeBlockList *list)
     return b;
 }
 S2dScratch g_2dScratch;                                  // 0x0049FAD0 used in batch2d.cpp
-CTexture *g_2dTexture;                                   // 0x004A1B78 (the same)
+CGtTexture *g_2dTexture;                                   // 0x004A1B78 (the same)
 
 
 

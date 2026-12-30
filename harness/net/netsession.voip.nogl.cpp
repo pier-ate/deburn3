@@ -4,8 +4,8 @@
 #include "net/dirtysock.h"
 
 static volatile int g_voipSink;
-extern float g_netXOffset;
-extern float g_netYOffset;
+extern float _grXOffset;
+extern float _grYOffset;
 
 extern "C" {
 int VoipLocal(VoipRefT *pVoip) { return ((int *)pVoip)[0x60 / 4]; }                     // 0x00242740

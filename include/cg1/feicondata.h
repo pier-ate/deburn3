@@ -5,7 +5,7 @@
 #include "core/vec2.h"
 #include "core/vec4.h"
 
-struct CTexture;
+class CGtTexture;
 // A piece of a texture (uv0 to uv1) and the size at which the table shows it. pivot (0 to 1 in both directions) is a point of the
 // picture and of the cell, which are put on each other: (0.5, 0.5) centres the picture, (0, 0) puts it at the top left.
 struct CFeIconData
@@ -15,7 +15,7 @@ struct CFeIconData
     CVec2     pivot;                    // +0x18
     CVec2     uv0;                      // +0x20
     CVec2     uv1;                      // +0x28
-    CTexture *texture;                  // +0x30
+    CGtTexture *texture;                  // +0x30
 };
 
 #endif

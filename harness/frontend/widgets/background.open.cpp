@@ -39,6 +39,6 @@ void CB3FrontEnd::CloseMovie()
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 #include "frontend/scrollbar.h"
 CFeUVRect g_iconRects[1];               // 0x005576B0 (q3x)
-#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
+#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CGtTexture **)  // 0x00464718
 // esc312: re-escaped g_movieNumber (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_openEscape[] = { &g_frontEndShared.m_black, g_iconRects, &g_stillPictureTexture, &g_movieNumber };

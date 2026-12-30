@@ -195,7 +195,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *anchorArg, const CVec
     }
     // the arrows to the right of the bars
     if (g_feArrowsEnabled) {
-        CTexture *arrow = g_feTextures->Find("CarArrow");
+        CGtTexture *arrow = g_feTextures->Find("CarArrow");
         m_arrow0 = 0;
         m_arrow1 = 0;
         m_arrow0 = g_frontEndShared.m_spritePool.Alloc(root, m_layer + 1);
@@ -407,7 +407,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
         char *end = name + 11;
         while (*end == ' ' && end >= name)
             *end-- = 0;
-        CTexture *tex = g_feTextures->Find(name);
+        CGtTexture *tex = g_feTextures->Find(name);
         if (!tex)
             tex = g_feTextures->Find("COMPCAR1");
         int frame = box->index % tex->numSurfaces;

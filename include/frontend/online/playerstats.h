@@ -20,7 +20,7 @@ struct CIconCell                        // 0x30: the car icon drawn by 0x1C4320
     CVec2        uv1;                  // +0x28
 };
 typedef char CheckSize_CIconCell[sizeof(CIconCell) == 0x30 ? 1 : -1];
-struct CTexture;
+class CGtTexture;
 
 
 class CB3OnlinePlayerStatsPage : public CScreen
@@ -67,7 +67,7 @@ public:
     CFeTextBoxParams m_titleMark;             // +0x480
     char    m_pad498[0x4a0 - 0x498];
     CIconCell m_icon;                   // +0x4A0
-    CTexture *m_iconTex;                // +0x4D0
+    CGtTexture *m_iconTex;                // +0x4D0
     char    m_pad4d4[0x4e0 - 0x4d4];
     CFeGrid m_summaryGrid;              // +0x4E0 the table of the summary
     CFeGridMetric m_summaryRowSizes[6]; // +0x500

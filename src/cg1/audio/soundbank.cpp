@@ -10,5 +10,3 @@
 
 float g_2dTextSlant = StartValue(0.6f);                     // 0x00752F70
 float g_2dByteScale = StartValue(1.0f / 255.0f);            // 0x00752F74
-
-char g_unknown4A1BD0[0x10];                                 // 0x004A1BD0 nothing touches it

@@ -498,7 +498,6 @@ void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
     }
 }
 
-extern C2DTexture *g_boostFlameTex;     // 0x00460938
 void DrawBoostFlameBody(CHudSprite *spr, float y, float v);                                // 0x496E0
 
 // Triangle wave of period 1: 0 at whole numbers, 1 at halves.
@@ -561,17 +560,16 @@ void DrawBoostFlameBody(CHudSprite *spr, float y, float v)
         x = x + step;
         rowIndex++;
     } while (0.999f > share);
-    Set2DTexture(g_boostFlameTex);
+    Set2DTexture(CB3HUDComponent::BoostBitsTexture());
     Draw2DColouredVerts(&spr->pos, pts1, n, uvs1, cols1);
     Draw2DColouredVerts(&spr->pos, pts2, n, uvs2, cols2);
 }
 void DrawBoostFlameTiles(float y, float v, CHudSprite *spr);                                // 0x49AD0 (spr=EDI)
 
-extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 
 // FUNCTION: 0x00049ad0 DrawBoostFlameTiles
 // Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
-// (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
+// (texture CB3HUDComponent::mapBoostFireCoreTextures[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
 // The parentheses and the order of the set-up statements must stay as they are.
 void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
@@ -606,7 +604,7 @@ void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
         uvs[0].x = u0;   uvs[0].y = 0.0f;
         rect[1].x = x;   rect[1].y = yBot;
         uvs[1].x = 1.0f; uvs[1].y = 1.0f;
-        Set2DTexture(g_boostTileTex[(int)(rate * v) % 30]);
+        Set2DTexture(CB3HUDComponent::BoostFireCoreTextures()[(int)(rate * v) % 30]);
         Draw2DRects((const C2DColour *)&cols[0], &origin, rect, 1, uvs);
         if (u0 > 0.015625f) {
             rect[1].x = xa;  rect[1].y = yBot;
@@ -630,7 +628,6 @@ void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
     }
 }
 
-extern C2DTexture *g_boostSpriteTex;    // 0x004607C4
 
 // FUNCTION: 0x00049e40
 // The flickering halo over the bar: one textured rectangle at the sprite's position. `shade` is a new random byte every frame; it
@@ -663,12 +660,11 @@ void DrawBoostHalo(const CHudSprite *spr, unsigned char shade, float alpha)
     uvs[0].y = 0.0f;
     uvs[1].x = 1.0f;
     uvs[1].y = 1.0f;
-    Set2DTexture(g_boostSpriteTex);
+    Set2DTexture(CB3HUDComponent::BoostBlueFlameTexture());
     Draw2DRects((const C2DColour *)&c, &spr->pos, corners, 1, uvs);
 }
 void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y);            // 0x49FD0 (y=XMM5)
 
-extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 animated textures of the flame tongues
 
 // The 2D library's batch flush, inlined here (the game's separate copy is 0x1C69C0).
 struct C2DVertex;
@@ -703,7 +699,7 @@ static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
 
 // FUNCTION: 0x00049fd0
 // The tongues of flame along the bar: two triangle strips of up to four segments from the fill's end `y` back to the left,
-// repeated with a shorter length, each time a little slower through the textures of g_boostFlameTexTable, until the length is used up.
+// repeated with a shorter length, each time a little slower through the textures of CB3HUDComponent::mapBoostFireEdgeTextures, until the length is used up.
 // burnt: how far the flame has burnt in (0..1).
 void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
 {
@@ -732,7 +728,7 @@ void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
     CVec2 uvs[10];
     do {
         // The tongue's upper strip: from its tips, which stand above the bar, down to its middle.
-        Set2DTextureFlushed(g_boostFlameTexTable[(int)(frameRate * time) % 41]);
+        Set2DTextureFlushed(CB3HUDComponent::BoostFireEdgeTextures()[(int)(frameRate * time) % 41]);
         float v = 1.0f;
         float px = x;
         int n = 0;
@@ -799,7 +795,6 @@ void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
 }
 void DrawBoostFlameGlow(CHudSprite *spr, float y, float v);                                // 0x4A470
 
-extern C2DTexture *g_boostGlowTex[20];  // 0x00460770 animated glow textures
 
 static __forceinline void PutPair(CVec2 &d, float x, float y) { d.x = x; d.y = y; }
 // FUNCTION: 0x0004a470 DrawBoostFlameGlow
@@ -859,7 +854,7 @@ void DrawBoostFlameGlow(CHudSprite *spr, float y, float v)
     PutPair(uvs[n - 1], uEnd, 1.0f);
     cols[n - 2] = clear;
     cols[n - 1] = clear;
-    Set2DTexture(g_boostGlowTex[(int)(v * krGlowFrameRate) % 20]);
+    Set2DTexture(CB3HUDComponent::BoostFireOverTextures()[(int)(v * krGlowFrameRate) % 20]);
     Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }
 void DrawBoostFlameParticles(const CBoostParticleLook *look, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small);   // 0x4A740
@@ -1004,7 +999,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         y *= 0.5f;
         unit = 0.125f;
     }
-    Set2DTexture(g_boostFlameTex);
+    Set2DTexture(CB3HUDComponent::BoostBitsTexture());
     Set2DTextureAddress(1);
     switch (flags[2]) {
     case BOOSTCUE_GAINED :
@@ -1082,7 +1077,6 @@ void CBoostSprite::InitMessage(const CVec2 &at, const CVec2 &pivot, SBoostMsg *m
     draw = DrawBoostMessage;
 }
 
-extern C2DTexture *g_boostPipTex;       // 0x00460940 the pips (left half) and the star (right half)
 
 // FUNCTION: 0x0004b280 BoostMessageLayout
 // Lays out the text of a pop-up message as glyph rectangles (two corners and two UVs each) in g_2dCorners / g_2dUVs, starting at
@@ -1223,7 +1217,7 @@ void DrawBoostMessage(CHudSprite *spr, void *ctx)
         step *= scale.x;
         CVec4 col;
         col.v = spr->colour.v;
-        Set2DTextureFlushed(g_boostPipTex);
+        Set2DTextureFlushed(CB3HUDComponent::BoostStarsTexture());
         // The pips' corners go behind the four of the star; `pip` is then the place after the last one.
         char pipsLeft = msg->level;
         if (pipsLeft > 0) {

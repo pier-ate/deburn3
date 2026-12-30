@@ -56,7 +56,7 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 
 // FUNCTION: 0x0019aac0
 // Draws the marker: an upright banner across the road, 20 m wide and 10 m high, its middle 11 m above the place, with the
-// texture `material` (a CTexture *) in the colour `colour`. Texels with less than a quarter of full alpha are left out.
+// texture `material` (a CGtTexture *) in the colour `colour`. Texels with less than a quarter of full alpha are left out.
 // Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CMarkerBoard::Draw(int material, const CVec4 *colour)
 {

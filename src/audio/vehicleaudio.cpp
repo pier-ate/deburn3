@@ -136,15 +136,15 @@ void CVehicleAudio::ResetState()
     m_boostLoopSound = 0;
     m_boostLoopVoice = 0;
     m_boostFireVoice = 0;
-    g_valueDB->m_registry.RegisterFloat("Boost Volume", g_boostGroupA, &g_boostVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Ready Volume", g_boostGroupB, &g_boostReadyVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost In Volume", g_boostGroupB, &g_boostInVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Out Volume", g_boostGroupB, &g_boostOutVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Chain Volume", g_boostGroupB, &g_boostChainVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Loop Volume", g_boostGroupB, &g_boostLoopVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("AI Boost In Volume", g_boostGroupB, &g_aiBoostInVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("AI Boost Out Volume", g_boostGroupB, &g_aiBoostOutVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("AI Boost Loop Volume", g_boostGroupB, &g_aiBoostLoopVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Volume", g_boostGroupA, &_grBoostVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Ready Volume", g_boostGroupB, &_grBoostReadyVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost In Volume", g_boostGroupB, &_grBoostInVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Out Volume", g_boostGroupB, &_grBoostOutVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Chain Volume", g_boostGroupB, &_grBoostChainVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Loop Volume", g_boostGroupB, &_grBoostLoopVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost In Volume", g_boostGroupB, &_grAIBoostInVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost Out Volume", g_boostGroupB, &_grAIBoostOutVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost Loop Volume", g_boostGroupB, &_grAIBoostLoopVol, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
     g_boostVolumesRegistered = true;
 }
 
@@ -177,7 +177,7 @@ bool CVehicleSound::Init(CgsID id, int racerSlot)
     self->m_bc = 0;
     self->m_boostInReady = true;
     if (g_soundMgr.m_surround && !g_surroundTuned) {
-        g_boostLoopVolume = g_boostLoopVolume * krBoostLoopSurroundScale;
+        _grBoostLoopVol = _grBoostLoopVol * krBoostLoopSurroundScale;
         g_surroundTuned = true;
     }
     CSfxVoice *voice = self->m_boostFireVoice;
@@ -215,10 +215,10 @@ void CVehicleAudio::FindConfig(CgsID id)
 {
     unsigned char i = 0;
     while (i < 6) {
-        if (g_vehicleCfgs[i].m_id == id) {
-            if (g_vehicleCfgs[i].m_kind == m_kind) {
-                if (g_vehicleCfgs[i].m_id == id && g_vehicleCfgs[i].m_kind == m_kind && g_vehicleCfgs[i].m_inUse) {
-                    m_cfg = &g_vehicleCfgs[i];
+        if (_gRaceCarAttributes[i].m_id == id) {
+            if (_gRaceCarAttributes[i].m_kind == m_kind) {
+                if (_gRaceCarAttributes[i].m_id == id && _gRaceCarAttributes[i].m_kind == m_kind && _gRaceCarAttributes[i].m_inUse) {
+                    m_cfg = &_gRaceCarAttributes[i];
                     m_registered = false;
                     return;
                 }
@@ -230,10 +230,10 @@ void CVehicleAudio::FindConfig(CgsID id)
         return;
     }
     for (i = 0; i < 6; i++) {
-        if (g_vehicleCfgs[i].m_inUse)
+        if (_gRaceCarAttributes[i].m_inUse)
             continue;
-        CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
-        m_cfg = i + g_vehicleCfgs;
+        CVehicleAudioCfg *cfg = _gRaceCarAttributes + i;
+        m_cfg = i + _gRaceCarAttributes;
         cfg->m_decel.m_maxFallStep = -100.0f;       // the game's own -100.0f constant (0x3B1748), not -kHundred
         cfg->m_decel.m_maxRise = kHundred;
         cfg->m_decel.m_trigger = -100.0f;
@@ -424,7 +424,7 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
     } else if (r->progress.kind == RACERKIND_NETWORK) {
         if (va->m_boostInReady) {
             params.m_group = 1;
-            params.m_volume = g_aiBoostInVolume;
+            params.m_volume = _grAIBoostInVol;
             g_soundMgr.m_player.Play(&params);
             va->m_boostInReady = false;
         }
@@ -464,7 +464,7 @@ void CRacerSound::StopBoostSound(CVehicleAudio *va)
         params.m_volume = scaled + 0.25f;
         params.m_frequency = ((1.0f - boost) * kFifth + kPoint9) * (float)va->m_boostOutSound->m_data->m_sampleRate;
     } else {
-        params.m_volume = g_aiBoostOutVolume;
+        params.m_volume = _grAIBoostOutVol;
     }
     params.m_group = 1;
     params.m_looped = false;
@@ -586,14 +586,14 @@ void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py), in predicted name-hash order (docs/research/bss-order.md).
-float g_boostLoopVolume;                              // 0x00479ec0
-float g_boostOutVolume;                                  // 0x00479EC4
-CVehicleAudioCfg g_vehicleCfgs[6];                       // 0x00479EC8
-float g_aiBoostLoopVolume;                               // 0x0047A018
-float g_boostReadyVolume;                                // 0x0047A01C
-float g_aiBoostOutVolume;                                     // 0x0047A020
-float g_boostVolume;                                     // 0x0047A024
-float g_boostChainVolume;                                // 0x0047A028
-float g_aiBoostInVolume;                                 // 0x0047A02C
-float g_boostInVolume;                                   // 0x0047A030
+float _grBoostLoopVol;                              // 0x00479ec0
+float _grBoostOutVol;                                  // 0x00479EC4
+CVehicleAudioCfg _gRaceCarAttributes[6];                       // 0x00479EC8
+float _grAIBoostLoopVol;                               // 0x0047A018
+float _grBoostReadyVol;                                // 0x0047A01C
+float _grAIBoostOutVol;                                     // 0x0047A020
+float _grBoostVol;                                     // 0x0047A024
+float _grBoostChainVol;                                // 0x0047A028
+float _grAIBoostInVol;                                 // 0x0047A02C
+float _grBoostInVol;                                   // 0x0047A030
 // ==== end of data ====

@@ -28,8 +28,12 @@ bucket = key16 & 0x3FF                # 1024 buckets
 ordering uses `key16 & 0x3FF`.)
 
 The hash input is the **plain identifier**: no decoration, type, scope, namespace or class. `int x`,
-`char x[4]`, `double x`, `N::x` and `C::x` all hash as `x`. This is why the old candidate list failed:
+`char x[4]`, `double x` and `N::x` all hash as `x`. This is why the old candidate list failed:
 it was a Jenkins one-at-a-time variant with a non-standard seed and a dword-at-a-time loop.
+
+**Except static data members of a class** (corrected 2026-12-30, this said `C::x` hashes as `x`): there the input is the whole
+decorated name, `?mpHUDTexture@CB3HUDComponent@@0PAVCGtTexture@@A`, so class, type, `class` or `struct` and private or public
+count. Evidence: `final-link.md` "pb3".
 
 ## 2. Zero-initialised globals and statics (exact)
 

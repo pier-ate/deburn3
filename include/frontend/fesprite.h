@@ -14,7 +14,7 @@ struct CTexDict;
 #define g_feTextures IN_OBJECT(g_game, 0x2d030, CTexDict **)  // 0x004D41D0
 
 // What the draw callbacks get, and the functions they call, of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).
-struct CTexture;
+class CGtTexture;
 struct CFeTextCtx       // = &sprite->invSize: what SetupFontText stored (+0x20 font, +0x24 text, +0x28 1/width)
 {
     CFont                 *font;
@@ -24,7 +24,7 @@ struct CFeTextCtx       // = &sprite->invSize: what SetupFontText stored (+0x20 
 struct CFeImageCtx      // = the sprite's bytes from +0x20 on, as CFeSprite::SetImage fills them
 {
     CVec2     uv0, uv1;
-    CTexture *texture;
+    CGtTexture *texture;
     int       palette;                  // index into the texture's palette array
 };
 int  FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C1CB0 (spr=EAX, ctx on the stack): fills g_2dCorners/g_2dUVs with a strip, returns the vertex count

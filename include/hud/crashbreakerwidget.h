@@ -32,8 +32,8 @@ public:
     CHudSprite    *m_icon;          // 0x28 "HUD_crash_breaker"
     CHudSprite    *m_bar;           // 0x2C backing bar (DrawSplitBar)
     CRaceProgress *m_progress;      // 0x30
-    CTexture      *m_buttonTex;     // 0x34 "B_Button"
-    CTexture      *m_iconTex;       // 0x38 "HUD_crash_breaker"
+    CGtTexture      *m_buttonTex;     // 0x34 "B_Button"
+    CGtTexture      *m_iconTex;       // 0x38 "HUD_crash_breaker"
     wchar_t        m_text[4];       // 0x3C the count, e.g. L"3"
     int            m_shown;         // 0x44 count last shown
     int            m_localPlayer;   // 0x48 local player index

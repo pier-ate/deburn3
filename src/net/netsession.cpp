@@ -162,8 +162,8 @@ CNetSession::CNetSession()
 // Constructed by the start-up function 0x2B7CD0.
 CNetSession g_netSession;                                // 0x00572980
 
-extern char g_outMsgBuffer[0x8000];               // 0x00468928 (the 32 messages of m_out, 0x400 bytes each)
-extern char g_linkRecvBuffer[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
+extern char _gacNetReliableMsgBuffer[0x8000];               // 0x00468928 (the 32 messages of m_out, 0x400 bytes each)
+extern char _gacNetAdapterMessageBuffer[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
 extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
 bool IsGameDataMsgType(int type);                   // 0x000FED70
 bool ConnectionDropped(int unused, CNetSession *session);  // 0x000FE5F0
@@ -177,7 +177,7 @@ void CNetSession::Construct()
     m_quitting = false;
     CXNetLink *link = &m_link;
     link->Reset();
-    link->m_recvBuf = g_linkRecvBuffer;
+    link->m_recvBuf = _gacNetAdapterMessageBuffer;
     link->m_recvBufSize = 0x8000;
     link->m_recvSize = 0x400;
     CNetPlayer **playerList = m_allPlayers;
@@ -187,7 +187,7 @@ void CNetSession::Construct()
         *playerList++ = playerRec;
         playerRec++;
     }
-    ConstructManager((const int *)m_allPlayers, (int)g_outMsgBuffer, 0x8000, 0x400, 8);
+    ConstructManager((const int *)m_allPlayers, (int)_gacNetReliableMsgBuffer, 0x8000, 0x400, 8);
     CLobbyClient *lobby = &m_lobby;
     lobby->Construct(8);
     ((SNetMsgPair *)(self + 0x30D10))->Init(this);
@@ -292,8 +292,8 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
 }
 
 // Set to 50 in every frame; no reader found.
-float g_netXOffset;                                       // 0x00478928
-float g_netYOffset;                                       // 0x00468924
+float _grXOffset;                                       // 0x00478928
+float _grYOffset;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 void __stdcall ProcessNATData(CNetSession *sess);     // 0x000FD830 (below)
 extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API)
@@ -346,8 +346,8 @@ void CNetSession::Update()
         VoipControl(voip, VOIP_CTRL_SPKR, 0);
         g_netComms.m_voiceMode = VOICE_HEADSET;
     }
-    g_netXOffset = kNetDefaultRange;
-    g_netYOffset = kNetDefaultRange;
+    _grXOffset = kNetDefaultRange;
+    _grYOffset = kNetDefaultRange;
     m_sessionClock += g_timeStep;
     if (m_countFramesDropped)
         m_numFramesDropped = m_frameClockOffset - NetClockDelta((unsigned)g_netClock, g_graphicsManager.m_netClock);
@@ -1098,8 +1098,8 @@ void __stdcall ProcessNATData(CNetSession *sess)
 
 // ==== data this file owns (values and order from the XBE) ====
 char g_unknown468914[0x10];                             // 0x00468914 nothing touches it
-char g_outMsgBuffer[0x8000];                            // 0x00468928
-char g_linkRecvBuffer[0x8000];                            // 0x00470928
+char _gacNetReliableMsgBuffer[0x8000];                            // 0x00468928
+char _gacNetAdapterMessageBuffer[0x8000];                            // 0x00470928
 int g_netClock = 0;                                      // 0x004A1D84 (game/gameobj.cpp counts it)
 extern unsigned g_dnasError;
 unsigned g_dnasError = 0;                                // 0x004A1D88 (frontend/screens/awarddebug.cpp shows it)

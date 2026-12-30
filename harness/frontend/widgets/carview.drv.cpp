@@ -161,7 +161,7 @@ static volatile int g_bfSink[8];
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 void *volatile g_escapeBF[] = { &g_feTextures, &g_frontEnd, &g_frontEndShared.m_spritePool.m_rootNode };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_bfSink[0] = (int)name;

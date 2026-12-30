@@ -87,7 +87,7 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     corners[n - 1].x = spr->size.x;
     corners[n - 1].y = spr->size.y;
 
-    Set2DTexture(g_hudBarTexture);
+    Set2DTexture(CB3HUDComponent::HUDBackgroundTexture());
     Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, corners, n / 2, uvs);
 }
 

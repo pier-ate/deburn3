@@ -4,10 +4,10 @@
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
 // FUNCTION: 0x0002ddf0
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }

@@ -36,8 +36,8 @@ void __stdcall RenderEnvCube(class CGraphicsManager *gm, const CVec4 *pos, int v
 void __stdcall RenderBloom(class CGraphicsManager *gm, const float *view, unsigned char noTrail);
 
 // 0x40820 (stdcall, ret 4): loads the water textures into the 18-entry array.
-struct CTexture;
-bool __stdcall LoadWaterTextures(CTexture **out);
+class CGtTexture;
+bool __stdcall LoadWaterTextures(CGtTexture **out);
 
 // The render states after and for the blur at speed.
 void EndScreenBlurStates();                   // 0x41270 after it: depth and culling on again, no textures

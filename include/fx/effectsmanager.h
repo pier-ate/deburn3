@@ -64,7 +64,7 @@ struct CB3EffectsManager
     int                 m_frameSeed;    // +0x64550 a new random number each frame (0x17F360); seeds the exhaust glow's generator
     char                pad64554[4];
     CRandom             m_rng;          // +0x64558
-    void               *m_listTextures[3];  // +0x64560 (CTexture) of the three lists
+    void               *m_listTextures[3];  // +0x64560 (CGtTexture) of the three lists
     char                pad6456C[0x64570 - 0x6456C];
     float               m_windX;        // +0x64570 the wind that moves the smoke, along x and
     float               m_windZ;        // +0x64574 along z, -1 to 1

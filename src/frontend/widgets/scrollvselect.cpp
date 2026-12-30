@@ -115,7 +115,7 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t);  // d
 // CFeSprite::SetImage (0x1C19A0), inline, as Setup has it: the sprite shows a part of a texture (drawn by Draw2DImage,
 // 0x1C1A60). The parameters must be references.
 static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot,
-                                        const CVec2 &size, const CVec4 *colour, CTexture *texture,
+                                        const CVec2 &size, const CVec4 *colour, CGtTexture *texture,
                                         const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     int *raw = (int *)spr;

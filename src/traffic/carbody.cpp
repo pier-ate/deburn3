@@ -750,5 +750,4 @@ float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80 ... the i
 float g_crashWheelLever = 0.1f;                          // 0x003EBF84 UpdateCrashSteering: height above the wheel's contact point at which its
                                                          //            sideways force acts, and above the car's origin for the one along it
 signed char g_crashSettleFrames = 5;                     // 0x003EBF88 CrashStep: steps that a wreck must be still before it comes to rest
-CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);         // 0x004A3830 (must be built with zeros, not left empty)
 // ==== end of data ====

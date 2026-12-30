@@ -18,14 +18,14 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_dcSink[7] = (
 void *volatile g_dcEscape[] = { &g_feTextures, &g_frontEndShared.m_panelA, &g_frontEndShared.m_colourF0, &g_backdropTexture, &g_gridTexture };
 
 // 0x2DDF0 CTexDict::Find: this=ESI (used after the call), name on the stack.
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_dcSink[0] = (int)this;
     g_dcClob();
     g_dcSink[1] += (int)this;
     g_dcSink[2] = (int)name;
-    return (CTexture *)g_dcSink[3];
+    return (CGtTexture *)g_dcSink[3];
 }
 
 // 0xF68E0 CFeSprite::SetText: the real body, satnav.settext.cpp (k1t).

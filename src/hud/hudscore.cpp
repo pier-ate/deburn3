@@ -96,10 +96,8 @@ const float krCounterTextTime = krMessageShrinkTime;                       // 0x
 const float krMessageOpenAt = krMessageFadeInTime;                      // 0x0054FBC0 0.07
 const float krMessageFlashed = krMessageOpenAt + krMessageFlashTime;    // 0x0054FBC8 0.17
 const float krMessageBig = krMessageFlashed + krMessageGrowLength;      // 0x0054FBF8 0.37
-// The zero vectors here and in front of krCounterStayFrom stand for objects of the original that left only a gap in the compiler's
-// numbering. How many there were, and their names, are guesses.
-const CVec2 kMessagePosA(0.0f, 0.0f), kMessagePosB(0.0f, 0.0f), kMessagePosC(0.0f, 0.0f), kMessagePosD(0.0f, 0.0f), kMessagePosE(0.0f, 0.0f), kMessagePosF(0.0f, 0.0f);
-const CVec2 kMessageSizeA(0.0f, 0.0f), kMessageSizeB(0.0f, 0.0f), kMessageSizeC(0.0f, 0.0f), kMessageSizeD(0.0f, 0.0f), kMessageSizeE(0.0f, 0.0f), kMessageSizeF(0.0f, 0.0f);
+// The compiler's numbers show some 12 more definitions here in the original and 6 in front of krCounterStayFrom. They left nothing in
+// memory, so what they were is not known; without them the order of this file's constants in memory differs a little.
 const float krMessageStayMoment = krMessageBig + krMessageHoldTime;     // 0x0054FBF0 1.37
 const float krMessageShrinkEnd = krMessageStayMoment + krMessageShrinkTime; // 0x0054FC3C 1.67
 const float krMessageDim = krMessageShrinkEnd + krMessageFadeOutTime;   // 0x0054FC24 1.77
@@ -122,7 +120,6 @@ const float krInfoLineLabelRoom = 128.0f - (krBarBoxRim + 15.0f);          // 0x
 const float krBarInnerTop = 94.0f - (krBarBoxRim + 15.0f);              // 0x0054FBDC 58
 const float krCounterStayTime = krMessageFinish + 2.0f;                       // 0x0054FC44 3.77
 const float krCounterLeaveFrom = krCounterLeaveTime;                       // 0x0054FC0C 0.1
-const CVec2 kSlotPosA(0.0f, 0.0f), kSlotPosB(0.0f, 0.0f), kSlotPosC(0.0f, 0.0f), kSlotPosD(0.0f, 0.0f), kSlotPosE(0.0f, 0.0f), kSlotPosF(0.0f, 0.0f);
 const float krCounterStayFrom = krCounterLeaveFrom + krCounterStayTime;          // 0x0054FC30 3.87 (the order of the terms must stay)
 const float krCounterTotalTime = krCounterStayFrom + krCounterEnterTime;        // 0x0054FC04 3.97
 const float krCounterStartTime = krCounterTotalTime;                             // 0x0054FC14 3.97

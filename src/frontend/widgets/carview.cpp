@@ -170,7 +170,7 @@ extern CGraphicsManager g_graphicsManager;      // 0x004D6170
 #define g_invViewWidth IN_OBJECT(g_graphicsManager, 0x120, float *)     // 0x004D6290
 
 // Sets up the covering picture.
-static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float alpha)
+static __forceinline void SetFadeImage(CFeSprite *spr, CGtTexture *texture, float alpha)
 {
     CVec4 colour;
     colour = g_frontEndShared.m_white;
@@ -213,7 +213,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     if (m_noiseSprite) {
         colour = g_frontEndShared.m_white;
         colour.w = m_noiseAlpha;
-        m_noiseSprite->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, (CTexture *)m_noiseTextures[0],
+        m_noiseSprite->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, (CGtTexture *)m_noiseTextures[0],
                          &kPictureUV0, &kPictureUV1, 0);
     }
     if (m_flash) {

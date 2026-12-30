@@ -85,13 +85,13 @@ float CSoundCurve::Eval(float distance, float speed)
 }
 
 // Tuning tables of CSoundCurve::EvalPitch, filled by Init below.
-float g_pitchCurveGainA[4];                              // 0x0047A034
-float g_pitchCurveGainB[4];                              // 0x0047A044
-float g_dopplerPointDistances[4];                              // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
+float CB3SoundDoppler::garPointScalar[4];                              // 0x0047A034
+float CB3SoundDoppler::garBasePitch[4];                              // 0x0047A044
+float CB3SoundDoppler::garPointDistances[4];                              // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // FUNCTION: 0x001432A0
 // The pitch of something that passes (the Doppler effect): `speed` is that at which it goes away (below 0: it comes nearer).
-// Blends the A/B gain pairs of the two entries of g_dopplerPointDistances around the distance, which counts as
+// Blends the A/B gain pairs of the two entries of CB3SoundDoppler::garPointDistances around the distance, which counts as
 // negative while it comes nearer: higher before it passes, lower after. Gains A take the pitch by speed and level, gains B
 // that by the speed of sound; Init sets all of A to 0.
 float CSoundCurve::EvalPitch(float speed, float distance)
@@ -99,29 +99,29 @@ float CSoundCurve::EvalPitch(float speed, float distance)
     float signedDistance = speed < 0.0f ? -distance : distance;
     float speedPart = speed / m_pitchMaxSpeed;
     float shift = (krDopplerSoundSpeed - speed) * 0.000735294132f;       // 1 / 1360
-    if (signedDistance >= g_dopplerPointDistances[0])
+    if (signedDistance >= CB3SoundDoppler::garPointDistances[0])
     {
         float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
-        return ClampF(drive * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * shift, kHundredth, 2.0f);
+        return ClampF(drive * CB3SoundDoppler::garPointScalar[0] + CB3SoundDoppler::garBasePitch[0] * shift, kHundredth, 2.0f);
     }
-    if (g_dopplerPointDistances[3] >= signedDistance)
+    if (CB3SoundDoppler::garPointDistances[3] >= signedDistance)
     {
         float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
-        return ClampF(drive * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * shift, kHundredth, 2.0f);
+        return ClampF(drive * CB3SoundDoppler::garPointScalar[3] + CB3SoundDoppler::garBasePitch[3] * shift, kHundredth, 2.0f);
     }
     int farther, nearer;                // the points above and below signedDistance
     for (int i = 1; i < 4; i++) {
-        if (signedDistance >= g_dopplerPointDistances[i]) {
+        if (signedDistance >= CB3SoundDoppler::garPointDistances[i]) {
             farther = i - 1;
             nearer = i;
             break;
         }
     }
-    float span = g_dopplerPointDistances[farther] - g_dopplerPointDistances[nearer];
-    float share = (span - (signedDistance - g_dopplerPointDistances[nearer])) / span;
+    float span = CB3SoundDoppler::garPointDistances[farther] - CB3SoundDoppler::garPointDistances[nearer];
+    float share = (span - (signedDistance - CB3SoundDoppler::garPointDistances[nearer])) / span;
     float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
-    float pitch = (drive * g_pitchCurveGainA[farther] + g_pitchCurveGainB[farther] * shift) * (1.0f - share)
-                + (drive * g_pitchCurveGainA[nearer] + g_pitchCurveGainB[nearer] * shift) * share;
+    float pitch = (drive * CB3SoundDoppler::garPointScalar[farther] + CB3SoundDoppler::garBasePitch[farther] * shift) * (1.0f - share)
+                + (drive * CB3SoundDoppler::garPointScalar[nearer] + CB3SoundDoppler::garBasePitch[nearer] * shift) * share;
     return ClampF(pitch, kHundredth, 2.0f);
 }
 
@@ -306,21 +306,21 @@ void CAmbientSlotsPlace::Init()
     TUNE_OUT("Small Crashing Traffic Max Pitch", g_trafficGroupSmall, crashSmall.maxPitch);
 
     // The pitch curve of CSoundCurve::EvalPitch: the distances and two gain sets.
-    g_dopplerPointDistances[0] = 50.0f;
-    g_dopplerPointDistances[1] = 2.5f;
-    g_dopplerPointDistances[2] = -2.5f;
-    g_dopplerPointDistances[3] = -50.0f;
-    g_pitchCurveGainA[0] = 0.0f;
-    g_pitchCurveGainA[1] = 0.0f;
-    g_pitchCurveGainA[2] = 0.0f;
-    g_pitchCurveGainA[3] = 0.0f;
-    g_pitchCurveGainB[0] = 0.95f;
-    g_pitchCurveGainB[1] = 1.0f;
-    g_pitchCurveGainB[2] = 1.1f;
-    g_pitchCurveGainB[3] = 1.05f;
-    g_valueDB->m_registry.RegisterFloat("Point Distances", g_pitchCurveGroup, g_dopplerPointDistances, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
-    g_valueDB->m_registry.RegisterFloat("Point Scalar", g_pitchCurveGroup, g_pitchCurveGainA, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
-    g_valueDB->m_registry.RegisterFloat("Base Pitch", g_pitchCurveGroup, g_pitchCurveGainB, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    CB3SoundDoppler::garPointDistances[0] = 50.0f;
+    CB3SoundDoppler::garPointDistances[1] = 2.5f;
+    CB3SoundDoppler::garPointDistances[2] = -2.5f;
+    CB3SoundDoppler::garPointDistances[3] = -50.0f;
+    CB3SoundDoppler::garPointScalar[0] = 0.0f;
+    CB3SoundDoppler::garPointScalar[1] = 0.0f;
+    CB3SoundDoppler::garPointScalar[2] = 0.0f;
+    CB3SoundDoppler::garPointScalar[3] = 0.0f;
+    CB3SoundDoppler::garBasePitch[0] = 0.95f;
+    CB3SoundDoppler::garBasePitch[1] = 1.0f;
+    CB3SoundDoppler::garBasePitch[2] = 1.1f;
+    CB3SoundDoppler::garBasePitch[3] = 1.05f;
+    g_valueDB->m_registry.RegisterFloat("Point Distances", g_pitchCurveGroup, CB3SoundDoppler::garPointDistances, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    g_valueDB->m_registry.RegisterFloat("Point Scalar", g_pitchCurveGroup, CB3SoundDoppler::garPointScalar, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    g_valueDB->m_registry.RegisterFloat("Base Pitch", g_pitchCurveGroup, CB3SoundDoppler::garBasePitch, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
     if (g_trafficSoundMonitorId == -1)
         g_trafficSoundMonitorId = 0;
 }
@@ -334,6 +334,3 @@ extern const char *g_boostCfgPath;
 extern const char *g_boostGroup;
 extern const char *g_pitchCurveGroup;
 extern int g_trafficSoundMonitorId;
-extern float g_pitchCurveGainA[4];
-extern float g_pitchCurveGainB[4];
-extern float g_dopplerPointDistances[4];

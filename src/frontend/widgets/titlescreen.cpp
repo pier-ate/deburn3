@@ -61,7 +61,7 @@ const float krCreditsGameLogoCentrePosY = krLayoutCentreY;              // 0x005
 #include "core/vec4init.h"
 extern SVec4Init g_titlePromptAreaData;  // 0x004088D0 (place and size of the rectangle that clips the pulsing text)
 #define g_titlePromptArea ((CVec4 &)g_titlePromptAreaData)
-#define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
+#define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CGtTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
 #include "frontend/feiconuvs.h"          // g_iconRects: [11] (0x00557760) is the logo
 
 // CGt2dFrame::AddChild (0x1C1530), inline, in two parts: this one takes the memory for a new node under `parent`.

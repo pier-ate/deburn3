@@ -81,7 +81,7 @@ const CVec2 kWarningSize(128.0f, 128.0f);                               // 0x004
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants284(float r) { return r * krBoxTop + r * krBoxHeight + r * krBoxLeft + r * krPictureHeight + r * krFadeStep + r * krFadeLimit; }
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240): number of the movie; 0x1A = the one behind the menus
-#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
+#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CGtTexture **)  // 0x00464718
 
 // inline_depth(0) must stay: Open calls CVec4's operator= (0x116A0).
 #pragma inline_depth(0)
@@ -392,13 +392,13 @@ void CB3BackgroundComponent::LayPattern()
 
 // CFeSprite::SetImage with references, so that the vectors need no names.
 static __forceinline void SetImageRef(CFeSprite *s, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
-                                      const CVec4 &colour, CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
+                                      const CVec4 &colour, CGtTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
     s->SetImage(&pos, &pivot, &size, &colour, tex, &uv0, &uv1, 0);
 }
 // The pattern on one of the two bars. The vectors must be built in the call.
 static __forceinline void LoaderImage(CFeSprite *s, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
-                                      const CVec4 &colour, CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
+                                      const CVec4 &colour, CGtTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
     CVec2 *uv = (CVec2 *)((int *)s + 8);    // +0x20 .. +0x34 must all go through one pointer
     ((int *)uv)[4] = (int)tex;              // +0x30

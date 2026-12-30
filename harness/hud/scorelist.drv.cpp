@@ -27,7 +27,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 int g_language;
 UTF16 g_minusSign, g_decimalPoint;
 CB3HUDManager g_hudManager;
-int g_hudIconTextures[17];
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (caller pops).

@@ -43,7 +43,7 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
     for (int i = 0; i < m_count; i++) {
         CFeSprite *sprite = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(parent, m_layer);
         m_sprites[i] = sprite;
-        sprite->SetImage(&pos[i], &pivot[i], &size[i], &colour[i], (CTexture *)g_feIconTextures[ids[i]],
+        sprite->SetImage(&pos[i], &pivot[i], &size[i], &colour[i], (CGtTexture *)g_feIconTextures[ids[i]],
                          &uv0[i], &uv1[i], 0);
     }
     return true;

@@ -138,11 +138,11 @@ void CB3TrafficSystem::Init()
         memset(m_aiNearCarIds[racer], 0, sizeof(m_aiNearCarIds[racer]));
         memset(m_nearCarIds[racer], 0, sizeof(m_nearCarIds[racer]));
     }
-    m_laneCars = g_trafficLaneCars;
+    m_laneCars = gau8NextTrafficParam;
     m_sectionWindow = 0;
     for (int remaining = 0x3E80, byteIdx = 0; remaining; remaining--, byteIdx++)
         m_laneCars[byteIdx] = 0xFF;
-    memset(g_edgeBits, 0, 4000);
+    memset(gauTrafficSegmentLock8, 0, 4000);
 }
 
 // FUNCTION: 0x001a30b0
@@ -196,13 +196,13 @@ CTrafficCar *CB3TrafficSystem::TakeFreeRoute()
 
 // FUNCTION: 0x001a4150 ?TestEdgeBit@CB3TrafficSystem@@QAE_NHG@Z
 // With two players: whether point `index` of the lanes lies in the stretch of the OTHER player than `side`, so that one player's
-// traffic is not changed for the other. g_edgeBits has one bit per player for each point of all lanes. Must stay
+// traffic is not changed for the other. gauTrafficSegmentLock8 has one bit per player for each point of all lanes. Must stay
 // `extern inline` (FillLink 0x1A6070 needs it), with the shift built in steps in bytes.
 extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
     if (m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];
+    unsigned char bits = gauTrafficSegmentLock8[index >> 2];
     unsigned char second;
     if (side == 0)
         second = 1;
@@ -861,7 +861,7 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
 {
     if (tw->m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];
+    unsigned char bits = gauTrafficSegmentLock8[index >> 2];
     unsigned char second;
     if (side == 0)
         second = 1;
@@ -914,7 +914,7 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 
 // FUNCTION: 0x001a3470
 // Fills or empties one piece of a lane for local player `racer`, by the piece's kind and the way the player drives round the
-// track. Filling marks its points as the player's (g_edgeBits) and has each node along it start its vehicles (FillLink, which
+// track. Filling marks its points as the player's (gauTrafficSegmentLock8) and has each node along it start its vehicles (FillLink, which
 // also gets the start markers). Emptying takes the marks away and removes the vehicles there that are not the other player's too, from
 // the piece's start on, until none is left on it or it meets one of a special type (6 to 10, but not a tram) or a towed one.
 void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int markers, int numMarkers, int racer)
@@ -936,7 +936,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
         for (unsigned short k = first; k <= last; k++) {
             unsigned short idx = k >> 2;
             unsigned char bit = (unsigned char)((k % 4) * 2) + (unsigned char)racer;
-            g_edgeBits[idx] |= (unsigned char)(1 << bit);
+            gauTrafficSegmentLock8[idx] |= (unsigned char)(1 << bit);
         }
         CRoadNetwork *net = 0;
         int link, nextLink, pos, nextPos;
@@ -965,7 +965,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
     for (unsigned short k = first; k <= last; k++) {
         unsigned short idx = k >> 2;
         unsigned char bit = (unsigned char)((k % 4) * 2) + (unsigned char)racer;
-        g_edgeBits[idx] &= ~(unsigned char)(1 << bit);
+        gauTrafficSegmentLock8[idx] &= ~(unsigned char)(1 << bit);
     }
     while (lo <= hi) {
         unsigned char id = world->m_laneCars[path->laneBase + lo];
@@ -1736,6 +1736,6 @@ void UpdateTrafficSystem(void *traffic)
 int g_unusedTrafficMonitorIds[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (nothing reads them, nor those behind the next)
 int g_trafficLoadMonitorId = -1;                                  // 0x003F7644
 int g_unusedTrafficMonitorIds2[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648
-unsigned char g_trafficLaneCars[0x3E80];                 // 0x00494F00
-unsigned char g_edgeBits[4000];                          // 0x00498D80
+unsigned char gau8NextTrafficParam[0x3E80];                 // 0x00494F00
+unsigned char gauTrafficSegmentLock8[4000];                          // 0x00498D80
 // ==== end of data ====

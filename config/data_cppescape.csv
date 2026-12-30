@@ -21,7 +21,7 @@ address,name,evidence
 0x00735540,g_trafficSet,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x0073554B,g_sharedTraffic,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x00752D32,g_752D32,esc641: escaping it gains 0x5e8c0 (relink cg1)
-0x00464600,g_feSettingsTexture,g1: escaping it gains 0xd2c40 (relink g1b; CTexture * inside g_carSlots 0x464018)
+0x00464600,g_feSettingsTexture,g1: escaping it gains 0xd2c40 (relink g1b; CGtTexture * inside g_carSlots 0x464018)
 0x0060EA18,g_clockState,g2: escaping it gains 0x150e80 (relink r3 +5 -0; +0x18 of g_world 0x60EA00 whose address the game takes: the game reads it after the two float member stores)
 0x004D4234,g_creditsMovieTime,g2: escaping it gains 0xc36f0 (relink r3; inside g_frontEnd 0x4D4008: the game reads it after the m_AC / m_A0 stores)
 0x004D4248,g_movieNumber,g2: escaping it gains 0x86f70 (relink r3; g_frontEnd+0x240)

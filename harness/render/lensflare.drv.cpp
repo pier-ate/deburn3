@@ -10,17 +10,11 @@
 void DrawSunForReflections();
 void DrawSunFlare();
 CFlareVertex g_flareVerts[4];
-extern C2DTexture *g_sunBlobTexture;
-// g_flareTexture: defined in src/render/lensflare.cpp (tools/datadefs.py)
-// g_flareSkyTexture: defined in src/render/lensflare.cpp (tools/datadefs.py)
-extern CTexture *g_flareSunTex;
-extern int g_flareQueryIdx;
-extern int g_flareFrame;
+// The addresses of CB3SunRenderer's private statics, for the escapes below.
+struct HarnessSunAccess { static void *volatile a[], *volatile c[]; };
 CFlareQuadVertex g_flareQuad[4];                    // this, g_flareVerts and g_flareSunVerts: flarevertices.cpp's
 CGraphicsManager g_graphicsManager;
-extern bool g_flareBehind;
-CVec2 g_flareScreen, g_flareProj;  extern float g_sunHalfWidth;  extern float g_flareSize;  extern float g_flareInvFov;  extern float g_flareAspect;
-extern int g_flareWidth;  extern int g_flareHeight;
+CVec2 g_flareScreen, g_flareProj;
 CVec4 g_flareSunA, g_flareSunB;
 CVec4 g_flareA, g_flareP;
 float g_flareH, g_flareS;
@@ -34,8 +28,8 @@ void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (v
                                  g_rsQueuedTab, g_rsValueTab };
 // RwXbDrawWithState (0x1D7D50, RW, cdecl): native in lensflare.rwshader.nogl.cpp (an IL copy got
 // inlined into DrawSunForReflections once TestSunSeen was added, match_m13).
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flareCorners, g_sunBlobTexture, g_flareSkyTexture, g_flareTexture
-void *volatile harness_escape[] = { &g_flareVerts, &g_flareSunTex, &g_flareQueryIdx, &g_flareFrame };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flareCorners, CB3SunRenderer::mpBlobTexture, CB3SunRenderer::mpSkyTexture, CB3SunRenderer::mpCoronaTexture
+void *volatile HarnessSunAccess::a[] = { &g_flareVerts, &CB3SunRenderer::mpEnvmapSunTexture, &CB3SunRenderer::mnReadQuery, &CB3SunRenderer::mnWriteQuery };
 
 // ---- 0x33130 (TestSunSeen) stand-ins and data ----
 #include "world/environment.h"
@@ -92,7 +86,7 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
 
 #pragma inline_depth(0)
 CVec4 g_m[4], g_buf[8];
-extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void *tex2)
+extern "C" __declspec(dllexport) void HarnessEntry(CGtTexture *tex, int arg, void *tex2)
 {
     ALIGN_PROVIDER();
     MatrixInverse((CMatrix *)g_m);
@@ -137,9 +131,9 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int v
 // ---- 0x33740 (DrawSunFlare) stand-ins and data ----
 #include "render/carmeshdraw.h"
 #include "game/gameobj.h"
-extern float g_flareFade; extern int g_flareAlpha; extern bool g_flareNoZ;  extern bool g_flareGhosts;
+  extern bool g_flareGhosts;
 CFlareVertex g_flareSunVerts[4];
-CTexture *g_rwXbStageTexture1;
+CGtTexture *g_rwXbStageTexture1;
 float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 extern const SFlareGhost g_flareGhostTab[];
@@ -168,8 +162,8 @@ extern inline void SetCarStageState(int slot, int id, int value)     // h1f: clo
 // 0x34C750: res=EDI (kept across the call: the game reads [res], calls out, then 0x34C700 with res again).
 // (f41c) The TU declares it by its library name D3D::DestroyResource; this link's d3d8ltcg.lib defines it (the
 // stand-in that stood here is gone).
-// esc336: g_flareNoZ, g_flareFade, g_rwXbStageTexture1 escaped again (esc305 had removed them; see g_d3dEscape).
-void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, g_flareSunVerts, &g_rwXbStageTexture1 };
+// esc336: CB3SunRenderer::mbSeenThisFrame, CB3SunRenderer::mrVisibility, g_rwXbStageTexture1 escaped again (esc305 had removed them; see g_d3dEscape).
+void *volatile HarnessSunAccess::c[] = { &CB3SunRenderer::mrVisibility, &CB3SunRenderer::mnGhostAlpha, &CB3SunRenderer::mbSeenThisFrame, g_flareSunVerts, &g_rwXbStageTexture1 };
 // ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----
 #include "game/b3game.h"
 CB3Game g_game;

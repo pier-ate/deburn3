@@ -109,17 +109,17 @@ const CVec2 kPivotLeft(0.0f, 0.4f);                                     // 0x004
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants296(float r) { return r * krZoomStartTime + r * krZoomHalf + r * krFadeEndTime + r * krTurnEndTime + r * krTurnTime + r * krZoomValue03 + r * krZoomStart + r * krPictureFadeTime + r * krPictureStartTime + r * krZoomInTime + r * krZoomOutStart + r * krZoomOutTime + r * krPictureOutTime + r * krPictureEndTime + r * krTitleSize; }
 
-struct CTexture;
-#define g_completionIconsTexture IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8 (= g_carSlots+0x5B0)
-struct CTexture;
-#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (= g_carSlots+0x4EC)
+class CGtTexture;
+#define g_completionIconsTexture IN_OBJECT(g_carSlots, 0x5b0, class CGtTexture **)  // 0x004645C8 (= g_carSlots+0x5B0)
+class CGtTexture;
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, class CGtTexture **)  // 0x00464504 (= g_carSlots+0x4EC)
 // ONLY-MATCHING: never read. It makes the two addresses known outside, as they are in the game, which keeps the order of
 // the loads in 0xC5B20. The linker drops it.
 __declspec(selectany) void *volatile g_linkEscapeGlobe[] = { &g_completionIconsTexture, &g_goldTickTexture };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850
 
 // Places an image sprite at anchor - pivot * size (an image of `texture`, uv rectangle uv, drawn by Draw2DImage).
-static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *texture, const CVec2 &uv0,
+static __forceinline void FeIconSprite(CFeSpriteDef *spr, class CGtTexture *texture, const CVec2 &uv0,
                                        const CVec2 &uv1, const CVec2 &anchor, const CVec2 &size)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)&spr->invSize;   // an image sprite has a CFeImageCtx from +0x20

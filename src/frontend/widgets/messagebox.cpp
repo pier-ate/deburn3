@@ -182,7 +182,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     return true;
 }
 
-#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC (one texture per row)
+#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CGtTexture *(*)[])  // 0x004645EC (one texture per row)
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 

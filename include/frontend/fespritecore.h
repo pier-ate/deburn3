@@ -37,7 +37,7 @@ struct CFeSprite
     // 0x1C19A0 (2D library; the HUD's CHudSprite::SetImage): this on the stack, size=ECX,
     // pivot=EDI, uv1=EDX, the rest on the stack (ret 0x18). pivot must stay second.
     void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                  struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags);
+                  class CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags);
 
     // 0xF68E0 (the HUD's CHudSprite::SetText): lays a string out in this sprite. this and the
     // next seven on the stack (ret 0x20), text=EAX, pivot=ECX.

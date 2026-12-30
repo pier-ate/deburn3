@@ -33,7 +33,7 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
     }
 }
 
-struct CUser { char pad[0x20]; CTexture *tex; int a, b, c; };
+struct CUser { char pad[0x20]; CGtTexture *tex; int a, b, c; };
 
 extern "C" __declspec(dllexport) void HarnessEntry(CUser *u, const char *n)
 {

@@ -181,8 +181,8 @@ static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
 // stores must come first.
 void InitFlareQuad()
 {
-    g_sunBlobTexture = 0;
-    g_flareTexture = 0;
+    CB3SunRenderer::mpBlobTexture = 0;
+    CB3SunRenderer::mpCoronaTexture = 0;
     *(CFlareUV *)&g_flareVerts[0].u = FlareUV(0.0f, 0.0f);
     *(CFlareUV *)&g_flareVerts[1].u = FlareUV(1.0f, 0.0f);
     *(CFlareUV *)&g_flareVerts[2].u = FlareUV(1.0f, 1.0f);
@@ -191,20 +191,20 @@ void InitFlareQuad()
     g_flareCorners[1].x = 1.0f; g_flareCorners[1].y = 0.0f;
     g_flareCorners[2].x = 1.0f; g_flareCorners[2].y = 1.0f;
     g_flareCorners[3].x = 0.0f; g_flareCorners[3].y = 1.0f;
-    g_flareFrame = 0;
+    CB3SunRenderer::mnWriteQuery = 0;
 }
 
 // FUNCTION: 0x00032d80
 // The textures of a track's sun, when its environment has been loaded: the spot for TestSunSeen, the flare and the sky.
-bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky)
+bool SetFlareTextures(CGtTexture *sunBlob, int flare, void *sky)
 {
     CONV_STACK(sky);
-    g_sunBlobTexture = (C2DTexture *)sunBlob;
-    g_flareTexture = flare;
-    g_flareSkyTexture = sky;
-    g_flareQueryIdx = 0;
-    g_flareFrame = 0;
-    g_flareSunTex = g_hudTextures->Find("envmapsun");
+    CB3SunRenderer::mpBlobTexture = (C2DTexture *)sunBlob;
+    CB3SunRenderer::mpCoronaTexture = (CGtTexture *)flare;
+    CB3SunRenderer::mpSkyTexture = sky;
+    CB3SunRenderer::mnReadQuery = 0;
+    CB3SunRenderer::mnWriteQuery = 0;
+    CB3SunRenderer::mpEnvmapSunTexture = g_hudTextures->Find("envmapsun");
     return true;
 }
 
@@ -218,13 +218,6 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D
 // The type is in render/flare.h; the vertices, g_flareVerts and g_flareSunVerts are defined in flarevertices.cpp.
 
 // Written by SetupSunFlare.
-extern bool  g_flareBehind;             // 0x0045D168 (the sun is behind the camera)
-extern float g_flareSize;              // 0x0045D16C
-extern int   g_flareWidth;              // 0x0045D12C
-extern int   g_flareHeight;             // 0x0045D130
-extern float g_sunHalfWidth;              // 0x0045D134
-extern float g_flareAspect;             // 0x0045D178
-extern float g_flareInvFov;             // 0x0045D17C
 extern CVec2 g_flareScreen;             // 0x004D9200 the screen's size
 extern CVec4 g_flareSunA;               // 0x004D9220
 extern CVec4 g_flareSunB;               // 0x004D9300
@@ -255,16 +248,16 @@ static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 // FUNCTION: 0x00032dc0 ?SetupSunFlare@@YAXPBUCVec4@@0MM@Z
 // Sets up the sun for TestSunSeen, DrawSunFlare and DrawSunForReflections: projects the sun's direction into the view, fills the
 // screen-size globals and builds the four corner positions (right and down from the direction, far-plane offsets).
-// testSize: half the width of TestSunSeen's test rectangle (g_sunHalfWidth, before the field of view); flareSize: g_flareSize / 2.
+// testSize: half the width of TestSunSeen's test rectangle (CB3SunRenderer::mrBlobRadius, before the field of view); flareSize: CB3SunRenderer::mrCoronaRadius / 2.
 // The first two parameters have the same type: do not exchange them, the sun turns blood red.
 void SetupSunFlare(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, float flareSize)
 {
     CVec4 r;
     r = TransformDirection(*(const CMatrix *)g_graphicsManager.m_texProjMatrix, *sunDir);
     if (r.z <= 0.01f) {
-        g_flareBehind = true;
+        CB3SunRenderer::mbBehind = true;
     } else {
-        g_flareSize = flareSize * 2.0f;
+        CB3SunRenderer::mrCoronaRadius = flareSize * 2.0f;
         g_flareSunA = *sunColour * 128.0f;
         g_flareSunB = *sunColour * 128.0f;
         int w = g_graphicsManager.m_viewWidth;
@@ -273,13 +266,13 @@ void SetupSunFlare(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, 
         SetFlareValue(g_flareScreen.y, (float) h);
         float aspect = g_flareScreen.y / g_flareScreen.x;
         aspect *= (1.0f / g_graphicsManager.m_viewWindowY);
-        SetFlareValue(g_flareAspect, aspect * g_graphicsManager.m_viewWindowX);
-        SetFlareValue(g_flareInvFov, 1.0f / g_graphicsManager.m_viewWindowX);
-        SetFlareValue(g_sunHalfWidth, g_flareInvFov * testSize);
+        SetFlareValue(CB3SunRenderer::mrAspectRatio, aspect * g_graphicsManager.m_viewWindowX);
+        SetFlareValue(CB3SunRenderer::mrFOVScale, 1.0f / g_graphicsManager.m_viewWindowX);
+        SetFlareValue(CB3SunRenderer::mrBlobRadius, CB3SunRenderer::mrFOVScale * testSize);
         SetFlareValue(g_flareProj.x, (1.0f / r.z) * r.x);
-        g_flareBehind = false;
-        SetFlareValue(g_flareWidth, w);
-        SetFlareValue(g_flareHeight, h);
+        CB3SunRenderer::mbBehind = false;
+        SetFlareValue(CB3SunRenderer::mnScreenSizeX, w);
+        SetFlareValue(CB3SunRenderer::mnScreenSizeY, h);
         r.z = 1.0f / r.z;           // must be stored in r.z, not in a new local
         SetFlareValue(g_flareProj.y, r.y * r.z);
     }
@@ -298,34 +291,32 @@ void SetupSunFlare(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, 
     }
 }
 
-extern float g_flareFade;               // 0x0045D180 (fade, scaled by the visible fraction)
-extern bool  g_flareNoZ;                // 0x0045D188
-extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
+extern CGtTexture *g_rwXbStageTexture1;   // 0x0075DB74
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
 
 // FUNCTION: 0x00033130
 // The sun's occlusion test: draws the sun's screen rectangle (set up by SetupSunFlare 0x32DC0) at the far
 // depth inside a visibility test, with the sun's spot as first texture and the sky's, at the sun's direction, as second, and turns the
-// visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which DrawSunFlare 0x33740
+// visible-pixel count of an earlier frame's test into CB3SunRenderer::mrVisibility (0x45D180), which DrawSunFlare 0x33740
 // then uses for the flare's strength. Query indices cycle mod 10.
 void TestSunSeen()
 {
-    if (g_flareBehind)
+    if (CB3SunRenderer::mbBehind)
         return;
-    float hw = g_sunHalfWidth;
+    float hw = CB3SunRenderer::mrBlobRadius;
     float cx = g_flareProj.x * g_flareScreen.x;     // the order of the factors must stay
-    float hh = g_flareAspect * hw;
+    float hh = CB3SunRenderer::mrAspectRatio * hw;
     float cy = g_flareProj.y * g_flareScreen.y;
     float left = cx - hw;
     float right = cx + hw;
     float top = cy - hh;
     float bottom = cy + hh;
-    if (right <= 0.0f || left >= (float)g_flareWidth || bottom <= 0.0f || top >= (float)g_flareHeight)
+    if (right <= 0.0f || left >= (float)CB3SunRenderer::mnScreenSizeX || bottom <= 0.0f || top >= (float)CB3SunRenderer::mnScreenSizeY)
         return;
     const float o = krFlarePixelCentre;
     const float z = 16775537.0f;
-    g_2dBoundTexture = g_sunBlobTexture;
-    g_rwXbStageTexture1 = (CTexture *)g_flareSkyTexture;
+    g_2dBoundTexture = CB3SunRenderer::mpBlobTexture;
+    g_rwXbStageTexture1 = (CGtTexture *)CB3SunRenderer::mpSkyTexture;
     int red = (int)g_flareSunA.x;
     int green = (int)g_flareSunA.y;
     int blue;
@@ -347,10 +338,10 @@ void TestSunSeen()
     // Unused, but must stay: the game constructs these four vectors too (0x33305).
     CVec2 unusedUV[4];
     float angle[4], radial[4];
-    dir[0].x = 1.0f / (float)g_flareWidth * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)g_flareHeight * g_flareVerts[0].y;  dir[0].z = 1.0f;
-    dir[1].x = 1.0f / (float)g_flareWidth * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)g_flareHeight * g_flareVerts[1].y;  dir[1].z = 1.0f;
-    dir[2].x = 1.0f / (float)g_flareWidth * g_flareVerts[2].x;  dir[2].y = 1.0f / (float)g_flareHeight * g_flareVerts[2].y;  dir[2].z = 1.0f;
-    dir[3].x = 1.0f / (float)g_flareWidth * g_flareVerts[3].x;  dir[3].y = 1.0f / (float)g_flareHeight * g_flareVerts[3].y;  dir[3].z = 1.0f;
+    dir[0].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[0].y;  dir[0].z = 1.0f;
+    dir[1].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[1].y;  dir[1].z = 1.0f;
+    dir[2].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[2].x;  dir[2].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[2].y;  dir[2].z = 1.0f;
+    dir[3].x = 1.0f / (float)CB3SunRenderer::mnScreenSizeX * g_flareVerts[3].x;  dir[3].y = 1.0f / (float)CB3SunRenderer::mnScreenSizeY * g_flareVerts[3].y;  dir[3].z = 1.0f;
     CMatrix m;
     m = *(const CMatrix *)g_graphicsManager.m_texProjMatrix;
     MatrixInverse(&m);
@@ -385,27 +376,26 @@ void TestSunSeen()
     // Draw it counted, then read the oldest count that has not been read yet.
     D3DDevice_BeginVisibilityTest();
     RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareVerts, 0x30);
-    g_flareFrame = g_flareFrame % 10;
-    D3DDevice_EndVisibilityTest(g_flareFrame);
-    g_flareQueryIdx = g_flareQueryIdx % 10;
+    CB3SunRenderer::mnWriteQuery = CB3SunRenderer::mnWriteQuery % 10;
+    D3DDevice_EndVisibilityTest(CB3SunRenderer::mnWriteQuery);
+    CB3SunRenderer::mnReadQuery = CB3SunRenderer::mnReadQuery % 10;
     UINT visible;
-    HRESULT hr = D3DDevice_GetVisibilityTestResult(g_flareQueryIdx, &visible, 0);
+    HRESULT hr = D3DDevice_GetVisibilityTestResult(CB3SunRenderer::mnReadQuery, &visible, 0);
     if (hr == 0) {
-        g_flareFade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
-        g_flareQueryIdx++;
-        g_flareNoZ = true;
+        CB3SunRenderer::mrVisibility = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
+        CB3SunRenderer::mnReadQuery++;
+        CB3SunRenderer::mbSeenThisFrame = true;
     } else if (hr == D3DERR_TESTINCOMPLETE) {
-        g_flareFade = 1.0f;             // not counted yet: at full strength, but behind whatever covers it
-        g_flareNoZ = false;
+        CB3SunRenderer::mrVisibility = 1.0f;             // not counted yet: at full strength, but behind whatever covers it
+        CB3SunRenderer::mbSeenThisFrame = false;
     }
-    g_flareFrame++;
+    CB3SunRenderer::mnWriteQuery++;
     SetCarStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
     SetCarStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     SetCarStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
 }
-extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (world/entitymgr.h)
 // 0x0034C750, an internal function of the Direct3D library. The name must be the library's own.
@@ -430,16 +420,16 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
 // ghosts flicker at random with the world's time.
 void DrawSunFlare()
 {
-    if (g_flareBehind)
+    if (CB3SunRenderer::mbBehind)
         return;
     CVec2 sun(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
-    float halfW = g_flareSize * g_flareInvFov;
-    float halfH = g_flareAspect * halfW;
+    float halfW = CB3SunRenderer::mrCoronaRadius * CB3SunRenderer::mrFOVScale;
+    float halfH = CB3SunRenderer::mrAspectRatio * halfW;
     float left = sun.x - halfW;
     float right = sun.x + halfW;
     float top = sun.y - halfH;
     float bottom = sun.y + halfH;
-    if ((-6.5f) >= sun.x || (-6.5f) >= sun.y || sun.x >= (float)g_flareWidth + 6.5f || sun.y >= (float)g_flareHeight + 6.5f)
+    if ((-6.5f) >= sun.x || (-6.5f) >= sun.y || sun.x >= (float)CB3SunRenderer::mnScreenSizeX + 6.5f || sun.y >= (float)CB3SunRenderer::mnScreenSizeY + 6.5f)
         return;
     // How much of a square of 14 x 14 pixels round the sun is on the screen (1/196).
     int seenLeft = (int)(sun.x - 7.0f);
@@ -447,14 +437,14 @@ void DrawSunFlare()
     int seenTop = (int)(sun.y - 7.0f);
     int seenBottom = (int)(sun.y + 7.0f);
     if (seenLeft < 0) seenLeft = 0;
-    if (seenRight > g_flareWidth) seenRight = g_flareWidth;
+    if (seenRight > CB3SunRenderer::mnScreenSizeX) seenRight = CB3SunRenderer::mnScreenSizeX;
     if (seenTop < 0) seenTop = 0;
-    if (seenBottom > g_flareHeight) seenBottom = g_flareHeight;
+    if (seenBottom > CB3SunRenderer::mnScreenSizeY) seenBottom = CB3SunRenderer::mnScreenSizeY;
     float vis = (float)((seenBottom - seenTop) * (seenRight - seenLeft)) * 0.0051020407f;
     vis = MinF(vis, kUnity);
 
     // The flare itself, the upper half of the texture, round the sun.
-    C2DTexture *tex = (C2DTexture *)g_flareTexture;
+    C2DTexture *tex = (C2DTexture *)CB3SunRenderer::mpCoronaTexture;
     if (tex) {
         g_2dBoundTexture = tex;
         D3DDevice_SetPalette(0, tex->palette);
@@ -469,15 +459,15 @@ void DrawSunFlare()
     FlareUV(g_flareSunVerts[2], kUnity, 0.5f);
     FlareUV(g_flareSunVerts[3], 0.0f, 0.5f);
     CVec4 col(g_flareSunB.v);
-    g_flareFade = vis * g_flareFade;
-    col *= g_flareFade;
+    CB3SunRenderer::mrVisibility = vis * CB3SunRenderer::mrVisibility;
+    col *= CB3SunRenderer::mrVisibility;
     unsigned int r = (unsigned int)col.x;
     unsigned int g = (unsigned int)col.y;
     unsigned int b = (unsigned int)col.z;
-    int a = (int)(unsigned int)(g_flareFade * 255.0f);
+    int a = (int)(unsigned int)(CB3SunRenderer::mrVisibility * 255.0f);
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
     g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = colour;
-    if (g_flareNoZ)
+    if (CB3SunRenderer::mbSeenThisFrame)
         RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_FALSE);
     else
         RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
@@ -510,8 +500,8 @@ void DrawSunFlare()
             int scale = flicker << 6;
             float one = 1.0f;               // ONLY-MATCHING: gives no instruction, only orders the product's factors
             // On the line through the sun and the screen's centre: pos 1 is at the sun, 0 at the centre.
-            float px = (sun.x - (float)(g_flareWidth / 2)) * (gh->pos * one) + (float)(g_flareWidth / 2);
-            float py = (sun.y - (float)(g_flareHeight / 2)) * gh->pos + (float)(g_flareHeight / 2);
+            float px = (sun.x - (float)(CB3SunRenderer::mnScreenSizeX / 2)) * (gh->pos * one) + (float)(CB3SunRenderer::mnScreenSizeX / 2);
+            float py = (sun.y - (float)(CB3SunRenderer::mnScreenSizeY / 2)) * gh->pos + (float)(CB3SunRenderer::mnScreenSizeY / 2);
             CVec2 half(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f);
             // ONLY-MATCHING: equal arms on r, volatile reads of g and b (and of z and w below)
             int cr = (int)((float)((int)((r ? r : r) * scale) / 0xff00) * gh->r);
@@ -526,7 +516,7 @@ void DrawSunFlare()
             FlareCorners(g_flareSunVerts, left, top, px + half.x, py + half.y, z, w);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
-            unsigned int ghost = g_flareAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
+            unsigned int ghost = CB3SunRenderer::mnGhostAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
             g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = ghost;
             RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareSunVerts, 0x30);
         }
@@ -563,7 +553,7 @@ void DrawSunForReflections();                     // 0x00033F20 (include/world/e
 // mirrored sky of the water, then restores the blend states.
 void DrawSunForReflections()
 {
-    g_2dBoundTexture = (C2DTexture *)g_flareSunTex;
+    g_2dBoundTexture = (C2DTexture *)CB3SunRenderer::mpEnvmapSunTexture;
     g_flareQuad[0].colour = -1;
     g_flareQuad[1].colour = -1;
     g_flareQuad[2].colour = -1;
@@ -979,13 +969,6 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     fx->m_flash.Update();
 }
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-int g_flareTexture;                                          // 0x0045d138
-void *g_flareSkyTexture;                                       // 0x0045d164
-// ==== end datadefs ====
-
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // The texture coordinates of the four kinds of ghosts. Must be vectors with their constructor and not const.
 SFlareUVSet g_flareGhostUV[4] = {                        // 0x003FB9E0
@@ -996,19 +979,21 @@ SFlareUVSet g_flareGhostUV[4] = {                        // 0x003FB9E0
 };
 const CVec4 g_trailZeroVec;                                    // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
-C2DTexture *g_sunBlobTexture;                                  // 0x0045D128
-int g_flareWidth;                                        // 0x0045D12C
-int g_flareHeight;                                       // 0x0045D130
-float g_sunHalfWidth;                                      // 0x0045D134
+CGtTexture *CB3SunRenderer::mpCoronaTexture;                       // 0x0045D138
+void *CB3SunRenderer::mpSkyTexture;                                // 0x0045D164
+CGtTexture *CB3SunRenderer::mpBlobTexture;                                  // 0x0045D128
+int CB3SunRenderer::mnScreenSizeX;                                        // 0x0045D12C
+int CB3SunRenderer::mnScreenSizeY;                                       // 0x0045D130
+float CB3SunRenderer::mrBlobRadius;                                      // 0x0045D134
 int g_unknown45D13C[10];                                 // 0x0045D13C nothing touches them (the PS2 version's B3SunRenderer has more numbers of this kind)
-bool g_flareBehind;                                      // 0x0045D168
-float g_flareSize;                                      // 0x0045D16C
-int g_flareAlpha;                                        // 0x0045D170
-int g_flareQueryIdx;                                     // 0x0045D174
-float g_flareAspect;                                     // 0x0045D178
-float g_flareInvFov;                                     // 0x0045D17C
-float g_flareFade;                                       // 0x0045D180
-CTexture *g_flareSunTex;                                 // 0x0045D184
-bool g_flareNoZ;                                         // 0x0045D188
-int g_flareFrame;                                        // 0x0045D18C
+bool CB3SunRenderer::mbBehind;                                      // 0x0045D168
+float CB3SunRenderer::mrCoronaRadius;                                      // 0x0045D16C
+int CB3SunRenderer::mnGhostAlpha;                                        // 0x0045D170
+int CB3SunRenderer::mnReadQuery;                                     // 0x0045D174
+float CB3SunRenderer::mrAspectRatio;                                     // 0x0045D178
+float CB3SunRenderer::mrFOVScale;                                     // 0x0045D17C
+float CB3SunRenderer::mrVisibility;                                       // 0x0045D180
+CGtTexture *CB3SunRenderer::mpEnvmapSunTexture;                                 // 0x0045D184
+bool CB3SunRenderer::mbSeenThisFrame;                                         // 0x0045D188
+int CB3SunRenderer::mnWriteQuery;                                        // 0x0045D18C
 // ==== end of data ====

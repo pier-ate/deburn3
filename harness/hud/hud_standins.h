@@ -394,7 +394,7 @@ void HudDrawImage(CHudSprite *spr, void *ctx) { spr->v = 3.0f; }
 
 // esc230: CHudSprite::SetImage is a __forceinline view of CFeSprite::SetImage (hud/hudwidget.h).
 void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                         const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0,
                          const CVec2 *uv1, int flags)
 {
     CONV_STACK_THIS();
@@ -420,10 +420,10 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
 
 // ---- 0x2DDF0 CTexDict::Find (this=ESI, name on the stack, ret 4)
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }

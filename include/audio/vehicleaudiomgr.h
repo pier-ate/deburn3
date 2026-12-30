@@ -102,7 +102,7 @@ struct CVehicleAudioCfg
     CgsID           m_id;               // +0x30 car model id this block belongs to
 };
 typedef char CheckSize_CVehicleAudioCfg[sizeof(CVehicleAudioCfg) == 0x38 ? 1 : -1];
-extern CVehicleAudioCfg g_vehicleCfgs[6];       // 0x00479EC8
+extern CVehicleAudioCfg _gRaceCarAttributes[6];       // 0x00479EC8
 
 // The tyre sounds of a car, in layers for each pair of wheels, in both vehicle sounds (+0x10; vehicleaudio.cpp).
 struct CSkidLayers
@@ -168,7 +168,7 @@ extern float g_maxSlip;                     // 0x003EC21C (20.0) of the slip
 extern float g_maxSpin;                     // 0x003EC220 (20.0) of the spin (a wheel faster than the car)
 extern bool g_surroundTuned;                    // 0x004A1DC4
 extern bool g_skidTuned;                        // 0x004A1DC6 the skid-layer tuning (Sound/Skids.cfg) is registered (Clear 0x13B480)
-extern float g_boostLoopVolume;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
+extern float _grBoostLoopVol;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
 extern int g_numVehicleCfgs;                    // 0x004A1DC0 blocks in use
 extern const char *g_genericBankPath;           // 0x003EC100 ("sound\generic.awd", 0x3AD1E8)
 
@@ -249,17 +249,17 @@ void UpdateBoostSound(CRacer *racer, CVehicleAudio *va);
 struct CRacerSound { void StopBoostSound(CVehicleAudio *va); };
 // Boost volumes registered with the ValueDB by CVehicleAudio::ResetState (0x136DA0).
 extern bool  g_boostVolumesRegistered;  // 0x004A1DC5
-extern float g_boostVolume;             // 0x0047A024
-extern float g_boostReadyVolume;        // 0x0047A01C
-extern float g_boostInVolume;           // 0x0047A030
-extern float g_boostOutVolume;          // 0x00479EC4
-extern float g_boostChainVolume;        // 0x0047A028
-extern float g_aiBoostInVolume;         // 0x0047A02C
-extern float g_aiBoostLoopVolume;       // 0x0047A018
+extern float _grBoostVol;             // 0x0047A024
+extern float _grBoostReadyVol;        // 0x0047A01C
+extern float _grBoostInVol;           // 0x0047A030
+extern float _grBoostOutVol;          // 0x00479EC4
+extern float _grBoostChainVol;        // 0x0047A028
+extern float _grAIBoostInVol;         // 0x0047A02C
+extern float _grAIBoostLoopVol;       // 0x0047A018
 extern const char *g_miscSoundCfgPath;  // 0x003EC080 "../export/ValueDB/Sound/Misc.cfg" (not audio/trafficaudio's g_boostCfgPath 0x3EC284)
 extern const char *g_boostGroupA;       // 0x003EC084 (ValueDB group of "Boost Volume")
 extern const char *g_boostGroupB;       // 0x003EC088 (ValueDB group of the other boost volumes)
-extern float g_aiBoostOutVolume;             // 0x0047A020 (meant for "BoostOut" of the other cars, which is never played: StopBoostSound)
+extern float _grAIBoostOutVol;             // 0x0047A020 (meant for "BoostOut" of the other cars, which is never played: StopBoostSound)
 
 // The sounds of the car of a computer driver or of a player on another console (vtable 0x3AD15C; vehicleaudioai.cpp): like a
 // local player's without the gears and turbo, plus two loops that sound while the car flies through the air.

@@ -953,10 +953,10 @@ static __forceinline void FeListTextAt(CFeSpriteDef *spr, CFont *font, const CVe
 }
 
 // CTexDict::Find (0x2DDF0), inline.
-static __forceinline CTexture *FeListFindTexture(CTexDict *dict, const char *name)
+static __forceinline CGtTexture *FeListFindTexture(CTexDict *dict, const char *name)
 {
     for (int i = 0; i < dict->count; i++) {
-        CTexture *texture = dict->entries[i].tex;
+        CGtTexture *texture = dict->entries[i].tex;
         if (_stricmp(texture->name, name) == 0)
             return texture;
     }
@@ -965,7 +965,7 @@ static __forceinline CTexture *FeListFindTexture(CTexDict *dict, const char *nam
 
 // CFeSprite::SetImage (0x1C19A0), inline.
 static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                                      const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1,
+                                      const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1,
                                       int flags)
 {
     CVec2 *uv = (CVec2 *)&spr->invSize; // both corners, the texture (+0x30) and the frame (+0x34)
@@ -1044,7 +1044,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
         CgsIDToString(id, name);
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
-        CTexture *tex = FeListFindTexture(g_feTextures, name);
+        CGtTexture *tex = FeListFindTexture(g_feTextures, name);
         if (!tex)
             tex = FeListFindTexture(g_feTextures, "COMPCAR1");
         CVec4 colour;
@@ -1068,7 +1068,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
 
 // CFeSprite::SetImage (0x1C19A0) with frame 0, inline.
 static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
-                                       const CVec4 &colour, CTexture *texture, const CVec2 &uv0, const CVec2 &uv1)
+                                       const CVec4 &colour, CGtTexture *texture, const CVec2 &uv0, const CVec2 &uv1)
 {
     CFeImageCtx *img = (CFeImageCtx *)&spr->invSize;
     img->texture = texture;

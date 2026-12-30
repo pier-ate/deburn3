@@ -443,7 +443,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx)
 
 // FUNCTION: 0x001c19a0
 void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                         const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0,
                          const CVec2 *uv1, int flags)
 {
     CONV_STACK_THIS();
@@ -472,7 +472,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
     CVec2 rect[2];
     rect[0] = spr->pos;
     rect[1] = CVec2(spr->pos.x + spr->size.x, spr->pos.y + spr->size.y);
-    CTexture *tex = ctx->texture;
+    CGtTexture *tex = ctx->texture;
     int pal = ctx->palette;
     if (pal == 0) {
         Set2DTexture(tex);

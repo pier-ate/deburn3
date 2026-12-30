@@ -63,8 +63,7 @@ extern const int kBoardHeadingTexts[4] = { TEXT_BOARD_NAME, TEXT_BOARD_BEST_LAP,
 extern const int kBoardRankIds[6] = { TEXT_1ST, TEXT_1ST + 1, TEXT_1ST + 2, TEXT_1ST + 3, TEXT_1ST + 4, TEXT_1ST + 5 };   // 0x00392124
 extern const char g_cpuNames[5][10] = { { "CPU 1" }, { "CPU 2" }, { "CPU 3" }, { "CPU 4" }, { "CPU 5" } };   // 0x0039213C read by afterrace.cpp
 
-// The game has an object here that leaves nothing in the image; a zero vector fits. Its name is a guess.
-const CVec2 kBoardPivot(0.0f, 0.0f);
+// The compiler's numbers show one more definition here in the original; it left nothing in memory.
 extern const float krBoardAnchorX = krMenuRightMargin;                  // 0x0056C5C4 30
 extern const float krBoardTop = krListTop + 10.0f;                      // 0x0056C59C 95
 extern const float krPanelSpan = krMenuPageRightEdge - krMenuRightMargin; // 0x0056C570 580

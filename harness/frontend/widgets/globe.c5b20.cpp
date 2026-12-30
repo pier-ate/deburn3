@@ -21,10 +21,10 @@
 
 CB3Game       g_game;
 SProfileRecord *g_profile;
-struct CTexture;
-#define g_completionIconsTexture IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8
-struct CTexture;
-#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
+class CGtTexture;
+#define g_completionIconsTexture IN_OBJECT(g_carSlots, 0x5b0, class CGtTexture **)  // 0x004645C8
+class CGtTexture;
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, class CGtTexture **)  // 0x00464504
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escapeC5B20[] = { &g_frontEndShared.m_white, &g_frontEndShared, &g_completionIconsTexture,
                                    &g_goldTickTexture, &g_profile };

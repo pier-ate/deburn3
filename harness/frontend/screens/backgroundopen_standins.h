@@ -22,7 +22,7 @@ CFeUVRect g_iconRects[1];               // 0x005576B0 (q3x)
 #endif
 #ifndef BGO_NO_ARROW
 #ifdef OWN_g_feSharedIconTextures
-CTexture *g_feSharedIconTextures[32];
+CGtTexture *g_feSharedIconTextures[32];
 #endif
 #endif
 #ifndef BGO_NO_CAMERA
@@ -48,7 +48,7 @@ void __stdcall SetupMovieSprite(CFeSpriteDef *, const CVec2 *, const CVec4 *, co
 }
 #endif
 #ifndef BGO_NO_SETIMAGE
-void CFeSprite::SetImage(const CVec2 *, const CVec2 *, const CVec2 *, const CVec4 *, CTexture *, const CVec2 *,
+void CFeSprite::SetImage(const CVec2 *, const CVec2 *, const CVec2 *, const CVec4 *, CGtTexture *, const CVec2 *,
                          const CVec2 *, int)
 {
     g_bgoOpaque();

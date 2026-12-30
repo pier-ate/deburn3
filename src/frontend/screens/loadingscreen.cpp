@@ -40,7 +40,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include "frontend/backgroundstart.h"
 #include "core/textbank.h"
 #include "app/racetask.h"
-#include "track/texdict.h"              // CTexture
+#include "track/texdict.h"              // CGtTexture
 #include <string.h>
 #include <stdlib.h>
 
@@ -191,12 +191,12 @@ void ShowLoadPicture()
     CVec2 pivot(0.0f, 0.0f);
     w->m_picture = (CFeSpriteDef *)spr;
     CVec2 pos(0.0f, 64.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, (CTexture *)g_carSlots.m_image,
+    spr->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white, (CGtTexture *)g_carSlots.m_image,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     w->FadeTo(-1.0f);
     w->FadePatternTo(-1.0f);
     // The hint that belongs to it: about a car, a track ("KINGS OF THE ROAD?"), or any one.
-    const char *name = ((CTexture *)g_carSlots.m_image)->name;
+    const char *name = ((CGtTexture *)g_carSlots.m_image)->name;
     int textId, hintId;
     if (strncmp(name, "GNRL", 4) == 0) {
         if (g_feRandom.Int() & 1) {

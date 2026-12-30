@@ -110,8 +110,8 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
     return rectMin + offset;
 }
 // 0x55C90 AwardMessageStart's tables (0x3895E8 / 0x4608F0) and callees.
-int g_hudIconTextures[32];
-void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_splitSideBySide };
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
+void *volatile harness_escape_strike5[] = { CB3HUDComponent::IconTextures(), &g_hudManager, &g_graphicsManager.m_splitSideBySide };
 // 0x5AA60 CHudSprite::SetPromptText and 0x5C380 PromptDrawDissolving: the real bodies, in awardmessage.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
@@ -231,7 +231,7 @@ static __declspec(noinline) void CallScore(int score)
 static __declspec(noinline) void CallPip(int n, int a, bool b)
 {
     CVec2 origin((float)a, (float)n);
-    g_pip.Setup(&origin, n, a, b);
+    g_pip.Setup(&origin, n, (CGtTexture *)a, b);
 }
 
 static __declspec(noinline) void CallInit(int player, int anchor, int flags, int arg)

@@ -315,4 +315,13 @@ struct CAmbientSlots
 typedef char CheckSize_CAmbientSlots[sizeof(CAmbientSlots) == 0x19B0 ? 1 : -1];
 #define g_ambientAudio IN_OBJECT(g_soundMgr, 0x48a0, CAmbientSlots *)  // 0x0040FBB0
 
+// The tuning tables of CSoundCurve::EvalPitch (soundcurve.cpp); names and class are the original's.
+class CB3SoundDoppler
+{
+public:
+    static float garPointScalar[4];         // 0x0047A034 "Point Scalar"
+    static float garBasePitch[4];           // 0x0047A044 "Base Pitch"
+    static float garPointDistances[4];      // 0x0047A054 "Point Distances": 50, 2.5, -2.5 and -50
+};
+
 #endif

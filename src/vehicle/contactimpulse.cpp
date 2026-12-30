@@ -4,6 +4,8 @@
 #include "core/consts/constvector.h"
 #define kYAxis kUpAxis                                                  // a name of its own: setstate.cpp's kYAxis is a public name too
 extern const CConstVector kYAxis;                                       // 0x0040A8C0 g_vecUp: see the end of the file
+#define kZeroVector kBodyZeroVector
+extern const CConstVector kZeroVector;                                  // 0x004A3830 g_carVecZero: the same
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 
@@ -70,5 +72,6 @@ float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa,
 }
 
 // g_vecUp, which the AI, effects and traffic files read, is this file's copy of kYAxis (worldaxes.h; the three vectors
-// are at 0x40A8B0-0x40A8DF).
+// are at 0x40A8B0-0x40A8DF), and g_carVecZero its copy of kZeroVector.
 #pragma comment(linker, "/alternatename:?g_vecUp@@3UCVec4F@@A=?kUpAxis@@3UCConstVector@@B")
+#pragma comment(linker, "/alternatename:?g_carVecZero@@3UCVec4F@@A=?kBodyZeroVector@@3UCConstVector@@B")

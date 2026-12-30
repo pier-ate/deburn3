@@ -157,10 +157,10 @@ static __forceinline void BarResetNode(CGt2dFrame *n)
 }
 
 // CTexDict::Find (0x2DDF0), inline.
-static __forceinline CTexture *BarFindTexture(CTexDict *dict, const char *name)
+static __forceinline CGtTexture *BarFindTexture(CTexDict *dict, const char *name)
 {
     for (int i = 0; i < dict->count; i++) {
-        CTexture *t = dict->entries[i].tex;
+        CGtTexture *t = dict->entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }
@@ -194,7 +194,7 @@ static __forceinline void BarSetupTextAt(CFeSpriteDef *spr, CFont *font, const C
 
 // CFeSprite::SetImage (0x1C19A0), inline.
 static __forceinline void BarSetImage(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1)
+                                         const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1)
 {
     CFeSprite *spr = (CFeSprite *)def;
     int *raw = (int *)spr;
@@ -282,7 +282,7 @@ bool CB3CarStatsComponent::Open(bool showLocked)
                           &kCarStatTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krStatLabelSize);
     }
     for (int i = 0; i < 2; i++) {
-        CTexture *tex = BarFindTexture(g_feTextures, "CarArrow");
+        CGtTexture *tex = BarFindTexture(g_feTextures, "CarArrow");
         CVec2 size = kCarStatArrowSize * kCarStatScale;
         CVec2 anchor = g_carStatPos[i] * kCarStatScale + kCarStatArrowOffset;
         BarSetImage(m_darkArrows[i], &anchor, &kCarStatArrowPivot, &size, &kCarStatArrowDark, tex,

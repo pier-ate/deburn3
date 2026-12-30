@@ -26,8 +26,8 @@ static volatile float g_skf, g_skf2;
 #include "frontend/febar.h"
 #include "hud/takedownswidget.h"
 
-struct CTexture;
-#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
+class CGtTexture;
+#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, class CGtTexture **)  // 0x00464600
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).

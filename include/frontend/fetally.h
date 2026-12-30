@@ -50,7 +50,7 @@ enum ETallyMode
 // The animation of a tally icon, at +0x20 of its sprite: what DrawTallySprite gets as its context.
 struct STallyAnim
 {
-    CTexture     *texture;              // +0x00
+    CGtTexture     *texture;              // +0x00
     int           number;               // +0x04 the number that rises from it (-1: "1/2", 0: none)
     float         time;                 // +0x08
     unsigned char state;                // +0x0C TALLYFX_ bits

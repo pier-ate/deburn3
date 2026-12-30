@@ -324,7 +324,7 @@ bool CBlankWidget::Init(int anchor, int flags, int player)
     g_sink[5] = anchor;
     g_clobber();
     m_50 = player;
-    m_texture = (struct CTexture *)this;
+    m_texture = (class CGtTexture *)this;
     return true;
 }
 // 0x17370 CB3Game::IsInSeries (this=ECX, leaf).

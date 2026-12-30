@@ -36,8 +36,7 @@ const CVec2 kNewsAnchor(48.0f, 96.0f);                                  // 0x004
 const CVec2 kNewsSize(544.0f, 224.0f);                                  // 0x004057B8
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004057C0
 const float krNewsRowTop = krTilePixels * 23.0f;                        // 0x0056EE24 368
-// The game has an object here that leaves nothing in the image; a zero vector fits. Its name is a guess.
-const CVec2 kListPivot(0.0f, 0.0f);
+// The compiler's numbers show one more definition here in the original; it left nothing in memory.
 const CVec2 kListStart(kNewsAnchor.x + kNewsSize.x + 8.0f, kNewsAnchor.y); // 0x0056EE18 600 96
 const float krScrollHeight = kNewsSize.y;                               // 0x0056EE44 224
 

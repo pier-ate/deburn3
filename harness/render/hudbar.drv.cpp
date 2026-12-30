@@ -5,7 +5,7 @@
 extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-C2DTexture  *g_hudBarTexture;
+C2DTexture  *CB3HUDComponent::mpHUDBackgroundTexture;
 D3DPalette  *g_lastPalette;
 int          g_sink;
 

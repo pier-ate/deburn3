@@ -5,7 +5,7 @@
 #include "core/vec2.h"
 #include "core/vec4.h"
 
-struct CTexture;
+class CGtTexture;
 
 // The zoom blur that BlurSetup (0x459C0) works out for a frame and DrawScreenBlur draws.
 struct SBlurParams
@@ -32,7 +32,7 @@ struct SBlurView
                                         // blurred evenly. True in the menus; in the race when the ground under the car has flag 0x200
                                         // (reverb: probably a tunnel) or 0x2000
     char           pad31[0x40 - 0x31];
-    CTexture      *mask;                // +0x40 "radialblurmask"
+    CGtTexture      *mask;                // +0x40 "radialblurmask"
     char           pad44[0x50 - 0x44];
     float          bloom[4];            // +0x50 the `view` of RenderBloom and CompositeView (render/viewrender.cpp), set by SetupBoostFx:
                                         // [0] the track's threshold, which nothing reads (RenderBloom always takes 0.75), [1] the

@@ -847,7 +847,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
                 if (row > 0) {
                     screen->m_lockIcons[row - 1].size = CVec2(krLockIconWidth, krLockIconHeight);
                     screen->m_lockIcons[row - 1].colour = g_frontEndShared.colour;
-                    screen->m_lockIcons[row - 1].texture = (CTexture *)g_lobbyIconsTexture;
+                    screen->m_lockIcons[row - 1].texture = (CGtTexture *)g_lobbyIconsTexture;
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv0 = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv1 = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
                     screen->m_lockIcons[row - 1].pivot = CVec2(0.5f, 0.5f);

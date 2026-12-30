@@ -164,7 +164,7 @@ void CB3MyBurnoutPage::Update()
 }
 
 // ---- 0x7C210: the screen's stats list (five rows of three cells) ----
-struct CTexture;
+class CGtTexture;
 
 extern CVec4F g_driverStatsHiddenColour;              // 0x004A2C70 transparent: the middle column, in the summary the same text as the right one
 // The picture row the widget at 0x556E00 (CB3ImageRowComponent::Setup) gets from 0x7CB90.
@@ -179,7 +179,7 @@ extern SVec2Init g_driverStatsIconUV1Data[];  // 0x004036D0
 #define g_driverStatsIconUV1 ((CVec2 *)g_driverStatsIconUV1Data)
 extern SVec2Init g_driverStatsIconUV0Data[];  // 0x004036A8
 #define g_driverStatsIconUV0 ((CVec2 *)g_driverStatsIconUV0Data)
-#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CGtTexture **)  // 0x00464634
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750

@@ -36,8 +36,8 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t);   // 0x1A3AE0
 static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
-extern unsigned char g_edgeBits[];
-extern unsigned char g_trafficLaneCars[];
+extern unsigned char gauTrafficSegmentLock8[];
+extern unsigned char gau8NextTrafficParam[];
 void *volatile harness_escape[] = { &g_laneCars };
 
 

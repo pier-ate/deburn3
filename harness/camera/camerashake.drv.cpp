@@ -37,7 +37,6 @@ extern "C" __declspec(naked) void _CIpow()
 }
 CBlendWave g_waves[3];
 extern CBlendWave g_blendWaves[];
-extern CBlendWave g_blendWavesB[];
 const CVec4 g_vecX, g_vecY, g_vecZ;
 CVec4 g_vecOrigin;
 // 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop.

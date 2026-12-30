@@ -178,12 +178,12 @@ static __forceinline void FeTitleSetupFullW(CFeSpriteDef *spr, const CVec2 *anch
 // FUNCTION: 0x000c7c60
 // Makes the sprite a picture that can be turned: `angle` in degrees.
 void CFeTitleSprite::SetupMedal(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
-                                const CVec4 *colour, struct CTexture *texture, float angle)
+                                const CVec4 *colour, class CGtTexture *texture, float angle)
 {
     CONV_STACK_THIS();
     CONV_STACK(colour);
     invSize.y = angle;
-    *(CTexture **)&invSize.x = texture;
+    *(CGtTexture **)&invSize.x = texture;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     this->colour = *colour;
@@ -237,7 +237,7 @@ void FeMedalDraw(CFeSpriteDef *spr, void *ctx)
     g_2dCorners[7].x = 1.0f;
     g_2dCorners[7].y = 0.0f;
     TransformPoints(g_2dCorners, g_2dCorners, m, 4);
-    Set2DTexture(((CTexture **) ctx)[0]);
+    Set2DTexture(((CGtTexture **) ctx)[0]);
     ArrowStrip(&spr->colour, CVec2(0.0f, 0.0f), g_2dCorners, 4, &g_2dCorners[4]);
 }
 
@@ -897,7 +897,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
             CVec2 iconPivot(0.0f, 0.0f);
             CVec2 at(krMedalRestX, krMedalY);
             const CFeUVRect *uv = &g_iconRects[0];
-            CTexture *tex = g_medalTextures[m_style];
+            CGtTexture *tex = g_medalTextures[m_style];
             ((CFeSprite *) m_icon)->SetImage(&at, &iconPivot, &size, &g_frontEndShared.m_white, tex, &uv->uv0, &uv->uv1, 0);
             m_medalToPlace = false;
         }

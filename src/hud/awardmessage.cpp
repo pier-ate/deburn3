@@ -84,7 +84,7 @@ struct AwardMessageDef
     int          colourStyle;                     // +0x00 the title's colours (PROMPTSTYLE_)
     // How it comes; the same number is the title's PROMPTTYPE_.
     enum { COMES_NOT = 0, COMES_SPINNING = 1, COMES_SLIDING = 2 };
-    // The icon, a place in g_hudIconTextures.
+    // The icon, a place in CB3HUDComponent::mapIconTextures.
     enum
     {
         ICON_STAR = 2,                  // a message with it bursts at the end
@@ -128,12 +128,12 @@ static inline float StaticInit(float v) { return v; }
 void DrawAwardIconRow(CHudSprite *spr, void *vctx);
 void DrawAwardIconTrail(CHudSprite *spr, void *vctx);
 
-// FUNCTION: 0x00054cb0 ?Setup@CAwardIcon@@QAEXPBUCVec2@@HH_N@Z
+// FUNCTION: 0x00054cb0 ?Setup@CAwardIcon@@QAEXPBUCVec2@@HPAVCGtTexture@@_N@Z
 // Sets up the award's icon, 72 x 72 around `origin`: numIcons icons in a row, or with 0 one icon with a trail.
-void CAwardIcon::Setup(const CVec2 *origin, int numIcons, int iconTexture, bool crossedOut)
+void CAwardIcon::Setup(const CVec2 *origin, int numIcons, CGtTexture *iconTexture, bool crossedOut)
 {
     CVec2 box(krPipSize, krPipSize);
-    texture = (CTexture *)iconTexture;
+    texture = iconTexture;
     time = 0.0f;
     count = numIcons;
     struckOut = crossedOut;
@@ -279,7 +279,6 @@ void DrawAwardIconRow(CHudSprite *spr, void *vctx)
     } while (--n);
 }
 
-extern int            g_hudIconTextures[];     // 0x004608F0 (indexed by type)
 
 // The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CAwardText's timer and scale).
 struct CAwardTextCtx
@@ -354,7 +353,7 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
     wchar_t *title = icon->title;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
     const AwardMessageDef *def = &g_awardMessageDefs[mode];
-    int iconTexture = (def->type == AwardMessageDef::ICON_NONE) ? 0 : g_hudIconTextures[def->type];
+    CGtTexture *iconTexture = (def->type == AwardMessageDef::ICON_NONE) ? 0 : CB3HUDComponent::IconTextures()[def->type];
     CVec2 iconPlace;                        // the icon's centre from the title's, in sizes of the title,
     float iconShift;                        // and to the right of that, pixels
     {   // the title. The block must stay: the game uses the stack place of `pivot` again below

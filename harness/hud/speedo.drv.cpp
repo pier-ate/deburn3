@@ -18,8 +18,8 @@ CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-extern CTexture *g_2dTexture;
-CTexture *g_2dBoundTexture, *g_aftertouchTexture;
+extern CGtTexture *g_2dTexture;
+CGtTexture *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 
 CB3HUDSpeedo g_speedWidget0;            // 0x003FDD48 (owned by the HUD manager TU)
@@ -57,7 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_hud_013_59840(int i)
     g_out = g_carPtr->GetSpeed() * 4.0f;
     g_w13.Init();                       // 0x52CE7 HudInitModeWidgets: this=ESI
 }
-int g_hudIconTextures[17];
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1C1A60 Draw2DImage: only its address is taken.

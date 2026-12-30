@@ -104,7 +104,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 SFeBoardCell g_feBoardCells[9][5];
 CFeTextRecord g_feBoardRecords[9][5];
 SFeGrid g_feBoardGrid;
-char g_feBoardBars[16];
+CFeSpriteDef *g_feBoardBars[10];
 static volatile float g_rfSeed = 3.0f;
 
 

@@ -1654,7 +1654,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
         m_voiceIcons[r][VOICE_ICON_HEADSET].pivot = CVec2(0.5f, 0.5f);
         m_friendIcons[r].size = CVec2(20.0f, 22.0f);
         m_friendIcons[r].colour = g_frontEndShared.m_white;
-        m_friendIcons[r].texture = *(CTexture **)&g_sentFriendRequestTexture;
+        m_friendIcons[r].texture = *(CGtTexture **)&g_sentFriendRequestTexture;
         CopyUV(m_friendIcons[r], g_iconRects[0]);
         m_friendIcons[r].pivot = CVec2(0.5f, 0.5f);
         m_signalBars[r].icon.size = CVec2(krBarIconWidth, krBarIconHeight);

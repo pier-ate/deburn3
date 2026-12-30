@@ -692,7 +692,7 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
 // Loads the water's textures: the "WaterFresnel" texture from the HUD dictionary, then the 17 bump
 // maps Graphics/<n>.bum (128x128 V8U8, three mip levels). Each level is read from the file into the
 // locked texture memory, then swizzled through a temporary linear copy. `out` receives the 18 textures.
-bool __stdcall LoadWaterTextures(CTexture **out)
+bool __stdcall LoadWaterTextures(CGtTexture **out)
 {
     CONV_STACK(out);
     *out = g_hudTextures->Find("WaterFresnel");

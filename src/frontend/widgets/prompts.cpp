@@ -656,7 +656,7 @@ void CB3PromptsComponent::UpdateFrame(int arg)
                 CVec2 size(krIconSize, krIconSize);
                 CVec2 pivot(0.0f, 0.5f);
                 CVec2 pos((m_buttons[4]->pos.x - krIconSize) - krIconGap, krShownOffsetY);
-                spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
+                spr->SetImage(&pos, &pivot, &size, &colour, (CGtTexture *)g_feIconTextures[icon],
                               &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);    // 0x5576B0
                 FitTexts();
             } else {

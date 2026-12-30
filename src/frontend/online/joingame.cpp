@@ -1088,7 +1088,7 @@ void CB3OnlineJoinGamePage::LayoutTable()
                 if (i > 0) {
                     m_lockIcons[i - 1].size = CVec2(krLockIconWidth, krLockIconHeight);
                     m_lockIcons[i - 1].colour = g_frontEndShared.colour;
-                    m_lockIcons[i - 1].texture = (CTexture *)g_lobbyIconsTexture;
+                    m_lockIcons[i - 1].texture = (CGtTexture *)g_lobbyIconsTexture;
                     *(SBarWords2 *)&m_lockIcons[i - 1].uv0 = *(const SBarWords2 *)&g_iconRects[9].uv0;
                     *(SBarWords2 *)&m_lockIcons[i - 1].uv1 = *(const SBarWords2 *)&g_iconRects[9].uv1;
                     m_lockIcons[i - 1].pivot = CVec2(0.5f, 0.5f);

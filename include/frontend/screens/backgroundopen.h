@@ -17,7 +17,7 @@ extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's 
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 #include "frontend/scrollbar.h"         // g_iconRects 0x005576B0: [0] is the unit rectangle
 #include "frontend/backgroundstart.h"
-#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
+#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CGtTexture **)  // 0x00464718
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
 {

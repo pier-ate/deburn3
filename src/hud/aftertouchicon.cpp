@@ -80,7 +80,7 @@ void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
     for (int i = 0; i < 7; i++)
         verts[i] = vp[i] * spr->size;      // must go through a pointer into the table
 
-    Set2DTexture(g_aftertouchTexture);
+    Set2DTexture(CB3HUDComponent::HUDAftertouchTexture());
 
     CVec4 colour;
     int k;

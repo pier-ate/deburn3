@@ -92,9 +92,6 @@ static inline void StopStreamVoice(void *voice)
 }
 
 // Tuning tables of CSoundCurve::EvalPitch (soundcurve.cpp).
-extern float g_pitchCurveGainA[4];      // 0x0047A034
-extern float g_pitchCurveGainB[4];      // 0x0047A044
-extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 
 

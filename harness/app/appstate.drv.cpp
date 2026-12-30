@@ -19,7 +19,7 @@
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
 extern bool g_reqShow;  extern bool g_heldFrameRuns;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqStepFrame;  extern bool g_reqPause;
-extern int g_debugVertexCount, g_debugVertexMax;
+extern int _gnDebugNumPoints, _gnDebugMaxNumPoints;
 AppCallback g_appCallback;
 CAppState g_app;                        // 0x004A4B90
 

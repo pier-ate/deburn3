@@ -102,9 +102,9 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
     case SHAKE_CRASHBREAKER:
         tilt = BlendWaveValue(&g_blendWaves[0], m_time);
         roll = BlendWaveValue(&g_blendWaves[1], m_time);
-        shiftX = BlendWaveValue(&g_blendWavesB[0], m_time);
-        shiftY = BlendWaveValue(&g_blendWavesB[1], m_time);
-        fovChange = BlendWaveValue(&g_blendWavesB[2], m_time);
+        shiftX = BlendWaveValue(&g_crashbreakerShiftXWave, m_time);
+        shiftY = BlendWaveValue(&g_crashbreakerShiftYWave, m_time);
+        fovChange = BlendWaveValue(&g_crashbreakerFovWave, m_time);
         break;
     case SHAKE_PICTURE:
         fovChange = BlendWaveValue(&g_blendWaves[2], m_time);
@@ -179,14 +179,16 @@ float BlendWaveValue(const CBlendWave *wave, float t)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // The waves by their use in Update: 0 and 1 the crashbreaker's tilt and roll, 2 a picture's field of view, 3 to 5 the tremble's tilt,
-// sideways and forward shift, 6 and 7 the boost's forward shift and roll. The three of g_blendWavesB are the crashbreaker's
-// shifts and field of view: all zero, so they do nothing.
+// sideways and forward shift, 6 and 7 the boost's forward shift and roll. The crashbreaker's shifts and field of view are three
+// objects of their own (an array of 0x48 bytes would stand on a multiple of 8): all zero, so they do nothing.
 CBlendWave g_blendWaves[8] = {                           // 0x003F7140
     { 0.0f, 0.5f, 7.0f, 6.0f, 17.0f, 1.0f }, { 0.1f, 0.4f, 12.0f, 3.0f, 17.0f, 1.0f }, { 0.0f, 0.25f, 60.0f, 8.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.25f, 57.0f, 23.0f, 0.0f }, { 0.0f, 0.0f, 0.01f, 23.0f, 27.0f, 0.0f },
     { 0.0f, 0.0f, 0.01f, 7.0f, 23.0f, 0.0f }, { 0.0f, 1.0f, -1.0f, 1.0f, 0.0f, 3.0f }, { 0.0f, 1.0f, 1.0f, 53.0f, 27.0f, 1.0f },
 };
 float g_crashbreakerShakeTime = 0.5f;                               // 0x003F7200
-int g_unknown4A1DD8 = 0;                                 // 0x004A1DD8 nothing touches it
-CBlendWave g_blendWavesB[3] = { 0 };                     // 0x004A1DDC
+int g_unknown4A1DD4[2] = { 0 };                          // 0x004A1DD4 nothing touches it
+CBlendWave g_crashbreakerShiftXWave = { 0 };             // 0x004A1DDC
+CBlendWave g_crashbreakerShiftYWave = { 0 };             // 0x004A1DF4
+CBlendWave g_crashbreakerFovWave = { 0 };                // 0x004A1E0C
 // ==== end of data ====

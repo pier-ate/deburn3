@@ -8,7 +8,7 @@ static volatile int g_u5a8Sink[4];
 
 CVec4 g_feKbIconColour;                 // 0x00407950 (white)
 // 0x2DDF0: this=ESI, name on the stack, ret 4 (as harness/frontend/online/playerstats.slot0.cpp).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_u5a8Sink[0] = (int)name;

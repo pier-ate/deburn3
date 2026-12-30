@@ -872,3 +872,60 @@ member,CB3MemCardMasterFSM,m_delete,m_loading,,it is the loading state [by hand]
 member,CB3MemCardMasterFSM,m_idle,m_bootCheck,,it is the boot check state; exchanged with the next two [by hand],sure,4,
 member,CB3MemCardMasterFSM,m_reset,m_idle,,it is the idle state [by hand],sure,4,
 member,CB3MemCardMasterFSM,m_load,m_preSaveCheck,,it is the state before a save [by hand],sure,4,
+class,class,CTexture,CGtTexture,,"PS2 signatures; as `class` it gives the order of 12 of 12 static textures of the HUD component",sure,5,
+global,,g_debugVertexMax,_gnDebugMaxNumPoints,0x00420C5C,PS2 B3DebugManager: the most points the array holds,sure,5,.bss order by name
+global,,g_debugVertexCount,_gnDebugNumPoints,0x00420C60,PS2 B3DebugManager: the points in the array,sure,5,.bss order by name
+global,,g_hudViewBlock1,_gau8SceneBuffer2,0x00460950,PS2 B3HUDManager: size 0x1880 and the second player's,sure,5,.bss order by name
+global,,g_hudViewBlock0,_gau8SceneBuffer1,0x004621D0,PS2 B3HUDManager: size 0x1880 and the first player's,sure,5,.bss order by name
+global,,g_netYOffset,_grYOffset,0x00468924,PS2 B3NetworkManager: the two floats; which is X and which Y only by the order,likely,5,.bss order by name
+global,,g_outMsgBuffer,_gacNetReliableMsgBuffer,0x00468928,PS2 B3NetworkManager: 0x8000 bytes for the 32 messages,sure,5,.bss order by name
+global,,g_linkRecvBuffer,_gacNetAdapterMessageBuffer,0x00470928,PS2 B3NetworkManager: 0x8000 bytes of the link,sure,5,.bss order by name
+global,,g_netXOffset,_grXOffset,0x00478928,PS2 B3NetworkManager: the two floats; which is X and which Y only by the order,likely,5,.bss order by name
+global,,g_revPause,_grPatternDelay,0x00478934,PS2 B3AICarPhysics: the only float array; the pause counted down,sure,5,.bss order by name
+global,,g_startRevs,_grSpikeGen,0x00478950,PS2 B3AICarPhysics: size 0xA8,sure,5,.bss order by name
+global,,g_revsUntilNewPattern,_gnRepeatCount,0x004789F8,PS2 B3AICarPhysics: the repeats left,sure,5,.bss order by name
+global,,g_slotRand,_gRandom,0x00478A10,PS2 B3AICarPhysics: the random numbers,sure,5,.bss order by name
+global,,g_revPattern,_gnPatternIndex,0x00478A18,PS2 B3AICarPhysics: the number of the pattern,sure,5,.bss order by name
+global,,g_boostLoopVolume,_grBoostLoopVol,0x00479EC0,"registered as ""Boost Loop Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_boostOutVolume,_grBoostOutVol,0x00479EC4,"registered as ""Boost Out Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_vehicleCfgs,_gRaceCarAttributes,0x00479EC8,PS2 B3SoundRaceCar: size 0x150,sure,5,.bss order by name
+global,,g_aiBoostLoopVolume,_grAIBoostLoopVol,0x0047A018,"registered as ""AI Boost Loop Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_boostReadyVolume,_grBoostReadyVol,0x0047A01C,"registered as ""Boost Ready Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_aiBoostOutVolume,_grAIBoostOutVol,0x0047A020,"registered as ""AI Boost Out Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_boostVolume,_grBoostVol,0x0047A024,"registered as ""Boost Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_boostChainVolume,_grBoostChainVol,0x0047A028,"registered as ""Boost Chain Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_aiBoostInVolume,_grAIBoostInVol,0x0047A02C,"registered as ""AI Boost In Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_boostInVolume,_grBoostInVol,0x0047A030,"registered as ""Boost In Volume""; PS2 B3SoundRaceCar",sure,5,.bss order by name
+global,,g_trafficLaneCars,gau8NextTrafficParam,0x00494F00,PS2 B3TrafficLane: size 0x3E80,sure,5,.bss order by name
+global,,g_edgeBits,gauTrafficSegmentLock8,0x00498D80,PS2 B3TrafficSystem: size 0xFA0,sure,5,.bss order by name
+static,CB3SoundDoppler,g_pitchCurveGainA,garPointScalar,0x0047A034,"registered as ""Point Scalar""; PS2 CB3SoundDoppler",sure,5,.bss order by decorated name
+static,CB3SoundDoppler,g_pitchCurveGainB,garBasePitch,0x0047A044,"registered as ""Base Pitch""; PS2 CB3SoundDoppler",sure,5,.bss order by decorated name
+static,CB3SoundDoppler,g_dopplerPointDistances,garPointDistances,0x0047A054,"registered as ""Point Distances""; PS2 CB3SoundDoppler",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_boostGlowTex,mapBoostFireOverTextures,0x00460770,"loads ""boostfireover%02d""; PS2 size",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_aftertouchTexture,mpHUDAftertouchTexture,0x004607C0,"loads ""Aftertouch""",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_boostSpriteTex,mpBoostBlueFlameTexture,0x004607C4,"loads ""boostearnflame""; the only PS2 name left for it",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_boostTileTex,mapBoostFireCoreTextures,0x004607C8,"loads ""boostfirecore%02d""; PS2 size",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_signHealth,mpHealthBarTexture,0x00460840,"loads ""health_bar""",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_signFlare,mpBoostFlareTexture,0x00460844,"loads ""boostflare""",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_boostFlameTexTable,mapBoostFireEdgeTextures,0x00460848,"loads ""boostfireedge%02d""; PS2 size",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_hudIconTextures,mapIconTextures,0x004608F0,the icons; PS2 has 16 and this version 17,sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_signHud,mpHUDTexture,0x00460934,"loads ""hud""",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_boostFlameTex,mpBoostBitsTexture,0x00460938,"loads ""boostbits""",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_hudBarTexture,mpHUDBackgroundTexture,0x0046093C,"loads ""hud_element01"", drawn behind the texts",sure,5,.bss order by decorated name
+static,CB3HUDComponent,g_boostPipTex,mpBoostStarsTexture,0x00460940,"loads ""hud_boost_stars""",sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_sunBlobTexture,mpBlobTexture,0x0045D128,the texture of the test rectangle (PS2 mu128BlobTex0 and mrBlobRadius); our reading,likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareWidth,mnScreenSizeX,0x0045D12C,PS2 CB3SunRenderer: the width of the screen,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareHeight,mnScreenSizeY,0x0045D130,PS2 CB3SunRenderer: the height of the screen,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_sunHalfWidth,mrBlobRadius,0x0045D134,PS2 CB3SunRenderer: half the width of the test rectangle,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareTexture,mpCoronaTexture,0x0045D138,PS2 CB3SunRenderer: the texture of the flare,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareSkyTexture,mpSkyTexture,0x0045D164,our name; the PS2 has none for it,likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareBehind,mbBehind,0x0045D168,PS2 CB3SunRenderer: the sun is behind the camera,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareSize,mrCoronaRadius,0x0045D16C,PS2 CB3SunRenderer: the size of the flare,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareAlpha,mnGhostAlpha,0x0045D170,our name,likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareQueryIdx,mnReadQuery,0x0045D174,our name,likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareAspect,mrAspectRatio,0x0045D178,PS2 CB3SunRenderer,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareInvFov,mrFOVScale,0x0045D17C,PS2 CB3SunRenderer: 1 / the view window's width,sure,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareFade,mrVisibility,0x0045D180,our name: the share of the sun that is seen,likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareSunTex,mpEnvmapSunTexture,0x0045D184,"our name after the texture ""envmapsun"" (the PS2's mpEnvmapCoronaTexture would stand at 0x0045D164)",likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareNoZ,mbSeenThisFrame,0x0045D188,our name,likely,5,.bss order by decorated name
+static,CB3SunRenderer,g_flareFrame,mnWriteQuery,0x0045D18C,our name,likely,5,.bss order by decorated name

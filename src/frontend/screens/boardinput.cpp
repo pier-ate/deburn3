@@ -446,7 +446,7 @@ void CB3OnlineCrashResultsPage::UpdateWaitOthers(const CPad *player)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-char g_feBoardBars[16];                                    // 0x00467738
+CFeSpriteDef *g_feBoardBars[10];                           // 0x00467738
 CFeTextRecord g_feBoardRecords[9][5];                         // 0x0056C850
 SFeStyle g_feBoardStyleTemplate;                                    // 0x0056D660
 SBoardStyle g_feBoardStyles[5];                              // 0x0056D6B0

@@ -19,6 +19,10 @@ address, evidence, confidence, batch, order_risk.
 - Methods and members are replaced by identifier, whatever stands in front of them. So a row is refused unless every class outside
   harness/ that declares the old name is the scope, a base or a derived class of it, or the name carries its address (Func_E3980).
   The scope column has the class names of before batch 1; the tool follows the batches that are applied already.
+- (pb3) A class row with the scope "class" also turns `struct Old` into `class New` (and U into V in decorated names): the word is a part of the
+  decorated name, and that decides the place of a class's static variables. Kind "static": a plain global becomes the static variable
+  `scope::new` of a class; its declaration in the class, and a decorated name that mentions it, are work for the hand.
+- --no-port leaves port/ alone.
 - Batch 4 is work for the hand: the names there are shared by unrelated classes. The tool only prints it.
 - Applying batch 1 also appends its C_vt_ classes to config/class_renames.csv, where tools/mvplink.py looks up their vtables.
 """
@@ -37,7 +41,7 @@ SKIP_DIRS = {"build", "node_modules", ".git", "__pycache__"}
 SKIP_FILES = {"config/name_renames.csv", "config/file_renames.csv", "config/class_renames.csv"}
 KEEP_COLUMNS = {"config/vtables.csv": ("placeholder_name",)}
 HISTORY = "config/class_renames.csv"
-KINDS = ("class", "function", "method", "global", "constant", "member")
+KINDS = ("class", "function", "method", "global", "constant", "member", "static")
 PATH_AFTER = re.compile(r"(?:\.\w+)*\.(?:cpp|c|h|hpp|inc|obj|cod|txt|md|csv|dll|map)\b|[/\\]\w")
 TOKEN = re.compile(r"\?[A-Za-z0-9_@$?]+")
 INCLUDE = re.compile(r'\s*#\s*include\s*(?:"[^"]*"|<[^>]*>)')
@@ -62,8 +66,11 @@ class Renamer:
     """Applies one set of rows to a text."""
 
     def __init__(self, rows):
-        self.map = {r["old"]: r["new"] for r in rows}
+        self.map = {r["old"]: (r["scope"] + "::" if r["kind"] == "static" else "") + r["new"] for r in rows}
         self.types = {r["old"]: r["new"] for r in rows if r["kind"] == "class"}
+        rekeyed = "|".join(re.escape(r["old"]) for r in rows if r["kind"] == "class" and r["scope"] == "class")
+        self.keyword = re.compile(r"\bstruct(\s+(?:%s)\b)" % rekeyed) if rekeyed else None
+        self.key_code = re.compile(r"(?<![a-z])U(?=(?:%s)@)" % rekeyed) if rekeyed else None
         self.hits = collections.Counter()
         self.paths = collections.Counter()
         self.repeats = set()
@@ -111,7 +118,11 @@ class Renamer:
         m = INCLUDE.match(line)
         if m:
             return m[0] + self._words(line[m.end():])
+        if self.keyword:
+            line = self.keyword.sub(r"class\1", line)
         if "?" in line:
+            if self.key_code:
+                line = TOKEN.sub(lambda t: self.key_code.sub("V", t[0]), line)
             line = TOKEN.sub(self._token, line)
         return self._words(line)
 
@@ -305,7 +316,8 @@ def history(root, rows):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--batch", type=int, required=True, choices=(1, 2, 3, 4))
+    ap.add_argument("--batch", type=int, required=True, choices=(1, 2, 3, 4, 5))
+    ap.add_argument("--no-port", action="store_true", help="leave port/ alone")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--root", default=HERE)
     ap.add_argument("--csv")
@@ -321,7 +333,7 @@ def main(argv=None):
         for r in rows:
             print("  %-22s %-16s -> %-26s %s" % (r["scope"], r["old"], r["new"], r["evidence"]))
         return 0
-    texts = {f: read(a.root, f) for f in files(a.root, a.docs)}
+    texts = {f: read(a.root, f) for f in files(a.root, a.docs) if not (a.no_port and f.startswith("port/"))}
     current_scopes(rows, everything, a.batch, texts)
     errors, warnings = check(rows, texts)
     ren = Renamer(rows)

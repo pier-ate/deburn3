@@ -17,7 +17,6 @@
 #include "frontend/fetext.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
-extern char g_feBoardBars[16];
 // SFeBoardTrack, SFeStyle, SFeBoardCell:frontend/online/boardinput.h (esc491)
 SFeBoardTrack g_feBoardTracks[14];
 extern CFeTextRecord g_feBoardRecordTemplate;
@@ -33,10 +32,10 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob(); }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob2(); g_ssSink[12] = 2; }
 // BoardApply's data and callees.
-struct CTexture;
+class CGtTexture;
 SOnlineBoardRow g_onlineBoard[8];
 UTF16 g_feBoardTexts[9][5][35];
-int g_hudIconTextures[17];
+CGtTexture *CB3HUDComponent::mapIconTextures[17];
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_skullTexture
 void *volatile g_p30Escape2[] = { g_feBoardTexts, &g_frontEndShared.m_caption,&g_frontEndShared.m_selected };
@@ -160,7 +159,6 @@ int            g_buttonTextIds[10];
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 // g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
-extern char g_feBoardBars[];
 // SFeBoardCell: frontend/online/boardinput.h (esc491)
 extern char g_feBoardWorkText[];
 char g_gapB[64] = { 1 };

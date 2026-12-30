@@ -31,7 +31,7 @@ struct SUiState
 struct SUiView
 {
     float        m_scaleX, m_scaleY;    // +0x00 draw scale (times the panel extent)
-    struct CTexture *m_texture;              // +0x08 texture, null = untextured
+    class CGtTexture *m_texture;              // +0x08 texture, null = untextured
     SUiItemList *m_list;                // +0x0C
     float        m_speed;               // +0x10 texture scroll speed (times the UI clock)
 };
@@ -39,10 +39,10 @@ struct SUiView
 extern CRaceClock g_uiClock;            // 0x0049FA98
 
 // 0x1C07F0 (cdecl, recursive): draws one curve.
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, struct CTexture *texture, void *colour, float flatness, float thickness);
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, class CGtTexture *texture, void *colour, float flatness, float thickness);
 // What DrawUiItem is made of.
 bool UiItemIsLeaf(SUiItem *item, float tolerance);                                  // 0x1C0890 (item=EAX, tolerance on the stack; render2d/uilist)
-void UiItemDrawLeaf(SUiItem *item, SUiView *view, struct CTexture *texture, SUiState *state, void *colour, float thickness);   // 0x1C0BD0 (item=EAX, view=ECX, texture=EDI)
+void UiItemDrawLeaf(SUiItem *item, SUiView *view, class CGtTexture *texture, SUiState *state, void *colour, float thickness);   // 0x1C0BD0 (item=EAX, view=ECX, texture=EDI)
 struct CMatrix;
 #include "core/vec4init.h"
 // The two matrices UiItemSplit halves a curve with. Must stay arrays of vectors, defined in audio/memstream.cpp.

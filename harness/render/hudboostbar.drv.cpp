@@ -21,11 +21,11 @@ void *volatile harness_escape_vctor[] = { (void *)&VctorPinAB368 };
 
 // 0x49E40 callees (2D library): Flush2D, SetPalette (non-LTCG, callee-pop), Draw2DRects (corners=EAX, colour=ECX).
 
-C2DTexture *g_boostSpriteTex;
+C2DTexture *CB3HUDComponent::mpBoostBlueFlameTexture;
 extern C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostSpriteTex, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): CB3HUDComponent::mpBoostBlueFlameTexture, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
 void *volatile g_boostSpriteEsc[] = { (void *)&D3DDevice_SetPalette };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }
@@ -145,10 +145,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 
 
 
-C2DTexture *g_boostPipTex;
+C2DTexture *CB3HUDComponent::mpBoostStarsTexture;
 #include "hud/signstyle.h"
 SHudSignStyle g_signStyle[3];           // 0x0054F510
 CB3HUDManager g_hudManager;             // 0x0054F900
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3BC, g_bf3F8, g_bf3FC, g_bf454
-// esc567 (tools/escprune.py): &g_boostPipTex no longer escaped: 0x4B4D0 973 -> 971, no MATCH lost.
+// esc567 (tools/escprune.py): &CB3HUDComponent::mpBoostStarsTexture no longer escaped: 0x4B4D0 973 -> 971, no MATCH lost.
 void *volatile g_drawGlowEsc[] = { g_signStyle,&g_hudManager };

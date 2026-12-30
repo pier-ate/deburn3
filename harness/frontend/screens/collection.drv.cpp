@@ -247,7 +247,7 @@ void __stdcall FillCarouselEntries(CB3CarouselComponent *w) { g_ac03cSink = (int
 // LayoutClassName: now defined in the included carousel.cpp (p229_fe); its externals (never called by this TU):
 extern float g_fe_57004C;  extern float g_fe_56FFC4;
 #include "track/texdict.h"
-CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
+CGtTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CGtTexture *)g_ac03cSink; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }
 #include "frontend/widgets/fe_setimage.h"
 void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }

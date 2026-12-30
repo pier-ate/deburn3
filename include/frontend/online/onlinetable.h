@@ -12,7 +12,7 @@
 #include "frontend/fegrid.h"            // CFeStyledCell
 
 struct CFont;
-struct CTexture;
+class CGtTexture;
 
 // The callbacks have several types (cdecl, called through the pointer); the screens cast them.
 typedef void (*PTableCellCb)(void *, void *);
@@ -57,7 +57,7 @@ struct SOnlineIconCtx                   // 0x40 bytes with the padding of its CV
     CVec2 pivot;                        // +0x18
     CVec2 uv0;                          // +0x20
     CVec2 uv1;                          // +0x28
-    struct CTexture *texture;           // +0x30
+    class CGtTexture *texture;           // +0x30
 };
 typedef char CheckSize_SOnlineIconCtx[sizeof(SOnlineIconCtx) == 0x40 ? 1 : -1];
 

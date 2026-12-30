@@ -3,7 +3,7 @@
 // convention (cdecl/stdcall) is the src declaration's, LTCG picks the registers.
 #include "core/conv.h"
 #include "core/textbank.h"
-struct SProfileRecord; struct SRecords; struct CB3Game; struct CTexture; struct CPackedTable;
+struct SProfileRecord; struct SRecords; struct CB3Game; class CGtTexture; struct CPackedTable;
 struct CEATraxSprite; class CGraphicsManager;
 
 static void (*volatile g_goOp)();
@@ -51,7 +51,7 @@ bool InitPadsFilesAndSound(CB3Game *game)                  // 0x21790: game=EBX
     return g_goSink[14] != 0;
 }
 bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm) { CONV_STACK(gm); g_goSink[4] = (int)gm; g_goOp(); return g_goSink[13] != 0; }
-bool __stdcall LoadWaterTextures(CTexture **tex) { CONV_STACK(tex); g_goSink[5] = (int)tex; g_goOp(); return g_goSink[12] != 0; }
+bool __stdcall LoadWaterTextures(CGtTexture **tex) { CONV_STACK(tex); g_goSink[5] = (int)tex; g_goOp(); return g_goSink[12] != 0; }
 void CheckProgressionData() { g_goSink[6] = 0; g_goOp(); }
 void CountCourseEvents() { g_goSink[7] = 0; g_goOp(); }
 void FixupTextureTable(CPackedTable *table) { g_goOp(); g_goSink[8] = (int)table; g_goOp(); g_goSink[8] += (int)table; }   // 0x14730: ESI

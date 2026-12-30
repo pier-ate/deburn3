@@ -36,7 +36,6 @@ int            g_buttonTextIds[10];
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 SOnlineBoardRow g_onlineBoard[8];
 // g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
-extern char g_feBoardBars[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/boardinput.cpp).
 // SFeBoardTrack, SFeStyle, SFeBoardCell: frontend/online/boardinput.h (esc491)
 extern char g_feBoardWorkText[];

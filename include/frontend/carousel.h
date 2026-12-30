@@ -6,7 +6,7 @@
 #include "frontend/feheap.h"
 #include "core/vec2.h"
 
-struct CTexture;
+class CGtTexture;
 
 class CB3CarouselComponent : public CFeWidget
 {
@@ -55,7 +55,7 @@ public:
 
     struct Entry                        // 12 bytes
     {
-        CTexture     *tex;              // +0x00 the picture; a car's has one surface per colour of the car
+        CGtTexture     *tex;              // +0x00 the picture; a car's has one surface per colour of the car
         signed char   idx;              // +0x04 number in the class, -1 for the other kinds
         signed char   cls;              // +0x05 the class, VCLASS_NONE for the other kinds
         unsigned char drawUnlocked;     // +0x06

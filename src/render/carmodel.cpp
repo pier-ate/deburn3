@@ -221,7 +221,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
     CPackedTexture *pal = model->tex;                               // a car's texture has its paints in place of the surfaces
     int idx = car->colour;
     if (pal) {
-        state->textures[0] = (CTexture *)pal;
+        state->textures[0] = (CGtTexture *)pal;
         if (idx < pal->m_numSurfaces)
             D3DDevice_SetPalette(0, (D3DPalette *)pal->m_surfaces[idx]);
         else

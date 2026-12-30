@@ -163,7 +163,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, S
         UiListExtent(view->m_list, (CVec2 *)g_esc);
     } else if (which == 2) {
         ALIGN_PROVIDER();
-        DrawUiItem(state, view, (SUiItem *)g_esc, (CTexture *)g_esc, g_esc, (float)g_sink, (float)g_sink);
+        DrawUiItem(state, view, (SUiItem *)g_esc, (CGtTexture *)g_esc, g_esc, (float)g_sink, (float)g_sink);
     } else if (which)
         CallA(state, view);
     else

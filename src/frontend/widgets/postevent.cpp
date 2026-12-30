@@ -189,7 +189,7 @@ static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
 static __forceinline void PostEventPointsMultiCue() { g_sfx.PlayPointsMulti(); }
 static __forceinline void PlayTallyPointsTotal() { g_sfx.PlayPointsTotal(); }
 static __forceinline void PostEventTakedownRowCue(int step) { g_sfx.PlayTakedownRow(step); }
-#define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
+#define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, class CGtTexture **)  // 0x00464650
 
 #include "core/vec2init.h"
 #include "core/vec4init.h"
@@ -281,9 +281,9 @@ void CB3PostEventComponent::Init()
     }
 }
 
-struct CTexture;
-#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, struct CTexture **)  // 0x00464634
-struct CTexture;
+class CGtTexture;
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, class CGtTexture **)  // 0x00464634
+class CGtTexture;
 
 extern float g_hudGridBottom;            // 0x0054F374
 extern float g_hudGridTop;             // 0x0054F394
@@ -667,7 +667,7 @@ void CB3PostEventComponent::AddMainIcon(int index)
     PostEventIntroCue();
 }
 
-#define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CTexture *(*)[8])  // 0x004646D4 (= g_feIconTextures[0xAF])
+#define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CGtTexture *(*)[8])  // 0x004646D4 (= g_feIconTextures[0xAF])
 #define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[8])  // 0x004646F4
 
 // FUNCTION: 0x000e48e0 ?AddTextureIcon@CB3PostEventComponent@@QAEXHHHM@Z

@@ -10,8 +10,8 @@
 static void (*volatile s_fp)();
 static volatile int s_sink[12];
 
-extern char g_outMsgBuffer[];
-extern char g_linkRecvBuffer[];
+extern char _gacNetReliableMsgBuffer[];
+extern char _gacNetAdapterMessageBuffer[];
 void (*g_netTypeHook)(int);
 
 // Address-taken callbacks keep the standard convention.

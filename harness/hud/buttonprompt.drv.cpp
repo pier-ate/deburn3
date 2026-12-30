@@ -12,7 +12,7 @@ CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (wave1 rule 6)
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
+CGtTexture      *g_2dTexture, *g_2dBoundTexture, *CB3HUDComponent::mpHUDAftertouchTexture;
 unsigned int   g_2dBatchCount;
 
 CB3HUDImpactTime g_impactTimeWidget;           // 0x003FF304 (owned by the HUD manager TU)

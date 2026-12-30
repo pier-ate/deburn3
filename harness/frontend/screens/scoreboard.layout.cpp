@@ -90,7 +90,7 @@ char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-char g_feBoardBars[16];
+CFeSpriteDef *g_feBoardBars[10];
 float g_fe_56AA74; float g_fe_56AA6C; float g_fe_56AA44; float g_fe_56AA20; 
 extern UTF16 g_feBoardTexts[9][5][35];    // f40b: defined in scoreboard.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
 struct SResultStyle { CVec4 colour; CVec2 pivot; CVec2 scale; float height; int font; const UTF16 *text; int style, m_30; };

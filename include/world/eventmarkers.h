@@ -8,7 +8,7 @@
 #include "score/scoregate.h"
 
 // core/matrix.h must not be included here: 0x5F0A0, 0x5F4A0 and 0x5FD30 (src/game/eventrecords.cpp) would change.
-struct CTexture;                       // track/texdict.h
+class CGtTexture;                       // track/texdict.h
 struct CTrackSplines;                   // camera/trackscene.h
 struct CTrackData;                      // camera/trackdata.h
 struct CEventIndex;                     // the next two: src/world/eventdata.cpp
@@ -136,7 +136,7 @@ struct CB3CrashPickup                   // 0x10 bytes
     char      m_justTaken;              // +0x09 the effects have still to show it (SFxBurstReq, fx/effectsmanager.h)
     char      m_takenBy;                // +0x0A the racer, -1 = none
     char      m_pad0B;
-    CTexture *m_texture;                // +0x0C
+    CGtTexture *m_texture;                // +0x0C
 
     void Update(float time);            // 0x0017C170 (this and time on the stack, ret 8; src/fx/crashpickups.cpp)
 };
@@ -174,8 +174,8 @@ struct CMarkerBoard
 // The marker of a start line or finish. Only those of a finish are ever drawn.
 struct CLineMarker : public CMarkerBoard    // 0x10 bytes
 {
-    CTexture *m_checkTexture;           // +0x04 "check", for a finish that is not yet the last lap's
-    CTexture *m_texture;                // +0x08 "finish"; a start marker gets none
+    CGtTexture *m_checkTexture;           // +0x04 "check", for a finish that is not yet the last lap's
+    CGtTexture *m_texture;                // +0x08 "finish"; a start marker gets none
     bool      m_isFinish;               // +0x0C
 
     void Reset()
@@ -190,7 +190,7 @@ struct CLineMarker : public CMarkerBoard    // 0x10 bytes
 // The marker of a checkpoint.
 struct CSplitMarker : public CMarkerBoard   // 8 bytes
 {
-    CTexture *m_texture;                // +0x04
+    CGtTexture *m_texture;                // +0x04
 };
 
 // CEventMarkers::m_rivalSet: which set of AI drivers a single race takes from CEventShared, by the class of the player's car
@@ -216,8 +216,8 @@ struct CEventMarkers
     CLineMarker     m_lineMarkers[4];   // +0x388 0 and 1: start markers, 2 and 3: finish markers
     CSplitMarker    m_splitMarkers[12]; // +0x3C8 the checkpoints
     int             m_nearRampKinds[2]; // +0x428 (g_nearRampKinds)
-    CTexture       *m_pickupTextures[9];    // +0x430 by EPickupKind
-    CTexture       *m_rampTexture;      // +0x454
+    CGtTexture       *m_pickupTextures[9];    // +0x430 by EPickupKind
+    CGtTexture       *m_rampTexture;      // +0x454
     char            m_filePath[0x100];  // +0x458 "tracks/US/C1_V1/Gamedata.bgd"
     int             m_eventId[2];    // +0x558 the event's CgsID, of any kind of event
     CEventIndex    *m_index;            // +0x560 the memory for all of the file, 0 = none; its index is read to the start

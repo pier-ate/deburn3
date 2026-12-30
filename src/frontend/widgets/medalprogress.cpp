@@ -73,8 +73,8 @@ const CVec2 kTitleOrigin(krMenuPageRightEdge, 76.0f);                   // 0x004
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants310(float r) { return r * krMeterInset + r * krSettingsWidth; }
 
-struct CTexture;
-#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
+class CGtTexture;
+#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, class CGtTexture **)  // 0x00464600
 
 
 #include "profile/calculateddata.h"
@@ -163,7 +163,7 @@ static __forceinline void WriteSignedN(UTF16 *p, int v)
 void CB3ProgressComponent::BuildPanel()
 {
     int root = g_frontEndShared.m_spritePool.m_rootNode;
-    CTexture *texture = g_feSettingsTexture;
+    CGtTexture *texture = g_feSettingsTexture;
     CFeSprite *panel = (CFeSprite *)g_frontEndShared.m_spritePool.Alloc(root, m_layer);
     m_panel = panel;
     {

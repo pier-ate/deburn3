@@ -7,7 +7,7 @@
 #include "frontend/scrollbar.h"         // CFeSprite
 
 struct CGt2dFrame;
-struct CTexture;
+class CGtTexture;
 
 // The big texts and icons in the middle of the screen while a bonus is counted (CB3AftermathComponent+0x10). Its members are in
 // CFeTallyObj (frontend/fetally.h).
@@ -82,7 +82,7 @@ public:
     CGt2dFrame   *m_root;               // +0x70 the node of the big texts and icons (CFeTallyObj::m_root)
     CGt2dFrame   *m_rowNodes[2];        // +0x74 the node of each player's row of small icons
     CFeSprite    *m_rows[2][5];         // +0x7C
-    CTexture     *m_textures[8];        // +0xA4 HUD_crash_*: bonuses 1 to 7, and the one of a stolen score
+    CGtTexture     *m_textures[8];        // +0xA4 HUD_crash_*: bonuses 1 to 7, and the one of a stolen score
     int           m_numIcons[2];        // +0xC4 small icons in each player's row
     int           m_bonusPoints[2];     // +0xCC each player's points from the bonuses counted so far
     float         m_stepStart;          // +0xD4 when the current step began (g_audioTime)

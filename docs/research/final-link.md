@@ -3238,7 +3238,7 @@ inside a file:
 | C a brace list `T x[] = { .. }` of which start-up code fills a part, the part in front of that not 0 (0x4182A0-0x41A4A3: g_streakDefs, g_trailDefs, g_streamGroupDefs, 0x419A20, 0x419B90, 0x41A360) | as G: min(bucket(name), bucket(`$S<n>`)) falling | proven |
 | L `static T x = constant` inside a function (0x41A4A4-0x41A7AB) | the last written first | proven |
 | S vtables, then strings and `static const` inside a function | strings: the last written first; a literal belongs to the first file in link order that has it, also in code the linker drops. Vtables: 5 below | proven but for the vtables |
-| D plain globals | bucket(name) rising, 10 bits of a hash of the plain identifier (bss-order.md); equal ones: the last declared first | proven |
+| D plain globals | bucket(name) rising, 10 bits of a hash of the plain identifier (bss-order.md), for a static member of a class of its whole decorated name ("pb3"); equal ones: the last declared first | proven |
 | G values from start-up code | min(bucket(name), bucket(`$S<n>`)) falling; aggregates with a computed initialiser list behind all others of the file; ties as in bss-order.md 3 | proven |
 | P float literals, H function statics without a value | order of code generation | ltcg-data-layout.md 5; H's order fits the game's readers (4 of 4 neighbours) |
 
@@ -3900,5 +3900,21 @@ Table, moved definitions and what is left: `batches/pb2_bss.md`. The blocks are 
 5. Definitions that only our tools add (`extra/standin_*`, `linkpad_*`) stand in `.bss$x..` and `.bss$zpad..`, behind the game's data. They are still in the program.
 6. **A section name takes a symbol number, once in the program**, however many objects have it. With one name for all pads the first pad was one too big and tools/tiepads.py was one off: build i89 of
    82abee35d matched all 4,257 functions but not the start-up function 0x2BF270, so it was not the original. Every pad has a section name of its own now, which counts as one of its symbols.
+
+## pb3: class statics, zero vectors of the headers (2026-12-30)
+
+Table, evidence for each name and what is left: `batches/pb3_bss.md`.
+
+1. **A static data member of a class is ordered by the hash of its whole decorated name**, `?name@Class@@<0 private, 1 protected, 2 public><type>A`, a plain global by its plain identifier (this
+   corrects bss-order.md). Ten small programs (`build/agent_pb3/exp1.py` to `exp3.py`): the order follows the class's name, the member's type and its access, not the declaration or the definition.
+   In the game: the 12 textures at 0x460770-0x460940 with the PS2 names, as private `CGtTexture *` of CB3HUDComponent, come out 12 of 12 in order (chance: 1 in 479 million); with a public member, a
+   `struct` or our old class name CTexture they do not. Link h1 has them in this order. So a member in the right place confirms name, type and access together, and one that is out of order says that one of the three is wrong.
+2. **An external "zero vector" may be a header's constant of the file that defines it.** g_carVecZero 0x4A3830 stands in the row of the files' `kZeroVector`s (core/consts/worldaxes.h, 16 bytes per file, in
+   link order), in the slot of vehicle/contactimpulse.cpp, whose kYAxis is g_vecUp. An object of its own would be one unit too many. Count the slots before you define a vector of zeros.
+3. **Do not fill a gap in the compiler's numbers with a definition.** Every kind tried (zero vectors, derived constants nothing reads, copies, objects with an empty constructor) takes two numbers and leaves
+   4 to 8 bytes; 26 zero vectors written for that made block F 0xD0 bytes too long. No function needed them.
+4. **An array of 64 bytes or more stands on a multiple of 8.** One that does not is several objects (0x4A1DDC: three CBlendWave).
+5. **"In place" can fall when a mistake goes.** Two wrong lengths can cancel each other: D had 141,085 bytes in place in i90 and has 428 in h1, with 116 runs instead of 161. Compare the runs and the objects in order, not the bytes alone.
+6. A changed number of globals moves the load-order ties: h1 lost 0x2AEA0 and 0x5C380 with i90's symbol pads and has both again with the pads that tiepads.py finds.
 
 

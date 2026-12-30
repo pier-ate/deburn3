@@ -16,7 +16,7 @@
 // it). The EA Trax sprite keeps its own data in the user area from +0x20.
 struct CEATraxInfo
 {
-    CTexture      *texture;             // 0x20 the "EATrax" panel texture
+    CGtTexture      *texture;             // 0x20 the "EATrax" panel texture
     const wchar_t *lines[3];            // 0x24 the three text lines shown (artist, title, album)
     float          slide;               // 0x30 seconds into the opening: 0 = hidden, krPanelEnd = fully shown
 };

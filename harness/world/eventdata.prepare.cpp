@@ -81,10 +81,10 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
         ret
     }
 }
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }

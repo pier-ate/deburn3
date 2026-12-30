@@ -94,7 +94,7 @@ CgsID CB3HSelectComponent::Next()
 // the id of the entry.
 CgsID CB3HSelectComponent::Refresh()
 {
-    CTexture *tex = g_feTextures->Find("CarArrow");
+    CGtTexture *tex = g_feTextures->Find("CarArrow");
     {
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(krArrowsLastX, krRightArrowMiddleY);

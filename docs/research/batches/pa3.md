@@ -65,7 +65,8 @@ header constants. By name (0.375, 0.01, 0.35, 30, 0.999999, 0.0125, pi/2) says o
 ## What does not follow from the source
 
 - **Five texts of EA's library** (0x36F850-0x37054C: "unknown", "F", "l*", "DUPL", "CPAT", 32 bytes with their padding): our library part has them, the game's has not, because a game file
-  has the text first (0x3B167C, 0x3AC3EC, 0x3B1454, 0x3B1644, 0x3B1500). The functions there were dropped and nothing of their code is known (pc2.md). Writing some would be invention.
+  has the text first (0x3B167C, 0x3AC3EC, 0x3B1454, 0x3B1644, 0x3B1500). The functions there were dropped and nothing of their code is known (pc2.md). Writing some would be invention. **Left out (2026-12-30): a known gap, no placeholder functions.** Reopen it only when another version of the game
+  shows the real ones.
 - 0x36C0DC / 0x36C17C (dsapi's 0xA0 and 0x10 bytes) was order only; in f1 it is right without a change of mine, so it depends on the link too.
 - Three selectany names in ai/aituning.cpp and four others (rule 9b) are COMDATs that the game does not have. A reader that takes their address keeps them. A plain `extern const` in their place
   would add 4 bytes to K (not measured); reading the number directly is what would remove them.

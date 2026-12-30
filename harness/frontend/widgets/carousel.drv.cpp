@@ -58,10 +58,10 @@ extern CVec2 g_carouselUpArrowUv0;
 // esc690: _stricmp is in carousel.stricmp.nogl.cpp (was a naked /GL leaf here; neutral for this TU's scores).
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 #include "track/texdict.h"
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
+        CGtTexture *t = entries[i].tex;
         if (_stricmp(t->name, name) == 0)
             return t;
     }

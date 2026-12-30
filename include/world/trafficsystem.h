@@ -51,8 +51,8 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
     bits[word] |= 1 << (n % 32);
 }
 
-extern unsigned char g_trafficLaneCars[0x3E80];          // 0x00494F00 for each point of all lanes the lane record at it or the next one ahead, 0xFF = none
-extern unsigned char g_edgeBits[];                      // 0x00498D80 for each of these points two bits: in the stretch of player 0, 1
+extern unsigned char gau8NextTrafficParam[0x3E80];          // 0x00494F00 for each point of all lanes the lane record at it or the next one ahead, 0xFF = none
+extern unsigned char gauTrafficSegmentLock8[];                      // 0x00498D80 for each of these points two bits: in the stretch of player 0, 1
 
 // A vehicle that can appear on the track (0x18 bytes).
 struct CSpawnEntry
@@ -152,7 +152,7 @@ public:
     unsigned char   m_removedRingHead;      // +0x36398 place of the oldest driver of the queue in m_removedRing
     unsigned char   m_removedRingPos;       // +0x36399 and of the next one
     char            m_pad3639A[0x3639C - 0x3639A];
-    unsigned char  *m_laneCars;             // +0x3639C g_trafficLaneCars, 0x3E80 bytes (g_laneCars)
+    unsigned char  *m_laneCars;             // +0x3639C gau8NextTrafficParam, 0x3E80 bytes (g_laneCars)
     float           m_nextSectionTime;                // +0x363A0 when the next set of figures begins: its race time,
     unsigned short  m_nextSectionSlice;                // +0x363A4 or slice of the track
     unsigned char   m_nextSectionLap;                // +0x363A6 and lap
@@ -170,7 +170,7 @@ public:
     unsigned char   m_trailerLoads[3];        // +0x363B4 the loads that trailers carry on this track (RandomTrailerLoad)
     unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next set of figures begins at a time
     unsigned char   m_scripted;             // +0x363B8 TRAFFICDATA_SCRIPTED: the cars start from the nodes' schedules
-    unsigned char   m_hasEdgeBits;          // +0x363B9 two local players: g_edgeBits tells their stretches apart
+    unsigned char   m_hasEdgeBits;          // +0x363B9 two local players: gauTrafficSegmentLock8 tells their stretches apart
     unsigned char   m_crossingSide;         // +0x363BA TRAFFICDATA_CROSSING_SIDE; with 0 the traffic lights' lamps lie side by side
     unsigned char   m_active;               // +0x363BB g_trafficActive: the task has traffic (its setup.traffic; src/game/gameobj.cpp)
     unsigned char   m_movingForward;                // +0x363BC the player drives round the track the right way (one flag for both)

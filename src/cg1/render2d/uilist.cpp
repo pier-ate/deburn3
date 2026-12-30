@@ -41,7 +41,7 @@ void UiListExtent(const SUiItemList *list, CVec2 *out);
 
 // FUNCTION: 0x001c0520
 // Sets the panel up: places the list's extent on the screen, with the point `pivot` of it (0 to 1) at `anchor`, and starts the
-// clock that moves the texture (a CTexture *, or 0) with `speed`.
+// clock that moves the texture (a CGtTexture *, or 0) with `speed`.
 void SUiPanel::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *color, float speed, int texture, SUiItemList *list)
 {
     CVec2 ext;
@@ -107,7 +107,7 @@ void UpdateUiList(SUiState *state, SUiView *view)
 
 // FUNCTION: 0x001c07f0
 // Draws one item; a non-leaf item is split into two halves that are drawn recursively. `colour` is not read: the panel's is used.
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *texture, void *colour, float flatness, float thickness)
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CGtTexture *texture, void *colour, float flatness, float thickness)
 {
     if (UiItemIsLeaf(item, flatness)) {
         UiItemDrawLeaf(item, view, texture, state, state->m_colour, thickness);
@@ -178,7 +178,7 @@ void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
 // Draws one flat curve item as a single quad between its two end points, square to the curve at each, scaled by the view and
 // the panel extent and placed at the panel origin. The texture coordinate scrolls with the UI clock.
 // The four corners must stay four statements, the last three through a pointer.
-void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *texture, SUiState *state, void *colour, float thickness)
+void UiItemDrawLeaf(SUiItem *item, SUiView *view, CGtTexture *texture, SUiState *state, void *colour, float thickness)
 {
     CONV_STACK(state);
     CONV_STACK(colour);

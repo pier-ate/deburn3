@@ -52,7 +52,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(const CVec2 *c, const CVec2 *b, in
     return true;
 }
 SFeBoardTrack g_feBoardTracks[14];
-char g_feBoardBars[16];
+CFeSpriteDef *g_feBoardBars[10];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))

@@ -10,7 +10,7 @@ static void *volatile g_p3Sink;
 
 // 0x43920 BeginSimpleDraw and 0x43350 SetupBlobShadow: the real ones, from shadow.cpp above (p267).
 DWORD         g_debugVertexShader;      // 0x00460764 (DWORD as shadow.cpp/carmeshdraw.cpp declare it: esc350; esc355)
-CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
+CGtTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
 
 // 0x43BF0 BindDrawTexture (texture in EAX): the real one, from shadow.cpp above.
 

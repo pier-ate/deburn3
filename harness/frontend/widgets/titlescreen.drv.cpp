@@ -54,7 +54,7 @@ CGt2dFrame *CGt2dFrame::AddChild()
 // Prepare's data (the game's other writers make their addresses escape).
 float g_fe_571F38; float g_fe_571F2C; float g_fe_571F24; float g_fe_571EC4; 
 CVec4      g_titlePromptArea;                 // 0x004088D0
-#define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0
+#define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CGtTexture **)  // 0x004645D0
 #include "frontend/feiconuvs.h"
 CFeUVRect  g_iconRects[21];             // [11] = 0x00557760
 void *volatile g_escapeEE710[] = { &g_textBank, &g_frontEndShared, &g_fe_571EC4, &g_fe_571F2C,

@@ -15,7 +15,7 @@ public:
 
     enum { LABEL, ICON, BONUS, NUM_SPRITES };
     CHudSprite *m_sprites[NUM_SPRITES]; // 0x20
-    CTexture   *m_button;               // 0x2C "A_Button"
+    CGtTexture   *m_button;               // 0x2C "A_Button"
     bool        m_beginnerEvent;           // 0x30
 };
 

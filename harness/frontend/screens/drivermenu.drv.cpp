@@ -108,7 +108,7 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
 extern CVec4F g_driverStatsHiddenColour;
 CVec2 g_driverStatsSize, g_driverStatsIconSize;
 CVec2 g_driverStatsIconUV0[5], g_driverStatsIconUV1[5];
-#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CGtTexture **)  // 0x00464634
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)

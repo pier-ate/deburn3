@@ -231,7 +231,7 @@ static __forceinline void ResetBlurScale(SBlurView *view)
 // that is still a file image gets its glyph table relocated (inlined) before the digits are equalised.
 static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *name)     // name: must be passed by value
 {
-    CTexture *tex = dict->Find(name);
+    CGtTexture *tex = dict->Find(name);
     CFont *f = *slot;
     f->texture = tex;
     if (f->relocated == 0) {
@@ -487,7 +487,6 @@ void CGraphicsManager::SetSplitViews()
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
 void Flush2D();                         // 0x001C69C0
 
-static float s_loadingProgress;         // 0x0075479C (bar fill, 0..1 of the 160-unit bar)
 static float s_loadingRuleY[2] = { 205.0f, 260.0f };   // 0x003C84D0 (y of the two gradient rules)
 
 // One 2-unit gradient rule of the loading screen, from x0 to x1 at layout height y (scaled to the screen).
@@ -535,6 +534,7 @@ void __stdcall RenderLoadingFrame(float progress)
     int i;
     // ONLY-MATCHING: not used. They must be named before s_scale.y for the order of the factors in DrawLoadingRule.
     float ruleY0 = s_loadingRuleY[0], ruleY1 = s_loadingRuleY[1];
+    static float s_loadingProgress;     // 0x0075479C how full the bar is, 0..1
 
     if (progress > 0.0f)
         s_loadingProgress = progress;

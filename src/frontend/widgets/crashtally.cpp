@@ -730,7 +730,7 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
 }
 
 // FUNCTION: 0x000b6d00
-// Adds a small icon to the row of player 1 (`first`) or 2: `texture` is a CTexture, `number` the number that rises
+// Adds a small icon to the row of player 1 (`first`) or 2: `texture` is a CGtTexture, `number` the number that rises
 // from it. The rows grow from the edges of the screen inwards. The order of the locals must stay.
 void CB3AftermathComponent::AddTallyRow(bool first, int texture, int number)
 {

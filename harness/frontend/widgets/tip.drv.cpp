@@ -24,7 +24,7 @@ void CB3TipComponent::UpdateFrame(int arg) {}
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[0] = (int)spr; }
 
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_feSink[1] = (int)name;
@@ -32,7 +32,7 @@ CTexture *CTexDict::Find(const char *name)
     g_feSink[2] = (int)this;
     g_feClob();
     g_feSink[3] = count;
-    return (CTexture *)g_feSink[4];
+    return (CGtTexture *)g_feSink[4];
 }
 
 // 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.

@@ -51,7 +51,7 @@ static inline bool EdgeBitSet(int side, unsigned short index)
 {
     if (g_trafficSystem.m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];
+    unsigned char bits = gauTrafficSegmentLock8[index >> 2];
     unsigned char second;
     if (side == 0)
         second = 1;
@@ -139,7 +139,7 @@ static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficC
 #include "world/trafficjunction.h"
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern unsigned char g_edgeBits[4000];
+extern unsigned char gauTrafficSegmentLock8[4000];
 void __stdcall StartScheduled(CRoadNode *node, int link, float t);
 CSpawnEntry *PickSpawnEntry(int kind);
 

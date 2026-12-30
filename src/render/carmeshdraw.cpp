@@ -326,7 +326,7 @@ void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     
 void __stdcall DrawPart(SModelDrawState *drawState, SCarMeshPart *part, unsigned short lampsOn)
 {
     SModelDrawState *state = drawState;
-    CTexture *tex = state->textures[part->mode];
+    CGtTexture *tex = state->textures[part->mode];
     if (tex)
         g_2dBoundTexture = tex;
     RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);

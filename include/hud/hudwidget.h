@@ -127,7 +127,7 @@ struct CHudSprite
     // Some callers must call ((CFeSprite *)spr)->SetImage or SetText directly instead of through these views
     // (0x4F880, 0x4F630, 0x51650, 0x51970, 0x59BD0, 0x5A3F0).
     __forceinline void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                                struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+                                class CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
     {
         ((CFeSprite *)this)->SetImage(pos, pivot, size, colour, texture, uv0, uv1, flags);
     }
@@ -284,6 +284,35 @@ public:
     int          m_flags;       // 0x14
     int          m_anchor;      // 0x18
     char         m_player;      // 0x1C
+
+    // The textures of the HUD (below) for its other files.
+    static CGtTexture **BoostFireOverTextures() { return mapBoostFireOverTextures; }
+    static CGtTexture  *HUDAftertouchTexture() { return mpHUDAftertouchTexture; }
+    static CGtTexture  *BoostBlueFlameTexture() { return mpBoostBlueFlameTexture; }
+    static CGtTexture **BoostFireCoreTextures() { return mapBoostFireCoreTextures; }
+    static CGtTexture **BoostFireEdgeTextures() { return mapBoostFireEdgeTextures; }
+    static CGtTexture **IconTextures() { return mapIconTextures; }
+    static CGtTexture  *BoostBitsTexture() { return mpBoostBitsTexture; }
+    static CGtTexture  *HUDBackgroundTexture() { return mpHUDBackgroundTexture; }
+    static CGtTexture  *BoostStarsTexture() { return mpBoostStarsTexture; }
+
+private:
+    // Names, type and `private` are the original's: together they give the order in memory (final-link.md "pb3").
+    static CGtTexture *mapBoostFireOverTextures[20];    // 0x00460770 "boostfireover%02d", the glow
+    static CGtTexture *mpHUDAftertouchTexture;          // 0x004607C0 "Aftertouch"
+    static CGtTexture *mpBoostBlueFlameTexture;         // 0x004607C4 "boostearnflame"
+    static CGtTexture *mapBoostFireCoreTextures[30];    // 0x004607C8 "boostfirecore%02d", the flame's tiles
+    static CGtTexture *mpHealthBarTexture;              // 0x00460840 "health_bar"
+    static CGtTexture *mpBoostFlareTexture;             // 0x00460844 "boostflare"
+    static CGtTexture *mapBoostFireEdgeTextures[41];    // 0x00460848 "boostfireedge%02d", the flame's tongues
+    static CGtTexture *mapIconTextures[17];             // 0x004608F0 the icons of the awards, the lap times and the score lists, in the order of g_signNames
+    static CGtTexture *mpHUDTexture;                    // 0x00460934 "hud"
+    static CGtTexture *mpBoostBitsTexture;              // 0x00460938 "boostbits"
+    static CGtTexture *mpHUDBackgroundTexture;          // 0x0046093C "hud_element01"
+    static CGtTexture *mpBoostStarsTexture;             // 0x00460940 "hud_boost_stars": the pips (left half) and the star (right half)
+
+    friend void HudResetSigns();
+    friend bool HudLoadSignTextures();
 };
 
 // 0x00048430 (render/hudbar.cpp). The dark bar behind a text. The sprite's u and v are the shares of its width that the left
@@ -295,7 +324,6 @@ void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx);              // 0x0004FC
 
 // Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same
 // inline is in 0x4FCA0 and 0x1C1A60).
-extern CTexture *g_aftertouchTexture;        // 0x004607C0
 
 // Flush the 2D queue in a blend mode: another name for Set2DMode 0x001C82E0 (cg1/twod.h). For the polygon
 // 0x001C7710 use Draw2DTexturedStrip (cg1/twod.h).

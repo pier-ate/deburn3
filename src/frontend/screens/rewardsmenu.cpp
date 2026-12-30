@@ -33,8 +33,8 @@
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 #include "core/vec4init.h"
 
-// The game has seven objects in this block that leave nothing in the image; zero vectors fit. Their names are guesses.
-const CVec2 kIconPivot(0.0f, 0.0f);
+// The compiler's numbers show six more definitions here in the original (one in front, five before kPictureOffset). They left nothing
+// in memory, so what they were is not known.
 const float krIconTotalWidth = krTilePixels * 4.0f;                     // 0x0056BCD4 64
 const float krIconHeight = krTilePixels * 4.0f;                         // 0x0056BCB0 64
 const float krListRowExtentY = krTilePixels * 2.0f;                     // 0x0056BC6C 32
@@ -43,8 +43,7 @@ const float krButtonListX = krTilePixels * 3.0f;                        // 0x005
 const float krPanelPosY = krTilePixels * 3.0f;                          // 0x0056BD10 48
 const float krRightSpace = krTilePixels * 3.0f;                         // 0x0056BD38 48
 const float krLowerBorder = krTilePixels * 3.0f;                        // 0x0056BCA8 48
-const CVec2 kRowPivot(0.0f, 0.0f), kTitlePivot(0.0f, 0.0f), kListPivot(0.0f, 0.0f);
-const CVec2 kPanelPivot(0.0f, 0.0f), kTextPivot(0.0f, 0.0f), kPictureOffset(0.0f, 0.0f);   // the last one: 0x004A2D20
+const CVec2 kPictureOffset(0.0f, 0.0f);                                 // 0x004A2D20
 const float krArrowWidth = krTilePixels * 6.0f;                         // 0x0056BC90 96
 const float krButtonPivotX = krArrowWidth * 0.5f;                       // 0x0056BCA4 48
 const CVec2 kPicturePosition(450.0f, 215.0f);                           // 0x00403D70

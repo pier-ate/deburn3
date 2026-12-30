@@ -73,7 +73,7 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 #include "core/vec2init.h"
-#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, CTexture **)  // 0x00464618 (g_carSlots+0x600)
+#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, CGtTexture **)  // 0x00464618 (g_carSlots+0x600)
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture
 #include "net/recentplayers.h"
 #define g_recentPlayers IN_OBJECT(g_netSession, 0x9970, CRecentPlayers *)  // 0x0057C2F0 the players met online last

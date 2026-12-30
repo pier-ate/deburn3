@@ -34,8 +34,8 @@ bool CB3Game::IsCrashMode()
     return false;
 }
 
-C2DTexture *g_boostFlameTex;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostFlameTex
+C2DTexture *CB3HUDComponent::mpBoostBitsTexture;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): CB3HUDComponent::mpBoostBitsTexture
 
 // 0x1C8470 Set2DTextureAddress (index=ESI)
 // esc676: Set2DTextureAddress = the real batch2d.cpp body (r2d6 case file).
@@ -58,15 +58,15 @@ void *volatile harness_escape_frame[] = { 0  };
 void *volatile harness_escape_side0[] = { 0  };   // esc284: g_boostSideColA/B unescaped (game W0 A0)
 // 0x49AD0 DrawBoostFlameTiles is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
 
-C2DTexture *g_boostTileTex[30];         // 0x004607C8
+C2DTexture *CB3HUDComponent::mapBoostFireCoreTextures[30];         // 0x004607C8
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf44C, g_bf418, g_bf4B4, g_bf3E4, g_bf450, g_bf3F0
-void *volatile harness_escape_side1[] = { g_boostTileTex };
+void *volatile harness_escape_side1[] = { CB3HUDComponent::BoostFireCoreTextures() };
 // DrawBoostFlameGlow (0x4A470) is real now (src); its data and its draw call:
 // 0x54F430..0x54F4B8
-C2DTexture *g_boostGlowTex[20];         // 0x00460770
+C2DTexture *CB3HUDComponent::mapBoostFireOverTextures[20];         // 0x00460770
 // 0x003FCB00
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf470, g_bf4AC, g_bf458, g_bf430, g_bf4B8
-void *volatile harness_escape_side3[] = { g_boostGlowTex };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
+void *volatile harness_escape_side3[] = { CB3HUDComponent::BoostFireOverTextures() };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
 // 0x1C7960 Draw2DColouredVerts: pts=EAX, the rest on the stack (caller-pop).
 static volatile int g_fl_dcv;
 // esc676: Draw2DColouredVerts = the real batch2d.cpp body (r2d6 case file).

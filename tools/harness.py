@@ -175,8 +175,9 @@ def build_support(outdir):
 def _build_support_uncached(outdir, pools):
     stub_objs = []
     for name, body in pools.items():
-        c = os.path.join(outdir, f"pool_{name}.cpp")
-        o = os.path.join(outdir, f"pool_{name}.obj")
+        stem = name.replace("::", ".")          # a static member of a class
+        c = os.path.join(outdir, f"pool_{stem}.cpp")
+        o = os.path.join(outdir, f"pool_{stem}.obj")
         with open(c, "w") as f:
             f.write(body)
         r = xdk.run("cl", ["/nologo", "/c", "/O1", c, f"/Fo{o}"], capture_output=True, text=True)

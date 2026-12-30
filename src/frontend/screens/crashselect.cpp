@@ -105,7 +105,7 @@ static __forceinline void StartSetList(CFeListPos *list, int pos, int count)
 }
 
 static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
-                                        const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+                                        const CVec4 *colour, CGtTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)spr->context;
     ((int *)ctx)[4] = (int)texture;

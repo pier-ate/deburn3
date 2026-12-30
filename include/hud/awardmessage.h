@@ -52,7 +52,7 @@ void DrawAwardIconTrail(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl) 
 // Their ctx: the sprite's block from +0x20 on, the same fields as in CAwardIcon.
 struct CAwardIconCtx
 {
-    struct CTexture *tex;               // +0x00 (C2DTexture)
+    class CGtTexture *tex;               // +0x00 (C2DTexture)
     float        time;                  // +0x04
     int          count;                 // +0x08
     bool         struckOut;                  // +0x0C (DrawAwardIconTrail: draw "HUD_Strikeout" over the icon)
@@ -64,7 +64,7 @@ struct CAwardIcon
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    struct CTexture *texture;           // +0x20
+    class CGtTexture *texture;           // +0x20
     float        time;                  // +0x24
     int          count;                 // +0x28
     bool         struckOut;                  // +0x2C
@@ -72,7 +72,7 @@ struct CAwardIcon
     HudDrawFn    draw;                  // +0x3C
 
     // 0x00054CB0 (this=EAX, numIcons=ECX, origin=ESI, the others on the stack, ret 8): 72 x 72 pixels, centred on `origin`.
-    void Setup(const CVec2 *origin, int numIcons, int iconTexture, bool crossedOut);
+    void Setup(const CVec2 *origin, int numIcons, class CGtTexture *iconTexture, bool crossedOut);
 };
 
 // One award message on the screen: title, icon and points. It plays through three timed stages (in, stay, out), calling the

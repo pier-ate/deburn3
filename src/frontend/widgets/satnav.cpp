@@ -671,9 +671,9 @@ static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
 }
 extern bool  g_eventListBuilt;                        // 0x004A1D54
 
-struct CTexture;
+class CGtTexture;
 extern bool  g_eventListBuilt;                // 0x004A1D54 (the list has been made once: m_listedJunctions is complete)
-struct CTexture;
+class CGtTexture;
 
 // FUNCTION: 0x000d6d20
 // Builds the sprites of one row of the event list (`entryPtr`, one of m_entries): finds the location's next race event or
@@ -799,7 +799,7 @@ end:
             CVec2 size(26.0f, 26.0f);
             CVec2 pos(krEntryTextInsetX + offsetX, y);
             ((CFeSprite *)e->icon)->SetImage(&pos, &pivot, &size, &g_frontEndShared.m_white,
-                                          (CTexture *)g_feIconTextures[icon], &g_iconRects[0].uv0,
+                                          (CGtTexture *)g_feIconTextures[icon], &g_iconRects[0].uv0,
                                           &g_iconRects[0].uv1, 0);   // 0x5576B0 / 0x5576B8
         }
         // The name.
@@ -824,7 +824,7 @@ end:
                 e->badge = g_frontEndShared.m_spritePool.Alloc((int)w.m_listNode, badgeLayer);
             CVec2 size(krEntryIconWidth, krEntryIconHeight);
             CVec2 pos(krEntryIconX + offsetX, y);
-            ((CFeSprite *)e->badge)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[FEICON_CAR_NOT_WON],
+            ((CFeSprite *)e->badge)->SetImage(&pos, &pivot, &size, &colour, (CGtTexture *)g_feIconTextures[FEICON_CAR_NOT_WON],
                                           &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
             return;
         }
@@ -1302,7 +1302,7 @@ struct SPickImage
     CVec4 colour;                       // +0x10
     CVec2 uv0;                          // +0x20
     CVec2 uv1;                          // +0x28
-    struct CTexture *tex;               // +0x30
+    class CGtTexture *tex;               // +0x30
     int   palette;                         // +0x34
     char  m_pad38[4];
     PFN_FeSpriteFn draw;                // +0x3C
@@ -1310,7 +1310,7 @@ struct SPickImage
 
 // The set-up of one image sprite of the map. All arguments are formed before the first store, last one first.
 static __forceinline void PickPlaceImage(SPickImage *img, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour,
-                                         struct CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
+                                         class CGtTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
     img->tex = tex;
     img->palette = 0;
@@ -1321,7 +1321,7 @@ static __forceinline void PickPlaceImage(SPickImage *img, const CVec2 &anchor, c
 
 // The same for the pattern of small tiles (m_grid, m_listGrid), where +0x34 must be stored after the two uv corners.
 static __forceinline void PickPlaceImageUvFirst(SPickImage *img, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour,
-                                                struct CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
+                                                class CGtTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
     img->tex = tex;
     img->uv0 = uv0;
@@ -2696,7 +2696,7 @@ void CB3SatNavComponent::OpenEventList()
     int badgeLayer = layer + 0x14;
     CTexDict *textures = g_feTextures;
     signed char *profile = (signed char *)g_profile;
-    struct CTexture *arrowTex = textures->Find("CarArrow");
+    class CGtTexture *arrowTex = textures->Find("CarArrow");
     int cnt = m_numEntries[m_pos];
     m_sel = 0;
     m_count = (unsigned short)cnt;
@@ -3142,7 +3142,7 @@ static __forceinline void FeEndViewQuad(CFeSpriteDef *quad, const CVec2 &uv0, co
 // front-end colour.
 static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, float h)
 {
-    ((struct CTexture **)spr)[0x30 / 4] = (struct CTexture *)g_feIconTextures[tex];
+    ((class CGtTexture **)spr)[0x30 / 4] = (class CGtTexture *)g_feIconTextures[tex];
     ((int *)spr)[0x34 / 4] = 0;
     ((int *)spr)[0x20 / 4] = ((int *)g_iconRects)[0];
     ((int *)spr)[0x24 / 4] = ((int *)g_iconRects)[1];
@@ -3238,7 +3238,7 @@ static __forceinline void SetBackdrop(CFeSprite *spr, C2DTexture *tex, CVec2 &uv
     CVec2 size(640.0f, 416.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)tex, &uv0, &uv1, 0);
+    spr->SetImage(&pos, &pivot, &size, &colour, (CGtTexture *)tex, &uv0, &uv1, 0);
 }
 
 static __forceinline void SetBackdropFade(CFeSprite *spr, C2DTexture *tex, CVec2 &uv0, CVec2 &uv1, float a)
@@ -3251,7 +3251,7 @@ static __forceinline void SetBackdropFade(CFeSprite *spr, C2DTexture *tex, CVec2
     CVec2 size(640.0f, 416.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)tex, &uv0, &uv1, 0);
+    spr->SetImage(&pos, &pivot, &size, &colour, (CGtTexture *)tex, &uv0, &uv1, 0);
 }
 
 // Must stay a wrapper: a direct call from UpdateIntro changes the registers of FindSound (0x1C9E50) in the whole program.
@@ -3546,8 +3546,8 @@ void CB3SatNavComponent::EndIntro()
     m_stateTime = 0.0f;
     m_clock = 0.0f;
 }
-#define g_winCarIconTexture IN_OBJECT(g_carSlots, 0x4fc, struct CTexture **)  // 0x00464514 (g_carSlots+0x4FC)
-#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (g_carSlots+0x4EC)
+#define g_winCarIconTexture IN_OBJECT(g_carSlots, 0x4fc, class CGtTexture **)  // 0x00464514 (g_carSlots+0x4FC)
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, class CGtTexture **)  // 0x00464504 (g_carSlots+0x4EC)
 
 // The profile's medal for an event (3, gold, for the id -1, "no event").
 static __forceinline int EventStatusOf(const signed char *profile, int id)

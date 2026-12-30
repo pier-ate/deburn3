@@ -5,7 +5,6 @@
 
 #include "cg1/twod.h"
 
-extern C2DTexture *g_hudBarTexture;     // 0x0046093C
 
 struct CHudSprite;                      // hud/hudwidget.h
 // 0x48430. ctx = the sprite's own two floats (u and v): the shares of the bar's width that its left and right end take, 0 = none.

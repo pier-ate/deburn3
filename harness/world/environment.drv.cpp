@@ -269,17 +269,17 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
     return (int)buffer + size + (int)this;
 }
 // 0x2DDF0: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
+CGtTexture *CTexDict::Find(const char *name)
 {
     CONV_STACK(name);
     g_fp();
     g_sink = count;
     g_fp();
     g_sink2 = (int)entries + (int)name;
-    return (CTexture *)g_sink;
+    return (CGtTexture *)g_sink;
 }
 // 0x32D80: tex=EAX, arg=ECX, tex2 on the stack (caller-pop).
-bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
+bool SetFlareTextures(CGtTexture *tex, int arg, void *tex2)
 {
     CONV_STACK(tex2);
     g_sink = (int)tex;

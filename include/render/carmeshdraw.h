@@ -135,7 +135,7 @@ struct SModelDrawState
     int           m_slots[6];           // +0x000
     bool          m_blur;               // +0x018 set while a car with keepBlur is drawn (DrawModel 0x18DE00); no reader is known
     char          pad019[0x334 - 0x19];
-    CTexture     *textures[5];          // +0x334 by SCarMeshPart::mode: the car's own, the underside, whole, cracked and smashed glass
+    CGtTexture     *textures[5];          // +0x334 by SCarMeshPart::mode: the car's own, the underside, whole, cracked and smashed glass
     char          pad348[0x350 - 0x348];
     float         glassConst[4];        // +0x350 vertex shader constant 0x6F for glass (g_reflectionTune)
     float         paintConst[4];        // +0x360 ... and for everything else
