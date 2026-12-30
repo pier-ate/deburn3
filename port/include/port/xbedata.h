@@ -50,7 +50,7 @@ const PortDataStats &PortDataGetStats();
 // The loaded image (also used by asset code that reads XBE tables).
 const unsigned char *PortXbeImage(unsigned *base, unsigned *size);
 
-// Undo the start-up code-pointer fix-ups inside [p, p + bytes): build/map/relocs.csv also lists dwords of shader
+// Undo the start-up code-pointer fix-ups inside [p, p + bytes): config/port_pointers.csv also lists dwords of shader
 // microcode and pixel-shader definitions whose values happen to equal a function's address (the water's vertex
 // program 0x3EA338 holds 0x002C8000 at +0x38), and start-up rewrote those as pointers. port/xd3d calls this on the
 // blobs D3DDevice_CreateVertexShader / CreatePixelShader receive. Returns the number of dwords restored.

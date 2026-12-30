@@ -82,12 +82,15 @@ There are no prebuilt downloads yet; you build deburn3 from this repository. On 
 ```powershell
 git clone https://github.com/pier-ate/deburn3.git
 cd deburn3
-python tools/portbuild.py --link --data                     # builds build/port/deburn3.exe (and its DLLs beside it)
-copy "Burnout 3 - Takedown (USA).iso" build\port\            # your own disc image, next to deburn3.exe
+pip install capstone
+mkdir build\port
+move "C:\path\to\Burnout 3 - Takedown (USA).iso" build\port\  # your own disc image; the build and the game both read it here
+python tools/portbuild.py --link --data                     # builds build\port\deburn3.exe (and its DLLs beside it)
 build\port\deburn3.exe                                       # or double-click it
 ```
 
-No extraction and no environment variables: deburn3 reads the game straight from the `.iso`. Its saves, settings
+No environment variables and nothing to extract yourself: the build takes the game's program (`default.xbe`) out of the
+`.iso`, and deburn3 reads everything else straight from it. Its saves, settings
 (`deburn3.ini`) and caches are created next to the executable ([details](#setting-up-the-game-files)).
 
 The PC options are under Driver Details > Settings > PC Settings. To race other people online, see
@@ -142,7 +145,7 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 - Windows 10 or 11, 64-bit. deburn3 is a 32-bit (x86) program, like the game it comes from.
 - A GPU with Vulkan 1.3 support (or Vulkan 1.2 with the dynamic-rendering extension).
 - To build: Visual Studio 2022 with the "Desktop development with C++" workload, including the x86 tools; and
-  Python 3.12.
+  Python 3.12 with `pip install capstone` (version 5).
 - The game: a disc image (`.iso`) of the USA retail Xbox release, title ID `4541005B`.
   `default.xbe` SHA-1: `2b25b18c759f72386917b711291cf2fb79da5d5c`.
 
@@ -154,7 +157,7 @@ cd deburn3
 python tools/portbuild.py --link --data
 ```
 
-This builds `build/port/deburn3.exe`.
+This builds `build/port/deburn3.exe`. It needs your `.iso` in `build/port/` or in the repository's root.
 
 The first build downloads and builds the pinned third-party libraries listed in `tools/portdeps.lock`, each checked
 against its SHA-256:

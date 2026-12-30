@@ -15,7 +15,7 @@ the section named.
 ## Running it
 
 ```powershell
-D:\Projects\burnout3recomp\build\port\deburn3.exe     # with your .iso next to it; no environment variables needed
+build\port\deburn3.exe     # with your .iso next to it; no environment variables needed
 ```
 
 Settings are saved to `deburn3.ini` next to the exe (the game folder; the working directory's file if only that

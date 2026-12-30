@@ -16,6 +16,8 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        reports portbuild_noasm*.tsv; with --link / --data it links build/port/deburn3_noasm.exe (or $B3_PORT_EXE)
        from the default build's generated build/port/data (run a default --data build of the same tree first).
 
+- The game: the user's .iso in the repository's root or in build/port/ (or $B3_ISO); its default.xbe is taken out to orig/
+  the first time (tools/portpointers.py). Nothing else is needed from the game, and no Ghidra export.
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
   include/, then the Windows SDK. sdk/ is never on the path: the port must build without the XDK.
@@ -42,6 +44,7 @@ import sys
 
 import portdeps
 import portnoasm
+import portpointers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "build", "port", "obj")
@@ -786,6 +789,7 @@ def main():
             os.environ["B3_PORT_NOASM"] = "1"; i += 1
         else:
             filters.append(args[i]); i += 1
+    portpointers.ensure_program()       # orig/default.xbe, taken out of the user's .iso the first time
     if os.environ.get("B3_PORT_NOASM") == "1":
         set_noasm()
         print(f"no-asm configuration: {portnoasm.write_headers()} headers in build/port/xinc_noasm/, objects in "

@@ -147,7 +147,7 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   0x2CC000 (about 2.7 MB); start-up checks it.
 - **Start-up** (`.CRT$XCB`, before every C++ dynamic initialiser): the user's `default.xbe` (`$B3_XBE`, else
   `default.xbe` / `orig/default.xbe` in the working directory) is copied into the range at its own addresses; the
-  DIR32 pointer slots in data (22,250, `build/map/relocs.csv`) that point at code are cleared (mostly the game's own
+  DIR32 pointer slots in data (22,250, `config/port_pointers.csv`, made by `tools/portpointers.py`) that point at code are cleared (mostly the game's own
   vtables, which the port's constructors replace: 18,954), pointers to objects with port-side storage are
   redirected; then port-side definitions with an entry (`PORT_XBE_DATA`, section `.b3pd$m` between `$a`/`$z`
   markers; entries need external linkage, the compiler drops an unreferenced `static const`) are filled.
@@ -3527,7 +3527,7 @@ evaluates them at start-up from the `default.xbe` bytes xbedata.cpp already load
   (webbuild.py globs that folder: a left-over file would be linked). tools/portdatacheck.py reads the reference from
   build/xcu_ref/ (it runs portxcu.py itself when missing).
 - **What the build still carries from the XBE, audit of build/port/data.** Only addresses, names, sizes and kinds:
-  `portdata_relocs.cpp` (22,250 reloc site addresses from build/map/relocs.csv), `portcode.asm` / `portcode_alt.cpp`
+  `portdata_relocs.cpp` (22,250 reloc site addresses from config/port_pointers.csv), `portcode.asm` / `portcode_alt.cpp`
   (va, port symbol, kind; names), `porttraps.cpp` (symbol names), `portdata_abs.asm` (`name EQU address`), `standin_*.cpp` /
   `native_*.cpp` (declarations, `PortDataEntry {&var, va, size}`; no initialisers taken from the game),
   `g_portCodeLeaves` (va, size). No game-derived value is in any of them. Still address-level knowledge: the table range

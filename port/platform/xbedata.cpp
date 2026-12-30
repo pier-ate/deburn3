@@ -9,7 +9,7 @@
 //
 // At start-up (.CRT$XCB, before every C++ dynamic initialiser, like the Xbox loader's image copy):
 // 1. copy the user's default.xbe sections into the identity range at their own addresses (.bss stays zero);
-// 2. fix the pointer slots in data (DIR32 sites tools/portdata.py lists from build/map/relocs.csv): a pointer to an
+// 2. fix the pointer slots in data (DIR32 sites tools/portdata.py lists from config/port_pointers.csv): a pointer to an
 //    object that has port-side storage (PORT_XBE_DATA, generated definitions without an address in the range) is
 //    redirected there; a pointer to CODE is redirected to the port's function for that Xbox address, or to a trap
 //    thunk naming it (tools/portcode.py's table); the .CRT$XCU table and low-confidence sites stay as they are;

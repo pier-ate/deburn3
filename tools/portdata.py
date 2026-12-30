@@ -8,7 +8,7 @@ usage: python tools/portdata.py [--log build/port/link.log] [--out build/port/da
 2. Fill entries: each definition with a known Xbox address in .rdata / .data gets a `PortDataEntry` in the `.b3pd$m`
    section (port/include/port/xbedata.h); port/platform/xbedata.cpp copies its initial bytes from the user's
    default.xbe at start-up. .bss globals need none (zero).
-3. Relocations: every DIR32 site in initialised data (build/map/relocs.csv) -> portdata_relocs.cpp, so the start-up
+3. Relocations: every pointer in initialised data (config/port_pointers.csv) -> portdata_relocs.cpp, so the start-up
    fill can redirect the pointers stored in data.
 
 Everything goes to build/port/data/ and is never committed (no game data in git: only addresses are generated,
@@ -16,7 +16,6 @@ the values come from the user's XBE at run time).
 """
 import argparse
 import collections
-import csv
 import glob
 import os
 import re
@@ -24,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datadefs  # noqa: E402
+import portpointers  # noqa: E402
 
 ROOT = datadefs.ROOT
 INIT = (datadefs.RDATA[0], datadefs.DATA_INIT[1])   # initialised data: .rdata .. end of .data
@@ -218,17 +218,10 @@ def main():
             fh.write("\n".join(lines) + "\n")
         total += len(ents)
 
-    sites = []
-    with open(datadefs.repo_paths.build_map("relocs.csv"), newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["type"] == "DIR32" and r["kind"] == "data":
-                s = int(r["site_va"], 16)
-                if IDENT[0] <= s < IDENT[1]:
-                    sites.append(s)
-    sites.sort()
+    sites = [s for s, _certain in portpointers.sites()]
     body = ",\n".join(", ".join(f"{s:#x}" for s in sites[i:i + 8]) for i in range(0, len(sites), 8))
     with open(os.path.join(a.out, "portdata_relocs.cpp"), "w") as fh:
-        fh.write("// tools/portdata.py: DIR32 pointer slots in the XBE's initialised data (build/map/relocs.csv)\n"
+        fh.write("// tools/portdata.py: pointer slots in the XBE's initialised data (config/port_pointers.csv)\n"
                  f"extern const unsigned g_portDataStart = {INIT[0]:#x};\n"
                  f"extern const unsigned g_portRelocSiteCount = {len(sites)};\n"
                  f"extern const unsigned g_portRelocSites[] = {{\n{body}\n}};\n")

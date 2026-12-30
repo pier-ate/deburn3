@@ -2,8 +2,8 @@
 
 usage: python tools/portcode.py [--obj build/port/obj] [--out build/port/data] [-v]
 
-The XBE's initialised data holds pointers to code (vtables, callback and state tables; build/map/relocs.csv DIR32
-sites). The port's start-up (port/platform/xbedata.cpp) rewrites each slot with the port's function for that XBE
+The XBE's initialised data holds pointers to code (vtables, callback and state tables; config/port_pointers.csv,
+tools/portpointers.py). The port's start-up (port/platform/xbedata.cpp) rewrites each slot with the port's function for that XBE
 address:
 - src/ `// FUNCTION: 0x<va>` annotations, bound to the definition that follows (tools/callsiteaudit.py annotated());
 - the same annotations of RenderWare's C files (src/renderware/, the half that tools/portbuild.py compiles);
@@ -231,21 +231,17 @@ def code_targets(notptr=None):
     `notptr` (a list), the sites config/portcode_notptr.csv rules out are appended to it instead."""
     out = collections.Counter()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import repo_paths                            # build/map/ of the main checkout from a worktree too
+    import portpointers
     bad_sites, bad_targets = not_pointers()
-    with open(repo_paths.build_map("relocs.csv"), newline="") as fh:
-        for r in csv.DictReader(fh):
-            # low confidence = a value that only looks like a code address (all 2,401 of them: shader microcode
-            # words 0x3E8288.., 0xA000D-style pairs): left as they are
-            if r["type"] != "DIR32" or r["kind"] != "data" or r["confidence"] != "high":
+    for s, t, certain in portpointers.pointers():
+        # not certain = a value that only looks like a code address (all 2,401 of them: shader microcode
+        # words 0x3E8288.., 0xA000D-style pairs): left as they are
+        if certain and CODE[0] <= t < CODE[1] and not XCU_TABLE[0] <= s < XCU_TABLE[1]:
+            if s in bad_sites or t in bad_targets:
+                if notptr is not None:
+                    notptr.append(s)
                 continue
-            s, t = int(r["site_va"], 16), int(r["target_va"], 16)
-            if IDENT[0] <= s < IDENT[1] and CODE[0] <= t < CODE[1] and not XCU_TABLE[0] <= s < XCU_TABLE[1]:
-                if s in bad_sites or t in bad_targets:
-                    if notptr is not None:
-                        notptr.append(s)
-                    continue
-                out[t] += 1
+            out[t] += 1
     return out
 
 

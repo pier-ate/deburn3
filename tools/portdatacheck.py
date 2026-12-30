@@ -364,13 +364,8 @@ def xcu_writes():
 
 
 def reloc_sites():
-    import repo_paths
-    s = set()
-    with open(repo_paths.build_map("relocs.csv"), newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["type"] == "DIR32" and r["kind"] == "data":
-                s.add(int(r["site_va"], 16))
-    return s
+    import portpointers
+    return {s for s, _certain in portpointers.sites()}
 
 
 class Game:
