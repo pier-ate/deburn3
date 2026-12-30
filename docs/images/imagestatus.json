@@ -20,17 +20,17 @@
    "todo": 4
   },
   "Game data": {
-   "copied": 128810,
-   "done": 466328,
-   "other": 64
+   "copied": 128708,
+   "done": 466882,
+   "other": 36
   },
   "Graphics libraries": {
    "libdone": 77584
   },
   "Library data": {
-   "copied": 15408,
-   "libdone": 82018,
-   "other": 32
+   "copied": 2294,
+   "libdone": 94712,
+   "other": 16
   },
   "Network libraries": {
    "copied": 104907,
@@ -44,7 +44,7 @@
   },
   "RenderWare": {
    "copied": 946,
-   "done": 256274,
+   "done": 256286,
    "todo": 8
   },
   "Start-up functions": {
@@ -63,15 +63,15 @@
    "todo": 140
   }
  },
- "placed_by_tool": 434160,
+ "placed_by_tool": 210430,
  "redirected_operands": 46,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
-  "copied": 271291,
-  "done": 3121262,
-  "libdone": 875494,
-  "other": 40793,
+  "copied": 258075,
+  "done": 3121828,
+  "libdone": 888188,
+  "other": 40749,
   "todo": 152,
   "wrong": 0
  }

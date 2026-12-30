@@ -26,8 +26,8 @@ The game plays the way it did on the Xbox, with PC options on top.
 | Functions that match in the whole game (with start-up) | 4,257 of 4,257 (100.0%) |
 | RenderWare functions that match | 1,376 of 1,376 (100.0%) |
 | The game's file, built from this source | 72.4% of 4,308,992 bytes |
-| The game's file, from the real Xbox libraries | 20.3% |
-| Still copied from the original | 271,291 bytes (6.3%) |
+| The game's file, from the real Xbox libraries | 20.6% |
+| Still copied from the original | 258,075 bytes (6.0%) |
 | SHA-1 of the result | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
 
@@ -44,15 +44,15 @@ for which no matching version is available), and our build tool, not the linker,
 <!-- quality: written by tools/readmestatus.py -->
 | Check | Files where it finds nothing |
 |---|---|
-| The file is named after what is in it | 1,282 of 1,282 (100.0%) |
-| No functions, classes or globals named by address | 1,265 of 1,282 (98.6%) |
-| No fields named by offset | 1,151 of 1,282 (89.7%) |
-| No memory read through a cast and a number | 1,282 of 1,282 (100.0%) |
-| No bare number for a state, a `case` or a text | 1,231 of 1,282 (96.0%) |
-| No function with five or more names of one letter | 1,281 of 1,282 (99.9%) |
-| No matching diary in the comments | 1,282 of 1,282 (100.0%) |
-| **All of them** | **1,103 of 1,282 (86.0%)** |
-| **Reviewed: read in full, and every check passes** | **1,103 of 1,282 (86.0%)** |
+| The file is named after what is in it | 1,278 of 1,278 (100.0%) |
+| No functions, classes or globals named by address | 1,260 of 1,278 (98.5%) |
+| No fields named by offset | 1,147 of 1,278 (89.7%) |
+| No memory read through a cast and a number | 1,278 of 1,278 (100.0%) |
+| No bare number for a state, a `case` or a text | 1,227 of 1,278 (96.0%) |
+| No function with five or more names of one letter | 1,277 of 1,278 (99.9%) |
+| No matching diary in the comments | 1,277 of 1,278 (99.9%) |
+| **All of them** | **1,098 of 1,278 (85.9%)** |
+| **Reviewed: read in full, and every check passes** | **1,046 of 1,278 (81.8%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
