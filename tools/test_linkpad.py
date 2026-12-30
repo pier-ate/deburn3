@@ -52,8 +52,10 @@ class TestPad(unittest.TestCase):
                 self.assertEqual(len(f.readlines()), 2)
 
     def test_source(self):
-        self.assertEqual(linkpad.source(3).count("int linkpad_"), 3)
-        self.assertEqual(linkpad.source(2, "_1").count("int linkpad_1_"), 2)
+        """a pad's own section takes one of its n numbers"""
+        for n in (0, 1, 2, 3, 14):
+            s = linkpad.source(n, "_1")
+            self.assertEqual(s.count("int linkpad_1_") + s.count("bss_seg"), n)
 
     def test_apply(self):
         lines = ['"C:\\o\\a.obj"', '"C:\\o\\rootorder.obj"', '"C:\\o\\game__B.obj"', "x.lib"]

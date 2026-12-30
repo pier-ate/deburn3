@@ -3897,6 +3897,8 @@ Table, moved definitions and what is left: `batches/pb2_bss.md`. The blocks are 
    g_modelDrawState, g_carMeshTex a member of g_graphicsManager. The PS2 map's sizes help: the 0x3000 bytes at 0x49C148 are the three buffers of GtNATDataManager.
 3. **In D the bucket of the name orders a file's objects**, so PS2 names can be tested: the ten of audio/vehicleaudio come out in the game's order. No name was changed for it.
 4. **COMMON**: libraries in link order, in a library the modules in reverse load order, in a module the symbol table backwards (xonline, libcmt, xapilib).
-5. Definitions that only our tools add (`extra/standin_*`, `linkpad_*`) stand in `.bss$x..` and `.bss$zpad`, behind the game's data. They are still in the program.
+5. Definitions that only our tools add (`extra/standin_*`, `linkpad_*`) stand in `.bss$x..` and `.bss$zpad..`, behind the game's data. They are still in the program.
+6. **A section name takes a symbol number, once in the program**, however many objects have it. With one name for all pads the first pad was one too big and tools/tiepads.py was one off: build i89 of
+   82abee35d matched all 4,257 functions but not the start-up function 0x2BF270, so it was not the original. Every pad has a section name of its own now, which counts as one of its symbols.
 
 
