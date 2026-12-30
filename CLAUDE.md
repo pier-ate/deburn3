@@ -23,7 +23,7 @@ What is built from what:
 - `PROGRESS.md` is the status and the latest work. **Update it as work lands**, not only at the end of a session, and cut what is no longer news: git keeps it.
 - **No report files per round** in the tree (`docs/research/batches/` and the like are gone): what is worth keeping goes into the page it belongs to, the rest into the commit message or `build/`. The old reports, matching notes, experiments and tools are in the git tag `decomp-archive-2`; `docs/README.md`, last section, says how to read them.
 - **Write down what you learn**, with evidence (addresses, test cases):
-  - matching and compiler behaviour → `docs/research/ltcg-matching.md` (index and newest sections; append at its end, then run `python tools/docsplit.py`; older sections are in `ltcg-matching-1.md`..`-4.md`, and citations keep naming `ltcg-matching.md "<section>"`);
+  - matching and compiler behaviour → `docs/research/ltcg-matching.md` (append at its end, then run `python tools/docsplit.py` for the index; a cited `ltcg-matching.md "<section>"` that is not in it is in the archive tag: `git grep -n "<section>" decomp-archive-2 -- docs/research`);
   - XBE, XDK and Xbox facts → `docs/research/xbox-platform.md`;
   - game structure → `docs/research/game-architecture.md`;
   - every identified address → `config/symbols.csv`.

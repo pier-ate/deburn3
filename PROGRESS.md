@@ -34,6 +34,8 @@ For the full match, start again from the last two reports, pk1.md and pb4_bss.md
 - Reports, matching notes, compiler experiments, dated maps and the tools that only the search for missing matches needed are out of the tree; what was where, and how to read it: `docs/README.md`, last section. The notes of a round go into the commit message and the page they belong to, not into a report of their own.
 - `tools/bsspredict.py` is the old `research/phase1/bsshash/predict.py`, which `datadefs.py` imports. `progressmap.py` logs totals only when they change and keeps no copies of the map.
 
+- The matching documents are cut to what is still used: `docs/RULES.md` 628 -> 74 KB (the rules by topic stay), `final-link.md` 376 -> 188 KB (from "f41d" on), and `ltcg-matching-1.md` to `-4.md`, `mvp-link.md` and `equiv-levels.md` are gone from the tree. The tag has all of it; `tools/docarchive.py` made the cuts and refuses a section that the tag lacks. `docrefs.py --cites` looks in the tag too.
+
 ## 2026-12-30: data placed by the linker itself
 
 The owner's wish: the linker is to do its own work. Links i86 to i92, each with the original's SHA-1 but i89 (a symbol pad counted one too few, final-link.md "pb2" 6).

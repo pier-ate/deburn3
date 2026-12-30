@@ -7,679 +7,131 @@ case in `research/phase1/harness/` that demonstrates it.
 <!-- docsplit:index-begin -->
 ## Section index
 
-This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes the merge gate's 1 MB limit. The oldest sections live in the part files listed below, unchanged; the newest follow this index, and **new sections are appended at the end of this file** as before. A citation `ltcg-matching.md "<name>"` names a section heading: search the table for it and open the listed file. Re-run `python tools/docsplit.py` after adding sections to refresh the table (it also archives the oldest sections into a new part once this file grows too big); `--check` verifies the split.
+A citation `ltcg-matching.md "<name>"` names a section heading: search the table for it. **New sections are appended at the end of this file**; run `python tools/docsplit.py` afterwards to refresh the table.
 
-- [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
-- [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 434 KB
-- [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 432 KB
-- [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 401 KB
 - this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-30; 119 sections, 331 KB
 
 | # | Section | File |
 |---|---|---|
-| 1 | What LTCG changes | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 2 | The harness (`tools/harness.py`) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 3 | Rules of thumb so far | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 4 | Header inline functions (from `pilot-core.md`) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 5 | Cross-file inlining needs `inline` | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 6 | Folded vtables (whole-program ICF) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 7 | Convention selection | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 8 | Pinning a callee's convention | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 9 | Rules found by the permuter (`permuter.md`) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 10 | More rules (from `flags-investigation.md`, 15 more functions matched) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 11 | Rules from consolidation 3 (`consolidation-3.md`) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 12 | CRandom step: statement boundaries survive reassociation (esc2) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 13 | XMM parameter registers and side findings (esc3) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 14 | Argument order, returned pointers and aggregate aliasing (esc4) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 15 | Shared return tail: one `return -1` for several paths (esc6) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 16 | Address-taken functions and stack alignment (esc7, R7c) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 17 | Tail-merged inline copies: one call per branch (esc8) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 18 | Inlining budget: why the game calls some `inline` functions out of line (esc9; mechanism superseded by esc27 "Inliner thresholds scale with whole-program size") | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 19 | Whole-program link (ltcgfull) versus harness (esc12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 20 | One function, two names: forwarders (esc13) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 21 | Constant registers: when 0 / 1 goes into a register (esc17) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 22 | Inline asm: when and how (esc18) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 23 | Vtable slots: signatures, ICF bodies and virtual overrides (esc20) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 24 | Dead stores: when VC7.1 keeps a store it could kill (esc21) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 25 | Flags (current best guess) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 26 | Function layout under LTCG | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 27 | Open questions | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 28 | Switch lowering (esc22) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 29 | Block layout (esc23) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 30 | Lazy saves (esc23, open) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 31 | Copy locals move register homes (esc24) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 32 | Disabled callees: the convention comes from the callee's own body (esc25) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 33 | Float parameters in the wrong XMM: look at the body first (esc26) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 34 | Matrix transposes come from XGMatrixTranspose (p230_rend) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 35 | Inliner thresholds scale with whole-program size (esc27; replaces the esc9 "global budget") | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 36 | esc29: EBX/EDI `this` direct needs a non-AE caller; ALIGN_UNTRUSTED_CALL fails under an aligned HarnessEntry | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 37 | esc31: hidden return slot on the stack = the callee calls something; COMDAT callees clobber integer registers too | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 38 | esc32: a missing zero register is often a register stolen by a wrongly cached global | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 39 | esc33: block placement of returns and shared tails | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 40 | esc34: frame-shape audit and realigning functions with no local | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 41 | esc37: wrong `this`/param register is usually a symptom (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 42 | esc38: "XMM numbering only" diffs that were not register ties | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 43 | esc39: one helper both expanded and called = two definitions (CSoundParams / CgsSoundParams, 2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 44 | esc41: consolidating dual helpers, shared inlines and stand-in audits (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 45 | esc43: re-enabling disabled bodies without losing a neighbour's MATCH (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 46 | esc44_parked: four parked bodies, one enabled (2026-10-11) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 47 | esc51: the "inline-operator temporaries" frame class is inline helpers with reference parameters (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 48 | esc47: frame SIZE (`sub esp,N` off by 4..0x60) (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 49 | esc46: stack-slot layout (which local gets which [esp+x]) (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 50 | esc50_slots: stack-slot order, labs and what they rule in/out (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 51 | esc45: frontend register homes (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 52 | esc50: constant zero in a callee-saved register (`xor ebx,ebx` + `push ebx`/`mov [x],bl`) (2026-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 53 | Callee identity: the harness does not check it (mvp_loop7, 2026-10-07) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 54 | match_m6: the loop-test load and asm-escaped locals (0x12C3F0, 0x1C1060; 2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 55 | match_m9: register stand-ins without writes, ICF folding, member conventions (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 56 | match_m13: `vector constructor iterator` reproduced (FlushFlareA 0x33130; 2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 57 | match_m15: register-argument order, value vs address-taken vector, tunables in .data (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 58 | match_m17: store-before-load ordering, escaped running-best globals, body-shaped stand-ins (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 59 | match_m20: operand order of float adds, branchy bool stores (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 60 | match_m21: the online screens' text-box block is an inlined C_vt_003AB550::Func_EDA80 (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 61 | match_m23: stored permuter matches, pointer copies for store order, SIB base/index order (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 62 | match_m25: a bound `const CVec4 &` local takes a register; SIB base = earlier-declared variable (2026-10-10) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 63 | match_m28 (near-miss round) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 64 | match_m29 (drifted-NONMATCHING round) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 65 | match_m30 (standinaudit fixes) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 66 | match_m31 (retry of NONMATCHING functions whose note blames a callee/stand-in) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 67 | match_m32: frontend first-pass register-home gap (no single shared cause; three harness/shape causes found) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 68 | match_m33: two "pure scheduling" near-misses were a call set-up cause (2 recovered, 5 open) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 69 | match_m34: applying the M33 rule across the scheduling cluster (1 recovered of ~12 tried) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 70 | match_m35 (2026-10-11): `this` is set up last | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 71 | match_m36 (2026-10-11): the M35 order rule applied across the tree | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 72 | match_m37 (near-miss round, ranks 26+ of the permuter list) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 73 | match_m38 (near-miss ranks 81-160): +3 | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 74 | match_m39 (near-miss ranks 161-240) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 75 | match_m40 (near-miss ranks 241-320, 2026-10-11) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 76 | match_m41: applying the M40 driver finding (no new matches) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 77 | Frames exactly 0x10 too big (p486-p490, 2026-10-11) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 78 | p476_near: the equiv.py "reorder/regalloc" near-misses (1 of 10, 2026-10-11) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 79 | esc45_thiseax: `this` arriving in EAX and copied, where ours arrives direct (2026-10-11) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 80 | esc80: score-6 near-misses, negative results (2026-10-15) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 81 | esc83_close: score 7-12 near-misses (2026-10-15) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 82 | esc79: score 4-5 near-misses (2026-10-15) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 83 | esc78: closest near-misses (2026-10-15) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 84 | esc46_sib: SIB base/index order, the remaining cluster (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 85 | esc48_constsched: where a shared constant register is loaded (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 86 | esc49_setcc: setcc vs branch diamond (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 87 | esc51_xmm: XMM numbering of constants and fields (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 88 | esc52_frame16: frames exactly 0x10/0x20 off; CONV_STACK on a pointer parameter escapes the caller's locals (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 89 | p5_link1: linker facts for the final link (2026-10-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 90 | esc61: linker facts for data placement, and what the harness can't see (2026-10-13) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 91 | esc77: stand-in convention audit (`standinaudit.py --conv`) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 92 | esc81_close: frontend near-misses (score 7-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 93 | esc82_close: near-misses (score 7-12) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 94 | esc84_close | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 95 | esc85_close | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 96 | esc86_close | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 97 | esc87_close: near-misses (score 4-29) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 98 | esc89_close: near-misses (score 13-23) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 99 | esc88_close: leaf stand-ins for 0xD5AD0, one object for 0x463B0C | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 100 | esc90_close | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 101 | esc95: LTCG's mod/ref summary is taken before the callee is optimised | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 102 | esc96: read a callee's W class off the callers that do NOT align for it | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 103 | esc97: the NEED test runs before inlining (an inline wrapper hides a W callee) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 104 | esc98: the esc97 rule across the tree (providers) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 105 | esc99: the "suspect: inlining" cluster is mostly not inlining | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 106 | esc101: argument set-up order, tree-wide (tools/argorder.py) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 107 | esc102: more set-up-order fixes; `this`/slot placement decides member vs free; explicit __fastcall | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 108 | esc103: callee memory effects vs. store/load scheduling around calls (tools/storesched.py) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 109 | esc104: `volatile` in src/ and include/ vs. the CONV_* idioms | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 110 | esc105: "game passes in a register, ours on the stack" (build/scan/conv_game_passes_in_a_register_ours_on_the_st.txt) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 111 | esc106: block-by-block work on big near-misses (tools/blockdiff.py) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 112 | esc107: block-level matching, second batch | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 113 | esc108: block-level matching, third batch | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 114 | esc109: block-level matching, fourth batch | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 115 | esc110: block-level matching, fifth batch | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 116 | esc111: the inlined fader block (CB3BackgroundComponent::Open(8)) is register allocation, and source-invariant | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 117 | esc112: the fader block is a source form after all (separate `m_layer + 1` / `m_layer + 2` reads, +1 first) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 118 | esc113: the fader rule applied across the copies; the layer-kept-live variant | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 119 | esc114: block-level matching, sixth batch | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 120 | esc115: the AddChild/FeResetRect store order is set by what FOLLOWS the block (alias edges of the next loads) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 121 | esc116: block-level matching, seventh batch | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 122 | esc117: a callee's register-argument order can push a caller's `this` onto the stack | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 123 | esc118: argorder.py's top callees revisited after esc117 | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 124 | esc119: a CMatrix returned by value is assigned to a declared local (`CMatrix rot; rot = f(...);`) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 125 | esc120: the SSE asm point transform inlined; inline find/region helpers; cross-jumped switch cases | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 126 | esc121: the online text-box block is ShowTextPanel inlined (two texture reads); SetupTextBox stand-ins | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 127 | esc122: stand-ins that read the pointee; argument-list reads; a product in its own local | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 128 | esc123: harness escapes, a callee's convention from its last `this` use, compound release, unnamed reads | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 129 | esc124: a store pair through its own pointer stays above a loop guard; a stand-in's last use picks EDX; one flags word | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 130 | esc125: x87 offset in its own statement, a forwarded member re-read, the pushed parameter declared first | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 131 | esc126: real leaf bodies for register stand-ins, a provider for an aligned-mode target, helper store order | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 132 | esc127: stand-ins shaped like the game's body; aligned-mode callers re-home a register param | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 133 | esc128: a local's address passed through a pointer local; `this` kept in EAX by `this`-relative tables | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 134 | esc129: block-level matching, thirteenth batch (score-8 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 135 | esc130: globals that are members of a bigger object (HUD palette, g_game interiors) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 136 | esc131: g_trackList and g_crashSetup2P as g_game members, tree-wide | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 137 | esc132: more interior globals as members (g_menuFlow, g_localPlayerKey, g_sfx) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 138 | esc133: block-level matching, fourteenth batch (score 9-11 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 139 | esc134: block-level matching, fifteenth batch (score 8-12 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 140 | esc135: the GetTrafficCar `test` cluster narrowed; a store kept late by a pointer local | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 141 | esc136: block-level matching, sixteenth batch (score 13-51 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 142 | esc137: block-level matching, seventeenth batch (score 5-6 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 143 | esc138: block-level matching, eighteenth batch (score 6-7 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 144 | esc139: two R9 declaration swaps landed (ButtonAPressed, SetupAnchoredRect) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 145 | esc140: block-level matching, nineteenth batch (score 6-14 near-misses) | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 146 | esc141: strength-reduced loop bases, a dead float home, the help-bar text local | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 147 | esc142: the help-bar form across frontend/screens; the shared SetHelp stand-in's convention | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 148 | esc143: the help-bar form across frontend/online; SetHelp's help on the stack is the caller's alignment | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 149 | esc144: block-level matching, twentieth batch (score 16-32); the SetHelpOne bool merge item | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 150 | esc145: per-arm screen exits; where a deleted alignment double sits; source-invariant ties | [ltcg-matching-1.md](ltcg-matching-1.md) |
-| 151 | esc146: SetHelpOne/SetHelp `b` as bool in one step (esc144's merge item) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 152 | esc147: a callee's store through a plain pointer kills the caller's forwarding (Jitter's `int *seed`) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 153 | esc148: the ClearAhead block (`movzx lea mov and add cmp je`): an unsigned short counter decremented first | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 154 | esc149: a register `this` set up last = a member function; one source-invariant free-list tie | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 155 | esc150 (block batch of near-misses) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 156 | esc151: the SetupTextBox cluster (`movss xmm6; push x7; mov esi,eax; mov [m_30],eax; call 0x1C2790`) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 157 | esc152: callee-first on three blocked callers (TriProject, PickOffset, FxSub188600) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 158 | esc153: the online text-box cluster, second pass (ShowTextPanel written out and by reference) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 159 | esc154 (block batch of near-misses): driver call-site count, virtual stand-ins, `a \|\| b` as an int | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 160 | callsiteaudit.py (single-call-site specialisation) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 161 | esc156: call-site lever results | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 162 | esc158: late pushes (answers "Lazy saves") | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 163 | esc160: the alignment fix for late pushes needs both halves | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 164 | esc163: validating callsiteaudit --alignfix on its five flagged rows | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 165 | esc155: dead stores to stack locals | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 166 | esc157: the esc155 name struct on the other WStrFormat callers; the IsTrackOpen lead | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 167 | esc159 (block batch of near-misses): field reloads, x87 constant folds, bool params | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 168 | esc161: large functions (two front-end functions with a bigger budget) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 169 | esc162: the buddy list (CB3BuddyDisplayComponent) Prepare and SetupBuddyData | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 170 | esc164: loop rotation | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 171 | esc165: the track-region cluster (CgsIDToString 0x1AECC0 + `cmp al,'A'/'E'/'U'`) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 172 | esc166: loop-head padding and the merged pointer walk | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 173 | esc167: trackregion.h consolidation and the loader wait loops | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 174 | esc168: three scheduling/convention near-misses closed | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 175 | esc169: the done-flag wait loop | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 176 | esc170: the WStrFormat1 wrapper and the other WStrFormat callers | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 177 | esc171: the done-flag form for walks and pumps | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 178 | esc172: the two esc161 large functions, second session | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 179 | esc174: audit of stand-ins for out-of-line header-inline copies | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 180 | esc173: volatile policy | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 181 | esc175: Lerp 0x340E0's convention and NormaliseLength 0x2C0D0's stand-in form | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 182 | esc176: the 2D text-draw cluster (offsets passed by reference to draw helpers) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 183 | esc178: the Set2DTexture compare schedule is the font pointer read into a local | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 184 | esc177: the `mov mov mov mov xor xor cmp jg` cluster is FeSetPrompt, and has no shared cause | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 185 | esc179: a by-value result read through EAX = a direct call, assigned (no inline wrapper) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 186 | retslot.py (return-slot reads) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 187 | esc180: the `fabs` + compare cluster, and the one-slot unit sign | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 188 | esc181: the `push lea push push mov lea call` cluster is the draw call itself, already right | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 189 | esc182: return-slot read forms, applied from retslot.py | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 190 | esc184: the two large front-end functions, third session | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 191 | esc185: the last mile (score 1-3): three callee-side causes | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 192 | esc186: fixing the standinaudit --leaf rows (how reliable the flag is) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 193 | esc187: the last mile (score 4-6): one alignment pad, one load order | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 194 | esc189: standinaudit --leaf, second round (what the flag misses) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 195 | esc188: the SetCurrentScreen head `mov; call; xor; mov; jmp` (split EBX zero web) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 196 | esc190: two callsiteaudit --padshape rows | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 197 | esc192: labs for the zero registers of Show 0xC4AC0 and Prepare 0xBAB00 | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 198 | esc193: two blockscan clusters: TransformPoint out of line, and the expanded CInput::Jolt | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 199 | esc194: the `push ebp; mov; and esp; sub; mov; test; push; push; jne` entry cluster (four causes, not one) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 200 | esc195: the CB3PostEventComponent row set-up clusters are one EBX re-home (FeRowSetLabel 0xE4340) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 201 | esc196: CB3PostEventComponent row helpers: the field read order picks the scratch register params | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 202 | esc197: the table column loop cluster (`movss; movss; mov; add; dec; jne`) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 203 | esc198: CB3SatNavComponent (World Tour map): a CVec2 temporary as the EBX thief, and the dt-first float param | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 204 | esc200: physics/partdamage (part effects): member reloads, source-before-destination copies, GetBox expansions | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 205 | fieldcheck.py (wrong fields and constants) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 206 | esc202: CB3PostEventComponent third round: an `__m128` copy as the entry pad, the bar set-up form, arm order | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 207 | esc201: cg1/audio/audioengine: loop shape (rolled loops, index in the body), a stand-in register, R9 order | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 208 | esc204: fieldcheck.py's top findings checked (15 functions): one wrong literal, the rest addressing forms | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 209 | esc208: fieldcheck IMM/FLOAT rows: constants are the high-yield class; rounded literals tree-wide | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 210 | esc203: race/crashcamera (flow camera): stand-ins first, then .rdata const objects | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 211 | esc207: net/networkplayer (net player): constant-register votes by value, a COMDAT clobber, ushort params | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 212 | esc205: render2d/batch2d (2D library): CSE copies are re-read expressions, two-temporary divides, a d3d stand-in local | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 213 | esc206: SetHelp 0xCA090 returns bool (esc204's merge item) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 214 | esc209: CFeCamera::Setup / SetupScaled re-declared tree-wide (esc205 merge items); sink stand-ins had the wrong convention | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 215 | esc212: floatlits findings applied (deg->rad object, rounded literals) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 216 | esc211: audio/trafficaudio (vehicle/ambient sound): missing pads, real callee bodies, and an EBX param lost to two CVec4 callers | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 217 | esc210: ai/aiplanner (AI road/lane code): re-read the table pointer at every use; a stack-arg order with register params last | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 218 | esc213: frontend/online C_vt_003ABF34 (lobby screen): block-scoped scratch structs, stores after a clamp | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 219 | esc215: audio/trackaudio (track audio): source-level call duplicates, the esc147 seed pointer, a dead annotation | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 220 | esc214: audio/trafficaudio: FindSound's EBX id is three R11 edges, and inline_depth(2) helpers replace inline_depth(0) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 221 | esc217: world/trafficsystem (whole TU): unrolled inits, walking pointers, materialised table pointers | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 222 | esc216: render2d/sprites (2D text/icon layout): walking pointers, temp-then-copy CVec2 locals, early reads | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 223 | esc218: vehicle/playercarphysics: stand-in conventions, then UpdatePlayerControls 803 -> 447 | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 224 | esc219: fx/effectsmanager (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 225 | esc220: the last unannotated starts; FeDrawListBar 0xF9850 (a select of two globals becomes cmov) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 226 | esc221: TriProject's entry tie (register param after the stack param), an SSE intrinsic compare | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 227 | esc222: carstats, C_vt_003AC150 (online flow step), gameobj: a byte-array clear loop | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 228 | esc223: environment, strikeout, score (no new MATCH; 0x197040 31 -> 27, a real stack-role bug in 0x197680) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 229 | esc225: vehicle C_vt_003B1108 and traffic C_vt_003B1188 (Mat3Mul is a COMDAT; 0x1084E0's register params) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 230 | esc226: esc223's merge items (+5 MATCH: RegisterNetworkSlam 0x197680 and the four SpawnFlare callers) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 231 | esc224: register params after the stack params, tree-wide (the order among them: EAX last) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 232 | esc228: the mixconv untried rows: most are not declaration-order cases | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 233 | esc231: physics/partdamage round 2 and ai/aiavoidance: a store through a second base pointer orders the stores around it | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 234 | esc232: a hidden CMatrix return slot in EBX = every caller goes through a `return f(..)` forceinline forwarder | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 235 | esc234: render2d/sprites: an earlier int copy of `p->y` flips the y half of a later `*p * *q` | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 236 | esc235: C_vt_003AB500 (row widget): a dead CVec2 for top-of-frame bools, R11 through the driver | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 237 | esc237: render2d/batch2d (2D library) round 3: two store-order (alias) causes | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 238 | esc236: C_vt_003AB4D0 (picker): driver escapes alias, R11 forwarders down a chain | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 239 | The source file split and link order decide a caller's call order (demo_ltcg main, ground truth) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 240 | esc321: SIB base/index order follows CSE, not the address form (2026-11-02) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 241 | foldaudit.py: folded and split harness callees (esc330, 2026-11-02) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 242 | esc334: global counter reads, inline-call evaluation order, early field stores (2026-11-02) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 243 | esc336: score regressions bisected (esc305 un-escapes, esc230 forceinline view) (2026-11-02) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 244 | esc346: xmmclobber.py (callee clobber sets, game vs our stand-ins) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 245 | unresaudit.py: unresolved symbols in harness links (esc350, 2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 246 | esc352: standinaudit --conv attribution fixes; float params kept on the stack by `(int)f` | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 247 | esc358: stand-in sink forms that decide register params (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 248 | constset.py, constdiff.py, deadscan.py, driftnotes.py: constant, dead-copy and drift leads (esc349/esc345, tools in esc360) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 249 | esc367: drift list triage; the opaque 1.0 pool read g_k3B168C[0] (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 250 | esc368: shared result slot = out-pointer callee (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 251 | esc370: read-only callees keep the caller's loads across the call (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 252 | esc372: rocallee.py (read-only callee audit) and what read-only stand-ins are worth (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 253 | esc374: a "void" function's constant in EAX is its return value; float params of stand-ins (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 254 | esc376: a guarded int-returning accessor widens the compare and re-weights registers (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 255 | esc375: an aligned grand-caller behind a "wrong" stand-in register, duplicated tails, kept dead stores (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 256 | esc377: index a global array at each use; re-derive a pointer after an opaque copy (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 257 | esc378: "the game never uses its bottom 8 stack bytes" = we have 8 bytes of locals too many (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 258 | esc379: which asm Lerp form, GPR CVec4 copies, an if/else of two constants that hoists calls (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 259 | esc380: asm that names a parameter pins it to the stack; the out-of-line Lerp's convention (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 260 | esc381: a lerp written out vs LerpF, a second seed pointer, per-arm format calls (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 261 | esc382: real callee body plus stand-ins for its callees; a wrong pushed argument (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 262 | esc383: the out-of-line Lerp is its own noinline function (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 263 | esc384: unread aggregate params survive LTCG; float expressions get reassociated; a re-read member pointer (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 264 | esc385: per-arm copies that tail-merge pick the constant register; header-row tables (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 265 | esc386: a loop's separate down-counter, re-read tests that block constant propagation, first-use XMM params | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 266 | esc387: masked global addresses hide wrong fields; loads before aliasing stores; `ready \|\| m` stores (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 267 | esc388: explicit pointer walks fix increment order; stdcall stack params kept; jump-threaded flag tests (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 268 | esc389: fieldcheck.py ABSFIELD / ABSSYM: wrong globals behind masked addresses (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 269 | esc391: alignment-free set views find what the paired checks mispair (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 270 | esc390: CVec4 member stores pin float evaluation order; re-read fields through element pointers (2026-11-03) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 271 | esc393: fieldcheck.py --args (constant call arguments); the esc391 leads closed (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 272 | esc392: `#pragma inline_depth` switches per statement; asm AbsInt; explicit `return 0` pops (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 273 | esc394: byte-offset indexing, sums rebuilt from spilled sums, bool parameter widening, provider realign (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 274 | esc395: guarded accessors keep element pointers unfolded; asm on a local copy; re-read call arguments (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 275 | esc396: two index forms of one element; store order keeps a load in its arm (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 276 | esc397: jump tails that hide statements; inlined AddChild + double reset; per-statement inline_depth for raw-SSE bodies (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 277 | esc398: a register argument reloaded from the wrong spill; CVec2 locals end and-esp frames; if/else byte stores (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 278 | esc399: re-read globals are escaped; by-value helper params hold a global across a call; per-call CVec2 scopes (2026-11-04) | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 279 | esc400: inlined helpers on a sub-object; out-pointer stand-ins that hide memory effects; values per case, one call (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 280 | esc401: copy kinds name the source form; two slots from one lea; temporaries in declaration order (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 281 | esc406: fieldcheck.py --codeargs (code addresses used as data) (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 282 | esc404: a stack param from a body with too FEW memory re-reads; const draw tables hide wrong callbacks; untrusted calls for providers (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 283 | esc403: memset intrinsics do not feed the zero register; tail-merged return blocks (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 284 | esc402: a stack `this` from one hoisted member load; explicit switch cases; macro vs function arg order (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 285 | esc405: a spilled result flag means one shared exit; ECX stand-ins; dead stores that disagree per caller | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 286 | esc408: a call inside another call's argument list; a register param chosen by the callee's body; symstarts.py (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 287 | esc407: an unsigned short register param goes to the stack; index-form reads escape CSE; in-place float helpers (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 288 | esc409: one local per index offset (rematerialised, not folded); escaped globals keep a store first (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 289 | esc410: member displacement folded into a scaled index; inline pops that return 0; bool locals (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 290 | esc411: indexed arrays, not hand-walked pointers; recomputed loop bounds; inline wcscat shape (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 291 | esc412: CVec2 temp-then-copy, per-arm calls give the packed frame, push-driven 0x10 shifts (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 292 | esc413: one-path param reassignment, single stores after a conditional, switch on a global (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 293 | esc414: real leaf bodies for MORE! callees, hoisted conversions, per-arm call first (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 294 | esc420: which copy of a shared block survives; duplicate stores and calls the game keeps (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 295 | esc418: working the strict live-across rows (xmmclobber --gp `!`) (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 296 | esc416: real leaf bodies for xmmclobber MORE rows: only live-across rows move (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 297 | esc415: per-arm tails, member-array views, fresh zero temporaries, exact-clobber stand-ins (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 298 | esc417: driver inliner threshold per TU, per-function address exposure, dead-param slot reuse | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 299 | esc419: CONV_EXPOSE, and the -inlT57/58 boundary (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 300 | esc421: char loop counters, one zero register per unrolled loop, shared flag blocks (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 301 | esc422: compound CVec2 assignment, per-member writes, an aligned driver that moved `this` (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 302 | esc423: how far the aligned-driver lever (esc422) reaches; a param the game re-reads from its member (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 303 | esc424: a sibling's alignment+exposure pair, a dead copy-out, struct copies from stack locals, 64-bit ids (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 304 | esc425: inline_depth(0) vector copies, a per-unit stand-in convention, shared loop counters (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 305 | esc426: member pointers never cached, values beside address-taken copies, one in-place temp (2026-11-04) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 306 | esc427: re-read fields, one full-expression per return pair, out-of-line arms (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 307 | esc428: do-while loops, short fall-through arms, element-wise CVec2 stores (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 308 | esc429: per-unit stand-in conventions, library calls that LTCG re-registers, k-indexed loops (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 309 | esc430: old convention claims, SSE-vs-x87 fractions, memory-operand truncation (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 310 | esc431: duplicated stand-ins with the wrong convention (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 311 | esc432: caller-pop register-`this` functions, double identity, by-value component copies (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 312 | esc433: `0 - a*K` folding, CMatrix assignment through a pointer, forceinline helpers (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 313 | esc434: block-scoped frame overlay, range-test layouts, CVec2 operand load order (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 314 | esc435: constant folds within one expression; `constset.py --signpairs` (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 315 | esc436: inline_depth(0) blocks __forceinline; stand-ins that never read `this`; unsigned rng (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 316 | esc437: exposed loop counters, inline_depth(0) ctor calls, out-param helpers (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 317 | esc439: forceinline views under inline_depth(0), driver argument order, folded addends (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 318 | esc438: dead sibling clamps, depth-0 wrapper definitions, folded `x*0.5+0.5` (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 319 | esc440: per-arm sums, values built before a call, twin text builders (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 320 | esc442: range locals reused as loop temporaries, R11 reaches stand-in helpers (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 321 | esc441: COMDAT callees seen from the caller, escaped globals, inlined matched bodies (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 322 | esc443: per-range hi/lo pairs, inlined Normalise, right-to-left Vec4Add args (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 323 | esc444: out-of-line static helpers the game inlines, early-read register params, product temps (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 324 | esc445: intrinsic stores as scheduling barriers, fall-through failure paths, argument checks (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 325 | esc446: per-entry init helpers, spilled base pointers, member-typed struct copies (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 326 | esc447: inline-vs-call sweep, our own helpers the game expands (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 327 | esc448: union copies, per-statement pointer re-reads, argument slots, rep movsd and `this` (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 328 | esc449: inline-vs-call sweep, continued: operator style, function-wide depth 0, expanded members (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 329 | esc450: functions under inline_depth(0), call counts game vs ours (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 330 | esc451: CVec2 operator form, unnamed float arguments, do-while pointer loops (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 331 | esc452: rep block copies, game vs ours, in both directions (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 332 | esc453: where the CVec2 operator form helps, and where it does not (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 333 | esc454: register-argument order, dead tests from merged arms, dynamic-init statics (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 334 | esc455: harness drift from a neighbour's NEED change; CVec4 operator form in the front-end draw callbacks (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 335 | esc456: an EBX-homed param is never a register param on an aligned call edge (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 336 | esc458: else-if arm layout, call-first by-value operands, forced asm inlines in depth islands (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 337 | esc459: values live across a call steal the callee-saved param home; asm helpers pin locals in memory (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 338 | esc460: unrolled MVP drafts, per-comparison sign slots, reference params and CONV_STACK (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 339 | esc461: scalar drafts of vector code; unresolved callees; EBX params under an aligned caller (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 340 | esc462: drift leads from a mixed-age scores table (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 341 | esc464: table-indexed inline helpers, `.v` vector copies, pinning a vtable slot after a draft | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 342 | esc463: asm helpers decide register homes; unrolled counted loops; real callee bodies | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 343 | esc466: constant stand-ins for .data flags, open-coded MATCH callees, asm truncation (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 344 | esc465: depth-0 bodies inside a normal TU; harness-built single callers; draft halves rewritten per arm (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 345 | esc467: a register-stealing body behind a B3_MVP guard, CVec2 temporaries, guarded statics (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 346 | esc468: one out-of-line call through a depth-0 helper; scalar stores that let a loop unroll; per-arm slots (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 347 | esc469: auditing B3_MVP-guarded game bodies (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 348 | esc471: hidden draft bodies that cost a neighbour: a callee stand-in's register, and which param holds EAX (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 349 | esc470: HUD text draw callbacks in CVec2 operator form, inline CosV, render_007 vector-ctor pin | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 350 | esc473: member-indexed row arrays, register-forwarded member stores, a re-read on one path | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 351 | esc472: dword-typed record copies in loops, offline front-end leftovers (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 352 | esc474: VC folds float constants across one expression, block-scoped CVec2 locals, layout of `<=` arms | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 353 | esc475: constructor-return CVec2 subtraction, aligned stack constants, unrolled blur taps (2026-11-05) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 354 | esc476: 64-bit loop counters unroll, member views for big set-up functions (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 355 | esc477: two copies of one Lerp result, both R11 holders, store order in an unrolled loop (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 356 | esc478: switch arm order beats everything, the second dword copy picks a loop pointer base (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 357 | esc479: which param gets the one EAX slot of an aligned draft (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 358 | esc480: harness context first (aligned entry, unresolved callees), FindState tails, int-returning level reads (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 359 | esc481: the scratch-register slot goes to the param used first in evaluation order (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 360 | esc483: compare call lists first; callees expanded several levels deep; arm order (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 361 | esc482: one callees file for every unresolved register callee; case labels inside an arm; aliased globals (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 362 | esc484: call-set scan, both directions (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 363 | esc485: per-arm int->float conversions (float CSE before int CSE); callees lever in two more TUs (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 364 | esc486: call-set hit list, gameplay rows; the inline budget (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 365 | esc487: hidden drafts that cost a neighbour (SetItem, PickEventCar, Func_D2020); g_gravity4 (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 366 | esc488: packed-SSE drafts; per-TU out-of-line d3d8ltcg calls; call-set scan starts (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 367 | esc489: Func_D2020 un-guarded (register entry from the body's register budget), g_gravity4 shared, full-link census (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 368 | esc490: callset.py; CONV_STACK_THIS pins `this` in memory (forceinline body wrapper) (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 369 | esc491: one declaration per symbol; an opaque view can hide a convention (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 370 | esc492: per-site d3d8ltcg inlining from the link threshold; template flags and loop unrolling (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 371 | esc493: a second caller fixes a one-TU COMDAT convention; SetVertexData4f register 0 (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 372 | esc494: a naked asm stand-in hides an XMM clobber; IsRacerIdFree re-homes under any aligned ancestor (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 373 | esc495: a late register write decides EAX-copied entries; flag-threaded else placement; folded literals (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 374 | esc496: an expanded inline-asm helper takes ESI/EDI from the whole function; naked CRT clobbers (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 375 | esc497: the esc44 wrapper answers the esc19 "by-address" question; an unread stand-in param moves homes (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 376 | esc498: IsRacerIdFree's EBX id: what does NOT decide it (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 377 | esc499: esc497's wrapper on the particle/spark adders; inline setters for load-all-then-store copies (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 378 | esc500: the aligned context does not cross an inline candidate (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 379 | esc501: esc497's wrapper on src callers: two convention DIFFs fixed; when the wrapper does nothing (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 380 | esc502: esc500 applied tree-wide: the stand-in body first, then the inline path (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 381 | esc503: the score 41-45 near misses against the esc480-esc501 levers (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 382 | esc504: esc500 on the offline frontend: three wrappers, two stand-in homes, a dead constructor store (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 383 | esc505: two loads of one field the game does not CSE; LICM of a bound behind a real body; stand-in register roles | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 384 | esc506: escaped globals reload after member stores; a shared pointer local lets VC cross-jump store tails | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 385 | esc507: score 115-129 re-attack: slot-sharing blocks, a stand-in's shift count, memory-form reads (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 386 | esc508: default-then-override floats swap XMM homes; arm-local returns; call-free clobber stand-ins (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 387 | esc509: induction bases, arm placement, and stand-in `this` homes (scores 145-173) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 388 | esc510: real callee bodies from other TUs; per-case re-reads off the table row; XMM-clobbering string leaves (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 389 | esc511: W4A "drift" was an inline forwarder hiding a W callee; first-copy tails need if/else chains (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 390 | esc512: which string leaves count as XMM0-7 clobbers for their callers (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 391 | esc513: esc54_names2 forwarder audit; two other ways to lose a provider frame (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 392 | esc514: `extern inline` in the owning module: a COMDAT callee at its own place in the module (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 393 | esc515: stand-in `this` copied from EAX; callees of COMDAT copies are memory-opaque (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 394 | esc516: which plain functions are COMDATs: the spill-across test, not "0 of N kept" (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 395 | esc517: GetQuatOf for 0x11B10 call sites; the memory-opaque ToMatrix as a shared harness header (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 396 | esc522: stand-ins whose param must avoid ESI; memset loops are split out of one loop; goto-shaped arm joins (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 397 | esc520: a callee-saved register taken by the wrong value is often a source-shape cause (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 398 | esc519: spillscan rows applied; where the COMDAT form helps and where it can't (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 399 | esc518: two access paths keep `base - base`; real callee bodies for a camera path; 3-byte buffers (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 400 | esc521: an unused local array survives as its vector-constructor call; block scopes for by-address temps (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 401 | esc523: tail-merged calls, unrolled member-array stores, char locals that hold a callee-saved register (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 402 | esc524: a header inline the game calls out of line decides a pointer param's register (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 403 | esc525: per-loop constant splats, stores before an opaque call, the iterator needs the inline budget (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 404 | esc526 | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 405 | esc527: interior globals in the harness, argument push order through a wrapper (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 406 | esc528: where a parameter's last use sits decides slots; float params read before the value they join (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 407 | esc529: imm16 word compares, the element pointer's lea base, read order of a register-word field (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 408 | esc530: statement placement steers the list scheduler (copy right after its producer, split x87 chains) (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 409 | esc531: second access path after a call, row locals, pivot first, `mov al,1` = bool (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 410 | esc532: R11 in the driver for a "this=EAX" convention note, __m128 copies, int locals for ushort fields (2026-11-06) | [ltcg-matching-3.md](ltcg-matching-3.md) |
-| 411 | esc533: two struct-returning calls in one full expression get two temporaries (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 412 | esc534: float products sharing factors, read-once loop bounds, block-scoped argument locals (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 413 | esc535: argument-list CVec2 temporaries, a late text local, per-item pointers (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 414 | esc537: ushort pass-through params, a member pair passed by value (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 415 | esc536: a corner pair as an array, one reused copy local, a row pointer for a table walk (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 416 | esc538: narrow table locals, a bool setter for `a \|\| b` stores, splat-store order, a message's live words (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 417 | esc539: naked /GL CRT stand-ins read as memory-clean, named CVec2 operands, a missing null test | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 418 | esc541: a memory-writing Length stand-in, reload-after-store by a second path, `x*k + k` folding, esc164 walks (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 419 | esc542: a default arm that keeps the case-0 test, colour scaling through a float[4], esc500 confirmed (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 420 | esc543: a reference accessor keeps a neighbour load below a store, `short` node values, a memory-opaque real callee (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 421 | esc544: a dead store kept by a second access path, a by-value __m128 sharing a return slot, esc542's dispatch scan (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 422 | esc545: a shared load cannot be sunk into one arm, a COMDAT TransformPoints, one ternary per switch case (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 423 | esc547: a pragma-scoped wrapper instead of a function-wide inline_depth(0) (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 424 | esc546: a local that reuses a dying param's register costs the register param (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 425 | esc548: lifting function-wide inline_depth(0) regions tree-wide (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 426 | esc549: a stack-only stand-in hides a register-param target; pointer walks with the counter first (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 427 | esc551: one header-inline copy that differs = a TU-local copy; retry real callee bodies after big fixes (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 428 | esc550: the remaining function-wide inline_depth(0) regions (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 429 | esc552: header CVec4 operators for scalar broadcasts; buffer sizes from the frame; param-relative stores (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 430 | esc553: two-dword argument pairs as one 8-byte local; re-read ternaries; variants.py fixes (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 431 | esc554: dead scan loops kept by identical arms; loads above global stores (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 432 | esc555: member pointers that take a callee-saved register; base-pointer field runs; work on the copy (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 433 | esc556: hoisted-constant register order; values read back through the reference; expanded out-of-line callees (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 434 | esc557: ushort:8 bitfields, inlined predicate switches, inline pops with an early return (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 435 | esc558: one pointer per array element; one struct local for consecutive values (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 436 | perm2: a redundant parenthesis around a cast operand changes the code (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 437 | esc559: a callee's pointer escape decides the caller's return-temp slot; `cmp [mem], reg` (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 438 | esc560: SIB/lea operand order follows the CFG before the optimiser folds it; caller-interleaved register args (2026-11-06) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 439 | esc561: a stack argument's scratch register reveals where the register params are declared; offsets through a local reorder a commutative add (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 440 | esc562: `this` is not an ordinary pointer: member-call forms, an always-true `this` test, named members vs arrays (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 441 | esc563: the free-list push register tie is one class across 9 functions; skip it (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 442 | esc564: promoting a caller's member form to the shared header is safe; a +4 table view as a macro (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 443 | esc565: escape decisions go stale; a load pinned below a global store; a stack-`this` member (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 444 | esc566: a volatile self-store as the only exact form; spill homes follow the first param store (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 445 | esc567: escprune.py, a sweep of stale escape decisions (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 446 | esc569: a real body hidden behind a placeholder name; a punned member store through a pointer local (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 447 | esc571: shadowscan.py; punned stores through pointer locals, tree-wide (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 448 | esc573: one value at two uses, named at one; store groups through one struct pointer; escape conflicts (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 449 | esc574: by-value results: an [eax] read and a shared slot exclude each other; R11 counterexample (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 450 | esc576: a field copied into a local, and sums of globals that only the data check sees (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 451 | esc578: the data-operand scan (`datacheck.py --report`), sum operand order, the esc561 lever on Setup (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 452 | esc579: large near misses that stay (scheduler latency fill, register-priority splits) (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 453 | esc580: a cold default arm from merged ternaries; a value the game keeps in the push-ecx slot (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 454 | esc581: a neighbouring loop's compare moves a loop tail; escape status is per object, not per function (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 455 | esc582: dead base-class vtable stores shape folding and scheduling (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 456 | esc584: the esc582 sweep found no more vtable-store runs; a ternary argument for a 64-bit conditional replacement (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 457 | esc583: a repeated field block is one inline helper; commutative operand order follows the operand's path; a store kept above a global load = an escaped global (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 458 | esc585: a two-variable register swap goes with a copy-only local; esc561 on a three-arg member (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 459 | esc586: a scope that closes before the trailing call hoists loads; two-outcome pointer arguments; float-store hill-climb (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 460 | esc588: a callee expanded at some sites only; a hub callee's register `this`; exact-clobber stand-ins keep EAX busy (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 461 | esc589: a store into a local aggregate fences its later loads; the loop pointer follows the first constant store (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 462 | esc590: a sunk member store goes through a named slot; split aggregate stores (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 463 | esc592: commutative float operands with a register-held value; the esc590 slot form elsewhere (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 464 | esc594: sumorder.py; an inlined member body through its class pointer; a store through the other pointer (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 465 | esc596: memory-memory operand order of CVec2 component ops; a grid over temporaries; a value named before its test (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 466 | esc597: sumorder --mem leads again: two counters loaded before either store, `?:` vs if/else, a do-while loop (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 467 | esc599: global store order picks the value's register; the 360 literal reassociated behind pi/180 (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 468 | esc601: a stand-in that ignores `this`; the slot lever on a pointer member store; leaf stand-in argument mapping (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 469 | esc603: most `conventions differ` verdicts in esc601's scan were probe artefacts; a draft callee's convention costs its caller (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 470 | esc604: a single-site callee's register `this` depends on which values its body keeps in callee-saved registers (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 471 | esc605: an inline Init's arguments are evaluated before its body; a named object pointer before a by-value member call (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 472 | esc606: a stand-in that keeps `this` in EBP gets a stack `this`; read the stand-in's own disassembly (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 473 | esc607: member-pointer pins make thiscall; read-only params stay in callee-saved registers (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 474 | esc608: a pointer local taken before a by-value call hoists its lea; a cast copy of a register parameter moves loop homes (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 475 | esc609: a stand-in must keep its callee-saved `this` live to the end; inline asm in a stand-in body costs its register params (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 476 | esc610: a CVec2 member pair stored through a named CVec2 pointer (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 477 | esc612: the inlined CGt2dFrame::AddChild (0x1C1530) node set-up: sub-object pointers and the block advance (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 478 | esc613: esc612's lever on the remaining AddChild sites; sub-object pointers beyond CVec2 (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 479 | esc611: what one more permuter run does on the nearest misses (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 480 | esc615: one object constructed per path for one frame slot; constset.py finds a wrong literal (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 481 | esc616: the named-pointer lever on HUD u/v pairs and tail stores; a void declared function that returns true (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 482 | esc617: when VC7.1 shares a frame slot between scoped locals (loop bodies); frame-size leads (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 483 | esc618: a biased view reference is a second base pointer; a hoisted load before a bool test; mov al,1 again (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 484 | esc619: audit false positives on the gameplay near-miss pool; two negative results (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 485 | esc620: argument order under register conventions; out-pointer vs by-value return; return-temp slots (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 486 | esc623: switch layouts made by jump threading and by tail-merging calls written per arm (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 487 | esc624: a bump allocator advanced with `+=` on the global, not `g = t + n` (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 488 | esc625: esc624's bump-allocator rule applied tree-wide; when `lea` is the game's form (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 489 | esc622: the store-order levers in gameplay code: integer stores among float stores (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 490 | esc626: `storescan.py --mode intfloat`, esc622's int slot on its rows (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 491 | esc629: frame-slot sharing across types; three small-frame causes that are not slot sharing (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 492 | esc628: the rest of the intfloat rows; a local that swaps two loads' registers; param copies and SIB order (2026-11-07) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 493 | esc630: behaviour-bug audit of the large gameplay functions; constset --tunables / --cmpimm (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 494 | esc631: push/pop placement follows dead inlining tuples that live until after scheduling (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 495 | esc632: behaviour audit of the small gameplay and offline front-end functions; constset --matches (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 496 | esc634: behaviour audit of codeargs / callset / deadscan / lo-confidence fieldcheck rows; uninitialised-local scan (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 497 | esc633: where the esc631 dead-tuple lever reaches, and where it does not (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 498 | esc635: tools/warnscan.py (compiler-warning behaviour scan); switch defaults that skip the shared tail (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 499 | esc637: lo/near-confidence fieldcheck FIELD/FIELDR/IMM rows are not a behaviour lead (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 500 | esc636: the dead-tuple lever moves a constant's materialisation too; colour slots in 0xBFCB0 (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 501 | esc638: where esc636's constant-load lever reaches; storescan --mode constload (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 502 | esc640: the ECX/EDX free-list push tie is VC's local-temp rotation; no source form reaches it (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 503 | esc642: which values advance VC7.1's scratch-register rotation (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 504 | esc643: an address the game computes BEFORE a call from a reloaded pointer param = the param is memory (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 505 | esc645: VC propagates `x == K` into the then-block; test through a `const int &` to keep x live (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 506 | esc646: drift sweep; a direct call of an aligned function turns its caller into a NEED callee (2026-11-08) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 507 | esc649: an aligned frame in a not-AE function = the provider rule plus a dead CVec4 (2026-11-10) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 508 | esc651: address-taken callbacks lose the NEED pad; a dead CVec4 doesn't realign an aligned-entry function (2026-11-11) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 509 | esc653: a "body differences dominate" draft rewritten in the game's shape (0x18CBC0 676 -> 182) (2026-11-11) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 510 | esc654: reading a struct layout off a member-wise copy; loop unrolling of small arrays (0x118E60 2003 -> 40) (2026-11-11) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 511 | esc656: same-typed parameters swapped between header and definition are invisible to the harness (2026-11-14) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 512 | esc657: a pointer local read twice, a double local, one result variable (2026-11-14) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 513 | esc658: forward substitution of a call result; diamond results take EDI; one-block orders (2026-11-14) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 514 | esc659: a register-pair "free function" that is really a member (2026-11-14) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 515 | esc660: an aggregate copy is an unforwarded load (`cmp [mem], reg`); memcpy vs struct-assignment set-up order (2026-11-14) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 516 | esc661: argument-order scans over pinned callees and the whole-program link; COMDAT callees keep EDI (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 517 | esc662: cmpform.py; register-register compares are 64-bit compares, not aggregate copies (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 518 | esc663: argument evaluation order as a declaration lead; wraps change a shared callee's other callees (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 519 | esc664: reading an unnamed by-value temporary twice; the test-then-copy tail (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 520 | esc666: a flag re-test that reuses the loop's load; a value moved out of its variable; struct locals above the temporaries (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 521 | esc665: the reset tail vs the select; where to cut an aligned context; survey, don't bisect (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 522 | esc667: an address-taken local frees its slot at the end of its scope; a destination overwritten by a nested sum that reads it (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 523 | esc668: the scope rule on inlined reference arguments; function-scope loop locals; swapped arguments shown as slot rows (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 524 | esc669: stack slots that follow identifiers (locals of inlined __asm helpers); a pointed-at value is its own local (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 525 | esc670: what triggers identifier-ordered stack slots; the names are solved, not searched (tools/namesearch.py) (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 526 | esc671: the constant-in-register compare; ten mid-score functions that hold; namesearch over the remaining __asm-helper callers (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 527 | Host note: CL.exe leaks kernel File handles on drive C: (2026-11-15) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 528 | esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 529 | esc673: an unfaithful stand-in is fixed with the real body, not a read-through sink (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 530 | esc674: vtable-only entry, exported entry alignment, and real callee pairs (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 531 | esc675: 2D batch-draw stand-ins, a wrong ALIGN_NEED two levels down, and the esc674 sweeps (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 532 | esc676: real 2D batch draws in 19 harnesses, copy propagation vs CSE (0x55400), and the ALIGN_NEED audit (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 533 | esc677: real BuildFrustumPlanes / SetupTextBox in the harness, crossed parameter roles (0x1AF280), and drivers without an inline threshold (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 534 | esc678: inline helpers the whole-program link calls (11 ltcgfull MATCHes), a repair that loses a MATCH for the right reason (0xE1AF0), and FULL-WORSE harnesses (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 535 | esc679: the remaining `3+` helper rows: 15 real, 26 name pairing / tail jumps / twins; tools/gap3.py (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 536 | esc680: TAIL rows = dead base-class virtuals; a callee's convention two levels down (CGearbox::Select); ButtonAPressed's wrapper (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 537 | esc681: final-link losers ranked by convention root (tools/convroots.py); four more dead base-class virtuals, a virtual-only view for vptr-less structs (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 538 | esc682: hubs scanned by call-graph layer (tools/hubscan.py): IntToWStr and WStrFormat closed; const tables from the XBE (tools/gentables.py) (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 539 | esc683: FindSound closed in one hubscan pass; the wrapper inside the forwarders (SfxPlayInline in the cue members); plain helpers only (2026-11-16) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 540 | esc684: SetText's convention from the asm helper's form; CB5F0's EBX from its second caller; hubscan --try / --calls (2026-11-17) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 541 | esc685: Func_10DD20 visible with the game's convention; forwarder wrappers; D3D CIL libraries in ltcgfull (2026-11-17) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 542 | esc686: ltcgfull links the XDK CIL libraries by default; native references pin library conventions; LTCG's walk order and call cycles (2026-11-17) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 543 | esc687: a linker alias pins a callee's declared convention; cuts below a must-stay-direct edge; judging a wrapper by its loser (2026-11-17) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 544 | esc688: an unread aggregate parameter pins a plain convention; a static inline helper kept out of line only by the whole-program link (2026-11-17) | [ltcg-matching-4.md](ltcg-matching-4.md) |
-| 545 | esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17) | this file |
-| 546 | esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17) | this file |
-| 547 | esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17) | this file |
-| 548 | esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17) | this file |
-| 549 | esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17) | this file |
-| 550 | esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17) | this file |
-| 551 | esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17) | this file |
-| 552 | esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17) | this file |
-| 553 | esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17) | this file |
-| 554 | esc698: the alignment walk and the provider threshold; address order kept (2026-11-18) | this file |
-| 555 | w6a: stack slot order (2026-11-18) | this file |
-| 556 | w13a: a variable index inside one expression moves the frame (2026-11-18) | this file |
-| 557 | w16a: register allocation order (2026-11-18) | this file |
-| 558 | w17: limits of the register-allocation rules | this file |
-| 559 | r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21) | this file |
-| 560 | w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21) | this file |
-| 561 | switchcheck.py: switch tables the harness cannot see (2026-11-25) | this file |
-| 562 | argroles.py: crossed call arguments the harness cannot see (2026-11-25) | this file |
-| 563 | f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27) | this file |
-| 564 | f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27) | this file |
-| 565 | f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27) | this file |
-| 566 | f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27) | this file |
-| 567 | f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27) | this file |
-| 568 | f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28) | this file |
-| 569 | f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28) | this file |
-| 570 | f42i: per-arm loads, per-arm tail calls, int flag arguments, CVec2 globals (2026-11-28) | this file |
-| 571 | f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28) | this file |
-| 572 | f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28) | this file |
-| 573 | f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28) | this file |
-| 574 | f43a: a MATCHing sibling's statement form for the same maths; splat constants above a loop guard (2026-11-28) | this file |
-| 575 | f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28) | this file |
-| 576 | f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28) | this file |
-| 577 | f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28) | this file |
-| 578 | f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28) | this file |
-| 579 | f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28) | this file |
-| 580 | f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28) | this file |
-| 581 | f43i: the exposure sweep over the front end and fx; exposed CVec2 locals (2026-11-28) | this file |
-| 582 | f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28) | this file |
-| 583 | f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28) | this file |
-| 584 | ea1: the EA online SDK is non-/GL code | this file |
-| 585 | ea3e: static helpers in non-/GL code get register conventions | this file |
-| 586 | ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly | this file |
-| 587 | ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains | this file |
-| 588 | ea11e: non-/GL modules inline their own getters; dead stores are inlined locals | this file |
-| 589 | ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention | this file |
-| 590 | ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default | this file |
-| 591 | ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local | this file |
-| 592 | ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields | this file |
-| 593 | ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer | this file |
-| 594 | ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test | this file |
-| 595 | ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles | this file |
-| 596 | ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters | this file |
-| 597 | wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches) | this file |
-| 598 | s1x: how C2.Dll orders stack slots (2026-12-25) | this file |
-| 599 | t2x: register choice, and when a constant gets a register (2026-12-25) | this file |
-| 600 | m31w: the literal pool (2026-12-25) | this file |
-| 601 | t1x: operand order (2026-12-25) | this file |
-| 602 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
-| 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
-| 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
-| 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
-| 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
-| 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | n4x: a named copy of a pointer parameter is a write for the callers (2026-12-26) | this file |
-| 609 | n2x: rows that only the harness shows (2026-12-26) | this file |
-| 610 | n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26) | this file |
-| 611 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
-| 612 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
-| 613 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
-| 614 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
-| 615 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
-| 616 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
-| 617 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 618 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 619 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 620 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 621 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 622 | m45x: the operand key of a load (2026-12-25) | this file |
-| 623 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 624 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 625 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 626 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 627 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 628 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 629 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 630 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 631 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
-| 632 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
-| 633 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
-| 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
-| 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
-| 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | p1x: the EA SDK's last function; native objects compared byte by byte (2026-12-26) | this file |
-| 638 | o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26) | this file |
-| 639 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
-| 640 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
-| 641 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
-| 642 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
-| 643 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 644 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 645 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 646 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 647 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
-| 648 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
-| 649 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
-| 650 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
-| 651 | p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26) | this file |
-| 652 | o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26) | this file |
-| 653 | p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26) | this file |
-| 654 | p8x: split objects made one typed object, and what that does to the functions (2026-12-26) | this file |
-| 655 | q1x: one address per float value: the first function compiled decides which (2026-12-26) | this file |
-| 656 | q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26) | this file |
-| 657 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
-| 658 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
-| 659 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
-| 660 | num6: an enum constant in place of a number is not always the same code (2026-12-29) | this file |
-| 661 | tv3: the name of a local can change the code (2026-12-29) | this file |
-| 662 | pa2: a 16-bit global read with a 32-bit load (2026-12-30) | this file |
-| 663 | Core maths types: what the original's code shows (from the core pilot) | this file |
+| 1 | esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17) | this file |
+| 2 | esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17) | this file |
+| 3 | esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17) | this file |
+| 4 | esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17) | this file |
+| 5 | esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17) | this file |
+| 6 | esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17) | this file |
+| 7 | esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17) | this file |
+| 8 | esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17) | this file |
+| 9 | esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17) | this file |
+| 10 | esc698: the alignment walk and the provider threshold; address order kept (2026-11-18) | this file |
+| 11 | w6a: stack slot order (2026-11-18) | this file |
+| 12 | w13a: a variable index inside one expression moves the frame (2026-11-18) | this file |
+| 13 | w16a: register allocation order (2026-11-18) | this file |
+| 14 | w17: limits of the register-allocation rules | this file |
+| 15 | r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21) | this file |
+| 16 | w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21) | this file |
+| 17 | switchcheck.py: switch tables the harness cannot see (2026-11-25) | this file |
+| 18 | argroles.py: crossed call arguments the harness cannot see (2026-11-25) | this file |
+| 19 | f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27) | this file |
+| 20 | f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27) | this file |
+| 21 | f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27) | this file |
+| 22 | f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27) | this file |
+| 23 | f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27) | this file |
+| 24 | f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28) | this file |
+| 25 | f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28) | this file |
+| 26 | f42i: per-arm loads, per-arm tail calls, int flag arguments, CVec2 globals (2026-11-28) | this file |
+| 27 | f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28) | this file |
+| 28 | f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28) | this file |
+| 29 | f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28) | this file |
+| 30 | f43a: a MATCHing sibling's statement form for the same maths; splat constants above a loop guard (2026-11-28) | this file |
+| 31 | f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28) | this file |
+| 32 | f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28) | this file |
+| 33 | f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28) | this file |
+| 34 | f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28) | this file |
+| 35 | f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28) | this file |
+| 36 | f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28) | this file |
+| 37 | f43i: the exposure sweep over the front end and fx; exposed CVec2 locals (2026-11-28) | this file |
+| 38 | f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28) | this file |
+| 39 | f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28) | this file |
+| 40 | ea1: the EA online SDK is non-/GL code | this file |
+| 41 | ea3e: static helpers in non-/GL code get register conventions | this file |
+| 42 | ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly | this file |
+| 43 | ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains | this file |
+| 44 | ea11e: non-/GL modules inline their own getters; dead stores are inlined locals | this file |
+| 45 | ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention | this file |
+| 46 | ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default | this file |
+| 47 | ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local | this file |
+| 48 | ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields | this file |
+| 49 | ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer | this file |
+| 50 | ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test | this file |
+| 51 | ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles | this file |
+| 52 | ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters | this file |
+| 53 | wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches) | this file |
+| 54 | s1x: how C2.Dll orders stack slots (2026-12-25) | this file |
+| 55 | t2x: register choice, and when a constant gets a register (2026-12-25) | this file |
+| 56 | m31w: the literal pool (2026-12-25) | this file |
+| 57 | t1x: operand order (2026-12-25) | this file |
+| 58 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
+| 59 | m40x: computing a register-role leftover (2026-12-25) | this file |
+| 60 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
+| 61 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
+| 62 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
+| 63 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
+| 64 | n4x: a named copy of a pointer parameter is a write for the callers (2026-12-26) | this file |
+| 65 | n2x: rows that only the harness shows (2026-12-26) | this file |
+| 66 | n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26) | this file |
+| 67 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
+| 68 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
+| 69 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
+| 70 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
+| 71 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
+| 72 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 73 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 74 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 75 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 76 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 77 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 78 | m45x: the operand key of a load (2026-12-25) | this file |
+| 79 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 80 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 81 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 82 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 83 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 84 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 85 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 86 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 87 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 88 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
+| 89 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
+| 90 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
+| 91 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
+| 92 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
+| 93 | p1x: the EA SDK's last function; native objects compared byte by byte (2026-12-26) | this file |
+| 94 | o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26) | this file |
+| 95 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
+| 96 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
+| 97 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
+| 98 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 99 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 100 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 101 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 102 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 103 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 104 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
+| 105 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
+| 106 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
+| 107 | p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26) | this file |
+| 108 | o1x: a vector that only inlined functions touch has late numbers; force the orders before hunting for numbers; give a global its own place in the address chains (2026-12-26) | this file |
+| 109 | p7x: what a `const float` in a header becomes, and what keeps LTCG from folding it (2026-12-26) | this file |
+| 110 | p8x: split objects made one typed object, and what that does to the functions (2026-12-26) | this file |
+| 111 | q1x: one address per float value: the first function compiled decides which (2026-12-26) | this file |
+| 112 | q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26) | this file |
+| 113 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
+| 114 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
+| 115 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
+| 116 | num6: an enum constant in place of a number is not always the same code (2026-12-29) | this file |
+| 117 | tv3: the name of a local can change the code (2026-12-29) | this file |
+| 118 | pa2: a 16-bit global read with a 32-bit load (2026-12-30) | this file |
+| 119 | Core maths types: what the original's code shows (from the core pilot) | this file |
 
 <!-- docsplit:index-end -->
 

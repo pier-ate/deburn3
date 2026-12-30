@@ -52,13 +52,12 @@ When you need them:
 
 | Doc | What it covers |
 |---|---|
-| [RULES.md](RULES.md) | All matching rules, one line each. Dense, written for agents; a place to search, not to read |
+| [RULES.md](RULES.md) | The matching rules by topic, one line each. Dense, written for agents; a place to search, not to read |
 | [research/ltcg-conventions.md](research/ltcg-conventions.md) | **How LTCG picks calling conventions**, stand-in recipes, `tools/convprobe.py` and `include/core/conv.h` |
-| [research/ltcg-matching.md](research/ltcg-matching.md) | *Diary.* How to match VC 7.1 `/GL` + `/LTCG` code, with the evidence. This file has the index of all sections and the newest ones; older ones are in [-1](research/ltcg-matching-1.md), [-2](research/ltcg-matching-2.md), [-3](research/ltcg-matching-3.md), [-4](research/ltcg-matching-4.md). After adding a section at its end run `python tools/docsplit.py` |
+| [research/ltcg-matching.md](research/ltcg-matching.md) | *Diary.* How to match VC 7.1 `/GL` + `/LTCG` code, with the evidence: the sections since 2026-11-17; the 544 older ones are in the archive tag (below). After adding a section at its end run `python tools/docsplit.py` |
 | [research/flags-investigation.md](research/flags-investigation.md) | How the compiler flags were found; floating point, inline assembler and other rules |
 | [research/renderware-matching.md](research/renderware-matching.md) | RenderWare 3.6 in `src/renderware/` (plain C without `/GL`): files, flags, the loop (`tools/rwmatch.py`), differences from 3.7 |
 | [research/permuter.md](research/permuter.md) | `tools/permuter.py`, which searches for a matching form by itself |
-| [research/equiv-levels.md](research/equiv-levels.md) | How near a function that does not match is to the original (`tools/equiv.py`) |
 
 ## Building the game's file
 
@@ -83,7 +82,6 @@ When you need them:
 | [research/pc-port-gaps.md](research/pc-port-gaps.md), [pc-port-future.md](research/pc-port-future.md) | What is missing, what is planned |
 | [research/port-testing.md](research/port-testing.md) | `tools/porttest.py`: comparing the PC version with the original |
 | [PLAYING.md](PLAYING.md), [research/emulator.md](research/emulator.md) | Running an Xbox build in the emulator xemu, by hand and from scripts |
-| [research/mvp-link.md](research/mvp-link.md) | *Diary.* The first playable build, made before everything was decompiled |
 
 ## What was removed, and how to read it
 
@@ -95,6 +93,10 @@ reports (`hk2_07`, `mvploop82`, `sv15_04`, `w26c`) and the owner's answers about
 |---|---|
 | `docs/research/batches/` | one report per work round (`esc676.md`, `gm1.md` ..) |
 | `docs/research/wave*.md`, `pilot-*.md`, `*consolidation*.md`, `r1-cg1.md` | the first rounds, and how doubled types were merged |
+| `docs/research/ltcg-matching-1.md` .. `-4.md` | the matching diary before 2026-11-17: 544 sections, which rules and comments cite as `ltcg-matching.md "<section>"` |
+| `docs/research/final-link.md` before "f41d" | the first 54 sections of the final link's diary (`p5_link1`, `esc53` .. `f41c`) |
+| `docs/RULES.md` "More findings", "Promoting MVP drafts" | about 900 rules in the order they were found, not by topic: search them when a function stops matching and the sheet has no answer |
+| `docs/research/mvp-link.md`, `equiv-levels.md` | the first playable build; how near a function that did not match was (`tools/equiv.py`) |
 | `docs/matching-notes/` | the matching diary that once stood in the source comments, one file per source file |
 | `docs/progress-history/*.svg` | dated copies of the progress map (`history.json` with the numbers is still here) |
 | `docs/research/` `inference-cost.md`, `supervisor.md`, `decomp-wtf.md`, `spikes/` .. | running AI agents on this; comparison with other projects and tools |
@@ -104,7 +106,7 @@ reports (`hk2_07`, `mvploop82`, `sv15_04`, `w26c`) and the owner's answers about
 
 ```sh
 git show decomp-archive-2:docs/research/batches/esc676.md     # read one
-git grep -n 0x185360 decomp-archive-2 -- docs/                # search them all
+git grep -n 0x185360 decomp-archive-2 -- docs/                # search them all, by address or by a cited section ("esc631")
 git checkout decomp-archive-2 -- tools/slotmap.py             # bring one back
 ```
 

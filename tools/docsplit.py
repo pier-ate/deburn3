@@ -189,12 +189,8 @@ def render_part(doc, n, secs, nbefore):
 def render_main(doc, preamble, parts, cur):
     name = os.path.basename(doc)
     out = [preamble, INDEX_BEGIN, "\n## Section index\n\n",
-           f"This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes the merge gate's 1 MB "
-           f"limit. The oldest sections live in the part files listed below, unchanged; the newest follow this "
-           f"index, and **new sections are appended at the end of this file** as before. A citation "
-           f"`{name} \"<name>\"` names a section heading: search the table for it and open the listed file. "
-           f"Re-run `python tools/docsplit.py` after adding sections to refresh the table (it also archives the "
-           f"oldest sections into a new part once this file grows too big); `--check` verifies the split.\n\n"]
+           f"A citation `{name} \"<name>\"` names a section heading: search the table for it. **New sections are "
+           f"appended at the end of this file**; run `python tools/docsplit.py` afterwards to refresh the table.\n\n"]
     for n, secs in parts:
         kb = sum(len(s.encode("utf-8")) for s in secs) / 1024
         pn = os.path.basename(part_path(doc, n))
