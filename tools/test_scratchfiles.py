@@ -1,5 +1,4 @@
-"""Tests for the `_variant_*` scratch-file handling (tools/scratchfiles.py, variants.py, gate.py, progress.py,
-ltcgfull.py): python tools/test_scratchfiles.py"""
+"""Tests for the `_variant_*` scratch-file handling (tools/scratchfiles.py, variants.py, progress.py, ltcgfull.py): python tools/test_scratchfiles.py"""
 import os
 import re
 import subprocess
@@ -103,28 +102,6 @@ class Variants(unittest.TestCase):
 
 
 class Scanners(unittest.TestCase):
-    def test_gate_all_src_skips_variants(self):
-        import gate
-        with tempfile.TemporaryDirectory() as root:
-            d = os.path.join(root, "src")
-            os.makedirs(d)
-            bad = "// FUNCTION: 0x00001000\nint f() { return *(int *)((char *)this + 0x1D4); }\n"
-            open(os.path.join(d, f"_variant_{dead_pid()}_0.cpp"), "w").write(bad)
-            old_root, old_prog = gate.ROOT, gate._progress
-            gate.ROOT, gate._progress = root, (lambda: {})
-            try:
-                err, warn = gate.all_src()
-            finally:
-                gate.ROOT, gate._progress = old_root, old_prog
-            self.assertEqual(err + warn, [])
-            open(os.path.join(d, "real.cpp"), "w").write(bad)
-            gate.ROOT, gate._progress = root, (lambda: {})
-            try:
-                err, warn = gate.all_src()
-            finally:
-                gate.ROOT, gate._progress = old_root, old_prog
-            self.assertTrue(any("real.cpp" in e for e in err + warn))
-
     def test_progress_and_ltcgfull_filter(self):
         for tool in ("progress.py", "ltcgfull.py"):
             src = open(os.path.join(HERE, tool), encoding="utf-8").read()
@@ -132,11 +109,6 @@ class Scanners(unittest.TestCase):
                           src)
             self.assertIsNotNone(m, tool)
             self.assertIn('startswith("_variant_")', m.group(0), tool)
-
-    def test_stagebatch_never_stages(self):
-        src = open(os.path.join(HERE, "stagebatch.py"), encoding="utf-8").read()
-        body = src[src.index("def changed_paths"):src.index("def tus_of")]
-        self.assertIn('startswith("_variant_")', body)
 
 
 if __name__ == "__main__":

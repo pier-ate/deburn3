@@ -101,21 +101,5 @@ class Groups(unittest.TestCase):
         self.assertNotIn("g_c", t)
 
 
-class GateWarnings(unittest.TestCase):
-    def test_new_extern_for_declared_address(self):
-        src = Groups.src(Groups())
-        w = al.new_alias_warnings([("src/audio/trafficaudio.cpp", 9, "extern float g_vehSndLevel3EC31C;  // 0x3EC31C")],
-                                  src, Groups.SYMS)
-        self.assertEqual(len(w), 1)
-        self.assertIn("g_slotStepBlend", w[0])
-
-    def test_same_name_redeclared_is_fine(self):
-        src = Groups.src(Groups())
-        self.assertEqual(al.new_alias_warnings([("src/c.cpp", 3, "extern int g_alone;  // 0x41B000")], src, {}), [])
-
-    def test_non_extern_ignored(self):
-        self.assertEqual(al.new_alias_warnings([("src/c.cpp", 3, "int x = g_alone;")], Groups.src(Groups()), {}), [])
-
-
 if __name__ == "__main__":
     unittest.main()

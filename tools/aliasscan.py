@@ -19,7 +19,6 @@ and a class:
 An address comes from the declaration's `// 0x..` comment, else config/symbols.csv, else a 6-hex-digit name suffix
 (tools/datadefs.py address_of). `canonical` suggests the name to keep: the symbols.csv name if one of them, else the
 most-referenced, a descriptive name (no hex suffix) winning ties. Output build/reports/aliasscan.tsv; ~3 s, no compile.
-tools/gate.py warns when a batch adds an extern for an address another name already declares (new_alias_warnings).
 """
 import collections
 import glob
@@ -227,30 +226,6 @@ def groups(src=None, harn=None, syms=None, tokens=None, counts=None):
         decls = [(n, d) for n in names for d in src[n]] + [(n, d) for n in sorted(hby.get(a, ())) for d in harn[n]]
         out.append(dict(addr=a, cls=cls, note=note, names=names, harness_names=sorted(hby.get(a, ())),
                         canonical=canonical(names, sba, a, counts), together=together, decls=decls))
-    return out
-
-
-def new_alias_warnings(added, src, syms):
-    """gate.py: `added` = [(file, lineno, line)] of added source lines; `src` = declarations() of the tree (which
-    includes the added lines); -> ["file:line: msg"] for each added extern whose address another name declares."""
-    out = []
-    for f, n, line in added:
-        for ident, spec, d, addr in parse_line(line):
-            a = addr
-            if a is None:
-                a, _ = datadefs.address_of(ident, src.get(ident, []), syms)
-            if not in_data(a):
-                continue
-            others = []
-            for other, ds in src.items():
-                if other == ident:
-                    continue
-                oa, _ = datadefs.address_of(other, ds, syms)
-                if oa == a:
-                    others.append(f"{other} ({ds[0]['file']}:{ds[0]['line']})")
-            if others:
-                out.append(f"{f}:{n}: [alias] extern {ident} at {a:#x} is already declared as {', '.join(sorted(others)[:3])}"
-                           " (one game global, one name: use the existing name; tools/aliasscan.py)")
     return out
 
 

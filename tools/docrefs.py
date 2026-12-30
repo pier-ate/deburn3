@@ -286,8 +286,8 @@ def scan_file(path, relname, img, rules, check_names):
                 nm2 = re.match(r"\s*[`'\"\)]*\s*(?:[-–—:=]|is|=>|->)?\s*[`'\"]?([A-Za-z_~][A-Za-z0-9_:~]*(?:::[A-Za-z0-9_~]+)+)", post)
                 for cand in (nm.group(1) if nm else None, nm2.group(1) if nm2 else None):
                     cand = cand.strip("`.,;:'\"") if cand else cand
-                    # batch notes are historical (names were refined later); vtable slot placeholders are not names
-                    if relname.startswith("docs/research/batches/") or (cand and re.search(r"C_vt_|::(V|Vfn|Slot)\d+$", cand)):
+                    # vtable slot placeholders are not names
+                    if cand and re.search(r"C_vt_|::(V|Vfn|Slot)\d+$", cand):
                         continue
                     if cand and "::" in cand and not name_matches(cand, img.names[va]):
                         r["kind"] = "NAME"
@@ -300,13 +300,14 @@ def scan_file(path, relname, img, rules, check_names):
 
 CITE_RE = re.compile(r"\b([A-Za-z0-9_.-]+)\.md\)?[,:]?[ \t]*((?:\"[^\"\n]{2,120}\"(?:[ \t]*(?:,|and|/|or)[ \t]*)?)+)")
 CITE_KEY = re.compile(r"\"([^\"\n]{2,120})\"")
+BOLD_LEAD = re.compile(r"[ \t>]*(?:[-*][ \t]+|\d+[.)][ \t]+)?\*\*([^*\n]+)")
 CITE_DIRS = ("docs", "src", "include", "harness", "tools", "config", "research")
 CITE_EXT = (".md", ".cpp", ".h", ".hpp", ".c", ".py", ".txt", ".csv", ".inl")
 
 
 def doc_headings(stem):
-    """Headings (any level) of docs/research/<stem>.md and its docsplit parts <stem>-<n>.md, lower-cased; None if
-    the doc does not exist."""
+    """Headings (any level) and bold openings of paragraphs and list items (`- **XMV movies**: ..`) of
+    docs/research/<stem>.md and its docsplit parts <stem>-<n>.md, lower-cased; None if the doc does not exist."""
     base = os.path.join(ROOT, "docs", "research", stem + ".md")
     if not os.path.exists(base):
         return None
@@ -318,7 +319,12 @@ def doc_headings(stem):
     heads = []
     for f in files:
         with open(f, encoding="utf-8", errors="replace") as fh:
-            heads += [ln.lstrip("#").strip().lower() for ln in fh if ln.startswith("#")]
+            for ln in fh:
+                m = BOLD_LEAD.match(ln)
+                if ln.startswith("#"):
+                    heads.append(ln.lstrip("#").strip().lower())
+                elif m:
+                    heads.append(m.group(1).lower())
     return heads
 
 
@@ -352,7 +358,9 @@ def check_cites(only_stem=None):
                         continue
                     n += 1
                     kl = k.strip().lstrip("#").strip().rstrip(".").strip().lower()
-                    if not any(kl in h for h in heads):
+                    # "Performance (wb8)" cites the heading "Performance (wb8, 2026-12-04)"
+                    dated = kl[:-1] + "," if kl.endswith(")") else kl
+                    if not any(kl in h or dated in h for h in heads):
                         bad.append((rel, i, stem, k))
     return n, bad
 

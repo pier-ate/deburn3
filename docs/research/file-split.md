@@ -394,7 +394,7 @@ That covers 20 segments and 44 functions (`check.py`). They fall into four kinds
 
 ## 7. Split audit decisions (consolidation4, 2026-10-05)
 
-integrate.py's range check flagged six annotated functions outside their file's tu_split range and two
+A range check flagged six annotated functions outside their file's tu_split range and two
 files that are not TUs. Each was decided from function ownership, the `.CRT$XCU` segments and the
 neighbours:
 

@@ -193,8 +193,8 @@ def global_hash():
 
 
 class Lock:
-    """A lock file around the read-merge-write of the ledger and cache (integrate.py runs progress.py in
-    parallel; without it, concurrent merges lost each other's updates)."""
+    """A lock file around the read-merge-write of the ledger and cache: without it, runs at the same time
+    lose each other's updates."""
 
     def __init__(self, path):
         self.path = path + ".lock"
@@ -356,7 +356,7 @@ def main():
 
     with Lock(LEDGER):
         # the ledger: a whole-tree run replaces it; a filtered run merges into it (files that no longer exist
-        # drop out). Read inside the lock so parallel runs (integrate.py's re-checks) don't lose updates.
+        # drop out). Read inside the lock so parallel runs don't lose updates.
         old = load_json(LEDGER, "files")
         if a.filter:
             # A build that failed (an error, results missing) in a filtered run is usually a race with another

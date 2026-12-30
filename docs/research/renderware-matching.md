@@ -291,7 +291,7 @@ same effect: "Rules from the open core files (rw3b)", rule 1.
 
 **An inlined call the game does not inline.** `RwTextureCreate` is called in `0x1E3140` but CL inlines our version. `#pragma auto_inline(off)`
 around the callee alone makes the caller match. That proves the caller's code; it does not prove the original had the pragma, and
-`tools/gate.py` does not allow it in `src/`, so it is a test only. Around the whole file it breaks five functions: test one callee at a time.
+it is not allowed in `src/` (CLAUDE.md), so it is a test only. Around the whole file it breaks five functions: test one callee at a time.
 The cause here was `for` in place of `while` in the caller: "Rules from the open core files (rw3b)", rule 6. The file matches without the pragma.
 
 `tools/rwbatch.py` tries thousands of spellings of one function in one object file, some milliseconds each. It needs stand-ins for the
