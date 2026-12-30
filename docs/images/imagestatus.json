@@ -7,7 +7,7 @@
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "own_pads",
+ "link": "own",
  "parts": {
   "C runtime": {
    "libdone": 41421
@@ -21,16 +21,16 @@
   },
   "Game data": {
    "copied": 128708,
-   "done": 466882,
-   "other": 36
+   "done": 466854,
+   "other": 28
   },
   "Graphics libraries": {
    "libdone": 77584
   },
   "Library data": {
-   "copied": 2294,
-   "libdone": 94712,
-   "other": 16
+   "copied": 2230,
+   "libdone": 94816,
+   "other": 8
   },
   "Network libraries": {
    "copied": 104907,
@@ -44,8 +44,7 @@
   },
   "RenderWare": {
    "copied": 946,
-   "done": 256286,
-   "todo": 8
+   "done": 256298
   },
   "Start-up functions": {
    "done": 477584,
@@ -59,20 +58,20 @@
   },
   "Voice library": {
    "copied": 6884,
-   "libdone": 145699,
-   "todo": 140
+   "libdone": 145831,
+   "todo": 8
   }
  },
- "placed_by_tool": 210430,
- "redirected_operands": 46,
+ "placed_by_tool": 198017,
+ "redirected_operands": 3,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
-  "copied": 258075,
-  "done": 3121828,
-  "libdone": 888188,
-  "other": 40749,
-  "todo": 152,
+  "copied": 258011,
+  "done": 3121812,
+  "libdone": 888424,
+  "other": 40733,
+  "todo": 12,
   "wrong": 0
  }
 }
