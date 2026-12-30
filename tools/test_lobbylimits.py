@@ -43,7 +43,7 @@ def main():
 
     vc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
     kits = r"C:\Program Files (x86)\Windows Kits\10\Lib"
-    version = sorted(os.listdir(kits))[-1]
+    version = portbuild.winsdk.sdk_version()
     env["LIB"] = ";".join([os.path.join(vc, "lib", "x86"), *(os.path.join(kits, version, d, "x86") for d in ("ucrt", "um"))])
     exe = os.path.join(OUT, "limits_test.exe")
     if os.path.exists(exe):

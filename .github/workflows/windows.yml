@@ -60,6 +60,7 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
+          python tools/winsdk.py
           python tools/portbuild.py --link --data --jobs $env:NUMBER_OF_PROCESSORS
           exit $LASTEXITCODE
 

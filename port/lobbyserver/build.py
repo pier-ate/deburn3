@@ -33,7 +33,9 @@ def find_msvc():
         sys.exit("Visual Studio not found (vswhere)")
     msvc = sorted(glob.glob(os.path.join(path, "VC", "Tools", "MSVC", "*")))[-1]
     kits = r"C:\Program Files (x86)\Windows Kits\10"
-    kver = sorted(os.listdir(os.path.join(kits, "Include")))[-1]
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+    import winsdk
+    kver = winsdk.sdk_version()
     env = dict(os.environ)
     env["INCLUDE"] = ";".join([os.path.join(msvc, "include")] +
                               [os.path.join(kits, "Include", kver, d) for d in ("ucrt", "um", "shared")])

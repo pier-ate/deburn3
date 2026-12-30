@@ -31,6 +31,8 @@ import os
 import re
 import sys
 
+import winsdk
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XINC = os.path.join(ROOT, "build", "port", "xinc_noasm")
 
@@ -554,7 +556,7 @@ def diff(samples, only):
     env, cl, _ = portbuild.find_vs()
     msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
     kits = r"C:\Program Files (x86)\Windows Kits\10"
-    kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+    kver = winsdk.sdk_version()
     env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
                            os.path.join(kits, "Lib", kver, "um", "x86")])
     exe = os.path.join(DIFF_OUT, "noasm_diff.exe")

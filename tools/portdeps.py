@@ -33,6 +33,8 @@ import tarfile
 import urllib.request
 import zipfile
 
+import winsdk
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEPS = os.path.join(ROOT, "build", "port", "deps")
 LOCK = os.path.join(ROOT, "tools", "portdeps.lock")
@@ -242,7 +244,7 @@ def build_wma(env, cl, src=None, out=None, quiet=False):
     if "LIB" not in env:   # tools/portbuild.py find_vs() sets INCLUDE / PATH only
         msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
         kits = r"C:\Program Files (x86)\Windows Kits\10"
-        kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+        kver = winsdk.sdk_version()
         env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
                                os.path.join(kits, "Lib", kver, "um", "x86")])
     r = subprocess.run([linker, "/nologo", "/DLL", "/MACHINE:X86", "/OPT:REF", "/OPT:ICF", f"/OUT:{dll}",
@@ -339,7 +341,7 @@ def build_xmv(env, cl, src=None, out=None, quiet=False, jobs=8):
     if "LIB" not in env:
         msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
         kits = r"C:\Program Files (x86)\Windows Kits\10"
-        kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+        kver = winsdk.sdk_version()
         env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
                                os.path.join(kits, "Lib", kver, "um", "x86")])
     r = subprocess.run([linker, "/nologo", "/DLL", "/MACHINE:X86", "/OPT:REF", "/OPT:ICF", f"/OUT:{dll}",
@@ -403,7 +405,7 @@ def build_juice(env, cl, src=None, out=None, quiet=False):
     if "LIB" not in env:
         msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
         kits = r"C:\Program Files (x86)\Windows Kits\10"
-        kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+        kver = winsdk.sdk_version()
         env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
                                os.path.join(kits, "Lib", kver, "um", "x86")])
     r = subprocess.run([linker, "/nologo", "/DLL", "/MACHINE:X86", "/OPT:REF", "/OPT:ICF", f"/OUT:{dll}",

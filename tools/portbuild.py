@@ -45,6 +45,7 @@ import sys
 import portdeps
 import portnoasm
 import repo_paths
+import winsdk
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "build", "port", "obj")
@@ -91,7 +92,7 @@ def find_vs():
                           text=True).stdout.strip()
     msvc = sorted(glob.glob(os.path.join(path, "VC", "Tools", "MSVC", "*")))[-1]
     kits = r"C:\Program Files (x86)\Windows Kits\10"
-    kver = sorted(os.listdir(os.path.join(kits, "Include")))[-1]
+    kver = winsdk.sdk_version()
     env = dict(os.environ)
     env["INCLUDE"] = ";".join([os.path.join(ROOT, "port", "include")] +
                               ([portnoasm.XINC] if NOASM else []) +
@@ -929,7 +930,7 @@ def link(env, results, extra=(), log_name="link.log", report=True):
     msvc_bin = os.path.dirname(find_vs()[1])
     linker = os.path.join(msvc_bin, "link.exe")
     kits = r"C:\Program Files (x86)\Windows Kits\10"
-    kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+    kver = winsdk.sdk_version()
     msvc = os.path.dirname(os.path.dirname(os.path.dirname(msvc_bin)))
     env = dict(env)
     env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),

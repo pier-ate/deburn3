@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import portbuild  # noqa: E402
+import winsdk  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "tools", "x86approx")
@@ -28,7 +29,7 @@ def build(name):
     env, cl, _ = portbuild.find_vs()
     msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
     kits = r"C:\Program Files (x86)\Windows Kits\10"
-    kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+    kver = winsdk.sdk_version()
     env["INCLUDE"] = ";".join([os.path.join(msvc, "include")] +
                               [os.path.join(kits, "Include", kver, d) for d in ("ucrt", "um", "shared")])
     env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86")] +
