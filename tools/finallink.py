@@ -93,7 +93,8 @@ BLOB_LIBS = [("b3rw.lib", [(0x1D7036, 0x20F9AE)], "xonlines.lib"),
              ("b3rw2.lib", [(0x24D594, 0x24DAD2)], "b3rw.lib")]
 # (q26x) --own-data: the data of these libraries, cut out of the original like their code; all other library data comes from the real library files.
 # (0x36EEE8-0x36F7E4, the texts of the online errors, comes from src/eaonline/xlusermessages.cpp and lobbymessages.cpp: q27x)
-LIB_BLOB_DATA = [("b3rw.lib", ".rdata", 0x36C38C, 0x36EDD8), ("b3rw.lib", ".data", 0x3C0810, 0x3C441C), ("b3rw.lib", ".bss", 0x41AA30, 0x41CC7C),
+# (pb2) RenderWare's .bss begins at 0x41AA34: the 4 bytes in front of it are a static of dsound.lib's x86.obj (g_bSupportMMX), which our link has too.
+LIB_BLOB_DATA = [("b3rw.lib", ".rdata", 0x36C38C, 0x36EDD8), ("b3rw.lib", ".data", 0x3C0810, 0x3C441C), ("b3rw.lib", ".bss", 0x41AA34, 0x41CC7C),
                  ("b3xhv.lib", ".rdata", 0x373FF8, 0x374010), ("b3xhv.lib", ".data", 0x3C60C0, 0x3C60F8), ("b3xhv.lib", ".bss", 0x41D28C, 0x41D29C),
                  ("b3rw2.lib", ".rdata", 0x374CDC, 0x374DD8), ("b3rw2.lib", ".data", 0x3C6F54, 0x3C6F58), ("b3rw2.lib", ".bss", 0x4205E0, 0x420630)]
 # float literals inside RenderWare's part that XVOICE has too: COMDATs, the first library's copy stays, so they need the literal's own name
@@ -715,7 +716,10 @@ def vecdtor_object(out):
     src, obj = os.path.join(out, "vecdtor.cpp"), os.path.join(out, "vecdtor.obj")
     with open(src, "w") as f:
         f.write('struct SVecDtor { ~SVecDtor(); int x; };\nextern "C" void b3_vecdtor(SVecDtor *p) { delete[] p; }\n'
-                'extern "C" double b3_literals(double x) { return x * (1.0 / 30000.0) + 0.005; }\n')         # the order the game has
+                'extern "C" double b3_literals(double x) { return x * (1.0 / 30000.0) + 0.005; }\n'          # the order the game has
+                # (pb2) 16 zero bytes stand between hawk2.obj's and nellymem.obj's (0x41D248-0x41D258). networkqueue.obj, the file with the same function
+                # and numbers, has 16: two times
+                "__int64 b3_queue_times[2];\n")
     r = xdk.run("cl", ["/nologo", "/c", "/O1", "/G6", "/Gy", "/Zl", src, "/Fo" + obj], capture_output=True, text=True)
     if r.returncode or any(n.encode() not in open(obj, "rb").read() for n in (VECDTOR, *VECDTOR_LITERALS)):
         sys.exit("vecdtor.obj: " + r.stdout[-800:])

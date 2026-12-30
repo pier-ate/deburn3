@@ -55,14 +55,14 @@ const float krScoreOneC             = 1.0f;
 const float krScoreSecondsPerMinute = 60.0f;
 const float krScoreSlowestSpeed     = 40.0f;                            // mph
 extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };   // 0x003A49E4
-const float krScoreValue160         = 160.0f;
+const float krScoreValue160         = 160.0f;                           // metres: a takedown further away than this does not count
 extern const int kFastBoostPoints[3] = { 20, 50, 150 };   // 0x003A4A00
 #pragma comment(linker, "/alternatename:?g_fastBoostPoints@@3PAHA=?kFastBoostPoints@@3QBHB")
 extern const float kScoreEventLevels[4] = { 8.0f, 15.0f, 30.0f, 120.0f };   // 0x003A4A0C
 #pragma comment(linker, "/alternatename:?g_fastBoostMinima@@3PAMA=?kScoreEventLevels@@3QBMB")
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants495(float r) { return r * krScoreThree + r * krScoreValue04 + r * krScoreZero + r * krScoreOneA + r * krScoreOneB + r * krScoreOneC + r * krScoreSecondsPerMinute + r * krScoreSlowestSpeed + r * krScoreValue160; }
+inline float UnplacedConstants495(float r) { return r * krScoreThree + r * krScoreValue04 + r * krScoreZero + r * krScoreOneA + r * krScoreOneB + r * krScoreOneC + r * krScoreSecondsPerMinute + r * krScoreSlowestSpeed; }
 
 // ONLY-MATCHING: tells the compiler that other code may change g_slotCars. The linker drops the array.
 __declspec(selectany) void *volatile g_linkEscapeSlotCars[] = { g_slotCars };
@@ -671,7 +671,7 @@ float TruncateTimeToHundredths(float t)
     float rest = t - (float)(int)(t / 60.0f) * 60.0f;     // must be a literal, not a named constant
     int secs = (int)rest;
     int cs = (int)((rest - (float)secs) * 100.0f) % 100;
-    return (float)cs / 100.0f + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
+    return (float)cs * kHundredth + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
 }
 
 
@@ -3503,7 +3503,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *p, CRaceResult *record)
         if (*contact > g_takedownContactMin
             || (p->tailgated && r->progress.tailgateSlot == p->racer->progress.slot)) {
             CRacer *me = p->racer;
-            if (25600.0f > TakeDownLengthSq(Vec4Sub(r->Position(), me->Position()))) {
+            if (krScoreValue160 * krScoreValue160 > TakeDownLengthSq(Vec4Sub(r->Position(), me->Position()))) {
                 bool psycheOut = p->tailgated;
                 if (r->progress.state != RACESTATE_FINISHED && !r->progress.racer->progress.crashing) {
                     int s = me->progress.slot;
@@ -3521,7 +3521,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *p, CRaceResult *record)
         && p->contactRacer) {
         CRacer *o = p->contactRacer;
         CRacer *me = p->racer;
-        if (25600.0f > TakeDownLengthSq(Vec4Sub(o->Position(), me->Position()))) {
+        if (krScoreValue160 * krScoreValue160 > TakeDownLengthSq(Vec4Sub(o->Position(), me->Position()))) {
             o->progress.takedownCredit = me;
             if (o->progress.state != RACESTATE_FINISHED && !o->progress.racer->progress.crashing) {
                 int s = p->racer->progress.slot;

@@ -2524,3 +2524,4 @@ char g_lobbyMessages[8][0x80];                           // 0x0049F148
 char *g_lobbyRecord;                                     // 0x0049F548
 LobbyApiGameT g_lobbyPlayInfo;                           // 0x0049F550 (0x4E0 bytes)
 int g_lobbyMsgCount;                                     // 0x0049FA30
+char g_unknown49FA34[0x20];                              // 0x0049FA34 nothing touches it (the PS2 version has _gEncryptionKeyBuffer of this size)

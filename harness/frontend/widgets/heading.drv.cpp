@@ -83,10 +83,10 @@ CB3HeadingComponent g_widget;
 
 void *volatile g_esc490[] = { &g_frontEndShared.m_white, &g_frontEndShared.m_text, &g_frontEndShared.m_text2, &g_sfx, g_medalTextures,
                               &g_graphicsManager.m_font };
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 // FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
 CVec4 g_fe_407250;  
 

@@ -1,6 +1,8 @@
 // The fire effects: the flames of a burning vehicle (SFxFireSys::Spawn, called while it burns) and the explosion of one
 // (SFxCarRows::StartExplosionFire). Both add particles to the types in g_effectsManager.particleTypes (render/trails.h).
-#include "core/consts/unitscale.h"       // Normalise divides this file's krUnitScale by the length
+#ifndef B3_WHOLE_PROGRAM
+#include "core/consts/unitscale.h"       // harness only: there 0x18AB50 needs the 1.0 of Normalise as a constant; the game's file has none (K 0x3A3FEC)
+#endif
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"

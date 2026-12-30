@@ -11,9 +11,8 @@
 static void (*volatile g_flFp)();
 static const void *volatile g_flEsc;
 static volatile int g_flSink[4];
-
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-C2DTexture *g_2dTexture;                // 0x4A1B78
+extern S2dScratch g_2dScratch;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
 UTF16 g_minusSign = '-';                // 0x3F7B0C

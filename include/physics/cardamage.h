@@ -18,6 +18,8 @@
 #include "core/defs.h"
 #include "core/matrix.h"
 
+extern const float krHitStrengthScale;  // 0x0039B6EC 1 / 80 (physics/partdamage.cpp)
+
 enum { CAR_MAX_PARTS = 6, CAR_MAX_WHEELS = 4 };     // a lorry has up to six wheels: see CVehicle::m_numWheels
 
 // The bones of the body: SCarDamage::partInput / partResult, SCarPartModel::inputRest. The corners are named by the sign of

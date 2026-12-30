@@ -66,13 +66,12 @@ static __declspec(noinline) void CallFade()
     DrawFadeQuads(g_gqBase, g_gqFrom, g_gqTo, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqSpan, g_gqDir, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
-
 // ---- PromptDrawDissolving (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508] (first of this block: see the note at the top)
 CVec4 g_strikeColours[2];
 float g_breakerRandScale;
 CB3HUDManager g_hudManager;
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 D3DPalette *g_2dLastPalette;

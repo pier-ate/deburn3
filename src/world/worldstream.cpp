@@ -47,24 +47,25 @@ const float krUnitRange = krUnitScale / krFarDistance;                  // 0x006
 void __stdcall WalkMesh(int mesh, void *fn, void *a, void *b);  // 0x1AFF70
 
 // The light as floats: a byte of -128..127 stands for -1..1 times the range of its coefficient, 1.6 for the first, 0.6 for the
-// next three, 0.4 for the last five.
+// next three, 0.4 for the last five. The products of the header's constants must stay: through them this file's 0.75 and 0.8 are
+// the ones that the rest of the program reads (docs/research/final-link.md, "A named value that is folded away").
 // FUNCTION: 0x0019c640
 void UnpackLight(const SPackedLight *p, SLight *light)
 {
     float *c = light->c;
     const float scale = 1.0f / 128.0f;
     float f;
-    f = p->c[0] * 1.6f;
+    f = p->c[0] * (krLightScale * krLightLimit);
     c[0] = f * scale;
-    f = p->c[1] * 0.6f;
+    f = p->c[1] * (krLightHigh * krLightLimit);
     c[1] = f * scale;
-    f = p->c[2] * 0.6f;
+    f = p->c[2] * (krLightHigh * krLightLimit);
     c[2] = f * scale;
-    f = p->c[3] * 0.6f;
+    f = p->c[3] * (krLightHigh * krLightLimit);
     c[3] = f * scale;
     int i = 4;
     do {
-        f = p->c[i] * 0.4f;
+        f = p->c[i] * (krLightMiddle * krLightLimit);
         c[i] = f * scale;
         i++;
     } while (i < 9);

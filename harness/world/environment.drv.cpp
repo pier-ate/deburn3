@@ -181,7 +181,7 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 #include "cg1/twod.h"
 #include "world/eventdata.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;          // cg1/render2d/batch2d.cpp
 C2DTexture *g_2dBoundTexture;
 // esc553: the game stores g_2dBoundTexture before reading the texture's palette byte (+0x69) at 0x18927C, so in
 // the game the global's address escapes (esc506); without this ours loads the byte first.
@@ -209,7 +209,7 @@ static int g_sinkB;
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-extern int g_skyCubeTex;  extern int g_skyViewTex;  extern int g_skyBackdropTex;
+int g_skyCubeTex, g_skyViewTex, g_skyBackdropTex;       // pb2: render/skydome.cpp
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern "C" char g_loadQueueStorage[0x800];

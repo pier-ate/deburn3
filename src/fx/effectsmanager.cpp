@@ -200,6 +200,9 @@ CVec4 PlacementDirection(const CQuatPos &q);
 #include "world/environment.h"
 #include "render/trailcamhist.h"        // g_trailCamHist: 0x005492F0 is its first entry's time
 #include "score/boostbar.h"
+#include "render/glowpool.h"
+char g_trailMemory[0x1AC00];                             // 0x0047A270 (as large as g_trailMemorySize says; render/streaks.cpp uses it)
+
 
 // FUNCTION: 0x0017e490 PlacementDirection
 // Must read the components through GetX() .. GetW(). The result's w is not set.
@@ -301,7 +304,7 @@ static __forceinline CVec4 FxEnvColour() { return g_environment.m_lightColour; }
 
 static __forceinline void FxAllocList(SFxList &l, int &n, int count)
 {
-    l.items = &g_fxListParticles[n];
+    l.items = (SFxParticle *)&g_fxListParticles[n];
     l.end = (unsigned short)count;
     l.start = (unsigned short)n;
     n += count;
@@ -2171,8 +2174,8 @@ static __forceinline void FxJoltLarge(CInput *in, char player, float amount, flo
         in->largeAmount[player] = amount;
         in->largeTime[player] = time;
         in->largeFade[player] = fade;
-        if (in->largeAmount[player] > 0.999999f)
-            in->largeAmount[player] = 0.999999f;
+        if (in->largeAmount[player] > krSaveAlmostOne)
+            in->largeAmount[player] = krSaveAlmostOne;
     }
 }
 // CInput::Jolt (0x17EC0) as the game expands it. player must be an int here.
@@ -2999,7 +3002,8 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
     SFxRandRange ownVelRange;
     ownVelRange.base = velLo;
     ownVelRange.scale.v = _mm_sub_ps(velHi.v, velLo.v);
-    CVec4 full = vel * 1.15f;
+    static const float kVelMost = 1.15f;    // must stay a static of the function: the game reads the copy at 0x00372B18, among the libraries' constants
+    CVec4 full = vel * kVelMost;
     CVec4 base = vel * 0.55f;
     SFxRandRange takenVelRange;             // 0.55 to 1.15 of the car's velocity
     takenVelRange.base = base;
@@ -3439,7 +3443,5 @@ void LinkOnly_FxMemberPins(void (CVehicle::**fire)(CB3EffectsManager *, float),
 int g_trailMemorySize = 0x1AC00;                         // 0x003F7314 (nothing reads it)
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
-CRandom g_trailRng;                                      // 0x0045D1A0
-SFxParticle g_fxListParticles[270];                      // 0x0045D4C0
 CB3EffectsManager g_effectsManager;                      // 0x005A9A00
 // ==== end of data ====

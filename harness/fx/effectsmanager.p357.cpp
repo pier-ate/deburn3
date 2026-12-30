@@ -16,7 +16,9 @@ SFxSparkDef g_fxSparkDefs[4];            // q31x: render/scrapes.cpp
 extern const int g_fxPoolSizes[4] = { 0x28, 0x3C, 0x28, 0x3C };   // 0x00387470 (.rdata, never written: not escaped, esc35)
 extern const int g_fxPoolStarts[4] = { 0, 40, 100, 140 };         // 0x00387480
 CShapeParticle g_fxShapeParticles[200];    // 0x00549FE0
-extern SFxParticle g_fxListParticles[];       // 0x0045D4C0
+#include "render/glowpool.h"
+CGlowSprite g_fxListParticles[270];                // pb2: render/glowsprites.cpp
+CRandom g_trailRng;                                // pb2: render/trails.cpp
 int g_fxListNext;                                  // 0x004A1D14 (render/createshape.cpp)
 // esc567 (tools/escprune.py): &g_fxListNext no longer escaped: 0x17E8A0 102 -> 99, no MATCH lost.
 // m22p: nor &g_trailMemoryUsed (its address is never taken in the image; row in config/data_noescape.csv): 0x17E8A0 8 -> 0.

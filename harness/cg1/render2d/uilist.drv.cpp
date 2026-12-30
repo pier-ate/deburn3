@@ -73,11 +73,7 @@ void CRaceClock::ApplyRate()
     m_rate = rate;
     m_tickTime = g_frameStep / rate;
 }
-
-
-// Stand-ins for the undecompiled callees of DrawUiItem.
-// UiItemDrawLeaf 0x1C0BD0 is real source now; its 2D-library callees:
-C2DTexture *g_2dTexture;                // 0x4A1B78
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dBatchCount, g_2dTexture

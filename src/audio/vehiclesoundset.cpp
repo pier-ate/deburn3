@@ -102,7 +102,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
     c->m_pitchMaxSpeed = 150.0f;
     c->m_idleGain = 0.153f;
     c->m_midGain = 0.6f;
-    c->m_nearGain = 0.35f;
+    c->m_nearGain = kPoint35;
 }
 
 bool g_esmRegistered = false;                            // 0x004A1DCD

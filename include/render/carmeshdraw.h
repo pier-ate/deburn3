@@ -142,7 +142,9 @@ struct SModelDrawState
     SPaintReflection *reflection;                 // +0x370
     signed char   palette;              // +0x374 SCarDefinition::colour
     bool          cullCCW;              // +0x375 cull the counter-clockwise faces instead of the clockwise ones
+    SModelDrawState() {}                // must stay: it decides where the object lies in memory
 };
+extern SModelDrawState g_modelDrawState;    // 0x004D6C90
 
 void SetPartMode(SCarMesh *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
 void EndVehicleRendering();                                // 0x31800
@@ -186,8 +188,8 @@ struct SReflectionConsts
     float f10, f14, f18, f1c;           // +0x10 SModelDrawState::paintConst
     char pad20[5];
     unsigned char cullCCW;              // +0x25 SModelDrawState::cullCCW
-    SReflectionConsts() {}                      // must stay: it decides where the object lies in memory
 };
+#define g_reflectionTune IN_OBJECT(g_modelDrawState, 0x350, SReflectionConsts *)  // 0x004D6FE0
 
 #include "render/blurview.h"            // SBlurView, the screen effects of one view
 bool InitBlurView(SBlurView *view);                                             // 0x2EBE0 (view in EDI)

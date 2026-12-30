@@ -9,8 +9,7 @@
 static volatile int g_meterSink;
 static void (*volatile g_meterClob)();
 static volatile int g_meterPoly[6];
-
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).

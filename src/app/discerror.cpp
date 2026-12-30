@@ -229,3 +229,4 @@ CHddDevice g_rwDevice;                                   // 0x003F9750
 CHddFile   g_rwFiles[5];                                 // 0x003F9768
 int g_language;                                          // 0x0045B9BC
 bool g_pal50Hz;                                          // 0x0045B9C0
+char g_unknown45B9C4[0x1C];                              // 0x0045B9C4 nothing touches it

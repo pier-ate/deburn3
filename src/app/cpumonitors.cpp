@@ -19,3 +19,5 @@ struct SUnusedBuffer
     int   unknownC;
 };
 SUnusedBuffer g_unusedBufferDesc = { g_unusedBuffer, sizeof(g_unusedBuffer), 1, 5 };    // 0x003C7DC0
+
+int g_cpuMonitors[31];                                       // 0x00420BE0 (ResetCpuMonitors, mathcopies.cpp; CB3Game::Init)

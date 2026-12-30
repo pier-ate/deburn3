@@ -755,5 +755,6 @@ CStageBase *SetupCarViewer(CEventRequest *request)
 const char *g_gameDataFile = "Gamedata.bgd";             // 0x003EAF30
 #include "frontend/frontendrequest.h"
 CEventRequest g_eventRequest;                            // 0x00463AF0
+char g_unknown463C68[0x10];                              // 0x00463C68 nothing touches it (perhaps the end of the request)
 CFrontEndRequest g_frontEndRequest;                      // 0x00463C78
 // ==== end of data ====

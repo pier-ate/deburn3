@@ -9,11 +9,10 @@
 #include "core/consts/barrier.h"        // the constants of panelexsprite.cpp are start-up values
 #include "core/consts/unitscale.h"
 #include "render/texrect.h"
-
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 extern const CVec2 kPanelCorner[2] = { CVec2(32.0f, 32.0f), CVec2(16.0f, 16.0f) };

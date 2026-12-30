@@ -312,7 +312,8 @@ extern SFxSparkDef g_fxSparkDefs[4];    // 0x003EADE8 (render/sparkpool.h)
 extern const int g_fxPoolSizes[4];      // 0x00387470
 extern const int g_fxPoolStarts[4];     // 0x00387480
 extern CShapeParticle g_fxShapeParticles[200];    // 0x00549FE0
-extern SFxParticle g_fxListParticles[]; // 0x0045D4C0 (0x30 bytes each)
+struct CGlowSprite;                     // render/glowpool.h
+extern CGlowSprite g_fxListParticles[]; // 0x0045D4C0 (render/glowsprites.cpp)
 extern int g_fxListNext;                // 0x004A1D14
 extern CRandom g_trailRng;              // 0x0045D1A0
 

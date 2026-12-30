@@ -16,6 +16,20 @@ struct RwCamera;
 struct RwFrame;
 struct RwRaster;
 
+struct D3DCubeTexture;
+
+// The surroundings that the cars' paint reflects: the track drawn in six directions, with a 90 degree projection, a 128x128 cube
+// texture, a depth surface and the six face surfaces.
+struct SCubeProbe
+{
+    float           proj[16];                   // +0x00 XGMatrixPerspectiveFovLH(pi/2, 1, 0.2, 10000)
+    float           view[16];                   // +0x40 the view of the current face
+    float           camera[16];                 // +0x80 and its camera matrix
+    D3DCubeTexture *cube;                       // +0xC0
+    D3DSurface     *depth;                      // +0xC4
+    D3DSurface     *faces[6];                   // +0xC8
+};
+
 // One of the three views of the manager. CRenderTarget (cg1/rendertarget.h) creates it and CViewCamera (cg1/viewcamera.h)
 // moves it: both are this object. No constructors here: the manager must stay without start-up code.
 struct SRenderView
@@ -222,8 +236,10 @@ public:
                                                 //        clears the colours (RenderWorldView)
     DWORD       m_cullMode;                     // +0x9C4 which triangles are left out (render state 0x93, D3DRS_CULLMODE): 0x900 =
                                                 //        D3DCULL_CW, 0x901 = D3DCULL_CCW while a mirrored view or the cube map is drawn
+    char        _pad9C8[0x9D0 - 0x9C8];
+    SCubeProbe  m_cubeProbe;                    // +0x9D0 (InitCubeProbe 0x40B90); the cars reflect its cube map (BeginVehicleRendering)
 };
-typedef char CheckSize_CGraphicsManager[sizeof(CGraphicsManager) == 0x9C8 ? 1 : -1];     // ReflectView 0x40500 reaches +0x9C7
+typedef char CheckSize_CGraphicsManager[sizeof(CGraphicsManager) == 0xAB0 ? 1 : -1];
 typedef char CheckOff_gm_view[(int)&((CGraphicsManager *)0)->m_currentView == 0x3B0 ? 1 : -1];
 typedef char CheckOff_gm_carVS[(int)&((CGraphicsManager *)0)->m_carVS == 0x3D0 ? 1 : -1];
 typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_mirroredSkyVS == 0x460 ? 1 : -1];

@@ -38,9 +38,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_stats[i].Register(g_idArg);
     CopyTuning(g_cars[i], g_carObj[i]);
 }
-
 // ---- the driver of physics_005.cpp until q2x (tools/filemerge.py) ----
-CVehicleStats g_vehicleStats[16];       // 0x00479560
+extern CVehicleStats g_vehicleStats[16];
 signed char   g_numVehicleStats;        // 0x60EA00+0x34450
 
 // 0x1a2060: mov eax,ebx; call; ... add ebx,0xb0

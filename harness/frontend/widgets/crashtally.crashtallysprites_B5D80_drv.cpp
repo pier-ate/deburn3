@@ -50,8 +50,9 @@ void CSfxPlayer::PlayHBreak()
 // `and esp,-8` frame), 0x1C82E0 Set2DMode (mode=ESI), 0x2DDF0 CTexDict::Find (this=ESI, ret 4),
 // 0x1B2EF0 IntToWStr (dst=EAX, value=ECX, two on the stack).
 #include "cg1/wstring.h"
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-C2DTexture *g_2dTexture, *g_2dBoundTexture;
+extern S2dScratch g_2dScratch;
+extern C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 void *volatile g_escape2d002[] = { g_2dCorners, g_2dUVs, &g_hudTextures };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).

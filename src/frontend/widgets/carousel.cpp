@@ -611,7 +611,7 @@ CVec2 CB3CarouselComponent::GetEntryPosition(int index)
         baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0
     float x = 100.0f;
     if (layout != LAYOUT_CARS)
-        x = 144.0f;
+        x = krPicturesPanelX + krSlideDistance * 0.5f;     // 144: the middle of the panel, which is krSlideDistance wide too
     int state = m_state;
     float y;                                // must be set in both arms
     if (state == STATE_PAGE_FORWARD || state == STATE_PAGE_BACK)

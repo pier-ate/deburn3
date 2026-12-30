@@ -5,6 +5,12 @@
 #include <stddef.h>
 #include "cg1/spheretree.h"
 #include "core/rdataconst.h"
+#include "core/threadhandle.h"
+
+// Not of the pool: the thread table and memory that nothing in the game touches. In the game they belong to files between
+// cg1/online/lobbyclient and cg1/render2d/uilist whose code is gone (the PS2 version has GtThreadMgr.cpp).
+SThreadHandle g_threads[4];                              // 0x0049FA54
+char g_unknown49FA74[0x24];                              // 0x0049FA74
 
 // FUNCTION: 0x001bef30
 // Carves `memory` into `count` aligned elements of `size` bytes and chains them; each one is

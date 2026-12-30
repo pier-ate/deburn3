@@ -26,7 +26,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink2;
 CB3Game       g_game;
 CGraphicsManager g_graphicsManager;
-C2DTexture    *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int   g_2dBatchCount;
 C2DTexture    *g_2dBoundTexture;
 void *volatile harness_escape_view[] = { &g_graphicsManager.m_screenBlurOn, &g_feViewRecord, &g_feView };
@@ -84,7 +84,7 @@ static void *volatile g_esc2;
 CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
 CFeUVRect g_iconRects[16];
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).

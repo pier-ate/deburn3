@@ -36,3 +36,6 @@ inline float UnplacedConstants71(float r)
 {
     return r * krTrailFileValue1 + r * krTwoThirds + r * krTrailFileValue5 + r * krTrailFileValue6 + r * krTrailFileValue7;
 }
+
+#include "core/random.h"
+CRandom g_trailRng;                                      // 0x0045D1A0 (the PS2 version's B3TrailSystem.cpp has it as gRandom)

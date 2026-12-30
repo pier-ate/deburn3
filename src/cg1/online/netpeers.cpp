@@ -1019,6 +1019,12 @@ void CNetSession::SendMessages()
 void (*g_netTypeHook)(int) = 0;     // 0x004A1EC0 in front of the counters, as in the game
 int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug counter)
 int g_netRxAccepted = 0;  // 0x004A1EC8 datagrams from a known player address that were accepted
+int g_unknown4A1ECC[3] = { 0 };                          // 0x004A1ECC nothing touches them
+// 0x3000 bytes at 0x0049C148 that nothing in the game touches. The PS2 version's GtNATDataManager.cpp has three buffers for the
+// replies and requests of the port mapping that are exactly as large together; its code is not in the Xbox version.
+char g_portMapReply[0x2000];
+char g_portMapPacket[0x800];
+char g_portMapPacketBody[0x800];
 
 // FUNCTION: 0x001b7ef0
 // Drains the transport's receive queue and routes each datagram: receipts; messages of another game or from an unknown

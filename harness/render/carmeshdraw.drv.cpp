@@ -32,7 +32,6 @@ static void (*volatile g_fp)();
 const void *volatile g_sinkP;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment };
-extern char g_modelDrawState[0x80];
 extern int g_paintReflection1;  extern int g_paintReflection;
 extern float g_paintLevelMid[];  extern float g_paintLevelLo[];  extern float g_paintLevelHi[];
 extern float g_glassLevelHi;  extern float g_glassLevelLo;

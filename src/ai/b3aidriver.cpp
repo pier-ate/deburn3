@@ -201,7 +201,7 @@ static __forceinline float AISteerAcos(float d)
 {
     d = ClampF(d, -1.0f, 1.0f);
     float s = Sqrt(1.0f - d * d);
-    return 1.5707964f - ATan2(d, s);
+    return kHalfPi - ATan2(d, s);
 }
 // The rate limits' initialisers kAISteerRateUp / kAISteerRateBack: a const float is not a constant expression in C++, so a function
 // static initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.

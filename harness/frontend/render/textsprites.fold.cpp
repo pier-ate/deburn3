@@ -4,8 +4,7 @@
 #include "cg1/twod.h"
 #include "core/conv.h"
 #include "common/align.h"
-
-C2DTexture  *g_2dTexture;               // 0x004A1B78
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 C2DTexture  *g_2dBoundTexture;          // 0x0075DB70
 

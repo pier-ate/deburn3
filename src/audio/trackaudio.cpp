@@ -84,6 +84,8 @@ extern const float g_k39CC00    = 0.85f;                 // 0x0039CC00 (the copy
 #define krCrashEventVolumeShare g_k39CC00
 const float krSoundRange50      = 50.0f;
 const float krCarAlarmVolume    = 0.55f;
+// In a crash event the track's sounds carry about three times as far, but are a little quieter.
+static __forceinline float CrashEventVolume(float volume) { return volume * krCrashEventVolumeShare; }
 static const CgsID kCratePayloadSounds[17] = {
     SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
     0x0000000000000000ui64, SOUND_WOODENBOXH13,
@@ -1132,7 +1134,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -1198,7 +1200,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float strength, bool fro
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krCrashEventVolumeShare;
+        volume = CrashEventVolume(volume);
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1244,7 +1246,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *strengthBits, bool forc
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krCrashEventVolumeShare;
+        volume = CrashEventVolume(volume);
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1288,7 +1290,7 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *strengthBits, bool
         if (!inListenerCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krCrashEventVolumeShare;
+        volume = CrashEventVolume(volume);
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1382,7 +1384,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float impulse)
         if (!inCone)
             return;
         params.m_maxDistance = 1.5e+02f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = 5e+01f;
     }
@@ -1650,7 +1652,7 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float strength)
     params.m_group = 3;
     if (g_game.IsCrashMode()) {
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = 35.0f;
     }
@@ -1686,7 +1688,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float strength)
         if (!listenerFacing)
             return;
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = 35.0f;
     }
@@ -1731,7 +1733,7 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float strength)
         if (!heard)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1779,7 +1781,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float strength, bool fromExpl
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1825,7 +1827,7 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float strength)
         if (!listenerFacesPos)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -1875,7 +1877,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float impulse)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1984,7 +1986,7 @@ void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float strength)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -2020,7 +2022,7 @@ void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float strength)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -2068,7 +2070,7 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float strength, char hi
         if (!listenerFacesPos)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -2114,7 +2116,7 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float strength, char hi
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krCrashEventVolumeShare;
+        params.m_volume = CrashEventVolume(params.m_volume);
     } else {
         params.m_maxDistance = krSoundRange40;
     }

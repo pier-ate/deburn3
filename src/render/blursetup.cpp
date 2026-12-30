@@ -30,6 +30,7 @@
 #include "game/racers.h"
 #include "hud/playercars.h"
 #include "render/viewrender.h"
+#include "score/boostbar.h"             // BoostBlurStrength
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.
@@ -77,13 +78,6 @@ CVec4 CosV(const CVec4 &a)
 
 static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y * v.y); }
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
-// The blur's strength while boosting, from CBoostBar::m_carried and m_onsetPulse.
-static __forceinline float BoostBlend(float carried, float onsetPulse)
-{
-    float b = onsetPulse - 1.0f;    // b must come first
-    float a = carried - 1.0f;
-    return (1.0f - a * a) * (1.0f - b * b) * 0.65f;
-}
 // The four rows of a matrix taken straight from a call's result. Must stay: a CMatrix would be copied to the stack.
 struct SMatrixRows
 {
@@ -139,7 +133,7 @@ bool BlurSetup(int player, SBlurParams *p)
         bool blending = (g_playerFlows[player].m_flags & PLAYERFLOW_BLENDING) != 0;
         if (!blending)
         {
-            if (!racer.boostBar.m_boosting || !(BoostBlend(racer.boostBar.m_carried, racer.boostBar.m_onsetPulse) > 0.0f))
+            if (!racer.boostBar.m_boosting || !(BoostBlurStrength(racer.boostBar.m_carried, racer.boostBar.m_onsetPulse) > 0.0f))
                 return false;
         }
         // Where the last picture's point in front of the camera is now, as the camera sees it: from that comes its speed.
@@ -185,7 +179,7 @@ bool BlurSetup(int player, SBlurParams *p)
                 p->strength = amount;
                 if (racer.boostBar.m_boosting && (g_playerFlows[player].TestFlag(CAMVIEW_BEHIND) || g_playerFlows[player].TestFlag(CAMVIEW_BUMPER)))
                 {
-                    float b2 = racer.boostBar.m_onsetPulse - 1.0f;      // must come before a2, see BoostBlend
+                    float b2 = racer.boostBar.m_onsetPulse - 1.0f;      // must come before a2, see BoostBlurStrength (score/boostfx.cpp)
                     float a2 = racer.boostBar.m_carried - 1.0f;
                     float boostBlend = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f;
                     p->strength = boostBlend * amount;

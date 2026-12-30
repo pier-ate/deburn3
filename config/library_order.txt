@@ -131,6 +131,7 @@ xonlines.lib xontask.obj ?TaskInitializeContext@CXo@@IAEXPAUXONLINETASK_CONTEXT@
 xonlines.lib users.obj ?CompleteRecentLogonTimeCacheOpenTask@CXo@@IAEXXZ 1 0x31B505 12/0
 xonlines.lib logon.obj ?g_dwMACSRetryDelayInMilliSeconds@@3PAKA 1 0x3C4488 54/1 differs
 xonlines.lib titlecache.obj ??0CTitleCache@@QAE@PAVCXo@@K@Z 1 0x3201E1 14/0
+xonlines.lib xonp.obj ___@@_PchSym_@00@UcylcuivRwvxADUkirezgvUlmormvUoryhUlyqUrDIGUclmkOlyq@xonlines 1 0x41CC90 0/0
 xonlines.lib presence.obj ?g_PresenceURLs@@3PAPBDA 1 0x41CC94 77/1 differs
 xonlines.lib feedback.obj ?FeedbackResetHistory@CXo@@IAEJK@Z 1 0x32501F 1/0
 xonlines.lib download.obj ?s_rgpfnxrldlHandlers@CXo@@1QBQ81@AEJPAUXRL_ASYNC@@@ZB 1 0x32504E 17/0
@@ -141,6 +142,7 @@ xonlines.lib stats.obj ?rgxrltypeFromxstatstype@@3PAW4XRL_TYPE@@A 1 0x3C44C8 2/0
 xonlines.lib krb5.obj ?KRB5_Module_Startup@@YGXPAUtagASN1module_t@@@Z 1 0x3269B0 58/0
 xonlines.lib localcache.obj ?g_xonCacheParams@@3QAY04$$CBGA 1 0x329900 86/0
 xonlines.lib xrlutil.obj ?g_rgszMonths@@3QAY03$$CBDA 1 0x41CC9C 39/0
+xonlines.lib xnp.obj ___@@_PchSym_@00@UcylcuivRwvxADUkirezgvUmglhUmvgUorylhUlyqUrDIGUcmkOlyq@xnetos 1 0x41CCA4 0/0
 xonlines.lib memutil.obj ?XoSysAlloc@@YGPAXIK@Z 1 0x32CBAB 9/0
 xonlines.lib baseio.obj ?ReadWriteFileContinue@CXo@@IAEJPAUXONLINETASK_HANDLE__@@@Z 1 0x32CC76 14/0
 xonlines.lib nicx.obj ?s_InterruptObject@CXnNic@@0U_KINTERRUPT@@A 1 0x41CCA8 27/0
@@ -396,6 +398,7 @@ libcmt.lib isctype.obj __isctype 1 0x248569 4/0
 libcmt.lib crt0init.obj ___xt_z 1 0x3BFDC8 4/0
 libcmt.lib ctype.obj __pwctype 1 0x3C64E8 2/0
 libcmt.lib nlsdata1.obj ___decimal_point_length 1 0x3C64F0 1/0
+libcmt.lib winsig.obj _signal 1 0x41D2FC 0/0
 libcmt.lib mlock.obj __mtinitlocks 1 0x24858A 11/0
 libcmt.lib heapinit.obj __amblksiz 1 0x3C6620 0/0
 libcmt.lib handler.obj ?_pnhHeap@@3P6AHI@ZA 1 0x2486DC 2/0
@@ -428,6 +431,7 @@ libcmt.lib _freebuf.obj __freebuf 1 0x24A9BF 1/0
 libcmt.lib _open.obj __openfile 1 0x24A9EA 1/0
 libcmt.lib stream.obj __getstream 1 0x24AB52 2/0
 libcmt.lib iswctype.obj _iswctype 1 0x24AC74 4/0
+libcmt.lib asctime.obj _asctime 1 0x41D4C8 0/0
 libcmt.lib timeset.obj ___mnames 1 0x3C68D0 2/0
 libcmt.lib tzset.obj ___tzset 1 0x24ACA4 10/0
 libcmt.lib days.obj __days 1 0x3C6980 1/0

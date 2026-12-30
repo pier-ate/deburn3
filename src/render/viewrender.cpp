@@ -425,7 +425,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 // Here the screen-space offset is zeroed by an out-of-line call to 0x34E4E0 (the lobby inlines it).
 void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view)
 {
-    SCubeView *gm = (SCubeView *)gmObj;
+    CGraphicsManager *gm = gmObj;
     const int *cubeFlags = &g_raceState.trackIdLo;   // 0x73A190 / 0x73A194
     if (!(cubeFlags[0] | cubeFlags[1])) {
         D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
@@ -437,7 +437,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
     CopyViewBlock(gm->m_viewMatrix, gm->m_savedViewBlock);
     *(CVec4 *)gm->m_eye = *pos;
     ((CVec4 *)gm->m_eye)->y += 0.5f;
-    D3DDevice_SetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->probe.proj);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->m_cubeProbe.proj);
     D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->m_projMatrix);
     gm->m_viewX = 0;
     gm->m_viewY = 0;
@@ -452,13 +452,13 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
     offset.x = 0.0f;
     offset.y = 0.0f;
     for (int face = 0; face < 6; face++) {
-        SetCubeFaceView(&gm->probe, (CVec4 *)gm->m_eye, face);
-        *(D3DMATRIX *)gm->m_viewMatrix = *(D3DMATRIX *)gm->probe.view;
+        SetCubeFaceView(&gm->m_cubeProbe, (CVec4 *)gm->m_eye, face);
+        *(D3DMATRIX *)gm->m_viewMatrix = *(D3DMATRIX *)gm->m_cubeProbe.view;
         D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->m_viewMatrix);
-        BuildFrustumPlanes((CFrustumPlanes *)gm->m_viewFrustum, *(CMatrix *)gm->probe.camera, window, offset, 0.1f, 200.0f);
+        BuildFrustumPlanes((CFrustumPlanes *)gm->m_viewFrustum, *(CMatrix *)gm->m_cubeProbe.camera, window, offset, 0.1f, 200.0f);
         XGMatrixMultiply((XGMATRIX *)gm->m_viewProjMatrix, (XGMATRIX *)gm->m_viewMatrix, (XGMATRIX *)gm->m_projMatrix);
         XGMatrixTranspose((XGMATRIX *)gm->m_viewProjTransposed, (XGMATRIX *)gm->m_viewProjMatrix);
-        BuildTexProjMatrix((CMatrix *)gm->probe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
+        BuildTexProjMatrix((CMatrix *)gm->m_cubeProbe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
         D3DDevice_Clear(0, NULL, D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL | D3DCLEAR_TARGET_A, 0, 1.0f, 0);
         DrawViewStream(view);
         if (g_environment.m_loaded) {
@@ -519,14 +519,14 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 // the view block, the device view/projection, the screen-space offset and the off-screen scene as render target (gm+0x890/+0x868) are restored.
 void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 {
-    SCubeView *gm = (SCubeView *)gmObj;
+    CGraphicsManager *gm = gmObj;
     float offX, offY;
     D3DDevice_GetScreenSpaceOffset(&offX, &offY);
     D3DDevice_SetScreenSpaceOffset(0.0f, 0.0f);
     CopyViewBlock(gm->m_viewMatrix, gm->m_savedViewBlock);
     *(CVec4 *)gm->m_eye = *pos;
     ((CVec4 *)gm->m_eye)->y += 0.5f;
-    D3DDevice_SetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->probe.proj);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->m_cubeProbe.proj);
     D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->m_projMatrix);
     gm->m_viewX = 0;
     gm->m_viewY = 0;
@@ -542,13 +542,13 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
     offset.x = 0.0f;
     offset.y = 0.0f;
     for (int face = 0; face < 6; face++) {
-        SetCubeFaceView(&gm->probe, (CVec4 *)gm->m_eye, face);
-        *(D3DMATRIX *)gm->m_viewMatrix = *(D3DMATRIX *)gm->probe.view;
+        SetCubeFaceView(&gm->m_cubeProbe, (CVec4 *)gm->m_eye, face);
+        *(D3DMATRIX *)gm->m_viewMatrix = *(D3DMATRIX *)gm->m_cubeProbe.view;
         D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->m_viewMatrix);
-        BuildFrustumPlanes((CFrustumPlanes *)gm->m_viewFrustum, *(CMatrix *)gm->probe.camera, window, offset, 0.1f, 200.0f);
+        BuildFrustumPlanes((CFrustumPlanes *)gm->m_viewFrustum, *(CMatrix *)gm->m_cubeProbe.camera, window, offset, 0.1f, 200.0f);
         XGMatrixMultiply((XGMATRIX *)gm->m_viewProjMatrix, (XGMATRIX *)gm->m_viewMatrix, (XGMATRIX *)gm->m_projMatrix);
         XGMatrixTranspose((XGMATRIX *)gm->m_viewProjTransposed, (XGMATRIX *)gm->m_viewProjMatrix);
-        BuildTexProjMatrix((CMatrix *)gm->probe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
+        BuildTexProjMatrix((CMatrix *)gm->m_cubeProbe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
         D3DDevice_Clear(0, NULL, D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL | D3DCLEAR_TARGET_A, 0, 1.0f, 0);
         DrawTrackMeshLists(&g_meshRenderer, GARAGELISTS_BEFORE_CAR);
         DrawTrackMeshLists(&g_meshRenderer, GARAGELISTS_AFTER_CAR);

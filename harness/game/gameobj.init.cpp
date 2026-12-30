@@ -25,8 +25,10 @@ static void (*volatile g_fp)();
 static volatile int g_sinkI;
 static void *volatile g_escI;
 
-struct SThreadHandle { void *handle; unsigned id; };
-extern SThreadHandle g_threads[];
+#include "core/threadhandle.h"
+SThreadHandle g_threads[4];     // pb2: core/pool.cpp
+int g_cpuMonitors[31];          // pb2: app/cpumonitors.cpp
+int g_499E48;                   // pb2: cg1/valuedb/valuedb.cpp
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern int g_cpuMonitors[];

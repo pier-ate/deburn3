@@ -22,9 +22,9 @@ void *volatile harness_escape_vctor[] = { (void *)&VctorPinAB368 };
 // 0x49E40 callees (2D library): Flush2D, SetPalette (non-LTCG, callee-pop), Draw2DRects (corners=EAX, colour=ECX).
 
 C2DTexture *g_boostSpriteTex;
-
-C2DTexture *g_2dTexture, *g_2dBoundTexture;
-extern unsigned int g_2dBatchCount;
+extern C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostSpriteTex, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
 void *volatile g_boostSpriteEsc[] = { (void *)&D3DDevice_SetPalette };
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
@@ -106,7 +106,7 @@ static __declspec(noinline) void InitHelper()
 int BoostMessageLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
 SBoostMsg *g_glowMsg;
 CVec2 g_glowPos;
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 static __declspec(noinline) void GlowHelper()
 {
     CVec4 keep;

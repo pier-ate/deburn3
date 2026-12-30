@@ -34,6 +34,8 @@ const float krGlowShare = 0.53125f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants80(float r) { return r * krGlowShare; }
 
+CGlowSprite g_fxListParticles[270];                      // 0x0045D4C0 the sprites of all pools; CB3EffectsManager::Construct shares them out
+
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (RenderWare)
 
 // The current RenderWare camera (RwCamera, rw/rwcore.h), of which only the near plane is read here. 0x7592A0 is the first field of

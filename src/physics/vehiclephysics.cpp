@@ -37,6 +37,8 @@
 #define TG_STEER     "Physics/Steering"
 #define TG_DRIFT     "Physics/Drift"
 #define TG_HIT       "Physics/Aggressive Driving Reaction"
+CVehicleStats g_vehicleStats[12];                        // 0x00479560
+
 
 // FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z
 // Sets up one tuning record (the one caller is AcquireTuning 0x11A810): the record's id and .cfg path from the car's

@@ -756,7 +756,7 @@ struct SBarBoxParams
     CFont *font;                        // +0x10 g_graphicsManager.m_font
     short  a, b;                        // +0x14 0, -1
     // Must be a constructor: the game fills the block at run time.
-    __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_graphicsManager.m_font), a(0), b(-1) {}
+    __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(kThirty),scale(-5.0f), font(g_graphicsManager.m_font), a(0), b(-1) {}
 };
 void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w);
 

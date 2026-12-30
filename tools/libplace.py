@@ -576,6 +576,16 @@ BY_HAND = {
     # (pa2) "" = the first of its library: its class table 0x3710D4 is the first thing of xvoice.lib in .rdata. Its code (XPP) and .data say nothing
     # about its place among the voice files, so load_order had it behind vfntcreatefont.obj
     ("xvoice.lib", "hawk2.obj"): ("", "?HAWK_gResourceRequirements@@3U_USB_RESOURCE_REQUIREMENTS@@A", 0x3710D4),
+    # (pb2) Files of which the image has nothing but zeros in .bss, so that only the room they take between two others shows their place:
+    # - winsig.obj (0x10 bytes): ieee87.obj asks for it (___pxcptinfoptrs). tidtable.obj ends at 0x41D2FC, mlock.obj begins at 0x41D310.
+    # - asctime.obj (0x1A bytes, the next file on a multiple of 8): the one file that brings timeset.obj, the names of the days. It lies between
+    #   _sftbuf.obj, which ends at 0x41D4C8, and tzset.obj at 0x41D4E8.
+    # - xonp.obj and xnp.obj (4 bytes each), the precompiled headers' files: every file of xonlines.lib has an /INCLUDE for one of the two. 0x41CC90, between
+    #   xnet.obj and presence.obj, and 0x41CCA4, between xrlutil.obj and nicx.obj, are the only 4 bytes left over. Which is which is not known.
+    ("libcmt.lib", "winsig.obj"): ("nlsdata1.obj", "_signal", 0x41D2FC),
+    ("libcmt.lib", "asctime.obj"): ("iswctype.obj", "_asctime", 0x41D4C8),
+    ("xonlines.lib", "xonp.obj"): ("titlecache.obj", "___@@_PchSym_@00@UcylcuivRwvxADUkirezgvUlmormvUoryhUlyqUrDIGUclmkOlyq@xonlines", 0x41CC90),
+    ("xonlines.lib", "xnp.obj"): ("xrlutil.obj", "___@@_PchSym_@00@UcylcuivRwvxADUkirezgvUmglhUmvgUorylhUlyqUrDIGUcmkOlyq@xnetos", 0x41CCA4),
 }
 # (pa1) xapilib.lib has two files xmem.obj. Their tables are the same 16 bytes, which stand once in the game (0x3C02D8): only the one with XMemAlloc /
 # XMemFree, which other library files call, was loaded, not the one with XMemAllocDefault / XMemFreeDefault

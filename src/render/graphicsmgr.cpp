@@ -26,7 +26,7 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include <xtl.h>
 #include <xgraphics.h>
 #include "render/graphicsmgr.h"
-#include "render/viewrender.h"          // SCubeView
+#include "render/viewrender.h"          // InitCubeProbe
 #include "input/options.h"
 #include "gamemodes/memorymanagerxbox.h"
 
@@ -94,6 +94,7 @@ void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h
 // lock at 0x3FA64C and registers each resource header of the .data copy against the data of the copied one.
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
+int g_unknown4A1D18[4] = { 0 };                          // 0x004A1D18 nothing touches them
 
 // Vertex shader microcode and pixel shader definitions, and what stands behind them in memory.
 #include "shaderdata.inc"
@@ -243,7 +244,7 @@ void CGraphicsManager::Construct()
 
     m_cullMode = D3DCULL_CW;
     m_netClock = 0;
-    InitCubeProbe(&((SCubeView *)this)->probe);
+    InitCubeProbe(&m_cubeProbe);
     m_waterFrame = 0;
     m_waterTick = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);

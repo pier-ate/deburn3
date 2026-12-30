@@ -63,7 +63,7 @@ inline float UnplacedConstants59(float r)
 #include <xgmath.h>
 #include <xmmintrin.h>
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-char g_modelDrawState[0x350];                             // 0x004D6C90
+SModelDrawState g_modelDrawState;                         // 0x004D6C90
 void Begin2D();                                                           // 0x1C72F0
 void End2D();                                                             // 0x1C6F30
 void Set2DMode(int mode);                                                       // 0x1C82E0
@@ -203,7 +203,6 @@ extern DWORD g_debugVertexShader;                                               
 extern const DWORD g_debugVSDecl[];                                              // 0x00387CD4
 extern DWORD g_debugVSProgram[];                                                 // 0x003EAD60 (graphicsmgr.cpp)
 extern bool g_blurEffectsOn;                                                    // 0x004A1D28
-SReflectionConsts g_reflectionTune;                                  // 0x004D6FE0
 #define g_modelDrawResetState IN_OBJECT(g_modelDrawState, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480
@@ -326,7 +325,7 @@ bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm)
     gm->m_undersideTexture = g_hudTextures->Find("VehicleUnderside");
     InitBlurView((SBlurView *)gm->m_blurViews[0]);
     InitBlurView((SBlurView *)gm->m_blurViews[1]);
-    ResetModelDrawState((SModelDrawState *)g_modelDrawState);
+    ResetModelDrawState(&g_modelDrawState);
     gm->m_48 = 0;
     gm->m_4c = 0;
     gm->m_5c = 0;

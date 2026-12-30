@@ -1000,6 +1000,7 @@ C2DTexture *g_sunBlobTexture;                                  // 0x0045D128
 int g_flareWidth;                                        // 0x0045D12C
 int g_flareHeight;                                       // 0x0045D130
 float g_sunHalfWidth;                                      // 0x0045D134
+int g_unknown45D13C[10];                                 // 0x0045D13C nothing touches them (the PS2 version's B3SunRenderer has more numbers of this kind)
 bool g_flareBehind;                                      // 0x0045D168
 float g_flareSize;                                      // 0x0045D16C
 int g_flareAlpha;                                        // 0x0045D170

@@ -8,7 +8,7 @@
 
 extern D3DVertexBuffer *g_effectVB;     // 0x004A1CF8
 extern int g_skyDomeUpperIndexData;             // 0x004A1CFC
-int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;
+extern int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;
 CGraphicsManager g_graphicsManager;
 void *volatile g_effectEscape[] = { &g_graphicsManager, &g_skyViewTex, &g_skyCubeTex, &g_effectVB, &g_skyDomeUpperIndexData };
 static void (*volatile g_fpDraw)();

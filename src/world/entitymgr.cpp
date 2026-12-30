@@ -129,7 +129,6 @@ extern char  g_skyDomeLowerIndices[];                                // 0x0045C6
 extern int   g_skyDomeIndexCount;                                  // 0x0045D120
 extern int   g_45D124;                                  // 0x0045D124 only cleared, by CB3World::Construct
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
-extern char g_modelDrawState[];                                      // 0x004D6C90
 struct CRacer;
 void DrawModel(CRacer *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
@@ -1448,7 +1447,6 @@ static __forceinline void FlipLobbyCar(CRacer *car)
     car->matrix[13] = 0.0f - car->matrix[13];
     car->matrix[5] = 0.0f - car->matrix[5];
 }
-extern SReflectionConsts g_reflectionTune;                                        // 0x004D6FE0 (render/viewsetup.cpp)
 // ONLY-MATCHING: the call to RenderBloom (0x3E520) must stand in a function of its own; 0x34CEF0 depends on it.
 static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
@@ -1492,7 +1490,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     DrawTrackMeshLists(&w->TrackRenderer(), GARAGELISTS_BEFORE_CAR);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    BeginVehicleRendering((SModelDrawState *)g_modelDrawState);
+    BeginVehicleRendering(&g_modelDrawState);
     if (cursor >= 0) {
         CRacer *car = RacerOf(w->m_racers[cursor]);
         SetLobbyLight(car, true);
@@ -1539,10 +1537,6 @@ void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
     stream->Update();
 }
 #endif
-char g_skyDomeUpperIndices[2688];                                     // 0x0045BC18
-char g_skyDomeLowerIndices[2688];                                     // 0x0045C698
-int g_skyDomeIndexCount;                                            // 0x0045D120
-int g_45D124;                                            // 0x0045D124
 extern CB3World g_world;                                 // 0x0060EA00 (b3world.cpp)
 #define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60
 #define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)  // 0x00752D70

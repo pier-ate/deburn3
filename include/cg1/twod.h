@@ -24,8 +24,13 @@ struct C2DColour
 // game (0x4E960, 0x1C1CB0, 0x1C28E0).
 struct S2dScratch
 {
+#ifdef TWOD_PLAIN_SCRATCH               // batch2d.cpp, which defines it: plain numbers. CVec2 has a constructor, and with one the object lies elsewhere in memory
+    float corners[508][2];              // 0x0000
+    float uvs[508][2];                  // 0x0FE0
+#else
     CVec2 corners[508];                 // 0x0000
     CVec2 uvs[508];                     // 0x0FE0
+#endif
 };
 extern S2dScratch g_2dScratch;          // 0x0049FAD0
 #define g_2dCorners (g_2dScratch.corners)

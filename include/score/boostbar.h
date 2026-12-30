@@ -16,6 +16,10 @@ extern float g_boostBarSizes[4];        // 0x003F72E4 "Boost Bar sizes (Boost Un
 extern float g_boostEarningMult[4];     // 0x003F72F4 "Boost Earning Multiplier" (1/1.5/2.5/3)
 extern float g_boostRate[4];            // 0x003F7304 "Boost Rate (Boost Units per Second)"
 
+// The strength of the blur while boosting, 0 to 0.65, from CBoostBar::m_carried and m_onsetPulse (boostfx.cpp; the game has no copy of its
+// own: BlurSetup 0x459C0 contains it).
+float BoostBlurStrength(float carried, float onsetPulse);
+
 // The earning scale is CB3StageLogic slot 43, GetBoostEarnScale (include/gamemodes/gamemode.h).
 
 struct CCarEntity;

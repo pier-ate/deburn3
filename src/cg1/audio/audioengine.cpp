@@ -733,7 +733,7 @@ void __stdcall PlaceVoice(CPlayerChannel *channel, const CSoundParams *params)
             v = 0.0f;
         else if (v > 1.0f)
             v = 1.0f;
-        v *= 0.375f;
+        v *= kThreeEighths;
         RwDspSetValueF(ch->handleA, v);
         if (ch->handleB)
             RwDspSetValueF(ch->handleB, v);

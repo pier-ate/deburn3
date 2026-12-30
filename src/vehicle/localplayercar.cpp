@@ -209,8 +209,8 @@ static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount,
         in->largeTime[player] = time;
         in->largeAmount[player] = amount;
         in->largeFade[player] = fade;
-        if (in->largeAmount[player] > 0.999999f)
-            in->largeAmount[player] = 0.999999f;
+        if (in->largeAmount[player] > krSaveAlmostOne)
+            in->largeAmount[player] = krSaveAlmostOne;
     }
 }
 // The same with the clamp's test on the amount, as in the out-of-line JoltLarge 0x17F60.
@@ -223,8 +223,8 @@ static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float a
         in->largeTime[player] = time;
         in->largeAmount[player] = amount;
         in->largeFade[player] = fade;
-        if (amount > 0.999999f)
-            in->largeAmount[player] = 0.999999f;
+        if (amount > krSaveAlmostOne)
+            in->largeAmount[player] = krSaveAlmostOne;
     }
 }
 // As a large jolt this would have its time as its amount too, a mistake of the original that makes no difference: the type is 0,

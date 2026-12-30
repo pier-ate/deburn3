@@ -248,8 +248,6 @@ void __stdcall SetMeshLightAndStreams(const SCarDefinition *car, SCarModelLod *l
     D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&lod->blob[1], 8);
 }
 
-extern void *g_carMeshTex;                            // 0x004D6C00
-
 // FUNCTION: 0x00031690
 // Prepares the drawing of cars: the render and texture-stage states, the eye in vertex shader constant 0x6C, and the textures of
 // the underside and the glass in the draw state.
@@ -259,7 +257,7 @@ void BeginVehicleRendering(SModelDrawState *drawState)
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
     RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-    g_rwXbStageTexture[1] = g_carMeshTex;
+    g_rwXbStageTexture[1] = g_graphicsManager.m_cubeProbe.cube;
     D3DDevice_SetVertexShaderConstant1(0x6C, &eye);
     RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
@@ -465,7 +463,5 @@ float g_paintLevelMid[8];                                 // 0x0045BB48
 float g_paintLevelHi[8];                                  // 0x0045BB68
 float g_glassLevelLo;                                        // 0x0045BB88
 float g_glassLevelHi;                                        // 0x0045BB8C
-DWORD g_debugVertexShader;                               // 0x00460764
 CGraphicsManager g_graphicsManager;                      // 0x004D6170
-void *g_carMeshTex;                                    // 0x004D6C00
 // ==== end of data ====

@@ -18,7 +18,7 @@
 
 CFrontEndShared g_frontEndShared;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_frontEndShared };
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // g_2dDepth: defined in src/cg1/render2d/batch2d.cpp (tools/datadefs.py)
@@ -173,7 +173,7 @@ void Flush2D();
 // final link (the old PIN_FUNC of the __fastcall form kept ECX/EDX here only; the final link dropped totalSize).
 extern int g_2dColourMasks[];  extern int g_2dBlendOps[];  extern int g_2dTargetBlends[];  extern int g_2dSourceBlends[];  extern int g_2dMode;
 int g_rsQueuedTab[256], g_rsValueTab[256];
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 static void (*volatile g_primHook)();
 int g_rsCount, g_rsList[64];  
 

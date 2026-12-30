@@ -544,5 +544,7 @@ SFeBoardTrack g_feBoardTracks[14];                                 // 0x00467980
 UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28
 extern char g_feBoardWorkText[];
 char g_feBoardWorkText[72];                                    // 0x00468678
+char g_unknown4686AC[0x14];                              // 0x004686AC nothing touches these two
 SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
+char g_unknown468880[0x1C];                              // 0x00468880
 // ==== end of data ====

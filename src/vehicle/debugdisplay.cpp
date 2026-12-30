@@ -534,6 +534,7 @@ void DrawStreamDebug(CDebugDisplay *d)
 
 // ==== data this file owns ====
 CRandom g_debugColourRandom;                                  // 0x00478A38
+int g_unknown4A1DA0 = 0;                                 // 0x004A1DA0 nothing touches it
 int g_debugVertCount = 0;                                // 0x004A1DA4
 int g_debugLastSurfaceId = 0;                               // 0x004A1DA8
 int g_maxEntities = 0;                                   // 0x004A1DAC

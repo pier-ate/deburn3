@@ -1872,8 +1872,6 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->sidePointA = 0xFFFF;
     c->sidePointB = 0xFFFF;
 }
-CVehicleStats g_vehicleStats[12];                        // 0x00479560
-
 // FUNCTION: 0x00120ba0
 // Turns a free pool car into the crashed copy of `old` (the driving traffic car that crashes): copies its definition (0x120EC0),
 // notes whose wreck it is (`ownerSlot`, see CPoolCar::m_racerSlot), copies the model's part and wheel
@@ -2766,9 +2764,10 @@ const char *g_crashKindNames[4] = { "Head-On", "T-Bone", "Rear-Ender", "Crane-Dr
 const char *g_collisionFilterNames[4] = {                // 0x003EBF4C
     "All Collision", "Driving Collision Only", "Crashing Collision Only", "Camera Collision Only",
 };
-CTuningBank g_tuningBank;                                // 0x00478A50
-// The three `= 0` must be written out: it decides where the globals are placed.
+// The `= 0` must be written out: it decides where the globals are placed.
 bool g_aiPhysicsRegistered = false;                             // 0x004A1D8C
+int g_maxSortCount = 0;                                  // 0x004A1D90 nothing touches these two. The PS2 version's B3PhysicsManager.cpp has
+int g_sortCount = 0;                                     // 0x004A1D94 _gnMaxSortCount and _gnSortCount here, in front of the two restitutions
 float g_crashPairRestitution = 0.0f;                     // 0x004A1D98
 int g_looseTrafficRestitution = 0;                                  // 0x004A1D9C
 // ==== end of data ====

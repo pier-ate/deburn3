@@ -121,9 +121,8 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 // 0x1C6850 CFeSpritePool::Alloc and 0x1C1B20 CFeSpriteDef::SetupFontText (+ 0x1C0F50 HudFontTextWidth): the real bodies,
 // in awardmessage.font.cpp (esc674; the models that were here kept 0x56200 at 18 while it matched in ltcgfull).
 void *volatile harness_escape_font[] = { &g_graphicsManager.m_font };     // the game loads its font elsewhere (esc257, from ddc)
-// 2D library: texture binding state, 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX,
-// colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
-C2DTexture *g_2dTexture, *g_2dBoundTexture;
+extern C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
@@ -137,7 +136,7 @@ int g_rectsColourShift;
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
 // 0x1C4FA0 FeTextRectsB (both on the stack; an 8-aligned frame): the rect count, corners/UVs in the 2D arrays.
 #include "frontend/fesprite.h"
-S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
+extern S2dScratch g_2dScratch;
 void *volatile harness_escape_2d[] = { g_2dCorners, g_2dUVs };
 int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {

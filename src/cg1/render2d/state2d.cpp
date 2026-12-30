@@ -12,6 +12,9 @@
 enum { RWXB_RS_ZENABLE = 0x8F };
 
 bool g_2dZTest;                       // 0x004A1B98 (extern in cg1/twod.h; also switched by vehicle/cartags.cpp and frontend/render/fe3d.cpp)
+unsigned int g_2dBatchCount;                             // 0x004A1B9C
+char g_unknown4A1BA0[0x20];                              // 0x004A1BA0 nothing touches it (perhaps of a file behind this one)
+
 
 // FUNCTION: 0x001c8690
 // Flushes the queued 2D vertices before switching the state, so they draw with the old one.

@@ -628,8 +628,8 @@ static __forceinline void JoltLargeInline(CInput *in, char player, float amount,
         in->largeTime[player] = time;
         in->largeAmount[player] = amount;
         in->largeFade[player] = g_rumbleCrashCrashFadeTimeS;
-        if (in->largeAmount[player] > 0.999999f)
-            in->largeAmount[player] = 0.999999f;
+        if (in->largeAmount[player] > krSaveAlmostOne)
+            in->largeAmount[player] = krSaveAlmostOne;
     }
 }
 
@@ -1490,7 +1490,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
     }
     if (fx->damageScale <= 1.0f)
         fx->damageScale = 3.0f;
-    fx->hitStrength *= 0.0125f;
+    fx->hitStrength *= krHitStrengthScale;
     fx->hitStrength = ClampF(fx->hitStrength, 0.0f, 1.0f);
     fx->fullHitStrength = fx->hitStrength;
     if (!atOnce) {

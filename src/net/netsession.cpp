@@ -1097,6 +1097,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
 }
 
 // ==== data this file owns (values and order from the XBE) ====
+char g_unknown468914[0x10];                             // 0x00468914 nothing touches it
 char g_outMsgBuffer[0x8000];                            // 0x00468928
 char g_linkRecvBuffer[0x8000];                            // 0x00470928
 int g_netClock = 0;                                      // 0x004A1D84 (game/gameobj.cpp counts it)

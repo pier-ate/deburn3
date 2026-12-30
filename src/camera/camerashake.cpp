@@ -187,5 +187,6 @@ CBlendWave g_blendWaves[8] = {                           // 0x003F7140
     { 0.0f, 0.0f, 0.01f, 7.0f, 23.0f, 0.0f }, { 0.0f, 1.0f, -1.0f, 1.0f, 0.0f, 3.0f }, { 0.0f, 1.0f, 1.0f, 53.0f, 27.0f, 1.0f },
 };
 float g_crashbreakerShakeTime = 0.5f;                               // 0x003F7200
+int g_unknown4A1DD8 = 0;                                 // 0x004A1DD8 nothing touches it
 CBlendWave g_blendWavesB[3] = { 0 };                     // 0x004A1DDC
 // ==== end of data ====

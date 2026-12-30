@@ -45,6 +45,13 @@ extern "C" __declspec(dllexport) float HarnessEntry(float s, float t)
 }
 
 // ---- 0x459C0 (BlurSetup) ----
+// score/boostfx.cpp's, which BlurSetup contains.
+extern __forceinline float BoostBlurStrength(float carried, float onsetPulse)
+{
+    float b = onsetPulse - 1.0f;
+    float a = carried - 1.0f;
+    return (1.0f - a * a) * (1.0f - b * b) * 0.65f;
+}
 struct SBlurParams;
 bool BlurSetup(int player, SBlurParams *p);
 CVec4 g_blurOne;                        // 0x003FC750

@@ -3851,6 +3851,52 @@ are not in the game (`QFE_WITHOUT`).
 stands in the second round (0x24FC79).
 
 **5. A library keeps its own copy of a number only if no file of the game puts that number into the float pool** (0x36C2B0 0.8, 0x36C2B4 2.5 ..; list in batches/pb1.md).
-These few 4-byte steps stay: which of our functions has a number too many cannot be read from the binary for most of them.
+These few 4-byte steps stay: which of our functions has a number too many cannot be read from the binary for most of them. (pa3, below: it can.)
+
+## pa3: the function that owns a float value, and how all sixteen library floats came back (2026-12-30)
+
+The game's libraries keep their own copy of 16 numbers (0x36C2B0 0.8, 2.5, 0.01, 0.65, 0.75, pi/2, 0.85, 160, 0.0125, 1.15, 96, 0.999999, 1.25, 30, 0.35, 0.375) that stood
+in our float pool. In each case the game reads the number at some file's named constant in block K, and that file's function was generated first in the game, but not in ours.
+
+**1. A named value that is folded away still decides the address of the number for the whole program.** Small programs (24, `build/agent_pa3/exp.py`): b.cpp is generated
+first and has `const float kB = 2.4f`; a.cpp has the plain number 2.4. a.cpp reads b.cpp's constant when b.cpp's function has `x * (kB - 1.0f)`, `1.0f / kB`, `-kB`, `(int)kB`,
+`kB > 1.0f ? ..`, a local that nobody reads, `if (0) x * kB`, or a function that uses kB and is emitted, also when nobody calls it. It does not when kB is only passed to an inline
+function as an argument, only stands in another constant's initialiser (`const float kD = kB - 1.0f;`), or in an inline function that nobody uses. So **a number in the code that is the
+product, quotient or difference of the file's constants is worth writing out**, and an odd last bit proves it:
+  - UnpackLight (0x19C640): 1.6, 0.6, 0.4 = krLightScale, krLightHigh, krLightMiddle times krLightLimit. This gives 0.75 and 0.8 (0x3A55F8, 0x3A5600).
+  - AwardMessageSquashOut (0x56570): 23.333336 = (krSquashWidthStart - 1) / krSquashFlashTime (23.333334 is the nearest float to 1.4 / 0.06); the burst's 0.25 = krPopOvershoot - 1.
+  - UpdateTakeDownStats (0x197430): 25600 = 160 * 160 (0x3A49FC). GetEntryPosition (0xBDD90): 144 = krPicturesPanelX + krSlideDistance / 2 (0x395BE4).
+
+**2. A small function of the owner's file, when several places have the same step.** Functions that call nothing are generated in the first round, whatever their caller's place. trackaudio.cpp's
+`CrashEventVolume` (15 places had `volume * krCrashEventVolumeShare`), boostfx.cpp's `HeldFlame` and `BoostBlurStrength` give 0.85, 2.5 and 0.65. The last is used by another file (BlurSetup 0x459C0):
+`extern __forceinline` in the .cpp, a plain declaration in the header; LTCG expands it there. The opposite as well: a helper with a number that the game does not take from there gets the
+number as a parameter (`SteerOutGoesToSlam(b, 2.5f, dur)`).
+
+**3. An external constant (`extern const float g_k..`) read by name** does the same from any file, but it is a load, so the code can change: `gain * kPoint85` loads the constant first
+(0x135740, 0x135500, 0x13EA20 lost), `* krFlameLevel` in BlurSetup too. It cost nothing for pi/2 (0x39A25C), 0.375, 0.01, 0.35, 0.0125, 0.999999 and 30.
+
+**4. Game code that reads a library's copy of a number** (0x4A0C3, 0xF12B9, 0x186FE0 read 1.15 at 0x372B18): its first reader has a `static const float` inside the function. That is a COMDAT, which
+`/OPT:ICF` folds with the library's `__real@`; a file's constant is never folded, and a plain number makes a copy of LTCG's own (16 small programs, `exp2.py`). Which of the two equal copies the linker
+keeps is not certain: the library's in the small programs, ours in the final link f1 (1.15, and 500 too, which i88 had the right way round); see tools/linkicf.py.
+
+**5. Two files or one: count the header constants.** Block K had 4 bytes too many at 0x3A3FEC: world/vehiclefire.cpp needs a krUnitScale for `Normalise` (0x18ADA2), and the game has none between
+environment.cpp's constants and eventdata.cpp's. Merging the fire effects (0x189D50-0x18B14B) into environment.cpp mended that step but brought a new one in .data: `g_reflectedSunLift` (0x41A55C) of
+DrawReflectedSun came 0x234 bytes too late, behind the .data of the fire effects (link g1), because statics in functions stand in reverse source order. **Undone.** Two forms put both blocks right, with
+every function matching (relinks ex_one, ex_two of g2, 2026-12-30): (a) one file with DrawReflectedSun behind the fire functions, (b) two files, the fire effects without a krUnitScale of their own.
+Nothing found decides between them (for (a): the call graph, and that nearly every game file has the header constants). The source has (b), the smaller change: vehiclefire.cpp includes unitscale.h
+only for the harness (`B3_WHOLE_PROGRAM`). Before you merge two files, compare both blocks.
+The second step, 0x3A4610, was the padding of an 8-byte table behind it.
+
+## pb2: what decides the place of a .bss object (2026-12-30)
+
+Table, moved definitions and what is left: `batches/pb2_bss.md`. The blocks are those of "q26x".
+
+1. **An empty constructor moves an object from D to G**, also one that only a member has (CVec2 in g_2dScratch 0x49FAD0). The definition decides, not the readers: batch2d.cpp sees plain floats
+   (`TWOD_PLAIN_SCRATCH`), the other files CVec2. The other way round, g_modelDrawState (0x4D6C90) lies in G in the game and needs `SModelDrawState() {}`.
+2. **A distance that changes between two files is the size of a missing or surplus object there.** Before adding padding, look for a neighbour that is really one object with it: g_reflectionTune is the end of
+   g_modelDrawState, g_carMeshTex a member of g_graphicsManager. The PS2 map's sizes help: the 0x3000 bytes at 0x49C148 are the three buffers of GtNATDataManager.
+3. **In D the bucket of the name orders a file's objects**, so PS2 names can be tested: the ten of audio/vehicleaudio come out in the game's order. No name was changed for it.
+4. **COMMON**: libraries in link order, in a library the modules in reverse load order, in a module the symbol table backwards (xonline, libcmt, xapilib).
+5. Definitions that only our tools add (`extra/standin_*`, `linkpad_*`) stand in `.bss$x..` and `.bss$zpad`, behind the game's data. They are still in the program.
 
 

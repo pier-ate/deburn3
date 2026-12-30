@@ -22,8 +22,8 @@ static volatile float g_fR;
 static void *volatile g_pR;
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
-extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+extern SModelDrawState g_modelDrawState;  // 0x004D6C90
+#define g_modelDrawVars g_modelDrawState
 extern float g_trafficDrawDist2;                         // 0x0060E944
 CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600

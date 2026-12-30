@@ -78,8 +78,8 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 struct SModelDrawState;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_viewRacerSlots IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
-extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+extern SModelDrawState g_modelDrawState;                // 0x004D6C90
+#define g_modelDrawVars g_modelDrawState
 #include "race/playerflow.h"
 #include "core/vec4init.h"
 extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)

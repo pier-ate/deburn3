@@ -2,9 +2,7 @@
 #include "render/hudbar.h"
 #include "hud/hudwidget.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
-
-// Stand-ins for the 2D library (other TU) and D3D.
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 C2DTexture  *g_hudBarTexture;

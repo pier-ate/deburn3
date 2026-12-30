@@ -83,11 +83,12 @@ static __forceinline bool KeepsTarget(CAIBehaviour *b, float dur)
 {
     return (dur < 0.1f || b->m_owner->progress.attackMode != AIMODE_NORMAL) && b->m_target && !b->m_target->progress.crashing;
 }
-// The steer-out step that approaching and waiting share when the target is still lined up (m_linedUp): already more than 2.5 m
-// beside it (m_sideGap) it goes straight to the slam (returns true), otherwise it steers out for `dur`.
-static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
+// The steer-out step that approaching and waiting share when the target is still lined up (m_linedUp): already more than slamGap
+// beside it (m_sideGap, metres) it goes straight to the slam (returns true), otherwise it steers out for `dur`. slamGap must stay a
+// parameter: this function is generated early, and its 2.5 would be the one that the program reads, not score/boostfx.cpp's.
+static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float slamGap, float &dur)
 {
-    if (b->m_sideGap > 2.5f)
+    if (b->m_sideGap > slamGap)
         return true;
     dur = g_aiTuning.m_steerOutTimeSeconds;
     b->m_state = ATTACKSTATE_STEER_OUT;
@@ -113,7 +114,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             return true;
         b->m_matchSpeed = b->m_canMatchSpeed;
         if (b->m_linedUp) {
-            if (SteerOutGoesToSlam(b, dur))
+            if (SteerOutGoesToSlam(b, 2.5f, dur))
                 goto slam;
             goto setTimer;
         }
@@ -130,7 +131,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
         b->m_matchSpeed = b->m_canMatchSpeed;
         if (!expired) {
             if (b->m_linedUp) {
-                if (SteerOutGoesToSlam(b, dur))
+                if (SteerOutGoesToSlam(b, 2.5f, dur))
                     goto slam;
                 goto setTimer;
             }
@@ -138,7 +139,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             return false;
         } else {
             if (b->m_linedUp) {
-                if (SteerOutGoesToSlam(b, dur))
+                if (SteerOutGoesToSlam(b, 2.5f, dur))
                     goto slam;
                 goto setTimer;
             }

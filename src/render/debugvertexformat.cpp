@@ -14,3 +14,4 @@
 extern const DWORD g_debugVSDecl[7] = {                   // 0x00387CD4 (read by InitViewsAndFonts 0x2EF90)
     0x20000000, 0x40320000, 0x50010000, 0x40220009, 0x40440003, 0x50010000, 0xffffffff,
 };
+DWORD g_debugVertexShader;                               // 0x00460764 the shader itself (InitViewsAndFonts creates it)

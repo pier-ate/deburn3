@@ -1825,4 +1825,3 @@ CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize
     return r;
 }
 
-unsigned int g_2dBatchCount;                             // 0x004A1B9C

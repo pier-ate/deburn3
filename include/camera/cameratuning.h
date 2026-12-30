@@ -296,6 +296,7 @@ struct CB3CameraEditor
     CFile  *m_file;             // +0x3C the open .kfs file
     int     m_state;            // +0x40 EKfsState
     int     m_size;             // +0x44 byte size of the clip's data
+    char    pad48[0x5C - 0x48]; // +0x48 nothing touches it; the PS2 version's CB3PlayerCameraManager::mgCameraEditor is as large
 };
 extern CB3CameraEditor g_cameraEditor;          // 0x0047A0D0
 // Names for two of its fields.

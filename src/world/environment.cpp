@@ -146,8 +146,7 @@ extern const float g_envSunKeys[9][3] = {
 // g_memoryManager (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its AcquireBlock 0x23870 / GetBlockSize
 // 0x23B00 directly. Those of the base class (0x19110 / 0x196F0) have no type-4 lock, and enviro.dat would never load.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
-extern int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (drawn by render/skydome.cpp)
-extern int g_skyBackdropTex;                                               // 0x0045BC10
+extern int g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (render/skydome.cpp, which draws them)
 
 // Streams "<track>enviro.dat" through the status table's type-4 buffer and installs it (state
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
@@ -708,10 +707,3 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     entry->m_sunDir.z = sinAz * cosEl;
     entry->m_fog.m_sunKeyValue = key.extra;
 }
-
-// ==== data this file owns ====
-#include "core/startvalue.h"
-int g_skyBackdropTex;                                           // 0x0045BC10
-int g_skyCubeTex;                                           // 0x0045D118
-int g_skyViewTex;                                           // 0x0045D11C
-// ==== end of data ====

@@ -36,9 +36,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
-
-// p194: buttonsprite.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
-C2DTexture *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).

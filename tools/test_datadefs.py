@@ -56,7 +56,8 @@ class Declarators(unittest.TestCase):
 
 class StandinLines(unittest.TestCase):
     def test_scalar(self):
-        self.assertEqual(datadefs.standin_lines(0x406A90, "CVec4 g_a;"), ["CVec4 g_a;  // 0x00406a90"])
+        self.assertEqual(datadefs.standin_lines(0x406A90, "CVec4 g_a;"),
+                         ['#pragma bss_seg(".bss$x00406a90")', "CVec4 g_a;  // 0x00406a90", "#pragma bss_seg()"])      # (pb2) not among the game's own
         self.assertEqual(datadefs.standin_lines(None, "int g_a;", "?g_a@@3HA"),
                          ["int g_a;", '#pragma comment(linker, "/EXPORT:?g_a@@3HA,DATA")'])
 
@@ -72,8 +73,9 @@ class StandinLines(unittest.TestCase):
         self.assertLess(".bss$x00570088z", ".bss$x00570089")
 
     def test_left_alone(self):
-        for t in ("extern const float g_k[2] = {1};", "extern T x[]; T x[(0x10 + sizeof(x[0]) - 1) / sizeof(x[0])];", "const int g_c[4];"):
+        for t in ("extern const float g_k[2] = {1};", "const int g_c[4];", "const float g_k;", "float g_k = 1.0f;"):
             self.assertEqual(len(datadefs.standin_lines(0x400000, t)), 1, t)
+        self.assertEqual(len(datadefs.standin_lines(0x400000, "extern T x[]; T x[(0x10 + sizeof(x[0]) - 1) / sizeof(x[0])];")), 3)
         self.assertEqual(len(datadefs.standin_lines(None, "int g_a[4];")), 1)
         self.assertEqual(len(datadefs.standin_lines(0x400000, "const char *g_names[4];")), 5)
 

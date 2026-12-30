@@ -6,8 +6,7 @@
 #include "core/conv.h"
 #include "cg1/twod.h"
 #include "frontend/fefade.h"
-
-C2DTexture  *g_2dTexture;
+extern C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 

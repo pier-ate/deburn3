@@ -32,11 +32,11 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
-const float krSaveAlmostOne = 0.999999f;
+extern const float g_k384028 = 0.999999f;                // 0x00384028 read by the jolts of the controller (krSaveAlmostOne), not by this file
 const float krSaveValue2    = 2.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants10(float r) { return r * krSaveAlmostOne + r * krSaveValue2; }
+// A constant the game's file also has; where it reads it is not known. Like the headers' inline functions this one only keeps it in the file.
+inline float UnplacedConstants10(float r) { return r * krSaveValue2; }
 
 extern CStateMachine g_memCardSlave;            // 0x003F9A30 (a CB3MemCardSlaveFSM, vtable 0x3AAE00)
 

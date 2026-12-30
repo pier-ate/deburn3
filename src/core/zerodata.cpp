@@ -1,6 +1,6 @@
-// Buffers of the 2D drawing that are zero at the start, and g_appCallback, which app/appstate.cpp sets to DebugReadout and nothing
-// reads. Data only, and no game header: the structs have the names and sizes of those in the files named beside them; their members
-// do not matter here. Only CTexture, S2dScratch and C2DVertex are used below; the others belonged to data that has moved to its own files.
+// A buffer of the 2D drawing that is zero at the start. Data only, and no game header: the structs have the names and sizes of
+// those in the files named beside them; their members do not matter here. Only C2DVertex is used below; the others belonged to
+// data that has moved to its own files.
 #include "core/startvalue.h"
 
 typedef unsigned __int64 CgsID;
@@ -34,8 +34,5 @@ struct SReflectionConsts { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pa
 
 // ==== data this file owns (order from the XBE) ====
 #include "core/startvalue.h"
-void (__cdecl *g_appCallback)(const char *, float, float, float, bool); // 0x00499E4C
-S2dScratch g_2dScratch;                                  // 0x0049FAD0 used in batch2d.cpp
-CTexture *g_2dTexture;                                   // 0x004A1B78 (the same)
 C2DVertex g_2dVerts[256];                                // 0x00752F78
 // ==== end of data ====

@@ -442,8 +442,7 @@ static struct SRaceObjInit
 } s_raceObjInit;
 
 // Globals that CB3Game::Init sets up (partly placeholder names).
-struct SThreadHandle { void *handle; unsigned id; };
-extern SThreadHandle g_threads[4];      // 0x0049FA54 (duplicated pseudo-handle + id of the main thread)
+#include "core/threadhandle.h"          // g_threads 0x0049FA54
 extern int          g_cpuMonitors[31];      // 0x00420BE0 (ResetCpuMonitors block)
 extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
 extern bool         g_is60Hz;       // 0x003F7B14
@@ -1434,14 +1433,11 @@ int CB3StageLogic::GetCheckpointMarkerFlags() { return 3; }     // the start lin
 // ==== data this file owns ====
 // What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
 // (frontend/carslots), g_frameStep and its neighbours (cg1/timer/raceclock), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
-int g_cpuMonitors[31];                                       // 0x00420BE0 (in the game an earlier file holds it)
 CSaveGame g_saveGame;                                    // 0x00420C88
 CSaveJob g_saveJob;                                      // 0x0044CAA8
 char g_profileStorage[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC
 int g_profileResets;                                     // 0x0044CFC0
-int g_499E48;                                            // 0x00499E48 (in the game a later file holds it)
-SThreadHandle g_threads[4];                              // 0x0049FA54 (in the game a later file holds it)
 CAppState g_app;                                        // 0x004A4B90
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 #define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C

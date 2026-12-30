@@ -3,7 +3,9 @@
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
+#define TWOD_PLAIN_SCRATCH              // must stay: it decides where g_2dScratch lies in memory
 #include "cg1/twod.h"
+#undef TWOD_PLAIN_SCRATCH
 #include "frontend/feheap.h"
 #include "core/conv.h"
 #include <string.h>
@@ -141,6 +143,10 @@ static inline CFeBlock *FeMoveBlock(CFeBlockList *list)
     list->used = b;
     return b;
 }
+S2dScratch g_2dScratch;                                  // 0x0049FAD0 used in batch2d.cpp
+CTexture *g_2dTexture;                                   // 0x004A1B78 (the same)
+
+
 
 
 
@@ -1080,4 +1086,5 @@ int g_2dMode;                                            // 0x004A1B5C
 int g_2dScissorMode;                                           // 0x004A1B60
 int g_2dAddressVTable[4];                                   // 0x004A1B68
 unsigned long g_2dVSHandle;                              // 0x004A1B94
+int g_unknown4A1AD4[3];                                  // 0x004A1AD4 nothing touches them
 // ==== end of data ====

@@ -47,7 +47,7 @@ const float krFlameGrowth       = 1.75f;                                // no re
 const float krFlameHeldLevel    = 1.0f;
 const float krFlameStartLevel   = 2.0f;
 const float krFlameHeldDrop     = 2.5f;
-const float krFlameLevel        = 0.65f;
+const float krFlameLevel        = 0.65f;                                // the blur of a boost at its strongest (render/blursetup.cpp)
 const float krFlameHalf         = 0.5f;
 const float krFlameTenth        = 0.1f;
 const float krFlameUnit         = 1.0f;
@@ -61,7 +61,7 @@ const float krStrongFlameScale  = 0.72f;
 
 // Constants the game's file also has. ComputeBoostFx has some of their values as plain numbers (0.45, 0.985, 1, -1); where the others
 // are read is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants474(float r) { return r * krBlurFullScale + r * krBlurFullAmount + r * krBlurFullFade + r * krBlurShare + r * krFlameGrowth + r * krFlameHeldLevel + r * krFlameHeldDrop + r * krFlameLevel + r * krFlameHalf + r * krFlameTenth + r * krFlameUnit + r * krBlurBackSign + r * krFlameMiddle; }
+inline float UnplacedConstants474(float r) { return r * krBlurFullScale + r * krBlurFullAmount + r * krBlurFullFade + r * krBlurShare + r * krFlameGrowth + r * krFlameHeldLevel + r * krFlameHalf + r * krFlameTenth + r * krFlameUnit + r * krBlurBackSign + r * krFlameMiddle; }
 #include "core/vec4init.h"
 static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and strong
     CVec4F(0.7f, 0.72f, 0.75f, 0.0f),
@@ -70,6 +70,17 @@ static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and 
 
 // include/audio/soundmgr.h declares this too.
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC frame time
+
+// Must stay in this file: krFlameLevel is the 0.65 that the whole program reads.
+extern __forceinline float BoostBlurStrength(float carried, float onsetPulse)
+{
+    float b = onsetPulse - 1.0f;    // b must come first
+    float a = carried - 1.0f;
+    return (1.0f - a * a) * (1.0f - b * b) * krFlameLevel;
+}
+// The flame's strength one step later, while the boost lasts. Must stay a function of its own: through it krFlameHeldDrop is the 2.5
+// that the whole program reads.
+static __forceinline float HeldFlame(float flame, float dt) { return flame - dt * krFlameHeldDrop; }
 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): the
@@ -95,7 +106,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         m_pending = 0.0f;
     }
     if (boostHeld || m_self->m_boosting)
-        { m_flame = m_flame - dt * krFlameHeldDrop; m_flame = MaxF(m_flame, 1.0f); }
+        { m_flame = HeldFlame(m_flame, dt); m_flame = MaxF(m_flame, 1.0f); }
     else
         { m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f); }
 

@@ -957,8 +957,7 @@ void CB3RaceCar::Release()
     }
 }
 
-extern char g_modelDrawState[];  // 0x004D6C90
-#define g_modelDrawVars IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
+#define g_modelDrawVars g_modelDrawState
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 // 0x303D0 (render/carmodel.cpp)
 void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarDamage *damage, int lod);

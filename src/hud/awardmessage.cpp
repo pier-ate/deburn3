@@ -121,7 +121,7 @@ const float krPopInEnd = krSlideBackFadeTime * 0.7f;                    // 0x005
 const float krPlateEnd = krSlideFrontGrowTime;                          // 0x0054FB50 0.75
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants112(float r) { return r * krSpiralTurnsX + r * krSpiralTurnsY + r * krSpiralRadius + r * krSpinScoreFadeTime + r * krScoreShrinkStart + r * krScoreShrinkTime + r * krSquashWidthStart + r * krPopOvershoot + r * krSlideFrontFadeTime + r * krSlideFrontGrowTime + r * krSlideBackScale + r * krFadeOutBackTime + r * krFadeOutTime + r * krFadeOutEnd + r * krTwoPi; }
+inline float UnplacedConstants112(float r) { return r * krSpiralTurnsX + r * krSpiralTurnsY + r * krSpiralRadius + r * krSpinScoreFadeTime + r * krScoreShrinkStart + r * krScoreShrinkTime + r * krSlideFrontFadeTime + r * krSlideFrontGrowTime + r * krSlideBackScale + r * krFadeOutBackTime + r * krFadeOutTime + r * krFadeOutEnd + r * krTwoPi; }
 
 // Must stay: with it the callers' static floats are set at the first call, as in the game, and not at compile time.
 static inline float StaticInit(float v) { return v; }
@@ -616,7 +616,7 @@ bool AwardMessageSquashOut(CB3HUDPrimaryMessageHandler *icon)
         float ramp;
         float stretchEnd = krSquashFrom + krSquashFlashTime;
         if (stretchEnd > d) {
-            scale.x = (d - krSquashFrom) * 23.3333359f + 1.0f;  // 1.4 / 0.06 (0x3B1AB8; 23.333334f would be another float)
+            scale.x = (d - krSquashFrom) * ((krSquashWidthStart - 1.0f) / krSquashFlashTime) + 1.0f;  // * 23.333336 (0x3B1AB8)
             ramp = 0.0f;
         } else {
             float rem = krBurstTotal - d;
@@ -686,7 +686,7 @@ bool AwardMessageBurstOut(CB3HUDPrimaryMessageHandler *icon)
     if (d > krSquashFrom) {
         float share = (d - krSquashFrom) * 4.0f;
         float grown = share * share;
-        float scale = grown * 0.25f + 1.0f;
+        float scale = grown * (krPopOvershoot - 1.0f) + 1.0f;
         float fade = 1.0f - grown;
         size = *(CVec2 *)&icon->width * scale;
         CVec2 half = size * 0.5f;

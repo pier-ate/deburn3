@@ -25,6 +25,14 @@
 #include "core/valuedb.h"
 #include "cg1/hddfile.h"
 CValueDB *g_valueDB = 0;                                 // 0x004A1E94 (game/gameobj.cpp sets it)
+
+// Data of files whose code is gone; they stood between world/entitymgr and cg1/fs/filedevice. The PS2 version has g_appCallback as
+// CGtPerfMon::mfpDisplayCallback. Nothing in the game touches the memory without a name.
+int g_unknown4A1E98[3] = { 0 };                          // 0x004A1E98
+char g_unknown499D28[0x120];                             // 0x00499D28
+int g_499E48;                                            // 0x00499E48 only cleared, by CB3Game::Init
+void (__cdecl *g_appCallback)(const char *, float, float, float, bool); // 0x00499E4C (app/appstate.cpp sets it to DebugReadout; nothing reads it)
+char g_unknown499E50[0x228C];                            // 0x00499E50
 int g_valueDBCrcTable[256] = {                           // 0x003F7700 (must not be const)
     0, 1996959894, -301047508, -1727442502, 124634137, 1886057615, -379345611, -1637575261, 249268274, 2044508324,
     -522852066, -1747789432, 162941995, 2125561021, -407360249, -1866523247, 498536548, 1789927666, -205950648,

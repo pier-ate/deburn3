@@ -858,5 +858,4 @@ void AllocTrailMemory()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 void *g_trailBuffer;                                    // 0x0045D194
-char g_trailMemory[0x1AC00];                             // 0x0047A270 (as large as g_trailMemorySize says)
 // ==== end of data ====

@@ -389,8 +389,8 @@ void CInput::JoltLarge(char player, float amount, float time, float fade, unsign
         largeTime[player] = time;
         largeFade[player] = fade;
         largeAmount[player] = amount;
-        if (amount > 0.999999f)
-            largeAmount[player] = 0.999999f;
+        if (amount > krSaveAlmostOne)
+            largeAmount[player] = krSaveAlmostOne;
     }
 }
 

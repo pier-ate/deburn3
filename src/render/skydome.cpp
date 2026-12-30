@@ -46,7 +46,9 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;          // 0x004A1D0C
 extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 the dome's vertices
 extern int          g_skyDomeUpperIndexData;            // 0x004A1CFC the dome's indices
-extern int          g_skyBackdropTex, g_skyCubeTex, g_skyViewTex;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (world/environment.cpp)
+int g_skyBackdropTex;                                        // 0x0045BC10 the sky's textures: world/environment.cpp sets all three
+int g_skyCubeTex;                                            // 0x0045D118
+int g_skyViewTex;                                            // 0x0045D11C
 extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; world/entitymgr.cpp)
 
 
@@ -60,6 +62,12 @@ struct SDomeVert
 };
 extern SDomeVert g_domeVerts[33 * 8 - 1];       // 0x004D7060 (33 rings of 8 without the last vertex, which is not uploaded)
 extern int   g_skyDomeLowerIndexData;                  // 0x004A1D00 (second index buffer pointer)
+char g_skyDomeUpperIndices[2688];                            // 0x0045BC18 (0x540 indices of two bytes)
+char g_skyDomeLowerIndices[2688];                            // 0x0045C698
+char g_unknown45BB90[0x80];                                  // 0x0045BB90 nothing touches it (it can also be carmeshdraw.cpp's)
+int g_skyDomeIndexCount;                                     // 0x0045D120
+int g_45D124;                                                // 0x0045D124 only cleared, by CB3World::Construct
+
 
 // FUNCTION: 0x00032020
 // Builds one half of the sky dome (pass 0: the lower one, mirrored by k; pass 1: the upper one): 33 rings of 8 vertices
