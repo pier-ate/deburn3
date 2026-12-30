@@ -100,7 +100,7 @@ reports (`hk2_07`, `mvploop82`, `sv15_04`, `w26c`) and the owner's answers about
 | `docs/research/` `inference-cost.md`, `supervisor.md`, `decomp-wtf.md`, `spikes/` .. | running AI agents on this; comparison with other projects and tools |
 | `research/` | compiler experiments; `bsshash/predict.py` is now `tools/bsspredict.py` |
 | `skills/` | general write-ups of methods, for other projects |
-| `tools/` | about 180 scripts that looked for reasons why a function did not match yet, and those that ran the rounds |
+| `tools/` | about 155 scripts that looked for reasons why a function did not match yet, and those that ran the rounds |
 
 ```sh
 git show decomp-archive-2:docs/research/batches/esc676.md     # read one
