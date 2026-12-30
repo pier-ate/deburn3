@@ -51,8 +51,8 @@ for which no matching version is available), and our build tool, not the linker,
 | No bare number for a state, a `case` or a text | 1,228 of 1,279 (96.0%) |
 | No function with five or more names of one letter | 1,278 of 1,279 (99.9%) |
 | No matching diary in the comments | 1,278 of 1,279 (99.9%) |
-| **All of them** | **1,088 of 1,279 (85.0%)** |
-| **Reviewed: read in full, and every check passes** | **1,015 of 1,279 (79.3%)** |
+| **All of them** | **1,089 of 1,279 (85.1%)** |
+| **Reviewed: read in full, and every check passes** | **954 of 1,279 (74.5%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
