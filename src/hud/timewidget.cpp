@@ -355,7 +355,8 @@ extern class CB3HUDImpactTime g_impactTimeWidget;  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
 extern void *g_hudViewMem[2];
-extern char  _gau8SceneBuffer1[0x1880], _gau8SceneBuffer2[0x1880];      // defined at the end of this file
+// Defined at the end of this file. The first declaration must have the alignment: the compiler ignores it at the definition alone.
+extern __declspec(align(16)) char _gau8SceneBuffer1[0x1880], _gau8SceneBuffer2[0x1880];
 
 // A player's HUD has room for 47 sprites in 18 pools, and for 18 frames (the widgets' root nodes) beside the root.
 // Must stay a wrapper: a direct call from Construct changes how CPool::Init 0x1BEF30 takes its arguments.
@@ -471,6 +472,6 @@ void CB3HUDManager::Construct()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 void *g_hudViewMem[2] = { _gau8SceneBuffer1, _gau8SceneBuffer2 }; // 0x003EAF28
-char _gau8SceneBuffer2[0x1880];                            // 0x00460950
-char _gau8SceneBuffer1[0x1880];                            // 0x004621D0
+__declspec(align(16)) char _gau8SceneBuffer2[0x1880];      // 0x00460950
+__declspec(align(16)) char _gau8SceneBuffer1[0x1880];      // 0x004621D0
 // ==== end of data ====

@@ -47,7 +47,7 @@
 #include "vehicle/driverkind.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
-const float krFarGap      = 100.0f;                      // 0x003A2928
+extern const float g_k3A2928 = 100.0f;                   // 0x003A2928; other files read it as kHundred (core/rdataconst.h)
 const float krFarthestGap = 200.0f;
 const float krFullPace    = 1.0f;
 const float krFastGap     = 75.0f;
@@ -57,7 +57,7 @@ const float krRoadDepthAllowed    = 1.0f;
 const float krRoadDepthSunk   = 5.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants469(float r) { return r * krFarGap + r * krFarthestGap + r * krFullPace + r * krFastGap + r * krMediumGap; }
+inline float UnplacedConstants469(float r) { return r * g_k3A2928 + r * krFarthestGap + r * krFullPace + r * krFastGap + r * krMediumGap; }
 
 extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0 (vehiclemodel.cpp)
 

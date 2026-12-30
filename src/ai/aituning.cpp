@@ -57,7 +57,7 @@ void CAITuning::Init()
     m_extraSoftNoGoOffsetDistFuture = kTwenty;
     m_extraSoftNoGoOffsetTimeFuture = 0.5f;
     m_hardNoGoOffsetTime = 0.0f;
-    m_hardNoGoOffsetDistance = k200;
+    m_hardNoGoOffsetDistance = 200.0f;
     m_distanceDiscardFatallyCollidingRacecar = 40.0f;
     m_vertDistDiscardTrafficRacecars = 5.0f;
     m_dtBetweenEndVehicle = 0.5f;
@@ -184,11 +184,3 @@ void CAITuning::Init()
     g_valueDB->m_registry.RegisterFloat("How soon after starting to slam is the AI car committed and can't stop", g_aiTuningGroups[8], &m_soonAfterStartingSlamAICar, g_aiTuningCfg, 0.0f, 1.0f, 0, 2);
     g_valueDB->m_registry.RegisterFloat("How long a rubbed AI car goes blind for (seconds)", g_aiTuningGroups[9], &m_longRubbedAICarGoesBlind, g_aiTuningCfg, 0.0f, 0.0f, 0, 0);
 }
-
-// ==== data ====
-// Names for other files of three constants that the game keeps in ai/aiavoidance.cpp (500) and ai/b3aicar.cpp. The linker drops a
-// selectany object whose address nobody takes, so these add nothing to the image.
-extern __declspec(selectany) const float g_k3A2808 = 500.0f;                   // 0x003A2808
-extern __declspec(selectany) const float g_k3A2928 = 100.0f;                   // 0x003A2928
-extern __declspec(selectany) const float g_k3A292C = 200.0f;                   // 0x003A292C
-// ==== end of data ====

@@ -3917,4 +3917,29 @@ Table, evidence for each name and what is left: `batches/pb3_bss.md`.
 5. **"In place" can fall when a mistake goes.** Two wrong lengths can cancel each other: D had 141,085 bytes in place in i90 and has 428 in h1, with 116 runs instead of 161. Compare the runs and the objects in order, not the bytes alone.
 6. A changed number of globals moves the load-order ties: h1 lost 0x2AEA0 and 0x5C380 with i90's symbol pads and has both again with the pads that tiepads.py finds.
 
+## pb4: which file an object belongs to, and alignments (2026-12-30)
+
+Table, evidence and what is left: `batches/pb4_bss.md`.
+
+1. **A file's start-up constants enclose its other objects of block G.** The derived header constants stand at both ends of a file's part, so an object between two groups of one row belongs to that row. This decided
+   g_trailCamHist (0x5492B0, row 71) and g_streakVerts (0x4D9430, row 69) against the files we had them in. Check K (who reads the file's own constants), D (do the sizes add up) and the order of the functions too.
+2. **`__declspec(align(n))` must stand on the first declaration.** After a plain `extern char x[];` in the same file the one at the definition had no effect in the whole-program link, without a warning: the scene
+   buffers of hud/timewidget.cpp stood at 0x460948 in link l1 and at 0x460950 in l2, where only the `extern` line had changed.
+3. **A step of 8 or more in front of a large buffer is often its alignment:** look whether the game's address is a multiple of 16 or 32 before you look for a missing object.
+4. **A plain global is ordered by its bare identifier, a class static by the decorated name** (pb3, 1). Do not mix the two up when you predict a place: g_cameraLoadStep is in bucket 381, not in the 132 of its decorated name.
+5. **Count the header slots by row** (`build/agent_pb4/slots.py`): in block F the game's 540 zero vectors of worldaxes.h and ours agree row by row, so what is missing there are the files' own objects.
+
+## pk1: the bytes in front of block K, and texts that nobody seems to read (2026-12-30)
+
+The sum byte by byte, and what is left: `batches/pk1.md`.
+
+1. **A text keeps its place with the first file that names it, also when the compiler has expanded the use.** `strcpy(s, "F")` is one 2-byte store, but the text stays that file's, and a library's use of it then
+   goes there. So a text of a library that stands among the texts of a game file says: that file had it. Look there for a store or a comparison of its letters ("F" 0x3AC3EC, accountdetails.cpp).
+2. **A text that the program first meets in a data initialiser is not folded.** With `static const char *s = "";` (or an external pointer, or a struct) in the first file, `char b[N] = "";` in later files loads its
+   first byte from the text; with a function as its first user it writes 0. Ten small programs, and four functions of the game that were lost that way (relink pk1a). The harness does not show it.
+3. **Open: which copy of a header's constant the program reads.** All readers of 500 use aiavoidance.cpp's copy in the game (0x3A2808). With the name in seven files the link took trafficaudio.cpp's copy (0x39C8DC,
+   relink pk1b); with the name in aiavoidance.cpp only and the literal in the six others it made a COMDAT and all 31 reads went there (pk1c), although functions of aiavoidance.cpp are generated before
+   those of the file that won. So "the first generated reader decides" (pa3) is not the whole rule.
+4. **A small distance can be a sum of errors.** K stood 8 bytes too late in i91 as +32 - 8 - 8 - 8; mending one of them makes the distance larger.
+
 

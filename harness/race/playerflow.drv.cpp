@@ -36,12 +36,8 @@ struct CRaceCamData;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
-extern CB3CameraEditor g_cameraEditor;            // 0x0047A0D0
 extern int g_cameraLoadStep;            // 0x0047A12C
-extern bool g_afterClipLoaded;          // 0x0047A130
-extern bool g_replayClipLoaded;          // 0x0047A131
-extern bool g_introClipLoaded;           // 0x0047A132
-void *volatile harness_escape_cam[] = { &g_memoryManager.m_raceCameraData, &g_cameraEditor };
+void *volatile harness_escape_cam[] = { &g_memoryManager.m_raceCameraData, &CB3PlayerCameraManager::mgCameraEditor };
 bool PrepareCameraBuffer();
 
 // CB3PlayerCameraStateCrashMode::OnMessage 0x167F50: callees owned by other TUs.

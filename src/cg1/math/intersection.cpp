@@ -811,7 +811,7 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh)
     origin.x = (float)mesh->m_origin[0];
     origin.y = (float)mesh->m_origin[1];
     origin.z = (float)mesh->m_origin[2];
-    CVec4 shift = origin * k500;
+    CVec4 shift = origin * 500.0f;
     const unsigned short *p = mesh->m_verts + index * 3;
     CVec4 v;
     v.x = (float)p[0];

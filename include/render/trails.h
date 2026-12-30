@@ -1,5 +1,5 @@
 // The particles of the effects: smoke, fire, dust, glass and debris (CParticleType) and flying sparks (CTrailSparkType); src/render/streaks.cpp
-// and lensflare.cpp. Some names of members, functions and globals keep older words: a "streak" is a type of particle, a "segment" one
+// and trails.cpp. Some names of members, functions and globals keep older words: a "streak" is a type of particle, a "segment" one
 // particle, drawn as a quad that faces the camera; a "trail" is a type of spark, a "point" one spark.
 #ifndef RENDER_TRAILS_H
 #define RENDER_TRAILS_H
@@ -192,6 +192,9 @@ struct __declspec(align(16)) CTrailSparkType
 extern CTrailSparkDef g_trailSparkDefs[];         // 0x00418EA0
 extern char g_trailMemory[];            // 0x0047A270
 extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
+
+// The online library's allocator hook (cg1/lobbyclient.h), also used for the memory of the particles and sparks.
+extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 
 // Allocated once by AllocTrailMemory (0x0045D194); none of our code reads it.
 extern void *g_trailBuffer;

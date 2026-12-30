@@ -13,7 +13,8 @@ extern float g_camScanSpeed0;
 extern float g_camScanSpeedMid;
 extern float g_camScanSpeedHigh;
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);
-int g_cameraBuffer;
+#include "race/playerflow.h"
+char *CB3PlayerCameraManager::mgpCameraBuffer;
 
 void CB3BehaviourAftermath::Release(int) { g_sink = 3; }
 

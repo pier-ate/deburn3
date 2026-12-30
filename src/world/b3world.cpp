@@ -639,8 +639,6 @@ void UpdateWorldTrack(CB3World *mgr)
 struct CB3PlayerCameraManager;
 void CPlayerFlow_Stop(CB3PlayerCameraManager *f);                          // 0x00167AA0 (f=ESI; src/race/playerflow.cpp)
 void __stdcall ReleaseTrafficSystem(void *traffic);              // 0x001A1E10
-extern int g_cameraBuffer;  // 0x0047A134
-#define g_cameraBufferPtr IN_OBJECT(g_cameraBuffer, 0, char **)  // 0x0047A134 (src/race/playerflow.cpp)
 extern int   g_cameraLoadStep;                                     // 0x0047A12C
 
 // FUNCTION: 0x001aa990 ReleaseWorld (CB3World::Release; mgr=EAX)
@@ -667,11 +665,11 @@ void ReleaseWorld(CB3World *mgr)
         return;
     for (int i = 0; i < w->m_numPlayerCars; i++)
         CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_worldCameraManagers + i * 0xC50));
-    if (g_cameraBufferPtr) {
-        UnregisterCamTuning(g_cameraBufferPtr + 0x2C30);
+    if (CB3PlayerCameraManager::mgpCameraBuffer) {
+        UnregisterCamTuning(CB3PlayerCameraManager::mgpCameraBuffer + 0x2C30);
         g_memoryManager.m_raceCameraData.busy = kBlockGivenBack;
         g_cameraLoadStep = 0;
-        g_cameraBufferPtr = 0;
+        CB3PlayerCameraManager::mgpCameraBuffer = 0;
     }
     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
         g_memoryManager.m_splitPropTable.busy = kBlockGivenBack;

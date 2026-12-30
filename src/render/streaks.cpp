@@ -1,9 +1,27 @@
-// The particles of the effects: CParticleType, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera,
-// and the storage of the flying sparks (CTrailSparkType, CTrailSparkPool; lensflare.cpp draws them). render/trails.h explains
-// the older words in some names. The settings of the types are in lensflare.cpp (g_particleDefs) and trailstyles.cpp (g_trailSparkDefs).
+// The particles of the effects: CParticleType, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera
+// (on the PS2 B3ParticleRendererPS2.cpp). render/trails.h explains the older words in some names. The settings of the types are in
+// particlestyles.cpp (g_particleDefs). The flying sparks are in trails.cpp.
 #include "core/consts/barrier.h"
-#include "core/consts/mathconsts.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/startvalue.h"
 #include <stddef.h>
 #include "core/defs.h"
 #include "core/rdataconst.h"
@@ -19,8 +37,12 @@
 #include "race/playerflow.h"
 #include "vehicle/collisionhull.h"     // Vec4Min
 
-// The online library's allocator hook (cg1/lobbyclient.h), also used for the trail memory.
-extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+inline float UnplacedConstants69(float r) { return r * krTwoPi + r * krHalfFrame; }
+
+extern const float kTrailValues[5] = { 0.53125f, 16777215.0f, 0.9f, 0.87f, 1.25f }; // 0x00386D78 five single constants in the game; nothing reads them
+const float krTrailRangeA =StartValue(511.984375f);        // 0x004D9428 512 less a 64th; nothing reads it (our name, like the next one's)
+const float krTrailRangeB = StartValue(511.984375f);        // 0x00549248
 
 // FUNCTION: 0x000340e0 ?LerpCall@@YA?AUCVec4@@ABU1@0M@Z
 // The body is in core/vec4.h: linear interpolation between two vectors. The game calls this copy at 19 places and expands
@@ -680,63 +702,6 @@ bool CB3PlayerCameraManager::TestFlag(int bit) const
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
 
-// The trail memory's bump allocator (16-byte aligned start), inlined four times into CTrailSparkPool::Init.
-// It must work on the global itself, not on a local cursor.
-static __forceinline CTrailSparkGroup *AllocTrailGroups(int bytes)
-{
-    g_trailMemoryUsed = (g_trailMemoryUsed + 15) & ~15;
-    CTrailSparkGroup *groups = (CTrailSparkGroup *)(g_trailMemory + g_trailMemoryUsed);
-    g_trailMemoryUsed += bytes;
-    return groups;
-}
-
-// FUNCTION: 0x00036250
-// Splits the type's budget of sparks over the four rings, in proportion to how long each ring's sparks live (rounded up to
-// whole groups), and carves each ring's groups out of the shared trail memory, 16-byte aligned. The four rings must stay written out: a loop is
-// not unrolled.
-void CTrailSparkPool::Init(bool big, const CTrailSparkDef *def)
-{
-    float points = big ? (0.6666667f * def->pointsBig) : def->points;
-    if (1.0f > points) {
-        current = -1;
-        memset(ring, 0, sizeof (ring));
-        return;
-    }
-    float total = def->life[3];
-    total += def->life[1];
-    total += def->life[0];
-    total += def->life[2];
-    float scale = points / total;
-    ring[0].count = ((int)(def->life[0] * scale) + 3) & ~3;
-    ring[1].count = ((int)(def->life[1] * scale) + 3) & ~3;
-    ring[2].count = ((int)(scale * def->life[2]) + 3) & ~3;
-    ring[3].count = ((int)(def->life[3] * scale) + 3) & ~3;
-    ring[0].groups = AllocTrailGroups(ring[0].count / 4 * sizeof (CTrailSparkGroup));
-    ring[1].groups = AllocTrailGroups(ring[1].count / 4 * sizeof (CTrailSparkGroup));
-    ring[2].groups = AllocTrailGroups(ring[2].count / 4 * sizeof (CTrailSparkGroup));
-    ring[3].groups = AllocTrailGroups(ring[3].count / 4 * sizeof (CTrailSparkGroup));
-    ring[0].life = def->life[0];
-    ring[1].life = def->life[1];
-    ring[2].life = def->life[2];
-    ring[3].life = def->life[3];
-}
-
-// FUNCTION: 0x000363c0
-// Marks every point unused and rewinds the rings.
-void CTrailSparkPool::Clear()
-{
-    for (int r = 0; r < 4; r++) {
-        for (int g = 0; g < ring[r].count / 4; g++) {
-            ring[r].groups[g].time[0] = -9999.0f;
-            ring[r].groups[g].time[1] = -9999.0f;
-            ring[r].groups[g].time[2] = -9999.0f;
-            ring[r].groups[g].time[3] = -9999.0f;
-        }
-        ring[r].next = 0;
-    }
-    current = 0;
-}
-
 static inline CVec4 ToVec4(float x, float y, float z, float w)
 {
     CVec4 v;
@@ -746,116 +711,4 @@ static inline CVec4 ToVec4(float x, float y, float z, float w)
     v.w = w;
     return v;
 }
-
-// FUNCTION: 0x00036450
-// Sets up a type of spark from entry `trailType` of g_trailSparkDefs: its two pools and its colours, scaled from 1 to 128.
-void CTrailSparkType::Init(int trailType)
-{
-    def = &g_trailSparkDefs[trailType];
-    pools[0].Init(false, def);
-    pools[1].Init(true, def);
-    colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * k128;
-    colour[1] = ToVec4(def->colour[1][0], def->colour[1][1], def->colour[1][2], def->colour[1][3]) * k128;
-    colour[2] = ToVec4(def->colour[2][0], def->colour[2][1], def->colour[2][2], def->colour[2][3]) * k128;
-    colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * k128;
-}
-
-static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, float w)
-{
-    out->x = x;
-    out->y = y;
-    out->z = z;
-    out->w = w;
-}
-
-// FUNCTION: 0x000365d0
-// Adds one spark to the next ring of the normal or big pool. A spark that would hit the
-// ground (`height` above it, falling under the def's gravity) within the ring's lifetime gets its
-// bounce worked out now, as a second path that begins together with the first and meets it at the ground: w of the
-// position is that path's height at the start and w of the velocity its vertical speed at the start (def->restitution is the share
-// of the speed that is left after the bounce). TrailPointAt takes the higher path. Otherwise both w hold the plain y values.
-void CTrailSparkType::AddSpark(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
-{
-    // These pins must stay for a caller, FxSpawnImpact 0x182920, not for this function.
-    CONV_STACK_THIS();
-    CONV_STACK_ASM(pos);
-    CONV_STACK_ASM(vel);
-    CTrailSparkPool *pool;
-    if (big)
-        pool = &pools[1];
-    else
-        pool = &pools[0];
-    CTrailSparkRing *ring = &pool->ring[pool->current];
-    int index = ring->next;
-    CTrailSparkGroup *group = &ring->groups[index / 4];
-    int slot = index & 3;
-    CTrailSpark *point = &group->points[slot];
-    ring->next = ++index;
-    if (index == ring->count)
-        ring->next = 0;
-    // ONLY-MATCHING: four equal arms. The compares give no instructions, but decide which registers pool, pos and slot get.
-    if ((int)pool > slot) {
-        if ((int)pool > (int)group)
-            pool->current = (pool->current + 1) & 3;
-        else
-            pool->current = (pool->current + 1) & 3;
-    } else if (slot > (int)group)
-        pool->current = (pool->current + 1) & 3;
-    else
-        pool->current = (pool->current + 1) & 3;
-    float vy = vel.y;
-    if (vy < 0.0f && height <= 0.0f)
-        vy = 0.0f - vy;
-    float disc = vy * vy - height * (def->gravity * 2.0f);
-    if (!(disc <= 0.0f)) {
-        float vEnd = ring->life * def->gravity + vy;
-        if (!(disc >= vEnd * vEnd)) {
-            float t = (Sqrt(disc) + vy) * (-1.0f / def->gravity);
-            float dv = def->gravity * t;
-            float bounce = 0.0f - (dv + vy) * def->restitution - dv;
-            float pz = pos.z;           // must stand before py, and pos.y must be read again below
-            float py = pos.y;
-            SetPointVec(&point->pos, pos.x, py, pz, (pos.y - height) - bounce * t - t * (t * (def->gravity * 0.5f)));
-            SetPointVec(&point->vel, vel.x, vel.y, vel.z, bounce);
-            ring->lastTime = group->time[slot] = time;
-            return;
-        }
-    }
-    SetPointVec(&point->pos, pos.x, pos.y, pos.z, pos.y);
-    SetPointVec(&point->vel, vel.x, vel.y, vel.z, vel.y);
-    ring->lastTime = group->time[slot] = time;
-}
-
-// A ring's share of a pool's points, rounded up to whole groups of four.
-static inline int RingPoints(float life, float scale)
-{
-    return ((int)(life * scale) + 3) & ~3;
-}
-
-// FUNCTION: 0x000380d0
-// Allocates 0x6C0 bytes for every spark that the types of g_trailSparkDefs can have (counted as CTrailSparkPool::Init does). What the
-// 0x6C0 bytes are for is not known; 0x24 bytes is a quarter of a CTrailSparkGroup.
-void AllocTrailMemory()
-{
-    int totalPoints = 0;
-    float bigPoolScale = kTwoThirds;    // 2/3 (0x386EF4). Must stay a named constant, not a literal
-    for (int defIndex = 0; defIndex < kNumTrailDefs; defIndex++) {
-        const CTrailSparkDef *def = &g_trailSparkDefs[defIndex];
-        float invLifeSum = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);
-        if (def->points) {
-            float pointsPerLife = def->points * invLifeSum;
-            totalPoints += RingPoints(def->life[0], pointsPerLife) + RingPoints(def->life[1], pointsPerLife)
-                         + RingPoints(def->life[2], pointsPerLife) + RingPoints(def->life[3], pointsPerLife);
-        }
-        if (def->pointsBig) {
-            float pointsPerLife = (def->pointsBig * bigPoolScale) * invLifeSum;
-            totalPoints += RingPoints(def->life[0], pointsPerLife) + RingPoints(def->life[1], pointsPerLife)
-                         + RingPoints(def->life[2], pointsPerLife) + RingPoints(def->life[3], pointsPerLife);
-        }
-    }
-    g_trailBuffer = g_onlineAlloc(totalPoints * 0x6C0, 0);
-}
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-void *g_trailBuffer;                                    // 0x0045D194
 // ==== end of data ====

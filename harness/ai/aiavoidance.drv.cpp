@@ -5,7 +5,6 @@
 // callees that are not decompiled.
 #include "ai/aiavoidance.h"
 extern const float g_k384208 = 1.5258789e-05f;  // 0x00384208 (rdataconst.h)
-extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "ai/aituning.h"
 #include "ai/b3aicar.h"
@@ -30,7 +29,7 @@ extern CAITuning g_aiTuning;             // 0x0047A140
 CVec4F          g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);              // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 // esc690 (tools/escadd.py --each): g_aiTuning escapes as in the whole-program link (AddBox 0x16E5E0 96 -> 80,
-// nothing else moves); g_k3A2808 and g_aiDriverMonitorId must stay unescaped (each loses a MATCH: 0x16D200, 0x1705F0).
+// nothing else moves); g_aiDriverMonitorId must stay unescaped (0x1705F0 loses its match).
 void *volatile g_escAi690[] = { &g_aiTuning };
 extern int g_aiDriverMonitorId;  extern int g_raceCarMonitorId;  extern int g_aiCarMonitorId;  extern int g_aiMonitorId;  extern int g_aiTotalMonitorId;
 

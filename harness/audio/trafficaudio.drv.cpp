@@ -3,7 +3,6 @@
 #include "audio/trafficaudio.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
-extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC (rdataconst.h)

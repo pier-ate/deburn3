@@ -282,7 +282,7 @@ void CB3AIAvoidance::GenerateTarget()
         CVec4 pos = CarPosition(m_owner->progress.car);
         m_target += Vec4Add(m_owner->progress.Planner().m_spline.m_lastDir * ahead, pos);
         // Slow down for what is right in front (the middle half of the car's width). Racers always count: m_48c is always 20.
-        minDist = k500;                 // must be the same variable again
+        minDist = krFiveHundred;                 // must be the same variable again
         int quarter = (m_carHighChannel - m_carLowChannel) / 4;
         int midEnd = m_carHighChannel - quarter;
         int mid = m_carLowChannel + quarter;
@@ -347,7 +347,7 @@ void CB3AIAvoidance::GenerateTarget()
         leftAim = best;
         rightAim = best;
         // Slow down for what is right in front, as above.
-        minDist = k500;                 // must be the same variable again
+        minDist = krFiveHundred;                 // must be the same variable again
         int quarter = (m_carHighChannel - m_carLowChannel) / 4;
         int midEnd = m_carHighChannel - quarter;
         int mid = m_carLowChannel + quarter;
@@ -382,7 +382,7 @@ static __forceinline void ClearTables(CB3AIAvoidanceMap *map)
 {
     for (int i = 0; i < 256; i++) {
         map->m_freeSpace[i] = 0xFF;
-        float scaled = ClampF(k500, -500.0f, k500) * 32767.0f;
+        float scaled = ClampF(krFiveHundred, -500.0f, krFiveHundred) * 32767.0f;
         map->m_coverDist[i] = (short)(scaled * 0.002f);
         map->m_obstacleKind[i] = OBSTACLE_NONE;
     }
@@ -842,7 +842,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float ahead, floa
     // Lowers the free time and the distance of the channels between the two ends. The loop must stand in both arms with
     // `lo` itself as the index, as in AddSpan 0x16F400.
     time = (8.0f - time) * map->m_riskFade + time;
-    dist = (k500 - dist) * map->m_riskFade + dist;
+    dist = (500.0f - dist) * map->m_riskFade + dist;
     if (startAcross > endAcross) {
         int hi = (int)((startHalf + startAcross) * krInvMoveTime) + 0x80;
         if (hi >= 0) {
@@ -861,7 +861,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float ahead, floa
                         map->m_obstacleKind[lo] = (signed char)kind;
                     }
                     if (map->m_coverDist[lo] * (500.0f / 32767.0f) > dist * 1.5f) {
-                        float scaled = ClampF(dist * 1.5f, -500.0f, k500) * 32767.0f;
+                        float scaled = ClampF(dist * 1.5f, -500.0f, 500.0f) * 32767.0f;
                         map->m_coverDist[lo] = (short)(scaled * 0.002f);
                     }
                 }
@@ -885,7 +885,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float ahead, floa
                         map->m_obstacleKind[lo] = (signed char)kind;
                     }
                     if (map->m_coverDist[lo] * (500.0f / 32767.0f) > dist * 1.5f) {
-                        float scaled = ClampF(dist * 1.5f, -500.0f, k500) * 32767.0f;
+                        float scaled = ClampF(dist * 1.5f, -500.0f, 500.0f) * 32767.0f;
                         map->m_coverDist[lo] = (short)(scaled * 0.002f);
                     }
                 }
@@ -1176,7 +1176,7 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
             m_obstacleKind[lo] = kind;
         }
         if (m_coverDist[lo] * (500.0f / 32767.0f) > dist) {
-            float scaled = ClampF(dist, -500.0f, k500) * 32767.0f;
+            float scaled = ClampF(dist, -500.0f, krFiveHundred) * 32767.0f;
             m_coverDist[lo] = (short)(scaled * 0.002f);
         }
     }

@@ -85,7 +85,7 @@ extern const float krScreenExitSlope = 1.0f / krScreenRestartTime;      // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants125(float r) { return r * krByteToUnit + r * krPopupWidth; }
 
-extern char g_feSpriteViewMemory[];               // 0x00464730 (the front-end sprite view's memory)
+extern __declspec(align(16)) char g_feSpriteViewMemory[];              // 0x00464730 (the front-end sprite view's memory)
 void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 void ResetFrontEndRequest(CFrontEndRequest *request);
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);
@@ -405,6 +405,6 @@ void FeStartScreenBack(CFrontEndShared *fade, int result, bool flag)
 }
 
 // ==== data this file owns (from raceresults.cpp, q10x) ====
-char g_feSpriteViewMemory[12288];                           // 0x00464730
+__declspec(align(16)) char g_feSpriteViewMemory[12288];                     // 0x00464730
 CFrontEndShared g_frontEndShared;                                        // 0x00557880 (0x1A00 bytes)
 // ==== end of data ====

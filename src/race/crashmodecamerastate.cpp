@@ -59,7 +59,6 @@ extern CB3World g_world;                  // 0x0060EA00
 #include "audio/musicstream.h"
 #include "core/vec4.h"
 #include <string.h>
-extern bool          g_afterClipLoaded; // 0x0047A130 the flight over the wrecks is loaded (Data\After.kfs, PrepareCameraBuffer)
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
 // CB3PlayerCameraStateCrashMode (vtable 0x003A9510). CVehicle::StartCrashing (vehicle/playercarphysics.cpp) sends the event that
@@ -112,7 +111,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
             sm->SetState(CAMSTATE_EDITOR, b);
             return;
         case CAMEVENT_AFTERMATH:
-            if (g_afterClipLoaded) {
+            if (CB3PlayerCameraManager::mbLoadedAftermath) {
                 flow->SetActiveBehaviour(CAMVIEW_AFTERMATH);
                 flow->m_part.Reset();
             }
@@ -141,4 +140,3 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
 #include "camera/cameratuning.h"
 #include "camera/flyaroundcamera.h"
 #include "cg1/viewcamera.h"
-extern bool g_afterClipLoaded;

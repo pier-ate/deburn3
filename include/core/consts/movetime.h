@@ -1,4 +1,4 @@
-// 0.2 and its reciprocal, 8 and 500. Only the reciprocal has a reader (ai/aiavoidance.cpp); its name is fixed by
+// 0.2 and its reciprocal, 8 and 500. Only the reciprocal and 500 have a reader (ai/aiavoidance.cpp); the reciprocal's name is fixed by
 // the .bss order, see core/consts/readme.h.
 #ifndef CORE_CONSTS_MOVETIME_H
 #define CORE_CONSTS_MOVETIME_H

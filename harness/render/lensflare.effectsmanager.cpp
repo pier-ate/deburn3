@@ -33,7 +33,6 @@ void CScreenFlash::Update()
 #include "render/glowpool.h"
 #include "render/sparkpool.h"
 void ResetEffectStates();
-void ResetEffectStates()       { g_cfSink[2] = 12; g_cfClob(); }
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex) { CONV_STACK(pool); CONV_STACK(tex); g_cfSink[3] = (int)pool + (int)tex; g_cfClob(); }
 void BeginGlowSprites()     { g_cfSink[4] = 14; g_cfClob(); }
 void EndGlowSprites()       { g_cfSink[5] = 15; g_cfClob(); }

@@ -279,7 +279,7 @@ address,name,kind,convention,confidence,source,notes
 0x000328F0,Vec4Cross,func,a=ecx b=stack slot=eax,matched,src/render/flarevertices.cpp,header inline (core/vec4.h)
 0x00038BC0,LengthSq(CVec4),func,v=eax ret xmm0,matched,src/render/trailend.cpp,header inline copy
 0x00038C00,TransformPointsSSE,func,cdecl,matched,src/render/trailend.cpp,"SSE asm; (m, dst, src, n)"
-0x000389E0,ResetEffectStates,func,,matched,src/render/trailend.cpp,
+0x000389E0,ResetEffectStates,func,,matched,src/render/trails.cpp,
 0x0003C810,CGraphicsManager::PushRenderTarget,func,this=edi ret 4,matched,src/render/pushrendertarget.cpp,
 0x0003BFB0,CShapeParticlePool::CreateShape,func,this=edi shape=eax,guess,src/render/createshape.cpp,
 0x0003C0D0,CShapeParticlePool::AddParticle,func,this=ecx pos=eax vel=edx spin=edi height=xmm5 ret 0xC,guess,src/render/addshape.cpp,
@@ -893,8 +893,11 @@ address,name,kind,convention,confidence,source,notes
 0x00166F80,CFlowCamera::Start,func,this=ebx,likely,race,
 0x00167040,CFlowCamera::Update,func,this=eax,likely,race,
 0x00167CE0,CB3PlayerCameraManager::SetActiveBehaviour,func,this=esi what=stack ret 4,likely,race,
-0x0047A132,g_introClipLoaded,data,,guess,,bool
-0x0047A134,g_cameraBuffer,data,,guess,,
+0x0047A0D0,CB3PlayerCameraManager::mgCameraEditor,data,CB3CameraEditor,likely,src/race/playerflow.cpp,PS2 name; the loader of the camera moves
+0x0047A130,CB3PlayerCameraManager::mbLoadedAftermath,data,bool,likely,src/race/playerflow.cpp,our name
+0x0047A131,CB3PlayerCameraManager::mbLoadedReplay,data,bool,likely,src/race/playerflow.cpp,PS2 name
+0x0047A132,CB3PlayerCameraManager::mbLoadedIntro,data,bool,likely,src/race/playerflow.cpp,PS2 name
+0x0047A134,CB3PlayerCameraManager::mgpCameraBuffer,data,char*,likely,src/race/playerflow.cpp,PS2 name
 0x004D53B0,g_raceFrameTime,data,,likely,,g_game+0x2E210
 0x00022660,CB3MemCardSlaveFSM::Init,func,thiscall,matched,src/gamemodes/saveflow.cpp,g_memCardSlave
 0x000226D0,CB3MCMasterIdleState::OnMessage,func,thiscall,matched,src/gamemodes/saveflow.cpp,
@@ -1232,10 +1235,10 @@ address,name,kind,convention,confidence,source,notes
 0x00035F40,BeginTrails,func,cdecl,matched,src/render/streaks.cpp,
 0x00036070,EndTrails,func,,matched,src/render/streaks.cpp,
 0x00036220,CB3PlayerCameraManager::TestFlag,func,this=esi bit=ecx,matched,src/render/streaks.cpp,
-0x00036250,CTrailSparkPool::Init,func,this=stack big=al def=ecx ret 4,guess,src/render/streaks.cpp,
-0x000363C0,CTrailSparkPool::Clear,func,this=stack ret 4,matched,src/render/streaks.cpp,
-0x00036450,CTrailSparkType::Init,func,this=esi type=eax,matched,src/render/streaks.cpp,
-0x000365D0,CTrailSparkType::AddSpark,func,this=stack big=al height=xmm5 3 stack ret 0x10,guess,src/render/streaks.cpp,
+0x00036250,CTrailSparkPool::Init,func,this=stack big=al def=ecx ret 4,guess,src/render/trails.cpp,
+0x000363C0,CTrailSparkPool::Clear,func,this=stack ret 4,matched,src/render/trails.cpp,
+0x00036450,CTrailSparkType::Init,func,this=esi type=eax,matched,src/render/trails.cpp,
+0x000365D0,CTrailSparkType::AddSpark,func,this=stack big=al height=xmm5 3 stack ret 0x10,guess,src/render/trails.cpp,
 0x00038C60,CInstancedMesh::SetBox,func,this=eax box=ecx,matched,src/render/trackmesh.cpp,
 0x000393C0,CInstancedMesh::SetType,func,this=eax type=esi,likely,disasm,
 0x0003A740,CInstancedMesh::Setup,func,this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14,guess,src/render/trackmesh.cpp,
@@ -1423,7 +1426,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D4968,g_onlineSetup,data,,likely,disasm,
 0x003EAF30,g_gameDataFile,data,,likely,disasm,Gamedata.bgd
 0x003EC9F8,g_onlineEvents,data,char[12][9],high,q27x,event ids OnSgRcF / OnSgRcR of the online races
-0x000380D0,AllocTrailMemory,func,cdecl,likely,src/render/streaks.cpp,
+0x000380D0,AllocTrailMemory,func,cdecl,likely,src/render/trails.cpp,
 0x0045D194,g_trailBuffer,data,,likely,disasm,
 0x00035A80,CParticleType::Update,func,this stack colour=ecx dir=edx; ret 4,likely,src/render/streaks.cpp,
 0x000F9170,GetVehicleIcon,func,n=eax cls=stack,likely,src/frontend/render/iconsprite.cpp,icon texture by vehicle name

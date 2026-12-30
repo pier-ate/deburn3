@@ -23,6 +23,9 @@
 
 struct CB3PlayerCameraManager;
 struct CVec4;
+class CB3CameraEditor;                      // camera/cameratuning.h
+struct CCarCameraTuning;
+struct CB3World;
 
 // The crash camera's state, embedded at CB3PlayerCameraManager+0x18; race/flowrecord.h's CB3CrashCameraDirector is the full view of it.
 struct CPlayerFlowPart
@@ -292,6 +295,23 @@ struct CB3PlayerCameraManager : CStateMachine
     float ProgressDistance();            // 0x167E10 (this=EAX, result in XMM0)
     void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
     void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4)
+
+    // What both directors share. The names but the third are those of the PS2 version (B3PlayerCameraManager.cpp).
+    static CB3CameraEditor mgCameraEditor;  // 0x0047A0D0 the loader of the camera moves (camera/cameratuning.h)
+private:
+    static bool mbLoadedAftermath;      // 0x0047A130 our name: the flight over the wrecks is loaded (Data\After.kfs, PrepareCameraBuffer)
+    static bool mbLoadedReplay;         // 0x0047A131
+    static bool mbLoadedIntro;          // 0x0047A132 the move before an event is loaded (Data\Intro.kfs)
+    static char *mgpCameraBuffer;       // 0x0047A134 the race camera data block (CRaceCamData)
+
+    friend bool PrepareCameraBuffer();
+    friend void ReleaseWorld(CB3World *mgr);
+    friend CCarCameraTuning *AcquireSlot(unsigned __int64 id);
+    friend void ReleaseSlot(unsigned __int64 id);
+    friend class CB3BehaviourAftermath;
+    friend class CB3PlayerCameraStateIntro;
+    friend class CB3PlayerCameraStateCrashMode;
+    friend struct HarnessCameraAccess;      // harness/camera/cameratuning.drv.cpp
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CB3PlayerCameraManager) == 0xC50 ? 1 : -1];
 

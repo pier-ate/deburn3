@@ -12,7 +12,7 @@ CParticleType *g_style;
 bool g_flagA, g_flagB;
 void (*g_hook)();
 
-CTrailSparkDef g_trailSparkDefs[6];           // (q25x) defined in src/render/trailstyles.cpp and filled at start-up
+CTrailSparkDef g_trailSparkDefs[6];           // defined in src/render/trailstyles.cpp and filled at start-up
 CParticleDef g_particleDefs[24];
 char *g_streakObjs;
 extern void *g_trailBuffer;
