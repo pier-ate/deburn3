@@ -28,7 +28,7 @@ The game plays the way it did on the Xbox, with PC options on top.
 | The game's file, built from this source | 72.4% of 4,308,992 bytes |
 | The game's file, from the real Xbox libraries | 20.6% |
 | Still copied from the original | 258,011 bytes (6.0%) |
-| Moved to its address by our script after the link | 197,298 bytes (4.6%) |
+| Moved to its address by our script after the link | 197,992 bytes (4.6%) |
 | Identical file from the compiler and linker alone | **not yet** |
 | SHA-1 after copying and moving | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
@@ -56,14 +56,14 @@ the original. That is the goal, and the last row but one says when it is reached
 | Check | Files where it finds nothing |
 |---|---|
 | The file is named after what is in it | 1,279 of 1,279 (100.0%) |
-| No functions, classes or globals named by address | 1,245 of 1,279 (97.3%) |
+| No functions, classes or globals named by address | 1,244 of 1,279 (97.2%) |
 | No fields named by offset | 1,148 of 1,279 (89.7%) |
 | No memory read through a cast and a number | 1,279 of 1,279 (100.0%) |
 | No bare number for a state, a `case` or a text | 1,228 of 1,279 (96.0%) |
 | No function with five or more names of one letter | 1,278 of 1,279 (99.9%) |
 | No matching diary in the comments | 1,278 of 1,279 (99.9%) |
 | **All of them** | **1,089 of 1,279 (85.1%)** |
-| **Reviewed: read in full, and every check passes** | **954 of 1,279 (74.5%)** |
+| **Reviewed: read in full, and every check passes** | **940 of 1,279 (73.4%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
